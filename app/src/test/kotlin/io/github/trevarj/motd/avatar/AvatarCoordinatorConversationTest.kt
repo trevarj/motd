@@ -12,6 +12,7 @@ import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.dickord.DICKORD_AVATAR_TAG
 import io.github.trevarj.motd.irc.client.IrcClient
 import io.github.trevarj.motd.irc.client.IrcClientConfig
+import io.github.trevarj.motd.irc.client.SaslMechanism
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.event.IrcEvent
 import io.github.trevarj.motd.irc.event.MessageContext
@@ -920,6 +921,84 @@ class AvatarCoordinatorConversationTest {
             assertEquals(2, transport.sent.count { " GET " in it })
             assertEquals(emptyMap<ProfileKey, String>(), values.last())
             assertEquals(listOf(false, true, false, true), supported)
+        }
+
+    @Test fun soju_downstream_metadata_cap_does_not_enable_whois_profiles() =
+        runTest {
+            useTestSchedulerForRoom()
+            val networkId = insertNetwork()
+            val connections = FakeConnections()
+            val coordinator = coordinator(this, FakeStore(), connections = connections)
+            val profile = IrcProfileRepository(db, Lazy { connections }, coordinator)
+            val bouncerCap = "soju.im/bouncer-networks"
+            val downstreamCap = "$METADATA_CAP=before-connect,max-keys=0,max-value-bytes=1"
+            val downstreamTransport = FakeTransport()
+            val downstreamClient =
+                IrcClient(
+                    IrcClientConfig(
+                        host = "irc.example",
+                        port = 6697,
+                        tls = true,
+                        nick = "me",
+                        username = "me",
+                        realname = "Me",
+                        sasl = SaslMechanism.PLAIN,
+                        saslUser = "me/libera",
+                        saslPassword = "pw",
+                    ),
+                    TransportFactory { _, _, _, _, _ -> downstreamTransport },
+                    backgroundScope,
+                )
+            downstreamClient.start()
+            runCurrent()
+            downstreamTransport.feed(":srv CAP * LS :sasl batch $bouncerCap $downstreamCap")
+            runCurrent()
+            assertTrue("CAP REQ :sasl batch" in downstreamTransport.sent)
+            downstreamTransport.feed(":srv CAP me ACK :sasl batch")
+            downstreamTransport.feed("AUTHENTICATE +")
+            downstreamTransport.feed(":srv 903 me :SASL authentication successful")
+            downstreamTransport.feed(":srv 005 me CHANTYPES=# :supported")
+            downstreamTransport.feed(":srv 001 me :Welcome")
+            runCurrent()
+            assertTrue("CAP REQ :$METADATA_CAP" in downstreamTransport.sent)
+            downstreamTransport.feed(":srv CAP me ACK :$METADATA_CAP")
+            runCurrent()
+            assertTrue(downstreamClient.state.value is IrcClientState.Ready)
+            assertTrue(downstreamClient.caps.containsAll(listOf("batch", downstreamCap)))
+            assertFalse(downstreamClient.hasCap(bouncerCap))
+            connections.clients[networkId] = downstreamClient
+            profile.onReady(networkId, downstreamClient)
+            collectAvatarEvents(networkId, coordinator, downstreamClient, profile = profile)
+
+            val values = mutableListOf<Map<ProfileKey, String>?>()
+            backgroundScope.launch { profile.observeUserProfile(networkId, "Alice").collect { values += it } }
+            runCurrent()
+            assertFalse(profile.supportsMetadata(networkId).first())
+            assertEquals(listOf<Map<ProfileKey, String>?>(null), values)
+            assertFalse(downstreamTransport.sent.any { " GET " in it })
+
+            val fullTransport = FakeTransport()
+            val fullCap = "$METADATA_CAP=before-connect,max-keys=16,max-value-bytes=512"
+            val fullClient = readyClient(fullTransport, caps = "batch $bouncerCap $fullCap")
+            assertTrue(fullClient.caps.containsAll(listOf(bouncerCap, fullCap)))
+            connections.clients[networkId] = fullClient
+            profile.onReady(networkId, fullClient)
+            collectAvatarEvents(networkId, coordinator, fullClient, profile = profile)
+            runCurrent()
+            assertTrue(profile.supportsMetadata(networkId).first())
+
+            val get = IrcMessage.parse(fullTransport.sent.single { " GET " in it })
+            assertEquals("METADATA", get.command)
+            val keys = ProfileKey.entries.map(ProfileKey::wireName)
+            assertEquals(listOf("Alice", "GET") + keys, get.params)
+            fullTransport.feed(":srv BATCH +profile metadata Alice")
+            for (key in keys) {
+                val row = if (key == "status") "761 me Alice $key * :Available" else "766 me Alice $key :Key not set"
+                fullTransport.feed("@batch=profile :srv $row")
+            }
+            fullTransport.feed(":srv BATCH -profile")
+            runCurrent()
+            assertEquals(mapOf(ProfileKey.STATUS to "Available"), values.last())
         }
 
     @Test fun only_authoritative_profile_snapshots_clear_previously_subscribed_stale_values() =

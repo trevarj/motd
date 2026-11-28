@@ -485,11 +485,7 @@ class IrcProfileRepository
         ): Session? =
             synchronized(lock) {
                 if (connections.get().clientFor(networkId) !== client) return@synchronized null
-                val version =
-                    client.ready
-                        ?.caps
-                        ?.takeIf { client.hasCap("batch") }
-                        ?.let(::metadataVersion)
+                val version = client.profileMetadataVersion()
                 val current = sessions.value[networkId]
                 if (version == null) {
                     clear(networkId, current)
@@ -803,7 +799,7 @@ class IrcProfileRepository
         ): Boolean {
             val client = session.client
             return sessions.value[route.networkId] === session && connections.get().clientFor(route.networkId) === client &&
-                client.hasCap("batch") && metadataVersion(client.ready?.caps.orEmpty()) == session.version
+                client.profileMetadataVersion() == session.version
         }
 
         private fun requireCurrent(
@@ -820,7 +816,7 @@ class IrcProfileRepository
             client: IrcClient,
         ): ProfileAccess {
             val ready = client.ready ?: return ProfileAccess.OFFLINE
-            if (!client.hasCap("batch") || metadataVersion(ready.caps) == null) return ProfileAccess.UNSUPPORTED
+            if (client.profileMetadataVersion() == null) return ProfileAccess.UNSUPPORTED
             val channel = route.channel ?: return ProfileAccess.WRITABLE
             if (!client.isJoined(channel)) return ProfileAccess.READ_ONLY
             val prefix = client.isupport.prefixModes
@@ -833,6 +829,18 @@ class IrcProfileRepository
         }
 
         private val IrcClient.ready get() = state.value as? IrcClientState.Ready
+
+        private fun IrcClient.profileMetadataVersion(): String? {
+            if (!hasCap("batch")) return null
+            val caps = ready?.caps ?: return null
+            val version = metadataVersion(caps)
+            if (version == METADATA_CAP &&
+                caps.any { it.startsWith("$METADATA_CAP=") && it.substringAfter('=').split(',').containsAll(SOJU_LOCAL_METADATA_PARAMETERS) }
+            ) {
+                return null
+            }
+            return version
+        }
 
         private fun IrcClient.same(
             a: String,
@@ -859,6 +867,7 @@ class IrcProfileRepository
         private companion object {
             const val READBACK_TIMEOUT_MS = 2_500L
             val PROFILE_CAPS = setOf("batch", METADATA_CAP, METADATA_V3_CAP)
+            val SOJU_LOCAL_METADATA_PARAMETERS = setOf("before-connect", "max-keys=0", "max-value-bytes=1")
         }
     }
 

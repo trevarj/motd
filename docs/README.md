@@ -181,9 +181,10 @@ doesn't set IRC Away.
 
 **Channel info → Channel profile** shows the shared avatar and display name.
 Channel operators and higher ranks can edit them when the server permits it.
-The channel overflow hides **User profile** unless the network negotiates IRCv3
-metadata. Network Settings and Channel Info still show disabled profile settings
-with an explanation when metadata is unavailable.
+The channel overflow hides **User profile** unless the connection supports IRCv3
+profile metadata. Soju's bouncer-local pin, mute, and block metadata doesn't
+provide profile support on its child networks. Network Settings and Channel Info
+still show disabled profile settings with an explanation when unavailable.
 The chat avatar editor still sets a device-only override. **Settings → Chat**
 lets you choose whether the real IRC name or the display name is shown first.
 Mentions and commands always use the real IRC identity.
