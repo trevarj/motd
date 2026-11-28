@@ -2829,7 +2829,7 @@
     <string name="read_aloud_stop_preview">Stop preview</string>
     <string name="read_aloud_save">Save voice options</string>
     <string name="read_aloud_unavailable_voice">Selected voice unavailable</string>
-    <string name="settings_launcher_preview_mask">Your launcher may take a moment to refresh. Themed icons use your system colors.</string>
+    <string name="settings_launcher_preview_mask">Themed icons use your system colors. If the app drawer updates but your Home screen doesn’t, remove the old icon without uninstalling, then drag motd back from the app drawer.</string>
     <string name="settings_avatar_preview_scope">Person and channel styles apply across chats. Notifications keep local person artwork (initials for None); Android controls their final shape.</string>
     <string name="settings_palette_preview_disabled">Color example only: colored nicknames are currently off in chats.</string>
     <string name="settings_time_preview_context">Example: 2 January 2024, 15:04:05 in your local time zone</string>
