@@ -8,11 +8,11 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.LauncherIcon
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 class LauncherIconControllerTest {
     @Test fun aliasFqcn_covers_all_seven_variants_under_the_stable_namespace() {
@@ -28,27 +28,6 @@ class LauncherIconControllerTest {
     @Test fun aliasFqcn_is_distinct_per_variant() {
         val fqcns = LauncherIcon.entries.map(::launcherAliasFqcn)
         assertEquals(fqcns.size, fqcns.toSet().size)
-    }
-
-    @Test fun componentPlan_enables_the_target_and_disables_every_other_alias_exactly_once() {
-        val (enable, disable) = launcherComponentPlan(LauncherIcon.NORD, LauncherIcon.entries)
-        assertEquals(launcherAliasFqcn(LauncherIcon.NORD), enable)
-        assertFalse(disable.contains(enable))
-        assertEquals(LauncherIcon.entries.size - 1, disable.size)
-        assertEquals(disable.size, disable.toSet().size) // no duplicates
-        val expectedDisabled =
-            LauncherIcon.entries
-                .filter { it != LauncherIcon.NORD }
-                .map(::launcherAliasFqcn)
-                .toSet()
-        assertEquals(expectedDisabled, disable.toSet())
-    }
-
-    @Test fun componentPlan_for_teal_disables_all_six_other_aliases() {
-        val (enable, disable) = launcherComponentPlan(LauncherIcon.DEFAULT, LauncherIcon.entries)
-        assertEquals(launcherAliasFqcn(LauncherIcon.DEFAULT), enable)
-        assertEquals(6, disable.size)
-        assertFalse(disable.contains(launcherAliasFqcn(LauncherIcon.DEFAULT)))
     }
 }
 
@@ -80,12 +59,18 @@ class LauncherIconControllerApplyTest {
         assertEquals(launcherAliasFqcn(LauncherIcon.GRUVBOX), launcherActivities().single().activityInfo.name)
     }
 
-    @Test fun apply_switching_variants_disables_the_previous_alias() {
+    @Test
+    @Config(sdk = [32, 36])
+    fun apply_switching_variants_exposes_only_the_selected_launcher_artwork() {
         controller.apply(LauncherIcon.NORD)
-        assertEquals(launcherAliasFqcn(LauncherIcon.NORD), launcherActivities().single().activityInfo.name)
+        val nord = launcherActivities().single().activityInfo
+        assertEquals(launcherAliasFqcn(LauncherIcon.NORD), nord.name)
+        assertTrue(nord.icon in setOf(R.mipmap.ic_launcher_nord, R.mipmap.ic_launcher_nord_round))
 
         controller.apply(LauncherIcon.LIGHT)
-        assertEquals(launcherAliasFqcn(LauncherIcon.LIGHT), launcherActivities().single().activityInfo.name)
+        val light = launcherActivities().single().activityInfo
+        assertEquals(launcherAliasFqcn(LauncherIcon.LIGHT), light.name)
+        assertTrue(light.icon in setOf(R.mipmap.ic_launcher_light, R.mipmap.ic_launcher_light_round))
     }
 
     @Test fun apply_mono_reconciles_legacy_component_overrides() {

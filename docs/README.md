@@ -123,8 +123,11 @@ Supported Android versions offer native conversation controls for named chat
 notifications, without bubbles.
 
 **Appearance → App icon** defaults to **Mono** when no choice is saved. **Teal
-ceramic** remains selectable. Notification small icons use the shared monochrome
-shape of the launcher artwork; Android controls its tint and system app badge.
+ceramic** and the other variants change the launcher icon. The launcher may take
+a moment to refresh, and Android’s themed icons can make color variants look
+alike. If a home-screen icon stays unchanged, remove it from the home screen
+and add it again from the app drawer. Notification small icons use the shared
+monochrome shape of the launcher artwork; Android controls its tint and system app badge.
 
 ## Chat navigation
 
