@@ -1,0 +1,2 @@
+- Switch app icons without restarting MOTD. The icon picker explains how to replace a stale Home screen icon without uninstalling the app.
+- Hide User profile on bouncer connections that expose only bouncer metadata, not IRC profiles.
