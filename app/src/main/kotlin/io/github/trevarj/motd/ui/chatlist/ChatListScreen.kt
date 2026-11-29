@@ -244,6 +244,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -370,6 +371,7 @@ internal fun ChatListScreen(
             }
         },
         syncIndicators = syncIndicators,
+        typingNicks = viewModel::typingNicks,
         syncChrome = syncChrome,
         recoveringActivityIds = recoveringActivityIds,
         networkActivity = networkActivity,
@@ -552,9 +554,25 @@ internal fun ChatListContent(
     foolsExpansion: MutableStateFlow<Boolean> = remember { MutableStateFlow(false) },
     onKeyboardNavigate: ChatKeyboardNavigate? = null,
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
+    typingNicks: ((Long) -> StateFlow<List<String>>?)? = null,
 ) {
     var archiveMode by rememberSaveable { mutableStateOf(false) }
     val swipeAction = if (archiveMode) ChatListSwipeAction.ARCHIVE else state.chatListSwipeAction
+    val connection = state.connection
+    val observeRowTyping =
+        remember(typingNicks, connection, state.showTypingIndicators) {
+            if (typingNicks == null || !state.showTypingIndicators) {
+                null
+            } else {
+                { row: ChatListRow ->
+                    if ((row.type == BufferType.CHANNEL || row.type == BufferType.QUERY) && connection[row.networkId] is IrcClientState.Ready) {
+                        typingNicks(row.bufferId)
+                    } else {
+                        null
+                    }
+                }
+            }
+        }
     var invitationMode by rememberSaveable { mutableStateOf(false) }
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val newConversationStateHolder = rememberSaveableStateHolder()
@@ -1270,6 +1288,7 @@ internal fun ChatListContent(
                                 onAcceptInvitation = onAcceptInvitation,
                                 onIgnoreInvitation = onIgnoreInvitation,
                                 presence = state.queryPresence,
+                                observeRowTyping = observeRowTyping,
                                 syncIndicators = syncIndicators,
                                 recoveringActivityIds = recoveringActivityIds,
                                 friends = state.friends,
@@ -1989,6 +2008,7 @@ private fun ChatList(
     onAcceptInvitation: (Long) -> Unit,
     onIgnoreInvitation: (Long) -> Unit,
     presence: Map<Long, io.github.trevarj.motd.service.PresenceState>,
+    observeRowTyping: ((ChatListRow) -> StateFlow<List<String>>?)?,
     syncIndicators: Map<Long, ChatListSyncIndicator>,
     recoveringActivityIds: Set<Long>,
     friends: Set<String>,
@@ -2450,6 +2470,7 @@ private fun ChatList(
                                     onSwipe = { onSwipe(row) },
                                     syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                                     activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
+                                    observeTyping = observeRowTyping,
                                 )
                             }
                         }
@@ -2491,6 +2512,7 @@ private fun ChatList(
                             onSwipe = { onSwipe(row) },
                             syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                             activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
+                            observeTyping = observeRowTyping,
                             modifier =
                                 Modifier.animateItem(
                                     fadeInSpec = ChatListItemMotion.fadeInSpec,
@@ -2534,6 +2556,7 @@ private fun ChatList(
                                     onSwipe = { onSwipe(row) },
                                     syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                                     activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
+                                    observeTyping = observeRowTyping,
                                     modifier =
                                         Modifier.animateItem(
                                             fadeInSpec = ChatListItemMotion.fadeInSpec,
@@ -2574,6 +2597,7 @@ private fun ChatList(
                                 onSwipe = { onSwipe(row) },
                                 syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                                 activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
+                                observeTyping = observeRowTyping,
                                 modifier =
                                     Modifier.animateItem(
                                         fadeInSpec = ChatListItemMotion.fadeInSpec,
@@ -2614,6 +2638,7 @@ private fun ChatList(
                             onSwipe = { onSwipe(row) },
                             syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                             activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
+                            observeTyping = observeRowTyping,
                             modifier =
                                 Modifier.animateItem(
                                     fadeInSpec = ChatListItemMotion.fadeInSpec,
@@ -2669,6 +2694,7 @@ private fun ChatList(
                                         onSwipe = { onSwipe(row) },
                                         syncIndicator = syncIndicators[row.bufferId] ?: ChatListSyncIndicator.NONE,
                                         activityRecoveryInProgress = row.bufferId in recoveringActivityIds,
+                                        observeTyping = observeRowTyping,
                                     )
                                 }
                             }
@@ -3205,7 +3231,9 @@ internal fun SelectableChatListRow(
     modifier: Modifier = Modifier,
     syncIndicator: ChatListSyncIndicator = ChatListSyncIndicator.NONE,
     activityRecoveryInProgress: Boolean = false,
+    observeTyping: ((ChatListRow) -> StateFlow<List<String>>?)? = null,
 ) {
+    val typingNicks = remember(observeTyping, row.bufferId, row.networkId, row.type) { observeTyping?.invoke(row) }
     val currentSwipe by rememberUpdatedState(onSwipe)
     val swipeEnabled = !selectionActive && swipeAction != ChatListSwipeAction.NONE
     var offsetPx by remember(row.bufferId, archiveMode, swipeAction, swipeEnabled) { mutableFloatStateOf(0f) }
@@ -3292,6 +3320,7 @@ internal fun SelectableChatListRow(
                 syncIndicator = syncIndicator,
                 activityRecoveryInProgress = activityRecoveryInProgress,
                 showIrcProfile = true,
+                typingNicks = typingNicks,
             )
         }
     }

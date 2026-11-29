@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
@@ -42,8 +43,10 @@ internal fun TypingIndicatorRow(
     summary: String,
     modifier: Modifier = Modifier,
     singleLine: Boolean = false,
+    style: TextStyle? = null,
+    color: Color = Color.Unspecified,
 ) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val ink = if (color == Color.Unspecified) MaterialTheme.colorScheme.onSurfaceVariant else color
     val text =
         remember(summary) {
             buildAnnotatedString {
@@ -52,14 +55,14 @@ internal fun TypingIndicatorRow(
             }
         }
     val inlineContent =
-        remember(color) {
-            mapOf("dots" to InlineTextContent(Placeholder(1.1.em, 0.42.em, PlaceholderVerticalAlign.AboveBaseline)) { TypingDots(color) })
+        remember(ink) {
+            mapOf("dots" to InlineTextContent(Placeholder(1.1.em, 0.42.em, PlaceholderVerticalAlign.AboveBaseline)) { TypingDots(ink) })
         }
     EmojiText(
         text = text,
         modifier = modifier,
-        style = MaterialTheme.typography.bodySmall,
-        color = color,
+        style = style ?: MaterialTheme.typography.bodySmall,
+        color = ink,
         maxLines = if (singleLine) 1 else Int.MAX_VALUE,
         overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
         inlineContent = inlineContent,

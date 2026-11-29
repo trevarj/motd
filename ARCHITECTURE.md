@@ -148,6 +148,9 @@ flowchart TD
   `/me` action; Settings → Chat can include system events. Preview text, sender
   and time come from the same row. Unanchored, unpinned chats sort by that preview time.
   The setting does not change unread counts, timeline visibility or history activity.
+  When Show typing indicators is enabled, a connected chat row replaces its preview text
+  and sender with the live animated typing label until typing clears. The timestamp, unread
+  badges and row order continue to use the underlying chat state.
 - The chat-list canvas, section headers and chat rows share theme `surface`; other utility
   canvases keep `surfaceContainerLowest`. The scrolling viewport extends to the Scaffold's
   window top, including the status area. Its initial content padding reserves the measured

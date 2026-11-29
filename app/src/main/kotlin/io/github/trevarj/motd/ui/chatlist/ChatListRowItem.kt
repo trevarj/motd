@@ -53,6 +53,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.displayTextForAudioMessage
 import io.github.trevarj.motd.audio.formatAudioDuration
@@ -64,6 +65,7 @@ import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.dickord.dickordChannelLabel
 import io.github.trevarj.motd.dickord.dickordNickLabel
 import io.github.trevarj.motd.dickord.isDickordChannel
+import io.github.trevarj.motd.dickord.isDickordPortalConversation
 import io.github.trevarj.motd.dickord.isDickordRelayNick
 import io.github.trevarj.motd.profile.ProfileKey
 import io.github.trevarj.motd.service.PresenceState
@@ -76,10 +78,12 @@ import io.github.trevarj.motd.ui.components.MentionBadge
 import io.github.trevarj.motd.ui.components.MutedActivityBadge
 import io.github.trevarj.motd.ui.components.NetworkChip
 import io.github.trevarj.motd.ui.components.SenderLabel
+import io.github.trevarj.motd.ui.components.TypingIndicatorRow
 import io.github.trevarj.motd.ui.components.UnreadBadge
 import io.github.trevarj.motd.ui.components.avatarsHidden
 import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
 import io.github.trevarj.motd.ui.components.resolveIs24Hour
+import io.github.trevarj.motd.ui.components.typingText
 import io.github.trevarj.motd.ui.profile.ircIdentityLabels
 import io.github.trevarj.motd.ui.profile.rememberIrcProfile
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
@@ -94,6 +98,7 @@ import io.github.trevarj.motd.ui.theme.cornerRadius
 import io.github.trevarj.motd.ui.theme.ensureContrast
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readingInk
+import kotlinx.coroutines.flow.StateFlow
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
@@ -233,6 +238,7 @@ fun ChatListRowItem(
     avatarModel: String? = row.avatarOverrideModel,
     interactionsEnabled: Boolean = true,
     showIrcProfile: Boolean = false,
+    typingNicks: StateFlow<List<String>>? = null,
 ) {
     // Resolved per-nick color (also used to tint the friend star), matching sender coloring.
     val nickColor = LocalNickColors.current.nick(row.displayName, MaterialTheme.colorScheme.onSurfaceVariant)
@@ -436,71 +442,83 @@ fun ChatListRowItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Channel previews lead with a sender label chip (no colon, which collided
-                // with nick mentions in the message text); queries read cleaner without it.
-                val lastMessage = row.lastMessageText
-                val preview = chatListMessagePreview(lastMessage)
-                val sender = chatListPreviewSender(row.type, lastMessage, row.lastMessageSender)
-                if (sender != null) {
-                    SenderLabel(
-                        sender = dickordNickLabel(sender, dickordEnabled),
-                        color =
-                            LocalNickColors.current.nick(
-                                sender,
-                                MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        unread = isUnread,
+                val nicks = typingNicks?.collectAsStateWithLifecycle()?.value.orEmpty()
+                if (nicks.isNotEmpty()) {
+                    val portal = dickordEnabled && isDickordPortalConversation(row.type, row.displayName)
+                    TypingIndicatorRow(
+                        summary = typingText(context, if (portal) nicks.map { dickordNickLabel(it, true) } else nicks),
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = previewColor,
                     )
-                    Spacer(Modifier.width(6.dp))
-                }
-                if (preview is ChatListMessagePreview.Voice) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(18.dp)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            tint =
-                                MaterialTheme.colorScheme.readableForeground(
-                                    MaterialTheme.colorScheme.primary,
-                                    MaterialTheme.colorScheme.primary
-                                        .copy(alpha = 0.14f)
-                                        .compositeOver(paintedRow),
-                                    minimumContrast = 3.0,
+                } else {
+                    // Channel previews lead with a sender label chip (no colon, which collided
+                    // with nick mentions in the message text); queries read cleaner without it.
+                    val lastMessage = row.lastMessageText
+                    val preview = chatListMessagePreview(lastMessage)
+                    val sender = chatListPreviewSender(row.type, lastMessage, row.lastMessageSender)
+                    if (sender != null) {
+                        SenderLabel(
+                            sender = dickordNickLabel(sender, dickordEnabled),
+                            color =
+                                LocalNickColors.current.nick(
+                                    sender,
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
-                            modifier = Modifier.size(14.dp),
+                            unread = isUnread,
                         )
+                        Spacer(Modifier.width(6.dp))
                     }
-                    Spacer(Modifier.width(5.dp))
-                }
-                Text(
-                    text =
-                        when (preview) {
-                            is ChatListMessagePreview.Text -> {
-                                androidx.compose.ui.text
-                                    .AnnotatedString(preview.value)
-                            }
+                    if (preview is ChatListMessagePreview.Voice) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .size(18.dp)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                tint =
+                                    MaterialTheme.colorScheme.readableForeground(
+                                        MaterialTheme.colorScheme.primary,
+                                        MaterialTheme.colorScheme.primary
+                                            .copy(alpha = 0.14f)
+                                            .compositeOver(paintedRow),
+                                        minimumContrast = 3.0,
+                                    ),
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    Text(
+                        text =
+                            when (preview) {
+                                is ChatListMessagePreview.Text -> {
+                                    androidx.compose.ui.text
+                                        .AnnotatedString(preview.value)
+                                }
 
-                            is ChatListMessagePreview.Voice -> {
-                                androidx.compose.ui.text.AnnotatedString(
-                                    buildString {
-                                        append(stringResource(R.string.chatlist_voice_message))
-                                        preview.durationMs?.let { append(" · ${formatAudioDuration(it)}") }
-                                    },
-                                )
-                            }
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isUnread) FontWeight.Medium else FontWeight.Normal,
-                    color = previewColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                                is ChatListMessagePreview.Voice -> {
+                                    androidx.compose.ui.text.AnnotatedString(
+                                        buildString {
+                                            append(stringResource(R.string.chatlist_voice_message))
+                                            preview.durationMs?.let { append(" · ${formatAudioDuration(it)}") }
+                                        },
+                                    )
+                                }
+                            },
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (isUnread) FontWeight.Medium else FontWeight.Normal,
+                        color = previewColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
         Spacer(Modifier.width(8.dp))

@@ -27,6 +27,8 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -53,6 +55,7 @@ import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.data.prefs.UiCornerStyle
+import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.ui.chatlist.ArchiveAccessibilityAnnouncement
 import io.github.trevarj.motd.ui.chatlist.ArchiveFolderPull
 import io.github.trevarj.motd.ui.chatlist.ChatListContent
@@ -69,6 +72,7 @@ import io.github.trevarj.motd.ui.theme.contrastRatio
 import io.github.trevarj.motd.ui.theme.ensureContrast
 import io.github.trevarj.motd.ui.theme.readingInk
 import io.github.trevarj.motd.ui.theme.spacingFor
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -361,6 +365,71 @@ class ChatListSelectionUiTest {
                 }
             }
         }
+    }
+
+    @Test fun typing_replaces_only_its_chat_preview_until_cleared_or_ineligible() {
+        val first = row()
+        val second = row().copy(bufferId = 2, displayName = "bob", lastMessageSender = "bob", lastMessageText = "see you later")
+        val nicks = MutableStateFlow<List<String>>(emptyList())
+        val state =
+            mutableStateOf(
+                ChatListState(
+                    rows = listOf(first, second),
+                    connection = mapOf(first.networkId to IrcClientState.Ready("me", emptySet(), emptyMap())),
+                    loading = false,
+                ),
+            )
+        val typingLabel = RuntimeEnvironment.getApplication().getString(R.string.chat_typing_one, "alice")
+        val firstPreview = compose.onNodeWithText("hello", useUnmergedTree = true)
+        val secondPreview = compose.onNodeWithText("see you later", useUnmergedTree = true)
+        val typingText = compose.onNodeWithText(typingLabel, useUnmergedTree = true)
+        val dots = compose.onNodeWithTag("chat_typing_dots", useUnmergedTree = true)
+
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                ChatListContent(
+                    state = state.value,
+                    onOpenBuffer = {},
+                    onOpenSettings = {},
+                    onOpenSearch = {},
+                    onSetPinned = { _, _ -> },
+                    onSetMuted = { _, _ -> },
+                    onJoinChannel = { _, _, _ -> },
+                    onMessageUser = { _, _ -> },
+                    typingNicks = { if (it == first.bufferId) nicks else null },
+                )
+            }
+        }
+
+        fun assertMessagePreviews() {
+            firstPreview.assertIsDisplayed()
+            secondPreview.assertIsDisplayed()
+            typingText.assertDoesNotExist()
+            dots.assertDoesNotExist()
+        }
+
+        assertMessagePreviews()
+        compose.runOnIdle { nicks.value = listOf("alice") }
+        typingText.assertIsDisplayed()
+        compose
+            .onNode(hasTestTag("chat_typing_dots") and hasAnyAncestor(hasTestTag("chatlist_row_1")), useUnmergedTree = true)
+            .assertIsDisplayed()
+        firstPreview.assertDoesNotExist()
+        secondPreview.assertIsDisplayed()
+
+        compose.runOnIdle { nicks.value = emptyList() }
+        assertMessagePreviews()
+
+        compose.runOnIdle {
+            state.value = state.value.copy(showTypingIndicators = false)
+            nicks.value = listOf("alice")
+        }
+        assertMessagePreviews()
+
+        compose.runOnIdle { state.value = state.value.copy(showTypingIndicators = true) }
+        typingText.assertIsDisplayed()
+        compose.runOnIdle { state.value = state.value.copy(connection = mapOf(first.networkId to IrcClientState.Connecting)) }
+        assertMessagePreviews()
     }
 
     @Test fun invitation_folder_hides_after_all_are_handled_until_another_arrives() {

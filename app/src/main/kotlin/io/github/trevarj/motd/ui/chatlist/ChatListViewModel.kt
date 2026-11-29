@@ -54,6 +54,7 @@ import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.service.PresenceKey
 import io.github.trevarj.motd.service.PresenceState
 import io.github.trevarj.motd.service.ReadMarkerSnapshotter
+import io.github.trevarj.motd.service.TypingTracker
 import io.github.trevarj.motd.service.markChatsRead
 import io.github.trevarj.motd.service.unreadBufferIds
 import io.github.trevarj.motd.ui.channellist.ChannelJoinFailure
@@ -192,6 +193,7 @@ data class ChatListState(
     /** Lab-gated portal navigation state emitted atomically with the ordinary row partition. */
     val dickordEnabled: Boolean = false,
     val dickordUnreadSummary: ChatFolderSummary? = null,
+    val showTypingIndicators: Boolean = true,
 ) {
     val allMentionsIncomplete: Boolean
         get() =
@@ -249,6 +251,7 @@ class ChatListViewModel
         val chatPageCache: ChatPageCache? = null,
         @ApplicationContext private val context: Context,
         networkIdentityDao: NetworkIdentityDao? = null,
+        private val typingTracker: TypingTracker? = null,
     ) : ViewModel() {
         init {
             // The coordinator is process-scoped and observes persisted pending closes, so creating a
@@ -256,6 +259,8 @@ class ChatListViewModel
             channelCloseCoordinator.start()
             chatPageCache?.start(viewModelScope, appVisibility, settingsRepository.settings)
         }
+
+        internal fun typingNicks(bufferId: Long): StateFlow<List<String>>? = typingTracker?.typingNicks(bufferId)
 
         private val _newConversationJoin = MutableStateFlow(NewConversationJoinState())
         val newConversationJoin: StateFlow<NewConversationJoinState> = _newConversationJoin.asStateFlow()
@@ -677,6 +682,7 @@ class ChatListViewModel
                     globalFeedEnabled = globalFeedEnabled,
                     mentionsEnabled = settings.mentionsEnabled,
                     mentionsPlacement = settings.mentionsPlacement,
+                    showTypingIndicators = settings.showTypingIndicators,
                     dickordEnabled = dickordEnabled,
                     dickordUnreadSummary =
                         if (dickordEnabled) {
