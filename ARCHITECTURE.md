@@ -453,6 +453,8 @@ flowchart TD
   and appearance samples explicitly forward the live draft. Only the used
   `lucide-static` 1.69.0 SVG subset is converted ahead of time to 24-unit native
   geometry with round strokes; there is no runtime SVG/font loader or download.
+  New ordinary glyphs need an explicit Lucide mapping before they can render. The
+  chat-list regression opens both the overflow and the New conversation sheet under Lucide.
   Avatars, launcher/brand/notification artwork and saved `MATERIAL` folder icons
   remain explicit. Static message-status glyphs follow the set; custom Lottie
   clock/check/cross morphs remain set-independent artwork.

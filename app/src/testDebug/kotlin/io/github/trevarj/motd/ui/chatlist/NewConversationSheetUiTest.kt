@@ -55,6 +55,7 @@ import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.ui.channellist.ChannelJoinFailure
 import io.github.trevarj.motd.ui.nav.ChatWorkspace
@@ -78,6 +79,35 @@ class NewConversationSheetUiTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun lucideChatListOpensScheduledMessagesAndNewConversation() {
+        var scheduledOpens = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false, uiIconSet = UiIconSet.LUCIDE) {
+                ChatListContent(
+                    state = ChatListState(networks = listOf(network()), loading = false),
+                    onOpenBuffer = {},
+                    onOpenSettings = {},
+                    onOpenSearch = {},
+                    onSetPinned = { _, _ -> },
+                    onSetMuted = { _, _ -> },
+                    onJoinChannel = { _, _, _ -> },
+                    onMessageUser = { _, _ -> },
+                    onOpenScheduledMessages = { scheduledOpens++ },
+                )
+            }
+        }
+
+        compose.onNodeWithTag("chatlist_more").performClick()
+        compose.onNodeWithTag("scheduled_open_global").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(1, scheduledOpens) }
+        compose.onNodeWithTag("chatlist_more_menu").assertDoesNotExist()
+
+        compose.onNodeWithTag("chatlist_new_conversation").performClick()
+        compose.onNodeWithTag("new_conversation_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("new_conversation_browse").assertIsDisplayed().assertIsEnabled()
+    }
 
     @Test
     fun selectedActionPillsAreRoundedAndUseTheNetworkSelectionColors() {

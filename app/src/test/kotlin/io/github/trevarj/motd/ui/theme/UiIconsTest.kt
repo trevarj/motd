@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -94,6 +95,7 @@ import androidx.compose.material.icons.outlined.ColorLens
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Dns
@@ -198,6 +200,7 @@ class UiIconsTest {
             Icons.AutoMirrored.Filled.ArrowBack,
             Icons.AutoMirrored.Filled.ArrowForward,
             Icons.AutoMirrored.Filled.ArrowForwardIos,
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
             Icons.AutoMirrored.Filled.Login,
             Icons.AutoMirrored.Filled.Reply,
             Icons.AutoMirrored.Filled.Send,
@@ -287,6 +290,7 @@ class UiIconsTest {
             Icons.Outlined.ContentCopy,
             Icons.Outlined.CreateNewFolder,
             Icons.Outlined.DarkMode,
+            Icons.Outlined.DateRange,
             Icons.Outlined.Delete,
             Icons.Outlined.Description,
             Icons.Outlined.Dns,

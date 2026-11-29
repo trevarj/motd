@@ -141,6 +141,7 @@ internal fun resolveUiIcon(
             -> LucideIcon.CHEVRON_DOWN
 
             "AutoMirrored.Filled.ArrowForwardIos",
+            "AutoMirrored.Filled.KeyboardArrowRight",
             "Outlined.ChevronRight",
             -> LucideIcon.CHEVRON_RIGHT
 
@@ -161,6 +162,7 @@ internal fun resolveUiIcon(
             -> LucideIcon.CIRCLE_QUESTION_MARK
 
             "Filled.Schedule",
+            "Outlined.DateRange",
             -> LucideIcon.CLOCK
 
             "Outlined.Cloud",
