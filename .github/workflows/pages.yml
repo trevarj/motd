@@ -6,6 +6,8 @@ on:
     paths:
       - 'site/**'
       - 'screenshots/**'
+      - 'docs/assets/brand/**'
+      - 'docs/assets/badges/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 

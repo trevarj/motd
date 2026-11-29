@@ -3,132 +3,95 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#1b1b1f">
-    <meta name="description" content="motd is an open-source IRC client for Android. Explore screenshots, install the app, and learn about IRCv3 and bouncer support.">
+    <meta name="theme-color" content="#151513">
+    <meta name="description" content="motd is a free, open-source IRC client for Android. View the app, install it, or connect to a network or bouncer.">
     <title>motd — IRC client for Android</title>
     <link rel="icon" href="assets/brand/motd-favicon.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
+    <script src="gallery.js" defer></script>
   </head>
-  <body>
+  <body class="home">
     <a class="skip-link" href="#top">Skip to content</a>
     <header class="site-header">
       <div class="header-inner">
-        <a class="brand" href="index.html" aria-label="motd home"><img src="assets/brand/motd-lockup-dark.png" alt="motd" width="109" height="40"></a>
+        <a class="brand" href="index.html" aria-label="motd home"><img src="assets/brand/motd-lockup-dark.png" alt="" width="109" height="40"></a>
         <nav class="header-links" aria-label="Project">
-          <a href="https://github.com/trevarj/motd/releases/latest">Latest release</a>
-          <a href="https://github.com/trevarj/motd">GitHub</a>
+          <a href="#screenshots">Screenshots</a>
+          <a href="#documentation">Docs</a>
+          <a href="https://github.com/trevarj/motd">GitHub <span aria-hidden="true">↗</span></a>
         </nav>
       </div>
     </header>
-    <details class="mobile-nav">
-      <summary>Menu</summary>
-      <nav class="docs-nav" aria-label="Documentation">
-        <ul>
-          <li><a href="index.html" aria-current="page">Overview</a></li>
-          <li><span class="nav-group">Get started</span>
-            <ul>
-              <li><a href="installation.html">Installation</a></li>
-              <li><a href="getting-started.html">Getting started</a></li>
-            </ul>
-          </li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><span class="nav-group">Guides</span>
-            <ul>
-              <li><a href="guides.html#push-notifications">Push notifications</a></li>
-              <li><a href="guides.html#cloak">CLoak</a></li>
-              <li><a href="guides.html#obfuscation">SOCKS5, Tor &amp; VLESS</a></li>
-            </ul>
-          </li>
-          <li><a href="https://web.libera.chat/#motd">Community</a></li>
-          <li><a href="https://github.com/trevarj/motd">Contributing</a></li>
-        </ul>
-      </nav>
-    </details>
-    <div class="docs-layout">
-      <aside class="sidebar">
-        <nav class="docs-nav" aria-label="Documentation">
-          <ul>
-            <li><a href="index.html" aria-current="page">Overview</a></li>
-            <li><span class="nav-group">Get started</span>
-              <ul>
-                <li><a href="installation.html">Installation</a></li>
-                <li><a href="getting-started.html">Getting started</a></li>
-              </ul>
-            </li>
-            <li><a href="configuration.html">Configuration</a></li>
-            <li><span class="nav-group">Guides</span>
-              <ul>
-                <li><a href="guides.html#push-notifications">Push notifications</a></li>
-                <li><a href="guides.html#cloak">CLoak</a></li>
-                <li><a href="guides.html#obfuscation">SOCKS5, Tor &amp; VLESS</a></li>
-              </ul>
-            </li>
-            <li><a href="https://web.libera.chat/#motd">Community</a></li>
-            <li><a href="https://github.com/trevarj/motd">Contributing</a></li>
-          </ul>
-        </nav>
-      </aside>
-      <nav class="page-outline" aria-label="On this page">
-        <p class="outline-title">On this page</p>
-        <ul>
-          <li><a href="#screenshots">Screenshots</a></li>
-          <li><a href="#features">Built for Android</a></li>
-          <li><a href="#open-source">Free and open source</a></li>
-          <li><a href="#customization">Make it yours</a></li>
-          <li><a href="#ircv3">IRCv3 and bouncers</a></li>
-        </ul>
-      </nav>
-      <main class="doc-content" id="top" tabindex="-1">
-        <h1>motd</h1>
-        <p class="intro">An open-source IRC client for Android, built for everyday conversations across your networks.</p>
-        <div class="doc-actions"><a href="installation.html">Install motd</a><a href="getting-started.html">Getting started</a></div>
-
-        <h2 id="screenshots">Screenshots</h2>
-        <p>Everyday conversations in Ayu Light and Ayu Dark.</p>
-        <div class="screenshots">
-          <figure>
-            <a href="screenshots/chat-list.png"><img src="screenshots/chat-list.png" width="1080" height="2400" alt="motd chat list with project channels, split between the Ayu Light and Ayu Dark themes"></a>
-            <figcaption>Chat list</figcaption>
-          </figure>
-          <figure>
-            <a href="screenshots/chat.png"><img src="screenshots/chat.png" width="1080" height="2400" alt="motd chat conversation with comfortable message bubbles, split between the Ayu Light and Ayu Dark themes"></a>
-            <figcaption>Conversation</figcaption>
-          </figure>
-          <figure>
-            <a href="screenshots/file-uploader.png"><img src="screenshots/file-uploader.png" width="1080" height="2400" alt="motd attachment source chooser, split between the Ayu Light and Ayu Dark themes"></a>
-            <figcaption>Attachment chooser</figcaption>
+    <main id="top" tabindex="-1">
+      <section class="hero" aria-labelledby="product">
+        <div class="hero-copy">
+          <p class="label"><span class="signal" aria-hidden="true"></span>Open source</p>
+          <h1 id="product"><img src="assets/brand/motd-wordmark.png" alt="motd" width="1096" height="356"></h1>
+          <p class="hero-title">IRC for Android.</p>
+          <p class="hero-intro">Join channels, follow conversations and sync message history through your bouncer.</p>
+          <div class="actions">
+            <a class="primary" href="installation.html">Install motd <span aria-hidden="true">↓</span></a>
+            <a class="secondary" href="getting-started.html">Getting started <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="exposure">
+          <div class="orbit" aria-hidden="true"></div>
+          <div class="devices">
+            <img class="rear-phone" src="media/chat-list-light-preview.webp" alt="Chat list in Ayu Light" width="480" height="1067">
+            <img class="front-phone" src="media/chat-dark-preview.webp" alt="Conversation in #guix in Ayu Dark" width="480" height="1067" fetchpriority="high">
+          </div>
+          <div class="meter" aria-hidden="true"></div>
+        </div>
+      </section>
+      <dl class="specs" id="features">
+        <div><dt>Platform</dt><dd>Android 8.0+</dd></div>
+        <div><dt>Architecture</dt><dd>64-bit ARM</dd></div>
+        <div><dt>Protocol</dt><dd>IRC / IRCv3</dd></div>
+        <div><dt>License</dt><dd><a href="https://github.com/trevarj/motd/blob/main/LICENSE">GPL-3.0-or-later</a></dd></div>
+      </dl>
+      <section class="gallery section" id="screenshots" aria-labelledby="gallery-title">
+        <div class="section-heading"><span class="section-number" aria-hidden="true">01 / 03</span><h2 id="gallery-title">Screenshots</h2></div>
+        <div class="gallery-grid">
+          <nav class="shot-menu" aria-label="Choose a screenshot">
+            <h3>Ayu Dark</h3>
+            <a href="media/chat-dark.webp" aria-current="true" data-alt="Conversation in #guix in Ayu Dark"><small>01</small> Conversation</a>
+            <a href="media/chat-list-dark.webp" data-alt="Chat list in Ayu Dark"><small>02</small> Chat list</a>
+            <a href="media/appearance-dark.webp" data-alt="Palettes in Ayu Dark"><small>03</small> Palettes</a>
+            <h3>Ayu Light</h3>
+            <a href="media/chat-light.webp" data-alt="Conversation in #guix in Ayu Light"><small>04</small> Conversation</a>
+            <a href="media/chat-list-light.webp" data-alt="Chat list in Ayu Light"><small>05</small> Chat list</a>
+            <a href="media/links-light.webp" data-alt="Shared links in #rust in Ayu Light"><small>06</small> Links</a>
+          </nav>
+          <figure class="viewer">
+            <a class="screen-link" href="media/chat-dark.webp" aria-label="Open full-size screenshot: Conversation in #guix in Ayu Dark">
+              <img id="screen" src="media/chat-dark.webp" alt="Conversation in #guix in Ayu Dark" width="1080" height="2400" loading="lazy">
+            </a>
+            <figcaption><span id="caption" aria-live="polite">Conversation in #guix in Ayu Dark</span><span id="preview-status" role="status"></span></figcaption>
           </figure>
         </div>
-
-        <h2 id="features">Built for Android</h2>
-        <p>Built with Kotlin and Jetpack Compose, motd connects to direct IRC networks and soju bouncers. Browse message history, follow replies, and share photos, files, drafts, or text pastes from the composer.</p>
-        <p>You need Android 8.0 or newer on a 64-bit ARM device. See the <a href="installation.html#requirements">installation requirements</a>.</p>
-
-        <h2 id="open-source">Free and open source</h2>
-        <p>motd is licensed under <a href="https://github.com/trevarj/motd/blob/main/LICENSE">GPL-3.0-or-later</a>. Read the <a href="https://github.com/trevarj/motd">source</a>, report an <a href="https://github.com/trevarj/motd/issues">issue</a>, or join <a href="https://web.libera.chat/#motd">#motd on Libera.Chat</a>.</p>
-
-        <h2 id="customization">Make it yours</h2>
-        <p>Use Material You dynamic color or a curated editor and terminal palette. Choose your message layout and make conversations comfortable to read. See <a href="configuration.html">Configuration</a> for appearance, uploads, and configuration backups.</p>
-
-        <h2 id="ircv3">IRCv3 and bouncers</h2>
-        <p>motd negotiates capabilities with your server. Support depends on the network or bouncer, not just the app:</p>
-        <ul>
-          <li><code>draft/chathistory</code> for paging through bouncer history.</li>
-          <li><code>draft/read-marker</code> for cross-device read state.</li>
-          <li><code>soju.im/bouncer-networks</code> for multiple upstream networks over one connection.</li>
-          <li><code>soju.im/webpush</code> for encrypted UnifiedPush delivery.</li>
-          <li>Replies, reactions, and typing indicators on supporting servers.</li>
-        </ul>
-        <p>Plain networks still work with local history and a persistent socket. Start with <a href="getting-started.html">a direct IRC or soju connection</a>, then configure <a href="guides.html#push-notifications">push notifications</a> if your bouncer supports them.</p>
-        <p>See the <a href="https://github.com/trevarj/motd/blob/main/README.md#features">documented feature list</a> for more.</p>
-
-        <footer class="site-footer">
-          <a href="https://github.com/trevarj/motd">Source</a>
-          <a href="https://github.com/trevarj/motd/releases/latest">Releases</a>
-          <a href="https://web.libera.chat/#motd">Community</a>
-          <a href="#top">Back to top</a>
-        </footer>
-      </main>
-    </div>
+      </section>
+      <section class="manual section" id="documentation" aria-labelledby="manual-title">
+        <div class="section-heading"><span class="section-number" aria-hidden="true">02 / 03</span><h2 id="manual-title">Documentation</h2></div>
+        <div class="manual-grid">
+          <a href="installation.html"><span class="label">01 / Install</span><h3>Installation</h3><p>F-Droid, GitHub APKs, Obtainium and OpenAPK.</p><span class="corner" aria-hidden="true">↗</span></a>
+          <a href="getting-started.html#history-and-delivery" id="ircv3"><span class="label">02 / Connect</span><h3>IRCv3 and bouncers</h3><p>Message history, read markers and push notifications on supported networks.</p><span class="corner" aria-hidden="true">↗</span></a>
+          <a href="configuration.html" id="customization"><span class="label">03 / Configure</span><h3>Configuration</h3><p>Set your theme, message layout, uploads and backups.</p><span class="corner" aria-hidden="true">↗</span></a>
+          <a href="guides.html"><span class="label">04 / Reference</span><h3>Guides</h3><p>Set up push notifications, CLoak and proxy connections.</p><span class="corner" aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+      <section class="community section" id="open-source" aria-labelledby="community-title">
+        <div class="section-heading"><span class="section-number" aria-hidden="true">03 / 03</span><h2 id="community-title">Community</h2></div>
+        <div class="community-links">
+          <a href="https://web.libera.chat/#motd"><span class="label">Libera.Chat</span><strong>#motd</strong><span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/trevarj/motd/issues"><span class="label">Support</span><strong>Report an issue</strong><span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/trevarj/motd"><span class="label">GitHub</span><strong>Source code</strong><span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+    </main>
+    <footer class="home-footer">
+      <img src="assets/brand/motd-lockup-dark.png" alt="motd" width="109" height="40">
+      <a href="https://github.com/trevarj/motd/releases/latest">Latest release</a>
+      <a href="#top">Back to top ↑</a>
+    </footer>
   </body>
 </html>

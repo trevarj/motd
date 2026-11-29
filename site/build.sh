@@ -12,16 +12,19 @@ case "$OUT" in
     ;;
 esac
 
-pages=(
+files=(
   index.html
   installation.html
   getting-started.html
   configuration.html
   guides.html
+  styles.css
+  gallery.js
 )
+media=("$SITE_DIR/media/"{chat-list-dark,chat-dark,appearance-dark,chat-list-light,chat-light,links-light,chat-list-light-preview,chat-dark-preview}.webp)
 required=(
-  "${pages[@]/#/$SITE_DIR/}"
-  "$SITE_DIR/styles.css"
+  "${files[@]/#/$SITE_DIR/}"
+  "${media[@]}"
   "$ROOT/screenshots/chat-list.png"
   "$ROOT/screenshots/chat.png"
   "$ROOT/screenshots/file-uploader.png"
@@ -40,8 +43,9 @@ for file in "${required[@]}"; do
 done
 
 rm -rf -- "$OUT"
-mkdir -p "$OUT/assets/brand" "$OUT/assets/badges" "$OUT/screenshots"
-cp "${pages[@]/#/$SITE_DIR/}" "$SITE_DIR/styles.css" "$OUT/"
+mkdir -p "$OUT/assets/brand" "$OUT/assets/badges" "$OUT/screenshots" "$OUT/media"
+cp "${files[@]/#/$SITE_DIR/}" "$OUT/"
+cp "${media[@]}" "$OUT/media/"
 cp "$ROOT/docs/assets/brand/"motd-{favicon,lockup-light,lockup-dark,wordmark}.png "$OUT/assets/brand/"
 cp "$ROOT/docs/assets/badges/"*.png "$OUT/assets/badges/"
 cp "$ROOT/screenshots/"{chat-list,chat,file-uploader}.png "$OUT/screenshots/"

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>motd gallery check</title>
+<!-- Build to _site and serve this check and that output from the same localhost origin. -->
+<p><output>Checking the built gallery…</output></p>
+<iframe title="Built homepage" style="width:95vw;height:80vh"></iframe>
+<script>
+  const frame = document.querySelector('iframe');
+  const result = document.querySelector('output');
+  frame.onload = async () => {
+    try {
+      const page = frame.contentDocument;
+      const links = page.querySelectorAll('.shot-menu a');
+      if (links.length !== 6) throw Error(`Expected six screenshots, found ${links.length}`);
+      for (const link of links) {
+        const selected = new Promise((resolve, reject) => {
+          const observer = new MutationObserver(() => {
+            if (link.hasAttribute('aria-current')) finish(resolve);
+            const failure = page.querySelector('#preview-status').textContent;
+            if (failure) finish(() => reject(Error(failure)));
+          });
+          const timer = setTimeout(() => finish(() => reject(Error(`Timed out: ${link.href}`))), 5000);
+          function finish(done) {
+            observer.disconnect();
+            clearTimeout(timer);
+            done();
+          }
+          observer.observe(page.querySelector('.gallery'), {attributes: true, childList: true, subtree: true});
+          link.click();
+          if (link.hasAttribute('aria-current')) finish(resolve);
+        });
+        await selected;
+        const preview = page.querySelector('#screen');
+        await preview.decode();
+        if (preview.currentSrc !== link.href || page.querySelector('.screen-link').href !== link.href ||
+            page.querySelector('#caption').textContent !== preview.alt || preview.alt !== link.dataset.alt ||
+            page.querySelector('.shot-menu [aria-current]') !== link) throw Error(`Preview mismatch: ${link.href}`);
+      }
+      result.value = 'Passed: all six captures decode, select and open at full size.';
+    } catch (error) {
+      result.value = `Failed: ${error.message}`;
+      throw error;
+    }
+  };
+  frame.src = '../_site/index.html#screenshots';
+</script>
+</html>
