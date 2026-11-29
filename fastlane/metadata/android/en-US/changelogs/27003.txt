@@ -1,0 +1,2 @@
+- Show animated typing indicators in channel and direct-message previews on the chat list.
+- Fix crashes when opening the chat-list menu or starting a new conversation with Lucide icons selected.
