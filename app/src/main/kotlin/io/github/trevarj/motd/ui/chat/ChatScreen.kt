@@ -200,6 +200,7 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.ItemSnapshotList
@@ -679,6 +680,35 @@ internal fun ChatScreen(
         }
     val wallpaperRevealed = remember(viewModel) { mutableStateOf(false) }
 
+    val receiveSoundRoomId = state.buffer?.id
+    var reportReceiveSoundViewport by remember(lifecycleOwner, viewModel, receiveSoundRoomId) {
+        mutableStateOf<((Boolean, Set<Long>?) -> Unit)?>(null)
+    }
+    if (receiveSoundRoomId != null) {
+        LifecycleResumeEffect(viewModel, receiveSoundRoomId, lifecycleOwner = lifecycleOwner) {
+            val presentation = viewModel.receiveSoundPresentation
+            val session = presentation.open(receiveSoundRoomId)
+            var confirmedLiveEnd = false
+            reportReceiveSoundViewport = { atBottom, rows ->
+                when {
+                    rows == null -> {
+                        confirmedLiveEnd = false
+                        presentation.update(session, liveEnd = false, readableRows = emptySet())
+                    }
+
+                    atBottom || confirmedLiveEnd -> {
+                        confirmedLiveEnd = true
+                        presentation.update(session, liveEnd = true, readableRows = rows)
+                    }
+                }
+            }
+            onPauseOrDispose {
+                presentation.close(session)
+                reportReceiveSoundViewport = null
+            }
+        }
+    }
+
     if (items == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -704,6 +734,7 @@ internal fun ChatScreen(
         items = items,
         presentation = presentation,
         presentationLease = presentationLease,
+        reportReceiveSoundViewport = reportReceiveSoundViewport,
         presentationRevision = presentationRevision,
         entryFallback = pagingGeneration?.fallback,
         entryPreparationReady = entryPreparationReady,
@@ -1579,6 +1610,7 @@ internal fun ChatContent(
     onReadAloudPreview: (ReadAloudSelection) -> Unit = {},
     composerStyle: ComposerStyle = ComposerStyle.COMFORTABLE,
     scheduledComposer: ScheduledComposerActions? = null,
+    reportReceiveSoundViewport: ((Boolean, Set<Long>?) -> Unit)? = null,
 ) {
     val globalCompactNickBrackets = LocalCompactNickBrackets.current
     val wallpaperSource = rememberSurfaceBackdropSource()
@@ -1644,6 +1676,7 @@ internal fun ChatContent(
             }
         val rowContentMetrics = remember(items) { mutableStateMapOf<Long, TimelineRowContentMetrics>() }
         val autoFollow = remember { AutoFollowTracker(items.itemCount) }
+        var receiveSoundParked by remember { mutableStateOf(false) }
         val presenceMode = state.conversationPresence.effective
         val visibleSpec =
             remember(
@@ -3614,6 +3647,7 @@ internal fun ChatContent(
         ) {
             onViewportRefreshAnchor(if (presentationLease != null) ViewportRefreshAnchor.Newest else null)
             autoFollow.requestFollow()
+            receiveSoundParked = false
             val settlingAdoption = presentationLease != null && !initialPositionSettled
             if (!settlingAdoption && !listState.isScrollInProgress &&
                 listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
@@ -3696,6 +3730,7 @@ internal fun ChatContent(
                     }
                     val before = autoFollow.following
                     autoFollow.onScrollStateChanged(scrolling, programmatic, atBottom)
+                    if (!programmatic && (scrolling || atBottom)) receiveSoundParked = scrolling
                     AutoFollowTrace.record("scroll_intent", traceBufferId, traceSessionId) {
                         "scrolling=$scrolling programmatic=$programmatic at_bottom=$atBottom " +
                             "following_before=$before following_after=${autoFollow.following} " +
@@ -3752,6 +3787,44 @@ internal fun ChatContent(
                         }
                     }
                 }
+        }
+
+        if (reportReceiveSoundViewport != null && buffer != null) {
+            val currentLease by rememberUpdatedState(presentationLease)
+            val viewportReady by rememberUpdatedState(
+                initialPositionSettled && entryState is EntryPositionState.Settled && entryPreparationReady &&
+                    initialTarget == null && jumpTarget == null && timelineVisible && payloadAllowed,
+            )
+            val currentHasPendingJump by rememberUpdatedState(hasPendingJump)
+            val explicitReceiveSoundJump by rememberUpdatedState(jumpTarget != null)
+            LaunchedEffect(reportReceiveSoundViewport, items, listState, buffer.id, entryPositionIntent) {
+                snapshotFlow {
+                    if (currentLease?.isActive == false) return@snapshotFlow null
+                    if (receiveSoundParked || userScrolling || explicitReceiveSoundJump || currentHasPendingJump()) {
+                        return@snapshotFlow false to null
+                    }
+                    if (!viewportReady) return@snapshotFlow null
+                    val layout = listState.layoutInfo
+                    val bottom = readBottomHostHeightPx()
+                    val start = layout.viewportStartOffset + bottom
+                    val end = layout.viewportEndOffset - readTopHostHeightPx()
+                    if (bottom <= 0 || layout.beforeContentPadding < bottom || end <= start) return@snapshotFlow null
+                    val readableRows =
+                        buildSet {
+                            for (item in layout.visibleItemsInfo) {
+                                val id = item.key as? Long ?: continue
+                                if (item.index !in 0 until items.itemCount) continue
+                                val row = items.peek(item.index) ?: continue
+                                if (row.id != id || row.bufferId != buffer.id) continue
+                                val metrics = rowContentMetrics[id] ?: continue
+                                if (receiveSoundRowIsReadable(item, metrics, start, end)) add(id)
+                            }
+                        }
+                    (atBottom && autoFollow.following) to readableRows
+                }.collect { report ->
+                    if (report != null) reportReceiveSoundViewport(report.first, report.second)
+                }
+            }
         }
 
         // Viewport pin. A Paging presentation whose loaded window no longer covers the viewport turns
@@ -5951,6 +6024,22 @@ private fun timelineItemIsVisible(
         leadingGapPx = metrics?.leadingGapPx ?: 0,
         fullItemSize = metrics?.fullHeightPx ?: item.size,
     )
+}
+
+private fun receiveSoundRowIsReadable(
+    item: LazyListItemInfo,
+    metrics: TimelineRowContentMetrics,
+    viewportStart: Int,
+    viewportEnd: Int,
+): Boolean {
+    val fullHeight = metrics.fullHeightPx
+    val body = metrics.senderBody ?: return false
+    val bodyHeight = body.last - body.first
+    if (fullHeight <= 0 || bodyHeight <= 0 || body.first < 0 || body.last > fullHeight) return false
+    val bodyStart = item.offset + fullHeight - body.last
+    val bodyEnd = item.offset + fullHeight - body.first
+    val visibleBody = minOf(bodyEnd, item.offset + item.size, viewportEnd) - maxOf(bodyStart, item.offset, viewportStart)
+    return visibleBody * 10 >= bodyHeight * 9
 }
 
 // Reverse-layout offsets start at the padded bottom. Rows may draw under the host, not count as read there.

@@ -872,6 +872,11 @@ flowchart TD
   before awaiting transport and never recreates it on wire failure; uncertain delivery retains
   the durable rows with a phone-only review notice, without text-based Retry.
 
+- Foreground receive sounds follow the exact readable row when the active chat is
+  following the live end. The sound may fall back if layout stalls; it never blocks
+  ingestion. A parked chat plays the cue immediately. Leaving the foreground chat
+  cancels any pending cues from that visit.
+
 ## Where to work
 
 - `app/src/main/.../ui/` — Compose screens, components, navigation, and

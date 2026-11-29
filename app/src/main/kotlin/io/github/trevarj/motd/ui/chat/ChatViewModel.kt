@@ -89,6 +89,7 @@ import io.github.trevarj.motd.irc.format.plainIrcText
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.irc.proto.IrcMessage
 import io.github.trevarj.motd.service.ChannelWatchDuration
+import io.github.trevarj.motd.service.ChatReceiveSoundPresentation
 import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.service.ForegroundBufferTracker
 import io.github.trevarj.motd.service.HistoryResyncController
@@ -364,6 +365,7 @@ class ChatViewModel
         private val clock: AppClock = AppClock(System::currentTimeMillis),
         contentPreviewPrefs: ContentPreviewPrefs,
         private val readAloudController: ReadAloudController,
+        internal val receiveSoundPresentation: ChatReceiveSoundPresentation = ChatReceiveSoundPresentation(),
     ) : ViewModel() {
         private val foolPreferencesEditor = FoolPreferencesEditor(settingsRepository)
 

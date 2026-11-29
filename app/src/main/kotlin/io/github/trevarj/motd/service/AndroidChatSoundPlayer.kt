@@ -20,6 +20,7 @@ import io.github.trevarj.motd.data.prefs.ChatSoundPrefs
 import io.github.trevarj.motd.data.prefs.ChatSoundTone
 import io.github.trevarj.motd.data.prefs.ChatSoundVariation
 import io.github.trevarj.motd.data.prefs.ChatSoundVoice
+import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.sync.ChatSoundPlayer
 import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
@@ -395,6 +396,12 @@ internal class SoundPoolChatSoundBackend
         }
     }
 
+internal fun ChatSoundConfig.hasSameReceiveSound(
+    other: ChatSoundConfig,
+): Boolean =
+    receive == other.receive && masterVolume == other.masterVolume &&
+        variation == other.variation && receiveMelody == other.receiveMelody
+
 @Singleton
 class AndroidChatSoundPlayer
     @Inject
@@ -406,6 +413,8 @@ class AndroidChatSoundPlayer
         private val backend: SoundPoolChatSoundBackend,
         private val audioPlaybackController: AudioPlaybackController,
         private val audioActivityTracker: AudioActivityTracker,
+        private val receivePresentation: ChatReceiveSoundPresentation,
+        @ApplicationScope private val applicationScope: CoroutineScope,
     ) : ChatSoundPlayer {
         private val conversation = ChatSoundConversation()
 
@@ -434,8 +443,13 @@ class AndroidChatSoundPlayer
             message: IrcEvent.ChatMessage,
             canonical: MessageEntity,
         ) {
-            if (canonical.suppressesNotifications) return
-            playIncoming(bufferId, type, canonical.senderAccount, null, canonical.normalizedActor, canonical.alertsAsMention)
+            if (canonical.suppressesNotifications || !canPlayIn(bufferId)) return
+            val arrival = receivePresentation.atArrival(bufferId, canonical.id)
+            try {
+                playIncoming(bufferId, type, canonical.senderAccount, null, canonical.normalizedActor, canonical.alertsAsMention, arrival)
+            } finally {
+                if (arrival != null) receivePresentation.discard(arrival)
+            }
         }
 
         private suspend fun playIncoming(
@@ -445,12 +459,21 @@ class AndroidChatSoundPlayer
             senderNick: String?,
             normalizedActor: String?,
             hasMention: Boolean,
+            arrival: ChatReceiveSoundPresentation.Arrival? = null,
         ) {
             val buffer = db.bufferDao().observeById(bufferId) ?: return
             if (audioActivityTracker.recording.value || audioPlaybackController.state.value.playing) return
             val settings = settingsRepository.settings.first()
             val rules = db.networkIdentityDao().byNetwork(buffer.networkId)?.identityRules ?: IrcIdentityRules()
-            val policy = MessageVisibilityPolicy(MessageVisibilitySpec.from(settings), rules)
+
+            fun senderAllowed(current: Settings): Boolean =
+                MessageVisibilityPolicy(MessageVisibilitySpec.from(current), rules).allowsNotification(
+                    senderAccount,
+                    normalizedActor ?: rules.normalize(senderNick.orEmpty()),
+                    directMessage = type == BufferType.QUERY,
+                    hasMention = hasMention,
+                )
+
             val eligible =
                 incomingChatSoundCue(
                     settings.chatSoundsEnabled,
@@ -458,15 +481,13 @@ class AndroidChatSoundPlayer
                     bufferId,
                     type,
                     buffer.muted,
-                    policy.allowsNotification(
-                        senderAccount,
-                        normalizedActor ?: rules.normalize(senderNick.orEmpty()),
-                        directMessage = type == BufferType.QUERY,
-                        hasMention = hasMention,
-                    ),
+                    senderAllowed(settings),
                 )
             if (eligible == null) return
-            playConfigured(ChatSoundCue.RECEIVE, bufferId)
+            playConfigured(ChatSoundCue.RECEIVE, bufferId, arrival) {
+                val current = settingsRepository.settings.first()
+                current.chatSoundsEnabled && senderAllowed(current)
+            }
         }
 
         override suspend fun onOutgoingAccepted(bufferId: Long) {
@@ -480,19 +501,36 @@ class AndroidChatSoundPlayer
         private suspend fun playConfigured(
             cue: ChatSoundCue,
             bufferId: Long,
+            arrival: ChatReceiveSoundPresentation.Arrival? = null,
+            receiveStillAllowed: suspend () -> Boolean = { true },
         ) = dispatchConfiguredChatSound(
             config = chatSoundPrefs.config,
             stillEligible = {
-                foregroundBufferTracker.foregroundBufferId.value == bufferId &&
-                    !audioActivityTracker.recording.value && !audioPlaybackController.state.value.playing
+                canPlayIn(bufferId) && (arrival == null || receivePresentation.isCurrent(arrival))
             },
         ) { config ->
             synchronized(this) {
-                conversation.next(cue, bufferId, android.os.SystemClock.elapsedRealtimeNanos(), config)?.let {
-                    backend.play(config, cue, it)
+                val selection = conversation.next(cue, bufferId, android.os.SystemClock.elapsedRealtimeNanos(), config) ?: return@dispatchConfiguredChatSound
+                if (arrival != null) {
+                    receivePresentation.dispatch(
+                        arrival,
+                        applicationScope,
+                        preferencesStillAllowSound = {
+                            canPlayIn(bufferId) && receiveStillAllowed() &&
+                                chatSoundPrefs.config.first().hasSameReceiveSound(config)
+                        },
+                    ) {
+                        if (canPlayIn(bufferId)) backend.play(config, cue, selection)
+                    }
+                } else {
+                    backend.play(config, cue, selection)
                 }
             }
         }
+
+        private fun canPlayIn(bufferId: Long): Boolean =
+            foregroundBufferTracker.foregroundBufferId.value == bufferId &&
+                !audioActivityTracker.recording.value && !audioPlaybackController.state.value.playing
 
         fun previewSend(config: ChatSoundConfig) = backend.preview(config, ChatSoundCue.SEND)
 

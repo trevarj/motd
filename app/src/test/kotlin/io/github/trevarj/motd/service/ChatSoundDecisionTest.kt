@@ -42,6 +42,8 @@ import io.github.trevarj.motd.irc.proto.IrcCaseMapping
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.irc.proto.Prefix
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -57,6 +59,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.util.ReflectionHelpers
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ChatSoundDecisionTest {
     @Test
@@ -87,6 +90,166 @@ class ChatSoundDecisionTest {
                 assertFalse(played)
             }
         }
+
+    @Test
+    fun `receive waits for the exact placed row and does not play it twice`() =
+        runTest {
+            val presentation = ChatReceiveSoundPresentation()
+            val session = presentation.open(7)
+            presentation.update(session, liveEnd = true, readableRows = setOf(40))
+            val arrival = requireNotNull(presentation.atArrival(7, 42))
+            var plays = 0
+            presentation.dispatch(arrival, backgroundScope, { true }) { plays++ }
+            testScheduler.runCurrent()
+            presentation.update(session, liveEnd = true, readableRows = setOf(41))
+            testScheduler.advanceTimeBy(300)
+            testScheduler.runCurrent()
+            assertEquals(0, plays)
+
+            presentation.update(session, liveEnd = true, readableRows = setOf(42))
+            presentation.update(session, liveEnd = true, readableRows = setOf(43))
+            testScheduler.runCurrent()
+            assertEquals(1, plays)
+            testScheduler.advanceTimeBy(1_000)
+            testScheduler.runCurrent()
+            assertEquals(1, plays)
+
+            val preparing = requireNotNull(presentation.atArrival(7, 44))
+            presentation.update(session, liveEnd = true, readableRows = setOf(44))
+            presentation.update(session, liveEnd = true, readableRows = setOf(45))
+            presentation.dispatch(preparing, backgroundScope, { true }) { plays++ }
+            presentation.discard(preparing)
+            testScheduler.runCurrent()
+            assertEquals(2, plays)
+        }
+
+    @Test
+    fun `receive times out for a stalled row and releases immediately when parked`() =
+        runTest {
+            val presentation = ChatReceiveSoundPresentation()
+            assertNull(presentation.atArrival(7, 41))
+            val session = presentation.open(7)
+            presentation.update(session, liveEnd = true, readableRows = setOf(40))
+            val arrival = requireNotNull(presentation.atArrival(7, 41))
+            val played = mutableListOf<Long>()
+            presentation.dispatch(arrival, backgroundScope, { true }) { played += 41L }
+            testScheduler.runCurrent()
+            testScheduler.advanceTimeBy(749)
+            testScheduler.runCurrent()
+            assertTrue(played.isEmpty())
+            testScheduler.advanceTimeBy(1)
+            testScheduler.runCurrent()
+            assertEquals(listOf(41L), played)
+
+            val following = requireNotNull(presentation.atArrival(7, 42))
+            presentation.dispatch(following, backgroundScope, { true }) { played += 42L }
+            presentation.update(session, liveEnd = false, readableRows = emptySet())
+            presentation.update(session, liveEnd = true, readableRows = setOf(40))
+            testScheduler.runCurrent()
+            assertEquals(listOf(41L, 42L), played)
+
+            presentation.update(session, liveEnd = false, readableRows = emptySet())
+            val parked = requireNotNull(presentation.atArrival(7, 43))
+            presentation.update(session, liveEnd = true, readableRows = setOf(40))
+            presentation.dispatch(parked, backgroundScope, { true }) { played += 43L }
+            assertEquals(listOf(41L, 42L, 43L), played)
+        }
+
+    @Test
+    fun `room or session replacement drops old cues even after placement starts dispatch`() =
+        runTest {
+            val presentation = ChatReceiveSoundPresentation()
+            val session = presentation.open(7)
+            presentation.update(session, liveEnd = true, readableRows = emptySet())
+            val arrival = requireNotNull(presentation.atArrival(7, 41))
+            val pending = requireNotNull(presentation.atArrival(7, 42))
+            val preparing = requireNotNull(presentation.atArrival(7, 43))
+            val preferences = CompletableDeferred<Boolean>()
+            val played = mutableListOf<Long>()
+            presentation.dispatch(arrival, backgroundScope, { preferences.await() }) { played += 41L }
+            presentation.dispatch(pending, backgroundScope, { true }) { played += 42L }
+            testScheduler.runCurrent()
+            presentation.update(session, liveEnd = true, readableRows = setOf(41))
+            testScheduler.runCurrent()
+
+            presentation.open(8)
+            assertNull(presentation.atArrival(7, 41))
+            val reopened = presentation.open(7)
+            presentation.close(session)
+            presentation.update(session, liveEnd = true, readableRows = setOf(42))
+            presentation.dispatch(preparing, backgroundScope, { true }) { played += 43L }
+            preferences.complete(true)
+            testScheduler.advanceTimeBy(1_000)
+            testScheduler.runCurrent()
+            assertTrue(played.isEmpty())
+
+            presentation.update(reopened, liveEnd = true, readableRows = emptySet())
+            val replacement = requireNotNull(presentation.atArrival(7, 44))
+            val selected = ChatSoundConfig()
+            var current = selected
+            presentation.dispatch(replacement, backgroundScope, { current.hasSameReceiveSound(selected) }) { played += 44L }
+            current = current.copy(masterVolume = 1)
+            presentation.update(reopened, liveEnd = true, readableRows = setOf(44))
+            testScheduler.runCurrent()
+            assertTrue(played.isEmpty())
+        }
+
+    @Test
+    fun `jointly placed receives play in acceptance order even with slow preference reads`() =
+        runTest {
+            val presentation = ChatReceiveSoundPresentation()
+            val session = presentation.open(7)
+            presentation.update(session, liveEnd = true, readableRows = emptySet())
+            val first = requireNotNull(presentation.atArrival(7, 41))
+            val second = requireNotNull(presentation.atArrival(7, 42))
+            val preferences = CompletableDeferred<Boolean>()
+            val played = mutableListOf<Long>()
+            presentation.dispatch(first, backgroundScope, { preferences.await() }) { played += 41L }
+            presentation.update(session, liveEnd = true, readableRows = setOf(42, 41))
+            presentation.dispatch(second, backgroundScope, { true }) { played += 42L }
+            testScheduler.runCurrent()
+            assertTrue(played.isEmpty())
+            preferences.complete(true)
+            testScheduler.runCurrent()
+            assertEquals(listOf(41L, 42L), played)
+        }
+
+    @Test
+    fun `expired and scope canceled deferred receives do not replay`() =
+        runTest {
+            val presentation = ChatReceiveSoundPresentation()
+            val session = presentation.open(7)
+            presentation.update(session, liveEnd = true, readableRows = emptySet())
+            val preferences = CompletableDeferred<Boolean>()
+            val expired = requireNotNull(presentation.atArrival(7, 41))
+            val fallback = requireNotNull(presentation.atArrival(7, 42))
+            var plays = 0
+            presentation.dispatch(expired, backgroundScope, { preferences.await() }) { plays++ }
+            presentation.dispatch(fallback, backgroundScope, { true }) { plays++ }
+            presentation.update(session, liveEnd = true, readableRows = setOf(41))
+            testScheduler.runCurrent()
+            testScheduler.advanceTimeBy(750)
+            testScheduler.runCurrent()
+            preferences.complete(true)
+            testScheduler.runCurrent()
+            assertEquals(1, plays)
+
+            val waiting = requireNotNull(presentation.atArrival(7, 43))
+            presentation.dispatch(waiting, backgroundScope, { true }) { plays++ }
+            backgroundScope.coroutineContext.cancelChildren()
+            presentation.update(session, liveEnd = true, readableRows = setOf(43))
+            testScheduler.runCurrent()
+            assertEquals(1, plays)
+        }
+
+    @Test
+    fun `queued receive config ignores send only changes`() {
+        val selected = ChatSoundConfig()
+        assertTrue(selected.hasSameReceiveSound(selected.copy(send = selected.send.copy(enabled = false))))
+        assertFalse(selected.hasSameReceiveSound(selected.copy(receive = selected.receive.copy(pitch = 1))))
+        assertFalse(selected.hasSameReceiveSound(selected.copy(variation = ChatSoundVariation.FIXED)))
+        assertFalse(selected.hasSameReceiveSound(selected.copy(receiveMelody = ChatSoundMelody.VICTORY)))
+    }
 
     @Test
     fun `conversation resets partial phrases and preserves receive burst across sends`() {
@@ -483,8 +646,12 @@ class ChatSoundDecisionTest {
                         isSelf = false,
                         replyToMsgid = "self-parent",
                     )
+                val presentation = ChatReceiveSoundPresentation()
+
+                fun newPlayer() = AndroidChatSoundPlayer(db, tracker, repo, prefs, backend, playback, AudioActivityTracker(), presentation, backgroundScope)
+
                 for (hasMention in listOf(false, true)) {
-                    val player = AndroidChatSoundPlayer(db, tracker, repo, prefs, backend, playback, AudioActivityTracker())
+                    val player = newPlayer()
                     player.onCanonicalIncoming(bufferId, BufferType.CHANNEL, message, canonical.copy(hasMention = hasMention, directMention = hasMention))
                     // Observe accepted cues before SoundPool's asynchronous asset-loading boundary.
                     val conversation = ReflectionHelpers.getField<ChatSoundConversation>(player, "conversation")
@@ -506,7 +673,7 @@ class ChatSoundDecisionTest {
                     val stored = requireNotNull(db.messageDao().byMsgid(bufferId, checkNotNull(incoming.ctx.msgid)))
                     assertEquals(match, stored.keywordMatch)
                     assertFalse(stored.directMention)
-                    val player = AndroidChatSoundPlayer(db, tracker, repo, prefs, backend, playback, AudioActivityTracker())
+                    val player = newPlayer()
                     player.onCanonicalIncoming(bufferId, BufferType.CHANNEL, incoming, stored)
                     val conversation = ReflectionHelpers.getField<ChatSoundConversation>(player, "conversation")
                     assertEquals(

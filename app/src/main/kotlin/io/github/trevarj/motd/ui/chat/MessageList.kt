@@ -819,13 +819,14 @@ fun MessageList(
                             .fillMaxWidth()
                             .then(highlight)
                             .then(if (activeMetrics != null) Modifier.onSizeChanged { activeMetrics.fullHeightPx = it.height } else Modifier)
-                            .then(if (senderMetrics != null) Modifier.onGloballyPositioned { senderMetrics.senderCoordinates = it } else Modifier),
+                            .then(if (activeMetrics != null) Modifier.onGloballyPositioned { activeMetrics.senderCoordinates = it } else Modifier),
                 ) {
                     if ((foolMode == FoolsMode.COLLAPSE || foolMode == FoolsMode.HIDE) && !renderExpanded) {
                         activeMetrics?.let { metrics ->
                             SideEffect {
                                 metrics.leadingGapPx = 0
                                 metrics.senderRow = null
+                                metrics.senderBody = null
                             }
                         }
                         FoolPlaceholderRow(
@@ -852,6 +853,7 @@ fun MessageList(
                                 SideEffect {
                                     metrics.leadingGapPx = 0
                                     metrics.senderRow = null
+                                    metrics.senderBody = null
                                 }
                             }
                             QuietEbooksMessageRow(
@@ -2250,6 +2252,10 @@ private fun MessageRow(
         }
     val bodyConcealment = io.github.trevarj.motd.ui.components.LocalFoolBodyConcealment.current
     val sourceSwipeEnabled = swipeToReplyEnabled && !bodyConcealment.concealed && !selecting
+    val measureBody = contentMetrics.takeUnless { bodyConcealment.concealed }
+    if (measureBody == null && contentMetrics != null) {
+        SideEffect { contentMetrics.senderBody = null }
+    }
     val measureSender = senderMetrics.takeIf { rawSender.isNotBlank() && !bodyConcealment.concealed }
     if (senderMetrics != null) {
         val senderRow =
@@ -2283,7 +2289,7 @@ private fun MessageRow(
         Column(
             modifier =
                 rowModifier.fillMaxWidth().then(
-                    if (measureSender != null) Modifier.onGloballyPositioned { measureSender.positionSenderBody(it) } else Modifier,
+                    if (measureBody != null) Modifier.onGloballyPositioned { measureBody.positionSenderBody(it) } else Modifier,
                 ),
         ) {
             val messageBubble: @Composable () -> Unit = {
