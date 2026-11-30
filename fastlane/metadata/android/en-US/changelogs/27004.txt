@@ -1,0 +1,3 @@
+- Keep sent messages visible in Two-line layout when dismissing the keyboard, and smooth the send animation.
+- Play incoming message sounds when the messages appear in the open chat.
+- Reduce stutter from unnecessary chat redraws during sends.
