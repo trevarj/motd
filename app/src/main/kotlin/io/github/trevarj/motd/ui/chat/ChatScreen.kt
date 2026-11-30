@@ -3611,9 +3611,12 @@ internal fun ChatContent(
                             morph?.join()
                         }
                     }
+                val handoffOnImeMotion = conversationLayout.effective != LayoutDensity.TWO_LINE
                 val viewportMotion =
                     launch {
-                        snapshotFlow { listState.isScrollInProgress || imeInsets.getBottom(imeDensity) != launchViewport.imeBottom }.first { it }
+                        snapshotFlow {
+                            listState.isScrollInProgress || (handoffOnImeMotion && imeInsets.getBottom(imeDensity) != launchViewport.imeBottom)
+                        }.first { it }
                         if (animation.isActive && handoff == null) {
                             detachFlight()
                             animation.cancel()

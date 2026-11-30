@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.text.SpannableString
+import android.view.View
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -181,6 +182,7 @@ import io.github.trevarj.motd.ui.chat.ChatViewModelTest
 import io.github.trevarj.motd.ui.chat.ChatWallpaperBackground
 import io.github.trevarj.motd.ui.chat.ComposerDraftState
 import io.github.trevarj.motd.ui.chat.ComposerDraftStore
+import io.github.trevarj.motd.ui.chat.ConversationLayoutState
 import io.github.trevarj.motd.ui.chat.EntryPositionState
 import io.github.trevarj.motd.ui.chat.ExternalTranslationRequest
 import io.github.trevarj.motd.ui.chat.MessageForwardError
@@ -531,6 +533,7 @@ class ComposerSendClearUiTest {
         aiSheet: @Composable () -> Unit = {},
         dickordEnabled: () -> Boolean = { false },
         layoutDensity: () -> LayoutDensity = { LayoutDensity.COMFORTABLE },
+        conversationLayout: ConversationLayoutState = ConversationLayoutState(),
         chatWallpaper: WallpaperRenderSpec = resolveWallpaper(AppearanceConfig()),
         collapseTitleBar: () -> Boolean = { true },
         onAudioToggle: (AudioPlaybackRequest) -> Unit = {},
@@ -669,6 +672,7 @@ class ComposerSendClearUiTest {
                             showLinkPreviews = showLinkPreviews,
                             composerStyle = composerStyle(),
                             chatWallpaper = chatWallpaper,
+                            conversationLayout = conversationLayout,
                             collapseTitleBar = collapseTitleBar(),
                             memberNicks = memberNicks,
                             knownNicks = knownNicks,
@@ -5691,6 +5695,118 @@ class ComposerSendClearUiTest {
 
     @Test
     @Config(sdk = [35])
+    fun twoLineSendFlightSurvivesImeDismissalUntilDelayedRowArrives() {
+        val history = headerHistory().take(1)
+        val text = "Outgoing motion"
+        val sent =
+            history.single().copy(
+                id = 101,
+                msgid = "two-line-outgoing",
+                dedupKey = "two-line-outgoing",
+                sender = "me",
+                text = text,
+                ircFormattedText = "\u0004000000,ff00ff$text\u000f",
+                isSelf = true,
+                serverTime = 101_000,
+                timelineOrder = 101,
+            )
+        val ircText = checkNotNull(sent.ircFormattedText)
+        val pages = MutableStateFlow(PagingData.from(history))
+        var draft by mutableStateOf(ComposerDraftState(ircText, hydrated = true, revision = 1))
+        var flight by mutableStateOf<OutgoingFlight?>(null)
+        val settled = mutableListOf<Long>()
+        setContent(
+            draft = { draft },
+            pages = pages,
+            layoutDensity = { LayoutDensity.TWO_LINE },
+            conversationLayout = ConversationLayoutState(global = LayoutDensity.TWO_LINE),
+            collapseTitleBar = { false },
+            chatWallpaper = WallpaperRenderSpec(WallpaperSelection(ChatWallpaperPreset.NONE), null),
+            outgoingFlight = { flight },
+            onFlightSettled = {
+                settled += it
+                flight = null
+            },
+            onSubmit = { text, followNewest ->
+                assertEquals(ircText, text)
+                assertTrue(followNewest)
+                flight = OutgoingFlight(token = 7, text = text, launchedAtMs = sent.serverTime, eventIds = setOf(sent.id))
+            },
+        )
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        val host = compose.onNodeWithTag("chat_bottom_host")
+        val root = compose.onNodeWithTag("chat_surface_root")
+        val view = checkNotNull(timeline.fetchSemanticsNode().root as? ViewRootForTest).view
+        val rowTag = timelineMessageTag(sent.msgid, sent.id)
+        val row = compose.onNodeWithTag(rowTag, useUnmergedTree = true)
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val emptyDraft = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(""))
+
+        fun assertAwaitingRow() {
+            row.assertDoesNotExist()
+            field.assert(emptyDraft)
+            compose.runOnIdle { assertTrue("The flight must not settle before its row arrives", settled.isEmpty()) }
+            val frame = root.captureToImage().asAndroidBitmap()
+            val scanline = IntArray(frame.width)
+            assertTrue(
+                "The ghost must still paint the outgoing text's IRC background",
+                (0 until frame.height).any { y ->
+                    frame.getPixels(scanline, 0, frame.width, 0, y, frame.width, 1)
+                    Color.MAGENTA in scanline
+                },
+            )
+        }
+
+        setIme(view, 240)
+        timeline.performScrollToIndex(0)
+        compose.waitForIdle()
+        val hostWithIme = host.getUnclippedBoundsInRoot().top
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        compose.mainClock.advanceTimeBy(128)
+        assertAwaitingRow()
+
+        setIme(view, 160)
+        compose.mainClock.advanceTimeBy(64)
+        assertAwaitingRow()
+        setIme(view, 0)
+        compose.mainClock.advanceTimeBy(64)
+        assertAwaitingRow()
+        compose.mainClock.advanceTimeBy(400)
+        assertTrue("Keyboard dismissal must move the bottom host", host.getUnclippedBoundsInRoot().top > hostWithIme)
+        assertAwaitingRow()
+
+        compose.runOnIdle {
+            draft = draft.copy(text = "", revision = draft.revision + 1)
+            pages.value = PagingData.from(listOf(sent) + history)
+        }
+        compose.mainClock.autoAdvance = true
+        row.assertIsDisplayed()
+        compose.onAllNodesWithTag(rowTag, useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithText(sent.text, useUnmergedTree = true).assertCountEquals(1)
+        field.assert(emptyDraft)
+        compose.runOnIdle { assertEquals(listOf(7L), settled) }
+    }
+
+    private fun setIme(
+        view: View,
+        bottom: Int,
+    ) {
+        compose.runOnUiThread {
+            ViewCompat.dispatchApplyWindowInsets(
+                view,
+                WindowInsetsCompat
+                    .Builder()
+                    .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, bottom))
+                    .setVisible(WindowInsetsCompat.Type.ime(), bottom > 0)
+                    .build(),
+            )
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    @Config(sdk = [35])
     fun landingTimeoutDrainsRunwayWithoutMovingNeighborsInOneFrame() = assertSendHandsOffWhenViewportMoves(dismissIme = false, delayRow = true, waitForTimeout = true)
 
     private fun assertSendHandsOffWhenViewportMoves(
@@ -5739,20 +5855,7 @@ class ComposerSendClearUiTest {
         val host = compose.onNodeWithTag("chat_bottom_host")
         val view = checkNotNull(timeline.fetchSemanticsNode().root as? ViewRootForTest).view
 
-        fun setIme(bottom: Int) {
-            compose.runOnUiThread {
-                ViewCompat.dispatchApplyWindowInsets(
-                    view,
-                    WindowInsetsCompat
-                        .Builder()
-                        .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, bottom))
-                        .setVisible(WindowInsetsCompat.Type.ime(), bottom > 0)
-                        .build(),
-                )
-            }
-            compose.waitForIdle()
-        }
-        if (dismissIme) setIme(240)
+        if (dismissIme) setIme(view, 240)
         timeline.performScrollToIndex(0)
         compose.waitForIdle()
 
@@ -5801,7 +5904,7 @@ class ComposerSendClearUiTest {
             assertContinuousFrames(17)
         } else if (dismissIme) {
             val before = priorDistanceFromComposer()
-            setIme(160)
+            setIme(view, 160)
             assertContinuousFrames(3, initial = before)
             compose.runOnIdle { assertEquals("Keyboard handoff releases the flight token", listOf(7L), settled) }
             if (landDuringHandoff) {
@@ -5811,7 +5914,7 @@ class ComposerSendClearUiTest {
                 assertContinuousFrames(11, initial = beforeArrival)
             } else {
                 val beforeClose = priorDistanceFromComposer()
-                setIme(0)
+                setIme(view, 0)
                 assertContinuousFrames(17, initial = beforeClose)
             }
             if (!delayRow || landDuringHandoff) compose.onNodeWithText(sent.text).assertIsDisplayed()
