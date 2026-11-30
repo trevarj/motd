@@ -174,11 +174,57 @@ class ChatInteractionBenchmark {
     }
 
     @Test
+    fun sendWhileDismissingKeyboard() {
+        lateinit var payload: String
+        lateinit var send: Point
+        val twoLine = By.res("chat_layout_effective_two_line")
+        lateinit var echoedRow: BySelector
+        profile(setup = {
+            device.openLatestRoom()
+            if (!device.hasObject(twoLine)) {
+                device.click(By.res("chat_overflow"))
+                device.click(By.res("chat_layout_menu"))
+                device.click(By.text("Two-line"))
+                device.key(KeyEvent.KEYCODE_BACK)
+                device.await(twoLine)
+            }
+            val connecting = By.text("Connecting…|Registering…|Disconnected".toPattern()).hasAncestor(By.res("chat_top_app_bar"))
+            awaitValue("connection ready") { true.takeUnless { device.hasObject(connecting) } }
+            device.click(editor)
+            awaitValue("visible soft keyboard") { true.takeIf { imeIsVisible() } }
+            payload = "bench flight ${UUID.randomUUID().toString().take(8)} outgoing message"
+            echoedRow = rowWithBody(payload, By.res("chat_message_bench-live-.*".toPattern()))
+            send = device.stageSend(payload)
+        }) { timings ->
+            timings.observe("sendAndDismissToEchoedRow") {
+                device.tap(send)
+                device.key(KeyEvent.KEYCODE_BACK)
+                try {
+                    awaitValue("dismissed keyboard and echoed message") {
+                        true.takeIf { !imeIsVisible() && device.hasObject(echoedRow) }
+                    }
+                } catch (error: IllegalStateException) {
+                    val ime = imeIsVisible()
+                    val echoed = device.hasObject(echoedRow)
+                    val draft = device.hasObject(By.res(EDITOR).text(payload))
+                    val row = device.hasObject(rowWithBody(payload))
+                    throw IllegalStateException("send did not settle: ime=$ime, echoed=$echoed, draft=$draft, row=$row", error)
+                }
+            }
+            val row = device.findObjects(rowWithBody(payload)).singleOrNull()
+            check(row?.resourceName?.startsWith("chat_message_bench-live-") == true) {
+                "send must leave one echoed row in the timeline"
+            }
+            check(!device.hasObject(newestFab)) { "sending moved the reader off the newest edge" }
+        }
+    }
+
+    @Test
     fun sendToFailedControls() {
         lateinit var payload: String
         lateinit var send: Point
         profile(setup = {
-            device.openLatestFailureRoom()
+            device.openLatestRoom()
             payload = failPayload()
             send = device.stageSend(payload)
         }) { timings ->
@@ -197,7 +243,7 @@ class ChatInteractionBenchmark {
         lateinit var retry: Point
         lateinit var deliveredTag: String
         profile(setup = {
-            device.openLatestFailureRoom()
+            device.openLatestRoom()
             payload = failPayload()
             deliveredTag = retryEchoTag(payload)
             device.failSend(payload)
@@ -228,7 +274,7 @@ class ChatInteractionBenchmark {
         lateinit var payload: String
         lateinit var delete: Point
         profile(setup = {
-            device.openLatestFailureRoom()
+            device.openLatestRoom()
             survivor = failPayload()
             payload = failPayload()
             device.failSend(survivor)
@@ -445,13 +491,13 @@ private fun UiDevice.openChat(
     awaitAnchor(own, other)
 }
 
-private fun UiDevice.openLatestFailureRoom() {
+private fun UiDevice.openLatestRoom() {
     click(chatRow(ROOM_A))
     // Earlier iterations leave real rows in the timeline and can push the original seed offscreen.
     awaitValue("$ROOM_A chat title") {
         findObject(By.res("chat_title").text(ROOM_A)) ?: findObject(By.text(ROOM_A).hasAncestor(By.res("chat_title")))
     }
-    awaitValue("failure fixture timeline after entry") {
+    awaitValue("fixture timeline after entry") {
         true.takeIf { hasObject(By.res(TIMELINE)) && !hasObject(By.res("chat_entry_veil")) }
     }
     jumpToNewestIfNeeded()

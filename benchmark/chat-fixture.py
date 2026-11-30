@@ -231,6 +231,8 @@ class Fixture(StreamRequestHandler):
                 # ponytail: one short per-client pause, not a general delivery scheduler.
                 sleep(1.2)
                 msgid = "bench-retry-" + sha256(text.encode("utf-8")).hexdigest()[:16]
+        if target == A and text.startswith("bench flight "):
+            sleep(0.35)
         row = self.append(target, self.nick, text, msgid, tags.get("+reply") or tags.get("+draft/reply"))
         if "echo-message" in self.caps:
             self.send(self.message(target, row, label))

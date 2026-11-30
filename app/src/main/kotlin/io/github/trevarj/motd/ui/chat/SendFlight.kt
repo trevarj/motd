@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.util.fastFirstOrNull
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.ui.components.MessageBubble
@@ -251,6 +253,15 @@ internal fun sendFlightGhostTop(
     return landingTop?.let { max(ghostTop, it) } ?: ghostTop
 }
 
+internal fun sendFlightViewportTop(
+    startTop: Float,
+    ghostHeight: Float,
+    viewportHeight: Int,
+    bottomPadding: Int,
+    liftFraction: Float,
+    landingOffset: Int = 0,
+): Float = startTop + (viewportHeight - bottomPadding - landingOffset - ghostHeight - startTop) * liftFraction.coerceIn(0f, 1f)
+
 /**
  * The bubble that rises from the composer into the timeline after a send.
  *
@@ -277,6 +288,7 @@ internal fun BoxScope.SendFlightOverlay(
     anchors: SendFlightAnchors,
     motion: SendFlightMotion,
     listShift: () -> Float,
+    twoLineListState: LazyListState? = null,
     selfNick: String,
     showSender: Boolean,
     networkId: Long?,
@@ -306,20 +318,27 @@ internal fun BoxScope.SendFlightOverlay(
                 // Layout-phase write: sizes the runway the timeline opens under this flight.
                 .onSizeChanged { anchors.ghostHeight = it.height.toFloat() }
                 .graphicsLayer {
-                    // Launch stays pinned in window space as the header moves this host; landing
-                    // stays live while the keyboard and list settle.
-                    val landing = anchors.landingRow?.second?.let(anchors::local)
+                    val startTop = start.top - anchors.hostOrigin.y
+                    val lift = motion.lift.value
+                    val viewport = twoLineListState?.layoutInfo
                     translationY =
-                        sendFlightGhostTop(
-                            startTop = start.top - anchors.hostOrigin.y,
-                            ghostHeight = size.height,
-                            listShift = listShift(),
-                            landingTop = landing?.top,
-                            landingBottom = landing?.bottom,
-                            flightFraction = motion.progress.value,
-                            liftFraction = motion.lift.value,
-                            footDrop = anchors.composerFootDrop(),
-                        )
+                        if (viewport != null && viewport.viewportSize.height > 0) {
+                            val landingId = anchors.landingRow?.first
+                            val offset = landingId?.let { id -> viewport.visibleItemsInfo.fastFirstOrNull { it.key == id }?.offset } ?: 0
+                            sendFlightViewportTop(startTop, size.height, viewport.viewportSize.height, viewport.beforeContentPadding, lift, offset)
+                        } else {
+                            val landing = anchors.landingRow?.second?.let(anchors::local)
+                            sendFlightGhostTop(
+                                startTop = startTop,
+                                ghostHeight = size.height,
+                                listShift = listShift(),
+                                landingTop = landing?.top,
+                                landingBottom = landing?.bottom,
+                                flightFraction = motion.progress.value,
+                                liftFraction = lift,
+                                footDrop = anchors.composerFootDrop(),
+                            )
+                        }
                 }.clearAndSetSemantics {},
     ) {
         MessageBubble(

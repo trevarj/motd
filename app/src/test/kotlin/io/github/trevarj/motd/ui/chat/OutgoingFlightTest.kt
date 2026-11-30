@@ -210,6 +210,18 @@ class OutgoingFlightTest {
     }
 
     @Test
+    fun `two-line send tracks the live timeline slot rather than the field when the keyboard closes`() {
+        val start = 400f
+        val ghostHeight = 60f
+        assertEquals(start, sendFlightViewportTop(start, ghostHeight, 540, 90, 0f), 0f)
+        assertEquals(395f, sendFlightViewportTop(start, ghostHeight, 540, 90, 0.5f), 0f)
+        assertEquals(560f, sendFlightViewportTop(start, ghostHeight, 710, 90, 1f), 0f)
+        assertEquals(660f, sendFlightViewportTop(start, ghostHeight, 810, 90, 1.02f), 0f)
+        assertEquals(660f, sendFlightViewportTop(start, ghostHeight, 810, 90, 1f), 0f)
+        assertEquals(646f, sendFlightViewportTop(start, ghostHeight, 810, 90, 1f, landingOffset = 14), 0f)
+    }
+
+    @Test
     fun `composer foot movement is signed and absent geometry has no displacement`() {
         val anchors = SendFlightAnchors()
         assertEquals(0f, anchors.composerFootDrop(), 0.001f)

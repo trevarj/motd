@@ -145,6 +145,11 @@ rejected immediately the first time; its next send gets a labelled self echo aft
 so the app can expose pending retry separately from confirmation. `bench burst…` echoes
 normally and adds six incoming rows, ending with `incoming burst ready`.
 
+`sendWhileDismissingKeyboard` selects Two-line layout, taps Send and immediately dismisses
+the open keyboard. The fixture delays that send's self echo by 350 ms. The journey checks
+the echoed row is unique and the timeline remains at newest. Staging and opening the keyboard
+happen outside the measured window.
+
 On first join, setup uses the return-to-newest action if the initial unread viewport hides the
 ready marker, then waits for the marker before leaving the room.
 

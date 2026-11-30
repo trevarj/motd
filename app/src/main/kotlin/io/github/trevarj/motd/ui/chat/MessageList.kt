@@ -610,11 +610,14 @@ fun MessageList(
                 MessagePlaceholderRow(placeholderHeight)
                 return@items
             }
-            if (msg.id in heldLiveEntryIds && outgoingFlight?.matches(msg) != true && msg.id !in flownRowIds) {
+            val landingProgress = flightProgress.takeIf { outgoingFlight?.matches(msg) == true }
+            val flown = msg.id in flownRowIds
+            if (msg.id in heldLiveEntryIds && landingProgress == null && !flown) {
                 Spacer(Modifier.fillMaxWidth())
                 return@items
             }
             val liveEntry = msg.id in liveEntryIds
+            val animateEntry = liveEntry && !flown
             if (liveEntry) {
                 val latestOnConsumed by rememberUpdatedState(onLiveEntryConsumed)
                 DisposableEffect(msg.id) {
@@ -644,7 +647,7 @@ fun MessageList(
             val translationContent: (@Composable (Color) -> Unit)? =
                 translation?.let { result -> { color -> InlineMessageTranslation(result, color) { onDismissExternalTranslation(result.eventId) } } }
             val translationHostModifier = if (translation != null) Modifier.testTag("message_translation_host_${msg.id}") else Modifier
-            val eventHold = onLongPress.takeUnless { outgoingFlight?.matches(msg) == true }
+            val eventHold = onLongPress.takeIf { landingProgress == null }
             val older = if (index + 1 < snapshot.size) snapshot[index + 1] else null
             val newer = if (index > 0) snapshot[index - 1] else null
 
@@ -654,11 +657,9 @@ fun MessageList(
             if (msg.kind == MessageKind.INVITE) {
                 TimelineSeamAbove(rowSeam(msg, older, timelineSeams), onLoadGap, placementModifier) { seamModifier ->
                     LiveTimelineEntry(
-                        liveEntry,
+                        animateEntry,
                         msg,
-                        outgoingFlight,
-                        flownRowIds,
-                        flightProgress,
+                        landingProgress,
                         onFlightRowPositioned,
                         onRunningChanged = onLiveEntryRunningChanged,
                         modifier = seamModifier,
@@ -680,11 +681,9 @@ fun MessageList(
             if (msg.kind == MessageKind.NETSPLIT || msg.kind == MessageKind.NETJOIN) {
                 TimelineSeamAbove(rowSeam(msg, older, timelineSeams), onLoadGap, placementModifier) { seamModifier ->
                     LiveTimelineEntry(
-                        liveEntry,
+                        animateEntry,
                         msg,
-                        outgoingFlight,
-                        flownRowIds,
-                        flightProgress,
+                        landingProgress,
                         onFlightRowPositioned,
                         onRunningChanged = onLiveEntryRunningChanged,
                         modifier = seamModifier,
@@ -704,11 +703,9 @@ fun MessageList(
             if (msg.kind == MessageKind.DCC_TRANSFER) {
                 TimelineSeamAbove(rowSeam(msg, older, timelineSeams), onLoadGap, placementModifier) { seamModifier ->
                     LiveTimelineEntry(
-                        liveEntry,
+                        animateEntry,
                         msg,
-                        outgoingFlight,
-                        flownRowIds,
-                        flightProgress,
+                        landingProgress,
                         onFlightRowPositioned,
                         onRunningChanged = onLiveEntryRunningChanged,
                         modifier = seamModifier,
@@ -743,11 +740,9 @@ fun MessageList(
                     return@items
                 }
                 LiveTimelineEntry(
-                    liveEntry,
+                    animateEntry,
                     msg,
-                    outgoingFlight,
-                    flownRowIds,
-                    flightProgress,
+                    landingProgress,
                     onFlightRowPositioned,
                     onRunningChanged = onLiveEntryRunningChanged,
                     modifier = placementModifier,
@@ -911,7 +906,7 @@ fun MessageList(
                         loadPreview = loadPreview,
                         showImages = showImages,
                         showLinkPreviews = showLinkPreviews,
-                        richContentGate = richContentGate.takeUnless { outgoingFlight?.matches(msg) == true },
+                        richContentGate = richContentGate.takeIf { landingProgress == null },
                         cachedPreview = cachedPreview,
                         loadAudioMetadata = loadAudioMetadata,
                         cachedAudioMetadata = cachedAudioMetadata,
@@ -942,15 +937,13 @@ fun MessageList(
                 }
             }
             LiveTimelineEntry(
-                liveEntry,
+                animateEntry,
                 msg,
-                outgoingFlight,
-                flownRowIds,
-                flightProgress,
+                landingProgress,
                 onFlightRowPositioned,
                 onRunningChanged = onLiveEntryRunningChanged,
                 modifier = placementModifier,
-                showFlightLanding = showFlightLanding,
+                showFlightLanding = landingProgress != null && showFlightLanding,
                 content = { rowModifier ->
                     if (isFool) {
                         val foolContent: @Composable (Modifier) -> Unit = { contentModifier ->
@@ -1370,11 +1363,9 @@ internal fun MessagePlaceholderRow(height: () -> Dp = { DEFAULT_TIMELINE_ROW_HEI
 /** Applies the one-shot entrance uniformly to every kind of rendered, meaningful timeline row. */
 @Composable
 private fun LiveTimelineEntry(
-    liveEntry: Boolean,
+    animateEntry: Boolean,
     message: MessageEntity,
-    outgoingFlight: OutgoingFlight?,
-    flownRowIds: Set<Long>,
-    flightProgress: () -> Float,
+    landingProgress: (() -> Float)?,
     onFlightRowPositioned: (Long, Rect) -> Unit,
     onRunningChanged: (Boolean) -> Unit,
     modifier: Modifier,
@@ -1382,20 +1373,11 @@ private fun LiveTimelineEntry(
     content: @Composable (Modifier) -> Unit,
 ) {
     when {
-        // A send flight owns this row's entrance: the bubble travelling from the composer *is* the
-        // animation, so the row waits underneath it rather than revealing itself as well. Checked
-        // before [flownRowIds], which this very row joins the moment it first reports its bounds.
-        outgoingFlight?.matches(message) == true -> {
-            FlightLandingEntry(message.id, flightProgress, onFlightRowPositioned, modifier, showFlightLanding) { content(Modifier) }
+        landingProgress != null -> {
+            FlightLandingEntry(message.id, landingProgress, onFlightRowPositioned, modifier, showFlightLanding) { content(Modifier) }
         }
 
-        // Already delivered by a ghost. Its entrance is spent, so it renders plainly forever after
-        // even though the live-entrance set still names it.
-        message.id in flownRowIds -> {
-            content(modifier)
-        }
-
-        liveEntry -> {
+        animateEntry -> {
             val animateSize = remember(message.text) { mayContainWebUrl(message.text) }
             LiveMessageEntry(message.id, animateSize, onRunningChanged, modifier) { content(Modifier) }
         }

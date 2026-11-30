@@ -1652,7 +1652,6 @@ internal fun ChatContent(
         var restoreIntent by remember(presentationVisit) { mutableLongStateOf(entryPositionIntent) }
         val hiddenFoolVisibility =
             if (fools.isNotEmpty()) updateTransition(!restoringHiddenFools, label = "hidden_fools") else null
-        val layoutSnapshot = if (presentationLease != null) items.itemSnapshotList else null
         val measuredSnapshot =
             if (presentationLease != null) {
                 remember(presentationLease, items) {
@@ -2787,7 +2786,7 @@ internal fun ChatContent(
             initialPositionSettled,
             presentationLease,
             presentationRevision,
-            measuredSnapshot?.value,
+            if (entryVeilLifted && !payloadAdmitted && !initialPositionSettled) measuredSnapshot?.value else null,
             visibleSpec,
             presentationCompatible,
             entryPositionIntent,
@@ -5108,7 +5107,7 @@ internal fun ChatContent(
                                                 modifier =
                                                     Modifier
                                                         .onGloballyPositioned {
-                                                            if (presentationLease?.ownsSlot() == true) measuredSnapshot?.value = layoutSnapshot
+                                                            if (presentationLease?.ownsSlot() == true) measuredSnapshot?.value = snapshot
                                                         }.then(entryLayoutModifier)
                                                         .nestedScroll(readerScrollInput),
                                                 pagingHintsEnabled =
@@ -5419,6 +5418,7 @@ internal fun ChatContent(
                                     anchors = flightAnchors,
                                     motion = flightMotion,
                                     listShift = flightListShift,
+                                    twoLineListState = listState.takeIf { conversationLayout.effective == LayoutDensity.TWO_LINE },
                                     selfNick = selfNick,
                                     showSender = flightShowSender,
                                     networkId = state.buffer?.networkId,

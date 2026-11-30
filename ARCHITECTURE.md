@@ -497,6 +497,7 @@ flowchart TD
   At the existing 1.5-second timeout, an ordinary retained return can restore its freshly
   certified last confirmed viewport. That visit ignores late automatic targets, but explicit
   jumps remain available and reading still waits for fresh metadata.
+  Measured window identity wakes the entry fallback only while admission is pending.
   Once placed, surviving keyed timeline rows ease history reflow with native placement-only
   motion, never a refresh fade. Entry alignment, reader scrolling and active live/send gap
   animations retain exclusive placement ownership.
@@ -538,17 +539,18 @@ flowchart TD
   Landing-row discovery is capped at one second; an absent/offscreen row cannot keep
   the flight alive or restore submitted text to the composer.
   A submit captures launch geometry and keyboard inset at the tap, and flies only from a
-  stationary, laid-out live end. Two-line flights follow the moving composer and
-  landing row through keyboard motion. Scrolling, or keyboard motion in other
-  layouts, stops drawing the replica and eases out its remaining timeline
-  translation. The matching row starts or continues its own reveal once it lays
-  out; if it arrives after the runway settles, it enters normally.
+  stationary, laid-out live end. Two-line flights follow the timeline's live viewport and
+  landing slot through keyboard motion, independently of the animated runway.
+  Scrolling, or keyboard motion in other layouts, stops drawing the replica and
+  eases out its remaining timeline translation. The matching row starts or continues
+  its own reveal once it lays out; if it arrives after the runway settles, it enters normally.
   Submission and scroll-to-newest are unchanged.
   The composer hides a submitted reply until the draft submission resolves, not until the flight ends.
   A zero-height landing gap still reports its real window position, never the viewport origin.
   Landing geometry updates stay in layout and drawing; the status lookup observes only the
   landing ID until acceptance supplies canonical event IDs. Updating a room's read anchor
   does not resubscribe to its roster; member queries switch only when the resolved room ID changes.
+  Ordinary timeline rows do not take the active flight or its progress as render input.
   A send launched at the live bottom holds a bounded batch of new leading rows at zero height
   until handoff, token replacement, or user scrolling. Paging and transcript order stay live;
   only entrance rendering waits. The held rows survive transient empty windows and cannot advance

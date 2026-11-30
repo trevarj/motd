@@ -5742,19 +5742,22 @@ class ComposerSendClearUiTest {
         val field = compose.onNodeWithTag("chat_composer_field")
         val emptyDraft = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(""))
 
-        fun assertAwaitingRow() {
-            row.assertDoesNotExist()
-            field.assert(emptyDraft)
-            compose.runOnIdle { assertTrue("The flight must not settle before its row arrives", settled.isEmpty()) }
+        fun paintedTextTop(): Int {
             val frame = root.captureToImage().asAndroidBitmap()
             val scanline = IntArray(frame.width)
-            assertTrue(
-                "The ghost must still paint the outgoing text's IRC background",
-                (0 until frame.height).any { y ->
+            return checkNotNull(
+                (0 until frame.height).firstOrNull { y ->
                     frame.getPixels(scanline, 0, frame.width, 0, y, frame.width, 1)
                     Color.MAGENTA in scanline
                 },
-            )
+            ) { "The outgoing text's IRC background must remain painted" }
+        }
+
+        fun assertAwaitingRow(): Int {
+            row.assertDoesNotExist()
+            field.assert(emptyDraft)
+            compose.runOnIdle { assertTrue("The flight must not settle before its row arrives", settled.isEmpty()) }
+            return paintedTextTop()
         }
 
         setIme(view, 240)
@@ -5774,7 +5777,7 @@ class ComposerSendClearUiTest {
         assertAwaitingRow()
         compose.mainClock.advanceTimeBy(400)
         assertTrue("Keyboard dismissal must move the bottom host", host.getUnclippedBoundsInRoot().top > hostWithIme)
-        assertAwaitingRow()
+        val ghostTextTop = assertAwaitingRow()
 
         compose.runOnIdle {
             draft = draft.copy(text = "", revision = draft.revision + 1)
@@ -5785,6 +5788,8 @@ class ComposerSendClearUiTest {
         compose.onAllNodesWithTag(rowTag, useUnmergedTree = true).assertCountEquals(1)
         compose.onAllNodesWithText(sent.text, useUnmergedTree = true).assertCountEquals(1)
         field.assert(emptyDraft)
+        val rowTextTop = paintedTextTop()
+        assertTrue("The hovering text jumped from $ghostTextTop to $rowTextTop on landing", kotlin.math.abs(ghostTextTop - rowTextTop) <= 2)
         compose.runOnIdle { assertEquals(listOf(7L), settled) }
     }
 
