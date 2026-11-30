@@ -605,6 +605,7 @@ class ComposerUiTest {
 
         // Simulated keyboard fall and rise. The panel is measured from the same inset value the
         // ancestor imePadding() consumes, so their sum — the space below the input row — never moves.
+        val gridTag = "chat_composer_emoji_grid"
         var expectedSumPx = -1
         listOf(200, 150, 100, 40, 0, 80, 160, 200, 0).forEach { currentImeHeightPx ->
             compose.runOnIdle { imeHeightPx.value = currentImeHeightPx }
@@ -619,7 +620,8 @@ class ComposerUiTest {
             if (expectedSumPx < 0) expectedSumPx = sumPx else assertEquals(expectedSumPx, sumPx)
             if (currentImeHeightPx == 0) {
                 compose.onNodeWithTag("chat_composer_emoji_picker").assertIsDisplayed()
-                compose.onNodeWithTag("chat_composer_emoji_grid").assertIsDisplayed()
+                compose.waitUntil(5_000) { compose.onAllNodesWithTag(gridTag).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag(gridTag).assertIsDisplayed()
             }
         }
     }
