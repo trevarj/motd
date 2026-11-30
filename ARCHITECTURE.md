@@ -551,6 +551,7 @@ flowchart TD
   landing ID until acceptance supplies canonical event IDs. Updating a room's read anchor
   does not resubscribe to its roster; member queries switch only when the resolved room ID changes.
   Ordinary timeline rows do not take the active flight or its progress as render input.
+  The chat route passes flight state without observing its value; the chat content owns that read.
   A send launched at the live bottom holds a bounded batch of new leading rows at zero height
   until handoff, token replacement, or user scrolling. Paging and transcript order stay live;
   only entrance rendering waits. The held rows survive transient empty windows and cannot advance

@@ -658,7 +658,7 @@ class ComposerSendClearUiTest {
                             onForwardIncludeSenderChanged = { forwardingOwner?.setForwardIncludeSender(it) },
                             onConfirmForward = { forwardingOwner?.confirmForward() },
                             onDismissForward = { forwardingOwner?.dismissForward() },
-                            outgoingFlight = outgoingFlight(),
+                            readOutgoingFlight = outgoingFlight,
                             onDraftChanged = onDraftChanged,
                             onFlightSettled = onFlightSettled,
                             initialTarget = initialTarget(),

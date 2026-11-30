@@ -918,7 +918,7 @@ internal fun ChatScreen(
             if (snapshot != null) aiTextViewModel.openComposer(snapshot) else aiTextViewModel.showUnavailable()
         },
         onDraftChanged = viewModel::saveDraft,
-        outgoingFlight = outgoingFlight,
+        readOutgoingFlight = { outgoingFlight },
         onFlightSettled = viewModel::onFlightSettled,
         mentionPrefill = mentionRequest,
         composerPrefill = composerPrefillRequest,
@@ -1520,7 +1520,7 @@ internal fun ChatContent(
     onDismissForward: () -> Unit = {},
     onDraftChanged: (String) -> Unit = {},
     // The send currently travelling from the composer into the timeline, if any.
-    outgoingFlight: OutgoingFlight? = null,
+    readOutgoingFlight: @Composable () -> OutgoingFlight? = { null },
     onFlightSettled: (Long) -> Unit = {},
     // Immediate raw-nickname request. The nonce permits mentioning the same nick repeatedly.
     mentionPrefill: Pair<Long, String>? = null,
@@ -1618,6 +1618,7 @@ internal fun ChatContent(
     val listState = presentation?.listState ?: rememberLazyListState()
     // Scope the page before deriving UI state: capturing the entire derived screen exceeds JVM parameter slots.
     SurfaceBackdropPage(pageBackdrop) {
+        val outgoingFlight = readOutgoingFlight()
         val dickordEnabled = LocalDickordLabsEnabled.current
         val buffer = state.buffer
         val activeDickordChannel =
