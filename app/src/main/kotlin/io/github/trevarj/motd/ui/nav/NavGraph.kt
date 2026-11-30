@@ -269,7 +269,7 @@ fun MotdNavGraph(
             )
         }
         composable<ChatRoute> { entry ->
-            val route = entry.toRoute<ChatRoute>()
+            val route = remember(entry) { entry.toRoute<ChatRoute>() }
             val chatViewModel: ChatViewModel = hiltViewModel(entry)
             val activity = LocalActivity.current as? ComponentActivity
             DisposableEffect(navController, entry, activity, chatViewModel) {
