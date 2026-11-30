@@ -608,6 +608,7 @@ flowchart TD
   bind pages to one cohort; publication acknowledgment requires actual returned references or
   exact complete-window equality, including placeholders and every entity field. Fresh measured
   placement and a final committed-context barrier precede first visibility.
+  First-unread entry aligns a visible target directly and measures after scrolling an offscreen target.
   Screen visibility policy tracks custom presence kinds as well as the mode, so changing
   selected kinds cannot leave a fresh matching paging generation behind a stale admission gate.
   Each retained slot is limited to 1500 resident entities and 1,048,576 UTF-16 characters,

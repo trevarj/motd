@@ -2649,6 +2649,15 @@ internal fun ChatContent(
                     hasExactIdentity = target.expectedEventId != null || target.expectedMsgid != null,
                 )
             }
+
+            suspend fun scrollToTarget(index: Int) {
+                if (target.placeAtTop) {
+                    listState.scrollToItem(index, target.offset)
+                } else {
+                    listState.requestScrollToItem(index, target.offset)
+                }
+            }
+
             val materializedIndex = currentIndex()
             if (materializedIndex == null) {
                 AutoFollowTrace.record("materialize_index_unaddressable", traceBufferId, traceSessionId) {
@@ -2666,9 +2675,10 @@ internal fun ChatContent(
                         } else {
                             try {
                                 if (scroll && !retainedLinkJump &&
-                                    (listState.firstVisibleItemIndex != index || listState.firstVisibleItemScrollOffset != target.offset)
+                                    (listState.firstVisibleItemIndex != index || listState.firstVisibleItemScrollOffset != target.offset) &&
+                                    (!target.placeAtTop || listState.layoutInfo.visibleItemsInfo.none { it.key == target.expectedEventId })
                                 ) {
-                                    listState.requestScrollToItem(index, target.offset)
+                                    scrollToTarget(index)
                                 }
                                 // Retained links wait for their native Room refresh instead of hinting Paging.
                                 if (!retainedLinkJump) items[index]
@@ -2719,6 +2729,12 @@ internal fun ChatContent(
                     val snapshot = items.itemSnapshotList
                     val layout = listState.layoutInfo
                     val measured = layout.visibleItemsInfo.firstOrNull { it.key == targetRow.id }
+                    if (target.placeAtTop) {
+                        val index =
+                            materializedTargetSnapshotIndex(snapshot.placeholdersBefore, snapshot.items, targetRow.id)
+                                ?: return ExactTargetPlacement.Missing
+                        return if (measured?.index == index) ExactTargetPlacement.Positioned(index) else ExactTargetPlacement.NeedsScroll(index)
+                    }
                     val bottomHostHeightPx = readBottomHostHeightPx()
                     return exactTargetPlacement(
                         loadedStart = snapshot.placeholdersBefore,
@@ -2765,8 +2781,13 @@ internal fun ChatContent(
                             }
 
                             is ExactTargetPlacement.NeedsScroll -> {
+                                if (target.placeAtTop && placingTopEntry && !currentTopEntryLayoutMeasured()) {
+                                    snapshotFlow { currentTopEntryLayoutMeasured() }.first { it }
+                                    placement = exactPlacement()
+                                    continue
+                                }
                                 val requestedIndex = placement.index
-                                listState.requestScrollToItem(requestedIndex, target.offset)
+                                scrollToTarget(requestedIndex)
                                 placement =
                                     snapshotFlow { exactPlacement() }.first { next ->
                                         next !is ExactTargetPlacement.NeedsScroll || next.index != requestedIndex
@@ -2972,10 +2993,8 @@ internal fun ChatContent(
                 if (terminalEmpty) {
                     null
                 } else if (target.placeAtTop) {
-                    // Open-at-first-unread: scroll to the target placeholder so Paging receives a viewport
-                    // load hint even from an empty cold generation, then snap it to the top with the
-                    // remaining unread below. This all runs before settlement, so it cannot advance read
-                    // state or be misclassified as a user drag.
+                    // Hint Paging for an offscreen target, then align its measured row with the
+                    // remaining unread below. Until settlement, this does not advance read state.
                     val materialized =
                         try {
                             materializeTarget(target, scroll = true)
