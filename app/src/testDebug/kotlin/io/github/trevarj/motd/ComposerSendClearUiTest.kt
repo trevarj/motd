@@ -5775,7 +5775,7 @@ class ComposerSendClearUiTest {
         setIme(view, 0)
         compose.mainClock.advanceTimeBy(64)
         assertAwaitingRow()
-        compose.mainClock.advanceTimeBy(400)
+        compose.mainClock.advanceTimeBy(2_000)
         assertTrue("Keyboard dismissal must move the bottom host", host.getUnclippedBoundsInRoot().top > hostWithIme)
         val ghostTextTop = assertAwaitingRow()
 

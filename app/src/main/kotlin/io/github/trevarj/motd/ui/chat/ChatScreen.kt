@@ -3588,6 +3588,7 @@ internal fun ChatContent(
                     handoff = flightMotion.detach(current, flightAnchors.landingRow)
                 }
 
+                val twoLineFlight = conversationLayout.effective == LayoutDensity.TWO_LINE
                 val animation =
                     launch {
                         val lift = launch { flightMotion.lift.animateTo(1f, MotdMotion.sendFlightSpring) }
@@ -3598,7 +3599,7 @@ internal fun ChatContent(
                                 null
                             }
                         val landing =
-                            withTimeoutOrNull(1_000L) {
+                            withTimeoutOrNull(if (twoLineFlight) 3_000L else 1_000L) {
                                 snapshotFlow { flightAnchors.landingRow }.filterNotNull().first()
                             }
                         if (landing == null) {
@@ -3611,11 +3612,10 @@ internal fun ChatContent(
                             morph?.join()
                         }
                     }
-                val handoffOnImeMotion = conversationLayout.effective != LayoutDensity.TWO_LINE
                 val viewportMotion =
                     launch {
                         snapshotFlow {
-                            listState.isScrollInProgress || (handoffOnImeMotion && imeInsets.getBottom(imeDensity) != launchViewport.imeBottom)
+                            listState.isScrollInProgress || (!twoLineFlight && imeInsets.getBottom(imeDensity) != launchViewport.imeBottom)
                         }.first { it }
                         if (animation.isActive && handoff == null) {
                             detachFlight()

@@ -536,8 +536,8 @@ flowchart TD
   over an established landing ID; without a known row it stays pending rather than
   claiming a historical same-text confirmation. Echo/failure updates change the airborne
   glyph without shortening the morph or taking ownership from the accessible real row.
-  Landing-row discovery is capped at one second; an absent/offscreen row cannot keep
-  the flight alive or restore submitted text to the composer.
+  Landing-row discovery is capped at three seconds for Two-line and one second for other layouts.
+  An absent/offscreen row cannot keep the flight alive or restore submitted text to the composer.
   A submit captures launch geometry and keyboard inset at the tap, and flies only from a
   stationary, laid-out live end. Two-line flights follow the timeline's live viewport and
   landing slot through keyboard motion, independently of the animated runway.
