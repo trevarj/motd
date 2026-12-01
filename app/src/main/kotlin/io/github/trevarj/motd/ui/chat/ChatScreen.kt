@@ -522,8 +522,7 @@ internal fun ChatScreen(
     LaunchedEffect(viewModel) {
         viewModel.composerPrefills.collect { composerPrefillRequest = System.nanoTime() to it }
     }
-    val presentationState = remember(viewModel) { viewModel.state.withoutReadAnchorRetimes() }
-    val state by presentationState.collectAsStateWithLifecycle(initialValue = viewModel.state.value)
+    val state by viewModel.presentationState.collectAsStateWithLifecycle()
     val ebooksHelperRoomId by viewModel.ebooksHelperRoomId.collectAsStateWithLifecycle()
     val ebooksDccOffers by viewModel.ebooksDccOffers.collectAsStateWithLifecycle()
     val externalTranslations by viewModel.externalTranslations.collectAsStateWithLifecycle()

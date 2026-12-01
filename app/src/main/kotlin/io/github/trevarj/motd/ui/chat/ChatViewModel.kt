@@ -1948,6 +1948,11 @@ class ChatViewModel
                 current.copy(conversationHistorySync = historySync)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatState())
 
+        internal val presentationState: StateFlow<ChatState> =
+            state
+                .withoutReadAnchorRetimes()
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ChatState())
+
         val accountSetupReminder: StateFlow<Boolean> =
             combine(state, accountReminderStore.accountReminders) { chat, ids ->
                 chat.buffer?.networkId in ids
