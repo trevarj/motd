@@ -180,6 +180,41 @@ class ComposerEditorStateTest {
     }
 
     @Test
+    @Config(qualifiers = "en")
+    fun placeholderIsDimmerThanDraftButRemainsReadableInLightAndDark() {
+        val draft = mutableStateOf(TextFieldValue())
+        val preset = mutableStateOf(ColorThemePreset.LIGHT)
+        var fill = Color.Unspecified
+        compose.setContent {
+            MotdTheme(dynamicColor = false, themePreset = preset.value) {
+                fill = MaterialTheme.colorScheme.secondaryContainer
+                Composer(
+                    value = draft.value,
+                    onValueChange = { draft.value = it },
+                    onSend = {},
+                    enabled = true,
+                )
+            }
+        }
+
+        val placeholder = compose.onNodeWithText("Message", useUnmergedTree = true)
+        val field = compose.onNodeWithTag("chat_composer_field")
+        for (theme in listOf(ColorThemePreset.LIGHT, ColorThemePreset.DARK)) {
+            compose.runOnIdle {
+                preset.value = theme
+                draft.value = TextFieldValue()
+            }
+            val hintLayout = placeholder.textLayout().layoutInput
+            val hintContrast = contrastRatio(hintLayout.style.color, fill)
+            compose.runOnIdle { draft.value = TextFieldValue("Message") }
+            val draftLayout = field.textLayout().layoutInput
+            val draftContrast = contrastRatio(draftLayout.style.color, fill)
+            assertTrue("$theme: placeholder must remain readable ($hintContrast)", hintContrast >= 4.49)
+            assertTrue("$theme: placeholder must be dimmer than the draft ($hintContrast vs $draftContrast)", hintContrast < draftContrast)
+        }
+    }
+
+    @Test
     fun toolsFollowCapabilitiesAndExposeSelectedSemantics() {
         val showEmoji = mutableStateOf(true)
         val showFormatting = mutableStateOf(true)

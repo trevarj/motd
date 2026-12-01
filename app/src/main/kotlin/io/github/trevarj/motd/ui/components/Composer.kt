@@ -2536,10 +2536,15 @@ private fun ComposerTextField(
                     contentAlignment = if (expanded) Alignment.TopStart else Alignment.CenterStart,
                 ) {
                     if (state.text.isEmpty()) {
+                        val placeholderColor =
+                            remember(fieldForeground, fieldBackground) {
+                                val muted = fieldForeground.copy(alpha = fieldForeground.alpha * 0.65f).compositeOver(fieldBackground)
+                                ensureContrast(muted, listOf(fieldBackground))
+                            }
                         Text(
                             placeholder,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = fieldForeground,
+                            color = placeholderColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
