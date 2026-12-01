@@ -5,6 +5,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.paging.ItemSnapshotList
 import androidx.paging.LoadState
+import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
@@ -30,6 +31,9 @@ import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.ui.components.HistoryGapState
 import io.github.trevarj.motd.ui.theme.spacingFor
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -38,6 +42,21 @@ import org.junit.Test
 import kotlin.random.Random
 
 class ChatModelsTest {
+    @Test
+    fun `chat presentation skips echo retimes but still publishes room and header changes`() =
+        runTest {
+            val room = BufferEntity(id = 7, networkId = 1, name = "#room", displayName = "#room", type = BufferType.CHANNEL, localReadAnchorTime = 500)
+            val opened = ChatState(buffer = room, memberCount = 1)
+            val retimed = opened.copy(buffer = room.copy(localReadAnchorTime = 600))
+            val headerChanged = retimed.copy(buffer = room.copy(localReadAnchorTime = 700), memberCount = 2)
+            val historyCompleted = headerChanged.copy(buffer = room.copy(localReadAnchorTime = 800, historyComplete = true))
+            val changedRoom = historyCompleted.copy(buffer = room.copy(id = 8, localReadAnchorTime = 900, historyComplete = true))
+            assertEquals(
+                listOf(opened, headerChanged, historyCompleted, changedRoom),
+                flowOf(opened, retimed, headerChanged, historyCompleted, changedRoom).withoutReadAnchorRetimes().toList(),
+            )
+        }
+
     @Test fun `conversation layout inherits global when no override exists`() {
         assertEquals(
             LayoutDensity.COMPACT,

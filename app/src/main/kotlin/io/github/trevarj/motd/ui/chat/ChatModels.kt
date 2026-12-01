@@ -31,9 +31,23 @@ import io.github.trevarj.motd.ui.components.ReactionChip
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeoutOrNull
+
+internal fun Flow<ChatState>.withoutReadAnchorRetimes(): Flow<ChatState> =
+    distinctUntilChanged { previous, current ->
+        val before = previous.buffer
+        val after = current.buffer
+        previous == current ||
+            (
+                before != null && after != null &&
+                    before.localReadAnchorTime != after.localReadAnchorTime &&
+                    before.copy(localReadAnchorTime = after.localReadAnchorTime) == after &&
+                    previous.copy(buffer = after) == current
+            )
+    }
 
 // --- timeline message filtering ---
 

@@ -41,7 +41,9 @@ internal sealed interface DickordPortalRowLookup {
     data object Loading : DickordPortalRowLookup
 
     data class Found(
-        val row: ChatListRow,
+        val bufferId: Long,
+        val archived: Boolean,
+        val portalConversation: Boolean,
     ) : DickordPortalRowLookup
 
     data object Missing : DickordPortalRowLookup
@@ -152,7 +154,13 @@ class DickordPortalViewModel
                             .map { currentRows ->
                                 currentRows
                                     .firstOrNull { it.bufferId == canonicalId }
-                                    ?.let(DickordPortalRowLookup::Found)
+                                    ?.let { row ->
+                                        DickordPortalRowLookup.Found(
+                                            bufferId = row.bufferId,
+                                            archived = row.archived,
+                                            portalConversation = isDickordPortalConversation(row.type, row.displayName),
+                                        )
+                                    }
                                     ?: DickordPortalRowLookup.Missing
                             }.distinctUntilChanged(),
                     )

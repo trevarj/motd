@@ -47,7 +47,6 @@ import io.github.trevarj.motd.data.prefs.encodePalette
 import io.github.trevarj.motd.dickord.DickordPortalRowLookup
 import io.github.trevarj.motd.dickord.DickordPortalScreen
 import io.github.trevarj.motd.dickord.DickordPortalViewModel
-import io.github.trevarj.motd.dickord.isDickordPortalConversation
 import io.github.trevarj.motd.profile.ProfileTarget
 import io.github.trevarj.motd.ui.about.AboutScreen
 import io.github.trevarj.motd.ui.channelinfo.ChannelInfoScreen
@@ -287,10 +286,8 @@ fun MotdNavGraph(
                 remember(portalViewModel, route.bufferId) {
                     portalViewModel.canonicalRow(route.bufferId)
                 }.collectAsStateWithLifecycle(initialValue = DickordPortalRowLookup.Loading)
-            val foundRow = (rowLookup as? DickordPortalRowLookup.Found)?.row
-            val portalOwned =
-                portalState.enabled &&
-                    foundRow?.let { isDickordPortalConversation(it.type, it.displayName) } == true
+            val foundRow = rowLookup as? DickordPortalRowLookup.Found
+            val portalOwned = portalState.enabled && foundRow?.portalConversation == true
             DickordPortalDestinationActiveEffect(entry, portalOwned, portalViewModel)
 
             LaunchedEffect(portalOwned, foundRow?.bufferId, foundRow?.archived) {

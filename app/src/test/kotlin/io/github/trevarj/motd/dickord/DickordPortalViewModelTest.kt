@@ -84,9 +84,26 @@ class DickordPortalViewModelTest {
                     .row,
             )
 
-            val found = viewModel.canonicalRow(99).take(2).toList()
-            assertEquals(DickordPortalRowLookup.Loading, found[0])
-            assertEquals(DickordPortalRowLookup.Found(cached), found[1])
+            val found = DickordPortalRowLookup.Found(cached.bufferId, archived = false, portalConversation = true)
+            val emissions = mutableListOf<DickordPortalRowLookup>()
+            backgroundScope.launch { viewModel.canonicalRow(99).toList(emissions) }
+            runCurrent()
+            val initial = listOf(DickordPortalRowLookup.Loading, found)
+            assertEquals(initial, emissions)
+
+            val refreshed = cached.copy(lastMessageText = "new", lastMessageTime = 42, previewTime = 42, unreadCount = 1)
+            buffers.rows.value = listOf(refreshed)
+            runCurrent()
+            assertEquals(initial, emissions)
+
+            buffers.rows.value = listOf(refreshed.copy(archived = true))
+            runCurrent()
+            val archived = found.copy(archived = true)
+            assertEquals(initial + archived, emissions)
+
+            buffers.rows.value = listOf(refreshed.copy(archived = true, displayName = "#ordinary"))
+            runCurrent()
+            assertEquals(initial + archived + archived.copy(portalConversation = false), emissions)
             val missing = viewModel.canonicalRow(404).take(2).toList()
             assertEquals(listOf(DickordPortalRowLookup.Loading, DickordPortalRowLookup.Missing), missing)
         }

@@ -544,6 +544,9 @@ flowchart TD
   member queries switch only when the resolved room ID changes.
   Decode the typed chat route once per back-stack entry so its IRC-link handler stays stable
   across updates that do not change the conversation.
+  Detail navigation observes canonical routing fields rather than chat-list previews.
+  An echo that only retimes a room's local read anchor updates the unread badge without
+  republishing the room's chat UI state.
   A bounded batch of newly presented live rows can animate at the followed live end.
   Rows must become readable before advancing MARKREAD.
   Late preview growth owns row placement while its size animates.
