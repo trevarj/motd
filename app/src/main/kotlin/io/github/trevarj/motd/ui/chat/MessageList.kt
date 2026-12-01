@@ -377,6 +377,17 @@ fun bubbleGap(
     return if (showSender) spacing.bubbleBreakGap else spacing.bubbleBurstGap
 }
 
+internal fun timelineDisplaySender(
+    sender: String,
+    channelSenderPrefixes: Map<String, Char>,
+    identityRules: IrcIdentityRules,
+    dickordEnabled: Boolean,
+): String {
+    val label = dickordNickLabel(sender, dickordEnabled)
+    if (channelSenderPrefixes.isEmpty() || dickordEnabled && isDickordRelayNick(sender)) return label
+    return channelSenderPrefixes[identityRules.normalize(sender)]?.let { "$it$label" } ?: label
+}
+
 /**
  * Reverse-layout message list. Index 0 is the newest message (bottom). For each row we peek the
  * next (older) item to compute grouping, day separators, the read-marker divider, and the history
@@ -444,7 +455,7 @@ fun MessageList(
     // spring that carries the bubble. A lambda, so the value never enters composition here.
     flightProgress: () -> Float = { 1f },
     showFlightLanding: Boolean = false,
-    onFlightRowPositioned: (Long, Rect) -> Unit = { _, _ -> },
+    onFlightRowPositioned: (Long, Rect, Int) -> Unit = { _, _, _ -> },
     // Move the runway during placement without measuring or recomposing the timeline.
     listShift: () -> Float = { 0f },
     reactionChips: (String) -> List<ReactionChip> = { emptyList() },
@@ -1366,7 +1377,7 @@ private fun LiveTimelineEntry(
     animateEntry: Boolean,
     message: MessageEntity,
     landingProgress: (() -> Float)?,
-    onFlightRowPositioned: (Long, Rect) -> Unit,
+    onFlightRowPositioned: (Long, Rect, Int) -> Unit,
     onRunningChanged: (Boolean) -> Unit,
     modifier: Modifier,
     showFlightLanding: Boolean = false,
@@ -1403,21 +1414,23 @@ private fun LiveTimelineEntry(
 private fun FlightLandingEntry(
     messageId: Long,
     progress: () -> Float,
-    onPositioned: (Long, Rect) -> Unit,
+    onPositioned: (Long, Rect, Int) -> Unit,
     modifier: Modifier,
     visible: Boolean,
     content: @Composable () -> Unit,
 ) {
     val latestOnPositioned = rememberUpdatedState(onPositioned)
+    var fullHeight by remember { mutableIntStateOf(0) }
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .onGloballyPositioned {
-                    latestOnPositioned.value(messageId, Rect(it.positionInWindow(), it.size.toSize()))
+                    latestOnPositioned.value(messageId, Rect(it.positionInWindow(), it.size.toSize()), fullHeight)
                 }.clipToBounds()
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints)
+                    fullHeight = placeable.height
                     // Clamped, so the spring's overshoot stays on the bubble alone: the gap opens to
                     // exactly one row and the bubble settles back into it.
                     val revealedHeight =
@@ -1997,9 +2010,7 @@ private fun MessageRow(
     val spacing = LocalSpacing.current
     val showSender = showsSender(msg, older)
     val rawSender = msg.sender.ifBlank { fallbackSender.orEmpty() }
-    val senderLabel = dickordNickLabel(rawSender, dickordEnabled)
-    val prefix = channelSenderPrefixes[identityRules.normalize(rawSender)].takeUnless { dickordEnabled && isDickordRelayNick(rawSender) }
-    val displaySender = prefix?.let { "$it$senderLabel" } ?: senderLabel
+    val displaySender = timelineDisplaySender(rawSender, channelSenderPrefixes, identityRules, dickordEnabled)
     val gap = bubbleGap(showSender, older != null, spacing)
     contentMetrics?.let { metrics ->
         val leadingGapPx = with(LocalDensity.current) { if (seam == null && !showDay && !showNewDivider) gap.roundToPx() else 0 }

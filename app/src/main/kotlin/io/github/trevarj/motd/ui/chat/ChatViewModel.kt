@@ -102,6 +102,7 @@ import io.github.trevarj.motd.service.RosterLoadState
 import io.github.trevarj.motd.service.SendAcceptance
 import io.github.trevarj.motd.service.SendRejectionReason
 import io.github.trevarj.motd.service.TypingTracker
+import io.github.trevarj.motd.service.newOutgoingLabel
 import io.github.trevarj.motd.ui.ai.AiComposerDraftSnapshot
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ReactionChip
@@ -2711,17 +2712,18 @@ class ChatViewModel
                 is ChatCommand.Message -> {
                     // A live-end send takes over pending entry placement and its catch-up correction;
                     // a send from history leaves both alone.
-                    // Launch the ghost before anything suspends, so it leaves the composer on the same
-                    // frame as the tap that cleared it rather than after the durable write.
-                    //
-                    // An emote is deliberately not flown: the manager rewrites it into an ACTION row
-                    // whose text has lost the `/me ` prefix, so the ghost would neither match its
-                    // landing row nor look anything like the tinted action bubble it becomes.
-                    val flight = if (followNewest && !isActionCommand(cmd.text)) launchFlight(cmd.text) else null
+                    var flight: Long? = null
+                    var singleRowLabel: String? = null
                     if (followNewest) jumpToNewest()
                     val roomId = operationalBufferId.value
                     val submission =
-                        reserveDraftForSend(raw, submitsReply = true) ?: run {
+                        reserveDraftForSend(raw, submitsReply = true) {
+                            if (followNewest && current != null && !current.isBouncerConsole && !isActionCommand(cmd.text)) {
+                                val label = newOutgoingLabel()
+                                singleRowLabel = label
+                                flight = launchFlight(cmd.text, label)
+                            }
+                        } ?: run {
                             flight?.let(::abandonFlight)
                             return@launch
                         }
@@ -2731,6 +2733,7 @@ class ChatViewModel
                                 roomId,
                                 cmd.text,
                                 submission.snapshot.replyToEventId,
+                                singleRowLabel = singleRowLabel,
                             )
                         if (result is SendAcceptance.Accepted) {
                             // The ghost can only aim at a row once the send has durable identities,
@@ -3569,6 +3572,7 @@ class ChatViewModel
             raw: String,
             scheduled: ScheduledDraft? = null,
             submitsReply: Boolean = false,
+            onReserved: (() -> Unit)? = null,
         ): DraftSubmissionOutcome {
             draftHydrated.await()
             val result = CompletableDeferred<ComposerDraftEntity?>()
@@ -3606,6 +3610,8 @@ class ChatViewModel
                     }
                     candidate
                 } ?: return if (duplicate) DraftSubmissionOutcome.Duplicate else DraftSubmissionOutcome.Stale
+            // Only the owner may launch presentation, but it need not wait for the durable write.
+            onReserved?.invoke()
             return try {
                 val persisted = result.await()
                 if (persisted == null) {
@@ -3630,8 +3636,9 @@ class ChatViewModel
         private suspend fun reserveDraftForSend(
             raw: String,
             submitsReply: Boolean = false,
+            onReserved: (() -> Unit)? = null,
         ): PreparedDraftSubmission? =
-            when (val outcome = prepareDraftSubmission(raw, submitsReply = submitsReply)) {
+            when (val outcome = prepareDraftSubmission(raw, submitsReply = submitsReply, onReserved = onReserved)) {
                 is DraftSubmissionOutcome.Prepared -> {
                     outcome.submission
                 }
@@ -3666,12 +3673,15 @@ class ChatViewModel
         // --- outgoing send flight (composer bubble travelling into the timeline) ---
 
         /** Begin a ghost for one tap, replacing any earlier one. Returns the token identifying it. */
-        private fun launchFlight(text: String): Long {
+        private fun launchFlight(
+            text: String,
+            singleRowLabel: String,
+        ): Long {
             val token = ++nextFlightToken
             // Read the reply here rather than in the UI: an accepted send clears it moments later, and
             // the composer has already emptied, so the tap instant is the only place it is still true.
             _outgoingFlight.value =
-                launchOutgoingFlight(token, text, composerDraft.value.replyTo, System.currentTimeMillis())
+                launchOutgoingFlight(token, text, composerDraft.value.replyTo, System.currentTimeMillis(), singleRowLabel)
             return token
         }
 

@@ -291,6 +291,8 @@ import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.components.ComposerReply
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.components.HistorySyncSpinner
+import io.github.trevarj.motd.ui.components.LocalChatLinksEnabled
+import io.github.trevarj.motd.ui.components.LocalMessageActionsEnabled
 import io.github.trevarj.motd.ui.components.LocalMessageWallpaperBackdrop
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
 import io.github.trevarj.motd.ui.components.ReadAloudPlayer
@@ -3562,11 +3564,16 @@ internal fun ChatContent(
         var handoff by remember(flightAnchors) { mutableStateOf<SendFlightHandoff?>(null) }
         val imeInsets = WindowInsets.ime
         val imeDensity = LocalDensity.current
+        val editorScrollState = rememberScrollState()
+        val currentLayout by rememberUpdatedState(conversationLayout.effective)
+        val launchLayout = remember(flightToken, flightAnchors) { currentLayout }
+        val layoutChanged = flightToken != null && launchLayout != currentLayout
 
         fun sampleFlightViewport(followNewest: Boolean = true) =
             SendFlightViewport(
                 eligible = followNewest && handoff == null && initialPositionSettled && atBottom && !listState.isScrollInProgress,
                 imeBottom = imeInsets.getBottom(imeDensity),
+                textAtStart = editorScrollState.value == 0,
             )
 
         fun prepareComposerSend(text: String): Boolean {
@@ -3588,7 +3595,7 @@ internal fun ChatContent(
                 SendFlightMotion(
                     morphEnabled =
                         outgoingFlight != null && outgoingFlight.replyText == null &&
-                            conversationLayout.effective == LayoutDensity.COMFORTABLE,
+                            launchLayout == LayoutDensity.COMFORTABLE && launchViewport?.textAtStart == true,
                 )
             }
         val landingMotion = handoff?.motion ?: flightMotion
@@ -3604,10 +3611,10 @@ internal fun ChatContent(
 
                 fun detachFlight() {
                     val current = latestOutgoingFlight?.takeIf { it.token == flight.token } ?: flight
-                    handoff = flightMotion.detach(current, flightAnchors.landingRow)
+                    handoff = flightMotion.detach(current, flightAnchors.landingRow, flightAnchors.drawnShift)
                 }
 
-                val twoLineFlight = conversationLayout.effective == LayoutDensity.TWO_LINE
+                val twoLineFlight = launchLayout == LayoutDensity.TWO_LINE
                 val animation =
                     launch {
                         val lift = launch { flightMotion.lift.animateTo(1f, MotdMotion.sendFlightSpring) }
@@ -3634,7 +3641,8 @@ internal fun ChatContent(
                 val viewportMotion =
                     launch {
                         snapshotFlow {
-                            listState.isScrollInProgress || (!twoLineFlight && imeInsets.getBottom(imeDensity) != launchViewport.imeBottom)
+                            currentLayout != launchLayout || listState.isScrollInProgress ||
+                                (!twoLineFlight && imeInsets.getBottom(imeDensity) != launchViewport.imeBottom)
                         }.first { it }
                         if (animation.isActive && handoff == null) {
                             detachFlight()
@@ -4684,18 +4692,20 @@ internal fun ChatContent(
                             if (!active && interruption == null) return@shift 0f
                             val revealed = flightAnchors.landingRow?.second?.height ?: 0f
                             if (interruption != null) return@shift interruption.residualShift(revealed)
+                            val lift = flightMotion.lift.value
                             sendFlightListShift(
                                 runwayHeight = flightAnchors.ghostHeight + gapPx,
-                                liftFraction = flightMotion.lift.value,
+                                liftFraction = lift,
                                 revealedGap = revealed,
-                                footDrop = flightAnchors.composerFootDrop(),
-                            )
+                                footDrop = flightAnchors.timelineFootDrop(),
+                            ) + flightAnchors.replacementShift * (1f - lift.coerceIn(0f, 1f))
                         }
                         shift
                     }
                 val timelineFlightShift =
-                    remember(flightListShift, flightMotion) {
-                        { flightMotion.recordDrawnShift(flightListShift()) }
+                    remember(flightListShift) {
+                        val airborne = ghostFlight != null
+                        { flightAnchors.recordDrawnShift(airborne, flightListShift()) }
                     }
                 ConversationTypography(conversationFontScalePercent) {
                     // TopAppBar owns the status-bar inset. Only the foreground follows Scaffold padding;
@@ -4718,6 +4728,7 @@ internal fun ChatContent(
                                         Modifier
                                             .fillMaxWidth()
                                             .testTag("chat_bottom_host")
+                                            .onGloballyPositioned { flightAnchors.bottomHostTop = it.positionInWindow().y }
                                             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                                 ) {
                                     AboveComposerTyping(
@@ -4880,6 +4891,7 @@ internal fun ChatContent(
                                         currentNick = state.composerNick,
                                         onFieldPositioned = { flightAnchors.composerField = it },
                                         onFieldTextPositioned = { flightAnchors.composerTextOrigin = it },
+                                        editorScrollState = editorScrollState,
                                         reply =
                                             (composerReply ?: lastComposerReply)?.let {
                                                 ComposerReply(dickordNickLabel(it.sender, activeDickordChannel), it.text)
@@ -4986,8 +4998,8 @@ internal fun ChatContent(
                                             }
                                         val onFlightRowPositioned =
                                             remember(flightAnchors) {
-                                                { id: Long, bounds: Rect ->
-                                                    flightAnchors.reportLandingRow(id, bounds)
+                                                { id: Long, bounds: Rect, fullHeight: Int ->
+                                                    flightAnchors.reportLandingRow(id, bounds, fullHeight)
                                                     // Recorded here rather than from the flight's event ids: this fires on
                                                     // the row's first layout, before any accept could have named it. The
                                                     // guard matters -- this runs on every frame of the reveal.
@@ -5148,7 +5160,7 @@ internal fun ChatContent(
                                                 heldLiveEntryIds = held,
                                                 flownRowIds = flownRowIds,
                                                 flightProgress = flightProgress,
-                                                showFlightLanding = handoff != null,
+                                                showFlightLanding = handoff != null || layoutChanged,
                                                 onFlightRowPositioned = onFlightRowPositioned,
                                                 listShift = timelineFlightShift,
                                                 networkId = state.buffer?.networkId,
@@ -5402,6 +5414,8 @@ internal fun ChatContent(
                         // its bounds along with its pixels. The spacing provider mirrors the timeline
                         // pane's, so the replica renders under exactly the tokens the rows use.
                         CompositionLocalProvider(
+                            LocalChatLinksEnabled provides false,
+                            LocalMessageActionsEnabled provides false,
                             LocalSpacing provides conversationSpacing,
                             LocalCompactNickBrackets provides conversationLayout.effectiveCompactNickBrackets(globalCompactNickBrackets),
                             LocalMessageBackgroundOpacityPercent provides conversationLayout.effectiveMessageBackgroundOpacity(LocalMessageBackgroundOpacityPercent.current),
@@ -5420,31 +5434,46 @@ internal fun ChatContent(
                                             flightAnchors.hostOrigin = it.positionInWindow()
                                         },
                             ) {
-                                val flightMessage =
-                                    ghostFlight?.let { flight ->
-                                        val landingId = if (flight.eventIds.isEmpty()) flightLandingId else null
-                                        items.itemSnapshotList.items.firstOrNull { row ->
-                                            if (landingId != null) {
-                                                row.id == landingId
-                                            } else {
-                                                flight.matches(row)
+                                if (ghostFlight != null && !layoutChanged) {
+                                    key(ghostFlight.token) {
+                                        // A fresh layout node reports its size even if the previous
+                                        // token's ghost had exactly the same dimensions.
+                                        val rows = items.itemSnapshotList.items
+                                        val landingId = if (ghostFlight.eventIds.isEmpty()) flightLandingId else null
+                                        val index =
+                                            remember(rows, ghostFlight, landingId) {
+                                                rows.indexOfFirst { row ->
+                                                    if (landingId != null) row.id == landingId else ghostFlight.matches(row)
+                                                }
                                             }
-                                        }
+                                        val row = rows.getOrNull(index)
+                                        val sender = row?.sender ?: selfNick
+                                        SendFlightOverlay(
+                                            flight = ghostFlight,
+                                            pending = row == null || row.pendingLabel != null,
+                                            failed = row?.failed == true,
+                                            anchors = flightAnchors,
+                                            motion = flightMotion,
+                                            listShift = flightListShift,
+                                            twoLineListState = listState.takeIf { launchLayout == LayoutDensity.TWO_LINE },
+                                            selfNick = sender,
+                                            showSender = if (row == null) flightShowSender else showsSender(row, rows.getOrNull(index + 1)),
+                                            networkId = state.buffer?.networkId,
+                                            knownNicks = knownNicks,
+                                            identityRules = identityRules,
+                                            displaySender =
+                                                timelineDisplaySender(
+                                                    sender,
+                                                    channelSenderPrefixes.takeIf { state.buffer?.type == BufferType.CHANNEL }.orEmpty(),
+                                                    identityRules,
+                                                    dickordEnabled,
+                                                ),
+                                            senderAccount = row?.senderAccount,
+                                            rowTime = row?.serverTime,
+                                            replySender = ghostFlight.replySender?.let { dickordNickLabel(it, dickordEnabled) },
+                                        )
                                     }
-                                SendFlightOverlay(
-                                    flight = ghostFlight,
-                                    pending = flightMessage == null || flightMessage.pendingLabel != null,
-                                    failed = flightMessage?.failed == true,
-                                    anchors = flightAnchors,
-                                    motion = flightMotion,
-                                    listShift = flightListShift,
-                                    twoLineListState = listState.takeIf { conversationLayout.effective == LayoutDensity.TWO_LINE },
-                                    selfNick = selfNick,
-                                    showSender = flightShowSender,
-                                    networkId = state.buffer?.networkId,
-                                    knownNicks = knownNicks,
-                                    identityRules = identityRules,
-                                )
+                                }
                             }
                         }
                     }

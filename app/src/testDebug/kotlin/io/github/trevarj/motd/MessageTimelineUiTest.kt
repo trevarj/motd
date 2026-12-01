@@ -1342,7 +1342,7 @@ class MessageTimelineUiTest {
             flowOf(PagingData.from(listOf(sent, previous))),
             outgoingFlight = { flight },
             flightProgress = { progress },
-            onFlightRowPositioned = { id, rect -> if (id == sent.id) landing = rect },
+            onFlightRowPositioned = { id, rect, _ -> if (id == sent.id) landing = rect },
         )
         compose.onNodeWithText(previous.text, useUnmergedTree = true).assertIsDisplayed()
         val closed = compose.runOnIdle { checkNotNull(landing) }
@@ -2089,7 +2089,7 @@ class MessageTimelineUiTest {
         loadAudioMetadata: suspend (String, Long?) -> AudioMetadata? = { _, _ -> null },
         outgoingFlight: () -> OutgoingFlight? = { null },
         flightProgress: () -> Float = { 1f },
-        onFlightRowPositioned: (Long, Rect) -> Unit = { _, _ -> },
+        onFlightRowPositioned: (Long, Rect, Int) -> Unit = { _, _, _ -> },
         onRetry: (MessageEntity) -> Unit = {},
         onDelete: (MessageEntity) -> Unit = {},
     ) {

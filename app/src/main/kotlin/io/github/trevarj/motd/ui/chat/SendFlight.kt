@@ -38,6 +38,7 @@ import kotlin.math.min
 internal data class SendFlightViewport(
     val eligible: Boolean,
     val imeBottom: Int,
+    val textAtStart: Boolean = true,
 )
 
 /**
@@ -57,6 +58,9 @@ internal class SendFlightAnchors {
      */
     var hostOrigin by mutableStateOf(Offset.Zero)
     var composerField by mutableStateOf<Rect?>(null)
+    var bottomHostTop by mutableStateOf<Float?>(null)
+    private var launchHostTop: Float? = null
+    private var pendingHostTop: Float? = null
 
     /**
      * The composer field's inner text origin (window coords): where the first glyph of the draft
@@ -74,6 +78,21 @@ internal class SendFlightAnchors {
      * already sees the real value, so at worst the runway's first frame targets only the gap).
      */
     var ghostHeight by mutableStateOf(0f)
+    private var landingFullHeight = 0
+    private var lastShiftWasFlight = false
+    var drawnShift = 0f
+        private set
+    var replacementShift = 0f
+        private set
+
+    fun recordDrawnShift(
+        airborne: Boolean,
+        shift: Float,
+    ): Float {
+        lastShiftWasFlight = airborne
+        drawnShift = shift
+        return shift
+    }
 
     var launchField by mutableStateOf<Rect?>(null)
     var launchTextOrigin by mutableStateOf<Offset?>(null)
@@ -85,6 +104,7 @@ internal class SendFlightAnchors {
     fun captureLaunch(viewport: SendFlightViewport) {
         pendingViewport = viewport
         pendingLaunchField = composerField
+        pendingHostTop = bottomHostTop
         pendingLaunchTextOrigin = composerTextOrigin
     }
 
@@ -92,10 +112,16 @@ internal class SendFlightAnchors {
         // Promote only when a new flight starts; external launches use the latest geometry.
         val viewport = pendingViewport
         launchField = if (viewport != null) pendingLaunchField else composerField
+        launchHostTop = if (viewport != null) pendingHostTop else bottomHostTop
         launchTextOrigin = if (viewport != null) pendingLaunchTextOrigin else composerTextOrigin
         pendingLaunchField = null
         pendingLaunchTextOrigin = null
         if (resetLanding) {
+            // Releasing the old landing expands its remaining height immediately. Carry only the
+            // shift not already absorbed by that expansion, including a downward correction.
+            replacementShift = if (lastShiftWasFlight) drawnShift + (landingRow?.second?.height ?: 0f) - landingFullHeight else 0f
+            lastShiftWasFlight = false
+            landingFullHeight = 0
             landingRow = null
             ghostHeight = 0f
         }
@@ -110,10 +136,14 @@ internal class SendFlightAnchors {
         return current.top - launch.top
     }
 
+    fun timelineFootDrop(): Float = launchHostTop?.let { launch -> bottomHostTop?.minus(launch) } ?: composerFootDrop()
+
     fun reportLandingRow(
         eventId: Long,
         bounds: Rect,
+        fullHeight: Int = bounds.height.toInt(),
     ) {
+        landingFullHeight = fullHeight
         landingRow = eventId to bounds
     }
 
@@ -150,22 +180,17 @@ internal class SendFlightMotion(
     var detached by mutableStateOf(false)
         private set
 
-    private var drawnShift = 0f
-
-    fun recordDrawnShift(shift: Float): Float {
-        drawnShift = shift
-        return shift
-    }
-
     fun detach(
         flight: OutgoingFlight,
         landing: Pair<Long, Rect>?,
+        drawnShift: Float,
     ): SendFlightHandoff {
         detached = true
         return SendFlightHandoff(
             motion = this,
             landingFlight = landing?.let { flight.copy(eventIds = setOf(it.first)) } ?: flight,
             runway = drawnShift + (landing?.second?.height ?: 0f),
+            minimumShift = min(0f, drawnShift),
         )
     }
 }
@@ -175,10 +200,11 @@ internal class SendFlightHandoff(
     val motion: SendFlightMotion,
     val landingFlight: OutgoingFlight,
     private val runway: Float,
+    private val minimumShift: Float,
 ) {
     val drain = Animatable(0f)
 
-    fun residualShift(revealedGap: Float): Float = max(0f, runway - revealedGap) * (1f - drain.value)
+    fun residualShift(revealedGap: Float): Float = (runway - revealedGap).coerceAtLeast(minimumShift) * (1f - drain.value)
 }
 
 /**
@@ -207,8 +233,8 @@ internal fun sendFlightEntryFade(liftFraction: Float): Float {
  * mispredicted runway height self-corrects here too -- both terms are animated, so the error
  * drains through the springs instead of jumping.
  *
- * [footDrop] is the composer's window-space movement since the tap frame
- * ([SendFlightAnchors.composerFootDrop]), including field collapse and picker or IME movement.
+ * [footDrop] is the bottom host's window-space movement since the tap frame
+ * ([SendFlightAnchors.timelineFootDrop]), including the reply bar, typing indicator and IME.
  * It is absorbed into the shift immediately so the neighbour stays clear of the launch; the
  * spring carries the remaining (runway - drop) travel and the reveal drains the shift.
  *
@@ -294,18 +320,20 @@ internal fun BoxScope.SendFlightOverlay(
     networkId: Long?,
     knownNicks: Set<String>,
     identityRules: IrcIdentityRules,
+    displaySender: String = selfNick,
+    senderAccount: String? = null,
+    rowTime: Long? = null,
+    replySender: String? = flight?.replySender,
 ) {
     // Read nothing while idle: an overlay that sampled the anchors unconditionally would recompose
     // on every composer layout pass for the whole life of the screen.
     if (flight == null) return
     val field = anchors.launchField ?: anchors.composerField ?: return
     val start = remember(flight.token) { field }
-    // The row shows its Room timestamp; the ghost shows the clock for the moment it launched, built
-    // with the timeline's own formatter so 12/24-hour and locale can never disagree. The launch
-    // instant comes from the flight, which is also what row matching and grouping are decided by.
+    // Predict the timestamp only until the canonical row is available.
     val formatTime = rememberMessageTimeFormatter()
-    val launchedAt = flight.launchedAtMs
-    val time = remember(flight.token, formatTime) { formatTime(launchedAt) }
+    val timeMs = rowTime ?: flight.launchedAtMs
+    val time = remember(timeMs, formatTime) { formatTime(timeMs) }
     val morph = motion.morphEnabled
     val morphProgress = remember(motion) { { motion.morph.value } }
     var textDelta by remember(flight.token) { mutableStateOf<Offset?>(null) }
@@ -343,8 +371,10 @@ internal fun BoxScope.SendFlightOverlay(
     ) {
         MessageBubble(
             sender = selfNick,
+            displaySender = displaySender,
+            senderAccount = senderAccount,
             text = flight.text,
-            timeMs = launchedAt,
+            timeMs = timeMs,
             isSelf = true,
             kind = MessageKind.PRIVMSG,
             showSender = showSender,
@@ -354,7 +384,7 @@ internal fun BoxScope.SendFlightOverlay(
             failed = failed,
             reply =
                 flight.replyText?.let {
-                    ReplyPreviewData(flight.replySender.orEmpty(), it, flight.replyIrcFormattedText)
+                    ReplyPreviewData(replySender.orEmpty(), it, flight.replyIrcFormattedText)
                 },
             knownNicks = knownNicks,
             identityRules = identityRules,

@@ -2424,6 +2424,8 @@ class ChatViewModelTest {
             val first = vm.submit(link, {}, {})
             runCurrent()
             manager.messageStarted.await()
+            val flight = requireNotNull(vm.outgoingFlight.value)
+            assertEquals("pending:${requireNotNull(manager.lastSingleRowLabel)}", flight.pendingDedupKey)
 
             val second = vm.submit(link, {}, {})
             val third = vm.submit(link, {}, {})
@@ -2431,6 +2433,7 @@ class ChatViewModelTest {
 
             // The fake records accepted messages only after sendGate; count admission while held.
             assertEquals(listOf(SentMessage(channel.id, link, null)), manager.messageAttempts)
+            assertEquals(flight.token, vm.outgoingFlight.value?.token)
 
             sendGate.complete(Unit)
             advanceUntilIdle()
@@ -2439,6 +2442,7 @@ class ChatViewModelTest {
             third.join()
 
             assertEquals(listOf(SentMessage(channel.id, link, null)), manager.messages)
+            assertEquals(flight.token, vm.outgoingFlight.value?.token)
 
             // A callback held by Compose until after the accepted draft clear is stale, not a new edit.
             val staleCallback = vm.submit(link, {}, {})
@@ -4108,13 +4112,19 @@ class ChatViewModelTest {
                     displayName = "BouncerServ",
                     type = BufferType.SERVER,
                 ).let { it.copy(id = db.bufferDao().insert(it)) }
-            val manager = FakeConnectionManager(network.id)
+            val gate = CompletableDeferred<Unit>()
+            val manager = FakeConnectionManager(network.id, sendGate = gate)
             val vm = viewModel(console, manager)
             vm.state.first { it.buffer != null }
-            val command = "sasl set-plain -network libera alice hunter2"
+            val command = "network status"
             vm.saveDraft(command)
 
-            vm.submit(command, {}, {}).join()
+            val submission = vm.submit(command, {}, {})
+            manager.messageStarted.await()
+            assertNull(vm.outgoingFlight.value)
+            assertNull(manager.lastSingleRowLabel)
+            gate.complete(Unit)
+            submission.join()
 
             assertTrue(manager.sentLines.isEmpty())
             assertEquals(listOf(SentMessage(console.id, command, null)), manager.messages)
@@ -8007,6 +8017,8 @@ class ChatViewModelTest {
         private val historyAvailability: HistoryAvailability = HistoryAvailability.NegotiatingOrOffline,
     ) : NoopConnectionManager() {
         private var currentClient: IrcClient? = client
+        var lastSingleRowLabel: String? = null
+            private set
         override val connectionStates = MutableStateFlow(mapOf(networkId to state))
         override val connectionActivity =
             MutableStateFlow(
@@ -8076,7 +8088,9 @@ class ChatViewModelTest {
             text: String,
             replyToEventId: Long?,
             channelContext: String?,
+            singleRowLabel: String?,
         ): io.github.trevarj.motd.service.SendAcceptance {
+            lastSingleRowLabel = singleRowLabel
             messageAttempts += SentMessage(bufferId, text, replyToEventId, channelContext)
             onSendMessage?.invoke(bufferId, text, replyToEventId, channelContext)
             messageStarted.complete(Unit)

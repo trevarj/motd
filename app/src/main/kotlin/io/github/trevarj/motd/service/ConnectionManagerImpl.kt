@@ -182,6 +182,8 @@ internal suspend fun sendTypingWhenAllowed(
     if (settings.sendTypingIndicators) send(state)
 }
 
+internal fun newOutgoingLabel(): String = "motd-${UUID.randomUUID()}"
+
 /**
  * Convert composer text into safe, independently sendable IRC payloads.
  *
@@ -2842,7 +2844,8 @@ class ConnectionManagerImpl
             text: String,
             replyToEventId: Long?,
             channelContext: String?,
-        ): SendAcceptance = sendMessageInternal(bufferId, text, replyToEventId, channelContext, notificationClient = null)
+            singleRowLabel: String?,
+        ): SendAcceptance = sendMessageInternal(bufferId, text, replyToEventId, channelContext, notificationClient = null, singleRowLabel = singleRowLabel)
 
         override suspend fun sendNotificationReply(
             bufferId: Long,
@@ -3084,6 +3087,7 @@ class ConnectionManagerImpl
             channelContext: String?,
             notificationClient: IrcClient?,
             scheduled: ScheduledAttempt? = null,
+            singleRowLabel: String? = null,
         ): SendAcceptance =
             sendLifecycle.sending {
                 ensurePendingRecovered()
@@ -3152,7 +3156,8 @@ class ConnectionManagerImpl
                 }
                 val planned =
                     chunks.map { chunk ->
-                        PlannedOutgoingChunk(chunk, newOutgoingLabel())
+                        val label = singleRowLabel?.takeIf { chunks.size == 1 && (chunk.ircFormattedText ?: chunk.displayText) == text }
+                        PlannedOutgoingChunk(chunk, label ?: newOutgoingLabel())
                     }
                 currentCoroutineContext().ensureActive()
                 // Persisted outside the send lock on purpose: the pending row's visibility must not queue
@@ -3315,8 +3320,6 @@ class ConnectionManagerImpl
             val chunk: OutgoingMessageChunk,
             val label: String,
         )
-
-        private fun newOutgoingLabel(): String = "motd-${UUID.randomUUID()}"
 
         private suspend fun writeDurablePlan(
             buffer: BufferEntity,

@@ -50,12 +50,14 @@ class OutgoingFlightTest {
     }
 
     @Test
-    fun `an unaccepted flight recognises its pending row by what it says`() {
-        val flight = launchOutgoingFlight(token = 1, text = "hello", replyTo = null, nowMs = 0)
+    fun `an unaccepted flight recognises its reserved row even after confirmation`() {
+        val flight = launchOutgoingFlight(token = 1, text = "hello", replyTo = null, nowMs = 100, singleRowLabel = "motd-1")
 
         // The row exists in Room before the send is accepted. Matching it only once event ids
         // arrive would let it appear, animate, and then be pulled back under the ghost.
-        assertTrue(flight.matches(row(id = 5, text = "hello", pendingLabel = "motd-1")))
+        val pending = row(id = 5, text = "hello", pendingLabel = "motd-1")
+        assertTrue(flight.matches(pending))
+        assertTrue(flight.matches(pending.copy(pendingLabel = null, serverTime = 50, msgid = "confirmed")))
         assertFalse(flight.matches(row(id = 5, text = "hello", pendingLabel = null)))
         assertFalse(flight.matches(row(id = 5, text = "different", pendingLabel = "motd-1")))
         assertFalse(flight.matches(row(id = 5, text = "hello", pendingLabel = "motd-1", isSelf = false)))
@@ -64,19 +66,18 @@ class OutgoingFlightTest {
     @Test
     fun `pending flight identity compares exact formatted payload`() {
         val formatted = "\u0002hello\u0002"
-        val flight = launchOutgoingFlight(token = 1, text = formatted, replyTo = null, nowMs = 0)
+        val flight = launchOutgoingFlight(token = 1, text = formatted, replyTo = null, nowMs = 0, singleRowLabel = "motd-1")
 
         assertTrue(flight.matches(row(id = 5, text = "hello", pendingLabel = "motd-1", ircFormattedText = formatted)))
-        assertFalse(flight.matches(row(id = 6, text = "hello", pendingLabel = "motd-2")))
+        assertFalse(flight.matches(row(id = 6, text = "hello", pendingLabel = "motd-1")))
         assertTrue(acceptedRowMatchesFlight(accepted(listOf(5L), listOf(formatted)), formatted))
     }
 
     @Test
     fun `a repeat of the same text cannot capture the previous send's pending row`() {
-        // Sending "lol" twice before the first echo returns leaves two identical pending rows.
-        // Without the launch stamp the second ghost claims the first row, slamming it shut.
-        val first = row(id = 5, text = "lol", pendingLabel = "motd-1", serverTime = 100)
-        val second = launchOutgoingFlight(token = 2, text = "lol", replyTo = null, nowMs = 200)
+        // The first insert was delayed until AFTER the second tap.
+        val first = row(id = 5, text = "lol", pendingLabel = "motd-1", serverTime = 201)
+        val second = launchOutgoingFlight(token = 2, text = "lol", replyTo = null, nowMs = 200, singleRowLabel = "motd-2")
 
         assertFalse(second.matches(first))
         assertTrue(second.matches(row(id = 6, text = "lol", pendingLabel = "motd-2", serverTime = 200)))
@@ -246,6 +247,17 @@ class OutgoingFlightTest {
     }
 
     @Test
+    fun `interrupting a replacement keeps the already drawn signed shift`() {
+        val flight = OutgoingFlight(token = 2, text = "next", launchedAtMs = 0L)
+        val revealedBounds = Rect(0f, 900f, 400f, 910f)
+        val handoff = SendFlightMotion().detach(flight, 7L to revealedBounds, drawnShift = -20f)
+
+        assertEquals(-10f, handoff.residualShift(0f), 0.001f)
+        assertEquals(-20f, handoff.residualShift(10f), 0.001f)
+        assertEquals(-20f, handoff.residualShift(15f), 0.001f)
+    }
+
+    @Test
     fun `with no landing the lift hovers the ghost one bubble height above the composer`() {
         // Composer top at 900, ghost 60 tall: the runway has vacated more than a bubble height
         // beneath it, so the full-height hover rides entirely in empty space.
@@ -371,6 +383,6 @@ class OutgoingFlightTest {
         ircFormattedText = ircFormattedText,
         isSelf = isSelf,
         pendingLabel = pendingLabel,
-        dedupKey = "d$id",
+        dedupKey = pendingLabel?.let { "pending:$it" } ?: "d$id",
     )
 }

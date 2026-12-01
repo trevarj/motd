@@ -234,12 +234,16 @@ interface ConnectionManager {
         lookbackMs: Long?,
     ): HistoryResyncState = HistoryResyncState.Failed("unavailable")
 
-    /** Accepted means every chunk is durably represented, not necessarily written to the wire. */
+    /**
+     * Accepted means every chunk is durable, not necessarily written to the wire. [singleRowLabel]
+     * correlates a composer presentation only when one row represents [text] verbatim.
+     */
     suspend fun sendMessage(
         bufferId: Long,
         text: String,
         replyToEventId: TimelineEventId? = null,
         channelContext: String? = null,
+        singleRowLabel: String? = null,
     ): SendAcceptance
 
     /** Prepare the current connection before accepting a notification reply into the timeline. */

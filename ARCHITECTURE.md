@@ -536,19 +536,22 @@ flowchart TD
   Wallpaper uses matching boundaries in its fixed viewport; the readable area
   between hosts stays unfaded. Header, composer, floating controls and send-flight
   overlay remain unmasked.
-  The send-flight overlay keeps its existing foreground coordinate origin.
-  Its status comes from the matching loaded canonical row, preferring accepted event IDs
-  over an established landing ID; without a known row it stays pending rather than
-  claiming a historical same-text confirmation. Echo/failure updates change the airborne
-  glyph without shortening the morph or taking ownership from the accessible real row.
+  Before acceptance, a flight matches only the unchanged row carrying its reserved durable send key;
+  that key survives an echo changing the timestamp or clearing pending status. Acceptance switches
+  matching to the row ID. Duplicate draft submissions do not replace the first flight, and the
+  bouncer console never draws an unredacted command replica.
+  The display-only replica follows the canonical sender, grouping and timestamp when available.
+  It cannot consume touches meant for the timeline.
   Landing-row discovery is capped at three seconds for Two-line and one second for other layouts.
   An absent/offscreen row cannot keep the flight alive or restore submitted text to the composer.
   A submit captures launch geometry and keyboard inset at the tap, and flies only from a
   stationary, laid-out live end. Two-line flights follow the timeline's live viewport and
   landing slot through keyboard motion, independently of the animated runway.
-  Scrolling, or keyboard motion in other layouts, stops drawing the replica and
-  eases out its remaining timeline translation. The matching row starts or continues
-  its own reveal once it lays out; if it arrives after the runway settles, it enters normally.
+  Scrolling, switching layouts, or keyboard motion in layouts other than Two-line stops drawing
+  the replica and eases out its remaining timeline translation. Runway displacement follows the
+  whole bottom host, not just the input field. A replacement flight inherits the displayed spacing
+  before converging on its own row height. The matching row starts or continues its reveal once it
+  lays out; if it arrives after the runway settles, it enters normally.
   Submission and scroll-to-newest are unchanged.
   The composer hides a submitted reply until the draft submission resolves, not until the flight ends.
   A zero-height landing gap still reports its real window position, never the viewport origin.

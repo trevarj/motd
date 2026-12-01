@@ -5524,7 +5524,7 @@ class ComposerSendClearUiTest {
             },
             onSubmit = { text, _ ->
                 startedAt = compose.mainClock.currentTime
-                flight = OutgoingFlight(token = 7, text = text, launchedAtMs = launchedAt)
+                flight = OutgoingFlight(token = 7, text = text, launchedAtMs = launchedAt, pendingDedupKey = "pending:pending-42")
                 pages.value =
                     PagingData.from(
                         listOf(
@@ -5537,7 +5537,7 @@ class ComposerSendClearUiTest {
                                 text = text,
                                 isSelf = true,
                                 pendingLabel = "pending-42",
-                                dedupKey = "pending-42",
+                                dedupKey = "pending:pending-42",
                                 serverTimeAuthoritative = false,
                                 timelineOrder = 42,
                             ),
@@ -5695,11 +5695,24 @@ class ComposerSendClearUiTest {
 
     @Test
     @Config(sdk = [35])
-    fun twoLineSendFlightSurvivesImeDismissalUntilDelayedRowArrives() {
-        val history = headerHistory().take(1)
+    fun twoLineSendFlightSurvivesImeDismissalUntilDelayedRowArrives() = assertTwoLineFlight(replaceAndDrag = false)
+
+    @Test
+    @Config(sdk = [35])
+    fun replacingAnEqualHeightFlightKeepsTheRunwayAndAllowsDraggingItsPaintedBody() = assertTwoLineFlight(replaceAndDrag = true)
+
+    private fun assertTwoLineFlight(replaceAndDrag: Boolean) {
+        val history =
+            if (replaceAndDrag) {
+                headerHistory().mapIndexed { index, row ->
+                    if (index == 0) row.copy(ircFormattedText = "\u0004000000,00ffff${row.text}\u000f") else row
+                }
+            } else {
+                headerHistory().take(1)
+            }
         val text = "Outgoing motion"
         val sent =
-            history.single().copy(
+            history.first().copy(
                 id = 101,
                 msgid = "two-line-outgoing",
                 dedupKey = "two-line-outgoing",
@@ -5715,6 +5728,7 @@ class ComposerSendClearUiTest {
         var draft by mutableStateOf(ComposerDraftState(ircText, hydrated = true, revision = 1))
         var flight by mutableStateOf<OutgoingFlight?>(null)
         val settled = mutableListOf<Long>()
+        var nextToken = 7L
         setContent(
             draft = { draft },
             pages = pages,
@@ -5725,12 +5739,12 @@ class ComposerSendClearUiTest {
             outgoingFlight = { flight },
             onFlightSettled = {
                 settled += it
-                flight = null
+                if (flight?.token == it) flight = null
             },
             onSubmit = { text, followNewest ->
                 assertEquals(ircText, text)
                 assertTrue(followNewest)
-                flight = OutgoingFlight(token = 7, text = text, launchedAtMs = sent.serverTime, eventIds = setOf(sent.id))
+                flight = OutgoingFlight(token = nextToken++, text = text, launchedAtMs = sent.serverTime, eventIds = setOf(sent.id))
             },
         )
         val timeline = compose.onNodeWithTag("chat_timeline")
@@ -5742,22 +5756,22 @@ class ComposerSendClearUiTest {
         val field = compose.onNodeWithTag("chat_composer_field")
         val emptyDraft = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(""))
 
-        fun paintedTextTop(): Int {
+        fun paintedPoint(color: Int): Offset {
             val frame = root.captureToImage().asAndroidBitmap()
             val scanline = IntArray(frame.width)
-            return checkNotNull(
-                (0 until frame.height).firstOrNull { y ->
-                    frame.getPixels(scanline, 0, frame.width, 0, y, frame.width, 1)
-                    Color.MAGENTA in scanline
-                },
-            ) { "The outgoing text's IRC background must remain painted" }
+            for (y in 0 until frame.height) {
+                frame.getPixels(scanline, 0, frame.width, 0, y, frame.width, 1)
+                val x = scanline.indexOf(color)
+                if (x >= 0) return Offset(x + 0.5f, y + 0.5f)
+            }
+            error("Expected painted message background $color")
         }
 
         fun assertAwaitingRow(): Int {
             row.assertDoesNotExist()
             field.assert(emptyDraft)
             compose.runOnIdle { assertTrue("The flight must not settle before its row arrives", settled.isEmpty()) }
-            return paintedTextTop()
+            return paintedPoint(Color.MAGENTA).y.toInt()
         }
 
         setIme(view, 240)
@@ -5768,6 +5782,27 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("chat_composer_send").performClick()
         compose.mainClock.advanceTimeBy(128)
         assertAwaitingRow()
+
+        if (replaceAndDrag) {
+            compose.mainClock.advanceTimeBy(600)
+            compose.runOnIdle { draft = draft.copy(revision = draft.revision + 1) }
+            compose.mainClock.advanceTimeBy(128)
+            val neighbourTop = paintedPoint(Color.CYAN).y
+            compose.onNodeWithTag("chat_composer_send").performClick()
+            compose.mainClock.advanceTimeByFrame()
+            assertEquals("Replacing a hovering ghost must not drop the neighbour", neighbourTop, paintedPoint(Color.CYAN).y, 2f)
+            compose.mainClock.advanceTimeBy(600)
+            assertEquals("The second equal-sized ghost must have a measured runway", neighbourTop, paintedPoint(Color.CYAN).y, 2f)
+            val touch = paintedPoint(Color.MAGENTA)
+            root.performTouchInput {
+                down(touch)
+                moveBy(Offset(0f, 64.dp.toPx()))
+            }
+            compose.mainClock.advanceTimeBy(64)
+            compose.runOnIdle { assertEquals("A drag on replica pixels must reach the timeline", listOf(7L, 8L), settled) }
+            root.performTouchInput { up() }
+            return
+        }
 
         setIme(view, 160)
         compose.mainClock.advanceTimeBy(64)
@@ -5788,7 +5823,7 @@ class ComposerSendClearUiTest {
         compose.onAllNodesWithTag(rowTag, useUnmergedTree = true).assertCountEquals(1)
         compose.onAllNodesWithText(sent.text, useUnmergedTree = true).assertCountEquals(1)
         field.assert(emptyDraft)
-        val rowTextTop = paintedTextTop()
+        val rowTextTop = paintedPoint(Color.MAGENTA).y.toInt()
         assertTrue("The hovering text jumped from $ghostTextTop to $rowTextTop on landing", kotlin.math.abs(ghostTextTop - rowTextTop) <= 2)
         compose.runOnIdle { assertEquals(listOf(7L), settled) }
     }

@@ -516,6 +516,7 @@ fun Composer(
     // Window origin of the draft text itself (inside the field's decoration padding). The morph
     // send animation pins its stand-in line to this point so the typed glyphs never visibly move.
     onFieldTextPositioned: (Offset) -> Unit = {},
+    editorScrollState: ScrollState = rememberScrollState(),
     autocomplete: List<String> = emptyList(),
     completionNetworkId: Long? = null,
     completionSource: Any? = null,
@@ -697,7 +698,6 @@ fun Composer(
     val primaryVerticalInset = if (floatingPill) primaryInset - 2.dp else primaryInset
     val primaryVisualInset = if (floatingPill) 2.dp else 0.dp
     val collapsedMinimumHeight = if (floatingPill) 48.dp + primaryVerticalInset * 2 else 48.dp
-    val editorScrollState = rememberScrollState()
     // Published during measure, consumed only in nickname placement: never next-frame composition.
     var editorTextLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var editorViewportHeightPx by remember { mutableIntStateOf(0) }

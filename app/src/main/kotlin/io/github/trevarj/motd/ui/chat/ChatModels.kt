@@ -17,6 +17,7 @@ import io.github.trevarj.motd.data.prefs.HistorySyncMode
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.prefs.PresenceMode
 import io.github.trevarj.motd.data.sync.GapFillProgress
+import io.github.trevarj.motd.data.sync.SemanticIdentity
 import io.github.trevarj.motd.data.visibility.CONVERSATION_KINDS
 import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
@@ -832,35 +833,24 @@ data class OutgoingFlight(
     val replySender: String? = null,
     val replyText: String? = null,
     val replyIrcFormattedText: String? = null,
-    /**
-     * The tap instant. A pending row inserted before it belongs to an earlier send however
-     * identical its text, so sending the same line twice in a row cannot make the second ghost
-     * capture the first one's still-unconfirmed row.
-     */
+    /** Tap instant for the ghost's timestamp and grouping, not its identity. */
     val launchedAtMs: Long,
     val eventIds: Set<Long> = emptySet(),
+    val pendingDedupKey: String? = null,
 ) {
     /**
      * Whether [message] is the row this ghost is standing in for.
      *
      * The pending row is written to Room before the send is accepted, so waiting for [eventIds]
      * would let the row appear and play its own arrival animation first, then be yanked back
-     * under the ghost. Until the identities land, the row is recognised by what it looks like: an
-     * unconfirmed message of ours carrying exactly the text in flight.
+     * under the ghost. The locally inserted row retains its dedup key even when echo clears its
+     * pending label and replaces its timestamp.
      */
     fun matches(message: MessageEntity): Boolean =
-        when {
-            eventIds.isNotEmpty() -> {
-                message.id in eventIds
-            }
-
-            // Pending rows are stamped with the wall clock at insert, which is always at or after the
-            // tap that produced them. Once confirmed a row can have its time rewritten by the server,
-            // but by then it has no pending label and only the identity branch above applies.
-            else -> {
-                message.isSelf && message.pendingLabel != null &&
-                    message.serverTime >= launchedAtMs && (message.ircFormattedText ?: message.text) == text
-            }
+        if (eventIds.isNotEmpty()) {
+            message.id in eventIds
+        } else {
+            message.isSelf && message.dedupKey == pendingDedupKey && (message.ircFormattedText ?: message.text) == text
         }
 }
 
@@ -895,6 +885,7 @@ internal fun launchOutgoingFlight(
     text: String,
     replyTo: MessageEntity?,
     nowMs: Long,
+    singleRowLabel: String? = null,
 ): OutgoingFlight =
     OutgoingFlight(
         token = token,
@@ -903,6 +894,7 @@ internal fun launchOutgoingFlight(
         replyText = replyTo?.text,
         replyIrcFormattedText = replyTo?.ircFormattedText,
         launchedAtMs = nowMs,
+        pendingDedupKey = singleRowLabel?.let(SemanticIdentity::pendingKey),
     )
 
 /**
