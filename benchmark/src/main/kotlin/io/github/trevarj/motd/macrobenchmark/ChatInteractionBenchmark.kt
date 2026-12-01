@@ -2,6 +2,7 @@ package io.github.trevarj.motd.macrobenchmark
 
 import android.content.Intent
 import android.graphics.Point
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -48,6 +49,8 @@ private val localMessageTag = "chat_message_\\d+".toPattern()
 private val retryControls = listOf(By.res("chat_failed_retry"), By.desc("Retry"), By.text("Retry"))
 private val deleteControls = listOf(By.res("chat_failed_delete"), By.desc("Delete"), By.text("Delete"))
 private val newestFab = By.res("chat_scroll_to_bottom_fab")
+
+private enum class FlightInput { STEADY, DISMISS, SCROLL }
 
 @RunWith(AndroidJUnit4::class)
 class ChatInteractionBenchmark {
@@ -174,49 +177,143 @@ class ChatInteractionBenchmark {
     }
 
     @Test
-    fun sendWhileDismissingKeyboard() {
+    fun sendWhileDismissingKeyboard() = flight("Two-line", FlightInput.DISMISS)
+
+    @Test
+    fun sendTwoLineSteady() = flight("Two-line", FlightInput.STEADY)
+
+    @Test
+    fun sendTwoLineScroll() = flight("Two-line", FlightInput.SCROLL)
+
+    @Test
+    fun sendCompactSteady() = flight("Compact", FlightInput.STEADY)
+
+    @Test
+    fun sendCompactDismiss() = flight("Compact", FlightInput.DISMISS)
+
+    @Test
+    fun sendCompactScroll() = flight("Compact", FlightInput.SCROLL)
+
+    @Test
+    fun sendComfortableSteady() = flight("Comfortable", FlightInput.STEADY)
+
+    @Test
+    fun sendComfortableDismiss() = flight("Comfortable", FlightInput.DISMISS)
+
+    @Test
+    fun sendComfortableScroll() = flight("Comfortable", FlightInput.SCROLL)
+
+    @Test
+    fun sendComfortableReplySteady() = flight("Comfortable", FlightInput.STEADY, reply = true)
+
+    private fun flight(
+        layout: String,
+        input: FlightInput,
+        reply: Boolean = false,
+    ) {
         lateinit var payload: String
         lateinit var send: Point
-        val twoLine = By.res("chat_layout_effective_two_line")
-        lateinit var echoedRow: BySelector
+        lateinit var parent: String
+        lateinit var rows: BySelector
+        lateinit var echoed: BySelector
+        val effectiveLayout = By.res("chat_layout_effective_${layout.lowercase().replace('-', '_')}")
+        val phase = "send${layout.replace("-", "")}${if (reply) "Reply" else ""}${input.name.lowercase().replaceFirstChar { it.uppercase() }}"
+        lateinit var viewport: Rect
+        var startingRows = emptySet<String>()
+        var previousScrollEcho: (UiDevice.() -> Unit)? = null
+        var reopenForFinalCheck: (() -> UiDevice)? = null
         profile(setup = {
             device.openLatestRoom()
-            if (!device.hasObject(twoLine)) {
+            previousScrollEcho?.invoke(device)
+            if (!device.hasObject(effectiveLayout)) {
                 device.click(By.res("chat_overflow"))
                 device.click(By.res("chat_layout_menu"))
-                device.click(By.text("Two-line"))
+                device.click(By.text(layout))
                 device.key(KeyEvent.KEYCODE_BACK)
-                device.await(twoLine)
+                device.await(effectiveLayout)
             }
             val connecting = By.text("Connecting…|Registering…|Disconnected".toPattern()).hasAncestor(By.res("chat_top_app_bar"))
             awaitValue("connection ready") { true.takeUnless { device.hasObject(connecting) } }
+            if (reply) {
+                // Give every iteration a visible, non-nested parent even after earlier sends fill the viewport.
+                parent = "bench parent ${UUID.randomUUID()}"
+                device.tap(device.stageSend(parent))
+                val parentRow = rowWithBody(parent, By.res("chat_message_bench-live-.*".toPattern()))
+                device.await(parentRow)
+                device.settleWindow()
+                // Swipe the tagged full-width source row to the right in the English fixture.
+                // Stay clear of system edges and travel well beyond the resisted 56dp reply threshold.
+                val bounds = device.await(parentRow).visibleBounds
+                val y = device.await(timelineText(parent)).visibleCenter.y
+                check(device.swipe(bounds.left + bounds.width() / 4, y, bounds.right - bounds.width() / 8, y, 18)) {
+                    "could not inject the reply gesture"
+                }
+                device.await(By.desc("Cancel reply"))
+            }
             device.click(editor)
             awaitValue("visible soft keyboard") { true.takeIf { imeIsVisible() } }
             payload = "bench flight ${UUID.randomUUID().toString().take(8)} outgoing message"
-            echoedRow = rowWithBody(payload, By.res("chat_message_bench-live-.*".toPattern()))
-            send = device.stageSend(payload)
-        }) { timings ->
-            timings.observe("sendAndDismissToEchoedRow") {
-                device.tap(send)
-                device.key(KeyEvent.KEYCODE_BACK)
-                try {
-                    awaitValue("dismissed keyboard and echoed message") {
-                        true.takeIf { !imeIsVisible() && device.hasObject(echoedRow) }
-                    }
-                } catch (error: IllegalStateException) {
-                    val ime = imeIsVisible()
-                    val echoed = device.hasObject(echoedRow)
-                    val draft = device.hasObject(By.res(EDITOR).text(payload))
-                    val row = device.hasObject(rowWithBody(payload))
-                    throw IllegalStateException("send did not settle: ime=$ime, echoed=$echoed, draft=$draft, row=$row", error)
+            val body = By.textContains(payload) // Compact combines the sender and body in one paragraph.
+            rows = By.res(messageTag).hasAncestor(By.res(TIMELINE)).hasDescendant(body)
+            echoed = By.res("chat_message_bench-live-.*".toPattern()).hasAncestor(By.res(TIMELINE)).hasDescendant(body)
+            if (input == FlightInput.SCROLL) {
+                previousScrollEcho = {
+                    await(echoed)
+                    check(findObjects(rows).size == 1) { "interrupted send must leave one echoed row" }
+                }
+                reopenForFinalCheck = {
+                    ensureLocalFixture()
+                    device.openLatestRoom()
+                    device
                 }
             }
-            val row = device.findObjects(rowWithBody(payload)).singleOrNull()
-            check(row?.resourceName?.startsWith("chat_message_bench-live-") == true) {
-                "send must leave one echoed row in the timeline"
+            send = device.stageSend(payload)
+            check(!device.hasObject(newestFab)) { "flight must start at newest" }
+            if (input == FlightInput.SCROLL) {
+                viewport = device.await(By.res(TIMELINE)).visibleBounds
+                viewport.top = maxOf(viewport.top, device.await(By.res("chat_top_app_bar")).visibleBounds.bottom)
+                viewport.bottom = minOf(viewport.bottom, device.await(By.res("chat_bottom_host")).visibleBounds.top)
+                check(!viewport.isEmpty) { "no unobscured timeline above the keyboard" }
+                startingRows = device.findObjects(By.res(messageTag)).map { it.resourceName }.toSet()
             }
-            check(!device.hasObject(newestFab)) { "sending moved the reader off the newest edge" }
+        }) { timings ->
+            if (input == FlightInput.SCROLL) {
+                timings.observe("${phase}ToHistory") {
+                    device.tap(send)
+                    val x = viewport.centerX()
+                    val travel = viewport.height() * 35 / 100
+                    check(device.swipe(x, viewport.centerY() - travel, x, viewport.centerY() + travel, 14))
+                    device.await(newestFab)
+                    // Outlast the fixture's 350 ms echo before accepting a history landing.
+                    device.settleWindow(stableIntervalMs = 1_000)
+                    check(device.hasObject(newestFab) && !device.hasObject(rows)) { "send pulled the reader back to newest" }
+                    check(device.findObjects(By.res(messageTag)).any { it.resourceName !in startingRows }) { "gesture did not reveal older rows" }
+                }
+            } else {
+                val observation = if (layout == "Two-line" && input == FlightInput.DISMISS) "sendAndDismissToEchoedRow" else "${phase}ToEchoedRow"
+                timings.observe(observation) {
+                    device.tap(send)
+                    if (input == FlightInput.DISMISS) device.key(KeyEvent.KEYCODE_BACK)
+                    awaitValue("expected keyboard state and echoed $payload") {
+                        true.takeIf { imeIsVisible() == (input == FlightInput.STEADY) && device.hasObject(echoed) }
+                    }
+                }
+                val row = device.findObjects(rows).singleOrNull()
+                check(row?.resourceName?.startsWith("chat_message_bench-live-") == true) {
+                    "send must leave one echoed row in the timeline"
+                }
+                if (reply) {
+                    awaitValue("echoed row with its embedded parent") {
+                        device.findObject(echoed)?.findObject(By.res("chat_reply_preview"))?.takeIf {
+                            it.text?.contains(parent) == true || it.hasObject(By.text(parent))
+                        }
+                    }
+                }
+                check(!device.hasObject(newestFab)) { "sending moved the reader off the newest edge" }
+            }
         }
+        // Verify offscreen delivery on the next setup (or after the last trace), not by timing a jump to newest.
+        reopenForFinalCheck?.let { previousScrollEcho?.invoke(it()) }
     }
 
     @Test
@@ -399,13 +496,32 @@ private fun MacrobenchmarkScope.ensureLocalFixture() {
             click(By.res("onboarding_choice_network"))
             click(forward)
             setText(By.res("network_host_field"), "127.0.0.1")
+            await(By.res("network_host_field").text("127.0.0.1"))
             click(By.checkable(true).checked(true))
+            // Toggling TLS rewrites the port. Observe that update before setting the fixture port.
+            await(By.res("network_port_field").text("6667"))
             setText(By.res("network_port_field"), "17668")
+            await(By.res("network_port_field").text("17668"))
             setText(By.res("network_nick_field"), "motdbench")
+            awaitValue("populated plaintext loopback fixture form") {
+                true.takeIf {
+                    hasObject(By.res("network_nick_field").text("motdbench")) &&
+                        hasObject(By.res("network_port_field").text("17668")) &&
+                        hasObject(By.res("network_host_field").text("127.0.0.1")) &&
+                        hasObject(By.checkable(true).checked(false))
+                }
+            }
             click(forward)
             await(By.text("Authentication"))
             click(forward)
             click(By.text("Connect anyway"))
+            try {
+                await(By.text("Connected as motdbench"))
+            } catch (error: IllegalStateException) {
+                val labels = listOf("Failed", "Registering…", "Connecting…", "Starting…")
+                val state = labels.firstOrNull { hasObject(By.text(it)) } ?: "no fixture status"
+                throw IllegalStateException("loopback onboarding did not register motdbench: $state", error)
+            }
             tap(onboardingForward("Next"))
             tap(onboardingForward("Finish"))
             await(chatList)
@@ -562,11 +678,14 @@ private fun retryEchoTag(payload: String): String {
     return "chat_message_bench-retry-${digest.take(8).joinToString("") { "%02x".format(it) }}"
 }
 
-private fun UiDevice.settleWindow(requireStableScreenshot: Boolean = false) {
+private fun UiDevice.settleWindow(
+    requireStableScreenshot: Boolean = false,
+    stableIntervalMs: Long = 200,
+) {
     val stable =
         waitForStableInActiveWindow(
             stableTimeoutMs = 3_000,
-            stableIntervalMs = 200,
+            stableIntervalMs = stableIntervalMs,
             stablePollIntervalMs = 50,
             requireStableScreenshot = requireStableScreenshot,
         )

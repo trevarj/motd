@@ -4,6 +4,8 @@ Jetpack Macrobenchmark journeys against local IRC fixtures. `:benchmark` instrum
 `benchmark` build type (`io.github.trevarj.motd.benchmark`): release code, not debuggable,
 shell-profileable, debug-signed. Debuggable builds are several times slower in Compose, so never
 compare numbers from `debug` or `e2e` builds.
+The app's benchmark build runs Kotlin and KSP non-incrementally to avoid stale Compose
+bytecode across measured builds. Build the APK once per source revision, not once per journey.
 
 | Benchmark | Measures |
 | --- | --- |
@@ -145,10 +147,37 @@ rejected immediately the first time; its next send gets a labelled self echo aft
 so the app can expose pending retry separately from confirmation. `bench burst…` echoes
 normally and adds six incoming rows, ending with `incoming burst ready`.
 
-`sendWhileDismissingKeyboard` selects Two-line layout, taps Send and immediately dismisses
-the open keyboard. The fixture delays that send's self echo by 350 ms. The journey checks
-the echoed row is unique and the timeline remains at newest. Staging and opening the keyboard
-happen outside the measured window.
+### Composer-to-timeline flights
+
+| Layout | Keyboard stays open | Back immediately after Send | Scroll immediately after Send |
+| --- | --- | --- | --- |
+| Comfortable | `sendComfortableSteady` | `sendComfortableDismiss` | `sendComfortableScroll` |
+| Compact | `sendCompactSteady` | `sendCompactDismiss` | `sendCompactScroll` |
+| Two-line | `sendTwoLineSteady` | `sendWhileDismissingKeyboard` | `sendTwoLineScroll` |
+
+`sendComfortableReplySteady` also sends an embedded reply and checks the echoed row shows
+the staged parent. It exercises Comfortable's non-morph flight. Layout selection, opening
+the keyboard and staging the text all happen before measurement. The fixture delays each
+`bench flight` echo by 350 ms. Steady and dismissal journeys check the keyboard state, one
+echoed row, and no departure from newest.
+
+The scroll journeys start at newest and immediately swipe down 70% of the unobscured timeline
+in 14 steps after tapping Send. They require a newly visible history row, the return-to-newest
+button still present and the sent row offscreen after a one-second accessibility settle.
+The unique echo is checked on reopening at newest, outside the trace. `ToHistory` latency
+includes the settle: do not compare it to tap-to-echo latency or treat it as animation duration.
+
+To run just the ten flight journeys against the direct fixture, using the `benchmark` variable above:
+
+```bash
+methods=(sendComfortable{Steady,Dismiss,Scroll} sendCompact{Steady,Dismiss,Scroll}
+         sendTwoLine{Steady,Scroll} sendWhileDismissingKeyboard sendComfortableReplySteady)
+filter=$(printf '%s,' "${methods[@]/#/${benchmark}#}")
+nix develop -c bash ./gradlew :benchmark:connectedBenchmarkAndroidTest \
+  "-Pandroid.testInstrumentationRunnerArguments.class=${filter%,}"
+```
+
+### Other interactions
 
 On first join, setup uses the return-to-newest action if the initial unread viewport hides the
 ready marker, then waits for the marker before leaving the room.

@@ -596,13 +596,25 @@ dependencies {
 }
 
 tasks.configureEach {
-    if (name == "installDebug") {
-        tasks.named<KotlinCompile>("compileDebugKotlin").get().apply {
-            incremental = false
+    when (name) {
+        "installDebug" -> {
+            tasks.named<KotlinCompile>("compileDebugKotlin").get().apply {
+                incremental = false
+                outputs.upToDateWhen { false }
+            }
+            tasks.named<KspAATask>("kspDebugKotlin").get().apply {
+                kspConfig.incremental.set(false)
+                outputs.upToDateWhen { false }
+            }
+        }
+
+        "compileBenchmarkKotlin" -> {
+            (this as KotlinCompile).incremental = false
             outputs.upToDateWhen { false }
         }
-        tasks.named<KspAATask>("kspDebugKotlin").get().apply {
-            kspConfig.incremental.set(false)
+
+        "kspBenchmarkKotlin" -> {
+            (this as KspAATask).kspConfig.incremental.set(false)
             outputs.upToDateWhen { false }
         }
     }
