@@ -1,0 +1,4 @@
+- Dim the empty composer’s Message hint without dimming your draft.
+- Make chat-list swipes easier to reach, with one haptic tick and smoother settling.
+- Make sent messages appear directly in the timeline and reduce redraws when the server echoes them.
+- Keep Soju child networks connected when the bouncer changes their login selector.
