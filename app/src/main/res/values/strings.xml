@@ -1532,7 +1532,7 @@
     <string name="settings_chat_sounds_melody_victory">Victory</string>
     <string name="action_stop">Stop</string>
     <string name="action_reset">Reset</string>
-    <string name="settings_chat_list_swipe">Left swipe action</string>
+    <string name="settings_chat_list_swipe">Chat swipe action</string>
     <string name="settings_chat_list_swipe_desc">Choose what swiping a chat does. Archived chats always unarchive.</string>
     <string name="settings_chat_list_swipe_mute">Mute/unmute</string>
     <string name="settings_chat_list_swipe_pin">Pin/unpin</string>
@@ -2844,12 +2844,12 @@
     <string name="settings_presence_inherited_scope">This chat inherits the global presence setting. Choices save immediately.</string>
     <string name="settings_presence_chat_scope">Presence override for this chat. Choices save immediately.</string>
     <string name="settings_mentions_example_feed">Example activity: Alex mentioned you in #garden.</string>
-    <string name="settings_swipe_example_archive">Left swipe moves the chat to Archived chats. Example only.</string>
-    <string name="settings_swipe_example_read">Left swipe clears unread counts. Example only.</string>
-    <string name="settings_swipe_example_mute">Left swipe mutes this chat; swipe again to unmute. Example only.</string>
-    <string name="settings_swipe_example_pin">Left swipe pins this chat; swipe again to unpin. Example only.</string>
-    <string name="settings_swipe_example_delete">Left swipe opens the removal confirmation. This example never removes or leaves a chat.</string>
-    <string name="settings_swipe_example_none">Left swipe has no action.</string>
+    <string name="settings_swipe_example_archive">Swiping moves the chat to Archived chats. Example only.</string>
+    <string name="settings_swipe_example_read">Swiping clears unread counts. Example only.</string>
+    <string name="settings_swipe_example_mute">Swiping mutes this chat; swipe again to unmute. Example only.</string>
+    <string name="settings_swipe_example_pin">Swiping pins this chat; swipe again to unpin. Example only.</string>
+    <string name="settings_swipe_example_delete">Swiping opens the removal confirmation. This example never removes or leaves a chat.</string>
+    <string name="settings_swipe_example_none">Swiping has no action.</string>
     <string name="settings_topic_preview">Rendered topic · links are inactive in this example</string>
     <string name="settings_preview">Preview</string>
     <string name="settings_gesture_preview_scope">Actual radial layout of this draft. Provider results are fictional; live connection state is not read. Use the labels below to inspect entries and submenus. No action runs and nothing is saved.</string>

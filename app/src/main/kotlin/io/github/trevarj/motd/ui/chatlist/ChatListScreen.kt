@@ -151,6 +151,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -161,6 +162,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -185,6 +187,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -3076,15 +3079,6 @@ private fun ArchiveFolderPullOverlay(
     )
 }
 
-internal const val CHAT_LIST_SWIPE_THRESHOLD_FRACTION = 0.60f
-
-internal fun chatListSwipePositionalThreshold(totalDistance: Float): Float = totalDistance * CHAT_LIST_SWIPE_THRESHOLD_FRACTION
-
-internal fun isChatListSwipePastThreshold(
-    offset: Float,
-    width: Float,
-): Boolean = offset <= -chatListSwipePositionalThreshold(width)
-
 /** Use the compat threshold effect while honoring the user's touch-feedback preference. */
 private fun View.performThresholdHaptic() {
     ViewCompat.performHapticFeedback(
@@ -3236,75 +3230,96 @@ internal fun SelectableChatListRow(
     val typingNicks = remember(observeTyping, row.bufferId, row.networkId, row.type) { observeTyping?.invoke(row) }
     val currentSwipe by rememberUpdatedState(onSwipe)
     val swipeEnabled = !selectionActive && swipeAction != ChatListSwipeAction.NONE
-    var offsetPx by remember(row.bufferId, archiveMode, swipeAction, swipeEnabled) { mutableFloatStateOf(0f) }
-    val view = LocalView.current
+    val layoutDirection = LocalLayoutDirection.current
+    val haptics by rememberUpdatedState(LocalHapticFeedback.current)
+    var distancePx by remember(row.bufferId, archiveMode, swipeAction, swipeEnabled, layoutDirection) { mutableFloatStateOf(0f) }
+    var armed by remember(row.bufferId, archiveMode, swipeAction, swipeEnabled, layoutDirection) { mutableStateOf(false) }
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clipToBounds()
-                .pointerInput(row.bufferId, archiveMode, swipeAction, swipeEnabled) {
+                .pointerInput(row.bufferId, archiveMode, swipeAction, swipeEnabled, layoutDirection) {
                     if (!swipeEnabled) return@pointerInput
                     coroutineScope {
                         val animationScope = this
                         var settleJob: Job? = null
-                        var dismissing = false
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            if (dismissing) return@awaitEachGesture
-                            val width = size.width.toFloat()
-                            var rawOffset = offsetPx
-                            var armed = false
-                            val drag =
-                                awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
-                                    // Claim horizontal drags so a right swipe cannot open the enclosing drawer.
-                                    change.consume()
-                                    rawOffset = offsetPx + overSlop
-                                } ?: return@awaitEachGesture
-                            settleJob?.cancel()
+                        var committing = false
+                        try {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                if (committing) {
+                                    currentEvent.changes.forEach { it.consume() }
+                                    do {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        event.changes.forEach { it.consume() }
+                                    } while (event.changes.any { it.pressed })
+                                    return@awaitEachGesture
+                                }
+                                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
+                                if (size.width == 0) return@awaitEachGesture
+                                val width = size.width.toFloat()
+                                val direction = if (layoutDirection == LayoutDirection.Ltr) -1f else 1f
+                                val threshold = minOf(width * 0.4f, 96.dp.toPx())
+                                val disarmThreshold = threshold - minOf(threshold * 0.15f, 12.dp.toPx())
+                                var hapticSent = false
+                                val drag =
+                                    awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                                        // Keep the enclosing drawer from taking a horizontal drag on a card.
+                                        change.consume()
+                                        settleJob?.cancel()
+                                        distancePx = (distancePx + overSlop * direction).coerceIn(0f, width)
+                                    } ?: return@awaitEachGesture
 
-                            fun updateOffset() {
-                                offsetPx = rawOffset.coerceIn(-width, 0f)
-                                val pastThreshold = isChatListSwipePastThreshold(offsetPx, width)
-                                if (pastThreshold && !armed) view.performThresholdHaptic()
-                                armed = pastThreshold
+                                fun updateArmed() {
+                                    armed = distancePx >= (if (armed) disarmThreshold else threshold)
+                                    if (armed && !hapticSent) {
+                                        hapticSent = true
+                                        haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                    }
+                                }
+
+                                updateArmed()
+                                val completed =
+                                    horizontalDrag(drag.id) { change ->
+                                        distancePx = (distancePx + change.positionChange().x * direction).coerceIn(0f, width)
+                                        change.consume()
+                                        updateArmed()
+                                    }
+                                committing = completed && armed
+                                armed = committing
+                                val releasedDistance = distancePx
+                                val targetDistance = if (committing && swipeAction == ChatListSwipeAction.ARCHIVE) width else 0f
+                                settleJob =
+                                    animationScope.launch {
+                                        if (releasedDistance != targetDistance) {
+                                            animate(
+                                                releasedDistance,
+                                                targetDistance,
+                                                animationSpec = MotdMotion.archiveSettleSpec(abs(targetDistance - releasedDistance) / width),
+                                            ) { value, _ -> distancePx = value }
+                                        }
+                                        distancePx = 0f
+                                        armed = false
+                                        if (committing) currentSwipe()
+                                        committing = false
+                                    }
                             }
-
-                            updateOffset()
-                            val completed =
-                                horizontalDrag(drag.id) { change ->
-                                    rawOffset += change.positionChange().x
-                                    change.consume()
-                                    updateOffset()
-                                }
-                            val shouldSwipe = completed && isChatListSwipePastThreshold(offsetPx, width)
-                            dismissing = shouldSwipe
-                            val releasedOffset = offsetPx
-                            settleJob =
-                                animationScope.launch {
-                                    // ponytail: choose the target from release distance; fling velocity never dismisses.
-                                    animate(
-                                        releasedOffset,
-                                        if (shouldSwipe) -width else 0f,
-                                        animationSpec = MotdMotion.softSpring,
-                                    ) { value, _ -> offsetPx = value }
-                                    // Reset before the callback can move this lazy item into the archive.
-                                    offsetPx = 0f
-                                    if (shouldSwipe) currentSwipe()
-                                    dismissing = false
-                                }
+                        } finally {
+                            distancePx = 0f
+                            armed = false
                         }
                     }
                 }.testTag("chatlist_swipe_${row.bufferId}"),
     ) {
         Box(Modifier.matchParentSize()) {
-            ChatListSwipeBackground(row, swipeAction, archiveMode)
+            ChatListSwipeBackground(row, swipeAction, archiveMode) { armed }
         }
         // Keep the normal foreground opaque so the action affordance appears only during drag.
         Box(
             modifier =
                 Modifier
-                    .offset { IntOffset(offsetPx.roundToInt(), 0) }
+                    .offset { IntOffset(-distancePx.roundToInt(), 0) }
                     .background(MaterialTheme.colorScheme.surface)
                     .testTag("chatlist_row_surface_${row.bufferId}"),
         ) {
@@ -3531,6 +3546,7 @@ internal fun ChatListSwipeBackground(
     row: ChatListRow,
     action: ChatListSwipeAction,
     archiveMode: Boolean,
+    isArmed: () -> Boolean = { true },
 ) {
     if (action == ChatListSwipeAction.NONE) return
     val icon =
@@ -3554,12 +3570,17 @@ internal fun ChatListSwipeBackground(
             },
         )
     val destructive = action == ChatListSwipeAction.DELETE
-    val foreground = if (destructive) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
+    val armed = isArmed()
+    val colors = MaterialTheme.colorScheme
+    val fill = if (destructive) colors.errorContainer else colors.secondaryContainer
+    val restingFill = lerp(colors.surface, fill, 0.45f)
+    val foreground = if (destructive) colors.onErrorContainer else colors.onSecondaryContainer
+    val iconTint = if (armed) foreground else colors.readableForeground(foreground, restingFill, minimumContrast = 3.0)
     Row(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(if (destructive) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer)
+                .background(if (armed) fill else restingFill)
                 .padding(horizontal = 24.dp)
                 .testTag("chatlist_swipe_action_${row.bufferId}"),
         horizontalArrangement = Arrangement.End,
@@ -3568,7 +3589,7 @@ internal fun ChatListSwipeBackground(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = foreground,
+            tint = iconTint,
         )
     }
 }

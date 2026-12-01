@@ -205,8 +205,11 @@ way to that sender's message or collapses on expiry without leaving an idle gap.
 It stays out of the way while reading history; returning to latest shows any
 still-active typists without moving a reader there automatically.
 
-A chat-list swipe acts only after release at least 60% across the row width. Short
-flicks spring back without flying offscreen; right swipes do not dismiss chats.
+A chat-list swipe goes from end to start (left in left-to-right layouts).
+The action highlights at 40% of the row width or 96dp, whichever is shorter,
+with one tick when system touch feedback is enabled. Release to act or pull back
+to cancel. A short flick returns the card without acting. Archive and unarchive
+slide the card away; other actions let it settle back in place.
 
 Reading older messages animates the chat header from 64dp to a 36dp informational
 strip. On the right, 56dp floating buttons stack conversation actions, Back, and
