@@ -233,7 +233,7 @@ class MessageBubbleFooterUiTest {
 
     @Test
     @Config(sdk = [35])
-    fun blurTracksDrawOnlySourceFramesScrollAndRunwayWithoutMovingWallpaperSamples() {
+    fun blurTracksSourceFramesScrollAndLayerTranslationWithoutMovingWallpaperSamples() {
         val frame = mutableStateOf(0f)
         val translation = mutableStateOf(Offset.Zero)
         val viewportHeight = mutableStateOf(260)
@@ -272,7 +272,7 @@ class MessageBubbleFooterUiTest {
         compose.runOnIdle { frame.value = 0f }
         assertEquals("source frame restoration", original, band())
         compose.runOnIdle { translation.value = Offset(0f, -2f) }
-        assertEquals("runway graphicsLayer translation must not drag wallpaper", original, band())
+        assertEquals("graphicsLayer translation must not drag wallpaper", original, band())
         compose.runOnIdle { translation.value = Offset.Zero }
         compose.runOnIdle { runBlocking { scrolling.scrollTo(2) } }
         compose.runOnIdle { viewportHeight.value = 220 }
@@ -390,115 +390,6 @@ class MessageBubbleFooterUiTest {
                     }
                 }
                 assertTrue("$density $messageKind accent stays sharp", railPixels.all { (x, y) -> blurred.getPixel(x, y) == railColor })
-            }
-        }
-    }
-
-    @Test
-    @Config(sdk = [35])
-    fun nativeBlurKeepsComfortableMorphWallpaperFixedInsideItsGrowingGroupedMask() {
-        val progress = mutableStateOf(1f)
-        val morphEnabled = mutableStateOf(false)
-        val morphProgress = { progress.value }
-        val blur = mutableStateOf(75)
-        val sender = mutableStateOf(true)
-        compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                BlurSample(
-                    LayoutDensity.COMFORTABLE,
-                    MessageKind.PRIVMSG,
-                    false,
-                    0,
-                    blur.value,
-                    showSender = sender.value,
-                    morphProgress = if (morphEnabled.value) morphProgress else null,
-                )
-            }
-        }
-        val sample = compose.onNodeWithTag("blur_sample")
-        for (showSender in listOf(true, false)) {
-            compose.runOnIdle {
-                sender.value = showSender
-                morphEnabled.value = false
-                progress.value = 1f
-                blur.value = 75
-            }
-            val full = sample.captureToImage().asAndroidBitmap()
-            val parent = sample.fetchSemanticsNode().boundsInRoot
-            val backing = compose.onNodeWithTag("blur_backing", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val x = ((backing.left + backing.right) / 2 - parent.left).toInt()
-            val y = (backing.top - parent.top + 3).toInt()
-            compose.runOnIdle { morphEnabled.value = true }
-            assertTrue("sender=$showSender completed morph matches the ordinary grouped surface", full.sameAs(sample.captureToImage().asAndroidBitmap()))
-            compose.runOnIdle { progress.value = 0.75f }
-            val growing = sample.captureToImage().asAndroidBitmap()
-            assertEquals("morph scales the mask, not the sampled wallpaper", full.getPixel(x, y), growing.getPixel(x, y))
-            compose.runOnIdle { progress.value = 0f }
-            val noSurface = sample.captureToImage().asAndroidBitmap()
-            compose.runOnIdle { blur.value = 0 }
-            assertTrue("zero morph alpha removes blur as well as tint", noSurface.sameAs(sample.captureToImage().asAndroidBitmap()))
-        }
-    }
-
-    @Test
-    fun comfortableMorphOutlineAndCompletedRectBothHonorBackingOpacity() {
-        val opacity = mutableStateOf(100)
-        val progress = mutableStateOf(0.5f)
-        compose.setContent {
-            MotdTheme(dynamicColor = false, messageBackgroundOpacityPercent = opacity.value, chatShadowsEnabled = false) {
-                Box(
-                    Modifier
-                        .width(380.dp)
-                        .height(140.dp)
-                        .background(Color.Magenta)
-                        .testTag("morph_opacity_sample"),
-                ) {
-                    MessageBubble(
-                        sender = "me",
-                        text = "Reading",
-                        timeMs = 0,
-                        formattedTime = TIME,
-                        isSelf = true,
-                        kind = MessageKind.PRIVMSG,
-                        showSender = true,
-                        sendMorphProgress = { progress.value },
-                    )
-                }
-            }
-        }
-        val sample = compose.onNodeWithTag("morph_opacity_sample")
-        for (phase in listOf(0.5f, 1f)) {
-            compose.runOnIdle {
-                progress.value = phase
-                opacity.value = 100
-            }
-            val baseline = sample.captureToImage().asAndroidBitmap()
-            val colors = mutableMapOf<Int, Int>()
-            for (y in 0 until baseline.height) {
-                for (x in 0 until baseline.width) {
-                    val color = baseline.getPixel(x, y)
-                    if (color != Color.Magenta.toArgb()) colors[color] = (colors[color] ?: 0) + 1
-                }
-            }
-            val backing = Color(colors.maxBy { it.value }.key)
-            var fillPoint = 0 to 0
-            findFill@ for (y in 0 until baseline.height) {
-                for (x in 0 until baseline.width) {
-                    if (baseline.getPixel(x, y) == backing.toArgb()) {
-                        fillPoint = x to y
-                        break@findFill
-                    }
-                }
-            }
-            for (percent in listOf(37, 0, 100)) {
-                compose.runOnIdle { opacity.value = percent }
-                val pixels = sample.captureToImage().asAndroidBitmap()
-                val actual = pixels.getPixel(fillPoint.first, fillPoint.second)
-                val expected = backing.copy(alpha = percent / 100f).compositeOver(Color.Magenta).toArgb()
-                for (shift in listOf(0, 8, 16, 24)) {
-                    assertTrue("morph=$phase opacity=$percent channel=$shift", kotlin.math.abs((actual ushr shift and 255) - (expected ushr shift and 255)) <= 2)
-                }
-                if (percent == 100) assertTrue("morph=$phase restores baseline", baseline.sameAs(pixels))
             }
         }
     }
@@ -2402,7 +2293,6 @@ class MessageBubbleFooterUiTest {
         translation: () -> Offset = { Offset.Zero },
         scrolling: ScrollState? = null,
         mention: Boolean = false,
-        morphProgress: (() -> Float)? = null,
         reply: ReplyPreviewData? = null,
         audio: Boolean = false,
         viewportHeight: Int = 260,
@@ -2459,7 +2349,6 @@ class MessageBubbleFooterUiTest {
                             kind = kind,
                             showSender = showSender,
                             hasMention = mention,
-                            sendMorphProgress = morphProgress,
                             reply = reply,
                             modifier = Modifier.fillMaxWidth(),
                             containerModifier = Modifier.testTag("blur_backing"),

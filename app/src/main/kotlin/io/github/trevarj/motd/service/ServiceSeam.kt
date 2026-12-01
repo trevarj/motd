@@ -43,14 +43,6 @@ sealed interface SendAcceptance {
         val eventIds: List<TimelineEventId>,
         /** Durable acceptance precedes the ordered transport attempt; Room owns delivery state. */
         val wireOutcome: Deferred<ImmediateWireAcceptance> = acceptedWireOutcome,
-        /**
-         * Row identity texts, using exact IRC-formatted payloads when present, in order.
-         *
-         * A submission is not always represented as typed: a reply can gain a `nick: ` prefix and
-         * physical newlines can split into several rows. Presentation must compare wire-preserving
-         * identity, not only plain searchable text. Empty means unreported and therefore matching.
-         */
-        val storedTexts: List<String> = emptyList(),
     ) : SendAcceptance
 
     data class Rejected(
@@ -234,16 +226,12 @@ interface ConnectionManager {
         lookbackMs: Long?,
     ): HistoryResyncState = HistoryResyncState.Failed("unavailable")
 
-    /**
-     * Accepted means every chunk is durable, not necessarily written to the wire. [singleRowLabel]
-     * correlates a composer presentation only when one row represents [text] verbatim.
-     */
+    /** Accepted means every chunk is durable, not necessarily written to the wire. */
     suspend fun sendMessage(
         bufferId: Long,
         text: String,
         replyToEventId: TimelineEventId? = null,
         channelContext: String? = null,
-        singleRowLabel: String? = null,
     ): SendAcceptance
 
     /** Prepare the current connection before accepting a notification reply into the timeline. */

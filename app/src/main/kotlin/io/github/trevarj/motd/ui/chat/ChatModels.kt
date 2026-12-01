@@ -26,7 +26,6 @@ import io.github.trevarj.motd.irc.client.hasMessageRedactionCap
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.service.HistorySyncStatus
-import io.github.trevarj.motd.service.SendAcceptance
 import io.github.trevarj.motd.ui.components.HistoryGapState
 import io.github.trevarj.motd.ui.components.ReactionChip
 import kotlinx.coroutines.flow.Flow
@@ -772,15 +771,29 @@ internal data class TimelineChange(
 
 internal const val MAX_LIVE_ENTRANCE_BATCH = 24
 
+internal fun isLocalOutgoingRow(message: MessageEntity): Boolean =
+    message.isSelf &&
+        (message.kind == MessageKind.PRIVMSG || message.kind == MessageKind.ACTION) &&
+        message.dedupKey != message.msgid &&
+        SemanticIdentity.isPendingKey(message.dedupKey)
+
 internal fun leadingLiveEntries(
     previous: List<MessageEntity>,
     previousHighWater: Long,
     current: List<MessageEntity>,
     policy: MessageVisibilityPolicy,
     collapseSystemEvents: Boolean,
-    flight: OutgoingFlight?,
 ): Set<Long> {
-    if (previous.isEmpty() || current.isEmpty() || previous[0].id == current[0].id) return emptySet()
+    if (current.isEmpty()) return emptySet()
+    if (previous.isEmpty()) {
+        return buildSet {
+            for (index in 0 until minOf(current.size, MAX_LIVE_ENTRANCE_BATCH)) {
+                val row = current[index]
+                if (row.id > previousHighWater && isLocalOutgoingRow(row) && policy.effectiveBottom(row)) add(row.id)
+            }
+        }
+    }
+    if (previous[0].id == current[0].id) return emptySet()
     val head = previous.firstOrNull(policy::effectiveBottom) ?: return emptySet()
     val boundary = (0 until minOf(current.size, MAX_LIVE_ENTRANCE_BATCH + 1)).firstOrNull { current[it].id == head.id }
     if (boundary == null || boundary == 0) return emptySet()
@@ -795,7 +808,7 @@ internal fun leadingLiveEntries(
                 val newer = current.getOrNull(index - 1)
                 if (isSystemKind(row.kind) && (extendsOldRun || !isSystemRunChunkHead(row.id, newer?.let { sameSystemRun(row, it) } == true))) continue
             }
-            if (row.id <= previousHighWater || !policy.effectiveBottom(row) || flight?.matches(row) == true) continue
+            if (row.id <= previousHighWater || !policy.effectiveBottom(row)) continue
             add(row.id)
         }
     }
@@ -805,152 +818,15 @@ internal fun liveEntriesInPresentation(
     running: Set<Long>,
     arrived: Set<Long>,
     rows: List<MessageEntity>,
-    held: Set<Long> = emptySet(),
 ): Set<Long> {
-    if (running.isEmpty() && held.isEmpty()) return arrived
+    if (running.isEmpty()) return arrived
     return buildSet {
-        addAll(held)
         for (index in 0 until minOf(rows.size, MAX_LIVE_ENTRANCE_BATCH)) {
             val id = rows[index].id
             if (id in running || id in arrived) add(id)
         }
     }
 }
-
-/**
- * A send in progress, presented as a bubble travelling from the composer into the timeline.
- *
- * [token] identifies one tap for the whole life of the flight. The durable row identity is only
- * known once the send is accepted, so a flight launches with [eventIds] empty and adopts them a
- * moment later; until then the ghost simply waits at the composer.
- */
-data class OutgoingFlight(
-    val token: Long,
-    val text: String,
-    // Carried from the ViewModel, which still owns the reply at the tap instant. A reply's pending
-    // row draws its quoted mini-bubble from the first frame, so a ghost without it is the wrong
-    // height in flight and pops at the handoff.
-    val replySender: String? = null,
-    val replyText: String? = null,
-    val replyIrcFormattedText: String? = null,
-    /** Tap instant for the ghost's timestamp and grouping, not its identity. */
-    val launchedAtMs: Long,
-    val eventIds: Set<Long> = emptySet(),
-    val pendingDedupKey: String? = null,
-) {
-    /**
-     * Whether [message] is the row this ghost is standing in for.
-     *
-     * The pending row is written to Room before the send is accepted, so waiting for [eventIds]
-     * would let the row appear and play its own arrival animation first, then be yanked back
-     * under the ghost. The locally inserted row retains its dedup key even when echo clears its
-     * pending label and replaces its timestamp.
-     */
-    fun matches(message: MessageEntity): Boolean =
-        if (eventIds.isNotEmpty()) {
-            message.id in eventIds
-        } else {
-            message.isSelf && message.dedupKey == pendingDedupKey && (message.ircFormattedText ?: message.text) == text
-        }
-}
-
-/**
- * Whether submitted text will be rewritten into a CTCP ACTION rather than sent as it stands.
- *
- * Mirrors the connection manager's own `startsWith("/me ")` rule, which strips the prefix and
- * stores the row as an ACTION. A flight over that text would match no row and land on a bubble it
- * does not resemble, so the send gesture skips the ghost for emotes.
- */
-internal fun isActionCommand(text: String): Boolean = text.startsWith("/me ")
-
-/**
- * Whether an accepted send produced exactly the one row a ghost is standing in for.
- *
- * The send pipeline may rewrite a submission before storing it -- a reply gains a `nick: ` prefix
- * when the client tag is unavailable, and physical newlines split one submission into several rows.
- * A ghost that claimed those would pull a row that has already begun its own entrance back to a
- * closed gap, while showing text the row does not have. An unreported set of texts (a fake, or an
- * older seam) is treated as matching.
- */
-internal fun acceptedRowMatchesFlight(
-    accepted: SendAcceptance.Accepted,
-    sentText: String,
-): Boolean =
-    accepted.eventIds.size == 1 &&
-        (accepted.storedTexts.isEmpty() || accepted.storedTexts.singleOrNull() == sentText)
-
-/** Begin a flight for one tap. A tap always replaces any earlier flight rather than queueing. */
-internal fun launchOutgoingFlight(
-    token: Long,
-    text: String,
-    replyTo: MessageEntity?,
-    nowMs: Long,
-    singleRowLabel: String? = null,
-): OutgoingFlight =
-    OutgoingFlight(
-        token = token,
-        text = text,
-        replySender = replyTo?.sender,
-        replyText = replyTo?.text,
-        replyIrcFormattedText = replyTo?.ircFormattedText,
-        launchedAtMs = nowMs,
-        pendingDedupKey = singleRowLabel?.let(SemanticIdentity::pendingKey),
-    )
-
-/**
- * Predict [showsSender] for the row a flight is about to become, before that row exists.
- *
- * [newest] is the row that will be its older neighbor: the newest timeline entry the flight is not
- * itself standing in for. The real grouping rule is run against a synthetic pending row rather than
- * reimplemented, so the ghost's silhouette and the landing row's cannot resolve differently and
- * a second message in a burst gets the tightened corner both before and after the handoff.
- */
-internal fun predictFlightShowsSender(
-    newest: MessageEntity?,
-    selfNick: String,
-    normalizedSelf: String,
-    nowMs: Long,
-): Boolean =
-    showsSender(
-        current =
-            MessageEntity(
-                bufferId = newest?.bufferId ?: -1L,
-                serverTime = nowMs,
-                sender = selfNick,
-                normalizedActor = normalizedSelf,
-                kind = MessageKind.PRIVMSG,
-                text = "",
-                isSelf = true,
-                dedupKey = "",
-            ),
-        olderNeighbor = newest,
-    )
-
-/**
- * Adopt the durable row identities an accepted send produced. A stale token is ignored so a slow
- * accept cannot retarget a newer tap's ghost, and an empty result settles the flight instead of
- * leaving a ghost aimed at nothing.
- */
-internal fun attachOutgoingFlightEvents(
-    current: OutgoingFlight?,
-    token: Long,
-    eventIds: Collection<Long>,
-): OutgoingFlight? =
-    when {
-        current == null || current.token != token -> current
-        eventIds.isEmpty() -> null
-        else -> current.copy(eventIds = eventIds.toSet())
-    }
-
-/**
- * End a flight by token after it lands, is rejected or replaced, or leaves the screen. The
- * timeline reveals the landing row the moment its flight is gone, so this is the only way a row
- * hidden behind a ghost comes back.
- */
-internal fun settleOutgoingFlight(
-    current: OutgoingFlight?,
-    token: Long,
-): OutgoingFlight? = if (current?.token == token) null else current
 
 fun newestEffectiveMessageId(
     itemCount: Int,

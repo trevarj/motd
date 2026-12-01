@@ -510,13 +510,9 @@ fun Composer(
     // measure phase, in lock-step with the ancestor `imePadding()`; a composition-phase value would
     // always trail measure by one frame of keyboard travel and resize the timeline viewport.
     imeHeightPx: Int? = null,
-    // Window bounds of the text field, reported on every layout pass. The chat screen flies a
-    // sent bubble out of exactly this rect, so it must be the field itself, not the whole panel.
-    onFieldPositioned: (Rect) -> Unit = {},
-    // Window origin of the draft text itself (inside the field's decoration padding). The morph
-    // send animation pins its stand-in line to this point so the typed glyphs never visibly move.
-    onFieldTextPositioned: (Offset) -> Unit = {},
-    editorScrollState: ScrollState = rememberScrollState(),
+    // Test seams for the field inset and painted text geometry.
+    onFieldPositioned: ((Rect) -> Unit)? = null,
+    onFieldTextPositioned: ((Offset) -> Unit)? = null,
     autocomplete: List<String> = emptyList(),
     completionNetworkId: Long? = null,
     completionSource: Any? = null,
@@ -531,6 +527,7 @@ fun Composer(
     onSchedule: (() -> Unit)? = null,
     commandContextIsChannel: Boolean? = true,
 ) {
+    val editorScrollState = rememberScrollState()
     val initialEditor = remember { IrcEditorDocument.fromRaw(value.text, value.selection.start, value.selection.end) }
     val textFieldState =
         rememberTextFieldState(
@@ -585,7 +582,7 @@ fun Composer(
         }
     }
 
-    // Apply presentation clears before drawing the send flight, not on a later coroutine frame.
+    // Apply composer clears before drawing, not on a later coroutine frame.
     DisposableEffect(value.text, value.selection) {
         if (value != lastEmitted) installRaw(value)
         onDispose {}
@@ -1393,7 +1390,9 @@ fun Composer(
                                         Modifier
                                             .weight(1f)
                                             .onSizeChanged { editorViewportHeightPx = it.height }
-                                            .onGloballyPositioned { onFieldPositioned(it.boundsInWindow()) },
+                                            .then(
+                                                if (onFieldPositioned != null) Modifier.onGloballyPositioned { onFieldPositioned(it.boundsInWindow()) } else Modifier,
+                                            ),
                                     ) {
                                         ComposerTextField(
                                             state = textFieldState,
@@ -2330,7 +2329,7 @@ private fun ComposerTextField(
     onFocused: () -> Unit,
     onTextLayout: (TextLayoutResult) -> Unit,
     modifier: Modifier = Modifier,
-    onTextPositioned: (Offset) -> Unit = {},
+    onTextPositioned: ((Offset) -> Unit)? = null,
     contentStartPadding: Dp = 4.dp,
     contentEndPadding: Dp = 4.dp,
     collapsedVerticalPadding: Dp,
@@ -2581,7 +2580,9 @@ private fun ComposerTextField(
                                                 cornerRadius = CornerRadius(6.dp.toPx()),
                                             )
                                         }
-                                    }.onGloballyPositioned { onTextPositioned(it.positionInWindow()) },
+                                    }.then(
+                                        if (onTextPositioned != null) Modifier.onGloballyPositioned { onTextPositioned(it.positionInWindow()) } else Modifier,
+                                    ),
                         ) {
                             inner()
                         }

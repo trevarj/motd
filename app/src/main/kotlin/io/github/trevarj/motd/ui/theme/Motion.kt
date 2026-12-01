@@ -3,7 +3,6 @@ package io.github.trevarj.motd.ui.theme
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -113,34 +112,6 @@ object MotdMotion {
         spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = SoftSpringStiffness,
-        )
-
-    /**
-     * The composer-to-bubble send flight, and the same value opening the gap the bubble lands in.
-     *
-     * Deliberately underdamped, unlike [softSpring]: a send should read as launched, so the bubble
-     * rises a few pixels past its slot and settles back. The gap clamps the same progress at 1,
-     * which is what leaves the overshoot visible on the bubble alone. A softer stiffness gives
-     * the launch and settle a little more breathing room.
-     */
-    val sendFlightSpring: FiniteAnimationSpec<Float> =
-        spring(
-            dampingRatio = 0.8f,
-            stiffness = 260f,
-        )
-
-    val sendFlightHandoff: FiniteAnimationSpec<Float> = tween(MicroDurationMs, easing = LinearEasing)
-
-    /**
-     * The send morph's transformation: field text into the real bubble (surface growth and
-     * alignment transfer). Deliberately slower than [sendFlightSpring] and a bounded tween, not
-     * a spring: riding the flight's spring compressed the transformation too far.
-     * The row handoff waits for both animations, even when persistence finishes immediately.
-     */
-    val sendMorphGrow: FiniteAnimationSpec<Float> =
-        tween(
-            durationMillis = 500,
-            easing = StandardEasing,
         )
 
     /** Duration grows monotonically with the remaining fraction and remains within 200–300ms. */

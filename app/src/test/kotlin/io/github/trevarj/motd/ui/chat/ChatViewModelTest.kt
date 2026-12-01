@@ -1303,7 +1303,7 @@ class ChatViewModelTest {
         runTest {
             val source = seedTranslationSource()
             for (wire in listOf(ImmediateWireAcceptance.DISCONNECTED, ImmediateWireAcceptance.FAILED)) {
-                val manager = FakeConnectionManager(network.id, immediateWireAcceptance = wire, storedTexts = { it.split('\n') })
+                val manager = FakeConnectionManager(network.id, immediateWireAcceptance = wire, acceptedEventIds = listOf(1L, 2L))
                 val vm = viewModel(channel, manager, messages = seamRepository(), buffers = roomBuffers())
                 try {
                     vm.state.first { it.buffer != null }
@@ -2220,61 +2220,22 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun `an accepted send flies a ghost at the row it produced`() =
+    fun `a send split across rows clears its draft once accepted`() =
         runTest {
-            val manager = FakeConnectionManager(network.id)
+            val manager = FakeConnectionManager(network.id, acceptedEventIds = listOf(1L, 2L))
             val vm = viewModel(channel, manager)
             vm.state.first { it.buffer != null }
-            vm.saveDraft("answer")
+            vm.saveDraft("two\nlines")
 
-            vm.submit("answer", {}, {}).join()
+            vm.submit("two\nlines", {}, {}).join()
 
-            val flight = vm.outgoingFlight.value
-            assertNotNull(flight)
-            assertEquals("answer", flight!!.text)
-            assertEquals(setOf(1L), flight.eventIds)
-
-            // Only the screen ends a flight, once the ghost has reached the row or given up on it.
-            vm.onFlightSettled(flight.token)
-            assertNull(vm.outgoingFlight.value)
-        }
-
-    @Test
-    fun `a rewritten send drops its ghost instead of claiming a row it does not match`() =
-        runTest {
-            // The pipeline stores a reply as "alice: answer" when the client tag is unavailable. A
-            // ghost showing the bare text must not seize that row -- it is already animating in.
-            val manager = FakeConnectionManager(network.id, storedTexts = { listOf("alice: $it") })
-            val vm = viewModel(channel, manager)
-            vm.state.first { it.buffer != null }
-            vm.saveDraft("answer")
-
-            vm.submit("answer", {}, {}).join()
-
-            assertEquals(listOf(SentMessage(channel.id, "answer", null)), manager.messages)
-            assertNull(vm.outgoingFlight.value)
+            assertEquals(listOf(SentMessage(channel.id, "two\nlines", null)), manager.messages)
             assertEquals("", vm.composerDraft.value.text)
         }
 
     @Test
-    fun `a send split across rows drops its ghost`() =
+    fun `an emote reaches the send pipeline unchanged`() =
         runTest {
-            val manager = FakeConnectionManager(network.id, storedTexts = { it.split(" ") })
-            val vm = viewModel(channel, manager)
-            vm.state.first { it.buffer != null }
-            vm.saveDraft("two lines")
-
-            vm.submit("two lines", {}, {}).join()
-
-            assertNull(vm.outgoingFlight.value)
-            assertEquals("", vm.composerDraft.value.text)
-        }
-
-    @Test
-    fun `an emote never launches a ghost`() =
-        runTest {
-            // The manager rewrites it into an ACTION row with the prefix stripped, so the ghost would
-            // match no row and land on a bubble it does not resemble.
             val manager = FakeConnectionManager(network.id)
             val vm = viewModel(channel, manager)
             vm.state.first { it.buffer != null }
@@ -2283,11 +2244,10 @@ class ChatViewModelTest {
             vm.submit("/me waves", {}, {}).join()
 
             assertEquals(listOf(SentMessage(channel.id, "/me waves", null)), manager.messages)
-            assertNull(vm.outgoingFlight.value)
         }
 
     @Test
-    fun `a rejected send drops its ghost and republishes the retained draft`() =
+    fun `a rejected send republishes the retained draft`() =
         runTest {
             val manager = FakeConnectionManager(network.id, sendAccepted = false)
             val vm = viewModel(channel, manager)
@@ -2298,7 +2258,6 @@ class ChatViewModelTest {
             vm.submit("answer", {}, {}).join()
 
             // The composer emptied on the tap, so a rejection has to hand the text back explicitly.
-            assertNull(vm.outgoingFlight.value)
             assertEquals("answer", vm.composerDraft.value.text)
             assertTrue(vm.composerDraft.value.revision > revisionBefore)
         }
@@ -2316,7 +2275,6 @@ class ChatViewModelTest {
             vm.submit("something else", {}, {}).join()
 
             assertTrue(manager.messages.isEmpty())
-            assertNull(vm.outgoingFlight.value)
             assertEquals("answer", vm.composerDraft.value.text)
             assertTrue(vm.composerDraft.value.revision > revisionBefore)
             assertEquals(
@@ -2424,8 +2382,6 @@ class ChatViewModelTest {
             val first = vm.submit(link, {}, {})
             runCurrent()
             manager.messageStarted.await()
-            val flight = requireNotNull(vm.outgoingFlight.value)
-            assertEquals("pending:${requireNotNull(manager.lastSingleRowLabel)}", flight.pendingDedupKey)
 
             val second = vm.submit(link, {}, {})
             val third = vm.submit(link, {}, {})
@@ -2433,7 +2389,6 @@ class ChatViewModelTest {
 
             // The fake records accepted messages only after sendGate; count admission while held.
             assertEquals(listOf(SentMessage(channel.id, link, null)), manager.messageAttempts)
-            assertEquals(flight.token, vm.outgoingFlight.value?.token)
 
             sendGate.complete(Unit)
             advanceUntilIdle()
@@ -2442,7 +2397,6 @@ class ChatViewModelTest {
             third.join()
 
             assertEquals(listOf(SentMessage(channel.id, link, null)), manager.messages)
-            assertEquals(flight.token, vm.outgoingFlight.value?.token)
 
             // A callback held by Compose until after the accepted draft clear is stale, not a new edit.
             val staleCallback = vm.submit(link, {}, {})
@@ -2481,7 +2435,7 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun `accepted draft clears before wire completion and flight settlement`() =
+    fun `accepted draft clears before wire completion`() =
         runTest {
             val wireOutcome = CompletableDeferred<ImmediateWireAcceptance>()
             val manager = FakeConnectionManager(network.id, wireOutcome = wireOutcome)
@@ -2494,8 +2448,6 @@ class ChatViewModelTest {
             assertFalse(wireOutcome.isCompleted)
             assertEquals("", vm.composerDraft.value.text)
             assertNull(db.composerDraftDao().byRoom(channel.id))
-            val flight = requireNotNull(vm.outgoingFlight.value)
-            vm.onFlightSettled(flight.token)
             vm.saveDraft("new draft")
             wireOutcome.complete(ImmediateWireAcceptance.FAILED)
             advanceUntilIdle()
@@ -4112,19 +4064,13 @@ class ChatViewModelTest {
                     displayName = "BouncerServ",
                     type = BufferType.SERVER,
                 ).let { it.copy(id = db.bufferDao().insert(it)) }
-            val gate = CompletableDeferred<Unit>()
-            val manager = FakeConnectionManager(network.id, sendGate = gate)
+            val manager = FakeConnectionManager(network.id)
             val vm = viewModel(console, manager)
             vm.state.first { it.buffer != null }
             val command = "network status"
             vm.saveDraft(command)
 
-            val submission = vm.submit(command, {}, {})
-            manager.messageStarted.await()
-            assertNull(vm.outgoingFlight.value)
-            assertNull(manager.lastSingleRowLabel)
-            gate.complete(Unit)
-            submission.join()
+            vm.submit(command, {}, {}).join()
 
             assertTrue(manager.sentLines.isEmpty())
             assertEquals(listOf(SentMessage(console.id, command, null)), manager.messages)
@@ -6930,7 +6876,6 @@ class ChatViewModelTest {
             vm.submit("hello there", {}, followNewest = false).join()
 
             assertEquals(listOf(SentMessage(channel.id, "hello there", null)), manager.messages)
-            assertNull(vm.outgoingFlight.value)
             assertEquals(EntryPositionState.Pending, vm.entryState.value)
             assertEquals(target, vm.initialTarget.value)
             assertEquals(intent, vm.entryPositionIntent.value)
@@ -7999,7 +7944,7 @@ class ChatViewModelTest {
         private val sendGate: CompletableDeferred<Unit>? = null,
         private val reactionError: Boolean = false,
         private val redactionAccepted: Boolean = false,
-        private val storedTexts: ((String) -> List<String>)? = null,
+        private val acceptedEventIds: List<Long> = listOf(1L),
         var sendRejection: io.github.trevarj.motd.service.SendRejectionReason? = null,
         private val retryRejection: io.github.trevarj.motd.service.SendRejectionReason? = null,
         private val inviteAccepted: Boolean = false,
@@ -8017,8 +7962,6 @@ class ChatViewModelTest {
         private val historyAvailability: HistoryAvailability = HistoryAvailability.NegotiatingOrOffline,
     ) : NoopConnectionManager() {
         private var currentClient: IrcClient? = client
-        var lastSingleRowLabel: String? = null
-            private set
         override val connectionStates = MutableStateFlow(mapOf(networkId to state))
         override val connectionActivity =
             MutableStateFlow(
@@ -8088,9 +8031,7 @@ class ChatViewModelTest {
             text: String,
             replyToEventId: Long?,
             channelContext: String?,
-            singleRowLabel: String?,
         ): io.github.trevarj.motd.service.SendAcceptance {
-            lastSingleRowLabel = singleRowLabel
             messageAttempts += SentMessage(bufferId, text, replyToEventId, channelContext)
             onSendMessage?.invoke(bufferId, text, replyToEventId, channelContext)
             messageStarted.complete(Unit)
@@ -8106,14 +8047,10 @@ class ChatViewModelTest {
                 )
             }
             messages += SentMessage(bufferId, text, replyToEventId, channelContext)
-            // Mirror the real manager, which reports what it actually persisted: a reply can gain
-            // a visible prefix and newlines split one submission into several rows.
-            val stored = storedTexts?.invoke(text) ?: listOf(text)
             onAccepted?.invoke()
             return io.github.trevarj.motd.service.SendAcceptance.Accepted(
-                eventIds = List(stored.size) { it + 1L },
+                eventIds = acceptedEventIds,
                 wireOutcome = wireOutcome,
-                storedTexts = stored,
             )
         }
 

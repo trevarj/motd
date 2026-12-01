@@ -106,7 +106,6 @@ import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.ui.chat.InlineTranslation
 import io.github.trevarj.motd.ui.chat.MessageList
 import io.github.trevarj.motd.ui.chat.MessageUrlCache
-import io.github.trevarj.motd.ui.chat.OutgoingFlight
 import io.github.trevarj.motd.ui.chat.ReplyTarget
 import io.github.trevarj.motd.ui.chat.TimelineSeamState
 import io.github.trevarj.motd.ui.chat.isSystemRunChunkBoundary
@@ -188,31 +187,29 @@ class MessageTimelineUiTest {
         assertEquals(0, probes)
     }
 
-    @Test fun flightHiddenPaletteRowWaitsForLandingAndScrollToSettle() {
+    @Test fun visiblePaletteRowWaitsForScrollToSettle() {
         var previews = 0
         var probes = 0
-        val audio = "https://files.example/flight-audio"
+        val audio = "https://files.example/track"
         val row =
             message(
                 1,
                 100,
                 MessageKind.PRIVMSG,
-                "https://files.example/flight.motd-palette.json $audio",
+                "https://files.example/colors.motd-palette.json $audio",
                 self = true,
                 pending = true,
             )
-        var flight by mutableStateOf<OutgoingFlight?>(
-            OutgoingFlight(token = 1, text = row.text, launchedAtMs = 100, eventIds = setOf(row.id)),
-        )
+        val previous = message(2, 50, MessageKind.PRIVMSG, "previous")
+        val pages = MutableStateFlow(PagingData.from(listOf(previous)))
         val listState = LazyListState()
         MessageUrlCache.put(row.text, messageUrls(row.text))
         render(
-            flowOf(PagingData.from(listOf(row))),
+            pages,
             richContentReady = true,
             showLinkPreviews = true,
             automaticRemoteMedia = true,
             listState = listState,
-            outgoingFlight = { flight },
             loadPreview = { _, _ ->
                 previews++
                 null
@@ -223,10 +220,6 @@ class MessageTimelineUiTest {
                 null
             },
         )
-        compose.runOnIdle {
-            assertEquals("Flight-hidden palette must not fetch a preview", 0, previews)
-            assertEquals("Flight-hidden palette must not start auxiliary audio work", 0, probes)
-        }
         val finishScroll = CompletableDeferred<Unit>()
         val scroll =
             compose.runOnIdle {
@@ -236,10 +229,11 @@ class MessageTimelineUiTest {
             }
         try {
             compose.waitUntil { listState.isScrollInProgress }
-            compose.runOnIdle { flight = null }
+            compose.runOnIdle { pages.value = PagingData.from(listOf(row, previous)) }
+            compose.onNodeWithTag(messageTag(row.id), useUnmergedTree = true).assertIsDisplayed()
             compose.runOnIdle {
-                assertEquals("Landing during a scroll must not fetch a preview yet", 0, previews)
-                assertEquals("Landing during a scroll must not start auxiliary audio work yet", 0, probes)
+                assertEquals("Scrolling must defer preview work", 0, previews)
+                assertEquals("Scrolling must defer auxiliary audio work", 0, probes)
                 finishScroll.complete(Unit)
             }
             compose.waitUntil(10_000) {
@@ -1332,34 +1326,6 @@ class MessageTimelineUiTest {
     }
 
     @Test
-    fun sendLandingKeepsItsWindowAnchorWhileTheGapOpens() {
-        val sent = message(2, 2_000, MessageKind.PRIVMSG, "outgoing", self = true, pending = true)
-        val previous = message(1, 1_000, MessageKind.PRIVMSG, "previous")
-        val flight = OutgoingFlight(token = 1, text = sent.text, launchedAtMs = sent.serverTime, eventIds = setOf(sent.id))
-        var progress by mutableStateOf(0f)
-        var landing: Rect? = null
-        render(
-            flowOf(PagingData.from(listOf(sent, previous))),
-            outgoingFlight = { flight },
-            flightProgress = { progress },
-            onFlightRowPositioned = { id, rect, _ -> if (id == sent.id) landing = rect },
-        )
-        compose.onNodeWithText(previous.text, useUnmergedTree = true).assertIsDisplayed()
-        val closed = compose.runOnIdle { checkNotNull(landing) }
-        assertEquals(0f, closed.height, 0f)
-
-        compose.runOnIdle { progress = 0.5f }
-        val halfway = compose.runOnIdle { checkNotNull(landing) }
-        compose.runOnIdle { progress = 1f }
-        val open = compose.runOnIdle { checkNotNull(landing) }
-
-        assertTrue(open.height > 0f)
-        assertEquals(open.height / 2f, halfway.height, 1f)
-        assertEquals(open.bottom, halfway.bottom, 1f)
-        assertEquals(open.bottom, closed.bottom, 1f)
-    }
-
-    @Test
     fun specialMessageHoldsPreserveNestedActions() {
         var joined = 0L
         var dismissed = 0L
@@ -2087,9 +2053,6 @@ class MessageTimelineUiTest {
         onOpenPalette: (PaletteDocument, String) -> Unit = { _, _ -> },
         automaticRemoteMedia: Boolean = false,
         loadAudioMetadata: suspend (String, Long?) -> AudioMetadata? = { _, _ -> null },
-        outgoingFlight: () -> OutgoingFlight? = { null },
-        flightProgress: () -> Float = { 1f },
-        onFlightRowPositioned: (Long, Rect, Int) -> Unit = { _, _, _ -> },
         onRetry: (MessageEntity) -> Unit = {},
         onDelete: (MessageEntity) -> Unit = {},
     ) {
@@ -2151,9 +2114,6 @@ class MessageTimelineUiTest {
                         loadPreview = loadPreview,
                         cachedPreview = cachedPreview,
                         loadAudioMetadata = loadAudioMetadata,
-                        outgoingFlight = outgoingFlight(),
-                        flightProgress = flightProgress,
-                        onFlightRowPositioned = onFlightRowPositioned,
                         richContentReady = richContentReady,
                         showImages = showImages(),
                         showLinkPreviews = showLinkPreviews,

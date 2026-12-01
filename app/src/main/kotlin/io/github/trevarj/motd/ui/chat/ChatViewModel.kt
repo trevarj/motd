@@ -102,7 +102,6 @@ import io.github.trevarj.motd.service.RosterLoadState
 import io.github.trevarj.motd.service.SendAcceptance
 import io.github.trevarj.motd.service.SendRejectionReason
 import io.github.trevarj.motd.service.TypingTracker
-import io.github.trevarj.motd.service.newOutgoingLabel
 import io.github.trevarj.motd.ui.ai.AiComposerDraftSnapshot
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ReactionChip
@@ -1050,14 +1049,6 @@ class ChatViewModel
         // A duplicate click can arrive before the UI has observed the accepted draft clear. Keep the
         // reservation with the draft state so every entry point gets the same exactly-once behavior.
         private val inFlightDraftSubmissions = mutableSetOf<DraftSubmissionKey>()
-        private val _outgoingFlight = MutableStateFlow<OutgoingFlight?>(null)
-
-        /**
-         * The send currently travelling from the composer into the timeline, or null. The screen reads
-         * this to fly a ghost bubble and to hold the landing row hidden until the ghost arrives.
-         */
-        val outgoingFlight: StateFlow<OutgoingFlight?> = _outgoingFlight.asStateFlow()
-        private var nextFlightToken = 0L
         private val _members = MutableStateFlow<List<MemberEntity>>(emptyList())
         private val _memberNicks = MutableStateFlow<List<String>>(emptyList())
         val memberNicks: StateFlow<List<String>> = _memberNicks.asStateFlow()
@@ -2712,45 +2703,20 @@ class ChatViewModel
                 is ChatCommand.Message -> {
                     // A live-end send takes over pending entry placement and its catch-up correction;
                     // a send from history leaves both alone.
-                    var flight: Long? = null
-                    var singleRowLabel: String? = null
                     if (followNewest) jumpToNewest()
                     val roomId = operationalBufferId.value
-                    val submission =
-                        reserveDraftForSend(raw, submitsReply = true) {
-                            if (followNewest && current != null && !current.isBouncerConsole && !isActionCommand(cmd.text)) {
-                                val label = newOutgoingLabel()
-                                singleRowLabel = label
-                                flight = launchFlight(cmd.text, label)
-                            }
-                        } ?: run {
-                            flight?.let(::abandonFlight)
-                            return@launch
-                        }
+                    val submission = reserveDraftForSend(raw, submitsReply = true) ?: return@launch
                     try {
                         val result =
                             connectionManager.sendMessage(
                                 roomId,
                                 cmd.text,
                                 submission.snapshot.replyToEventId,
-                                singleRowLabel = singleRowLabel,
                             )
                         if (result is SendAcceptance.Accepted) {
-                            // The ghost can only aim at a row once the send has durable identities,
-                            // and only if the pipeline stored what the ghost is showing: a reply can
-                            // gain a `nick: ` prefix and newlines split one submission into several
-                            // rows. Claiming those would yank a row that is already animating in.
-                            flight?.let {
-                                if (acceptedRowMatchesFlight(result, cmd.text)) {
-                                    attachFlightEvents(it, result.eventIds)
-                                } else {
-                                    abandonFlight(it)
-                                }
-                            }
                             clearDraftSubmission(submission)
                             connectionManager.sendTyping(roomId, "done")
                         } else if (result is SendAcceptance.Rejected) {
-                            flight?.let(::abandonFlight)
                             republishDraft()
                             val event =
                                 if (result.reason == SendRejectionReason.NOT_IN_CHANNEL) {
@@ -3572,7 +3538,6 @@ class ChatViewModel
             raw: String,
             scheduled: ScheduledDraft? = null,
             submitsReply: Boolean = false,
-            onReserved: (() -> Unit)? = null,
         ): DraftSubmissionOutcome {
             draftHydrated.await()
             val result = CompletableDeferred<ComposerDraftEntity?>()
@@ -3610,8 +3575,6 @@ class ChatViewModel
                     }
                     candidate
                 } ?: return if (duplicate) DraftSubmissionOutcome.Duplicate else DraftSubmissionOutcome.Stale
-            // Only the owner may launch presentation, but it need not wait for the durable write.
-            onReserved?.invoke()
             return try {
                 val persisted = result.await()
                 if (persisted == null) {
@@ -3636,9 +3599,8 @@ class ChatViewModel
         private suspend fun reserveDraftForSend(
             raw: String,
             submitsReply: Boolean = false,
-            onReserved: (() -> Unit)? = null,
         ): PreparedDraftSubmission? =
-            when (val outcome = prepareDraftSubmission(raw, submitsReply = submitsReply, onReserved = onReserved)) {
+            when (val outcome = prepareDraftSubmission(raw, submitsReply = submitsReply)) {
                 is DraftSubmissionOutcome.Prepared -> {
                     outcome.submission
                 }
@@ -3669,38 +3631,6 @@ class ChatViewModel
         private fun republishDraft() {
             synchronized(draftStateLock) { advanceDraftRevisionLocked(hydrated = true) }
         }
-
-        // --- outgoing send flight (composer bubble travelling into the timeline) ---
-
-        /** Begin a ghost for one tap, replacing any earlier one. Returns the token identifying it. */
-        private fun launchFlight(
-            text: String,
-            singleRowLabel: String,
-        ): Long {
-            val token = ++nextFlightToken
-            // Read the reply here rather than in the UI: an accepted send clears it moments later, and
-            // the composer has already emptied, so the tap instant is the only place it is still true.
-            _outgoingFlight.value =
-                launchOutgoingFlight(token, text, composerDraft.value.replyTo, System.currentTimeMillis(), singleRowLabel)
-            return token
-        }
-
-        private fun attachFlightEvents(
-            token: Long,
-            eventIds: Collection<Long>,
-        ) {
-            _outgoingFlight.update { attachOutgoingFlightEvents(it, token, eventIds) }
-        }
-
-        private fun abandonFlight(token: Long) {
-            _outgoingFlight.update { settleOutgoingFlight(it, token) }
-        }
-
-        /**
-         * The ghost is done: it landed, was rejected or replaced, or its screen closed. Either way
-         * its row is revealed, so a stalled send can never hide behind flight state.
-         */
-        fun onFlightSettled(token: Long) = abandonFlight(token)
 
         private fun releaseDraftSubmission(snapshot: DraftSnapshot) {
             synchronized(draftStateLock) {

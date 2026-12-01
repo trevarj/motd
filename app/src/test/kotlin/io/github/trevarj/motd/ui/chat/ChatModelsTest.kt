@@ -130,51 +130,6 @@ class ChatModelsTest {
         serverTime = 0L,
     )
 
-    @Test fun `a flight predicts the silhouette its landing row will resolve`() {
-        val now = 10_000L
-        // A second message in our own burst keeps the tightened corner. Predicting this wrong is
-        // what made the bubble change shape at the handoff.
-        val ownRecent = message(id = 5, sender = "me", self = true, serverTime = now - 1_000)
-        assertFalse(predictFlightShowsSender(ownRecent, "me", "me", now))
-
-        // Anything that breaks the group opens a new one, exactly as showsSender decides it.
-        assertTrue(predictFlightShowsSender(null, "me", "me", now))
-        assertTrue(predictFlightShowsSender(message(id = 5, sender = "alice"), "me", "me", now))
-        assertTrue(
-            predictFlightShowsSender(
-                ownRecent.copy(kind = MessageKind.ACTION),
-                "me",
-                "me",
-                now,
-            ),
-        )
-        assertTrue(
-            predictFlightShowsSender(
-                ownRecent.copy(kind = MessageKind.JOIN),
-                "me",
-                "me",
-                now,
-            ),
-        )
-        assertTrue(
-            predictFlightShowsSender(
-                ownRecent.copy(serverTime = now - GROUP_WINDOW_MS - 1),
-                "me",
-                "me",
-                now,
-            ),
-        )
-    }
-
-    @Test fun `an emote is recognised before it is flown`() {
-        // The manager rewrites these into ACTION rows with the prefix stripped, so a ghost built
-        // from the raw text would match no row and land on a bubble it does not resemble.
-        assertTrue(isActionCommand("/me waves"))
-        assertFalse(isActionCommand("/method call"))
-        assertFalse(isActionCommand("hello"))
-        assertFalse(isActionCommand("/me"))
-    }
-
     private fun message(
         kind: MessageKind = MessageKind.PRIVMSG,
         self: Boolean = false,
@@ -462,7 +417,7 @@ class ChatModelsTest {
         // Paging may conflate the intermediate retry-pending presentation.
         assertTrue(hasConfirmedOwnHeadPromotion(ItemSnapshotList(0, 0, listOf(error, failed)), current))
         assertFalse(tracker.onTimelineChanged(current.size, echoed.id))
-        assertTrue(leadingLiveEntries(previous.items, error.id, current.items, MessageVisibilityPolicy(MessageVisibilitySpec()), false, null).isEmpty())
+        assertTrue(leadingLiveEntries(previous.items, error.id, current.items, MessageVisibilityPolicy(MessageVisibilitySpec()), false).isEmpty())
 
         assertFalse(hasConfirmedOwnHeadPromotion(previous, ItemSnapshotList(0, 0, listOf(error, echoed))))
         assertFalse(hasConfirmedOwnHeadPromotion(previous, ItemSnapshotList(1, 0, current.items)))
@@ -490,27 +445,41 @@ class ChatModelsTest {
         assertTrue(hasConfirmedOwnHeadPromotion(afterFirst, afterSecond))
     }
 
-    @Test fun `one presentation reveals new leading rows but not the flight or a reordered echo`() {
+    @Test fun `one presentation reveals new leading rows including an outgoing row but not a reordered echo`() {
         val head = message(id = 7)
         val echo = message(id = 8)
         val previous = listOf(head, echo)
-        val outgoing = message(id = 9)
+        val outgoing = message(self = true, id = 9).copy(dedupKey = "pending:motd-test", msgid = "quick-echo")
         val image = message(id = 10)
         val link = message(id = 11)
         val current = listOf(link, image, echo, outgoing, head, message(id = 12))
         val policy = MessageVisibilityPolicy(MessageVisibilitySpec())
-        val flight = OutgoingFlight(token = 1, text = outgoing.text, launchedAtMs = 0, eventIds = setOf(outgoing.id))
+        val arrivals = leadingLiveEntries(previous, echo.id, current, policy, collapseSystemEvents = true)
 
-        val arrivals = leadingLiveEntries(previous, echo.id, current, policy, collapseSystemEvents = true, flight = flight)
-
-        assertEquals(setOf(link.id, image.id), arrivals)
-        assertEquals(setOf(head.id, link.id, image.id), liveEntriesInPresentation(setOf(head.id, 123L), arrivals, current))
+        assertEquals(setOf(outgoing.id, link.id, image.id), arrivals)
+        assertEquals(arrivals + head.id, liveEntriesInPresentation(setOf(head.id, 123L), arrivals, current))
         assertTrue(
-            leadingLiveEntries(listOf(head), echo.id, listOf(echo, head), policy, collapseSystemEvents = true, flight = null).isEmpty(),
+            leadingLiveEntries(listOf(head), echo.id, listOf(echo, head), policy, collapseSystemEvents = true).isEmpty(),
         )
         assertTrue(
-            leadingLiveEntries(previous, echo.id, current.filterNot { it.id == head.id }, policy, collapseSystemEvents = true, flight = flight).isEmpty(),
+            leadingLiveEntries(previous, echo.id, current.filterNot { it.id == head.id }, policy, collapseSystemEvents = true).isEmpty(),
         )
+    }
+
+    @Test fun `first settled empty presentation admits only a new local send`() {
+        val pending = message(self = true, id = 9).copy(dedupKey = "pending:motd-test", pendingLabel = "motd-test")
+        val echoed = pending.copy(pendingLabel = null, msgid = "quick-echo")
+        val serverOwn = message(self = true, id = 10).copy(dedupKey = "pending:server", msgid = "pending:server")
+        val incoming = message(id = 11)
+        val oldLocal = pending.copy(id = 6)
+        val policy = MessageVisibilityPolicy(MessageVisibilitySpec())
+
+        for (row in listOf(pending, echoed)) {
+            assertEquals(
+                setOf(pending.id),
+                leadingLiveEntries(emptyList(), 7L, listOf(incoming, serverOwn, row, oldLocal), policy, collapseSystemEvents = true),
+            )
+        }
     }
 
     @Test fun `system run extension does not animate as a new row`() {
@@ -520,10 +489,10 @@ class ChatModelsTest {
         val current = listOf(newest, olderEvent, older)
         val policy = MessageVisibilityPolicy(MessageVisibilitySpec(presenceMode = PresenceMode.ALL))
 
-        assertEquals(setOf(newest.id), leadingLiveEntries(listOf(older), older.id, current, policy, collapseSystemEvents = true, flight = null))
+        assertEquals(setOf(newest.id), leadingLiveEntries(listOf(older), older.id, current, policy, collapseSystemEvents = true))
         val existingRun = listOf(olderEvent, older)
-        assertTrue(leadingLiveEntries(existingRun, olderEvent.id, current, policy, collapseSystemEvents = true, flight = null).isEmpty())
-        assertEquals(setOf(newest.id), leadingLiveEntries(existingRun, olderEvent.id, current, policy, collapseSystemEvents = false, flight = null))
+        assertTrue(leadingLiveEntries(existingRun, olderEvent.id, current, policy, collapseSystemEvents = true).isEmpty())
+        assertEquals(setOf(newest.id), leadingLiveEntries(existingRun, olderEvent.id, current, policy, collapseSystemEvents = false))
     }
 
     @Test fun `paging invalidation cannot break following live arrivals`() {

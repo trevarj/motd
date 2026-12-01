@@ -147,7 +147,7 @@ rejected immediately the first time; its next send gets a labelled self echo aft
 so the app can expose pending retry separately from confirmation. `bench burst…` echoes
 normally and adds six incoming rows, ending with `incoming burst ready`.
 
-### Composer-to-timeline flights
+### Composer-to-timeline sends
 
 | Layout | Keyboard stays open | Back immediately after Send | Scroll immediately after Send |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ normally and adds six incoming rows, ending with `incoming burst ready`.
 | Two-line | `sendTwoLineSteady` | `sendWhileDismissingKeyboard` | `sendTwoLineScroll` |
 
 `sendComfortableReplySteady` also sends an embedded reply and checks the echoed row shows
-the staged parent. It exercises Comfortable's non-morph flight. Layout selection, opening
+the staged parent. Layout selection, opening
 the keyboard and staging the text all happen before measurement. The fixture delays each
 `bench flight` echo by 350 ms. Steady and dismissal journeys check the keyboard state, one
 echoed row, and no departure from newest.
@@ -167,7 +167,7 @@ button still present and the sent row offscreen after a one-second accessibility
 The unique echo is checked on reopening at newest, outside the trace. `ToHistory` latency
 includes the settle: do not compare it to tap-to-echo latency or treat it as animation duration.
 
-To run just the ten flight journeys against the direct fixture, using the `benchmark` variable above:
+To run just the ten send journeys against the direct fixture, using the `benchmark` variable above:
 
 ```bash
 methods=(sendComfortable{Steady,Dismiss,Scroll} sendCompact{Steady,Dismiss,Scroll}

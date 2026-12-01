@@ -69,12 +69,12 @@ surfaces do not fade or blur.
 0–32dp. It defaults to **Off** (0), preserving the previous appearance. Lower message opacity reveals
 more blur; 0% tint still blurs, and an opaque tint naturally covers the blur beneath it. Each chat can
 inherit or override blur separately from opacity and layout; an explicit zero disables global blur.
-Android 12+ shares one raw and one native blurred wallpaper layer between the timeline and send
-flight. Only the rendered wallpaper and its actual canvas are captured, never foreground content.
-Existing backing shapes, grouped corners, morph alpha, rails and the zero-opacity shadow rule stay
-unchanged. Source frames and current draw coordinates keep sampling aligned during scroll,
-keyboard/runway movement and send flight; composition owns layer lifetime. At Off no capture or
-effect is created. Android 8–11 use the labeled existing unblurred-tint fallback, with no software
+Android 12+ shares one raw and one native blurred wallpaper layer across the timeline.
+Only the rendered wallpaper and its actual canvas are captured, never foreground content.
+Existing backing shapes, grouped corners, rails and the zero-opacity shadow rule stay unchanged.
+Source frames and current draw coordinates keep sampling aligned during scroll, keyboard movement
+and incoming or outgoing row entrances. At Off no capture or effect is created.
+Android 8–11 use the labeled existing unblurred-tint fallback, with no software
 bitmap-copy loop. Wallpaper intensity separately controls builtin ink or full-color image opacity.
 
 **Transparency and blur**, the final submenu in Appearance, groups the global message pair and

@@ -103,7 +103,6 @@ class OnboardingViewModelTest {
             text: String,
             replyToEventId: Long?,
             channelContext: String?,
-            singleRowLabel: String?,
         ) = SendAcceptance.Accepted(emptyList())
 
         override suspend fun ensureQueryBuffer(

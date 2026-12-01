@@ -49,7 +49,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -267,13 +266,8 @@ internal fun messageBubbleRoleColors(
     return MessageBubbleRoleColors(fill, ink, container, normalInk)
 }
 
-/**
- * Measure against the containing chat pane, not the whole device window.
- *
- * Internal because the send-flight ghost has to lay out at exactly the width its landing bubble
- * will take. Reimplementing the rule there would let the two drift apart silently.
- */
-internal fun Modifier.chatBubbleWidth(): Modifier =
+/** Measure against the containing chat pane, not the whole device window. */
+private fun Modifier.chatBubbleWidth(): Modifier =
     layout { measurable, constraints ->
         val availableWidth =
             if (constraints.hasBoundedWidth) {
@@ -448,11 +442,7 @@ fun MessageBubble(
     onSenderLongClick: (() -> Unit)? = null,
     onMentionLongClick: ((String) -> Unit)? = null,
     onMentionClick: ((String) -> Unit)? = null,
-    // Send-flight-only presentation; ordinary rows keep their existing surface and modifiers.
-    sendMorphProgress: (() -> Float)? = null,
-    bubbleModifier: Modifier = Modifier,
-    bodyModifier: Modifier = Modifier,
-    // Translated rows separate the painted host from source gestures; ghosts/default callers do not.
+    // Translated rows separate the painted host from source gestures.
     containerModifier: Modifier = Modifier,
     sourceWrapper: (@Composable (content: @Composable () -> Unit) -> Unit)? = null,
     trailingContent: (@Composable (Color) -> Unit)? = null,
@@ -738,17 +728,7 @@ fun MessageBubble(
             RoundedCornerShape(topStart = topCorner, topEnd = spacing.bubbleCorner, bottomEnd = spacing.bubbleCorner, bottomStart = groupedCorner)
         }
     val elevation = if (backgroundAlpha == 0f) 0.dp else comfortableElevation(COMFORTABLE_BUBBLE_ELEVATION)
-    val surfaceModifier =
-        if (sendMorphProgress == null) {
-            Modifier.shadow(elevation, shape).clip(shape).messageBacking(bubbleFill, shape)
-        } else {
-            Modifier
-                .graphicsLayer {
-                    shadowElevation = elevation.toPx() * sendMorphProgress().coerceIn(0f, 1f)
-                    this.shape = shape
-                }.clip(shape)
-                .messageBacking(bubbleFill, shape, sendMorphProgress)
-        }
+    val surfaceModifier = Modifier.shadow(elevation, shape).clip(shape).messageBacking(bubbleFill)
 
     Row(
         modifier =
@@ -783,7 +763,7 @@ fun MessageBubble(
 
         MessagePaintedContent(
             modifier =
-                bubbleModifier
+                Modifier
                     .chatBubbleWidth()
                     .then(surfaceModifier)
                     .then(containerModifier),
@@ -922,7 +902,6 @@ fun MessageBubble(
                         onMentionLongClick = onMentionLongClick,
                         color = bodyColor,
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = bodyModifier,
                     )
                 }
             }
@@ -964,10 +943,7 @@ fun MessageBubble(
                 modifier =
                     Modifier
                         .align(Alignment.End)
-                        .testTag("message_metadata")
-                        .let {
-                            if (sendMorphProgress == null) it else it.graphicsLayer { alpha = sendMorphProgress().coerceIn(0f, 1f) }
-                        },
+                        .testTag("message_metadata"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val metadataInk = if (failed) MaterialTheme.colorScheme.error else textColor
@@ -1195,7 +1171,7 @@ private fun ComfortableActionBubble(
                     .chatBubbleWidth()
                     .shadow(if (backgroundAlpha == 0f) 0.dp else comfortableElevation(COMFORTABLE_BUBBLE_ELEVATION), shape)
                     .clip(shape)
-                    .messageBacking(rowFill, shape)
+                    .messageBacking(rowFill)
                     .then(containerModifier),
             sourceModifier =
                 Modifier

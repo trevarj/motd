@@ -481,7 +481,6 @@ internal suspend fun completeDurableAcceptance(
     networkId: Long,
     transition: suspend () -> ImmediateWireAcceptance,
     secondaryEffect: suspend () -> Unit,
-    storedTexts: List<String> = emptyList(),
     scope: CoroutineScope,
     lifecycle: DurableSendLifecycle,
     failPending: suspend (List<Long>) -> Unit,
@@ -506,7 +505,7 @@ internal suspend fun completeDurableAcceptance(
                 result
             }
         }
-    return SendAcceptance.Accepted(eventIds, outcome, storedTexts)
+    return SendAcceptance.Accepted(eventIds, outcome)
 }
 
 internal const val NOTIFICATION_REPLY_READY_TIMEOUT_MS = 5_000L
@@ -2844,8 +2843,7 @@ class ConnectionManagerImpl
             text: String,
             replyToEventId: Long?,
             channelContext: String?,
-            singleRowLabel: String?,
-        ): SendAcceptance = sendMessageInternal(bufferId, text, replyToEventId, channelContext, notificationClient = null, singleRowLabel = singleRowLabel)
+        ): SendAcceptance = sendMessageInternal(bufferId, text, replyToEventId, channelContext, notificationClient = null)
 
         override suspend fun sendNotificationReply(
             bufferId: Long,
@@ -3087,7 +3085,6 @@ class ConnectionManagerImpl
             channelContext: String?,
             notificationClient: IrcClient?,
             scheduled: ScheduledAttempt? = null,
-            singleRowLabel: String? = null,
         ): SendAcceptance =
             sendLifecycle.sending {
                 ensurePendingRecovered()
@@ -3154,11 +3151,7 @@ class ConnectionManagerImpl
                 if (chunks.isEmpty()) {
                     return@sending SendAcceptance.Rejected(SendRejectionReason.INVALID_CONTENT)
                 }
-                val planned =
-                    chunks.map { chunk ->
-                        val label = singleRowLabel?.takeIf { chunks.size == 1 && (chunk.ircFormattedText ?: chunk.displayText) == text }
-                        PlannedOutgoingChunk(chunk, label ?: newOutgoingLabel())
-                    }
+                val planned = chunks.map { chunk -> PlannedOutgoingChunk(chunk, newOutgoingLabel()) }
                 currentCoroutineContext().ensureActive()
                 // Persisted outside the send lock on purpose: the pending row's visibility must not queue
                 // behind another send's wire write, whose blocking flush can wedge for seconds on a
@@ -3222,7 +3215,6 @@ class ConnectionManagerImpl
                         }
                     },
                     secondaryEffect = { notifyOutgoingAccepted(buffer.id) },
-                    storedTexts = planned.map { it.chunk.ircFormattedText ?: it.chunk.displayText },
                 )
             }
 

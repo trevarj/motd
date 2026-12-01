@@ -8,12 +8,14 @@ import java.security.MessageDigest
  *
  *  - live/history message with `msgid` → the msgid.
  *  - no msgid → `sha1("<serverTime>|<sender>|<text>")` hex.
- *  - locally-sent pending message → `"pending:<label>"` until echo confirms.
+ *  - locally-sent message → `"pending:<label>"`, retained when echo confirms.
  *
  * These values do not participate in chat-event identity. CanonicalTimelineStore enforces that
  * through persisted aliases; typed system events may use the stable hash as a TYPED_EVENT alias.
  */
 internal object SemanticIdentity {
+    private const val PENDING_PREFIX = "pending:"
+
     /** Key for a live or history message. */
     fun keyFor(
         msgid: String?,
@@ -29,7 +31,9 @@ internal object SemanticIdentity {
     ): String = keyFor(ctx.msgid, ctx.serverTime, sender, text)
 
     /** Key for a locally-sent pending row awaiting its labeled echo. */
-    fun pendingKey(label: String): String = "pending:$label"
+    fun pendingKey(label: String): String = "$PENDING_PREFIX$label"
+
+    fun isPendingKey(key: String): Boolean = key.startsWith(PENDING_PREFIX)
 
     private fun sha1Hex(input: String): String {
         val digest = MessageDigest.getInstance("SHA-1").digest(input.toByteArray(Charsets.UTF_8))

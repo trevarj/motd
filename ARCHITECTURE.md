@@ -421,9 +421,9 @@ flowchart TD
   genuinely live traffic when a bouncer sends unmarked reconnect backlog. A strict
   never-history/catch-up pulse needs an authoritative provenance boundary absent today.
   Android 12+ records only the rendered wallpaper and its actual canvas into one raw GPU layer
-  and one full-screen blurred layer per chat/preview intensity, shared by timeline and send flight.
-  Backings sample that layer in live draw coordinates and retain their grouped/morph outlines;
-  scrolling, runway/IME movement, flight translations and wallpaper frames invalidate drawing,
+  and one full-screen blurred layer per chat/preview intensity, shared by message backings.
+  Backings sample that layer in live draw coordinates and retain their grouped outlines;
+  scrolling, keyboard and entrance movement, and wallpaper frames invalidate drawing,
   not a permanent frame loop. Layers leave with composition; Off and Android 8–11 do no capture
   or blur work. Older Android keeps the explicitly labeled unblurred-tint fallback.
   Global choices preview immediately; each durable chat independently inherits or overrides
@@ -534,38 +534,19 @@ flowchart TD
   and composer hosts, following expanded/mini headers and composer/IME changes.
   The fade draws only the two edge bands unless they meet.
   Wallpaper uses matching boundaries in its fixed viewport; the readable area
-  between hosts stays unfaded. Header, composer, floating controls and send-flight
-  overlay remain unmasked.
-  Before acceptance, a flight matches only the unchanged row carrying its reserved durable send key;
-  that key survives an echo changing the timestamp or clearing pending status. Acceptance switches
-  matching to the row ID. Duplicate draft submissions do not replace the first flight, and the
-  bouncer console never draws an unredacted command replica.
-  The display-only replica follows the canonical sender, grouping and timestamp when available.
-  It cannot consume touches meant for the timeline.
-  Landing-row discovery is capped at three seconds for Two-line and one second for other layouts.
-  An absent/offscreen row cannot keep the flight alive or restore submitted text to the composer.
-  A submit captures launch geometry and keyboard inset at the tap, and flies only from a
-  stationary, laid-out live end. Two-line flights follow the timeline's live viewport and
-  landing slot through keyboard motion, independently of the animated runway.
-  Scrolling, switching layouts, or keyboard motion in layouts other than Two-line stops drawing
-  the replica and eases out its remaining timeline translation. Runway displacement follows the
-  whole bottom host, not just the input field. A replacement flight inherits the displayed spacing
-  before converging on its own row height. The matching row starts or continues its reveal once it
-  lays out; if it arrives after the runway settles, it enters normally.
-  Submission and scroll-to-newest are unchanged.
-  The composer hides a submitted reply until the draft submission resolves, not until the flight ends.
-  A zero-height landing gap still reports its real window position, never the viewport origin.
-  Landing geometry updates stay in layout and drawing; the status lookup observes only the
-  landing ID until acceptance supplies canonical event IDs. Updating a room's read anchor
-  does not resubscribe to its roster; member queries switch only when the resolved room ID changes.
-  Ordinary timeline rows do not take the active flight or its progress as render input.
-  The chat route passes flight state without observing its value; the chat content owns that read.
+  between hosts stays unfaded. Header, composer, and floating controls remain unmasked.
+  After Send, the real durable outgoing row rises into place at the followed live end.
+  The editor clears immediately; no copy of draft text travels over the timeline.
+  Keyboard motion uses the same live list padding throughout the entrance.
+  Echo and failure update the row by durable ID without replaying its entrance. Reading history
+  or scrolling away does not jump back to newest. A submitted reply stays hidden until draft
+  acceptance or rejection. Updating a room's read anchor does not resubscribe to its roster;
+  member queries switch only when the resolved room ID changes.
   Decode the typed chat route once per back-stack entry so its IRC-link handler stays stable
   across updates that do not change the conversation.
-  A send launched at the live bottom holds a bounded batch of new leading rows at zero height
-  until handoff, token replacement, or user scrolling. Paging and transcript order stay live;
-  only entrance rendering waits. The held rows survive transient empty windows and cannot advance
-  MARKREAD until rendered. Late preview growth owns row placement while its size animates.
+  A bounded batch of newly presented live rows can animate at the followed live end.
+  Rows must become readable before advancing MARKREAD.
+  Late preview growth owns row placement while its size animates.
   Preview and audio effects observe readiness without passing scroll-state changes into message bodies.
 - Outgoing acceptance transfers ownership from the draft to durable transcript rows before
   waiting for transport. Ordered per-network service work retains lifecycle protection;

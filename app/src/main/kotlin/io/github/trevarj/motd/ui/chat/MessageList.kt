@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -73,7 +72,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -82,7 +80,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -94,10 +91,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.ItemSnapshotList
 import androidx.paging.LoadState
@@ -444,20 +439,6 @@ fun MessageList(
     onVoiceTranscriptionCancel: (String) -> Unit = {},
     liveEntryIds: Set<Long> = emptySet(),
     onLiveEntryConsumed: (Long) -> Unit = {},
-    // The send currently travelling from the composer, if any. Its row is hidden and reports its
-    // bounds so the ghost knows where to land.
-    outgoingFlight: OutgoingFlight? = null,
-    heldLiveEntryIds: Set<Long> = emptySet(),
-    // Rows a ghost has already delivered. Their arrival was the flight, so they must never also
-    // play the ordinary live-entrance reveal once the flight is gone.
-    flownRowIds: Set<Long> = emptySet(),
-    // The flight's progress, read in the layout phase so the landing row's gap opens on the same
-    // spring that carries the bubble. A lambda, so the value never enters composition here.
-    flightProgress: () -> Float = { 1f },
-    showFlightLanding: Boolean = false,
-    onFlightRowPositioned: (Long, Rect, Int) -> Unit = { _, _, _ -> },
-    // Move the runway during placement without measuring or recomposing the timeline.
-    listShift: () -> Float = { 0f },
     reactionChips: (String) -> List<ReactionChip> = { emptyList() },
     replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?> = { MutableStateFlow(null) },
     onReplyPreviewClick: (ReplyTarget) -> Unit = {},
@@ -526,8 +507,8 @@ fun MessageList(
         remember(bufferId) {
             { running: Boolean -> runningLiveEntries += if (running) 1 else -1 }
         }
-    // Hidden height exits, scrolling and live/send gaps own placement, never two overlapping springs.
-    val motionIdle = !scrolling && outgoingFlight == null && runningLiveEntries == 0 && hiddenFoolVisibility?.isRunning != true
+    // Hidden height exits, scrolling and live entries own placement, never two overlapping springs.
+    val motionIdle = !scrolling && runningLiveEntries == 0 && hiddenFoolVisibility?.isRunning != true
     val animatePlacement = (pagingHintsEnabled || temporaryFoolVisibilityMotion) && motionIdle
     // Scrolling postpones only cache misses. Parsed URLs and resolved previews remain renderable so
     // a recycled row does not lose rich content halfway through a fling.
@@ -603,9 +584,6 @@ fun MessageList(
         modifier =
             modifier
                 .fillMaxSize()
-                // The runway: while a sent bubble is airborne the whole timeline yields upward so
-                // vacated space exists at the foot before the landing row can open its own gap.
-                .offset { IntOffset(0, -listShift().roundToInt()) }
                 .testTag("chat_timeline"),
         contentPadding = timelineContentPadding,
     ) {
@@ -621,15 +599,8 @@ fun MessageList(
                 MessagePlaceholderRow(placeholderHeight)
                 return@items
             }
-            val landingProgress = flightProgress.takeIf { outgoingFlight?.matches(msg) == true }
-            val flown = msg.id in flownRowIds
-            if (msg.id in heldLiveEntryIds && landingProgress == null && !flown) {
-                Spacer(Modifier.fillMaxWidth())
-                return@items
-            }
-            val liveEntry = msg.id in liveEntryIds
-            val animateEntry = liveEntry && !flown
-            if (liveEntry) {
+            val animateEntry = msg.id in liveEntryIds
+            if (animateEntry) {
                 val latestOnConsumed by rememberUpdatedState(onLiveEntryConsumed)
                 DisposableEffect(msg.id) {
                     onDispose { latestOnConsumed(msg.id) }
@@ -658,7 +629,6 @@ fun MessageList(
             val translationContent: (@Composable (Color) -> Unit)? =
                 translation?.let { result -> { color -> InlineMessageTranslation(result, color) { onDismissExternalTranslation(result.eventId) } } }
             val translationHostModifier = if (translation != null) Modifier.testTag("message_translation_host_${msg.id}") else Modifier
-            val eventHold = onLongPress.takeIf { landingProgress == null }
             val older = if (index + 1 < snapshot.size) snapshot[index + 1] else null
             val newer = if (index > 0) snapshot[index - 1] else null
 
@@ -670,8 +640,6 @@ fun MessageList(
                     LiveTimelineEntry(
                         animateEntry,
                         msg,
-                        landingProgress,
-                        onFlightRowPositioned,
                         onRunningChanged = onLiveEntryRunningChanged,
                         modifier = seamModifier,
                     ) { rowModifier ->
@@ -679,7 +647,7 @@ fun MessageList(
                             message = msg,
                             onJoin = { onAcceptInvite(msg.id) },
                             onDismiss = { onDismissInvite(msg.id) },
-                            onLongPress = eventHold?.let { { it(msg) } },
+                            onLongPress = { onLongPress(msg) },
                             trailingContent = translationContent,
                             modifier = translationHostModifier,
                             rootModifier = rowModifier,
@@ -694,14 +662,12 @@ fun MessageList(
                     LiveTimelineEntry(
                         animateEntry,
                         msg,
-                        landingProgress,
-                        onFlightRowPositioned,
                         onRunningChanged = onLiveEntryRunningChanged,
                         modifier = seamModifier,
                     ) { rowModifier ->
                         NetworkBatchPill(
                             message = msg,
-                            onLongPress = eventHold?.let { { it(msg) } },
+                            onLongPress = { onLongPress(msg) },
                             trailingContent = translationContent,
                             modifier = translationHostModifier,
                             rootModifier = rowModifier,
@@ -716,8 +682,6 @@ fun MessageList(
                     LiveTimelineEntry(
                         animateEntry,
                         msg,
-                        landingProgress,
-                        onFlightRowPositioned,
                         onRunningChanged = onLiveEntryRunningChanged,
                         modifier = seamModifier,
                     ) { rowModifier ->
@@ -730,7 +694,7 @@ fun MessageList(
                             onReject = onRejectDccTransfer,
                             onRemove = onRemoveDccTransfer,
                             onSaveToDownloads = onSaveDccToDownloads,
-                            onLongPress = eventHold?.let { { it(msg) } },
+                            onLongPress = { onLongPress(msg) },
                             trailingContent = translationContent,
                             modifier = translationHostModifier,
                             rootModifier = rowModifier,
@@ -753,8 +717,6 @@ fun MessageList(
                 LiveTimelineEntry(
                     animateEntry,
                     msg,
-                    landingProgress,
-                    onFlightRowPositioned,
                     onRunningChanged = onLiveEntryRunningChanged,
                     modifier = placementModifier,
                 ) { rowModifier ->
@@ -768,7 +730,7 @@ fun MessageList(
                         timelineSeams = timelineSeams,
                         onLoadGap = onLoadGap,
                         expandedEventIds = expandedSystemEventIds,
-                        onLongPress = eventHold,
+                        onLongPress = onLongPress,
                         externalTranslations = externalTranslations,
                         onDismissExternalTranslation = onDismissExternalTranslation,
                         onExpandedChange = { runIds, expanded ->
@@ -917,7 +879,7 @@ fun MessageList(
                         loadPreview = loadPreview,
                         showImages = showImages,
                         showLinkPreviews = showLinkPreviews,
-                        richContentGate = richContentGate.takeIf { landingProgress == null },
+                        richContentGate = richContentGate,
                         cachedPreview = cachedPreview,
                         loadAudioMetadata = loadAudioMetadata,
                         cachedAudioMetadata = cachedAudioMetadata,
@@ -950,11 +912,8 @@ fun MessageList(
             LiveTimelineEntry(
                 animateEntry,
                 msg,
-                landingProgress,
-                onFlightRowPositioned,
                 onRunningChanged = onLiveEntryRunningChanged,
                 modifier = placementModifier,
-                showFlightLanding = landingProgress != null && showFlightLanding,
                 content = { rowModifier ->
                     if (isFool) {
                         val foolContent: @Composable (Modifier) -> Unit = { contentModifier ->
@@ -1376,73 +1335,15 @@ internal fun MessagePlaceholderRow(height: () -> Dp = { DEFAULT_TIMELINE_ROW_HEI
 private fun LiveTimelineEntry(
     animateEntry: Boolean,
     message: MessageEntity,
-    landingProgress: (() -> Float)?,
-    onFlightRowPositioned: (Long, Rect, Int) -> Unit,
     onRunningChanged: (Boolean) -> Unit,
     modifier: Modifier,
-    showFlightLanding: Boolean = false,
     content: @Composable (Modifier) -> Unit,
 ) {
-    when {
-        landingProgress != null -> {
-            FlightLandingEntry(message.id, landingProgress, onFlightRowPositioned, modifier, showFlightLanding) { content(Modifier) }
-        }
-
-        animateEntry -> {
-            val animateSize = remember(message.text) { mayContainWebUrl(message.text) }
-            LiveMessageEntry(message.id, animateSize, onRunningChanged, modifier) { content(Modifier) }
-        }
-
-        else -> {
-            content(modifier)
-        }
-    }
-}
-
-/**
- * The row a send flight lands on: the gap it will occupy, opening on the flight's own spring.
- *
- * It reveals from the bottom exactly as [LiveMessageEntry] does, so older rows glide up by the
- * amount the arriving bubble is descending into -- the conversation makes room *with* the bubble
- * instead of jumping open a full row height the instant Room inserts it. The row itself stays
- * transparent because the ghost is drawing those pixels; it is the space that animates here.
- *
- * The progress read happens in the layout lambda, like [LiveMessageEntry]'s, so a frame invalidates
- * this one row's layout and nothing recomposes.
- */
-@Composable
-private fun FlightLandingEntry(
-    messageId: Long,
-    progress: () -> Float,
-    onPositioned: (Long, Rect, Int) -> Unit,
-    modifier: Modifier,
-    visible: Boolean,
-    content: @Composable () -> Unit,
-) {
-    val latestOnPositioned = rememberUpdatedState(onPositioned)
-    var fullHeight by remember { mutableIntStateOf(0) }
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .onGloballyPositioned {
-                    latestOnPositioned.value(messageId, Rect(it.positionInWindow(), it.size.toSize()), fullHeight)
-                }.clipToBounds()
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints)
-                    fullHeight = placeable.height
-                    // Clamped, so the spring's overshoot stays on the bubble alone: the gap opens to
-                    // exactly one row and the bubble settles back into it.
-                    val revealedHeight =
-                        (placeable.height * progress().coerceIn(0f, 1f))
-                            .toInt()
-                            .coerceIn(0, placeable.height)
-                    layout(placeable.width, revealedHeight) {
-                        placeable.placeRelative(0, revealedHeight - placeable.height)
-                    }
-                }.graphicsLayer { alpha = if (visible) 1f else 0f },
-    ) {
-        content()
+    if (animateEntry) {
+        val animateSize = remember(message.text) { mayContainWebUrl(message.text) }
+        LiveMessageEntry(message.id, animateSize, isLocalOutgoingRow(message), onRunningChanged, modifier) { content(Modifier) }
+    } else {
+        content(modifier)
     }
 }
 
@@ -1455,6 +1356,7 @@ private fun FlightLandingEntry(
 private fun LiveMessageEntry(
     messageId: Long,
     animateSize: Boolean,
+    rise: Boolean,
     onRunningChanged: (Boolean) -> Unit,
     modifier: Modifier,
     content: @Composable () -> Unit,
@@ -1483,9 +1385,9 @@ private fun LiveMessageEntry(
                             .toInt()
                             .coerceIn(0, placeable.height)
                     layout(placeable.width, revealedHeight) {
-                        // Bottom alignment makes the bubble grow into the conversation instead of
-                        // sliding its full height over the composer.
-                        placeable.placeRelative(0, revealedHeight - placeable.height)
+                        // The sent row rises through its growing, clipped slot. Incoming rows
+                        // keep their bottom-aligned reveal. Neither moves the timeline host.
+                        placeable.placeRelative(0, if (rise) 0 else revealedHeight - placeable.height)
                     }
                 }.graphicsLayer { alpha = reveal.value }
         }

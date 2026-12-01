@@ -14,22 +14,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.CompositingStrategy
@@ -41,7 +31,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.unit.dp
 
-/** One wallpaper display list and one native blur, shared by the timeline and send-flight backings. */
+/** One wallpaper display list and one native blur, shared by timeline backings. */
 internal class MessageWallpaperBackdrop(
     val raw: GraphicsLayer,
     val blurred: GraphicsLayer,
@@ -100,81 +90,33 @@ internal fun Modifier.recordMessageWallpaper(
 @Composable
 internal fun Modifier.messageBacking(
     tint: Color,
-    shape: Shape = RectangleShape,
-    morphProgress: (() -> Float)? = null,
     blurEnabled: Boolean = true,
 ): Modifier {
     val backdrop = LocalMessageWallpaperBackdrop.current
     // Opaque tint already covers the wallpaper. Keep its original single-paint clipped edge,
     // especially for incoming mention highlights; a second replay would compound edge coverage.
     if (!io.github.trevarj.motd.ui.theme.LocalSurfaceEffects.current.enabled || !blurEnabled || backdrop == null || tint.alpha == 1f) {
-        if (morphProgress == null) return background(tint)
-        return drawWithCache {
-            val outline = shape.createOutline(size, layoutDirection, this)
-            onDrawBehind {
-                val progress = morphProgress().coerceIn(0f, 1f)
-                if (progress == 1f) {
-                    drawRect(tint)
-                } else {
-                    scale(0.85f + 0.15f * progress) {
-                        drawOutline(outline, tint, alpha = (progress * 1.6f).coerceAtMost(1f))
-                    }
-                }
-            }
-        }
+        return background(tint)
     }
     var coordinates by remember(backdrop) { mutableStateOf<LayoutCoordinates?>(null) }
     var positionRevision by remember(backdrop) { mutableIntStateOf(0) }
     val positioned =
         this
             .onGloballyPositioned { coordinates = it }
-            // Compose 1.12 tracks ancestor graphicsLayer translations too (runway and flight).
             .onLayoutRectChanged(throttleMillis = 0, debounceMillis = 0) { positionRevision++ }
     return positioned.drawWithCache {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val mask = Path().apply { addOutline(outline) }
-        val bounds = Rect(Offset.Zero, size)
-        val fadePaint = if (morphProgress != null) Paint() else null
         onDrawBehind {
-            val progress = morphProgress?.invoke()?.coerceIn(0f, 1f) ?: 1f
-            val alpha = if (progress == 1f) 1f else (progress * 1.6f).coerceAtMost(1f)
-            if (alpha > 0f) {
-                val source = backdrop.coordinates
-                val consumer = coordinates
-                // Read live coordinates in draw, not a saved first-layout position or rounded rect.
-                positionRevision
-                backdrop.revision
-                val offset =
-                    if (source?.isAttached == true && consumer?.isAttached == true) {
-                        consumer.localPositionOf(source, Offset.Zero)
-                    } else {
-                        null
-                    }
-                val surfaceScale = if (progress == 1f) 1f else 0.85f + 0.15f * progress
-                drawIntoCanvas { canvas ->
-                    // Only the single in-flight morph needs a bounded alpha layer, never a row blur.
-                    if (alpha < 1f) {
-                        fadePaint!!.alpha = alpha
-                        canvas.saveLayer(bounds, fadePaint)
-                    }
-                    if (progress == 1f) {
-                        clipRect {
-                            if (offset != null) translate(offset.x, offset.y) { drawLayer(backdrop.blurred) }
-                            drawRect(tint)
-                        }
-                    } else {
-                        scale(surfaceScale) {
-                            clipPath(mask) {
-                                // Scale the mask, not the wallpaper: sampling remains fixed in screen space.
-                                scale(1f / surfaceScale) {
-                                    if (offset != null) translate(offset.x, offset.y) { drawLayer(backdrop.blurred) }
-                                }
-                                drawRect(tint)
-                            }
-                        }
-                    }
-                    if (alpha < 1f) canvas.restore()
+            val source = backdrop.coordinates
+            val consumer = coordinates
+            // Read live coordinates in draw, not a saved first-layout position or rounded rect.
+            positionRevision
+            backdrop.revision
+            clipRect {
+                if (source?.isAttached == true && consumer?.isAttached == true) {
+                    val offset = consumer.localPositionOf(source, Offset.Zero)
+                    translate(offset.x, offset.y) { drawLayer(backdrop.blurred) }
                 }
+                drawRect(tint)
             }
         }
     }

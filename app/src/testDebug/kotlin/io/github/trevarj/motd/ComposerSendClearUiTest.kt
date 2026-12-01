@@ -18,12 +18,8 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
-import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,8 +45,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
@@ -68,6 +62,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -179,7 +174,6 @@ import io.github.trevarj.motd.ui.chat.ChatPositionTarget
 import io.github.trevarj.motd.ui.chat.ChatState
 import io.github.trevarj.motd.ui.chat.ChatViewModel
 import io.github.trevarj.motd.ui.chat.ChatViewModelTest
-import io.github.trevarj.motd.ui.chat.ChatWallpaperBackground
 import io.github.trevarj.motd.ui.chat.ComposerDraftState
 import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import io.github.trevarj.motd.ui.chat.ConversationLayoutState
@@ -189,10 +183,6 @@ import io.github.trevarj.motd.ui.chat.MessageForwardError
 import io.github.trevarj.motd.ui.chat.MessageList
 import io.github.trevarj.motd.ui.chat.MessageUrlCache
 import io.github.trevarj.motd.ui.chat.NickActionSheet
-import io.github.trevarj.motd.ui.chat.OutgoingFlight
-import io.github.trevarj.motd.ui.chat.SendFlightAnchors
-import io.github.trevarj.motd.ui.chat.SendFlightMotion
-import io.github.trevarj.motd.ui.chat.SendFlightOverlay
 import io.github.trevarj.motd.ui.chat.UnreadEntrySnapshot
 import io.github.trevarj.motd.ui.chat.VoiceMessageUiState
 import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
@@ -204,19 +194,11 @@ import io.github.trevarj.motd.ui.chat.pickEmojiVariant
 import io.github.trevarj.motd.ui.chat.swipeEmojiBody
 import io.github.trevarj.motd.ui.chat.tapEmojiCategory
 import io.github.trevarj.motd.ui.chat.timelineMessageTag
-import io.github.trevarj.motd.ui.components.LocalMessageWallpaperBackdrop
-import io.github.trevarj.motd.ui.components.MessageBubble
 import io.github.trevarj.motd.ui.components.ReactionChip
-import io.github.trevarj.motd.ui.components.recordMessageWallpaper
-import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
-import io.github.trevarj.motd.ui.components.rememberMessageWallpaperBackdrop
-import io.github.trevarj.motd.ui.components.withStripedMessageWallpaper
 import io.github.trevarj.motd.ui.nav.ChatKeyboardAction
 import io.github.trevarj.motd.ui.nav.ChatKeyboardNavigate
 import io.github.trevarj.motd.ui.share.PendingShare
 import io.github.trevarj.motd.ui.share.PendingShareStore
-import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
-import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -492,8 +474,6 @@ class ComposerSendClearUiTest {
         liveConnection: (() -> IrcClientState?)? = null,
         draft: () -> ComposerDraftState,
         pages: Flow<PagingData<MessageEntity>> = flowOf(PagingData.from(emptyList())),
-        outgoingFlight: @Composable () -> OutgoingFlight? = { null },
-        onFlightSettled: (Long) -> Unit = {},
         onRetry: (MessageEntity) -> Unit = {},
         onDelete: (MessageEntity) -> Unit = {},
         chatBuffer: () -> BufferEntity = { buffer },
@@ -658,9 +638,7 @@ class ComposerSendClearUiTest {
                             onForwardIncludeSenderChanged = { forwardingOwner?.setForwardIncludeSender(it) },
                             onConfirmForward = { forwardingOwner?.confirmForward() },
                             onDismissForward = { forwardingOwner?.dismissForward() },
-                            readOutgoingFlight = outgoingFlight,
                             onDraftChanged = onDraftChanged,
-                            onFlightSettled = onFlightSettled,
                             initialTarget = initialTarget(),
                             hasPendingJump = hasPendingJump,
                             entryState = entryState(),
@@ -5214,236 +5192,6 @@ class ComposerSendClearUiTest {
     }
 
     @Test
-    @Config(sdk = [35])
-    fun completedMorph_matchesTheRealBubbleWhileLandingIsStillDelayed() =
-        withStripedMessageWallpaper { wallpaper ->
-            val nick = "metadata-wider-than-body"
-            val flight = OutgoingFlight(token = 7, text = "\u0002hi\u0002", launchedAtMs = 1_000)
-            val anchors = SendFlightAnchors().apply { composerField = Rect(0f, 0f, 380f, 48f) }
-            val motion = SendFlightMotion(morphEnabled = true)
-            runBlocking { motion.morph.snapTo(1f) }
-            var renderFlight by mutableStateOf(false)
-            var status by mutableStateOf(false to false)
-            var opacity by mutableStateOf(100)
-            var blur by mutableStateOf(0)
-            compose.setContent {
-                MotdTheme(dynamicColor = false, messageBackgroundOpacityPercent = opacity, messageBackgroundBlur = blur) {
-                    val formatTime = rememberMessageTimeFormatter()
-                    // Compare at the same window origin, not two separately rasterized stacked rows.
-                    CompositionLocalProvider(LocalLottieMotionEnabled provides false) {
-                        Box(
-                            Modifier
-                                .width(380.dp)
-                                .height(120.dp)
-                                .background(MaterialTheme.colorScheme.background)
-                                .testTag("bubble_sample"),
-                        ) {
-                            val backdrop = rememberMessageWallpaperBackdrop(blur)
-                            ChatWallpaperBackground(WallpaperRenderSpec(wallpaper, null), Modifier.matchParentSize().recordMessageWallpaper(backdrop, MaterialTheme.colorScheme.background))
-                            CompositionLocalProvider(LocalMessageWallpaperBackdrop provides backdrop) {
-                                if (!renderFlight) {
-                                    MessageBubble(
-                                        sender = nick,
-                                        text = flight.text,
-                                        timeMs = flight.launchedAtMs,
-                                        isSelf = true,
-                                        kind = MessageKind.PRIVMSG,
-                                        showSender = true,
-                                        formattedTime = formatTime(flight.launchedAtMs),
-                                        pending = status.first,
-                                        failed = status.second,
-                                    )
-                                } else {
-                                    SendFlightOverlay(
-                                        flight = flight,
-                                        pending = status.first,
-                                        failed = status.second,
-                                        anchors = anchors,
-                                        motion = motion,
-                                        listShift = { 0f },
-                                        selfNick = nick,
-                                        showSender = true,
-                                        networkId = null,
-                                        knownNicks = emptySet(),
-                                        identityRules = IrcIdentityRules(),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            compose.waitForIdle()
-
-            val sample = compose.onNodeWithTag("bubble_sample")
-            compose.waitUntil(10_000) {
-                val image = sample.captureToImage().asAndroidBitmap()
-                val colors = (0 until image.width).map { image.getPixel(it, image.height - 1) }
-                colors.count { it == android.graphics.Color.BLACK } > image.width / 8 &&
-                    colors.count { it == android.graphics.Color.WHITE } > image.width / 8
-            }
-            for ((flags, percent, intensity) in listOf(false to false, true to true, false to true).flatMap { flags ->
-                listOf(100, 37, 0, 100).flatMap { percent -> listOf(0, 75).map { Triple(flags, percent, it) } }
-            }) {
-                compose.runOnIdle {
-                    status = flags
-                    opacity = percent
-                    blur = intensity
-                    renderFlight = false
-                }
-                compose.waitForIdle()
-                val real = sample.captureToImage().asAndroidBitmap()
-                compose.onAllNodesWithText("hi", useUnmergedTree = true).assertCountEquals(1)
-                compose.runOnIdle { renderFlight = true }
-                compose.waitForIdle()
-                val airborne = sample.captureToImage().asAndroidBitmap()
-                assertTrue("The delayed ghost must match the real bubble with pending/failed=$flags opacity=$percent blur=$intensity", real.sameAs(airborne))
-                // The merged accessibility tree excludes the overlay's cleared semantics subtree.
-                compose.onAllNodesWithText("hi").assertCountEquals(0)
-            }
-            assertEquals(0f, motion.progress.value, 0.001f)
-        }
-
-    @Test
-    @Config(sdk = [35])
-    fun nativeBlur_keepsWindowSamplesDuringFlightMorphAndHeaderMovement() =
-        withStripedMessageWallpaper { wallpaper ->
-            val flight = OutgoingFlight(token = 7, text = "\u0002hi\u0002", launchedAtMs = 1_000)
-            val anchors = SendFlightAnchors().apply { launchTextOrigin = Offset(240f, 200f) }
-            val motion = SendFlightMotion(morphEnabled = true)
-            runBlocking { motion.morph.snapTo(1f) }
-            var headerHeight by mutableStateOf(54.dp)
-            compose.setContent {
-                MotdTheme(dynamicColor = false, messageBackgroundOpacityPercent = 0, messageBackgroundBlur = 75) {
-                    val backdrop = rememberMessageWallpaperBackdrop(75)
-                    Box(Modifier.width(380.dp).height(400.dp).background(MaterialTheme.colorScheme.background)) {
-                        ChatWallpaperBackground(WallpaperRenderSpec(wallpaper, null), Modifier.matchParentSize().recordMessageWallpaper(backdrop, MaterialTheme.colorScheme.background))
-                        CompositionLocalProvider(LocalMessageWallpaperBackdrop provides backdrop) {
-                            val density = LocalDensity.current
-                            Column(
-                                Modifier
-                                    .width(380.dp)
-                                    .height(400.dp)
-                                    .testTag("flight_panel")
-                                    .onGloballyPositioned {
-                                        if (anchors.launchField == null) {
-                                            val origin = it.positionInWindow()
-                                            anchors.launchField =
-                                                with(density) {
-                                                    Rect(
-                                                        origin.x,
-                                                        origin.y + 200.dp.toPx(),
-                                                        origin.x + 380.dp.toPx(),
-                                                        origin.y + 248.dp.toPx(),
-                                                    )
-                                                }
-                                        }
-                                    },
-                            ) {
-                                Spacer(Modifier.height(headerHeight))
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxSize()
-                                        .onGloballyPositioned { anchors.hostOrigin = it.positionInWindow() },
-                                ) {
-                                    SendFlightOverlay(
-                                        flight = flight,
-                                        pending = false,
-                                        failed = false,
-                                        anchors = anchors,
-                                        motion = motion,
-                                        listShift = { 0f },
-                                        selfNick = "metadata-wider-than-body",
-                                        showSender = true,
-                                        networkId = null,
-                                        knownNicks = emptySet(),
-                                        identityRules = IrcIdentityRules(),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            compose.waitForIdle()
-
-            assertTrue("The flight must be rendered before comparing pixels", anchors.ghostHeight > 0f)
-            val panel = compose.onNodeWithTag("flight_panel")
-            compose.waitUntil(10_000) {
-                val image = panel.captureToImage().asAndroidBitmap()
-                val colors = (0 until image.width).map { image.getPixel(it, image.height - 1) }
-                colors.count { it == android.graphics.Color.BLACK } > image.width / 8 &&
-                    colors.count { it == android.graphics.Color.WHITE } > image.width / 8
-            }
-            for (phase in listOf(1f, 0.75f)) {
-                compose.runOnIdle {
-                    headerHeight = 54.dp
-                    runBlocking { motion.morph.snapTo(phase) }
-                }
-                val before = panel.captureToImage().asAndroidBitmap()
-                val initialHostY = anchors.hostOrigin.y
-                compose.runOnIdle { headerHeight = 96.dp }
-                compose.waitForIdle()
-                assertTrue("Header expansion must move the overlay host", anchors.hostOrigin.y > initialHostY)
-                val after = panel.captureToImage().asAndroidBitmap()
-                assertTrue("Morph=$phase must keep both flight translations sampling the fixed wallpaper when its host moves", before.sameAs(after))
-            }
-            assertEquals(0f, motion.lift.value, 0.001f)
-            assertEquals(0f, motion.progress.value, 0.001f)
-        }
-
-    @Test
-    fun acceptedOffscreenRow_doesNotKeepFlightOrComposerOccupied() {
-        val launchedAt = 1_000L
-        val pending =
-            MessageEntity(
-                id = 42,
-                bufferId = buffer.id,
-                serverTime = launchedAt + 1,
-                sender = "me",
-                kind = MessageKind.PRIVMSG,
-                text = "hello",
-                isSelf = true,
-                pendingLabel = "pending-42",
-                dedupKey = "pending-42",
-                timelineOrder = 42,
-            )
-        val history =
-            (100L downTo 51L).map { id ->
-                pending.copy(
-                    id = id,
-                    sender = "other",
-                    text = "history-$id",
-                    isSelf = false,
-                    pendingLabel = null,
-                    dedupKey = "history-$id",
-                    timelineOrder = id,
-                )
-            }
-        var flight by mutableStateOf<OutgoingFlight?>(
-            OutgoingFlight(token = 7, text = pending.text, launchedAtMs = launchedAt, eventIds = setOf(pending.id)),
-        )
-        var settled = 0
-        compose.mainClock.autoAdvance = false
-        setContent(
-            draft = { ComposerDraftState(hydrated = true) },
-            pages = flowOf(PagingData.from(history + pending)),
-            outgoingFlight = { flight },
-            onFlightSettled = {
-                settled++
-                flight = null
-            },
-            onSubmit = { _, _ -> },
-        )
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(2_000)
-        compose.waitForIdle()
-        compose.runOnIdle { assertEquals(1, settled) }
-        compose.onNodeWithTag("chat_composer_field").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
-    }
-
-    @Test
     fun pendingMessage_showsProgressThenFailureRetryAndDeleteWithoutRestoringDraft() {
         val pending =
             MessageEntity(
@@ -5499,91 +5247,6 @@ class ComposerSendClearUiTest {
     }
 
     @Test
-    fun quickLanding_doesNotHandOffBeforeTheMorphCompletes() {
-        val launchedAt = 1_000L
-        val morphDurationMs =
-            MotdMotion.sendMorphGrow.vectorize(Float.VectorConverter).getDurationNanos(
-                AnimationVector1D(0f),
-                AnimationVector1D(1f),
-                AnimationVector1D(0f),
-            ) / 1_000_000
-        val pages = MutableStateFlow(PagingData.from(emptyList<MessageEntity>()))
-        var flight by mutableStateOf<OutgoingFlight?>(null)
-        var settled = 0
-        var startedAt = 0L
-        var settledAt = 0L
-        setContent(
-            draft = { ComposerDraftState("hello", hydrated = true, revision = 1) },
-            pages = pages,
-            outgoingFlight = { flight },
-            onFlightSettled = { token ->
-                assertEquals(7L, token)
-                settled++
-                settledAt = compose.mainClock.currentTime
-                flight = null
-            },
-            onSubmit = { text, _ ->
-                startedAt = compose.mainClock.currentTime
-                flight = OutgoingFlight(token = 7, text = text, launchedAtMs = launchedAt, pendingDedupKey = "pending:pending-42")
-                pages.value =
-                    PagingData.from(
-                        listOf(
-                            MessageEntity(
-                                id = 42,
-                                bufferId = buffer.id,
-                                serverTime = launchedAt + 1,
-                                sender = "me",
-                                kind = MessageKind.PRIVMSG,
-                                text = text,
-                                isSelf = true,
-                                pendingLabel = "pending-42",
-                                dedupKey = "pending:pending-42",
-                                serverTimeAuthoritative = false,
-                                timelineOrder = 42,
-                            ),
-                        ),
-                    )
-            },
-        )
-        compose.waitForIdle()
-        compose.mainClock.autoAdvance = false
-        compose.onNodeWithTag("chat_composer_send").performClick()
-        compose.mainClock.advanceTimeBy(morphDurationMs * 3 / 4)
-        compose.waitForIdle()
-
-        compose.runOnIdle { assertEquals(0, settled) }
-        compose
-            .onNodeWithTag("chat_composer_field")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
-        compose.onAllNodesWithText("hello", useUnmergedTree = true).assertCountEquals(1)
-        compose.mainClock.advanceTimeBy(2_000)
-        compose.waitForIdle()
-        compose.runOnIdle {
-            assertEquals(1, settled)
-            assertTrue("Quick persistence must not truncate the running morph", settledAt - startedAt >= morphDurationMs)
-        }
-        compose.onNodeWithContentDescription("Sending…").assertIsDisplayed()
-    }
-
-    @Test
-    @Config(sdk = [35])
-    fun dismissingKeyboardHandsOffToTheTimelineDuringSend() = assertSendHandsOffWhenViewportMoves(dismissIme = true)
-
-    @Test
-    @Config(sdk = [35])
-    fun draggingTimelineHandsOffToTheTimelineDuringSend() = assertSendHandsOffWhenViewportMoves(dismissIme = false)
-
-    @Test
-    @Config(sdk = [35])
-    fun keyboardDismissalDrainsRunwayBeforeDelayedRowArrives() = assertSendHandsOffWhenViewportMoves(dismissIme = true, delayRow = true)
-
-    @Test
-    @Config(sdk = [35])
-    fun rowArrivingDuringKeyboardHandoffRevealsFromClosedGap() {
-        assertSendHandsOffWhenViewportMoves(dismissIme = true, delayRow = true, landDuringHandoff = true)
-    }
-
-    @Test
     fun pendingHistoryJumpAtNewestIsPreservedOnSend() {
         val history = headerHistory()
         var jumpPending = false
@@ -5631,7 +5294,7 @@ class ComposerSendClearUiTest {
             history.first().copy(
                 id = 101,
                 msgid = "sent",
-                dedupKey = "sent",
+                dedupKey = "pending:motd-test",
                 text = text,
                 isSelf = true,
                 sender = "me",
@@ -5639,21 +5302,13 @@ class ComposerSendClearUiTest {
                 timelineOrder = 101,
             )
         val pages = MutableStateFlow(PagingData.from(history))
-        var flight by mutableStateOf<OutgoingFlight?>(null)
         val submissions = mutableListOf<Pair<String, Boolean>>()
-        val settled = mutableListOf<Long>()
         setContent(
             draft = { ComposerDraftState(text, hydrated = true, revision = 1) },
             pages = pages,
             collapseTitleBar = { false },
-            outgoingFlight = { flight },
-            onFlightSettled = {
-                settled += it
-                flight = null
-            },
             onSubmit = { submitted, followNewest ->
                 submissions += submitted to followNewest
-                flight = OutgoingFlight(token = 7, text = submitted, launchedAtMs = sent.serverTime, eventIds = setOf(sent.id))
                 if (!longDraft) pages.value = PagingData.from(listOf(sent) + history)
             },
         )
@@ -5675,7 +5330,6 @@ class ComposerSendClearUiTest {
         compose.mainClock.advanceTimeBy(128)
         compose.runOnIdle {
             assertEquals(listOf(text to false), submissions)
-            assertEquals("The offscreen flight must be dismissed", listOf(7L), settled)
         }
         compose.mainClock.autoAdvance = true
         val afterSend = anchor.assertIsDisplayed().getUnclippedBoundsInRoot()
@@ -5694,138 +5348,141 @@ class ComposerSendClearUiTest {
     }
 
     @Test
-    @Config(sdk = [35])
-    fun twoLineSendFlightSurvivesImeDismissalUntilDelayedRowArrives() = assertTwoLineFlight(replaceAndDrag = false)
+    fun firstAlreadyEchoedSendRisesInSettledEmptyChatWhileHistoryIsQueued() {
+        val terminal = LoadState.NotLoading(endOfPaginationReached = true)
+        val pages = MutableStateFlow(PagingData.from(emptyList<MessageEntity>(), sourceLoadStates = LoadStates(terminal, terminal, terminal)))
+        val echo =
+            MessageEntity(
+                id = 1,
+                bufferId = buffer.id,
+                msgid = "server-echo",
+                dedupKey = "pending:motd-test",
+                sender = "me",
+                kind = MessageKind.PRIVMSG,
+                text = "First local send",
+                serverTime = 1_000,
+                timelineOrder = 1,
+                isSelf = true,
+            )
+        setContent(
+            draft = { ComposerDraftState(echo.text, hydrated = true, revision = 1) },
+            pages = pages,
+            historySyncStatus = HistorySyncStatus.Queued,
+            collapseTitleBar = { false },
+            onSubmit = { text, followNewest ->
+                assertEquals(echo.text, text)
+                assertTrue(followNewest)
+            },
+        )
+        compose.waitForIdle()
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        val body = compose.onNodeWithText(echo.text, useUnmergedTree = true)
+        body.assertDoesNotExist()
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { pages.value = PagingData.from(listOf(echo)) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(96)
+        val entering = body.getUnclippedBoundsInRoot().top
+        val id = body.fetchSemanticsNode().id
+        compose.mainClock.advanceTimeBy(1_000)
+        body.assertIsDisplayed()
+        assertTrue("The first durable body rises, even without the empty-state illustration", body.getUnclippedBoundsInRoot().top < entering - 1.dp)
+        assertEquals(id, body.fetchSemanticsNode().id)
+        compose.onAllNodesWithText(echo.text, useUnmergedTree = true).assertCountEquals(1)
+    }
 
     @Test
     @Config(sdk = [35])
-    fun replacingAnEqualHeightFlightKeepsTheRunwayAndAllowsDraggingItsPaintedBody() = assertTwoLineFlight(replaceAndDrag = true)
+    fun localOutgoingBodyRisesWithHistoryAndKeepsItsNodeAfterEcho() = assertLocalOutgoingEntrance(dismissIme = false)
 
-    private fun assertTwoLineFlight(replaceAndDrag: Boolean) {
-        val history =
-            if (replaceAndDrag) {
-                headerHistory().mapIndexed { index, row ->
-                    if (index == 0) row.copy(ircFormattedText = "\u0004000000,00ffff${row.text}\u000f") else row
-                }
-            } else {
-                headerHistory().take(1)
-            }
-        val text = "Outgoing motion"
-        val sent =
+    @Test
+    @Config(sdk = [35])
+    fun twoLineAlreadyEchoedBodyRisesOnceDuringImeDismissal() = assertLocalOutgoingEntrance(dismissIme = true)
+
+    private fun assertLocalOutgoingEntrance(dismissIme: Boolean) {
+        val history = headerHistory()
+        val pending =
             history.first().copy(
                 id = 101,
-                msgid = "two-line-outgoing",
-                dedupKey = "two-line-outgoing",
-                sender = "me",
-                text = text,
-                ircFormattedText = "\u0004000000,ff00ff$text\u000f",
-                isSelf = true,
-                serverTime = 101_000,
                 timelineOrder = 101,
+                serverTime = 101_000,
+                msgid = null,
+                sender = "me",
+                text = "Local outgoing body",
+                isSelf = true,
+                pendingLabel = "motd-test",
+                dedupKey = "pending:motd-test",
+                serverTimeAuthoritative = false,
             )
-        val ircText = checkNotNull(sent.ircFormattedText)
+        val echo = pending.copy(msgid = "server-echo", pendingLabel = null, serverTimeAuthoritative = true)
         val pages = MutableStateFlow(PagingData.from(history))
-        var draft by mutableStateOf(ComposerDraftState(ircText, hydrated = true, revision = 1))
-        var flight by mutableStateOf<OutgoingFlight?>(null)
-        val settled = mutableListOf<Long>()
-        var nextToken = 7L
+        val density = if (dismissIme) LayoutDensity.TWO_LINE else LayoutDensity.COMFORTABLE
         setContent(
-            draft = { draft },
+            draft = { ComposerDraftState(pending.text, hydrated = true, revision = 1) },
             pages = pages,
-            layoutDensity = { LayoutDensity.TWO_LINE },
-            conversationLayout = ConversationLayoutState(global = LayoutDensity.TWO_LINE),
+            layoutDensity = { density },
+            conversationLayout = ConversationLayoutState(global = density),
             collapseTitleBar = { false },
-            chatWallpaper = WallpaperRenderSpec(WallpaperSelection(ChatWallpaperPreset.NONE), null),
-            outgoingFlight = { flight },
-            onFlightSettled = {
-                settled += it
-                if (flight?.token == it) flight = null
-            },
             onSubmit = { text, followNewest ->
-                assertEquals(ircText, text)
+                assertEquals(pending.text, text)
                 assertTrue(followNewest)
-                flight = OutgoingFlight(token = nextToken++, text = text, launchedAtMs = sent.serverTime, eventIds = setOf(sent.id))
             },
         )
         val timeline = compose.onNodeWithTag("chat_timeline")
         val host = compose.onNodeWithTag("chat_bottom_host")
-        val root = compose.onNodeWithTag("chat_surface_root")
         val view = checkNotNull(timeline.fetchSemanticsNode().root as? ViewRootForTest).view
-        val rowTag = timelineMessageTag(sent.msgid, sent.id)
-        val row = compose.onNodeWithTag(rowTag, useUnmergedTree = true)
-        val field = compose.onNodeWithTag("chat_composer_field")
-        val emptyDraft = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(""))
-
-        fun paintedPoint(color: Int): Offset {
-            val frame = root.captureToImage().asAndroidBitmap()
-            val scanline = IntArray(frame.width)
-            for (y in 0 until frame.height) {
-                frame.getPixels(scanline, 0, frame.width, 0, y, frame.width, 1)
-                val x = scanline.indexOf(color)
-                if (x >= 0) return Offset(x + 0.5f, y + 0.5f)
-            }
-            error("Expected painted message background $color")
-        }
-
-        fun assertAwaitingRow(): Int {
-            row.assertDoesNotExist()
-            field.assert(emptyDraft)
-            compose.runOnIdle { assertTrue("The flight must not settle before its row arrives", settled.isEmpty()) }
-            return paintedPoint(Color.MAGENTA).y.toInt()
-        }
-
-        setIme(view, 240)
+        if (dismissIme) setIme(view, 240)
         timeline.performScrollToIndex(0)
-        compose.waitForIdle()
-        val hostWithIme = host.getUnclippedBoundsInRoot().top
+        val prior = compose.onNodeWithText(history.first().text, useUnmergedTree = true)
+        val body = compose.onNodeWithText(pending.text, useUnmergedTree = true)
+
+        fun rowId(message: MessageEntity) = compose.onNodeWithTag(timelineMessageTag(message.msgid, message.id), useUnmergedTree = true).fetchSemanticsNode().id
+
+        fun hostTop() = host.getUnclippedBoundsInRoot().top
+
+        fun priorDistance() = hostTop() - prior.getUnclippedBoundsInRoot().top
+
+        fun bodyDistance() = hostTop() - body.getUnclippedBoundsInRoot().top
+
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("chat_composer_send").performClick()
         compose.mainClock.advanceTimeBy(128)
-        assertAwaitingRow()
-
-        if (replaceAndDrag) {
-            compose.mainClock.advanceTimeBy(600)
-            compose.runOnIdle { draft = draft.copy(revision = draft.revision + 1) }
-            compose.mainClock.advanceTimeBy(128)
-            val neighbourTop = paintedPoint(Color.CYAN).y
-            compose.onNodeWithTag("chat_composer_send").performClick()
-            compose.mainClock.advanceTimeByFrame()
-            assertEquals("Replacing a hovering ghost must not drop the neighbour", neighbourTop, paintedPoint(Color.CYAN).y, 2f)
-            compose.mainClock.advanceTimeBy(600)
-            assertEquals("The second equal-sized ghost must have a measured runway", neighbourTop, paintedPoint(Color.CYAN).y, 2f)
-            val touch = paintedPoint(Color.MAGENTA)
-            root.performTouchInput {
-                down(touch)
-                moveBy(Offset(0f, 64.dp.toPx()))
-            }
-            compose.mainClock.advanceTimeBy(64)
-            compose.runOnIdle { assertEquals("A drag on replica pixels must reach the timeline", listOf(7L, 8L), settled) }
-            root.performTouchInput { up() }
-            return
-        }
-
-        setIme(view, 160)
+        body.assertDoesNotExist()
+        val before = priorDistance()
+        val keyboardTop = hostTop()
+        if (dismissIme) setIme(view, 160)
+        compose.runOnIdle { pages.value = PagingData.from(listOf(if (dismissIme) echo else pending) + history) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(64)
-        assertAwaitingRow()
-        setIme(view, 0)
-        compose.mainClock.advanceTimeBy(64)
-        assertAwaitingRow()
-        compose.mainClock.advanceTimeBy(2_000)
-        assertTrue("Keyboard dismissal must move the bottom host", host.getUnclippedBoundsInRoot().top > hostWithIme)
-        val ghostTextTop = assertAwaitingRow()
+        compose.onAllNodesWithText(pending.text, useUnmergedTree = true).assertCountEquals(1)
+        val mountedRowId = rowId(if (dismissIme) echo else pending)
+        val bodyId = body.fetchSemanticsNode().id
+        val opening = bodyDistance()
+        val openingPrior = priorDistance()
+        assertTrue("Existing history starts making room for the send", openingPrior > before)
 
-        compose.runOnIdle {
-            draft = draft.copy(text = "", revision = draft.revision + 1)
-            pages.value = PagingData.from(listOf(sent) + history)
+        if (dismissIme) setIme(view, 0)
+        compose.mainClock.advanceTimeBy(1_000)
+        body.assertIsDisplayed()
+        val settled = bodyDistance()
+        assertTrue("The real text must rise away from the composer, not just fade in", settled > opening + 1.dp)
+        assertEquals("Both bodies move by the opening gap", (settled - opening).value, (priorDistance() - openingPrior).value, 2f)
+        assertEquals("Finishing the entrance must not remount its text", bodyId, body.fetchSemanticsNode().id)
+        if (dismissIme) {
+            assertTrue("The composer follows keyboard dismissal", hostTop() > keyboardTop)
+        } else {
+            compose.onNodeWithContentDescription("Sending…").assertIsDisplayed()
+            compose.runOnIdle { pages.value = PagingData.from(listOf(echo) + history) }
+            val confirmed = compose.onAllNodesWithTag(timelineMessageTag(echo.msgid, echo.id), useUnmergedTree = true)
+            compose.mainClock.advanceTimeUntil(1_000) { confirmed.fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Sending…").assertDoesNotExist()
+            compose.onAllNodesWithText(echo.text, useUnmergedTree = true).assertCountEquals(1)
+            assertEquals("The server msgid changes the tag, not the row", mountedRowId, rowId(echo))
+            assertEquals("Echo updates the mounted local body", bodyId, body.fetchSemanticsNode().id)
+            assertEquals("Echo must not replay the entrance", settled.value, bodyDistance().value, 1f)
         }
-        compose.mainClock.autoAdvance = true
-        row.assertIsDisplayed()
-        compose.onAllNodesWithTag(rowTag, useUnmergedTree = true).assertCountEquals(1)
-        compose.onAllNodesWithText(sent.text, useUnmergedTree = true).assertCountEquals(1)
-        field.assert(emptyDraft)
-        val rowTextTop = paintedPoint(Color.MAGENTA).y.toInt()
-        assertTrue("The hovering text jumped from $ghostTextTop to $rowTextTop on landing", kotlin.math.abs(ghostTextTop - rowTextTop) <= 2)
-        compose.runOnIdle { assertEquals(listOf(7L), settled) }
     }
 
     private fun setIme(
@@ -5846,150 +5503,48 @@ class ComposerSendClearUiTest {
     }
 
     @Test
-    @Config(sdk = [35])
-    fun landingTimeoutDrainsRunwayWithoutMovingNeighborsInOneFrame() = assertSendHandsOffWhenViewportMoves(dismissIme = false, delayRow = true, waitForTimeout = true)
-
-    private fun assertSendHandsOffWhenViewportMoves(
-        dismissIme: Boolean,
-        delayRow: Boolean = false,
-        landDuringHandoff: Boolean = false,
-        waitForTimeout: Boolean = false,
-    ) {
-        val history =
-            headerHistory().map { row ->
-                if (row.id == 100L) row.copy(ircFormattedText = "\u0004000000,FF00FF${row.text}\u000f") else row
-            }
+    fun draggingIntoHistoryAfterSendDoesNotFollowDelayedLocalRow() {
+        val history = headerHistory()
         val pages = MutableStateFlow(PagingData.from(history))
         val sent =
             history.first().copy(
                 id = 101,
-                msgid = "outgoing-motion",
-                dedupKey = "outgoing-motion",
-                sender = "me",
-                text = "Outgoing motion",
-                ircFormattedText = null,
-                isSelf = true,
-                serverTime = 101_000,
                 timelineOrder = 101,
+                serverTime = 101_000,
+                msgid = "server-echo",
+                dedupKey = "pending:motd-test",
+                sender = "me",
+                isSelf = true,
+                text = "Sent before dragging",
             )
-        var flight by mutableStateOf<OutgoingFlight?>(null)
-        val submissions = mutableListOf<String>()
-        val settled = mutableListOf<Long>()
         setContent(
             draft = { ComposerDraftState(sent.text, hydrated = true, revision = 1) },
             pages = pages,
             collapseTitleBar = { false },
-            chatWallpaper = WallpaperRenderSpec(WallpaperSelection(ChatWallpaperPreset.NONE), null),
-            outgoingFlight = { flight },
-            onFlightSettled = {
-                settled += it
-                flight = null
-            },
-            onSubmit = { text, _ ->
-                submissions += text
-                flight = OutgoingFlight(token = 7, text = text, launchedAtMs = sent.serverTime, eventIds = setOf(sent.id))
-                if (!delayRow) pages.value = PagingData.from(listOf(sent) + history)
-            },
+            onSubmit = { _, followNewest -> assertTrue(followNewest) },
         )
         val timeline = compose.onNodeWithTag("chat_timeline")
-        val host = compose.onNodeWithTag("chat_bottom_host")
-        val view = checkNotNull(timeline.fetchSemanticsNode().root as? ViewRootForTest).view
-
-        if (dismissIme) setIme(view, 240)
         timeline.performScrollToIndex(0)
-        compose.waitForIdle()
-
-        val root = compose.onNodeWithTag("chat_surface_root")
-        val density = view.resources.displayMetrics.density
-
-        fun priorDistanceFromComposer(): Float {
-            val frame = root.captureToImage().asAndroidBitmap()
-            val composerTop = (host.getUnclippedBoundsInRoot().top.value * density).toInt()
-            val scanline = IntArray(frame.width)
-            for (y in minOf(composerTop, frame.height - 1) downTo 0) {
-                frame.getPixels(scanline, 0, frame.width, 0, y, frame.width, 1)
-                if (Color.MAGENTA in scanline) return (composerTop - y) / density
-            }
-            error("The preceding message's IRC background disappeared during handoff")
-        }
-
-        val hostBeforeSend = host.getUnclippedBoundsInRoot()
-        compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("chat_composer_send").performClick()
-        compose.mainClock.advanceTimeBy(128)
-        compose.waitForIdle()
-        compose.runOnIdle {
-            assertEquals(listOf(sent.text), submissions)
-            assertTrue("A stationary viewport should still be flying", settled.isEmpty())
+        timeline.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, height * 0.4f))
         }
-
-        fun assertContinuousFrames(
-            count: Int,
-            initial: Float = priorDistanceFromComposer(),
-        ) {
-            var previous = initial
-            repeat(count) {
-                compose.mainClock.advanceTimeByFrame()
-                compose.waitForIdle()
-                val current = priorDistanceFromComposer()
-                assertEquals("The preceding painted row must not snap relative to the composer", previous, current, 16f)
-                previous = current
-            }
+        val anchor = compose.onNodeWithText(history[10].text)
+        val before = anchor.assertIsDisplayed().getUnclippedBoundsInRoot()
+        compose.runOnIdle { pages.value = PagingData.from(listOf(sent) + history) }
+        assertEquals("The reader's anchored row must not jump", before, anchor.assertIsDisplayed().getUnclippedBoundsInRoot())
+        timeline.performTouchInput {
+            advanceEventTime(200)
+            up()
         }
-
-        if (waitForTimeout) {
-            compose.mainClock.advanceTimeBy(800)
-            compose.waitForIdle()
-            assertTrue("The lifted runway must be visible before timing out", priorDistanceFromComposer() > 30f)
-            assertContinuousFrames(17)
-        } else if (dismissIme) {
-            val before = priorDistanceFromComposer()
-            setIme(view, 160)
-            assertContinuousFrames(3, initial = before)
-            compose.runOnIdle { assertEquals("Keyboard handoff releases the flight token", listOf(7L), settled) }
-            if (landDuringHandoff) {
-                assertContinuousFrames(4)
-                val beforeArrival = priorDistanceFromComposer()
-                compose.runOnUiThread { pages.value = PagingData.from(listOf(sent) + history) }
-                assertContinuousFrames(11, initial = beforeArrival)
-            } else {
-                val beforeClose = priorDistanceFromComposer()
-                setIme(view, 0)
-                assertContinuousFrames(17, initial = beforeClose)
-            }
-            if (!delayRow || landDuringHandoff) compose.onNodeWithText(sent.text).assertIsDisplayed()
-        } else {
-            timeline.performTouchInput {
-                down(center)
-                moveBy(Offset(0f, 80.dp.toPx()))
-            }
-        }
-        compose.mainClock.advanceTimeBy(64)
-        compose.waitForIdle()
-        if (dismissIme) {
-            assertTrue("Keyboard dismissal must move the bottom host", host.getUnclippedBoundsInRoot().top > hostBeforeSend.top)
-        } else if (!waitForTimeout) {
-            timeline.performTouchInput { up() }
-        }
-        compose.mainClock.advanceTimeBy(144)
-        compose.waitForIdle()
-        compose.runOnIdle { assertEquals("The moving viewport takes over before the original spring can settle", listOf(7L), settled) }
-        if (delayRow && !landDuringHandoff) {
-            compose.onNodeWithText(sent.text).assertDoesNotExist()
-            val before = priorDistanceFromComposer()
-            compose.runOnUiThread { pages.value = PagingData.from(listOf(sent) + history) }
-            assertContinuousFrames(3, initial = before)
-        }
-
-        compose.mainClock.autoAdvance = true
-        timeline.performScrollToIndex(0)
-        compose.onAllNodesWithText(sent.text).assertCountEquals(1)
+        compose.onNodeWithText(sent.text).assertIsNotDisplayed()
+        compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed().performClick()
         compose.onNodeWithText(sent.text).assertIsDisplayed()
-        compose.runOnIdle { assertEquals(listOf(7L), settled) }
     }
 
     @Test
-    fun richBurstWaitsForSendLandingThenAppearsInOrder() {
+    fun richBurstWithLocalSendAppearsInTranscriptOrder() {
         val launchedAt = 1_000L
         val history =
             MessageEntity(
@@ -6010,7 +5565,7 @@ class ComposerSendClearUiTest {
                 text = "My outgoing message",
                 isSelf = true,
                 pendingLabel = "rich-burst-pending",
-                dedupKey = "rich-burst-pending",
+                dedupKey = "pending:rich-burst-pending",
                 serverTimeAuthoritative = false,
                 timelineOrder = 42,
             )
@@ -6018,7 +5573,7 @@ class ComposerSendClearUiTest {
             history.copy(
                 id = 43,
                 serverTime = launchedAt + 2,
-                text = "https://example.invalid/send-flight/photo.png",
+                text = "https://example.invalid/burst/photo.png",
                 dedupKey = "rich-burst-image",
                 timelineOrder = 43,
             )
@@ -6027,7 +5582,7 @@ class ComposerSendClearUiTest {
                 id = 44,
                 serverTime = launchedAt + 3,
                 sender = "bob",
-                text = "https://example.invalid/send-flight/article",
+                text = "https://example.invalid/burst/article",
                 dedupKey = "rich-burst-web",
                 timelineOrder = 44,
             )
@@ -6036,21 +5591,12 @@ class ComposerSendClearUiTest {
         MessageUrlCache.put(image.text, messageUrls(image.text))
         MessageUrlCache.put(web.text, messageUrls(web.text))
         val pages = MutableStateFlow(PagingData.from(listOf(history)))
-        var flight by mutableStateOf<OutgoingFlight?>(null)
-        var settled = 0
         setContent(
             draft = { ComposerDraftState(pending.text, hydrated = true, revision = 1) },
             pages = pages,
             layoutDensity = { LayoutDensity.COMFORTABLE },
-            outgoingFlight = { flight },
-            onFlightSettled = { token ->
-                assertEquals(7L, token)
-                settled++
-                flight = null
-            },
             onSubmit = { text, _ ->
                 assertEquals(pending.text, text)
-                flight = OutgoingFlight(token = 7, text = text, launchedAtMs = launchedAt)
             },
         )
 
@@ -6064,30 +5610,9 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("chat_composer_send").performClick()
         compose.mainClock.advanceTimeBy(64)
         compose.runOnIdle {
-            flight = checkNotNull(flight).copy(eventIds = setOf(pending.id))
             pages.value = PagingData.from(listOf(web, image, pending, history))
         }
         compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(112)
-
-        row(pending).assertExists() // The burst has reached the timeline; this is not a Paging delay.
-        row(image).assertDoesNotExist()
-        row(web).assertDoesNotExist()
-        field.assert(emptyDraft)
-        compose.runOnIdle { assertEquals(0, settled) }
-
-        compose.runOnIdle { pages.value = PagingData.from(emptyList()) }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(64)
-        row(pending).assertDoesNotExist()
-        compose.runOnIdle { pages.value = PagingData.from(listOf(web, image, pending, history)) }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(64)
-        row(pending).assertExists()
-        row(image).assertDoesNotExist()
-        row(web).assertDoesNotExist()
-        compose.runOnIdle { assertEquals(0, settled) }
-
         compose.mainClock.advanceTimeBy(2_000)
         val tops =
             listOf(history, pending, image, web).map {
@@ -6102,63 +5627,6 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("link_preview_awaiting", useUnmergedTree = true).assertIsDisplayed()
         compose.onAllNodesWithText(pending.text, useUnmergedTree = true).assertCountEquals(1)
         field.assert(emptyDraft)
-        compose.runOnIdle { assertEquals(1, settled) }
-    }
-
-    @Test
-    fun missingLanding_settlesFlightAndRevealsLaterPendingRowWithoutRestoringDraft() {
-        val launchedAt = 1_000L
-        val pages = MutableStateFlow(PagingData.from(emptyList<MessageEntity>()))
-        var flight by mutableStateOf<OutgoingFlight?>(
-            OutgoingFlight(token = 7, text = "hello", launchedAtMs = launchedAt),
-        )
-        var settled = 0
-        compose.mainClock.autoAdvance = false
-        setContent(
-            draft = { ComposerDraftState(hydrated = true) },
-            onSubmit = { _, _ -> },
-            pages = pages,
-            outgoingFlight = { flight },
-            onFlightSettled = { token ->
-                assertEquals(7L, token)
-                settled++
-                flight = null
-            },
-        )
-
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(2_000)
-        compose.runOnIdle { assertEquals(1, settled) }
-        compose.onNodeWithTag("chat_composer_field").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
-
-        compose.runOnUiThread {
-            pages.value =
-                PagingData.from(
-                    listOf(
-                        MessageEntity(
-                            id = 42,
-                            bufferId = buffer.id,
-                            serverTime = launchedAt + 1,
-                            sender = "me",
-                            kind = MessageKind.PRIVMSG,
-                            text = "hello",
-                            isSelf = true,
-                            pendingLabel = "pending-42",
-                            dedupKey = "pending-42",
-                            serverTimeAuthoritative = false,
-                            timelineOrder = 42,
-                        ),
-                    ),
-                )
-        }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.advanceTimeBy(2_000)
-        compose.waitForIdle()
-
-        compose.runOnIdle { assertEquals(1, settled) }
-        compose.onNodeWithContentDescription("Sending…").assertIsDisplayed()
-        compose.onNodeWithTag("chat_composer_field").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
     }
 
     @Test
@@ -6179,12 +5647,12 @@ class ComposerSendClearUiTest {
     }
 
     @Test
-    fun replyBanner_staysHiddenAfterEarlyFlightHandoffUntilAccepted() = assertReplyBannerAfterEarlyFlightHandoff(rejection = null)
+    fun replyBanner_staysHiddenUntilDurableAcceptance() = assertReplyBannerDuringSubmission(rejection = null)
 
     @Test
-    fun replyBanner_returnsOnlyWhenTheSendIsRejectedAfterEarlyFlightHandoff() = assertReplyBannerAfterEarlyFlightHandoff(rejection = SendRejectionReason.PERSISTENCE_FAILED)
+    fun replyBanner_restoresTheSameReplyOnRejection() = assertReplyBannerDuringSubmission(rejection = SendRejectionReason.PERSISTENCE_FAILED)
 
-    private fun assertReplyBannerAfterEarlyFlightHandoff(rejection: SendRejectionReason?) {
+    private fun assertReplyBannerDuringSubmission(rejection: SendRejectionReason?) {
         val sendGate = CompletableDeferred<Unit>()
         val submittedReply = CompletableDeferred<Long?>()
         withTranslationOwner(
@@ -6206,8 +5674,6 @@ class ComposerSendClearUiTest {
                 chatViewModel = owner,
                 pages = flowOf(PagingData.from(listOf(parent))),
                 collapseTitleBar = { false },
-                outgoingFlight = { owner.outgoingFlight.collectAsState().value },
-                onFlightSettled = owner::onFlightSettled,
                 onSubmit = { text, followNewest -> submission = owner.submit(text, onOpenBuffer = {}, followNewest = followNewest) },
             )
             compose.waitUntil(5_000) {
@@ -6235,12 +5701,11 @@ class ComposerSendClearUiTest {
             compose.mainClock.advanceTimeBy(128)
             compose.waitForIdle()
             assertTrue("The reply must shrink while the result is pending", hostHeight() < initialHeight)
-            assertTrue("The test must observe a flight before the handoff", owner.outgoingFlight.value != null)
+            assertTrue(owner.composerDraft.value.submittingReply)
 
             compose.mainClock.advanceTimeBy(2_000)
             compose.waitForIdle()
 
-            assertNull(owner.outgoingFlight.value)
             assertEquals(draft.revision, owner.composerDraft.value.revision)
             val pending = runBlocking { store.loadDraft(buffer.id) }
             assertEquals(parent.id, pending?.replyToEventId)
@@ -6253,6 +5718,7 @@ class ComposerSendClearUiTest {
                 submission.isCompleted
             }
             assertTrue(owner.composerDraft.value.revision > draft.revision)
+            assertFalse(owner.composerDraft.value.submittingReply)
             val persisted = runBlocking { store.loadDraft(buffer.id) }
             if (rejection == null) {
                 assertNull(persisted)
