@@ -268,6 +268,7 @@ class PushInstanceCoordinatorTest {
             host: String,
             port: Int,
             nick: String,
+            bouncerNetworkName: String?,
         ) = Unit
 
         override suspend fun childrenOf(rootId: Long): List<NetworkEntity> = emptyList()

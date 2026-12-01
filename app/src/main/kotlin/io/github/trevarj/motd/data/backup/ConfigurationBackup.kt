@@ -870,6 +870,9 @@ class ConfigurationBackupRepositoryImpl
                     require(!network.bouncerNetId.isNullOrBlank()) {
                         "Backup contains a bouncer child without a bouncer network id."
                     }
+                    require(network.bouncerNetworkName?.isNotBlank() != false) {
+                        "Backup contains a blank bouncer network name."
+                    }
                 }
                 network.wsUrl?.let { require(it.startsWith("wss://")) { "Backup contains an invalid WebSocket URL." } }
                 network.proxyPort?.let { require(it in 1..65535) { "Backup contains an invalid proxy port." } }
@@ -1368,6 +1371,7 @@ private data class PortableNetwork(
     val role: NetworkRole,
     val parentExportId: String? = null,
     val bouncerNetId: String? = null,
+    val bouncerNetworkName: String? = null,
     val host: String,
     val port: Int,
     val tls: Boolean,
@@ -1439,6 +1443,7 @@ private fun NetworkEntity.toPortable(
         role = role,
         parentExportId = parentId?.let(exportIds::get),
         bouncerNetId = bouncerNetId,
+        bouncerNetworkName = bouncerNetworkName,
         host = host,
         port = port,
         tls = tls,
@@ -1498,6 +1503,7 @@ private fun PortableNetwork.toEntity(
         role = role,
         parentId = parentId,
         bouncerNetId = bouncerNetId,
+        bouncerNetworkName = if (role == NetworkRole.BOUNCER_CHILD) local?.bouncerNetworkName ?: bouncerNetworkName else null,
         host = host,
         port = port,
         tls = tls,

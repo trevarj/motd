@@ -26,7 +26,7 @@ fun mergeBouncerRows(
         val child = children.firstOrNull { it.bouncerNetId == bn.netId }
         BouncerNetRow(
             netId = bn.netId,
-            name = bn.attrs["name"] ?: bn.attrs["host"] ?: bn.netId,
+            name = bn.attrs["name"]?.takeIf(String::isNotBlank) ?: bn.attrs["host"] ?: bn.netId,
             host = bn.attrs["host"],
             bouncerState = bn.attrs["state"],
             childNetworkId = child?.id,
@@ -47,6 +47,7 @@ fun missingBouncerChildren(
             role = NetworkRole.BOUNCER_CHILD,
             parentId = root.id,
             bouncerNetId = row.netId,
+            bouncerNetworkName = row.name,
             host = row.host ?: root.host,
             onConnectCommands = "",
         )

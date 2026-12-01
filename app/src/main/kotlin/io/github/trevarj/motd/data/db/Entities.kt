@@ -110,6 +110,7 @@ data class NetworkEntity(
     val role: NetworkRole,
     val parentId: Long? = null, // BOUNCER_CHILD -> its BOUNCER_ROOT row
     val bouncerNetId: String? = null,
+    val bouncerNetworkName: String? = null,
     val host: String,
     val port: Int,
     val tls: Boolean = true,

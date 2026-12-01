@@ -115,8 +115,9 @@ class NetworkDedupTest {
             host: String,
             port: Int,
             nick: String,
+            bouncerNetworkName: String?,
         ) {
-            rows[id]?.let { rows[id] = it.copy(host = host, port = port, nick = nick) }
+            rows[id]?.let { rows[id] = it.copy(host = host, port = port, nick = nick, bouncerNetworkName = bouncerNetworkName ?: it.bouncerNetworkName) }
         }
     }
 

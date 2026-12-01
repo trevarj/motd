@@ -99,6 +99,10 @@ internal class RegistrationStateMachine(
 
     /** Opening lines: optional PASS, then CAP LS 302, NICK, USER. */
     fun start(): List<Action> {
+        val bouncerNetId = config.bouncerNetId
+        if (bouncerNetId != null && (bouncerNetId.toLongOrNull() ?: 0) <= 0) {
+            return fail("invalid bouncer network ID", fatal = true)
+        }
         if (config.sasl == SaslMechanism.NONE && !config.nickServPassword.isNullOrEmpty()) {
             runCatching {
                 nickServIdentifyLine(config)
@@ -135,7 +139,13 @@ internal class RegistrationStateMachine(
             }
 
             "464" -> {
-                fail("server password rejected", fatal = true)
+                val sojuSelectionFailed =
+                    phase == Phase.WELCOME && config.sasl != SaslMechanism.NONE &&
+                        isBouncerChildRegistration() && "soju.im/bouncer-networks" in advertised
+                fail(
+                    if (sojuSelectionFailed) "Soju could not select the upstream network" else "server password rejected",
+                    fatal = true,
+                )
             }
 
             "432", "433", "436" -> {
@@ -274,7 +284,8 @@ internal class RegistrationStateMachine(
     /** After SASL (or when none): BOUNCER BIND before CAP END, then CAP END. */
     private fun afterSasl(): List<Action> {
         val actions = mutableListOf<Action>()
-        if (config.bouncerNetId != null && hasAcked("soju.im/bouncer-networks")) {
+        if (config.bouncerNetId != null) {
+            if (!hasAcked("soju.im/bouncer-networks")) return fail("server did not allow bouncer network binding", fatal = true)
             phase = Phase.BIND
             actions.add(Action.Send("BOUNCER BIND ${config.bouncerNetId}"))
         }

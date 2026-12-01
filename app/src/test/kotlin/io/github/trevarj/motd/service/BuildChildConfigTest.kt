@@ -41,6 +41,7 @@ class BuildChildConfigTest {
             role = NetworkRole.BOUNCER_CHILD,
             parentId = 1,
             bouncerNetId = "7",
+            bouncerNetworkName = "libera",
             // soju's BOUNCER NETWORK attrs report the upstream server here — the bug source.
             host = "irc.libera.chat",
             port = 6697,
@@ -74,6 +75,26 @@ class BuildChildConfigTest {
     fun `child selects upstream network via SASL authcid not BOUNCER BIND`() {
         val cfg = buildChildConfig(child(), root())
         assertNull(cfg.bouncerNetId)
+    }
+
+    @Test
+    fun `child ignores the local alias and reconnects when Soju renames the network`() {
+        val root = root()
+        val original = child()
+        val aliased = original.copy(name = "Work IRC")
+        val renamed = aliased.copy(bouncerNetworkName = "libera-new")
+
+        assertEquals("motd/libera", buildChildConfig(aliased, root).saslUser)
+        assertEquals(networkFingerprint(original, root), networkFingerprint(aliased, root))
+        assertEquals("motd/libera-new", buildChildConfig(renamed, root).saslUser)
+        assertNotEquals(networkFingerprint(aliased, root), networkFingerprint(renamed, root))
+    }
+
+    @Test
+    fun `Soju names containing selector separators bind by ID instead`() {
+        val cfg = buildChildConfig(child().copy(bouncerNetworkName = "team@work"), root())
+        assertEquals("motd", cfg.saslUser)
+        assertEquals("7", cfg.bouncerNetId)
     }
 
     @Test

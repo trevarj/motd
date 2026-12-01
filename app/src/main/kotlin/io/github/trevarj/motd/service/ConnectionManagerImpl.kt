@@ -4448,6 +4448,9 @@ internal suspend fun awaitReadMarkerResponse(
  * form that soju also supports for bouncer networks.
  * Falls back to the child's own fields when the root cannot be resolved (orphan rows are excluded
  * from the wanted set upstream, so this is defensive only). Extracted for tests.
+ *
+ * The server-advertised name is the wire selector; local aliases are display-only.
+ * A name containing a Soju username separator must instead bind by network ID.
  */
 internal fun buildChildConfig(
     row: NetworkEntity,
@@ -4455,9 +4458,10 @@ internal fun buildChildConfig(
 ): IrcClientConfig {
     // The endpoint + account identity a bound child inherits from its bouncer root.
     val endpoint = if (row.role == NetworkRole.BOUNCER_CHILD) (root ?: row) else row
-    val childNetworkSelector = row.name.takeIf { row.role == NetworkRole.BOUNCER_CHILD && root != null }
+    val childNetworkSelector = row.bouncerNetworkSelector(root)
+    val bindById = childNetworkSelector?.any { it == '/' || it == '@' || it == '\u0000' } == true
     val saslUser =
-        if (childNetworkSelector != null && !endpoint.saslUser.isNullOrBlank()) {
+        if (childNetworkSelector != null && !bindById && !endpoint.saslUser.isNullOrBlank()) {
             "${endpoint.saslUser}/$childNetworkSelector"
         } else {
             endpoint.saslUser
@@ -4491,7 +4495,7 @@ internal fun buildChildConfig(
             } else {
                 emptyList()
             },
-        bouncerNetId = null,
+        bouncerNetId = row.bouncerNetId.orEmpty().takeIf { bindById },
         // WSS transport follows the physical endpoint: the bouncer's wsUrl for a bound child.
         wsUrl = endpoint.wsUrl,
     )
@@ -4561,6 +4565,8 @@ internal fun resolveTransportProxy(
     )
 }
 
+private fun NetworkEntity.bouncerNetworkSelector(root: NetworkEntity?): String? = if (role == NetworkRole.BOUNCER_CHILD && root != null) bouncerNetworkName ?: name else null
+
 /**
  * Connection-affecting fingerprint for one network row. A bound child inherits its physical
  * endpoint, bouncer SASL, client certificate, WSS URL, and proxy from [root], so those effective
@@ -4576,7 +4582,7 @@ internal fun networkFingerprint(
         "${endpoint.saslMechanism}:${endpoint.saslUser}:${endpoint.saslPassword}:${endpoint.serverPassword}:" +
         "${row.nickServPassword}:${row.nickServIdentifySyntax}:${row.nickServRecoveryEnabled}:" +
         "${row.nickServRecoverySequence}:${row.initialAwayMessage}:" +
-        "${row.bouncerNetId}:" +
+        "${row.bouncerNetId}:${row.bouncerNetworkSelector(root)}:" +
         "${endpoint.clientCertAlias}:${endpoint.wsUrl}:${endpoint.obfsMode}:${endpoint.proxyHost}:${endpoint.proxyPort}:${endpoint.obfsLink}"
 }
 

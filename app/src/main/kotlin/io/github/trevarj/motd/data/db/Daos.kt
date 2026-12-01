@@ -248,7 +248,13 @@ interface NetworkDao {
     @Transaction
     suspend fun updateNetworkSettings(n: NetworkEntity) {
         val stored = byId(n.id) ?: return
-        update(n.copy(ordering = stored.ordering, serverIconUrl = stored.serverIconUrl))
+        update(
+            n.copy(
+                ordering = stored.ordering,
+                serverIconUrl = stored.serverIconUrl,
+                bouncerNetworkName = stored.bouncerNetworkName,
+            ),
+        )
     }
 
     /**
@@ -273,12 +279,18 @@ interface NetworkDao {
         full.forEachIndexed { index, id -> setOrdering(id, index) }
     }
 
-    @Query("UPDATE networks SET host = :host, port = :port, nick = :nick WHERE id = :id")
+    @Query(
+        """UPDATE networks
+           SET host = :host, port = :port, nick = :nick,
+               bouncerNetworkName = COALESCE(:bouncerNetworkName, bouncerNetworkName)
+           WHERE id = :id""",
+    )
     suspend fun updateBouncerConnection(
         id: Long,
         host: String,
         port: Int,
         nick: String,
+        bouncerNetworkName: String?,
     )
 
     @Query("SELECT * FROM networks WHERE parentId = :rootId")

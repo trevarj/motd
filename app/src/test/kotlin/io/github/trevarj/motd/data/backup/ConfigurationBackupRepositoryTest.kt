@@ -1040,6 +1040,47 @@ class ConfigurationBackupRepositoryTest {
         }
 
     @Test
+    fun sojuBackupRestoresSelectorSeparatelyFromAlias() =
+        runTest {
+            val sourceDb = inMemoryDb()
+            val targetDb = inMemoryDb()
+            try {
+                val dao = sourceDb.networkDao()
+                val parent = secretNetwork(clientCertAlias = null).copy(role = NetworkRole.BOUNCER_ROOT)
+                val parentId = dao.insert(parent)
+                val child =
+                    parent.copy(
+                        name = "Work IRC",
+                        role = NetworkRole.BOUNCER_CHILD,
+                        parentId = parentId,
+                        bouncerNetId = "42",
+                    )
+                val childId = dao.insert(child)
+                val source = repository(sourceDb)
+                val legacy = source.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED, nowEpochMillis = 1_000L)
+                dao.update(child.copy(id = childId, bouncerNetworkName = "work-network"))
+                val raw = source.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED, nowEpochMillis = 1_000L)
+
+                val target = repository(targetDb)
+                val targetDao = targetDb.networkDao()
+                target.import(legacy, importMode = BackupImportMode.MERGE)
+                val restored = targetDao.allNow().single { it.role == NetworkRole.BOUNCER_CHILD }
+                assertEquals("Work IRC", restored.name)
+                assertNull(restored.bouncerNetworkName)
+
+                target.import(raw, importMode = BackupImportMode.MERGE)
+                assertEquals("work-network", targetDao.byId(restored.id)?.bouncerNetworkName)
+
+                targetDao.update(restored.copy(bouncerNetworkName = "renamed-network"))
+                target.import(raw, importMode = BackupImportMode.MERGE)
+                assertEquals("renamed-network", targetDao.byId(restored.id)?.bouncerNetworkName)
+            } finally {
+                sourceDb.close()
+                targetDb.close()
+            }
+        }
+
+    @Test
     fun encryptedExportRoundTripsCredentials() =
         runTest {
             val sourceDb = inMemoryDb()

@@ -353,7 +353,7 @@ class OnboardingViewModel
 
         // Children share the root's transport identity + SASL; buildNetworkEntity applies the same
         // soju identity-seed defaults (nick/username/realname from the SASL login username) so the
-        // child's USER/NICK lines are well-formed, then binds via bouncerNetId.
+        // child's USER/NICK lines are well-formed.
         private fun childEntity(
             rootParentId: Long,
             row: BouncerNetworkRow,
@@ -365,14 +365,14 @@ class OnboardingViewModel
             name = row.name,
             parentId = rootParentId,
             bouncerNetId = row.netId,
-        )
+        ).copy(bouncerNetworkName = row.name)
     }
 
 private fun Map<String, Map<String, String>>.toBouncerRows(): List<BouncerNetworkRow> =
     map { (netId, attrs) ->
         BouncerNetworkRow(
             netId = netId,
-            name = attrs["name"] ?: attrs["host"] ?: netId,
+            name = attrs["name"]?.takeIf(String::isNotBlank) ?: attrs["host"] ?: netId,
             selected = false,
         )
     }

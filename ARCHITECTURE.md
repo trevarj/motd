@@ -65,6 +65,11 @@ flowchart TD
   ISUPPORT tracks explicit `-KEY` removals separately and carries immutable removal snapshots on
   Ready/Registered until re-advertisement. Removing CASEMAPPING/CHANTYPES clears their persisted
   fallback and restores protocol defaults; the ViewModel resolves the same immutable Ready snapshot.
+- Soju child sockets inherit the root's endpoint and account credentials. Their SASL
+  network selector is the server-advertised name, independent of the local display name.
+  Names containing Soju's authcid separators bind by ID instead.
+  Root discovery refreshes the selector by stable bouncer network ID; a rename reconnects
+  the existing child without replacing its rooms or history.
 - A `+channel-context` hint can redirect a private user message only into an
   existing channel on the owning network. Status-targeted channel traffic keeps
   its original destination.

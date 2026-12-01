@@ -97,6 +97,7 @@ class BouncerModelsTest {
 
         assertEquals(1, children.size)
         assertEquals("new", children.single().bouncerNetId)
+        assertEquals("New", children.single().bouncerNetworkName)
         assertEquals("irc.new.example", children.single().host)
         assertEquals(NetworkRole.BOUNCER_CHILD, children.single().role)
         assertEquals(root.id, children.single().parentId)

@@ -3903,16 +3903,15 @@ class EventProcessor
                 // paths create BOUNCER_CHILD rows; passive bouncer state only maintains existing rows.
                 return
             } else {
-                // Preserve the row's current name on update: it may be a user-set alias, and the
-                // bouncer name is only authoritative when the child is first created above. Soju may
-                // send a partial NETWORK notification; absent attrs mean "unchanged", not "use the
-                // root defaults". Replacing child host/port/nick with root values changes its
-                // connection fingerprint and restarts an otherwise healthy bound actor.
+                // The row name is a local alias; Soju's name is the slash-SASL selector. Partial
+                // NETWORK notifications leave omitted attrs unchanged rather than using root
+                // defaults, which would restart an otherwise healthy bound actor.
                 networkDao.updateBouncerConnection(
                     existing.id,
                     e.attrs["host"] ?: existing.host,
                     e.attrs["port"]?.toIntOrNull() ?: existing.port,
                     e.attrs["nickname"] ?: existing.nick,
+                    e.attrs["name"]?.takeIf { it.isNotBlank() },
                 )
             }
         }

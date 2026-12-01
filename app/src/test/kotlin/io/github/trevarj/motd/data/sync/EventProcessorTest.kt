@@ -4539,10 +4539,11 @@ class EventProcessorTest {
             val childId =
                 db.networkDao().insert(
                     NetworkEntity(
-                        name = "OFTC",
+                        name = "Work IRC",
                         role = NetworkRole.BOUNCER_CHILD,
                         parentId = rootId,
                         bouncerNetId = "42",
+                        bouncerNetworkName = "OFTC",
                         host = "irc.oftc.net",
                         port = 6697,
                         nick = "me",
@@ -4559,14 +4560,27 @@ class EventProcessorTest {
                     type = BufferType.CHANNEL,
                 ).let { it.copy(id = db.bufferDao().insert(it)) }
             db.bufferDao().setLayoutDensityOverride(originalRoom.id, LayoutDensity.COMPACT)
+            processor.process(
+                child.id,
+                IrcEvent.ChatMessage(ctx("before-rename"), IrcEvent.ChatKind.PRIVMSG, Prefix("alice"), "#layout", "hello", false, null),
+            )
+            val originalMessage = pagingList(originalRoom.id).single()
 
             // A repeated state is an update of this stable bouncer child, not a new local network.
             processor.process(rootId, IrcEvent.BouncerNetworkState("42", mapOf("name" to "OFTC renamed")))
             val updatedChild = db.networkDao().childrenOf(rootId).single()
             val retainedRoom = db.bufferDao().byName(updatedChild.id, "#layout")
             assertEquals(child.id, updatedChild.id)
+            assertEquals("Work IRC", updatedChild.name)
+            assertEquals("OFTC renamed", updatedChild.bouncerNetworkName)
             assertEquals(originalRoom.id, retainedRoom?.id)
             assertEquals(LayoutDensity.COMPACT, retainedRoom?.layoutDensityOverride)
+            assertEquals(originalMessage.id, pagingList(originalRoom.id).single().id)
+
+            db.networkDao().updateNetworkSettings(child.copy(name = "Work chat"))
+            val editedChild = db.networkDao().childrenOf(rootId).single()
+            assertEquals("Work chat", editedChild.name)
+            assertEquals("OFTC renamed", editedChild.bouncerNetworkName)
 
             processor.process(rootId, IrcEvent.BouncerNetworkState("42", emptyMap())) // "*" → delete
             children = db.networkDao().childrenOf(rootId)
@@ -4593,10 +4607,11 @@ class EventProcessorTest {
                 )
             db.networkDao().insert(
                 NetworkEntity(
-                    name = "OFTC",
+                    name = "Work IRC",
                     role = NetworkRole.BOUNCER_CHILD,
                     parentId = rootId,
                     bouncerNetId = "42",
+                    bouncerNetworkName = "OFTC",
                     host = "irc.oftc.net",
                     port = 6698,
                     nick = "childNick",
@@ -4607,12 +4622,15 @@ class EventProcessorTest {
 
             // Soju's later NETWORK notifications may omit unchanged attrs. They must not replace the
             // child endpoint/nick with root defaults, which would churn the child's fingerprint.
-            processor.process(rootId, IrcEvent.BouncerNetworkState("42", mapOf("name" to "OFTC")))
+            for (attrs in listOf(mapOf("state" to "connected"), mapOf("name" to " \t"))) {
+                processor.process(rootId, IrcEvent.BouncerNetworkState("42", attrs))
 
-            val child = db.networkDao().childrenOf(rootId).single()
-            assertEquals("irc.oftc.net", child.host)
-            assertEquals(6698, child.port)
-            assertEquals("childNick", child.nick)
+                val child = db.networkDao().childrenOf(rootId).single()
+                assertEquals("irc.oftc.net", child.host)
+                assertEquals(6698, child.port)
+                assertEquals("childNick", child.nick)
+                assertEquals("OFTC", child.bouncerNetworkName)
+            }
         }
 
     // --- Round 5: server buffer routing ---

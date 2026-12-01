@@ -663,6 +663,53 @@ class AllMigrationsTest {
             }
         }
 
+    @Test
+    fun migrateVersion61ToCurrent_doesNotMakeLegacyDisplayNamesAuthoritative() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            legacyHelper =
+                FrameworkSQLiteOpenHelperFactory().create(
+                    SupportSQLiteOpenHelper.Configuration
+                        .builder(context)
+                        .name(DB_NAME)
+                        .callback(
+                            object : SupportSQLiteOpenHelper.Callback(61) {
+                                override fun onCreate(db: SupportSQLiteDatabase) = createExportedVersion(db, 61)
+
+                                override fun onUpgrade(
+                                    db: SupportSQLiteDatabase,
+                                    old: Int,
+                                    new: Int,
+                                ) = Unit
+                            },
+                        ).build(),
+                )
+            legacyHelper!!.writableDatabase.execSQL(
+                """INSERT INTO networks
+                    (id, name, role, parentId, bouncerNetId, host, port, tls, nick, username,
+                     realname, saslMechanism, autoConnect, ordering, restoreAutoConnect)
+                    VALUES (1, 'Direct', 'DIRECT', NULL, NULL, 'irc.example.org', 6697, 1, 'me', 'me', 'Me', 'NONE', 1, 0, 1),
+                           (2, 'Soju', 'BOUNCER_ROOT', NULL, NULL, 'bnc.example.org', 6697, 1, 'me', 'me', 'Me', 'NONE', 1, 1, 1),
+                           (3, 'Local alias', 'BOUNCER_CHILD', 2, '42', 'irc.example.net', 6697, 1, 'me', 'me', 'Me', 'NONE', 1, 2, 1)""",
+            )
+            legacyHelper!!.close()
+            legacyHelper = null
+
+            val migrated = Room.databaseBuilder(context, MotdDatabase::class.java, DB_NAME).addMigrations(*ALL_MIGRATIONS).build()
+            try {
+                val dao = migrated.networkDao()
+                assertNull(requireNotNull(dao.byId(1)).bouncerNetworkName)
+                assertNull(requireNotNull(dao.byId(2)).bouncerNetworkName)
+                val child = dao.childrenOf(2).single()
+                assertEquals(3L, child.id)
+                assertEquals("42", child.bouncerNetId)
+                assertEquals("Local alias", child.name)
+                assertNull(child.bouncerNetworkName)
+            } finally {
+                migrated.close()
+            }
+        }
+
     private fun schemaResource(version: Int): URL? = javaClass.classLoader?.getResource("${MotdDatabase::class.java.canonicalName}/$version.json")
 
     /** Creates the real v1 tables, indices, FTS triggers, and Room identity from the tracked JSON. */
@@ -672,10 +719,10 @@ class AllMigrationsTest {
         const val DB_NAME = "all-migrations-test.db"
 
         /**
-         * Mirrors `version = 61` on `@Database`. Room's annotation is CLASS-retained, so the
+         * Mirrors `version = 62` on `@Database`. Room's annotation is CLASS-retained, so the
          * declared version cannot be read reflectively; the exported schema JSON is the runtime
          * witness for it instead.
          */
-        const val DECLARED_VERSION = 61
+        const val DECLARED_VERSION = 62
     }
 }

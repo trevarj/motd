@@ -119,6 +119,35 @@ class RegistrationStateMachineTest {
     }
 
     @Test
+    fun `Soju password mismatch after successful child SASL reports a selection failure`() {
+        val machine =
+            RegistrationStateMachine(
+                IrcClientConfig("soju", 6697, true, "motd", "motd", "motd", sasl = SaslMechanism.PLAIN, saslUser = "motd/stale"),
+            )
+        machine.start()
+        machine.onMessage(cap("LS", "sasl soju.im/bouncer-networks"))
+        machine.onMessage(cap("ACK", "sasl"))
+        assertEquals(listOf("CAP END"), machine.onMessage(IrcMessage(command = "903")).sentLines())
+
+        val fail = machine.onMessage(IrcMessage(command = "464", params = listOf("motd", "Failed to connect"))).single()
+        assertEquals(RegistrationStateMachine.Action.Fail("Soju could not select the upstream network", fatal = true), fail)
+    }
+
+    @Test
+    fun `required BIND does not fall back to an unbound session when rejected`() {
+        val machine =
+            RegistrationStateMachine(
+                IrcClientConfig("soju", 6697, true, "motd", "motd", "motd", bouncerNetId = "42"),
+            )
+        machine.start()
+        assertEquals(listOf("CAP REQ :soju.im/bouncer-networks"), machine.onMessage(cap("LS", "soju.im/bouncer-networks")).sentLines())
+        assertEquals(
+            listOf(RegistrationStateMachine.Action.Fail("server did not allow bouncer network binding", fatal = true)),
+            machine.onMessage(cap("NAK", "soju.im/bouncer-networks")),
+        )
+    }
+
+    @Test
     fun `NickServ identify supports all argument forms after welcome`() {
         val base =
             IrcClientConfig(
