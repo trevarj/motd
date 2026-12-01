@@ -233,8 +233,8 @@ class MetadataCapabilityTest {
         val direct = IrcClientConfig(host = "irc.example.org", port = 6697, tls = true, nick = "motd", username = "motd", realname = "MOTD")
         val bouncer = RegistrationStateMachine(direct.copy(bouncerNetId = "1"))
         bouncer.start()
-        bouncer.onMessage(IrcMessage.parse(":srv CAP * LS :batch draft/metadata-2"))
-        bouncer.onMessage(IrcMessage.parse(":srv CAP motd ACK :batch"))
+        bouncer.onMessage(IrcMessage.parse(":srv CAP * LS :soju.im/bouncer-networks batch draft/metadata-2"))
+        bouncer.onMessage(IrcMessage.parse(":srv CAP motd ACK :soju.im/bouncer-networks batch"))
         val fallback = bouncer.onMessage(IrcMessage.parse(":srv CAP motd NEW :draft/metadata-3"))
         assertEquals(listOf("CAP REQ :draft/metadata-3"), fallback.filterIsInstance<RegistrationStateMachine.Action.SendDeferred>().map { it.line })
 
