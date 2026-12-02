@@ -12,6 +12,7 @@ bytecode across measured builds. Build the APK once per source revision, not onc
 | `StartupBenchmark#coldStartToChatList` | Cold start of an onboarded soju account; the measured journey waits for the fixture channel row |
 | `TimelineScrollBenchmark#flingIntoRetainedHistory` | One older-directed fling and its inertial tail in a warm, already-local plain-text chat timeline |
 | `ChatInteractionBenchmark#sendComfortablePopulatedSteady` | Send tap to first observable pending body, and separately to the visible server echo, in a populated chat |
+| `ChatInteractionBenchmark#firstSendComfortablePopulatedSteady` | Same send after restarting the app process, with the populated database retained |
 
 - `timeToInitialDisplayMs` (TTID): Android's first rendered app frame, which can be an empty chat list.
 - `timeToFullDisplayMs` (TTFD): the app's fully-drawn signal for the first usable local chat list.
@@ -237,6 +238,31 @@ the default timestamped echo as a fallback control. In the Perfetto window, `mot
 confirmed` identifies the compact confirmation; a `select` followed by `retimed` rejects the
 small page and uses the native refresh. Neither arm removes the intentional 1.5 s fixture delay.
 
+### App Baseline Profile
+
+The generated `app/src/main/baselineProfiles/baseline-prof.txt` ships in the release and
+benchmark APKs. It records app code used to open a populated chat, send a plain message and
+an embedded reply, and send while dismissing the keyboard. It is not a DEX-layout Startup Profile.
+
+To regenerate, use the direct loopback fixture with `--history-rows 600` as above on an API 33+
+device, then run:
+
+```sh
+nix develop -c bash ./gradlew :benchmark:connectedBenchmarkAndroidTest \
+  '-Pandroid.testInstrumentationRunnerArguments.class=io.github.trevarj.motd.macrobenchmark.ChatBaselineProfile#firstSend'
+```
+
+Replace the checked-in profile with the test's `ChatBaselineProfile_firstSend-baseline-prof.txt`
+from the additional test output. Do not copy the timestamped duplicate. The collector clears only
+the benchmark app's data and completes onboarding and history replay before collection.
+
+For comparison, run `firstSendComfortablePopulatedSteady` on the same APK source with and without
+the app profile file. `compilationMode=baseline` requires the packaged profile and uses zero
+compilation warmups; the APK without the app profile still has dependency profiles. Use
+`compilationMode=aot` as a fully compiled reference. Each iteration restarts the app process
+before opening the chat and staging the draft. Report pending-body observations separately from
+the fixture echo and use Perfetto's frame timeline for deadline misses.
+
 ### Other interactions
 
 On first join, setup uses the return-to-newest action if the initial unread viewport hides the
@@ -260,7 +286,8 @@ the query badge must turn online only in the active run. Full-window frame metri
 the send and return-to-list controls; the separate scroll observation does not.
 
 For fully compiled comparisons, pass `-Pandroid.testInstrumentationRunnerArguments.compilationMode=aot`.
-The default is `baseline` (use the app's Baseline Profile if present). `iterations` defaults to 10.
+The default for chat interactions is `baseline` (require the packaged Baseline Profile with zero compilation warmups).
+`iterations` defaults to 10.
 
 Report results **per journey**, not as a class-wide aggregate. Keep the per-method JSON
 and Perfetto traces with the device/API, refresh rate, compilation mode and iterations;

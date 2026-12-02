@@ -14,6 +14,7 @@ import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -55,15 +56,70 @@ private val newestFab = By.res("chat_scroll_to_bottom_fab")
 private enum class FlightInput { STEADY, DISMISS, SCROLL }
 
 @RunWith(AndroidJUnit4::class)
+class ChatBaselineProfile {
+    @get:Rule val rule = BaselineProfileRule()
+
+    @Test
+    fun firstSend() {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        device.clearFixture()
+        val configurator = Configurator.getInstance()
+        val idleTimeout = configurator.waitForIdleTimeout
+        try {
+            configurator.setWaitForIdleTimeout(1_000)
+            // Seed outside collection so onboarding and the history replay aren't training journeys.
+            val launch = device.executeShellCommand("am start -W -n $TARGET_PACKAGE/io.github.trevarj.motd.MainActivity")
+            check(launch.lineSequence().any { it == "Status: ok" }) { "could not launch benchmark fixture: $launch" }
+            onboardLocalFixture(device)
+            device.openLatestRoom()
+            device.prefillRoom()
+            rule.collect(
+                packageName = TARGET_PACKAGE,
+                maxIterations = 5,
+                filterPredicate = { it.substringAfter('L').startsWith("io/github/trevarj/motd/") },
+            ) {
+                ensureLocalFixture()
+                device.openLatestRoom()
+                device.selectChatLayout("Comfortable")
+                device.awaitFlightConnection()
+                device.click(editor)
+                awaitValue("visible soft keyboard") { true.takeIf { imeIsVisible() } }
+                val parent = "bench populated ${UUID.randomUUID()}"
+                device.tap(device.stageSend(parent))
+                val parentRow = rowWithBody(parent, By.res("chat_message_bench-live-.*".toPattern()))
+                device.await(parentRow)
+                device.stageReply(parent, parentRow)
+                val reply = "bench flight reply ${UUID.randomUUID()}"
+                device.tap(device.stageSend(reply))
+                val echoed = rowWithBody(reply, By.res("chat_message_bench-live-.*".toPattern()))
+                awaitValue("echoed reply with its embedded parent") {
+                    device.findObject(echoed)?.findObject(By.res("chat_reply_preview"))?.takeIf {
+                        it.text?.contains(parent) == true || it.hasObject(By.text(parent))
+                    }
+                }
+                if (imeIsVisible()) device.key(KeyEvent.KEYCODE_BACK)
+                awaitValue("hidden soft keyboard") { true.takeUnless { imeIsVisible() } }
+                device.selectChatLayout("Compact")
+                device.click(editor)
+                awaitValue("visible soft keyboard") { true.takeIf { imeIsVisible() } }
+                val compact = "bench flight compact ${UUID.randomUUID()}"
+                device.tap(device.stageSend(compact))
+                device.key(KeyEvent.KEYCODE_BACK)
+                device.await(By.res("chat_message_bench-live-.*".toPattern()).hasDescendant(By.textContains(compact)))
+                awaitValue("dismissed soft keyboard") { Unit.takeUnless { imeIsVisible() } }
+            }
+        } finally {
+            configurator.setWaitForIdleTimeout(idleTimeout)
+        }
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
 class ChatInteractionBenchmark {
     @get:Rule val rule = MacrobenchmarkRule()
 
     @Before
-    fun clearTargetData() {
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val result = device.executeShellCommand("pm clear $TARGET_PACKAGE").trim()
-        check(result == "Success") { "pm clear $TARGET_PACKAGE failed: $result" }
-    }
+    fun clearTargetData() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).clearFixture()
 
     @Test
     fun warmChatSwitch() =
@@ -268,29 +324,35 @@ class ChatInteractionBenchmark {
     fun sendComfortableSteady() = flight("Comfortable", FlightInput.STEADY)
 
     @Test
-    fun sendComfortablePopulatedSteady() {
+    fun sendComfortablePopulatedSteady() = populatedSend(firstInProcess = false)
+
+    @Test
+    fun firstSendComfortablePopulatedSteady() = populatedSend(firstInProcess = true)
+
+    private fun populatedSend(firstInProcess: Boolean) {
+        val phase = if (firstInProcess) "firstSendComfortablePopulatedSteady" else "sendComfortablePopulatedSteady"
         lateinit var payload: String
         lateinit var send: Point
         lateinit var rows: BySelector
         lateinit var echoed: BySelector
         var prefilled = false
         profile(setup = {
+            if (!prefilled) {
+                device.openLatestRoom()
+                device.prefillRoom()
+                device.backToList()
+                prefilled = true
+            }
+            if (firstInProcess) {
+                // Keep the populated database, not the process that replayed history or sent last time.
+                killProcess()
+                ensureLocalFixture()
+            }
             device.openLatestRoom()
             device.selectChatLayout("Comfortable")
             device.awaitFlightConnection()
             device.click(editor)
             awaitValue("visible soft keyboard") { true.takeIf { imeIsVisible() } }
-            if (!prefilled) {
-                val marker = "bench populate ${UUID.randomUUID()}"
-                val markerRow = rowWithBody(marker, By.res("chat_message_bench-prefill-\\d+-\\d+-\\d+".toPattern()))
-                device.tap(device.stageSend(marker))
-                val tag =
-                    awaitValue("retained history prefill echo", timeoutMs = 90_000L) {
-                        device.findObject(markerRow)?.resourceName
-                    }
-                Log.i(LOG_TAG, "Retained fixture prefill acknowledged: $tag")
-                prefilled = true
-            }
             payload = "bench populated ${UUID.randomUUID()}"
             rows = rowWithBody(payload)
             echoed = rowWithBody(payload, By.res("chat_message_bench-live-.*".toPattern()))
@@ -299,8 +361,8 @@ class ChatInteractionBenchmark {
         }) { timings ->
             val body = By.text(payload)
             val tappedAt = SystemClock.elapsedRealtimeNanos()
-            timings.observe("sendComfortablePopulatedSteadyToEchoedRow", tappedAt) {
-                timings.observe("sendComfortablePopulatedSteadyToPendingBody", tappedAt) {
+            timings.observe("${phase}ToEchoedRow", tappedAt) {
+                timings.observe("${phase}ToPendingBody", tappedAt) {
                     device.tap(send)
                     awaitValue("one visible pending body for $payload before fixture echo") {
                         val row = device.findObjects(rows).singleOrNull() ?: return@awaitValue null
@@ -365,15 +427,7 @@ class ChatInteractionBenchmark {
                 device.tap(device.stageSend(parent))
                 val parentRow = rowWithBody(parent, By.res("chat_message_bench-live-.*".toPattern()))
                 device.await(parentRow)
-                device.settleWindow()
-                // Swipe the tagged full-width source row to the right in the English fixture.
-                // Stay clear of system edges and travel well beyond the resisted 56dp reply threshold.
-                val bounds = device.await(parentRow).visibleBounds
-                val y = device.await(timelineText(parent)).visibleCenter.y
-                check(device.swipe(bounds.left + bounds.width() / 4, y, bounds.right - bounds.width() / 8, y, 18)) {
-                    "could not inject the reply gesture"
-                }
-                device.await(By.desc("Cancel reply"))
+                device.stageReply(parent, parentRow)
             }
             device.click(editor)
             awaitValue("visible soft keyboard") { true.takeIf { imeIsVisible() } }
@@ -533,7 +587,7 @@ class ChatInteractionBenchmark {
         val mode = InstrumentationRegistry.getArguments().getString("compilationMode") ?: "baseline"
         val compilation =
             when (mode) {
-                "baseline" -> CompilationMode.Partial(BaselineProfileMode.UseIfAvailable)
+                "baseline" -> CompilationMode.Partial(BaselineProfileMode.Require, warmupIterations = 0)
                 "aot" -> CompilationMode.Full()
                 else -> error("compilationMode must be baseline or aot")
             }
@@ -604,9 +658,19 @@ private class Observations {
     }
 }
 
+private fun UiDevice.clearFixture() {
+    val result = executeShellCommand("pm clear $TARGET_PACKAGE").trim()
+    check(result == "Success") { "pm clear $TARGET_PACKAGE failed: $result" }
+    if (Build.VERSION.SDK_INT >= 33) executeShellCommand("pm grant $TARGET_PACKAGE android.permission.POST_NOTIFICATIONS")
+}
+
 private fun MacrobenchmarkScope.ensureLocalFixture() {
     if (Build.VERSION.SDK_INT >= 33) device.executeShellCommand("pm grant $TARGET_PACKAGE android.permission.POST_NOTIFICATIONS")
     startActivityAndWait { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) }
+    onboardLocalFixture(device)
+}
+
+private fun onboardLocalFixture(device: UiDevice) {
     with(device) {
         val forward = By.res("onboarding_forward_button").enabled(true)
         val needsOnboarding =
@@ -792,6 +856,28 @@ private fun UiDevice.selectChatLayout(layout: String) {
 private fun UiDevice.awaitFlightConnection() {
     val connecting = By.text("Connecting…|Registering…|Disconnected".toPattern()).hasAncestor(By.res("chat_top_app_bar"))
     awaitValue("connection ready") { true.takeUnless { hasObject(connecting) } }
+}
+
+private fun UiDevice.prefillRoom() {
+    selectChatLayout("Comfortable")
+    awaitFlightConnection()
+    val marker = "bench populate ${UUID.randomUUID()}"
+    val markerRow = rowWithBody(marker, By.res("chat_message_bench-prefill-\\d+-\\d+-\\d+".toPattern()))
+    tap(stageSend(marker))
+    val tag = awaitValue("retained history prefill echo", timeoutMs = 90_000L) { findObject(markerRow)?.resourceName }
+    Log.i(LOG_TAG, "Retained fixture prefill acknowledged: $tag")
+}
+
+private fun UiDevice.stageReply(
+    parent: String,
+    parentRow: BySelector,
+) {
+    settleWindow()
+    // Stay clear of system edges and travel beyond the resisted 56dp reply threshold.
+    val bounds = await(parentRow).visibleBounds
+    val y = await(timelineText(parent)).visibleCenter.y
+    check(swipe(bounds.left + bounds.width() / 4, y, bounds.right - bounds.width() / 8, y, 18)) { "could not inject the reply gesture" }
+    await(By.desc("Cancel reply"))
 }
 
 private fun UiDevice.stageSend(payload: String): Point {
