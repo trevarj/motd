@@ -1022,7 +1022,7 @@ class EventProcessor
                                     event = row,
                                     origin = origin.toObservationOrigin(),
                                     connectionGeneration = connectionGenerations[networkId],
-                                    label = e.ctx.label,
+                                    label = e.ctx.label.takeIf { sourceIsSelf },
                                     batchId = e.ctx.batchId,
                                     timeProvenance = e.ctx.serverTimeSource.toTimeProvenance(),
                                     batchSemanticMultiplicity = multiplicity?.semantic ?: 1,

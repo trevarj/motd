@@ -1495,6 +1495,54 @@ class EventProcessorTest {
         }
 
     @Test
+    fun labeledNickServListNoticesStayDistinctFromEachOtherAndTheCommandEcho() =
+        runTest {
+            val queryId = selfBuffer("nickserv")
+            val pendingId = processor.insertPending(queryId, "query-list", "me", "list", null, MessageKind.PRIVMSG)
+            val notices = listOf("*** NickServ LIST ***", "    ListFixture", "*** End of NickServ LIST ***")
+            for ((label, time) in listOf("shortcut-list" to 1_000L, "query-list" to 2_000L)) {
+                if (label == "query-list") {
+                    processor.process(
+                        networkId,
+                        IrcEvent.ChatMessage(
+                            ctx("list-echo", time, label = label),
+                            IrcEvent.ChatKind.PRIVMSG,
+                            Prefix("me"),
+                            "NickServ",
+                            "list",
+                            true,
+                            null,
+                        ),
+                    )
+                }
+                for (line in notices) {
+                    processor.process(
+                        networkId,
+                        IrcEvent.ChatMessage(
+                            ctx(time = time, label = label),
+                            IrcEvent.ChatKind.NOTICE,
+                            Prefix("NickServ"),
+                            "me",
+                            line,
+                            false,
+                            null,
+                        ),
+                    )
+                }
+            }
+
+            val messages = pagingList(queryId)
+            val echo = messages.single { it.isSelf && it.text == "list" }
+            assertEquals(pendingId, echo.id)
+            assertEquals("list-echo", echo.msgid)
+            assertNull(echo.pendingLabel)
+            assertEquals(
+                mapOf(1_000L to notices.asReversed(), 2_000L to notices.asReversed()),
+                messages.filter { it.kind == MessageKind.NOTICE }.groupBy({ it.serverTime }, { it.text }),
+            )
+        }
+
+    @Test
     fun dismissedQueryDropsOldHistoryAndRevivesForNewDm() =
         runTest {
             processor.process(

@@ -73,6 +73,9 @@ flowchart TD
 - A `+channel-context` hint can redirect a private user message only into an
   existing channel on the owning network. Status-targeted channel traffic keeps
   its original destination.
+  Plain `/msg` sends to the nick's query without attaching the originating channel.
+  A shared labeled-response tag does not identify a NickServ reply; only a self echo
+  can use a chat event's label to reconcile an outgoing row.
 - UI observes repositories and ViewModel state. Connection and protocol actions
   go through `ConnectionManager` instead of constructing IRC clients in screens.
 - Channel discovery stays scoped to one saved IRC network, excluding unbound bouncer roots.
