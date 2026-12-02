@@ -574,6 +574,9 @@ flowchart TD
   This covers Room 2.8.5's initial-load invalidation gap without a separate delivery-status store.
   If confirming an existing send moves it to index zero, an already-following viewport stays
   pinned without replaying its entrance. A reader scroll or explicit jump keeps viewport ownership.
+  A settled, measured live-end viewport can refresh from a single native page when the new page
+  still covers its unchanged visible rows, the older neighbor or presence run, and the prefetch range.
+  Cold entry, history, jumps, and other replacements retain the ordinary native window.
   A retained load defers to its room-version bracket while in flight, and table-wide commits
   afterwards only trigger a conflated version recheck, so commits elsewhere cannot restart it or
   discard a page on its way to the screen. Notification deferral and the last concurrent load's

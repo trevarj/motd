@@ -3481,6 +3481,9 @@ internal fun ChatContent(
             topContentPadding = topHostPadding,
             rowContentMetrics = rowContentMetrics,
         )
+        if (presentationLease != null && measuredSnapshot != null && initialPositionSettled && payloadAllowed && jumpTarget == null) {
+            ReportNewestRefreshViewport(items, listState, presentationLease, measuredSnapshot, autoFollow.following && atBottom, hasPendingJump)
+        }
 
         // Newest row the timeline has actually placed on screen. Neither rawNewestAnchor (the room's
         // newest stored row) nor the Paging snapshot proves display — both keep advancing while the
@@ -5706,6 +5709,45 @@ internal fun ChatContent(
                 onDismiss = { notificationSheetOpen = false },
                 tagPrefix = "chat",
             )
+        }
+    }
+}
+
+private class NewestRefreshMeasurement(
+    val snapshot: ItemSnapshotList<MessageEntity>,
+    val olderNeighbor: Int,
+) {
+    override fun equals(other: Any?) = other is NewestRefreshMeasurement && snapshot === other.snapshot && olderNeighbor == other.olderNeighbor
+
+    override fun hashCode() = 31 * System.identityHashCode(snapshot) + olderNeighbor
+}
+
+@Composable
+private fun ReportNewestRefreshViewport(
+    items: LazyPagingItems<MessageEntity>,
+    listState: LazyListState,
+    lease: io.github.trevarj.motd.data.repo.ChatPageCache.Lease,
+    measuredSnapshot: androidx.compose.runtime.State<ItemSnapshotList<MessageEntity>?>,
+    following: Boolean,
+    hasPendingJump: () -> Boolean,
+) {
+    LaunchedEffect(items, listState, lease, measuredSnapshot, following, hasPendingJump) {
+        try {
+            if (!following) return@LaunchedEffect
+            snapshotFlow {
+                val snapshot = items.itemSnapshotList
+                val visible = listState.layoutInfo.visibleItemsInfo
+                if (measuredSnapshot.value !== snapshot || listState.isScrollInProgress ||
+                    listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0 ||
+                    visible.isEmpty() || visible.any { snapshot.getOrNull(it.index)?.id != it.key }
+                ) {
+                    null
+                } else {
+                    NewestRefreshMeasurement(snapshot, visible.maxOf { it.index } + 1)
+                }
+            }.collect { measured -> lease.reportNewestViewport(measured?.snapshot, measured?.olderNeighbor, hasPendingJump) }
+        } finally {
+            lease.reportNewestViewport(null, null)
         }
     }
 }

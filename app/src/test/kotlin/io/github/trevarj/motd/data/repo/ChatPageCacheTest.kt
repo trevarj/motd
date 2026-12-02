@@ -789,6 +789,90 @@ class ChatPageCacheTest {
         }
 
     @Test
+    fun measuredLiveEndWithPresenceRefreshesWithOneNativePageAfterPendingSend() {
+        pendingSendRefresh(expectedRows = MESSAGE_PAGING_CONFIG.pageSize)
+    }
+
+    @Test
+    fun measuredLiveEndFallsBackWhenPendingSendIsNotAnOrdinaryRow() {
+        pendingSendRefresh(expectedRows = MESSAGE_PAGING_CONFIG.initialLoadSize, kind = MessageKind.ACTION)
+    }
+
+    @Test
+    fun parkedViewportKeepsTheFullNativeRefreshAfterPendingSend() {
+        pendingSendRefresh(expectedRows = MESSAGE_PAGING_CONFIG.initialLoadSize, parked = true)
+    }
+
+    @Test
+    fun unresolvedJumpKeepsTheFullNativeRefreshAfterPendingSend() {
+        pendingSendRefresh(expectedRows = MESSAGE_PAGING_CONFIG.initialLoadSize, jumpPending = true)
+    }
+
+    private fun pendingSendRefresh(
+        expectedRows: Int,
+        kind: MessageKind = MessageKind.PRIVMSG,
+        parked: Boolean = false,
+        jumpPending: Boolean = false,
+    ) = cacheTest { fixture ->
+        val roomRows = 900
+        val olderNeighbor = 8
+        val room = fixture.seedRooms(1, rows = roomRows - 1).single()
+        val presence =
+            message(room, "me joined", serverTime = (roomRows - 1 - olderNeighbor).toLong(), dedupKey = "self-join")
+                .copy(kind = MessageKind.JOIN, isSelf = true)
+        val dao = fixture.db.messageDao()
+        val presenceId = dao.insertAll(listOf(presence)).single()
+        val lease = fixture.acquire(room)
+        val view = present(lease)
+        val before = checkNotNull(lease.entry.snapshot)
+        val boundaryId = before.items[olderNeighbor].id
+        assertEquals(presenceId, boundaryId)
+        assertEquals(MESSAGE_PAGING_CONFIG.initialLoadSize, before.items.size)
+        assertEquals(roomRows, before.size)
+
+        lease.updateViewport(ViewportRefreshAnchor.Newest)
+        var jumping = false
+        lease.reportNewestViewport(before, olderNeighbor) { jumping }
+        jumping = jumpPending
+        if (parked) lease.updateViewport(ViewportRefreshAnchor.Parked(boundaryId))
+        val pending =
+            message(room, "pending send", serverTime = roomRows + 1L, dedupKey = "send-label")
+                .copy(kind = kind, isSelf = true, pendingLabel = "send-label")
+        val loads = fixture.localLoads.get()
+        val counts = fixture.localCounts.get()
+        val source = checkNotNull(lease.entry.source)
+        fixture.databaseTasks.paused = true
+        val pendingId =
+            try {
+                dao.insertAll(listOf(pending)).single()
+            } finally {
+                fixture.databaseTasks.resume()
+            }
+        lease.entry.recheckVersion(source)
+        advanceUntilIdle()
+        assertTrue("the pending write must invalidate the old native generation", source.invalid)
+
+        val after = checkNotNull(lease.entry.snapshot)
+        assertNotSame(before, after)
+        assertEquals(expectedRows, after.items.size)
+        assertEquals(0, after.placeholdersBefore)
+        assertEquals(roomRows + 1 - expectedRows, after.placeholdersAfter)
+        assertEquals(roomRows + 1, after.size)
+        assertEquals(pendingId, after.items.first().id)
+        assertEquals("send-label", after.items.first().pendingLabel)
+        assertEquals(kind, after.items.first().kind)
+        assertEquals(before.items.take(expectedRows - 1).map { it.id }, after.items.drop(1).map { it.id })
+        assertEquals(boundaryId, after[olderNeighbor + 1]?.id)
+        assertTrue("the replacement must be the admitted native snapshot", lease.admit(after))
+        assertFalse(lease.admit(before))
+        if (expectedRows == MESSAGE_PAGING_CONFIG.pageSize) {
+            assertEquals("one native page query", loads + 1, fixture.localLoads.get())
+            assertEquals("one native count query", counts + 1, fixture.localCounts.get())
+        }
+        view.detach()
+    }
+
+    @Test
     fun sameRoomCommitDuringFailedMediatorLoadStillReachesTheScreen() = sameRoomCommitDuringUnsuccessfulMediatorLoad(cancelled = false)
 
     @Test

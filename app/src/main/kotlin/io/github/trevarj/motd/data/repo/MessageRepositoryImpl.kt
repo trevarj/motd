@@ -14,6 +14,7 @@ import androidx.sqlite.db.SupportSQLiteProgram
 import io.github.trevarj.motd.data.db.BufferDao
 import io.github.trevarj.motd.data.db.HistoryGapDao
 import io.github.trevarj.motd.data.db.MessageEntity
+import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkIdentityDao
 import io.github.trevarj.motd.data.db.ReactionDao
@@ -604,7 +605,12 @@ internal class ViewportPagingSource(
                 }
             "type=$type key=${roomParams.key} loadSize=${roomParams.loadSize} requestedKey=${params.key}"
         }
-        var result = currentRoom().load(roomParams)
+        var result =
+            if (roomParams is LoadParams.Refresh && roomParams.key == 0 && adoptedKey == null) {
+                loadCompactNewest(roomParams) ?: currentRoom().load(roomParams)
+            } else {
+                currentRoom().load(roomParams)
+            }
         // A commit elsewhere can trip Room's source mid-load. The bracket still decides for this room,
         // and a fresh source's first load cannot be tripped, so one retry is enough.
         if (result is LoadResult.Invalid && freshRoom != null && !invalid) result = currentRoom().load(roomParams)
@@ -657,6 +663,39 @@ internal class ViewportPagingSource(
             }
         }
         return result
+    }
+
+    private suspend fun loadCompactNewest(params: LoadParams.Refresh<Int>): LoadResult<Int, MessageEntity>? {
+        val entry = cacheEntry ?: return null
+        val spec = entry.key.spec
+        if (spec.fools.isNotEmpty()) return null
+        val coverage = entry.compactNewestViewport() ?: return null
+        val pageSize = MESSAGE_PAGING_CONFIG.pageSize
+        val prefetch = MESSAGE_PAGING_CONFIG.prefetchDistance
+        val oldRows = coverage.items.items
+        val older = coverage.olderNeighborIndex
+        if (params.loadSize <= pageSize || coverage.items.size <= pageSize || older + prefetch >= pageSize ||
+            coverage.items.placeholdersBefore != 0
+        ) {
+            return null
+        }
+        var terminator = older
+        while (terminator < pageSize && oldRows.getOrNull(terminator)?.kind != MessageKind.PRIVMSG) terminator++
+        if (terminator == pageSize) return null
+        val candidate = currentRoom().load(LoadParams.Refresh(0, pageSize, params.placeholdersEnabled))
+        if (candidate !is LoadResult.Page) return candidate
+        if (candidate.itemsBefore != 0 || entry.compactNewestViewport() !== coverage) return null
+        if (candidate.itemsAfter != 0) {
+            val newestId = oldRows.first().id
+            val shift = candidate.data.indexOfFirst { it.id == newestId }
+            if (shift < 0 || shift + older + prefetch >= candidate.data.size || shift + terminator >= candidate.data.size ||
+                (0 until shift).any { candidate.data[it].kind != MessageKind.PRIVMSG } ||
+                (0..terminator).any { candidate.data[it + shift] != oldRows[it] }
+            ) {
+                return null
+            }
+        }
+        return candidate
     }
 }
 

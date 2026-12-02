@@ -3693,6 +3693,7 @@ class ChatViewModel
 
         private var nextJumpToken = 0L
 
+        @Volatile
         private var activeJumpRequest: JumpRequest? =
             if (
                 jumpTime > 0 || jumpEventId != null || jumpMsgid != null

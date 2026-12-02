@@ -324,7 +324,31 @@ class ChatPageCache
 
             fun updateViewport(anchor: ViewportRefreshAnchor?) {
                 synchronized(lock) {
-                    if (ownsSlot() && entry.active) entry.viewport.value = anchor
+                    if (ownsSlot() && entry.active) {
+                        entry.viewport.value = anchor
+                        if (anchor != ViewportRefreshAnchor.Newest) entry.newestViewport = null
+                    }
+                }
+            }
+
+            internal fun reportNewestViewport(
+                items: ItemSnapshotList<MessageEntity>?,
+                olderNeighborIndex: Int?,
+                hasPendingJump: () -> Boolean = { false },
+            ) {
+                synchronized(lock) {
+                    if (!isActive) return
+                    val previous = entry.newestViewport
+                    entry.newestViewport =
+                        if (items == null || olderNeighborIndex == null) {
+                            null
+                        } else if (previous?.leaseId == token && previous.items === items && previous.olderNeighborIndex == olderNeighborIndex &&
+                            previous.hasPendingJump === hasPendingJump
+                        ) {
+                            previous
+                        } else {
+                            NewestViewport(token, items, olderNeighborIndex, hasPendingJump)
+                        }
                 }
             }
 
@@ -416,6 +440,7 @@ class ChatPageCache
             private var lastVersion: ChatPageVersion? = initialVersion
             internal val version: ChatPageVersion get() = checkNotNull(lastVersion)
             internal val viewport = MutableStateFlow(initialViewport)
+            internal var newestViewport: NewestViewport? = null
             private val loadWake = MutableStateFlow(0L)
             private val _changes = MutableStateFlow(0L)
             val changes: StateFlow<Long> = _changes.asStateFlow()
@@ -525,6 +550,7 @@ class ChatPageCache
                             }
                         val moved = viewport.value != anchor
                         viewport.value = anchor
+                        newestViewport = null
                         if (!covered || (moved && (loading != 0 || cohort == null || querySource !== source || source?.invalid != false))) {
                             requestedRefreshKey = if (expectedEventId == null) initialKey ?: 0 else null
                             querySource = null
@@ -540,6 +566,7 @@ class ChatPageCache
                 val current =
                     synchronized(lock) {
                         if (key != null) requestedRefreshKey = key
+                        newestViewport = null
                         querySource = null
                         source
                     }
@@ -610,8 +637,17 @@ class ChatPageCache
 
             internal fun takeRefreshKey(): Int? = synchronized(lock) { requestedRefreshKey.also { requestedRefreshKey = null } }
 
+            internal fun compactNewestViewport(): NewestViewport? =
+                synchronized(lock) {
+                    newestViewport?.takeIf {
+                        active && !retired && onScreen.value && leaseId == it.leaseId && snapshot === it.items && presentedVersion != null &&
+                            viewport.value == ViewportRefreshAnchor.Newest && !it.hasPendingJump()
+                    }
+                }
+
             internal fun clearWindows() {
                 snapshot = null
+                newestViewport = null
                 inheritedNativeWindow = null
                 pendingPages.clear()
                 refreshProof = null
@@ -739,6 +775,7 @@ class ChatPageCache
                         inheritedNativeWindow = null
                     }
                     updated = snapshot !== items || presentedVersion != previousVersion
+                    if (snapshot !== items && newestViewport?.items !== items) newestViewport = null
                     snapshot = items
                     presentedIdle = states.source.refresh is LoadState.NotLoading &&
                         states.source.prepend is LoadState.NotLoading && states.source.append is LoadState.NotLoading
@@ -799,6 +836,7 @@ class ChatPageCache
                     synchronized(lock) {
                         if (leaseId != token || !active || retired) return
                         active = false
+                        newestViewport = null
                         handoffPending = true
                         querySource = null
                         source
@@ -813,6 +851,7 @@ class ChatPageCache
                     synchronized(lock) {
                         if (leaseId != token || (!active && !handoffPending) || retired) return
                         active = false
+                        newestViewport = null
                         handoffPending = false
                         attached.remove(this)
                         val reason =
@@ -873,6 +912,13 @@ class ChatPageCache
                     }
                 }
         }
+
+        internal class NewestViewport(
+            val leaseId: Long,
+            val items: ItemSnapshotList<MessageEntity>,
+            val olderNeighborIndex: Int,
+            val hasPendingJump: () -> Boolean,
+        )
 
         internal data class Key(
             val context: MessageRepositoryImpl.PagingContext,
