@@ -3516,7 +3516,7 @@ class ChatViewModelTest {
         }
 
     @Test
-    fun `msg submission creates query target and opens it`() =
+    fun `msg from a channel sends only to the query without channel context`() =
         runTest {
             val manager = FakeConnectionManager(network.id)
             val vm = viewModel(channel, manager)
@@ -3527,7 +3527,7 @@ class ChatViewModelTest {
             vm.submit("/msg alice hello there", { opened.complete(it) })
             val openedBuffer = opened.await()
 
-            assertEquals(listOf(SentMessage(query.id, "hello there", null, channel.ircTarget)), manager.messages)
+            assertEquals(listOf(SentMessage(query.id, "hello there", replyTo = null)), manager.messages)
             assertEquals(query.id, openedBuffer)
         }
 

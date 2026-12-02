@@ -2782,13 +2782,9 @@ class ChatViewModel
                 is ChatCommand.Msg -> {
                     networkId?.let { nid ->
                         val target = connectionManager.ensureQueryBuffer(nid, cmd.nick)
-                        val channelContext =
-                            state.value.buffer
-                                ?.takeIf { it.type == BufferType.CHANNEL }
-                                ?.ircTarget
                         val submission = reserveDraftForSend(raw) ?: return@let
                         try {
-                            when (connectionManager.sendMessage(target, cmd.text, channelContext = channelContext)) {
+                            when (connectionManager.sendMessage(target, cmd.text)) {
                                 is SendAcceptance.Accepted -> {
                                     clearDraftSubmission(submission)
                                     onOpenBuffer(target)
