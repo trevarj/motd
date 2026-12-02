@@ -1109,7 +1109,7 @@ internal fun ChatScreen(
             presenceKey?.let { lookup ->
                 key(trackedPresence, lookup) {
                     val matching = remember(trackedPresence, lookup) { trackedPresence.map { it[lookup] }.distinctUntilChanged() }
-                    matching.collectAsStateWithLifecycle(initialValue = trackedPresence.value[lookup]).value
+                    matching.collectAsStateWithLifecycle(initialValue = null).value
                 }
             }
         val myNick = (state.connState as? IrcClientState.Ready)?.nick
