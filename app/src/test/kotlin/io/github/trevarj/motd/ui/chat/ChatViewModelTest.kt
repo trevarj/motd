@@ -217,6 +217,7 @@ class ChatViewModelTest {
             val processor = EventProcessor(db, TypingTrackerImpl(), io.github.trevarj.motd.data.sync.MessageNotifier.Noop)
             return ChatViewModel(
                 savedStateHandle = savedStateHandle,
+                ioDispatcher = Dispatchers.Main,
                 messageRepository =
                     messages ?: MessageRepositoryImpl(
                         bufferDao = db.bufferDao(),
@@ -2559,6 +2560,25 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `canceling the writer during accepted clear handoff still removes its draft`() =
+        runTest {
+            lateinit var vm: ChatViewModel
+            val manager =
+                FakeConnectionManager(network.id, onAccepted = {
+                    // Queue cancellation ahead of the writer resuming from the Channel receive.
+                    launch(dispatcher) { vm.viewModelScope.cancel() }
+                })
+            vm = viewModel(channel, manager)
+            vm.state.first { it.buffer != null }
+            vm.saveDraft("accepted")
+            vm.submit("accepted", {}, {}).join()
+
+            assertEquals(1, manager.messages.size)
+            assertEquals("", vm.composerDraft.value.text)
+            assertNull(db.composerDraftDao().byRoom(channel.id))
+        }
+
+    @Test
     fun `prefills pushed at the open chat arrive as ordered typed gestures`() =
         runTest {
             // The gesture orb inserts into the visible conversation without navigating: delivery rides
@@ -3554,6 +3574,28 @@ class ChatViewModelTest {
 
             assertEquals(listOf(SentMessage(query.id, "hello there", replyTo = null)), manager.messages)
             assertEquals(query.id, openedBuffer)
+        }
+
+    @Test
+    fun `canceled accepted msg clears its draft without opening the query`() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            lateinit var submission: kotlinx.coroutines.Job
+            val manager = FakeConnectionManager(network.id, sendGate = gate, onAccepted = { submission.cancel() })
+            val vm = viewModel(channel, manager)
+            vm.state.first { it.buffer != null }
+            val raw = "/msg alice hello"
+            vm.saveDraft(raw)
+            val opened = CompletableDeferred<Long>()
+            submission = vm.submit(raw, { opened.complete(it) })
+            manager.messageStarted.await()
+            gate.complete(Unit)
+            submission.join()
+
+            assertEquals(listOf(SentMessage(query.id, "hello", replyTo = null)), manager.messages)
+            assertFalse(opened.isCompleted)
+            assertEquals("", vm.composerDraft.value.text)
+            assertNull(db.composerDraftDao().byRoom(channel.id))
         }
 
     @Test
@@ -7843,6 +7885,7 @@ class ChatViewModelTest {
         routeState.forEach { (key, value) -> savedStateHandle[key] = value }
         return ChatViewModel(
             savedStateHandle = savedStateHandle,
+            ioDispatcher = dispatcher,
             messageRepository = messages,
             bufferRepository = buffers,
             networkDao = db.networkDao(),

@@ -79,6 +79,7 @@ import io.github.trevarj.motd.dcc.DccSendUnavailableException
 import io.github.trevarj.motd.dcc.DccTransferController
 import io.github.trevarj.motd.dcc.PreparedDccSend
 import io.github.trevarj.motd.di.AppClock
+import io.github.trevarj.motd.di.IoDispatcher
 import io.github.trevarj.motd.diagnostics.AutoFollowTrace
 import io.github.trevarj.motd.diagnostics.DiagnosticLogger
 import io.github.trevarj.motd.irc.client.HistoryAvailability
@@ -113,6 +114,7 @@ import io.github.trevarj.motd.ui.share.PendingShareStore
 import io.github.trevarj.motd.ui.share.filterShareTargets
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -122,6 +124,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -159,6 +162,7 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -329,6 +333,7 @@ class ChatViewModel
         private val dccTransferDao: DccTransferDao,
         private val dccTransferController: DccTransferController,
         private val connectionManager: ConnectionManager,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         private val typingTracker: TypingTracker,
         private val foregroundBufferTracker: ForegroundBufferTracker,
         private val linkPreviewRepository: LinkPreviewRepository,
@@ -2710,13 +2715,13 @@ class ChatViewModel
                     val submission = reserveDraftForSend(raw, submitsReply = true) ?: return@launch
                     try {
                         val result =
-                            connectionManager.sendMessage(
-                                roomId,
-                                cmd.text,
-                                submission.snapshot.replyToEventId,
-                            )
+                            withContext(ioDispatcher) {
+                                val acceptance = connectionManager.sendMessage(roomId, cmd.text, submission.snapshot.replyToEventId)
+                                // Cancellation can discard a result dispatched back to Main, but never an accepted clear.
+                                if (acceptance is SendAcceptance.Accepted) clearDraftSubmission(submission)
+                                acceptance
+                            }
                         if (result is SendAcceptance.Accepted) {
-                            clearDraftSubmission(submission)
                             connectionManager.sendTyping(roomId, "done")
                         } else if (result is SendAcceptance.Rejected) {
                             republishDraft()
@@ -3648,8 +3653,18 @@ class ChatViewModel
                     consumeDraftSubmissionLocked(submission)
                     draftCommands.trySend(command).isSuccess
                 }
-            if (!queued) withContext(NonCancellable) { clearPersistedSubmission(command) }
-            result.await()
+            withContext(NonCancellable) {
+                if (queued) {
+                    // A suspended writer can be canceled after channel handoff but before processing the clear.
+                    select<Unit> {
+                        result.onAwait { }
+                        checkNotNull(draftWriter).onJoin { if (!result.isCompleted) clearPersistedSubmission(command) }
+                    }
+                } else {
+                    clearPersistedSubmission(command)
+                }
+            }
+            currentCoroutineContext().ensureActive()
         }
 
         private fun consumeDraftSubmissionLocked(submission: PreparedDraftSubmission) {
