@@ -177,13 +177,13 @@ class Fixture(StreamRequestHandler):
         ]
         return (*lines, end)
 
-    def message(self, target, row, extra=None):
+    def message(self, target, row, extra=None, omit_time=False):
         tags = dict(extra or {})
         if "message-tags" in self.caps:
             tags["msgid"] = row.msgid
             if row.reply_to:
                 tags["+draft/reply"] = row.reply_to
-        if "server-time" in self.caps:
+        if "server-time" in self.caps and not omit_time:
             tags["time"] = show_time(row.time)
         return tagged(f":{row.sender}!bench@localhost PRIVMSG {target} :{row.text}", tags)
 
@@ -293,7 +293,8 @@ class Fixture(StreamRequestHandler):
             msgid = f"bench-prefill-{len(self.server.history[A])}-{self.session}-{next(self.live_ids)}"
         if target == A and text.startswith("bench flight "):
             sleep(0.35)
-        if target == A and text.startswith("bench populated "):
+        populated_send = target == A and text.startswith("bench populated ")
+        if populated_send:
             # ponytail: a finite per-send batch on this connection, no background traffic or scheduler.
             if self.server.burst_rows:
                 incoming = [
@@ -304,7 +305,7 @@ class Fixture(StreamRequestHandler):
             sleep(1.5)
         row = self.append(target, self.nick, text, msgid, tags.get("+reply") or tags.get("+draft/reply"))
         if "echo-message" in self.caps:
-            self.send(self.message(target, row, label))
+            self.send(self.message(target, row, label, omit_time=populated_send and self.server.omit_populated_echo_time))
         if pulse_mode in {"churn", "quiet"}:
             self.presence_wave(pulse_mode, pulse_token)
         if target == A and text.startswith("bench burst"):
@@ -382,6 +383,8 @@ def main():
                         help="#bench-a unrelated nicks, 0–5000 (default: %(default)s)")
     parser.add_argument("--burst-rows", type=int, default=0,
                         help="#bench-a incoming rows per 'bench populated …' send, 0–500 (default: %(default)s)")
+    parser.add_argument("--omit-populated-echo-time", action="store_true",
+                        help="leave server-time off measured self echoes to preserve the pending timestamp")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")
@@ -395,6 +398,7 @@ def main():
         server.history = seed_history(args.history_rows)
         server.extra_members = tuple(f"benchmember{i:03}" for i in range(1, args.roster_extra + 1))
         server.burst_rows = args.burst_rows
+        server.omit_populated_echo_time = args.omit_populated_echo_time
         print(f"IRC fixture ready on {HOST}:{args.port}", flush=True)
         try:
             server.serve_forever()

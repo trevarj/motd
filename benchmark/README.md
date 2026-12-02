@@ -211,7 +211,7 @@ no local duplicate after settling. Both latencies start at the same tap.
 `sendComfortablePopulatedSteadyToEchoedRow` includes the fixture's 1.5 s delay; report it separately.
 These are accessibility observations, not GPU frame presentation timestamps.
 
-The three `#bench-a` fixture knobs are independent; omitting them retains the original seed and
+The `#bench-a` fixture knobs are independent; omitting them retains the original seed and
 roster, with no live burst:
 
 | Flag | Default | Effect |
@@ -219,6 +219,7 @@ roster, with no live burst:
 | `--history-rows` | 40 | Total seed rows, 40–5000; extra rows precede the usual seed |
 | `--roster-extra` | 300 | Unrelated nicks, 0–5000, in addition to the client and the two named senders |
 | `--burst-rows` | 0 | Incoming rows per measured send, 0–500; use only for a separate burst comparison |
+| `--omit-populated-echo-time` | off | Omit the server timestamp only from the measured self-echo; preserve the pending row's clock time |
 
 During the first untimed setup, the fixture replays the extra retained rows on the same connection
 before echoing a unique setup message. This delivers the deep seed to the app without relying on
@@ -230,6 +231,11 @@ An opt-in burst starts only when the fixture receives a measured send from that 
 the configured finite batch before its echo delay, and creates no periodic or background traffic.
 Burst rows also remain in the local history, so keep the same iteration count and compare that
 profile only to itself. Do not send setup or burst triggers to a real IRC network.
+
+Use the timestamp-free echo arm to measure same-position, metadata-only confirmation. Keep
+the default timestamped echo as a fallback control. In the Perfetto window, `motd compact
+confirmed` identifies the compact confirmation; a `select` followed by `retimed` rejects the
+small page and uses the native refresh. Neither arm removes the intentional 1.5 s fixture delay.
 
 ### Other interactions
 

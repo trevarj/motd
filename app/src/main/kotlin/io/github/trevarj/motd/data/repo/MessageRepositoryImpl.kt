@@ -22,6 +22,7 @@ import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkIdentityDao
 import io.github.trevarj.motd.data.db.ReactionDao
 import io.github.trevarj.motd.data.db.ReactionEntity
+import io.github.trevarj.motd.data.db.TimeProvenance
 import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.db.identityRules
 import io.github.trevarj.motd.data.history.GapAnchorResolver
@@ -668,6 +669,27 @@ internal class ViewportPagingSource(
         return result
     }
 
+    private fun MessageEntity.isMetadataOnlyConfirmation(fresh: MessageEntity): Boolean {
+        if (id != fresh.id || kind != MessageKind.PRIVMSG || !isSelf || failed ||
+            pendingLabel.isNullOrEmpty() || msgid != null || fresh.msgid.isNullOrEmpty() || fresh.pendingLabel != null ||
+            serverTime != fresh.serverTime || (notificationEligibilityResolved && !fresh.notificationEligibilityResolved)
+        ) {
+            return false
+        }
+        val sameAuthority = serverTimeAuthoritative == fresh.serverTimeAuthoritative && timeProvenance == fresh.timeProvenance
+        val gainsAuthority =
+            !serverTimeAuthoritative && timeProvenance == TimeProvenance.LOCAL_CLOCK &&
+                fresh.serverTimeAuthoritative && fresh.timeProvenance == TimeProvenance.SERVER_TAG
+        return (sameAuthority || gainsAuthority) &&
+            copy(
+                msgid = fresh.msgid,
+                pendingLabel = null,
+                serverTimeAuthoritative = fresh.serverTimeAuthoritative,
+                timeProvenance = fresh.timeProvenance,
+                notificationEligibilityResolved = fresh.notificationEligibilityResolved,
+            ) == fresh
+    }
+
     private fun traceCompactRefresh(reason: String) {
         AutoFollowTrace.record("paging_compact_refresh", bufferId) { "reason=$reason" }
         if (BuildConfig.BUILD_TYPE == "benchmark" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Trace.isEnabled()) {
@@ -707,6 +729,7 @@ internal class ViewportPagingSource(
         val remeasured = latest !== coverage
         if (remeasured && (latest.leaseId != coverage.leaseId || latest.items !== coverage.items)) return fallback("replaced")
         val terminator = if (remeasured) terminatorFor(latest) ?: return null else initialTerminator
+        var confirmed = false
         if (candidate.itemsAfter != 0) {
             val oldRows = latest.items.items
             val older = latest.olderNeighborIndex
@@ -715,10 +738,32 @@ internal class ViewportPagingSource(
             if (shift < 0) return fallback("head")
             if (shift + older + prefetch >= candidate.data.size || shift + terminator >= candidate.data.size) return fallback("shift")
             if ((0 until shift).any { candidate.data[it].kind != MessageKind.PRIVMSG }) return fallback("insert_kind")
-            if ((0..terminator).any { candidate.data[it + shift] != oldRows[it] }) return fallback("changed")
+            for (index in 0..terminator) {
+                val old = oldRows[index]
+                val fresh = candidate.data[index + shift]
+                if (old == fresh) continue
+                if (confirmed || shift != 0 || candidate.itemsAfter + candidate.data.size != latest.items.size ||
+                    !old.isMetadataOnlyConfirmation(fresh)
+                ) {
+                    return fallback(
+                        if (old.id == fresh.id && old.pendingLabel != null && fresh.pendingLabel == null && old.serverTime != fresh.serverTime) {
+                            "retimed"
+                        } else {
+                            "changed"
+                        },
+                    )
+                }
+                confirmed = true
+            }
         }
         if (entry.compactNewestViewport() !== latest) return fallback("changed_again")
-        traceCompactRefresh(if (remeasured) "remeasured_hit" else "hit")
+        traceCompactRefresh(
+            when {
+                confirmed -> "confirmed"
+                remeasured -> "remeasured_hit"
+                else -> "hit"
+            },
+        )
         return candidate
     }
 }

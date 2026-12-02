@@ -27,6 +27,7 @@ import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkIdentityEntity
+import io.github.trevarj.motd.data.db.TimeProvenance
 import io.github.trevarj.motd.data.db.buffer
 import io.github.trevarj.motd.data.db.message
 import io.github.trevarj.motd.data.db.network
@@ -990,6 +991,76 @@ class ChatPageCacheTest {
             assertEquals("row-280", view.differ.peek(620)?.text)
             assertSame("the generation must survive", source, lease.entry.source)
             assertFalse(source.invalid)
+            view.detach()
+        }
+
+    @Test
+    fun measuredNewestViewportPresentsSamePositionConfirmationWithOneNativePage() {
+        pendingConfirmationRefresh(retimed = false)
+    }
+
+    @Test
+    fun measuredNewestViewportFallsBackWhenConfirmationRetimesTheSameRow() {
+        pendingConfirmationRefresh(retimed = true)
+    }
+
+    private fun pendingConfirmationRefresh(retimed: Boolean) =
+        cacheTest { fixture ->
+            val roomRows = 900
+            val config = MESSAGE_PAGING_CONFIG
+            val room = fixture.seedRooms(1, rows = roomRows - 1).single()
+            val dao = fixture.db.messageDao()
+            val pending =
+                message(room, "pending send", serverTime = roomRows.toLong(), dedupKey = "send-label", isSelf = true, pendingLabel = "send-label")
+                    .copy(serverTimeAuthoritative = false, timeProvenance = TimeProvenance.LOCAL_CLOCK)
+            val pendingId = dao.insertAll(listOf(pending)).single()
+            val lease = fixture.acquire(room)
+            val view = present(lease)
+            val before = checkNotNull(lease.entry.snapshot)
+            val pendingRow = before.items.first()
+            assertEquals(pendingId, pendingRow.id)
+            assertEquals("send-label", pendingRow.pendingLabel)
+            assertNull(pendingRow.msgid)
+            assertEquals(config.initialLoadSize, before.items.size)
+            assertEquals(roomRows, before.size)
+            assertTrue("measure the exact admitted pending snapshot", lease.admit(before))
+            lease.updateViewport(ViewportRefreshAnchor.Newest)
+            lease.reportNewestViewport(before, 8)
+
+            val confirmed =
+                pendingRow.copy(
+                    serverTime = if (retimed) pendingRow.serverTime + 1 else pendingRow.serverTime,
+                    msgid = "confirmed-msgid",
+                    pendingLabel = null,
+                    notificationEligibilityResolved = true,
+                    serverTimeAuthoritative = true,
+                    timeProvenance = TimeProvenance.SERVER_TAG,
+                )
+            val loads = fixture.localLoads.get()
+            val counts = fixture.localCounts.get()
+            val source = checkNotNull(lease.entry.source)
+            fixture.databaseTasks.paused = true
+            try {
+                dao.update(confirmed)
+            } finally {
+                fixture.databaseTasks.resume()
+            }
+            lease.entry.recheckVersion(source)
+            advanceUntilIdle()
+            assertTrue("the confirmation must invalidate the old native generation", source.invalid)
+
+            val after = checkNotNull(lease.entry.snapshot)
+            val expectedRows = if (retimed) config.initialLoadSize else config.pageSize
+            assertNotSame(before, after)
+            assertEquals(confirmed, after.items.first())
+            assertEquals(before.items.take(expectedRows).drop(1), after.items.drop(1))
+            assertEquals(0, after.placeholdersBefore)
+            assertEquals(roomRows - expectedRows, after.placeholdersAfter)
+            assertEquals(roomRows, after.size)
+            assertTrue("the replacement must be the admitted native snapshot", lease.admit(after))
+            assertFalse(lease.admit(before))
+            assertEquals("native page queries", loads + (if (retimed) 2 else 1), fixture.localLoads.get())
+            if (!retimed) assertEquals("one native count query", counts + 1, fixture.localCounts.get())
             view.detach()
         }
 
