@@ -1366,7 +1366,7 @@ private fun LiveMessageEntry(
     LaunchedEffect(messageId, onRunningChanged) {
         onRunningChanged(true)
         try {
-            reveal.animateTo(1f, MotdMotion.fadeIn)
+            reveal.animateTo(1f, if (rise) MotdMotion.microFadeIn else MotdMotion.fadeIn)
             complete = true
         } finally {
             onRunningChanged(false)
@@ -1389,7 +1389,7 @@ private fun LiveMessageEntry(
                         // keep their bottom-aligned reveal. Neither moves the timeline host.
                         placeable.placeRelative(0, if (rise) 0 else revealedHeight - placeable.height)
                     }
-                }.graphicsLayer { alpha = reveal.value }
+                }.then(if (rise) Modifier else Modifier.graphicsLayer { alpha = reveal.value })
         }
     val sizeMotion =
         if (animateSize) {
