@@ -2010,6 +2010,31 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun warmChatPresentationDoesNotEmitForPresenceChanges() =
+        runTest {
+            val ready = IrcClientState.Ready("me", emptySet(), emptyMap())
+            val manager = FakeConnectionManager(network.id, state = ready)
+            val vm = viewModel(query, manager)
+            val observed = mutableListOf<ChatState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.presentationState.collect { observed += it } }
+            runCurrent()
+            assertEquals(query.id, observed.last().buffer?.id)
+            assertEquals(ready, observed.last().connState)
+            val warmEmissionCount = observed.size
+
+            for (key in listOf(PresenceKey(network.id, query.name), PresenceKey(network.id + 1, query.name))) {
+                manager.presenceStates.value += key to PresenceState.ONLINE
+                runCurrent()
+                assertEquals("Presence update for $key changed the warm presentation", warmEmissionCount, observed.size)
+            }
+
+            val renamed = ready.copy(nick = "newnick")
+            manager.connectionActivity.value = manager.connectionActivity.value.copy(states = mapOf(network.id to renamed))
+            runCurrent()
+            assertEquals("newnick", observed.last().composerNick)
+        }
+
+    @Test
     fun aiApplyPreservesReplyAndPersistsOnlyTheCurrentRevision() =
         runTest {
             val vm = viewModel(channel, FakeConnectionManager(network.id))
@@ -7972,6 +7997,7 @@ class ChatViewModelTest {
                 ),
             )
         override val rosterStates = MutableStateFlow<Map<Long, RosterLoadState>>(emptyMap())
+        override val presenceStates = MutableStateFlow<Map<PresenceKey, PresenceState>>(emptyMap())
         val messages = mutableListOf<SentMessage>()
         val reactions = mutableListOf<SentReaction>()
         val redactions = mutableListOf<Pair<Long, String>>()

@@ -275,6 +275,7 @@ import io.github.trevarj.motd.profile.ProfileKey
 import io.github.trevarj.motd.service.ChannelWatchDuration
 import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.service.NotificationMode
+import io.github.trevarj.motd.service.PresenceKey
 import io.github.trevarj.motd.ui.ai.AiCustomStylesSheet
 import io.github.trevarj.motd.ui.ai.AiTextSheet
 import io.github.trevarj.motd.ui.ai.AiTextSource
@@ -350,6 +351,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -1101,6 +1103,15 @@ internal fun ChatScreen(
     // Nick sheet: actions render immediately; whois fills in when it lands.
     nickSheet?.let { sheet ->
         val norm = identityRules::normalize
+        val presenceKey = state.buffer?.let { PresenceKey(it.networkId, norm(sheet.nick)) }
+        val trackedPresence = viewModel.presenceStates
+        val presence =
+            presenceKey?.let { lookup ->
+                key(trackedPresence, lookup) {
+                    val matching = remember(trackedPresence, lookup) { trackedPresence.map { it[lookup] }.distinctUntilChanged() }
+                    matching.collectAsStateWithLifecycle(initialValue = trackedPresence.value[lookup]).value
+                }
+            }
         val myNick = (state.connState as? IrcClientState.Ready)?.nick
         val isSelf = myNick != null && norm(sheet.nick) == norm(myNick)
         val canEditAvatar =
@@ -1115,13 +1126,7 @@ internal fun ChatScreen(
             isFool = identityRules.matchesConfiguredNick(sheet.nick, settings.fools),
             canModerate = viewModel.canModerate(),
             whois = sheet.details,
-            presence =
-                state.buffer?.networkId?.let { networkId ->
-                    state.presence[
-                        io.github.trevarj.motd.service
-                            .PresenceKey(networkId, norm(sheet.nick)),
-                    ]
-                },
+            presence = presence,
             onDismiss = viewModel::dismissNickSheet,
             onMessage = {
                 viewModel.dismissNickSheet()
@@ -1207,7 +1212,7 @@ internal fun ChatScreen(
             target = target,
             joinedChannels = joinedChannels,
             friends = settings.friends,
-            presence = state.presence,
+            presence = if (target is InviteSheetTarget.Channel) viewModel.presenceStates.collectAsStateWithLifecycle().value else emptyMap(),
             memberNicks = memberNicks,
             selfNick = (state.connState as? IrcClientState.Ready)?.nick,
             identityRules = identityRules,

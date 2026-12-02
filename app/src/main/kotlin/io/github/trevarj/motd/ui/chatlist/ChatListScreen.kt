@@ -125,6 +125,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -212,6 +213,8 @@ import io.github.trevarj.motd.data.prefs.MentionsPlacement
 import io.github.trevarj.motd.data.repo.FolderIconRef
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
+import io.github.trevarj.motd.service.PresenceKey
+import io.github.trevarj.motd.service.PresenceState
 import io.github.trevarj.motd.service.isUnreadChat
 import io.github.trevarj.motd.service.unreadChatRows
 import io.github.trevarj.motd.ui.components.AdvertisedActivityDot
@@ -375,6 +378,7 @@ internal fun ChatListScreen(
         },
         syncIndicators = syncIndicators,
         typingNicks = viewModel::typingNicks,
+        presenceStates = viewModel.presenceStates,
         syncChrome = syncChrome,
         recoveringActivityIds = recoveringActivityIds,
         networkActivity = networkActivity,
@@ -558,6 +562,7 @@ internal fun ChatListContent(
     onKeyboardNavigate: ChatKeyboardNavigate? = null,
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
     typingNicks: ((Long) -> StateFlow<List<String>>?)? = null,
+    presenceStates: StateFlow<Map<PresenceKey, PresenceState>>? = null,
 ) {
     var archiveMode by rememberSaveable { mutableStateOf(false) }
     val swipeAction = if (archiveMode) ChatListSwipeAction.ARCHIVE else state.chatListSwipeAction
@@ -1290,7 +1295,8 @@ internal fun ChatListContent(
                                 onOpenInvitations = { invitationMode = true },
                                 onAcceptInvitation = onAcceptInvitation,
                                 onIgnoreInvitation = onIgnoreInvitation,
-                                presence = state.queryPresence,
+                                queryPresenceKeys = state.queryPresenceKeys,
+                                presenceStates = presenceStates,
                                 observeRowTyping = observeRowTyping,
                                 syncIndicators = syncIndicators,
                                 recoveringActivityIds = recoveringActivityIds,
@@ -1997,6 +2003,12 @@ internal object ChatListItemMotion {
 }
 
 @Composable
+private fun queryPresence(
+    states: State<Map<PresenceKey, PresenceState>>?,
+    key: PresenceKey?,
+): PresenceState? = if (states == null || key == null) null else remember(states, key) { derivedStateOf { states.value[key] } }.value
+
+@Composable
 private fun ChatList(
     rows: List<ChatListRow>,
     archivedRows: List<ChatListRow>,
@@ -2010,7 +2022,8 @@ private fun ChatList(
     onOpenInvitations: () -> Unit,
     onAcceptInvitation: (Long) -> Unit,
     onIgnoreInvitation: (Long) -> Unit,
-    presence: Map<Long, io.github.trevarj.motd.service.PresenceState>,
+    queryPresenceKeys: Map<Long, PresenceKey>,
+    presenceStates: StateFlow<Map<PresenceKey, PresenceState>>?,
     observeRowTyping: ((ChatListRow) -> StateFlow<List<String>>?)?,
     syncIndicators: Map<Long, ChatListSyncIndicator>,
     recoveringActivityIds: Set<Long>,
@@ -2034,6 +2047,7 @@ private fun ChatList(
     folderBackdrop: SurfaceBackdropSource?,
     foolsExpansion: MutableStateFlow<Boolean>,
 ) {
+    val presence = if (queryPresenceKeys.isEmpty()) null else presenceStates?.collectAsStateWithLifecycle()
     // Extract anchors only from authoritative scoped rows; all lower tiers exclude them.
     val presentation =
         remember(rows, folders, friends, fools, activeBufferId) {
@@ -2459,7 +2473,7 @@ private fun ChatList(
                             ) {
                                 SelectableChatListRow(
                                     row = row,
-                                    presence = presence[row.bufferId],
+                                    presence = queryPresence(presence, queryPresenceKeys[row.bufferId]),
                                     isFriend = isFriendQuery(row, friends),
                                     multiNetwork = multiNetwork,
                                     onOpenBuffer = onOpenBuffer,
@@ -2501,7 +2515,7 @@ private fun ChatList(
                     items(presentation.pinned, key = { it.bufferId }) { row ->
                         SelectableChatListRow(
                             row,
-                            presence[row.bufferId],
+                            queryPresence(presence, queryPresenceKeys[row.bufferId]),
                             isFriend = isFriendQuery(row, friends),
                             multiNetwork,
                             onOpenBuffer,
@@ -2545,7 +2559,7 @@ private fun ChatList(
                             items(folder.children, key = { it.bufferId }) { row ->
                                 SelectableChatListRow(
                                     row,
-                                    presence[row.bufferId],
+                                    queryPresence(presence, queryPresenceKeys[row.bufferId]),
                                     isFriend = isFriendQuery(row, friends),
                                     multiNetwork,
                                     onOpenBuffer,
@@ -2586,7 +2600,7 @@ private fun ChatList(
                         items(sections.friends, key = { it.bufferId }) { row ->
                             SelectableChatListRow(
                                 row,
-                                presence[row.bufferId],
+                                queryPresence(presence, queryPresenceKeys[row.bufferId]),
                                 isFriend = true,
                                 multiNetwork,
                                 onOpenBuffer,
@@ -2627,7 +2641,7 @@ private fun ChatList(
                     items(sections.regular, key = { it.bufferId }) { row ->
                         SelectableChatListRow(
                             row,
-                            presence[row.bufferId],
+                            queryPresence(presence, queryPresenceKeys[row.bufferId]),
                             isFriend = false,
                             multiNetwork,
                             onOpenBuffer,
@@ -2683,7 +2697,7 @@ private fun ChatList(
                                 ) {
                                     SelectableChatListRow(
                                         row = row,
-                                        presence = presence[row.bufferId],
+                                        presence = queryPresence(presence, queryPresenceKeys[row.bufferId]),
                                         isFriend = false,
                                         multiNetwork = multiNetwork,
                                         onOpenBuffer = onOpenBuffer,

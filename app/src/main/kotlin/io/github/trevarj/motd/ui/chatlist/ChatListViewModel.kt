@@ -52,7 +52,6 @@ import io.github.trevarj.motd.service.HistoryResyncController
 import io.github.trevarj.motd.service.HistoryResyncState
 import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.service.PresenceKey
-import io.github.trevarj.motd.service.PresenceState
 import io.github.trevarj.motd.service.ReadMarkerSnapshotter
 import io.github.trevarj.motd.service.TypingTracker
 import io.github.trevarj.motd.service.markChatsRead
@@ -175,7 +174,7 @@ data class ChatListState(
     val seasonalWordmarksEnabled: Boolean = true,
     val chatListSwipeAction: ChatListSwipeAction = ChatListSwipeAction.ARCHIVE,
     val connection: Map<Long, IrcClientState> = emptyMap(),
-    val queryPresence: Map<Long, PresenceState> = emptyMap(),
+    val queryPresenceKeys: Map<Long, PresenceKey> = emptyMap(),
     val networks: List<NetworkEntity> = emptyList(),
     val loading: Boolean = true,
     val onboardingComplete: Boolean = false,
@@ -614,19 +613,18 @@ class ChatListViewModel
                 Triple(settings, onboardingComplete, globalFeedEnabled) to dickordEnabled
             }
 
+        internal val presenceStates = connectionManager.presenceStates
+
         val state: StateFlow<ChatListState> =
             combine(
                 chatListData,
                 networkRepository.observeNetworks().combine(bouncerKindPrefs.zncNetworkIds, ::Pair),
-                connectionManager.connectionStates.combine(connectionManager.presenceStates) { connection, presence ->
-                    connection to presence
-                },
+                connectionManager.connectionStates,
                 settingsAndLabs,
                 selectionAndOrder,
-            ) { listData, networksAndZncIds, connectionAndPresence, settingsAndLabs, selectionAndOrder ->
+            ) { listData, networksAndZncIds, connection, settingsAndLabs, selectionAndOrder ->
                 val (networks, zncNetworkIds) = networksAndZncIds
                 val (rows, invitationEvents, folders) = listData
-                val (connection, presence) = connectionAndPresence
                 val (settingsAndOnboarding, dickordEnabled) = settingsAndLabs
                 val (settings, onboardingComplete, globalFeedEnabled) = settingsAndOnboarding
                 val (selected, pending) = selectionAndOrder
@@ -661,7 +659,7 @@ class ChatListViewModel
                     seasonalWordmarksEnabled = settings.seasonalWordmarksEnabled,
                     chatListSwipeAction = settings.chatListSwipeAction,
                     connection = connection,
-                    queryPresence =
+                    queryPresenceKeys =
                         scopedRows
                             .asSequence()
                             .filter { it.type == BufferType.QUERY }
@@ -669,7 +667,7 @@ class ChatListViewModel
                                 val normalize =
                                     connectionManager.clientFor(row.networkId)?.isupport?.let { it::normalize }
                                         ?: return@mapNotNull null
-                                presence[PresenceKey(row.networkId, normalize(row.displayName))]?.let { row.bufferId to it }
+                                row.bufferId to PresenceKey(row.networkId, normalize(row.displayName))
                             }.toMap(),
                     networks = networks,
                     loading = false,

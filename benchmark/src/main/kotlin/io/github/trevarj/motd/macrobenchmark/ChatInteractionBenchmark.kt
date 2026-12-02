@@ -35,6 +35,7 @@ import kotlin.math.ceil
 
 private const val ROOM_A = "#bench-a"
 private const val ROOM_B = "#bench-b"
+private const val PULSE_NICK = "benchpulse"
 private const val ANCHOR_A = "chat-a ready"
 private const val ANCHOR_B = "chat-b ready"
 private const val TIMELINE = "chat_timeline"
@@ -44,6 +45,7 @@ private const val TIMEOUT_MS = 15_000L
 private const val LOG_TAG = "MotdChatBench"
 private val editor = By.res(EDITOR)
 private val chatList = By.res("screen_chat_list")
+private val chatBack = By.desc("Back").hasAncestor(By.res("chat_top_app_bar"))
 private val messageTag = "chat_message_.+".toPattern()
 private val localMessageTag = "chat_message_\\d+".toPattern()
 private val retryControls = listOf(By.res("chat_failed_retry"), By.desc("Retry"), By.text("Retry"))
@@ -151,6 +153,74 @@ class ChatInteractionBenchmark {
                 device.await(By.res(EDITOR).text("${text}e"))
             }
         }
+
+    @Test
+    fun scrollDuringPresenceWave() {
+        val mode = InstrumentationRegistry.getArguments().getString("presenceMode") ?: "active"
+        val trigger =
+            when (mode) {
+                "active" -> "churn"
+                "quiet" -> "quiet"
+                else -> error("presenceMode must be active or quiet")
+            }
+        val phase = "presence${mode.replaceFirstChar { it.uppercase() }}"
+        var queryOpened = false
+        lateinit var send: Point
+        lateinit var start: BySelector
+        lateinit var done: BySelector
+        lateinit var viewport: Rect
+        profile(setup = {
+            device.openLatestRoom()
+            if (!queryOpened) {
+                device.tap(device.stageSend("/query $PULSE_NICK"))
+                device.awaitChatTitle(PULSE_NICK)
+                // /query pushes a detail onto the phone's back stack above #bench-a.
+                device.click(chatBack)
+                device.awaitChatTitle(ROOM_A)
+            } else {
+                val reset = "bench pulse reset ${UUID.randomUUID()}"
+                device.tap(device.stageSend(reset))
+                device.await(rowWithBody(reset, By.res("chat_message_bench-live-.*".toPattern())))
+            }
+            device.backToList()
+            device.await(pulseBadge("offline"))
+            queryOpened = true
+            device.openLatestRoom()
+            val token = UUID.randomUUID().toString()
+            start = pulseMarker("start", token)
+            done = pulseMarker("done", token)
+            send = device.stageSend("bench pulse $trigger $token")
+            viewport = device.await(By.res(TIMELINE)).visibleBounds
+            viewport.top = maxOf(viewport.top, device.await(By.res("chat_top_app_bar")).visibleBounds.bottom)
+            viewport.bottom = minOf(viewport.bottom, device.await(By.res("chat_bottom_host")).visibleBounds.top)
+            check(!viewport.isEmpty && !device.hasObject(newestFab) && !imeIsVisible()) {
+                "presence scroll must start at newest with an unobscured timeline"
+            }
+        }) { timings ->
+            device.tap(send)
+            device.await(start)
+            val timelineRows = By.res(messageTag).hasAncestor(By.res(TIMELINE))
+            val startingRows = device.findObjects(timelineRows).map { it.resourceName }.toSet()
+            check(!device.hasObject(done)) { "fixture wave ended before the scroll began" }
+            timings.observe("${phase}ScrollToOlderRows") {
+                val x = viewport.centerX()
+                val halfTravel = viewport.height() * 30 / 100
+                check(device.swipe(x, viewport.centerY() - halfTravel, x, viewport.centerY() + halfTravel, 18)) {
+                    "could not inject the presence scroll gesture"
+                }
+                device.settleWindow()
+                check(device.hasObject(newestFab) && device.findObjects(timelineRows).any { it.resourceName !in startingRows }) {
+                    "presence gesture did not reveal older rows"
+                }
+            }
+            // Both traces include the same return to newest and to the list; the scroll observation
+            // excludes these controls. The unique fixture marker follows the last scheduled tick.
+            device.jumpToNewestIfNeeded()
+            device.await(done)
+            device.backToList()
+            device.await(pulseBadge(if (mode == "active") "online" else "offline"))
+        }
+    }
 
     @Test
     fun openEmbeddedReplyParent() {
@@ -600,6 +670,13 @@ private fun UiDevice.onboardingForward(label: String): Point =
 
 private fun chatRow(room: String) = By.res("chatlist_row_\\d+".toPattern()).hasDescendant(By.text(room))
 
+private fun pulseBadge(state: String) = By.res("chatlist_presence_$state").hasAncestor(chatRow(PULSE_NICK))
+
+private fun pulseMarker(
+    phase: String,
+    token: String,
+) = rowWithBody("bench pulse $phase $token", By.res("chat_message_bench-pulse-$phase-$token"))
+
 private fun timelineText(text: String) = By.text(text).hasAncestor(By.res(TIMELINE))
 
 private fun rowWithBody(
@@ -666,13 +743,17 @@ private fun UiDevice.openChat(
 private fun UiDevice.openLatestRoom() {
     click(chatRow(ROOM_A))
     // Earlier iterations leave real rows in the timeline and can push the original seed offscreen.
-    awaitValue("$ROOM_A chat title") {
-        findObject(By.res("chat_title").text(ROOM_A)) ?: findObject(By.text(ROOM_A).hasAncestor(By.res("chat_title")))
-    }
+    awaitChatTitle(ROOM_A)
     awaitValue("fixture timeline after entry") {
         true.takeIf { hasObject(By.res(TIMELINE)) && !hasObject(By.res("chat_entry_veil")) }
     }
     jumpToNewestIfNeeded()
+}
+
+private fun UiDevice.awaitChatTitle(title: String) {
+    awaitValue("$title chat title") {
+        findObject(By.res("chat_title").text(title)) ?: findObject(By.text(title).hasAncestor(By.res("chat_title")))
+    }
 }
 
 private fun UiDevice.jumpToNewestIfNeeded() {
@@ -681,7 +762,7 @@ private fun UiDevice.jumpToNewestIfNeeded() {
 }
 
 private fun UiDevice.backToList() {
-    click(By.desc("Back").hasAncestor(By.res("chat_top_app_bar")))
+    click(chatBack)
     awaitValue("chat list after leaving the timeline") { true.takeIf { hasObject(chatList) && !hasObject(By.res(TIMELINE)) } }
 }
 

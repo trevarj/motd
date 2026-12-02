@@ -96,8 +96,6 @@ import io.github.trevarj.motd.service.HistoryResyncController
 import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.service.NotificationMode
 import io.github.trevarj.motd.service.NotificationSettings
-import io.github.trevarj.motd.service.PresenceKey
-import io.github.trevarj.motd.service.PresenceState
 import io.github.trevarj.motd.service.RosterLoadState
 import io.github.trevarj.motd.service.SendAcceptance
 import io.github.trevarj.motd.service.SendRejectionReason
@@ -187,7 +185,6 @@ data class ChatState(
     // Null means the buffer/connection snapshot has not loaded yet. Do not use Disconnected as a
     // loading sentinel: it briefly paints a false status while entering an already-connected chat.
     val connState: IrcClientState? = null,
-    val presence: Map<PresenceKey, PresenceState> = emptyMap(),
     val conversationLayout: ConversationLayoutState = ConversationLayoutState(),
     val conversationPresence: ConversationPresenceState = ConversationPresenceState(),
     val conversationHistorySync: ConversationHistorySyncState = ConversationHistorySyncState(),
@@ -1905,16 +1902,17 @@ class ChatViewModel
                 .flatMapLatest(typingTracker::typingNicks)
                 .let { typing -> visibleTypingNicks(typing, settingsRepository.settings) }
 
+        internal val presenceStates = connectionManager.presenceStates
+
         val state: StateFlow<ChatState> =
             combine(
                 buffer,
                 _memberCount,
                 typingNicks,
                 composerDraft.map { it.replyTo }.distinctUntilChanged().combine(replySenderNotInChannel) { reply, absent -> reply to absent },
-                connState.combine(connectionManager.presenceStates) { conn, presence -> conn to presence },
-            ) { buffer, memberCount, typing, replyAndWarning, connAndPresence ->
+                connState,
+            ) { buffer, memberCount, typing, replyAndWarning, conn ->
                 val (reply, absent) = replyAndWarning
-                val (conn, presence) = connAndPresence
                 ChatState(
                     buffer = buffer,
                     memberCount = memberCount,
@@ -1922,7 +1920,6 @@ class ChatViewModel
                     replyTo = reply,
                     replySenderNotInChannel = absent,
                     connState = conn,
-                    presence = presence,
                     parted = buffer?.type == BufferType.CHANNEL && !buffer.joined && buffer.pendingCloseAt == null,
                 )
             }.let { assembled ->

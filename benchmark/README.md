@@ -246,6 +246,13 @@ Before timing the pick, the nick journey waits for the clickable `benchalice` su
 reads its visible center. It verifies the pick by the completed editor text; its timings do not
 identify the first frame containing the suggestion.
 
+`ChatInteractionBenchmark#scrollDuringPresenceWave` opens a tracked private query and flings
+through the channel while the direct fixture sends paced MONITOR changes. Run with
+`-Pandroid.testInstrumentationRunnerArguments.presenceMode=active` and `presenceMode=quiet`
+in separate, otherwise identical runs. Both check that history moved and the fixture completed;
+the query badge must turn online only in the active run. Full-window frame metrics also include
+the send and return-to-list controls; the separate scroll observation does not.
+
 For fully compiled comparisons, pass `-Pandroid.testInstrumentationRunnerArguments.compilationMode=aot`.
 The default is `baseline` (use the app's Baseline Profile if present). `iterations` defaults to 10.
 

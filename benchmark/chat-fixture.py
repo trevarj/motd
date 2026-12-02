@@ -15,6 +15,9 @@ from typing import NamedTuple
 HOST = "127.0.0.1"
 SERVER = "motd-bench.local"
 A, B = "#bench-a", "#bench-b"
+PULSE_NICK = "benchpulse"
+PULSE_TICKS = 41
+PULSE_INTERVAL = 0.075
 CAPS = "message-tags server-time batch labeled-response echo-message standard-replies draft/chathistory"
 ROSTER = ("@benchalice", "+benchbob")
 DEFAULT_EXTRA_MEMBERS = 300
@@ -127,6 +130,7 @@ class Fixture(StreamRequestHandler):
         self.have_user = self.negotiating = self.registered = False
         self.caps = set()
         self.joined = set()
+        self.tracks_pulse = self.pulse_online = False
         self.attempts = {}
         self.prefilled = False
         self.history = {target: list(rows) for target, rows in self.server.history.items()}
@@ -155,7 +159,7 @@ class Fixture(StreamRequestHandler):
             self.registered = True
             self.send(
                 self.numeric("001", ":Welcome to the MOTD benchmark fixture"),
-                self.numeric("005", "CHANTYPES=# CASEMAPPING=rfc1459 PREFIX=(ov)@+ CHATHISTORY=50 "
+                self.numeric("005", "CHANTYPES=# CASEMAPPING=rfc1459 PREFIX=(ov)@+ CHATHISTORY=50 MONITOR=100 "
                              "MSGREFTYPES=msgid,timestamp :are supported by this server"),
                 self.numeric("422", ":No MOTD"),
             )
@@ -223,10 +227,50 @@ class Fixture(StreamRequestHandler):
             return
         self.send(tagged(opening, label), *body, f":{SERVER} BATCH -{batch}")
 
+    def pulse_status(self):
+        return self.numeric("730" if self.pulse_online else "731", f":{PULSE_NICK}")
+
+    def monitor(self, args):
+        subcommand = args[0].upper()
+        if subcommand == "C":
+            self.tracks_pulse = False
+        elif subcommand == "S" and self.tracks_pulse:
+            self.send(self.pulse_status())
+        elif len(args) == 2 and PULSE_NICK in args[1].lower().split(","):
+            if subcommand == "+":
+                self.tracks_pulse = True
+                self.send(self.pulse_status())
+            elif subcommand == "-":
+                self.tracks_pulse = False
+
+    def presence_wave(self, mode, token):
+        def marker(phase):
+            row = self.append(A, "benchalice", f"bench pulse {phase} {token}", f"bench-pulse-{phase}-{token}")
+            self.send(self.message(A, row))
+
+        marker("start")
+        # ponytail: fixed, finite pacing on the triggering connection; quiet omits only MONITOR transitions.
+        for _ in range(PULSE_TICKS):
+            sleep(PULSE_INTERVAL)
+            if mode == "churn":
+                self.pulse_online = not self.pulse_online
+                self.send(self.pulse_status())
+        marker("done")
+
     def privmsg(self, target, text, tags, label):
         if target not in self.joined:
             self.send(tagged(f":{SERVER} FAIL PRIVMSG CANNOTSENDTOCHAN {target} :Not joined", label))
             return
+        pulse_mode = pulse_token = None
+        if target == A and text.startswith("bench pulse ") and len(parts := text.split()) == 4:
+            _, _, pulse_mode, pulse_token = parts
+            if pulse_mode in {"reset", "churn", "quiet"}:
+                if not self.tracks_pulse or (pulse_mode != "reset" and self.pulse_online):
+                    self.send(tagged(f":{SERVER} FAIL PRIVMSG INVALID_TARGET {target} :benchpulse must be tracked and offline to pulse", label))
+                    return
+                if pulse_mode == "reset":
+                    self.pulse_online = False
+                    self.send(self.pulse_status())
         msgid = None
         if target == A and text.startswith("0 bench fail "):
             attempt = self.attempts.get(text, 0) + 1
@@ -261,6 +305,8 @@ class Fixture(StreamRequestHandler):
         row = self.append(target, self.nick, text, msgid, tags.get("+reply") or tags.get("+draft/reply"))
         if "echo-message" in self.caps:
             self.send(self.message(target, row, label))
+        if pulse_mode in {"churn", "quiet"}:
+            self.presence_wave(pulse_mode, pulse_token)
         if target == A and text.startswith("bench burst"):
             rows = [
                 self.append(target, "benchalice" if i % 2 else "benchbob", f"Incoming burst row {i:02}")
@@ -299,6 +345,8 @@ class Fixture(StreamRequestHandler):
             self.send(f":{SERVER} PONG {SERVER} :{args[-1]}")
         elif not self.registered or not args:
             return
+        elif command == "MONITOR":
+            self.monitor(args)
         elif command == "JOIN":
             for target in args[0].lower().split(","):
                 if target not in self.history:
