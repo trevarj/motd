@@ -1,0 +1,4 @@
+- Show sent messages sooner in busy chats and make their text readable earlier without delaying the send sound.
+- Reduce background work from nick status updates and skip audio link checks for plain messages.
+- Confirm sent messages with less work when the server echo leaves the message unchanged.
+- Keep /msg text in the recipient’s private chat and preserve every line of multi-line NickServ replies.
