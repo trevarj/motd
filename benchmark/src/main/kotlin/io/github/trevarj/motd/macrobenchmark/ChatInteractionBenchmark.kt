@@ -198,6 +198,69 @@ class ChatInteractionBenchmark {
     fun sendComfortableSteady() = flight("Comfortable", FlightInput.STEADY)
 
     @Test
+    fun sendComfortablePopulatedSteady() {
+        lateinit var payload: String
+        lateinit var send: Point
+        lateinit var rows: BySelector
+        lateinit var echoed: BySelector
+        var prefilled = false
+        profile(setup = {
+            device.openLatestRoom()
+            device.selectChatLayout("Comfortable")
+            device.awaitFlightConnection()
+            device.click(editor)
+            awaitValue("visible soft keyboard") { true.takeIf { imeIsVisible() } }
+            if (!prefilled) {
+                val marker = "bench populate ${UUID.randomUUID()}"
+                val markerRow = rowWithBody(marker, By.res("chat_message_bench-prefill-\\d+-\\d+-\\d+".toPattern()))
+                device.tap(device.stageSend(marker))
+                val tag =
+                    awaitValue("retained history prefill echo", timeoutMs = 90_000L) {
+                        device.findObject(markerRow)?.resourceName
+                    }
+                Log.i(LOG_TAG, "Retained fixture prefill acknowledged: $tag")
+                prefilled = true
+            }
+            payload = "bench populated ${UUID.randomUUID()}"
+            rows = rowWithBody(payload)
+            echoed = rowWithBody(payload, By.res("chat_message_bench-live-.*".toPattern()))
+            send = device.stageSend(payload)
+            check(!device.hasObject(rows) && !device.hasObject(newestFab)) { "send must start at newest with a fresh payload" }
+        }) { timings ->
+            val body = By.text(payload)
+            val tappedAt = SystemClock.elapsedRealtimeNanos()
+            timings.observe("sendComfortablePopulatedSteadyToEchoedRow", tappedAt) {
+                timings.observe("sendComfortablePopulatedSteadyToPendingBody", tappedAt) {
+                    device.tap(send)
+                    awaitValue("one visible pending body for $payload before fixture echo") {
+                        val row = device.findObjects(rows).singleOrNull() ?: return@awaitValue null
+                        val tag = row.resourceName
+                        check(!tag.startsWith("chat_message_bench-live-")) { "echo arrived before pending $payload was observed" }
+                        true.takeIf {
+                            localMessageTag.matcher(tag).matches() &&
+                                row.hasObject(By.desc("Sending…")) &&
+                                row.findObject(body)?.visibleBounds?.isEmpty == false
+                        }
+                    }
+                }
+                awaitValue("visible echoed body for $payload") {
+                    val bodyNode = device.findObject(echoed)?.findObject(body)
+                    true.takeIf { bodyNode?.visibleBounds?.isEmpty == false }
+                }
+            }
+            device.settleWindow()
+            val row = device.findObjects(rows).singleOrNull()
+            check(
+                row != null && row.resourceName.startsWith("chat_message_bench-live-") &&
+                    row.findObject(body)?.visibleBounds?.isEmpty == false,
+            ) {
+                "send must settle to one visible echoed row for $payload"
+            }
+            check(imeIsVisible() && !device.hasObject(newestFab)) { "send must keep the keyboard open at newest" }
+        }
+    }
+
+    @Test
     fun sendComfortableDismiss() = flight("Comfortable", FlightInput.DISMISS)
 
     @Test
@@ -216,7 +279,6 @@ class ChatInteractionBenchmark {
         lateinit var parent: String
         lateinit var rows: BySelector
         lateinit var echoed: BySelector
-        val effectiveLayout = By.res("chat_layout_effective_${layout.lowercase().replace('-', '_')}")
         val phase = "send${layout.replace("-", "")}${if (reply) "Reply" else ""}${input.name.lowercase().replaceFirstChar { it.uppercase() }}"
         lateinit var viewport: Rect
         var startingRows = emptySet<String>()
@@ -225,15 +287,8 @@ class ChatInteractionBenchmark {
         profile(setup = {
             device.openLatestRoom()
             previousScrollEcho?.invoke(device)
-            if (!device.hasObject(effectiveLayout)) {
-                device.click(By.res("chat_overflow"))
-                device.click(By.res("chat_layout_menu"))
-                device.click(By.text(layout))
-                device.key(KeyEvent.KEYCODE_BACK)
-                device.await(effectiveLayout)
-            }
-            val connecting = By.text("Connecting…|Registering…|Disconnected".toPattern()).hasAncestor(By.res("chat_top_app_bar"))
-            awaitValue("connection ready") { true.takeUnless { device.hasObject(connecting) } }
+            device.selectChatLayout(layout)
+            device.awaitFlightConnection()
             if (reply) {
                 // Give every iteration a visible, non-nested parent even after earlier sends fill the viewport.
                 parent = "bench parent ${UUID.randomUUID()}"
@@ -446,12 +501,13 @@ private class Observations {
 
     fun <T> observe(
         phase: String,
+        startedAt: Long = 0L,
         action: () -> T,
     ): T {
         // Test-process trace markers are best-effort; FrameTimingMetric and presented frames come
         // from the target's Perfetto track, not these accessibility timestamps.
         Trace.beginSection("motdBench.$phase")
-        val start = SystemClock.elapsedRealtimeNanos()
+        val start = if (startedAt == 0L) SystemClock.elapsedRealtimeNanos() else startedAt
         try {
             val result = action()
             val elapsedMs = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
@@ -641,6 +697,22 @@ private fun UiDevice.prepareEditor() {
     await(editor).text = ""
 }
 
+private fun UiDevice.selectChatLayout(layout: String) {
+    val effective = By.res("chat_layout_effective_${layout.lowercase().replace('-', '_')}")
+    if (!hasObject(effective)) {
+        click(By.res("chat_overflow"))
+        click(By.res("chat_layout_menu"))
+        click(By.text(layout))
+        key(KeyEvent.KEYCODE_BACK)
+        await(effective)
+    }
+}
+
+private fun UiDevice.awaitFlightConnection() {
+    val connecting = By.text("Connecting…|Registering…|Disconnected".toPattern()).hasAncestor(By.res("chat_top_app_bar"))
+    awaitValue("connection ready") { true.takeUnless { hasObject(connecting) } }
+}
+
 private fun UiDevice.stageSend(payload: String): Point {
     setText(editor, payload)
     settleWindow()
@@ -720,9 +792,10 @@ private fun UiDevice.await(selector: BySelector): UiObject2 = awaitValue(selecto
 
 private inline fun <T : Any> awaitValue(
     description: String,
+    timeoutMs: Long = TIMEOUT_MS,
     find: () -> T?,
 ): T {
-    val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+    val deadline = SystemClock.uptimeMillis() + timeoutMs
     do {
         try {
             find()?.let { return it }

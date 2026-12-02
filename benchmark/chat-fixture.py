@@ -17,7 +17,8 @@ SERVER = "motd-bench.local"
 A, B = "#bench-a", "#bench-b"
 CAPS = "message-tags server-time batch labeled-response echo-message standard-replies draft/chathistory"
 ROSTER = ("@benchalice", "+benchbob")
-EXTRA_MEMBERS = tuple(f"benchmember{i:03}" for i in range(1, 301))
+DEFAULT_EXTRA_MEMBERS = 300
+DEFAULT_HISTORY_ROWS = 40
 NAMES_PER_LINE = 20
 HISTORY_LIMIT = 50
 SESSION_IDS = count(1)
@@ -42,9 +43,14 @@ def read_time(bound):
     return datetime.fromisoformat(bound.removeprefix("timestamp=").replace("Z", "+00:00")).astimezone(timezone.utc)
 
 
-def seed_history():
-    start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(minutes=1)
-    rows = []
+def seed_history(total):
+    extra = total - DEFAULT_HISTORY_ROWS
+    start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(seconds=60 + extra)
+    rows = [
+        (f"bench-a-older-{i}", "benchalice" if i % 2 else "benchbob",
+         f"Older retained row {i}: plain chat from the fixture.", None)
+        for i in range(1, extra + 1)
+    ]
     for i in range(1, 39):
         if i == 26:
             rows.append(("bench-a-parent", "benchalice", "embedded parent body", None))
@@ -122,6 +128,7 @@ class Fixture(StreamRequestHandler):
         self.caps = set()
         self.joined = set()
         self.attempts = {}
+        self.prefilled = False
         self.history = {target: list(rows) for target, rows in self.server.history.items()}
         self.session = next(SESSION_IDS)
         self.live_ids = count(1)
@@ -159,7 +166,7 @@ class Fixture(StreamRequestHandler):
             return (end,)
         names = (self.nick, *ROSTER)
         if target == A:
-            names += EXTRA_MEMBERS
+            names += self.server.extra_members
         lines = [
             self.numeric("353", f"= {target} :" + " ".join(names[i:i + NAMES_PER_LINE]))
             for i in range(0, len(names), NAMES_PER_LINE)
@@ -231,8 +238,26 @@ class Fixture(StreamRequestHandler):
                 # ponytail: one short per-client pause, not a general delivery scheduler.
                 sleep(1.2)
                 msgid = "bench-retry-" + sha256(text.encode("utf-8")).hexdigest()[:16]
+        if target == A and text.startswith("bench populate "):
+            if not self.prefilled:
+                # The normal 50-row page cap remains in force. Replay the older seed as live
+                # messages before the marker echo; existing msgids keep any overlap idempotent.
+                replay = self.server.history[A][:-DEFAULT_HISTORY_ROWS]
+                if replay:
+                    self.send(*(self.message(target, row) for row in replay))
+                self.prefilled = True
+            msgid = f"bench-prefill-{len(self.server.history[A])}-{self.session}-{next(self.live_ids)}"
         if target == A and text.startswith("bench flight "):
             sleep(0.35)
+        if target == A and text.startswith("bench populated "):
+            # ponytail: a finite per-send batch on this connection, no background traffic or scheduler.
+            if self.server.burst_rows:
+                incoming = [
+                    self.append(target, "benchalice" if i % 2 else "benchbob", f"Populated live burst row {i}")
+                    for i in range(1, self.server.burst_rows + 1)
+                ]
+                self.send(*(self.message(target, row) for row in incoming))
+            sleep(1.5)
         row = self.append(target, self.nick, text, msgid, tags.get("+reply") or tags.get("+draft/reply"))
         if "echo-message" in self.caps:
             self.send(self.message(target, row, label))
@@ -303,11 +328,25 @@ class Server(ThreadingTCPServer):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=17668, help="IPv4 loopback TCP port (default: %(default)s)")
+    parser.add_argument("--history-rows", type=int, default=DEFAULT_HISTORY_ROWS,
+                        help="#bench-a retained seed rows, 40–5000 (default: %(default)s)")
+    parser.add_argument("--roster-extra", type=int, default=DEFAULT_EXTRA_MEMBERS,
+                        help="#bench-a unrelated nicks, 0–5000 (default: %(default)s)")
+    parser.add_argument("--burst-rows", type=int, default=0,
+                        help="#bench-a incoming rows per 'bench populated …' send, 0–500 (default: %(default)s)")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("--port must be between 1 and 65535")
+    if not DEFAULT_HISTORY_ROWS <= args.history_rows <= 5000:
+        parser.error("--history-rows must be between 40 and 5000")
+    if not 0 <= args.roster_extra <= 5000:
+        parser.error("--roster-extra must be between 0 and 5000")
+    if not 0 <= args.burst_rows <= 500:
+        parser.error("--burst-rows must be between 0 and 500")
     with Server((HOST, args.port), Fixture) as server:
-        server.history = seed_history()
+        server.history = seed_history(args.history_rows)
+        server.extra_members = tuple(f"benchmember{i:03}" for i in range(1, args.roster_extra + 1))
+        server.burst_rows = args.burst_rows
         print(f"IRC fixture ready on {HOST}:{args.port}", flush=True)
         try:
             server.serve_forever()

@@ -11,6 +11,7 @@ bytecode across measured builds. Build the APK once per source revision, not onc
 | --- | --- |
 | `StartupBenchmark#coldStartToChatList` | Cold start of an onboarded soju account; the measured journey waits for the fixture channel row |
 | `TimelineScrollBenchmark#flingIntoRetainedHistory` | One older-directed fling and its inertial tail in a warm, already-local plain-text chat timeline |
+| `ChatInteractionBenchmark#sendComfortablePopulatedSteady` | Send tap to first observable pending body, and separately to the visible server echo, in a populated chat |
 
 - `timeToInitialDisplayMs` (TTID): Android's first rendered app frame, which can be an empty chat list.
 - `timeToFullDisplayMs` (TTFD): the app's fully-drawn signal for the first usable local chat list.
@@ -176,6 +177,54 @@ filter=$(printf '%s,' "${methods[@]/#/${benchmark}#}")
 nix develop -c bash ./gradlew :benchmark:connectedBenchmarkAndroidTest \
   "-Pandroid.testInstrumentationRunnerArguments.class=${filter%,}"
 ```
+
+### Populated Comfortable steady send
+
+For a before/after comparison, run the **same harness** on both revisions of the release-style
+`benchmark` app. On the dedicated USB device prepared above, start a fresh direct fixture with the
+same flags for each run. This example uses a deep seed and no concurrent traffic:
+
+```sh
+nix develop -c python3 benchmark/chat-fixture.py --history-rows 600 --roster-extra 300 --burst-rows 0
+```
+
+In the terminal with `ANDROID_SERIAL` and the USB reverse:
+
+```sh
+nix develop -c bash ./gradlew :benchmark:connectedBenchmarkAndroidTest \
+  '-Pandroid.testInstrumentationRunnerArguments.class=io.github.trevarj.motd.macrobenchmark.ChatInteractionBenchmark#sendComfortablePopulatedSteady' \
+  -Pandroid.testInstrumentationRunnerArguments.compilationMode=aot \
+  -Pandroid.testInstrumentationRunnerArguments.iterations=10
+```
+
+Keep the compilation mode, iteration count, keyboard, refresh rate and display settings fixed.
+Save each run's JSON, Perfetto traces and `MotdChatBench` output before running the other revision.
+Compare `sendComfortablePopulatedSteadyToPendingBody` median and p95. The test starts at newest
+with the keyboard open and stages a unique body before the tap. It must observe one matching
+visible numeric-ID row marked `Sending…` before the echo, then one matching server-ID row with
+no local duplicate after settling. Both latencies start at the same tap.
+`sendComfortablePopulatedSteadyToEchoedRow` includes the fixture's 1.5 s delay; report it separately.
+These are accessibility observations, not GPU frame presentation timestamps.
+
+The three `#bench-a` fixture knobs are independent; omitting them retains the original seed and
+roster, with no live burst:
+
+| Flag | Default | Effect |
+| --- | ---: | --- |
+| `--history-rows` | 40 | Total seed rows, 40–5000; extra rows precede the usual seed |
+| `--roster-extra` | 300 | Unrelated nicks, 0–5000, in addition to the client and the two named senders |
+| `--burst-rows` | 0 | Incoming rows per measured send, 0–500; use only for a separate burst comparison |
+
+During the first untimed setup, the fixture replays the extra retained rows on the same connection
+before echoing a unique setup message. This delivers the deep seed to the app without relying on
+the 50-row CHATHISTORY page limit; matching message IDs identify overlap with already paged rows.
+The benchmark waits for the setup echo and logs `chat_message_bench-prefill-600-…` for the
+600-row seed. This acknowledges ordered delivery before the measured send, not a local SQL count
+or a 600-row visible page. Previous measured sends remain in the timeline for later iterations.
+An opt-in burst starts only when the fixture receives a measured send from that connection, emits
+the configured finite batch before its echo delay, and creates no periodic or background traffic.
+Burst rows also remain in the local history, so keep the same iteration count and compare that
+profile only to itself. Do not send setup or burst triggers to a real IRC network.
 
 ### Other interactions
 
