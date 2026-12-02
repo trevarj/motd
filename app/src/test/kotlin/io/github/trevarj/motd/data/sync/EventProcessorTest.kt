@@ -5111,6 +5111,37 @@ class EventProcessorTest {
         }
 
     @Test
+    fun socketTimeRestoresOrderOfNickServPushesWithoutTimeTags() =
+        runTest {
+            val handler = PushEventHandler(crypto = { body, _ -> body }, eventSink = processor)
+            val keys = WebPushCrypto.generateKeyMaterial()
+            val notices =
+                listOf(
+                    "@msgid=nickserv-1 :NickServ!service@fixture NOTICE me :This nickname is registered.",
+                    "@msgid=nickserv-2 :NickServ!service@fixture NOTICE me :You have been automatically identified.",
+                )
+            for (notice in notices.asReversed()) {
+                handler.handle(networkId, notice.encodeToByteArray(), keys)
+            }
+
+            val room = requireNotNull(db.bufferDao().byName(networkId, "nickserv"))
+            val pushed = pagingList(room.id)
+            assertEquals(listOf("nickserv-2", "nickserv-1"), pushed.asReversed().map { it.msgid })
+            assertTrue(pushed.all { it.timeProvenance == TimeProvenance.LOCAL_CLOCK })
+
+            val mapper = EventMapper(selfNick = { "me" }, isupport = { Isupport() })
+            for (notice in notices) {
+                val timed = "@time=2000-01-01T00:00:00.000Z;${notice.drop(1)}"
+                processor.process(networkId, requireNotNull(mapper.map(IrcMessage.parse(timed))))
+            }
+
+            val reconciled = pagingList(room.id).asReversed()
+            assertEquals(listOf("nickserv-1", "nickserv-2"), reconciled.map { it.msgid })
+            assertTrue(reconciled.all { it.serverTime == 946_684_800_000L && it.timeProvenance == TimeProvenance.SERVER_TAG })
+            assertEquals(pushed.associate { it.msgid to it.id }, reconciled.associate { it.msgid to it.id })
+        }
+
+    @Test
     fun serverError_insertsErrorRow() =
         runTest {
             processor.process(networkId, IrcEvent.ServerError("482", listOf("me", "#chan"), "You're not a channel operator"))

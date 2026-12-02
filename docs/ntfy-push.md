@@ -98,6 +98,12 @@ UnifiedPush mode, ntfy is the application that must remain reachable in the back
   the status card. motd never silently picks one when the choice is ambiguous.
 - **Self-hosted delivery fails:** verify the ntfy URL, TLS certificate, login, reverse proxy
   WebSocket/streaming support, and that the phone can reach the server outside Wi-Fi.
+- **NickServ notices arrive out of order:** soju sends notices as separate pushes, which
+  can arrive in a different order. motd uses the server timestamps, but if the timestamps
+  tie, it needs live copies to recover the order. Soju deliberately excludes NickServ
+  traffic from history, so reopening the app cannot recover notices missed by the socket.
+  To receive future notices in socket order, use **Settings → Message delivery →
+  Persistent connection** and keep the connection active during the upstream reconnect.
 
 The public ntfy service has its own usage policy and availability. Self-host ntfy if you need
 control over retention, accounts, or service reliability.

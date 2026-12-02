@@ -598,17 +598,6 @@ class CanonicalTimelineStore
                 }
             }
 
-            if (!inserted &&
-                observation.origin == ObservationOrigin.LIVE &&
-                observation.timeProvenance == TimeProvenance.SERVER_TAG &&
-                canonical.serverTime == incoming.serverTime &&
-                !canonical.timelineOrderConfirmed &&
-                !canonical.hasContentConflict(incoming) &&
-                dao.hasOnlyPushObservations(canonical.id)
-            ) {
-                canonical = followEarlierLiveTies(canonical)
-            }
-
             val enriched =
                 applySelfSendSortFloor(
                     canonical,
@@ -642,8 +631,21 @@ class CanonicalTimelineStore
                     updated.serverTime,
                     updated.timelineOrder,
                 )
-                canonical = updated
             }
+            canonical =
+                if (
+                    !inserted &&
+                    observation.origin == ObservationOrigin.LIVE &&
+                    observation.timeProvenance == TimeProvenance.SERVER_TAG &&
+                    updated.serverTime == incoming.serverTime &&
+                    !updated.timelineOrderConfirmed &&
+                    !canonical.hasContentConflict(incoming) &&
+                    dao.hasOnlyPushObservations(updated.id)
+                ) {
+                    followEarlierLiveTies(updated)
+                } else {
+                    updated
+                }
 
             dao.insertObservation(
                 EventObservationEntity(

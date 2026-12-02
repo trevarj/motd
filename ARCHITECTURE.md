@@ -47,8 +47,9 @@ flowchart TD
   push-only messages keep that order; no client can recover a different sender
   order if the relay shuffled the only copies without adding ordering metadata.
 - Equal-time push-first messages follow socket order when a live copy proves
-  an inversion. Reordering leaves unmatched push arrivals provisional and
-  preserves the confirmed playback order and canonical message IDs.
+  an inversion, including when that copy supplies a missing server timestamp.
+  Reordering leaves unmatched push arrivals provisional and preserves the
+  confirmed playback order and canonical message IDs.
 - A labelled server rejection marks the corresponding send failed. Server feedback is
   a separate timeline event, not an echo that can replace the original message.
   `labeled-response` is usable only while `batch` is negotiated. Losing `batch`
