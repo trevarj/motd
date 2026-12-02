@@ -582,6 +582,8 @@ flowchart TD
   pinned without replaying its entrance. A reader scroll or explicit jump keeps viewport ownership.
   A settled, measured live-end viewport can refresh from a single native page when the new page
   still covers its unchanged visible rows, the older neighbor or presence run, and the prefetch range.
+  If the same lease remeasures the same snapshot during the query, the returned page must prove
+  coverage of the newer measurement; a replaced snapshot or revoked viewport cannot qualify.
   Cold entry, history, jumps, and other replacements retain the ordinary native window.
   A retained load defers to its room-version bracket while in flight, and table-wide commits
   afterwards only trigger a conflated version recheck, so commits elsewhere cannot restart it or

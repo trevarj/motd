@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.data.repo
 
+import android.os.Build
+import android.os.Trace
 import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -11,6 +13,7 @@ import androidx.room.RoomRawQuery
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteProgram
+import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.data.db.BufferDao
 import io.github.trevarj.motd.data.db.HistoryGapDao
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -665,36 +668,57 @@ internal class ViewportPagingSource(
         return result
     }
 
+    private fun traceCompactRefresh(reason: String) {
+        AutoFollowTrace.record("paging_compact_refresh", bufferId) { "reason=$reason" }
+        if (BuildConfig.BUILD_TYPE == "benchmark" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Trace.isEnabled()) {
+            Trace.beginSection("motd compact $reason")
+            Trace.endSection()
+        }
+    }
+
     private suspend fun loadCompactNewest(params: LoadParams.Refresh<Int>): LoadResult<Int, MessageEntity>? {
-        val entry = cacheEntry ?: return null
-        val spec = entry.key.spec
-        if (spec.fools.isNotEmpty()) return null
-        val coverage = entry.compactNewestViewport() ?: return null
-        val pageSize = MESSAGE_PAGING_CONFIG.pageSize
-        val prefetch = MESSAGE_PAGING_CONFIG.prefetchDistance
-        val oldRows = coverage.items.items
-        val older = coverage.olderNeighborIndex
-        if (params.loadSize <= pageSize || coverage.items.size <= pageSize || older + prefetch >= pageSize ||
-            coverage.items.placeholdersBefore != 0
-        ) {
+        fun fallback(reason: String): Nothing? {
+            traceCompactRefresh(reason)
             return null
         }
-        var terminator = older
-        while (terminator < pageSize && oldRows.getOrNull(terminator)?.kind != MessageKind.PRIVMSG) terminator++
-        if (terminator == pageSize) return null
+
+        val entry = cacheEntry ?: return null
+        val spec = entry.key.spec
+        if (spec.fools.isNotEmpty()) return fallback("visibility")
+        val coverage = entry.compactNewestViewport() ?: return fallback("unmeasured")
+        val pageSize = MESSAGE_PAGING_CONFIG.pageSize
+        val prefetch = MESSAGE_PAGING_CONFIG.prefetchDistance
+
+        fun terminatorFor(viewport: ChatPageCache.NewestViewport): Int? {
+            var terminator = viewport.olderNeighborIndex
+            if (terminator + prefetch >= pageSize || viewport.items.placeholdersBefore != 0) return fallback("coverage")
+            val rows = viewport.items.items
+            while (terminator < pageSize && rows.getOrNull(terminator)?.kind != MessageKind.PRIVMSG) terminator++
+            return if (terminator == pageSize) fallback("terminator") else terminator
+        }
+
+        if (params.loadSize <= pageSize || coverage.items.size <= pageSize) return fallback("small")
+        val initialTerminator = terminatorFor(coverage) ?: return null
+        traceCompactRefresh("select")
         val candidate = currentRoom().load(LoadParams.Refresh(0, pageSize, params.placeholdersEnabled))
         if (candidate !is LoadResult.Page) return candidate
-        if (candidate.itemsBefore != 0 || entry.compactNewestViewport() !== coverage) return null
+        if (candidate.itemsBefore != 0) return fallback("offset")
+        val latest = entry.compactNewestViewport() ?: return fallback("revoked")
+        val remeasured = latest !== coverage
+        if (remeasured && (latest.leaseId != coverage.leaseId || latest.items !== coverage.items)) return fallback("replaced")
+        val terminator = if (remeasured) terminatorFor(latest) ?: return null else initialTerminator
         if (candidate.itemsAfter != 0) {
+            val oldRows = latest.items.items
+            val older = latest.olderNeighborIndex
             val newestId = oldRows.first().id
             val shift = candidate.data.indexOfFirst { it.id == newestId }
-            if (shift < 0 || shift + older + prefetch >= candidate.data.size || shift + terminator >= candidate.data.size ||
-                (0 until shift).any { candidate.data[it].kind != MessageKind.PRIVMSG } ||
-                (0..terminator).any { candidate.data[it + shift] != oldRows[it] }
-            ) {
-                return null
-            }
+            if (shift < 0) return fallback("head")
+            if (shift + older + prefetch >= candidate.data.size || shift + terminator >= candidate.data.size) return fallback("shift")
+            if ((0 until shift).any { candidate.data[it].kind != MessageKind.PRIVMSG }) return fallback("insert_kind")
+            if ((0..terminator).any { candidate.data[it + shift] != oldRows[it] }) return fallback("changed")
         }
+        if (entry.compactNewestViewport() !== latest) return fallback("changed_again")
+        traceCompactRefresh(if (remeasured) "remeasured_hit" else "hit")
         return candidate
     }
 }
