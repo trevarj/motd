@@ -113,6 +113,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -160,6 +161,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -193,6 +195,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.emoji.EmojiDataset
 import io.github.trevarj.motd.data.emoji.EmojiSequenceCatalog
@@ -417,6 +420,7 @@ internal class ImeInsetTracker(
 }
 
 private const val EMOJI_IME_RESTORE_TIMEOUT_MILLIS = 1_500L
+private const val IME_RETURN_GRACE_MILLIS = 500L
 private const val IME_SETTLED_FRAME_COUNT = 3
 private const val IME_FOLLOW_FRAME_LIMIT = 240
 private val COMPACT_EMOJI_PICKER_HEIGHT = 250.dp
@@ -744,10 +748,13 @@ fun Composer(
         }
     }
 
+    var imeInteractionGeneration by remember { mutableIntStateOf(0) }
+
     fun openColorSheet(
         currentDocument: IrcEditorDocument,
         selection: TextRange,
     ) {
+        imeInteractionGeneration++
         val state =
             if (selection.collapsed) currentDocument.pendingState else currentDocument.states.getOrNull(selection.min) ?: currentDocument.pendingState
         colorSelection = selection
@@ -770,8 +777,9 @@ fun Composer(
         onKeyboardOverlayChanged(keyboardOverlay)
         onDispose { if (keyboardOverlay) onKeyboardOverlayChanged(false) }
     }
+    val windowInfo = LocalWindowInfo.current
     val canComplete =
-        keyboardShortcutsEnabled && enabled && inputFocused && !keyboardOverlay && LocalWindowInfo.current.isWindowFocused &&
+        keyboardShortcutsEnabled && enabled && inputFocused && !keyboardOverlay && windowInfo.isWindowFocused &&
             textFieldState.composition == null && value.composition == null
     var cycle by remember(canComplete) { mutableStateOf<CompletionCycle?>(null) }
     var heldTabDownTime by remember(canComplete) { mutableLongStateOf(-1L) }
@@ -786,6 +794,17 @@ fun Composer(
     val focusManager = LocalFocusManager.current
     val inputModeManager = LocalInputModeManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val editorKeyboard =
+        remember(keyboard) {
+            keyboard?.let { controller ->
+                object : SoftwareKeyboardController by controller {
+                    override fun show() {
+                        imeInteractionGeneration++
+                        controller.show()
+                    }
+                }
+            }
+        }
     val focusRequester = remember { FocusRequester() }
     // Reset on opening the next picker, not on close: measure can still see the old session
     // until recomposition and must not briefly fall back to its full captured height.
@@ -793,25 +812,61 @@ fun Composer(
     var pickerHidePending by remember { mutableStateOf(false) }
     val imeVisible = WindowInsets.isImeVisible
     var wasImeVisible by remember { mutableStateOf(imeVisible) }
+    var imePauseGeneration by remember { mutableIntStateOf(0) }
+    var acknowledgedImeInteraction by remember { mutableIntStateOf(0) }
+    var imeReturning by remember { mutableStateOf(false) }
+    val imeScope = rememberCoroutineScope()
+    LifecycleResumeEffect(Unit) {
+        val settle =
+            if (imeReturning) {
+                imeScope.launch {
+                    delay(IME_RETURN_GRACE_MILLIS)
+                    imeReturning = false
+                }
+            } else {
+                null
+            }
+        onPauseOrDispose {
+            settle?.cancel()
+            imePauseGeneration++
+            acknowledgedImeInteraction = imeInteractionGeneration
+            imeReturning = true
+        }
+    }
 
     fun clearEmojiPickerSession() {
         emojiPickerSession = null
         pickerHidePending = false
     }
 
+    fun canDismissImeSession(): Boolean =
+        windowInfo.isWindowFocused &&
+            !pickerHidePending &&
+            emojiPickerSession?.phase != EmojiPickerPhase.OPEN &&
+            !colorSheetVisible &&
+            !restoreFocusAfterColor
+
     LaunchedEffect(imeVisible) {
-        if (wasImeVisible && !imeVisible) {
-            if (!pickerHidePending &&
-                emojiPickerSession?.phase != EmojiPickerPhase.OPEN &&
-                !colorSheetVisible &&
-                !restoreFocusAfterColor
-            ) {
-                clearEmojiPickerSession()
-                if (inputFocused) focusManager.clearFocus()
-            }
-            pickerHidePending = false
-        }
+        val pauseGeneration = imePauseGeneration
+        val justHidden = wasImeVisible && !imeVisible
         wasImeVisible = imeVisible
+        if (imeVisible) acknowledgedImeInteraction = imeInteractionGeneration
+        if (!justHidden) return@LaunchedEffect
+
+        val canDismiss = canDismissImeSession()
+        pickerHidePending = false
+        if (!canDismiss) return@LaunchedEffect
+        if (imeReturning) {
+            delay(IME_RETURN_GRACE_MILLIS)
+            if (imePauseGeneration != pauseGeneration ||
+                imeInteractionGeneration != acknowledgedImeInteraction ||
+                !canDismissImeSession()
+            ) {
+                return@LaunchedEffect
+            }
+        }
+        clearEmojiPickerSession()
+        if (inputFocused) focusManager.clearFocus()
     }
     LaunchedEffect(colorSheetVisible, restoreFocusAfterColor) {
         if (!colorSheetVisible && restoreFocusAfterColor) {
@@ -860,6 +915,7 @@ fun Composer(
     }
 
     fun openEmojiPicker() {
+        imeInteractionGeneration++
         val session =
             openEmojiPickerSession(
                 imeHeightPx = imeInsetTracker.currentImeHeightPx,
@@ -1402,9 +1458,11 @@ fun Composer(
                                             placeholder = placeholder,
                                             onFocusChanged = {
                                                 inputFocused = it
+                                                if (it) imeInteractionGeneration++
                                                 if (!it) cycle = null
                                             },
                                             onFocused = { dismissEmojiPicker() },
+                                            keyboard = editorKeyboard,
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth()
@@ -2327,6 +2385,7 @@ private fun ComposerTextField(
     placeholder: String,
     onFocusChanged: (Boolean) -> Unit,
     onFocused: () -> Unit,
+    keyboard: SoftwareKeyboardController?,
     onTextLayout: (TextLayoutResult) -> Unit,
     modifier: Modifier = Modifier,
     onTextPositioned: ((Offset) -> Unit)? = null,
@@ -2494,7 +2553,10 @@ private fun ComposerTextField(
             }
         }
 
-    CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
+    CompositionLocalProvider(
+        LocalTextSelectionColors provides selectionColors,
+        LocalSoftwareKeyboardController provides keyboard,
+    ) {
         BasicTextField(
             state = state,
             modifier =

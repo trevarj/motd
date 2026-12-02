@@ -367,6 +367,9 @@ flowchart TD
   Live nickname roster updates recolor draft mentions without restarting the
   active keyboard input session.
   Ordinary IME dismissal ends the editor's focus session without clearing the draft.
+  Losing the window or returning from another app can temporarily hide the IME without ending the
+  session. An ambiguous hide during app return waits briefly for Android to restore it; a new
+  editor activation or picker handoff supersedes that pending dismissal.
   An explicit picker or color handoff can restore the keyboard; dismissing the
   restored keyboard cancels any remaining picker retry.
   Autocomplete mounts a nonfocusable native popup above the input only while

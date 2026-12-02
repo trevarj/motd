@@ -8,11 +8,13 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -29,6 +31,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
@@ -52,6 +58,11 @@ class ComposerImeRestoreTest {
 
     private val imeHeightPx = mutableStateOf<Int?>(null)
     private val ircFormattingEnabled = mutableStateOf(false)
+    private val windowFocused = mutableStateOf(true)
+    private val lifecycleOwner =
+        object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+        }
     private var inputSessions = 0
     private var focusClears = 0
     private var keyboardShows = 0
@@ -85,6 +96,73 @@ class ComposerImeRestoreTest {
 
         field.performTouchInput { click() }.assertIsFocused().assertTextEquals("draft")
         compose.runOnIdle { assertEquals(originalInputSessions + 1, inputSessions) }
+    }
+
+    @Test
+    fun switchingAppsPreservesTheEditorSessionButBackStillDismissesIt() {
+        setComposerContent()
+        val field = compose.onNodeWithTag("chat_composer_field").performClick().assertIsFocused()
+        dispatchImeInsets(visible = true, heightPx = 0)
+        compose.runOnIdle {
+            originalInputSessions = inputSessions
+            originalKeyboardShows = keyboardShows
+            windowFocused.value = false
+        }
+
+        dispatchImeInsets(visible = false, heightPx = 0)
+        field.assertIsFocused().assertTextEquals("draft")
+        compose.runOnIdle { windowFocused.value = true }
+        field.assertIsFocused()
+        dispatchImeInsets(visible = true, heightPx = 0)
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle {
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.STARTED
+            windowFocused.value = false
+        }
+        dispatchImeInsets(visible = false, heightPx = 0)
+        advanceFrames(2)
+        dispatchImeInsets(visible = true, heightPx = 0)
+        advanceFrames(2)
+        compose.runOnIdle {
+            windowFocused.value = true
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        dispatchImeInsets(visible = false, heightPx = 0)
+        compose.mainClock.advanceTimeBy(160)
+        field.assertIsFocused().assertTextEquals("draft")
+        dispatchImeInsets(visible = true, heightPx = 0)
+        compose.mainClock.advanceTimeBy(500)
+        compose.runOnIdle {
+            assertEquals(0, focusClears)
+            assertEquals(originalInputSessions, inputSessions)
+            assertEquals(originalKeyboardShows, keyboardShows)
+        }
+
+        compose.runOnIdle {
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.STARTED
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        dispatchImeInsets(visible = false, heightPx = 0)
+        compose.mainClock.advanceTimeBy(700)
+        field.assertIsNotFocused().assertTextEquals("draft")
+    }
+
+    @Test
+    fun activatingTheEditorSupersedesAnUnsettledHideAfterReturn() {
+        setComposerContent()
+        val field = compose.onNodeWithTag("chat_composer_field").performClick().assertIsFocused()
+        dispatchImeInsets(visible = true, heightPx = 0)
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle {
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.STARTED
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        dispatchImeInsets(visible = false, heightPx = 0)
+        field.performSemanticsAction(SemanticsActions.OnClick)
+        compose.mainClock.advanceTimeBy(700)
+        field.assertIsFocused().assertTextEquals("draft")
+        compose.runOnIdle { assertEquals(0, focusClears) }
     }
 
     @Test
@@ -284,6 +362,13 @@ class ComposerImeRestoreTest {
             }
         compose.setContent {
             val delegate = LocalFocusManager.current
+            val windowInfo = LocalWindowInfo.current
+            val testWindowInfo =
+                remember(windowInfo) {
+                    object : WindowInfo by windowInfo {
+                        override val isWindowFocused: Boolean get() = windowFocused.value
+                    }
+                }
             val focusManager =
                 remember(delegate) {
                     object : FocusManager by delegate {
@@ -297,6 +382,8 @@ class ComposerImeRestoreTest {
                 CompositionLocalProvider(
                     LocalFocusManager provides focusManager,
                     LocalSoftwareKeyboardController provides keyboard,
+                    LocalWindowInfo provides testWindowInfo,
+                    LocalLifecycleOwner provides lifecycleOwner,
                 ) {
                     MotdTheme(dynamicColor = false) {
                         Composer(
