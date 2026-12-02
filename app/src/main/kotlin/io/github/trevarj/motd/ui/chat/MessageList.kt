@@ -1995,7 +1995,7 @@ private fun MessageRow(
         }
     val headCandidates =
         remember(msg.id, msg.text, showLinkPreviews) {
-            if (showLinkPreviews) extensionlessAudioCandidates(msg.text).filter { paletteLinkTarget(it) == null } else emptyList()
+            if (showLinkPreviews && mayContainUrl) extensionlessAudioCandidates(msg.text).filter { paletteLinkTarget(it) == null } else emptyList()
         }
     var headAudio by remember(msg.id, headCandidates) {
         mutableStateOf(

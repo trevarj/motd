@@ -556,6 +556,7 @@ flowchart TD
   Rows must become readable before advancing MARKREAD.
   Late preview growth owns row placement while its size animates.
   Preview and audio effects observe readiness without passing scroll-state changes into message bodies.
+  Plain-text rows skip extensionless audio URL discovery; rows with links retain the usual media checks.
 - Outgoing acceptance transfers ownership from the draft to durable transcript rows before
   waiting for transport. Ordered per-network service work retains lifecycle protection;
   immediate-wire consumers explicitly await its outcome. Pending rows show a spinner,
