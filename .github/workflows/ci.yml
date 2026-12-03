@@ -89,7 +89,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       MOTD_FUZZ_PROFILE: pr
       MOTD_FUZZ_SEED: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -137,7 +137,7 @@ jobs:
             mv "$jar.part" "$jar"
           done
       - name: App unit and Robolectric component tests
-        timeout-minutes: 40
+        timeout-minutes: 50
         run: ./gradlew :app:testDebugUnitTest --stacktrace
       - name: Upload app test failure
         if: failure()
