@@ -1975,11 +1975,17 @@ class RequiredHeadlessE2eTest {
                     bufferId = bufferId,
                 )
             }
-        TimelineRobot(compose).assertMessageVisible(message.tag())
-        val body = compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag(message.tag())), useUnmergedTree = true)
-        val layouts = mutableListOf<TextLayoutResult>()
-        body.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        val point = layouts.single().getBoundingBox(prefix.length + 1).center
+
+        fun tapIrcLink() {
+            settleSourceViewport()
+            TimelineRobot(compose).assertMessageVisible(message.tag())
+            val body = compose.onNode(hasText(text) and hasAnyAncestor(hasTestTag(message.tag())), useUnmergedTree = true)
+            val layouts = mutableListOf<TextLayoutResult>()
+            body.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val point = layouts.single().getBoundingBox(prefix.length + 1).center
+            body.performTouchInput { click(point) }
+        }
+
         val title = hasText(context.getString(R.string.irc_link_title))
         val setup = hasText(context.getString(R.string.irc_link_setup))
 
@@ -1989,7 +1995,7 @@ class RequiredHeadlessE2eTest {
             }
         }
 
-        body.performTouchInput { click(point) }
+        tapIrcLink()
         awaitSetup()
         compose.onNode(title).assertIsDisplayed()
         compose.onNode(hasText(channel)).assertIsDisplayed()
@@ -1998,7 +2004,7 @@ class RequiredHeadlessE2eTest {
         compose.onAllNodes(title).assertCountEquals(0)
         assertEquals(before, runBlocking { networks.observeNetworks().first() })
 
-        body.performTouchInput { click(point) }
+        tapIrcLink()
         awaitSetup()
         compose.onNode(setup).performClick()
         compose
@@ -2017,6 +2023,30 @@ class RequiredHeadlessE2eTest {
         scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ChatListRobot(compose).awaitTag("chatlist_row_$bufferId")
         milestones.record("irc_link_review_cancelled_and_setup_prefilled", "buffer=$bufferId")
+    }
+
+    private fun settleSourceViewport() {
+        val activityScenario = requireNotNull(scenario.scenario)
+        compose.waitUntil("Source timeline window regains focus", 5_000) {
+            var focused = false
+            activityScenario.onActivity { activity -> focused = activity.hasWindowFocus() }
+            focused
+        }
+        activityScenario.onActivity { activity ->
+            WindowCompat.getInsetsController(activity.window, activity.window.decorView).hide(WindowInsetsCompat.Type.ime())
+        }
+        compose.waitUntil("Source timeline IME insets are hidden", 5_000) {
+            var hidden = false
+            activityScenario.onActivity { activity ->
+                val insets = ViewCompat.getRootWindowInsets(activity.window.decorView)
+                hidden =
+                    insets != null &&
+                    !insets.isVisible(WindowInsetsCompat.Type.ime()) &&
+                    insets.getInsets(WindowInsetsCompat.Type.ime()).bottom == 0
+            }
+            hidden
+        }
+        compose.waitForIdle()
     }
 
     private fun exerciseHostedPaletteLink(
@@ -2076,25 +2106,6 @@ class RequiredHeadlessE2eTest {
                 assertEquals(before, runBlocking { appearance.config.first() })
                 val draft = "$token original composer"
                 robot.replace("chat_composer_field", draft)
-
-                fun settleSourceViewport() {
-                    val activityScenario = requireNotNull(scenario.scenario)
-                    activityScenario.onActivity { activity ->
-                        WindowCompat.getInsetsController(activity.window, activity.window.decorView).hide(WindowInsetsCompat.Type.ime())
-                    }
-                    compose.waitUntil("Source timeline IME insets are hidden", 5_000) {
-                        var hidden = false
-                        activityScenario.onActivity { activity ->
-                            val insets = ViewCompat.getRootWindowInsets(activity.window.decorView)
-                            hidden =
-                                insets != null &&
-                                !insets.isVisible(WindowInsetsCompat.Type.ime()) &&
-                                insets.getInsets(WindowInsetsCompat.Type.ime()).bottom == 0
-                        }
-                        hidden
-                    }
-                    compose.waitForIdle()
-                }
 
                 settleSourceViewport()
                 val cardTop = compose.onNodeWithTag("link_preview_palette", useUnmergedTree = true).getUnclippedBoundsInRoot().top
