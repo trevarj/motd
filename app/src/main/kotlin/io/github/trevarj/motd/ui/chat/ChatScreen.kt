@@ -1705,6 +1705,8 @@ internal fun ChatContent(
                     var rows = emptyList<MessageEntity>()
                     var highWater = Long.MIN_VALUE
                     var sentFromEmpty = false
+                    var outgoingPlacementId: Long? = null
+                    var immediatelyPinnedHeadId: Long? = null
                 }
             }
         val presentationContextCompatible =
@@ -3654,6 +3656,11 @@ internal fun ChatContent(
         // that animation also set isScrollInProgress, the replacement effect believed the user had
         // scrolled away and permanently stopped following a burst. Live arrivals snap to index zero;
         // animation is reserved for explicit send/FAB actions.
+        val explicitJumpPending by rememberUpdatedState(jumpTarget != null)
+        val latestHasPendingJump by rememberUpdatedState(hasPendingJump)
+
+        fun liveViewportAvailable(): Boolean = !listState.isScrollInProgress && programmaticScrolls == 0 && !explicitJumpPending && !latestHasPendingJump()
+
         LaunchedEffect(items, initialPositionSettled, visibilityPolicy, payloadAllowed) {
             if (!initialPositionSettled) return@LaunchedEffect
             snapshotFlow {
@@ -3683,7 +3690,7 @@ internal fun ChatContent(
                                 "refresh=${loadStateName(items.loadState.refresh)} " +
                                 "append=${loadStateName(items.loadState.append)}"
                         }
-                        if (change.shouldFollow) {
+                        if (change.shouldFollow && newestEffectiveId != lastLivePresentation.immediatelyPinnedHeadId && liveViewportAvailable()) {
                             // Apply the new index-zero anchor to the same remeasure that presents the
                             // Paging update. A suspending scroll can expose the old anchor for one frame.
                             autoFollow.requestFollow()
@@ -3746,7 +3753,6 @@ internal fun ChatContent(
         // The collector never suspends, so it keeps up with the conflated presentation flow and the
         // request reaches the same remeasure that presents the update.
         val latestPayloadAllowed by rememberUpdatedState(payloadAllowed)
-        val explicitJumpPending by rememberUpdatedState(jumpTarget != null)
         LaunchedEffect(items, listState, initialPositionSettled) {
             if (!initialPositionSettled) return@LaunchedEffect
             var previous: ItemSnapshotList<MessageEntity>? = null
@@ -3758,9 +3764,7 @@ internal fun ChatContent(
                 if (autoFollow.following) {
                     // Exact jump placement also uses requestScrollToItem, so scroll state alone
                     // cannot tell whether the next remeasure belongs to the jump.
-                    if (!explicitJumpPending && latestPayloadAllowed && !suppressNextAutoFollow &&
-                        hasConfirmedOwnHeadPromotion(prior, snapshot)
-                    ) {
+                    if (liveViewportAvailable() && latestPayloadAllowed && !suppressNextAutoFollow && hasConfirmedOwnHeadPromotion(prior, snapshot)) {
                         listState.requestScrollToItem(0)
                     }
                     return@collect
@@ -4914,16 +4918,49 @@ internal fun ChatContent(
                                             val previousEntries = liveEntryIds
                                             val entries =
                                                 if (presented == null) previousEntries else liveEntriesInPresentation(previousEntries, arrivals, presented)
+                                            val liveHead =
+                                                if (entries.isEmpty()) {
+                                                    null
+                                                } else {
+                                                    snapshot.items.firstOrNull(visibilityPolicy::effectiveBottom)?.takeIf { it.id in entries }
+                                                }
+                                            val freshOutgoingId =
+                                                if (arrivals.isEmpty()) {
+                                                    null
+                                                } else {
+                                                    (0 until minOf(snapshot.items.size, MAX_LIVE_ENTRANCE_BATCH)).firstNotNullOfOrNull { index ->
+                                                        val row = snapshot.items[index]
+                                                        row.id.takeIf { it in arrivals && isLocalOutgoingRow(row) }
+                                                    }
+                                                }
+                                            val outgoingPlacementId =
+                                                freshOutgoingId ?: lastLivePresentation.outgoingPlacementId?.takeIf { it in entries }
+                                            val suppressOutgoingPlacement =
+                                                if (outgoingPlacementId == null || !autoFollow.following || !liveViewportAvailable()) {
+                                                    false
+                                                } else {
+                                                    val headId = snapshot.items.firstOrNull()?.id
+                                                    val placed by remember(listState, headId) {
+                                                        derivedStateOf {
+                                                            headId != null &&
+                                                                listState.layoutInfo.visibleItemsInfo.any {
+                                                                    it.key == headId && it.index == 0 && it.offset == 0
+                                                                }
+                                                        }
+                                                    }
+                                                    freshOutgoingId != null || !placed
+                                                }
                                             SideEffect {
+                                                lastLivePresentation.outgoingPlacementId = outgoingPlacementId.takeIf { suppressOutgoingPlacement }
                                                 if (presented != null) {
                                                     lastLivePresentation.sentFromEmpty = false
                                                     lastLivePresentation.rows = presented
                                                     lastLivePresentation.highWater = maxOf(lastLivePresentation.highWater, presented.maxOf { it.id })
-                                                    awaitingLiveRender =
-                                                        presented
-                                                            .firstOrNull(visibilityPolicy::effectiveBottom)
-                                                            ?.takeIf { it.id in entries }
-                                                            ?.timelineAnchor()
+                                                    awaitingLiveRender = liveHead?.timelineAnchor()
+                                                    if (freshOutgoingId != null && autoFollow.following && liveViewportAvailable()) {
+                                                        listState.requestScrollToItem(0)
+                                                        lastLivePresentation.immediatelyPinnedHeadId = liveHead?.id
+                                                    }
                                                     if (entries != previousEntries) {
                                                         liveEntryIds =
                                                             if (liveEntryIds === previousEntries) {
@@ -4936,6 +4973,7 @@ internal fun ChatContent(
                                             }
                                             MessageList(
                                                 items = items,
+                                                snapshot = snapshot,
                                                 listState = listState,
                                                 modifier =
                                                     Modifier
@@ -4956,6 +4994,7 @@ internal fun ChatContent(
                                                 externalTranslations = externalTranslations,
                                                 onDismissExternalTranslation = onDismissExternalTranslation,
                                                 liveEntryIds = entries,
+                                                suppressOutgoingPlacement = suppressOutgoingPlacement,
                                                 onLiveEntryConsumed = onLiveEntryConsumed,
                                                 networkId = state.buffer?.networkId,
                                                 bufferId = state.buffer?.id,

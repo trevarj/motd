@@ -5348,7 +5348,7 @@ class ComposerSendClearUiTest {
     }
 
     @Test
-    fun firstAlreadyEchoedSendRisesInSettledEmptyChatWhileHistoryIsQueued() {
+    fun firstAlreadyEchoedSendIsReadableImmediatelyInSettledEmptyChatWhileHistoryIsQueued() {
         val terminal = LoadState.NotLoading(endOfPaginationReached = true)
         val pages = MutableStateFlow(PagingData.from(emptyList<MessageEntity>(), sourceLoadStates = LoadStates(terminal, terminal, terminal)))
         val echo =
@@ -5378,29 +5378,32 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("chat_composer_send").performClick()
         val body = compose.onNodeWithText(echo.text, useUnmergedTree = true)
         body.assertDoesNotExist()
+        val bodies = compose.onAllNodesWithText(echo.text, useUnmergedTree = true)
+        val host = compose.onNodeWithTag("chat_bottom_host")
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { pages.value = PagingData.from(listOf(echo)) }
-        compose.mainClock.advanceTimeByFrame()
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(96)
-        val entering = body.getUnclippedBoundsInRoot().top
-        val id = body.fetchSemanticsNode().id
+        compose.mainClock.advanceTimeUntil(1_000) { bodies.fetchSemanticsNodes().isNotEmpty() }
+        val first = body.assertIsDisplayed().fetchSemanticsNode()
+        val bounds = first.boundsInRoot
+        val composerTop = host.fetchSemanticsNode().boundsInRoot.top
+        assertEquals("The first durable body is not clipped", first.size.height.toFloat(), bounds.height, 1f)
+        assertTrue("The whole body is above the composer", bounds.bottom <= composerTop)
         compose.mainClock.advanceTimeBy(1_000)
         body.assertIsDisplayed()
-        assertTrue("The first durable body rises, even without the empty-state illustration", body.getUnclippedBoundsInRoot().top < entering - 1.dp)
-        assertEquals(id, body.fetchSemanticsNode().id)
-        compose.onAllNodesWithText(echo.text, useUnmergedTree = true).assertCountEquals(1)
+        assertTrue("The first durable body rises into the full-height row", body.fetchSemanticsNode().boundsInRoot.top < bounds.top)
+        assertEquals(first.id, body.fetchSemanticsNode().id)
+        bodies.assertCountEquals(1)
     }
 
     @Test
     @Config(sdk = [35])
-    fun localOutgoingBodyRisesWithHistoryAndKeepsItsNodeAfterEcho() = assertLocalOutgoingEntrance(dismissIme = false)
+    fun localOutgoingBodyImmediatelyDisplacesHistoryAndKeepsItsNodeAfterEcho() = assertLocalOutgoingPlacement(dismissIme = false)
 
     @Test
     @Config(sdk = [35])
-    fun twoLineAlreadyEchoedBodyRisesOnceDuringImeDismissal() = assertLocalOutgoingEntrance(dismissIme = true)
+    fun twoLineAlreadyEchoedBodyImmediatelyDisplacesHistoryDuringImeDismissal() = assertLocalOutgoingPlacement(dismissIme = true)
 
-    private fun assertLocalOutgoingEntrance(dismissIme: Boolean) {
+    private fun assertLocalOutgoingPlacement(dismissIme: Boolean) {
         val history = headerHistory()
         val pending =
             history.first().copy(
@@ -5434,16 +5437,19 @@ class ComposerSendClearUiTest {
         val view = checkNotNull(timeline.fetchSemanticsNode().root as? ViewRootForTest).view
         if (dismissIme) setIme(view, 240)
         timeline.performScrollToIndex(0)
-        val prior = compose.onNodeWithText(history.first().text, useUnmergedTree = true)
+
+        fun row(message: MessageEntity) = compose.onNodeWithTag(timelineMessageTag(message.msgid, message.id), useUnmergedTree = true)
+
+        val prior = row(history.first())
+        val arrival = if (dismissIme) echo else pending
+        val bodies = compose.onAllNodesWithText(pending.text, useUnmergedTree = true)
         val body = compose.onNodeWithText(pending.text, useUnmergedTree = true)
 
-        fun rowId(message: MessageEntity) = compose.onNodeWithTag(timelineMessageTag(message.msgid, message.id), useUnmergedTree = true).fetchSemanticsNode().id
+        fun hostTop() = host.fetchSemanticsNode().boundsInRoot.top
 
-        fun hostTop() = host.getUnclippedBoundsInRoot().top
+        fun priorDistance() = hostTop() - prior.fetchSemanticsNode().boundsInRoot.top
 
-        fun priorDistance() = hostTop() - prior.getUnclippedBoundsInRoot().top
-
-        fun bodyDistance() = hostTop() - body.getUnclippedBoundsInRoot().top
+        fun bodyDistance() = hostTop() - body.fetchSemanticsNode().boundsInRoot.top
 
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("chat_composer_send").performClick()
@@ -5452,24 +5458,34 @@ class ComposerSendClearUiTest {
         val before = priorDistance()
         val keyboardTop = hostTop()
         if (dismissIme) setIme(view, 160)
-        compose.runOnIdle { pages.value = PagingData.from(listOf(if (dismissIme) echo else pending) + history) }
-        compose.mainClock.advanceTimeByFrame()
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(64)
-        compose.onAllNodesWithText(pending.text, useUnmergedTree = true).assertCountEquals(1)
-        val mountedRowId = rowId(if (dismissIme) echo else pending)
-        val bodyId = body.fetchSemanticsNode().id
+        compose.runOnIdle { pages.value = PagingData.from(listOf(arrival) + history) }
+        compose.mainClock.advanceTimeUntil(1_000) { bodies.fetchSemanticsNodes().isNotEmpty() }
+        bodies.assertCountEquals(1)
+        val mountedRow = row(arrival).fetchSemanticsNode()
+        val mountedRowId = mountedRow.id
+        val first = body.assertIsDisplayed().fetchSemanticsNode()
+        val bodyId = first.id
+        assertEquals("The first frame shows the whole body", first.size.height.toFloat(), first.boundsInRoot.height, 1f)
+        assertTrue("The whole body is above the composer", first.boundsInRoot.bottom <= hostTop())
         val opening = bodyDistance()
         val openingPrior = priorDistance()
-        assertTrue("Existing history starts making room for the send", openingPrior > before)
+        assertTrue("Existing history vacates the send slot immediately", openingPrior > before)
+        val priorBottom = prior.fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue("The previous row does not overlap the new one", priorBottom <= mountedRow.boundsInRoot.top)
 
+        val rowDistance = hostTop() - mountedRow.boundsInRoot.top
+        compose.mainClock.advanceTimeBy(64)
+        val midRise = bodyDistance()
+        assertEquals("The row slot does not move with its contents", rowDistance, hostTop() - row(arrival).fetchSemanticsNode().boundsInRoot.top, 1f)
         if (dismissIme) setIme(view, 0)
         compose.mainClock.advanceTimeBy(1_000)
         body.assertIsDisplayed()
         val settled = bodyDistance()
-        assertTrue("The real text must rise away from the composer, not just fade in", settled > opening + 1.dp)
-        assertEquals("Both bodies move by the opening gap", (settled - opening).value, (priorDistance() - openingPrior).value, 2f)
-        assertEquals("Finishing the entrance must not remount its text", bodyId, body.fetchSemanticsNode().id)
+        assertTrue("The outgoing contents rise into the already placed row", settled > opening + 1f)
+        assertTrue("The rise never moves the contents down or past their destination", midRise in opening - 1f..settled + 1f)
+        assertEquals("IME motion and the rise do not move the row slot relative to the composer", rowDistance, hostTop() - row(arrival).fetchSemanticsNode().boundsInRoot.top, 1f)
+        assertEquals("The neighbor starts at its final distance from the composer", openingPrior, priorDistance(), 1f)
+        assertEquals("Placement must not remount the text", bodyId, body.fetchSemanticsNode().id)
         if (dismissIme) {
             assertTrue("The composer follows keyboard dismissal", hostTop() > keyboardTop)
         } else {
@@ -5479,9 +5495,9 @@ class ComposerSendClearUiTest {
             compose.mainClock.advanceTimeUntil(1_000) { confirmed.fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Sending…").assertDoesNotExist()
             compose.onAllNodesWithText(echo.text, useUnmergedTree = true).assertCountEquals(1)
-            assertEquals("The server msgid changes the tag, not the row", mountedRowId, rowId(echo))
+            assertEquals("The server msgid changes the tag, not the row", mountedRowId, row(echo).fetchSemanticsNode().id)
             assertEquals("Echo updates the mounted local body", bodyId, body.fetchSemanticsNode().id)
-            assertEquals("Echo must not replay the entrance", settled.value, bodyDistance().value, 1f)
+            assertEquals("Echo must not move the body", settled, bodyDistance(), 1f)
         }
     }
 

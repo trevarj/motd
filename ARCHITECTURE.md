@@ -544,10 +544,11 @@ flowchart TD
   The fade draws only the two edge bands unless they meet.
   Wallpaper uses matching boundaries in its fixed viewport; the readable area
   between hosts stays unfaded. Header, composer, and floating controls remain unmasked.
-  After Send, the real durable outgoing row rises into place at the followed live end.
-  The editor clears immediately; no copy of draft text travels over the timeline.
-  Keyboard motion uses the same live list padding throughout the entrance.
-  Echo and failure update the row by durable ID without replaying its entrance. Reading history
+  After Send at the followed live end, the durable outgoing row takes its full height on the
+  first visible frame and the rows above it make room without a placement spring. The new
+  bubble rises 8 dp on a graphics layer without fading its text or measuring the list again.
+  The editor clears immediately; no copy of draft text travels over the timeline. Live keyboard insets
+  move the viewport independently. Echo and failure update the same durable row. Reading history
   or scrolling away does not jump back to newest. A submitted reply stays hidden until draft
   acceptance or rejection. Updating a room's read anchor does not resubscribe to its roster;
   member queries switch only when the resolved room ID changes.

@@ -163,10 +163,10 @@ the keyboard and staging the text all happen before measurement. The fixture del
 `bench flight` echo by 350 ms. Steady and dismissal journeys check the keyboard state, one
 echoed row, and no departure from newest.
 
-Local outgoing rows use a shorter opaque clipped reveal than incoming rows. To compare
-readability, examine the first presented frame with readable body glyphs, not just the first
-frame containing the row or its accessibility node. Compare with the IME both steady and
-dismissing; the preceding history should still move with the expanding slot.
+Local outgoing rows take their full height without a placement spring. The new bubble rises
+8 dp on its own layer. Measure readability from the first presented frame with readable body
+glyphs, and report the time it takes the bubble to settle separately. With the IME steady and
+dismissing, history makes room on the first frame and keyboard movement does not restart the rise.
 
 The scroll journeys start at newest and immediately swipe down 70% of the unobscured timeline
 in 14 steps after tapping Send. They require a newly visible history row, the return-to-newest

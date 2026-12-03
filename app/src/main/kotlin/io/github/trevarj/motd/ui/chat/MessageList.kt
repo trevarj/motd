@@ -61,6 +61,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -68,6 +69,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -438,6 +440,7 @@ fun MessageList(
     onVoiceTranscribe: (AudioPlaybackRequest, Boolean) -> Unit = { _, _ -> },
     onVoiceTranscriptionCancel: (String) -> Unit = {},
     liveEntryIds: Set<Long> = emptySet(),
+    suppressOutgoingPlacement: Boolean = false,
     onLiveEntryConsumed: (Long) -> Unit = {},
     reactionChips: (String) -> List<ReactionChip> = { emptyList() },
     replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?> = { MutableStateFlow(null) },
@@ -488,6 +491,7 @@ fun MessageList(
     bottomContentPadding: PaddingValues? = null,
     topContentPadding: Dp = 0.dp,
     rowContentMetrics: MutableMap<Long, TimelineRowContentMetrics>? = null,
+    snapshot: ItemSnapshotList<MessageEntity> = items.itemSnapshotList,
 ) {
     val dickordEnabled = LocalDickordLabsEnabled.current
     val foolPolicy =
@@ -509,7 +513,7 @@ fun MessageList(
         }
     // Hidden height exits, scrolling and live entries own placement, never two overlapping springs.
     val motionIdle = !scrolling && runningLiveEntries == 0 && hiddenFoolVisibility?.isRunning != true
-    val animatePlacement = (pagingHintsEnabled || temporaryFoolVisibilityMotion) && motionIdle
+    val animatePlacement = !suppressOutgoingPlacement && (pagingHintsEnabled || temporaryFoolVisibilityMotion) && motionIdle
     // Scrolling postpones only cache misses. Parsed URLs and resolved previews remain renderable so
     // a recycled row does not lose rich content halfway through a fling.
     val richContentGate = rememberUpdatedState(richContentReady && !scrolling)
@@ -520,7 +524,6 @@ fun MessageList(
     val placeholderHeight = rememberTimelineRowHeight(listState, bufferId)
     // One presentation supplies the provider's count, keys, types and row content. Paging may
     // publish a different generation before LazyColumn finishes measuring this one.
-    val snapshot = items.itemSnapshotList
     val placeholderKey = items.itemKey()
     // Hint only after layout: reading Paging in a lazy item subcomposition can replace the
     // presentation while Compose still measures its old keyed provider.
@@ -903,6 +906,7 @@ fun MessageList(
                         replyPreview = replyPreview,
                         onReplyPreviewClick = onReplyPreviewClick,
                         translation = translation,
+                        animateSendRise = animateEntry && isLocalOutgoingRow(msg),
                         onDismissTranslation = onDismissExternalTranslation,
                         contentMetrics = activeMetrics,
                         senderMetrics = senderMetrics,
@@ -1330,7 +1334,6 @@ internal fun MessagePlaceholderRow(height: () -> Dp = { DEFAULT_TIMELINE_ROW_HEI
     }
 }
 
-/** Applies the one-shot entrance uniformly to every kind of rendered, meaningful timeline row. */
 @Composable
 private fun LiveTimelineEntry(
     animateEntry: Boolean,
@@ -1339,58 +1342,30 @@ private fun LiveTimelineEntry(
     modifier: Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
-    if (animateEntry) {
-        val animateSize = remember(message.text) { mayContainWebUrl(message.text) }
-        LiveMessageEntry(message.id, animateSize, isLocalOutgoingRow(message), onRunningChanged, modifier) { content(Modifier) }
-    } else {
+    if (!animateEntry) {
         content(modifier)
+        return
     }
+    val animateSize = remember(message.text) { mayContainWebUrl(message.text) }
+    val outgoing = isLocalOutgoingRow(message)
+    if (outgoing && !animateSize) {
+        content(modifier)
+        return
+    }
+    LiveMessageEntry(message.id, animateSize, revealEntry = !outgoing, onRunningChanged, modifier) { content(Modifier) }
 }
 
-/**
- * One-shot live-message entrance. The row reveals upward from the bottom so older messages move by
- * the same smooth amount as the new row grows. The content subtree remains mounted after completion
- * so reply, preview, and audio state cannot restart at the end of the animation.
- */
+/** Keeps the incoming reveal and any later preview resize inside the durable row. */
 @Composable
 private fun LiveMessageEntry(
     messageId: Long,
     animateSize: Boolean,
-    rise: Boolean,
+    revealEntry: Boolean,
     onRunningChanged: (Boolean) -> Unit,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val reveal = remember(messageId) { Animatable(0f) }
-    var complete by remember(messageId) { mutableStateOf(false) }
-    LaunchedEffect(messageId, onRunningChanged) {
-        onRunningChanged(true)
-        try {
-            reveal.animateTo(1f, if (rise) MotdMotion.microFadeIn else MotdMotion.fadeIn)
-            complete = true
-        } finally {
-            onRunningChanged(false)
-        }
-    }
-
-    val motion =
-        if (complete) {
-            Modifier
-        } else {
-            Modifier
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints)
-                    val revealedHeight =
-                        (placeable.height * reveal.value)
-                            .toInt()
-                            .coerceIn(0, placeable.height)
-                    layout(placeable.width, revealedHeight) {
-                        // The sent row rises through its growing, clipped slot. Incoming rows
-                        // keep their bottom-aligned reveal. Neither moves the timeline host.
-                        placeable.placeRelative(0, if (rise) 0 else revealedHeight - placeable.height)
-                    }
-                }.then(if (rise) Modifier else Modifier.graphicsLayer { alpha = reveal.value })
-        }
+    val motion = if (revealEntry) incomingMessageReveal(messageId, onRunningChanged) else Modifier
     val sizeMotion =
         if (animateSize) {
             remember(messageId, onRunningChanged) {
@@ -1433,6 +1408,44 @@ private fun LiveMessageEntry(
     ) {
         content()
     }
+}
+
+@Composable
+private fun incomingMessageReveal(
+    messageId: Long,
+    onRunningChanged: (Boolean) -> Unit,
+): Modifier {
+    val reveal = remember(messageId) { Animatable(0f) }
+    var complete by remember(messageId) { mutableStateOf(false) }
+    LaunchedEffect(messageId, onRunningChanged) {
+        onRunningChanged(true)
+        try {
+            reveal.animateTo(1f, MotdMotion.fadeIn)
+            complete = true
+        } finally {
+            onRunningChanged(false)
+        }
+    }
+    if (complete) return Modifier
+    return Modifier
+        .layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val height = (placeable.height * reveal.value).toInt().coerceIn(0, placeable.height)
+            layout(placeable.width, height) { placeable.placeRelative(0, height - placeable.height) }
+        }.graphicsLayer { alpha = reveal.value }
+}
+
+@Composable
+private fun outgoingMessageRise(messageId: Long): Modifier {
+    if (rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return Modifier
+    val rise = remember(messageId) { Animatable(1f) }
+    var complete by remember(messageId) { mutableStateOf(false) }
+    LaunchedEffect(messageId) {
+        rise.animateTo(0f, MotdMotion.microFadeOut)
+        complete = true
+    }
+    if (complete) return Modifier
+    return Modifier.graphicsLayer { translationY = 8.dp.toPx() * rise.value }
 }
 
 private fun mayContainWebUrl(text: String): Boolean = text.contains("http://", ignoreCase = true) || text.contains("https://", ignoreCase = true)
@@ -1882,6 +1895,7 @@ private fun MessageRow(
     onCollapseFool: (() -> Unit)? = null,
     translation: InlineTranslation? = null,
     onDismissTranslation: (Long) -> Unit = {},
+    animateSendRise: Boolean = false,
     contentMetrics: TimelineRowContentMetrics? = null,
     senderMetrics: TimelineRowContentMetrics? = null,
 ) {
@@ -2180,12 +2194,15 @@ private fun MessageRow(
     val translationContent: (@Composable (Color) -> Unit)? =
         translation?.let { result -> { color -> InlineMessageTranslation(result, color) { onDismissTranslation(result.eventId) } } }
     val translationHostModifier = if (translation != null) Modifier.testTag("message_translation_host_${msg.id}") else Modifier
+    val sendRise = if (animateSendRise) outgoingMessageRise(msg.id) else Modifier
     val source: @Composable (Modifier) -> Unit = { rowModifier ->
         Column(
             modifier =
-                rowModifier.fillMaxWidth().then(
-                    if (measureBody != null) Modifier.onGloballyPositioned { measureBody.positionSenderBody(it) } else Modifier,
-                ),
+                rowModifier
+                    .fillMaxWidth()
+                    .then(
+                        if (measureBody != null) Modifier.onGloballyPositioned { measureBody.positionSenderBody(it) } else Modifier,
+                    ).then(sendRise),
         ) {
             val messageBubble: @Composable () -> Unit = {
                 CompositionLocalProvider(
