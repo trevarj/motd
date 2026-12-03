@@ -371,6 +371,8 @@ flowchart TD
   Losing the window or returning from another app can temporarily hide the IME without ending the
   session. An ambiguous hide during app return waits briefly for Android to restore it; a new
   editor activation or picker handoff supersedes that pending dismissal.
+  If Android hides the focused editor's keyboard while the app is away and leaves it hidden,
+  the composer requests it once after the resumed window regains focus.
   An explicit picker or color handoff can restore the keyboard; dismissing the
   restored keyboard cancels any remaining picker retry.
   Autocomplete mounts a nonfocusable native popup above the input only while

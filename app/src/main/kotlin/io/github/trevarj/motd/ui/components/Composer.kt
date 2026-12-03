@@ -815,13 +815,26 @@ fun Composer(
     var imePauseGeneration by remember { mutableIntStateOf(0) }
     var acknowledgedImeInteraction by remember { mutableIntStateOf(0) }
     var imeReturning by remember { mutableStateOf(false) }
+    var restoreImeOnReturn by remember { mutableStateOf(false) }
+    val latestKeyboard by rememberUpdatedState(keyboard)
+    val latestComposerEnabled by rememberUpdatedState(enabled)
     val imeScope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         val settle =
             if (imeReturning) {
                 imeScope.launch {
+                    snapshotFlow { windowInfo.isWindowFocused }.first { it }
                     delay(IME_RETURN_GRACE_MILLIS)
                     imeReturning = false
+                    if (
+                        restoreImeOnReturn &&
+                        !wasImeVisible && windowInfo.isWindowFocused && latestComposerEnabled && inputFocused &&
+                        imeInteractionGeneration == acknowledgedImeInteraction &&
+                        emojiPickerSession == null && !colorSheetVisible && !restoreFocusAfterColor
+                    ) {
+                        latestKeyboard?.show()
+                    }
+                    restoreImeOnReturn = false
                 }
             } else {
                 null
@@ -829,6 +842,7 @@ fun Composer(
         onPauseOrDispose {
             settle?.cancel()
             imePauseGeneration++
+            restoreImeOnReturn = false
             acknowledgedImeInteraction = imeInteractionGeneration
             imeReturning = true
         }
@@ -850,11 +864,20 @@ fun Composer(
         val pauseGeneration = imePauseGeneration
         val justHidden = wasImeVisible && !imeVisible
         wasImeVisible = imeVisible
-        if (imeVisible) acknowledgedImeInteraction = imeInteractionGeneration
+        if (imeVisible) {
+            acknowledgedImeInteraction = imeInteractionGeneration
+            if (windowInfo.isWindowFocused) restoreImeOnReturn = false
+        }
         if (!justHidden) return@LaunchedEffect
 
         val canDismiss = canDismissImeSession()
         pickerHidePending = false
+        if (
+            !windowInfo.isWindowFocused && imeReturning && inputFocused &&
+            emojiPickerSession == null && !colorSheetVisible && !restoreFocusAfterColor
+        ) {
+            restoreImeOnReturn = true
+        }
         if (!canDismiss) return@LaunchedEffect
         if (imeReturning) {
             delay(IME_RETURN_GRACE_MILLIS)

@@ -149,6 +149,44 @@ class ComposerImeRestoreTest {
     }
 
     @Test
+    fun returnRestoresTheKeyboardWhenAndroidLeavesItHidden() {
+        setComposerContent()
+        val field = compose.onNodeWithTag("chat_composer_field").performClick().assertIsFocused()
+        dispatchImeInsets(visible = true, heightPx = 0)
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle {
+            originalInputSessions = inputSessions
+            originalKeyboardShows = keyboardShows
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.STARTED
+            windowFocused.value = false
+        }
+        dispatchImeInsets(visible = false, heightPx = 0)
+        advanceFrames(2)
+        compose.runOnIdle { lifecycleOwner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        advanceFrames(2)
+        compose.mainClock.advanceTimeBy(700)
+        compose.runOnIdle {
+            assertEquals(originalKeyboardShows, keyboardShows)
+            windowFocused.value = true
+        }
+        advanceFrames(2)
+        compose.mainClock.advanceTimeBy(700)
+        field.assertIsFocused().assertTextEquals("draft")
+        compose.runOnIdle {
+            assertEquals(originalKeyboardShows + 1, keyboardShows)
+            assertEquals(originalInputSessions, inputSessions)
+        }
+
+        dispatchImeInsets(visible = true, heightPx = 0)
+        advanceFrames(2)
+        dispatchImeInsets(visible = false, heightPx = 0)
+        advanceFrames(2)
+        field.assertIsNotFocused().assertTextEquals("draft")
+        compose.mainClock.advanceTimeBy(700)
+        compose.runOnIdle { assertEquals(originalKeyboardShows + 1, keyboardShows) }
+    }
+
+    @Test
     fun activatingTheEditorSupersedesAnUnsettledHideAfterReturn() {
         setComposerContent()
         val field = compose.onNodeWithTag("chat_composer_field").performClick().assertIsFocused()
