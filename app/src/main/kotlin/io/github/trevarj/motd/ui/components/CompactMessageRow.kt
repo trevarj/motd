@@ -218,9 +218,9 @@ internal fun CompactMessageRow(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(containerModifier)
                 // Fade only the ordinary backing, never the row's text, avatars or highlights.
-                .messageBacking(drawFill)
-                .then(containerModifier),
+                .messageBacking(drawFill),
         sourceModifier =
             Modifier.messageRowClicks(
                 onClick = onClick,

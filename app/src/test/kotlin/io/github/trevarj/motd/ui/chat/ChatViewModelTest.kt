@@ -2405,16 +2405,17 @@ class ChatViewModelTest {
             val link = "https://crafterbin.example/paste"
             vm.saveDraft(link)
 
-            val first = vm.submit(link, {}, {})
+            val first = vm.submit(link, {}, {}, singleRowLabel = "first-label")
             runCurrent()
             manager.messageStarted.await()
 
-            val second = vm.submit(link, {}, {})
+            val second = vm.submit(link, {}, {}, singleRowLabel = "duplicate-label")
             val third = vm.submit(link, {}, {})
             runCurrent()
 
             // The fake records accepted messages only after sendGate; count admission while held.
             assertEquals(listOf(SentMessage(channel.id, link, null)), manager.messageAttempts)
+            assertEquals("first-label", manager.lastSingleRowLabel)
 
             sendGate.complete(Unit)
             advanceUntilIdle()
@@ -3569,10 +3570,11 @@ class ChatViewModelTest {
             val opened = CompletableDeferred<Long>()
             vm.saveDraft("/msg alice hello there")
 
-            vm.submit("/msg alice hello there", { opened.complete(it) })
+            vm.submit("/msg alice hello there", { opened.complete(it) }, singleRowLabel = "unused-label")
             val openedBuffer = opened.await()
 
             assertEquals(listOf(SentMessage(query.id, "hello there", replyTo = null)), manager.messages)
+            assertNull(manager.lastSingleRowLabel)
             assertEquals(query.id, openedBuffer)
         }
 
@@ -8030,6 +8032,8 @@ class ChatViewModelTest {
         private val historyAvailability: HistoryAvailability = HistoryAvailability.NegotiatingOrOffline,
     ) : NoopConnectionManager() {
         private var currentClient: IrcClient? = client
+        var lastSingleRowLabel: String? = null
+            private set
         override val connectionStates = MutableStateFlow(mapOf(networkId to state))
         override val connectionActivity =
             MutableStateFlow(
@@ -8100,7 +8104,9 @@ class ChatViewModelTest {
             text: String,
             replyToEventId: Long?,
             channelContext: String?,
+            singleRowLabel: String?,
         ): io.github.trevarj.motd.service.SendAcceptance {
+            lastSingleRowLabel = singleRowLabel
             messageAttempts += SentMessage(bufferId, text, replyToEventId, channelContext)
             onSendMessage?.invoke(bufferId, text, replyToEventId, channelContext)
             messageStarted.complete(Unit)

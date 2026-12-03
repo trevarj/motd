@@ -226,12 +226,16 @@ interface ConnectionManager {
         lookbackMs: Long?,
     ): HistoryResyncState = HistoryResyncState.Failed("unavailable")
 
-    /** Accepted means every chunk is durable, not necessarily written to the wire. */
+    /**
+     * Accepted means every chunk is durable, not necessarily written to the wire. [singleRowLabel]
+     * identifies the local row only when the send plans one chat chunk outside the bouncer console.
+     */
     suspend fun sendMessage(
         bufferId: Long,
         text: String,
         replyToEventId: TimelineEventId? = null,
         channelContext: String? = null,
+        singleRowLabel: String? = null,
     ): SendAcceptance
 
     /** Prepare the current connection before accepting a notification reply into the timeline. */

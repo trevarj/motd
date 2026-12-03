@@ -545,13 +545,13 @@ flowchart TD
   Wallpaper uses matching boundaries in its fixed viewport; the readable area
   between hosts stays unfaded. Header, composer, and floating controls remain unmasked.
   After Send at the followed live end, the durable outgoing row takes its full height on the
-  first visible frame and the rows above it make room without a placement spring. The new
-  bubble rises 8 dp on a graphics layer without fading its text or measuring the list again.
-  The editor clears immediately; no copy of draft text travels over the timeline. Live keyboard insets
-  move the viewport independently. Echo and failure update the same durable row. Reading history
-  or scrolling away does not jump back to newest. A submitted reply stays hidden until draft
-  acceptance or rejection. Updating a room's read anchor does not resubscribe to its roster;
-  member queries switch only when the resolved room ID changes.
+  first visible frame and the rows above it make room without a placement spring. For a live,
+  single-row composer send ready in time, an overlay moves the real painted bubble from the
+  field to the row without fading its text or measuring the list on animation ticks. The editor
+  clears immediately. Keyboard insets move the viewport independently, and echo and failure
+  update the same durable row. Reading history does not jump back to newest. A submitted
+  reply stays hidden until draft acceptance or rejection. Updating a room's read anchor
+  does not resubscribe to its roster; member queries switch only when the resolved room ID changes.
   Decode the typed chat route once per back-stack entry so its IRC-link handler stays stable
   across updates that do not change the conversation.
   Detail navigation observes canonical routing fields rather than chat-list previews.

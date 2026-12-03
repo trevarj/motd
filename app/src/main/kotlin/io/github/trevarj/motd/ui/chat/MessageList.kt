@@ -2194,7 +2194,16 @@ private fun MessageRow(
     val translationContent: (@Composable (Color) -> Unit)? =
         translation?.let { result -> { color -> InlineMessageTranslation(result, color) { onDismissTranslation(result.eventId) } } }
     val translationHostModifier = if (translation != null) Modifier.testTag("message_translation_host_${msg.id}") else Modifier
-    val sendRise = if (animateSendRise) outgoingMessageRise(msg.id) else Modifier
+    val admittedTravel =
+        if (animateSendRise) {
+            val owner = LocalSendTravel.current
+            remember(msg.id, owner) { if (standaloneAudio) null else owner?.ticketFor(msg.dedupKey) }
+        } else {
+            null
+        }
+    // A legacy replan keeps the row ID but replaces the payload. Drop its transform without replaying entry.
+    val travelModifier = admittedTravel?.takeIf { !standaloneAudio && it.key == msg.dedupKey }?.travelModifier(msg.id) ?: Modifier
+    val sendRise = if (animateSendRise && admittedTravel == null) outgoingMessageRise(msg.id) else Modifier
     val source: @Composable (Modifier) -> Unit = { rowModifier ->
         Column(
             modifier =
@@ -2293,7 +2302,7 @@ private fun MessageRow(
                         onMentionLongClick = onMentionLongClick,
                         sourceWrapper = translatedSourceWrapper,
                         trailingContent = translationContent.takeUnless { standaloneAudio },
-                        containerModifier = if (standaloneAudio) Modifier else translationHostModifier,
+                        containerModifier = if (standaloneAudio) Modifier else travelModifier.then(translationHostModifier),
                     )
                 }
             }

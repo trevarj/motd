@@ -69,6 +69,7 @@ internal open class NoopConnectionManager(
         text: String,
         replyToEventId: TimelineEventId?,
         channelContext: String?,
+        singleRowLabel: String?,
     ): SendAcceptance = SendAcceptance.Accepted(emptyList())
 
     override suspend fun sendNotificationReply(

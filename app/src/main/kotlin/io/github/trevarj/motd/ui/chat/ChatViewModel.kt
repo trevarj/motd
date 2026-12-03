@@ -2695,6 +2695,7 @@ class ChatViewModel
             onOpenBuffer: (Long) -> Unit,
             onOpenChannelList: (Long) -> Unit = {},
             followNewest: Boolean = true,
+            singleRowLabel: String? = null,
         ) = viewModelScope.launch {
             val current = state.value.buffer
             val networkId = current?.networkId
@@ -2716,7 +2717,13 @@ class ChatViewModel
                     try {
                         val result =
                             withContext(ioDispatcher) {
-                                val acceptance = connectionManager.sendMessage(roomId, cmd.text, submission.snapshot.replyToEventId)
+                                val acceptance =
+                                    connectionManager.sendMessage(
+                                        roomId,
+                                        cmd.text,
+                                        submission.snapshot.replyToEventId,
+                                        singleRowLabel = singleRowLabel,
+                                    )
                                 // Cancellation can discard a result dispatched back to Main, but never an accepted clear.
                                 if (acceptance is SendAcceptance.Accepted) clearDraftSubmission(submission)
                                 acceptance

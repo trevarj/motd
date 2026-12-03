@@ -143,6 +143,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
@@ -276,6 +277,7 @@ import io.github.trevarj.motd.service.ChannelWatchDuration
 import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.service.NotificationMode
 import io.github.trevarj.motd.service.PresenceKey
+import io.github.trevarj.motd.service.newOutgoingLabel
 import io.github.trevarj.motd.ui.ai.AiCustomStylesSheet
 import io.github.trevarj.motd.ui.ai.AiTextSheet
 import io.github.trevarj.motd.ui.ai.AiTextSource
@@ -828,6 +830,9 @@ internal fun ChatScreen(
         nickNormalizer = nickNormalizer,
         onSubmit = { raw, followNewest ->
             viewModel.submit(raw, onOpenBuffer = onOpenBuffer, onOpenChannelList = onOpenChannelList, followNewest = followNewest)
+        },
+        onSubmitWithTravel = { raw, label ->
+            viewModel.submit(raw, onOpenBuffer = onOpenBuffer, onOpenChannelList = onOpenChannelList, singleRowLabel = label)
         },
         onTyping = viewModel::sendTyping,
         onSetReply = { message ->
@@ -1393,6 +1398,7 @@ internal fun ChatContent(
     onOpenPalette: (PaletteDocument, String) -> Unit,
     nickNormalizer: (String) -> String,
     onSubmit: (String, Boolean) -> Unit,
+    onSubmitWithTravel: ((String, String) -> Unit)? = null,
     onTyping: (Boolean) -> Unit,
     onSetReply: (MessageEntity?) -> Unit,
     // React to a message. Takes the whole entity so a still-pending own message (msgid == null) can
@@ -3939,6 +3945,12 @@ internal fun ChatContent(
                 !readAloudOptionsOpen && redactionTarget == null && reactionPickerTarget == null && translationTarget == null &&
                 forwardState == null && aiTextState == AiTextUiState.Closed && !ebooksOffersOpen && !ebooksHelpOpen &&
                 ebooksResults == null && ebooksResultsError == null && pendingDccAccept == null
+        val travelEnabled = onSubmitWithTravel != null && (buffer?.type == BufferType.CHANNEL || buffer?.type == BufferType.QUERY)
+        val sendTravel =
+            remember(travelEnabled, traceBufferId, presentationVisit, conversationLayout.effective) {
+                if (travelEnabled) SendTravel() else null
+            }
+        val travelMayStart by rememberUpdatedState(ordinaryChat && timelineVisible && initialPositionSettled && payloadAllowed)
         val keyboardBlocked = !ordinaryChat || composerOverlayOpen
         DisposableEffect(keyboardBlocked, onKeyboardBlockedChange) {
             onKeyboardBlockedChange(keyboardBlocked)
@@ -4549,7 +4561,8 @@ internal fun ChatContent(
                     // TopAppBar owns the status-bar inset. Only the foreground follows Scaffold padding;
                     // the wallpaper keeps a fixed origin and size while the header and IME animate.
                     // Only the bottom host consumes navigation padding, so messages scroll under the gesture handle.
-                    Box(
+                    SendTravelHost(
+                        owner = sendTravel,
                         modifier =
                             Modifier
                                 .fillMaxSize()
@@ -4709,8 +4722,26 @@ internal fun ChatContent(
                                                     // durable draft and republishes it if the send never lands, so this
                                                     // is presentation only -- notifying onDraftChanged here would count
                                                     // as an edit and make the submission itself stale.
+                                                    val travelLabel =
+                                                        if (followNewest && onSubmitWithTravel != null && sendTravel != null &&
+                                                            travelMayStart && liveViewportAvailable() && !sendTravel.fieldBounds.isEmpty &&
+                                                            parseCommand(text) is ChatCommand.Message &&
+                                                            scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f
+                                                        ) {
+                                                            newOutgoingLabel().also { label ->
+                                                                sendTravel.arm(label, readTopHostHeightPx) {
+                                                                    travelMayStart && autoFollow.following && liveViewportAvailable()
+                                                                }
+                                                            }
+                                                        } else {
+                                                            null
+                                                        }
                                                     composerText = TextFieldValue("")
-                                                    onSubmit(text, followNewest)
+                                                    if (travelLabel != null && onSubmitWithTravel != null) {
+                                                        onSubmitWithTravel(text, travelLabel)
+                                                    } else {
+                                                        onSubmit(text, followNewest)
+                                                    }
                                                     if (followNewest) {
                                                         scope.launch { scrollToNewest(animate = true, reason = "composer_send_action") }
                                                     }
@@ -4791,6 +4822,7 @@ internal fun ChatContent(
                                         },
                                         keyboardShortcutsEnabled = ordinaryChat,
                                         onKeyboardOverlayChanged = { composerOverlayOpen = it },
+                                        onFieldPositioned = sendTravel?.let { travel -> { bounds -> travel.fieldBounds = bounds } },
                                     )
                                 }
                             },

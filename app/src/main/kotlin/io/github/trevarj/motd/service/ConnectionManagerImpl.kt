@@ -2843,7 +2843,8 @@ class ConnectionManagerImpl
             text: String,
             replyToEventId: Long?,
             channelContext: String?,
-        ): SendAcceptance = sendMessageInternal(bufferId, text, replyToEventId, channelContext, notificationClient = null)
+            singleRowLabel: String?,
+        ): SendAcceptance = sendMessageInternal(bufferId, text, replyToEventId, channelContext, notificationClient = null, singleRowLabel = singleRowLabel)
 
         override suspend fun sendNotificationReply(
             bufferId: Long,
@@ -3085,6 +3086,7 @@ class ConnectionManagerImpl
             channelContext: String?,
             notificationClient: IrcClient?,
             scheduled: ScheduledAttempt? = null,
+            singleRowLabel: String? = null,
         ): SendAcceptance =
             sendLifecycle.sending {
                 ensurePendingRecovered()
@@ -3151,7 +3153,9 @@ class ConnectionManagerImpl
                 if (chunks.isEmpty()) {
                     return@sending SendAcceptance.Rejected(SendRejectionReason.INVALID_CONTENT)
                 }
-                val planned = chunks.map { chunk -> PlannedOutgoingChunk(chunk, newOutgoingLabel()) }
+                // The chat planner emits only PRIVMSG and ACTION. The console is not a travel destination.
+                val rowLabel = singleRowLabel?.takeIf { !bouncerServConsole && chunks.size == 1 }
+                val planned = chunks.map { chunk -> PlannedOutgoingChunk(chunk, rowLabel ?: newOutgoingLabel()) }
                 currentCoroutineContext().ensureActive()
                 // Persisted outside the send lock on purpose: the pending row's visibility must not queue
                 // behind another send's wire write, whose blocking flush can wedge for seconds on a

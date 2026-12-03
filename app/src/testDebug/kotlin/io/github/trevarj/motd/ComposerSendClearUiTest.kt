@@ -545,6 +545,7 @@ class ComposerSendClearUiTest {
         chatViewModel: ChatViewModel? = null,
         forwardEnabled: Boolean = false,
         surfaceEffects: SurfaceEffects = SurfaceEffects(),
+        onSubmitWithTravel: ((String, String) -> Unit)? = null,
         onSubmit: (String, Boolean) -> Unit,
     ) {
         compose.setContent {
@@ -608,6 +609,7 @@ class ComposerSendClearUiTest {
                             onInviteUser = onInviteUser,
                             nickNormalizer = { it.lowercase() },
                             onSubmit = onSubmit,
+                            onSubmitWithTravel = onSubmitWithTravel,
                             onTyping = {},
                             onSetReply = {
                                 onSetReply(it)
@@ -5393,6 +5395,152 @@ class ComposerSendClearUiTest {
         assertTrue("The first durable body rises into the full-height row", body.fetchSemanticsNode().boundsInRoot.top < bounds.top)
         assertEquals(first.id, body.fetchSemanticsNode().id)
         bodies.assertCountEquals(1)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun composerTravelMovesOneDurableBodyWithoutMovingHistoryWithIt() {
+        val history = headerHistory()
+        val pages = MutableStateFlow(PagingData.from(history))
+        val text = "Travel from the composer"
+        val pending = startComposerTravel(text, history, pages)
+        val prior = compose.onNodeWithText(history.first().text, useUnmergedTree = true)
+        val body = compose.onNodeWithText(text, useUnmergedTree = true)
+        val allBodies = compose.onAllNodesWithText(text, useUnmergedTree = true)
+        val start = body.getUnclippedBoundsInRoot()
+        allBodies.assertCountEquals(1)
+        val startId = body.fetchSemanticsNode().id
+        val priorAtStart = prior.getUnclippedBoundsInRoot()
+        compose.mainClock.advanceTimeBy(64)
+        val beforeEcho = body.getUnclippedBoundsInRoot()
+        val echo = pending.copy(msgid = "flight-echo", pendingLabel = null, serverTimeAuthoritative = true)
+        compose.runOnIdle { pages.value = PagingData.from(listOf(echo) + history) }
+        val confirmed = compose.onAllNodesWithTag(timelineMessageTag(echo.msgid, echo.id), useUnmergedTree = true)
+        compose.mainClock.advanceTimeUntil(1_000) { confirmed.fetchSemanticsNodes().isNotEmpty() }
+        allBodies.assertCountEquals(1)
+        assertEquals(startId, body.fetchSemanticsNode().id)
+        val afterEcho = body.getUnclippedBoundsInRoot()
+        assertTrue("Echo does not restart the ongoing travel", afterEcho.top <= beforeEcho.top)
+        compose.mainClock.advanceTimeBy(240)
+        val finish = body.getUnclippedBoundsInRoot()
+        assertTrue("An unchanged-size echo continues the flight", afterEcho.left < finish.left)
+        assertTrue("The real message travels farther than the inline rise", start.top - finish.top > 8.dp)
+        assertEquals(priorAtStart, prior.getUnclippedBoundsInRoot())
+        assertEquals(startId, body.fetchSemanticsNode().id)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun legacyReplanReplacesFlyingPayloadWithoutReplayingItsEntry() = assertReplannedTravel(multiline = true)
+
+    @Test
+    @Config(sdk = [35])
+    fun changedDedupKeyCutsTravelEvenWhenPaintedSizeIsUnchanged() = assertReplannedTravel(multiline = false)
+
+    private fun assertReplannedTravel(multiline: Boolean) {
+        val firstChunk = "Travel from the composer"
+        val secondChunk = "Second legacy chunk"
+        val text = if (multiline) "$firstChunk\n$secondChunk" else firstChunk
+        val history = headerHistory()
+        val pages = MutableStateFlow(PagingData.from(history))
+        val pending = startComposerTravel(text, history, pages)
+        val tag = timelineMessageTag(null, pending.id)
+        val row = compose.onNodeWithTag(tag, useUnmergedTree = true)
+        val original = compose.onNodeWithText(text, useUnmergedTree = true)
+        val rowId = row.fetchSemanticsNode().id
+        assertTravelInProgress(text)
+
+        // Legacy fallback reuses the first ID and server time, with new labels for every chunk.
+        // Keep the first body's paint unchanged in the single-line control to isolate key invalidation.
+        val first = pending.copy(text = firstChunk, pendingLabel = "legacy-one", dedupKey = "pending:legacy-one")
+        val second = first.copy(id = 102, timelineOrder = 102, text = secondChunk, pendingLabel = "legacy-two", dedupKey = "pending:legacy-two")
+        compose.runOnIdle { pages.value = PagingData.from(listOf(second, first) + history) }
+        val sibling = compose.onAllNodesWithText(second.text, useUnmergedTree = true)
+        compose.mainClock.advanceTimeUntil(1_000) { sibling.fetchSemanticsNodes().isNotEmpty() }
+        if (multiline) original.assertDoesNotExist()
+        assertEquals("The first chunk keeps the durable row", rowId, row.fetchSemanticsNode().id)
+        compose.onAllNodesWithText(first.text, useUnmergedTree = true).assertCountEquals(1)
+        sibling.assertCountEquals(1)
+        val retainedBody = compose.onNodeWithText(first.text, useUnmergedTree = true).assertIsDisplayed()
+        val siblingBody = compose.onNodeWithText(second.text, useUnmergedTree = true).assertIsDisplayed()
+        val retainedAtReplan = retainedBody.getUnclippedBoundsInRoot()
+        val siblingAtReplan = siblingBody.getUnclippedBoundsInRoot()
+        compose.mainClock.advanceTimeBy(240)
+        assertEquals("Rewritten row draws inline immediately and does not rise again", retainedAtReplan, retainedBody.getUnclippedBoundsInRoot())
+        val siblingSettled = siblingBody.getUnclippedBoundsInRoot()
+        assertEquals("New chunk does not inherit composer travel", siblingAtReplan.left, siblingSettled.left)
+        assertTrue("New chunk can only use the normal inline rise", siblingAtReplan.top - siblingSettled.top in 0.dp..8.dp)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun sameKeyEchoWithTallerBodyCutsTravelToInline() {
+        val text = "Travel from the composer"
+        val history = headerHistory()
+        val pages = MutableStateFlow(PagingData.from(history))
+        val pending = startComposerTravel(text, history, pages)
+        assertTravelInProgress(text)
+
+        val echo =
+            pending.copy(
+                text = "$text\nFirst extra line\nSecond extra line\nThird extra line",
+                msgid = "resized-flight-echo",
+                pendingLabel = null,
+                serverTimeAuthoritative = true,
+            )
+        compose.runOnIdle { pages.value = PagingData.from(listOf(echo) + history) }
+        val confirmed = compose.onAllNodesWithTag(timelineMessageTag(echo.msgid, echo.id), useUnmergedTree = true)
+        compose.mainClock.advanceTimeUntil(1_000) { confirmed.fetchSemanticsNodes().isNotEmpty() }
+        val body = compose.onNodeWithText(echo.text, useUnmergedTree = true).assertIsDisplayed()
+        val resized = body.getUnclippedBoundsInRoot()
+        compose.mainClock.advanceTimeBy(240)
+        assertEquals("The resized echo immediately draws in the row at full size", resized, body.getUnclippedBoundsInRoot())
+    }
+
+    private fun assertTravelInProgress(text: String) {
+        val body = compose.onNodeWithText(text, useUnmergedTree = true)
+        val start = body.getUnclippedBoundsInRoot()
+        compose.mainClock.advanceTimeBy(48)
+        val mid = body.getUnclippedBoundsInRoot()
+        assertTrue("The original body is traveling from the composer, not just rising inline", mid.left > start.left + 1.dp)
+    }
+
+    private fun startComposerTravel(
+        text: String,
+        history: List<MessageEntity>,
+        pages: MutableStateFlow<PagingData<MessageEntity>>,
+    ): MessageEntity {
+        var sent: MessageEntity? = null
+        setContent(
+            draft = { ComposerDraftState(text, hydrated = true, revision = 1) },
+            pages = pages,
+            collapseTitleBar = { false },
+            onSubmitWithTravel = { raw, label ->
+                val outgoing =
+                    history.first().copy(
+                        id = 101,
+                        timelineOrder = 101,
+                        serverTime = 101_000,
+                        msgid = null,
+                        sender = "me",
+                        text = raw,
+                        isSelf = true,
+                        pendingLabel = label,
+                        dedupKey = "pending:$label",
+                        serverTimeAuthoritative = false,
+                    )
+                sent = outgoing
+                pages.value = PagingData.from(listOf(outgoing) + history)
+            },
+            onSubmit = { _, _ -> error("The stationary live composer should arm the travel") },
+        )
+        compose.onNodeWithTag("chat_timeline").performScrollToIndex(0)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        val pending = checkNotNull(sent)
+        val rows = compose.onAllNodesWithTag(timelineMessageTag(null, pending.id), useUnmergedTree = true)
+        compose.mainClock.advanceTimeUntil(1_000) { rows.fetchSemanticsNodes().isNotEmpty() }
+        return pending
     }
 
     @Test

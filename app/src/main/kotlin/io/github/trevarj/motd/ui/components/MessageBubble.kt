@@ -765,8 +765,8 @@ fun MessageBubble(
             modifier =
                 Modifier
                     .chatBubbleWidth()
-                    .then(surfaceModifier)
-                    .then(containerModifier),
+                    .then(containerModifier)
+                    .then(surfaceModifier),
             sourceModifier =
                 Modifier.messageRowClicks(
                     onClick = onClick,
@@ -1169,10 +1169,10 @@ private fun ComfortableActionBubble(
             modifier =
                 Modifier
                     .chatBubbleWidth()
+                    .then(containerModifier)
                     .shadow(if (backgroundAlpha == 0f) 0.dp else comfortableElevation(COMFORTABLE_BUBBLE_ELEVATION), shape)
                     .clip(shape)
-                    .messageBacking(rowFill)
-                    .then(containerModifier),
+                    .messageBacking(rowFill),
             sourceModifier =
                 Modifier
                     .testTag("chat_action_row")
@@ -1447,9 +1447,9 @@ private fun ActionMessageRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .then(containerModifier)
                     .messageBacking(drawFill)
-                    .actionAccentRail(if (hasMention) MaterialTheme.colorScheme.primary else accent)
-                    .then(containerModifier),
+                    .actionAccentRail(if (hasMention) MaterialTheme.colorScheme.primary else accent),
             sourceModifier =
                 Modifier
                     .testTag("chat_action_row")
@@ -1806,8 +1806,8 @@ private fun TwoLineMessageRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .messageBacking(drawFill, blurEnabled = !hasMention)
-                .then(containerModifier),
+                .then(containerModifier)
+                .messageBacking(drawFill, blurEnabled = !hasMention),
         sourceModifier =
             Modifier.messageRowClicks(
                 onClick = onClick,
