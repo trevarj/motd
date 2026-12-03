@@ -1,0 +1,3 @@
+- Keep the message keyboard open when you switch away from motd and back.
+- Show sent messages sooner in busy chats, including on a cold start.
+- Restore the order of push-delivered notices without timestamps when matching live IRC messages supply them.
