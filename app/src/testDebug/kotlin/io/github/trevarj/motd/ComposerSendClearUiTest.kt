@@ -223,7 +223,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
+import java.time.Duration
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -5431,6 +5433,15 @@ class ComposerSendClearUiTest {
 
     @Test
     @Config(sdk = [35])
+    fun composerTravelStillRunsWhenTheDurableRowIsDelayed() {
+        val history = headerHistory()
+        val text = "Travel after delayed row placement"
+        startComposerTravel(text, history, MutableStateFlow(PagingData.from(history)), placementDelayMs = 240)
+        assertTravelInProgress(text)
+    }
+
+    @Test
+    @Config(sdk = [35])
     fun legacyReplanReplacesFlyingPayloadWithoutReplayingItsEntry() = assertReplannedTravel(multiline = true)
 
     @Test
@@ -5509,6 +5520,7 @@ class ComposerSendClearUiTest {
         text: String,
         history: List<MessageEntity>,
         pages: MutableStateFlow<PagingData<MessageEntity>>,
+        placementDelayMs: Long = 0,
     ): MessageEntity {
         var sent: MessageEntity? = null
         setContent(
@@ -5530,6 +5542,7 @@ class ComposerSendClearUiTest {
                         serverTimeAuthoritative = false,
                     )
                 sent = outgoing
+                if (placementDelayMs > 0) ShadowSystemClock.advanceBy(Duration.ofMillis(placementDelayMs))
                 pages.value = PagingData.from(listOf(outgoing) + history)
             },
             onSubmit = { _, _ -> error("The stationary live composer should arm the travel") },

@@ -558,8 +558,10 @@ flowchart TD
   between hosts stays unfaded. Header, composer, and floating controls remain unmasked.
   After Send at the followed live end, the durable outgoing row takes its full height on the
   first visible frame and the rows above it make room without a placement spring. For a live,
-  single-row composer send ready in time, an overlay moves the real painted bubble from the
-  field to the row without fading its text or measuring the list on animation ticks. The editor
+  single-row composer send, an overlay moves the real painted bubble from the field to the
+  row without fading its text or measuring the list on animation ticks. The row can claim
+  the animation within 500 ms of Send, including time spent waiting for local persistence
+  and Paging; the deadline does not delay the row or extend its animation. The editor
   clears immediately. Keyboard insets move the viewport independently, and echo and failure
   update the same durable row. Reading history does not jump back to newest. A submitted
   reply stays hidden until draft acceptance or rejection. Updating a room's read anchor

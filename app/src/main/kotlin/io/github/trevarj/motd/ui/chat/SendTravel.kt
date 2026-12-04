@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.data.sync.SemanticIdentity
 import kotlinx.coroutines.launch
 
-private const val ClaimWindowMs = 150L
+private const val ClaimWindowMs = 500L
 private const val StartScale = 0.84f
 private val TravelSpec = tween<Float>(195, easing = LinearOutSlowInEasing)
 internal val LocalSendTravel = staticCompositionLocalOf<SendTravel?> { null }
