@@ -1,0 +1,1 @@
+- Fix sent messages sometimes skipping the animation from the composer into the chat.
