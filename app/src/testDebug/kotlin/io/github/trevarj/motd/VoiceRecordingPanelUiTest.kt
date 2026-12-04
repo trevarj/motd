@@ -1,5 +1,6 @@
 package io.github.trevarj.motd
 
+import android.content.Context
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -9,17 +10,28 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.audio.AudioPlaybackState
+import io.github.trevarj.motd.audio.AudioWaveform
+import io.github.trevarj.motd.ui.chat.StagedVoiceMessage
 import io.github.trevarj.motd.ui.chat.VoiceComposerPanel
 import io.github.trevarj.motd.ui.chat.VoiceLevelTrace
 import io.github.trevarj.motd.ui.chat.VoiceMessageUiState
@@ -34,6 +46,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -150,6 +163,65 @@ class VoiceRecordingPanelUiTest {
             assertEquals(1, cancelled)
             assertEquals(1, stopped)
         }
+    }
+
+    @Test fun stagedReview_seeksPlayingPreviewAndResetsForUnrelatedAudio() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val staged =
+            StagedVoiceMessage(
+                file = File(context.cacheDir, "review.ogg"),
+                durationMs = 8_000,
+                mimeType = "audio/ogg",
+                extension = "ogg",
+                sizeBytes = 1,
+                encrypted = false,
+                destination = null,
+                waveform = AudioWaveform.EMPTY,
+            )
+        val playback = mutableStateOf(AudioPlaybackState())
+        var seek: Pair<String, Long>? = null
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                VoiceComposerPanel(
+                    state = VoiceMessageUiState(staged = staged),
+                    playbackState = playback.value,
+                    onDelete = {},
+                    onCancelRecording = {},
+                    onStopRecording = {},
+                    onSend = { error("Preview actions must not send") },
+                    onPreview = { preview ->
+                        assertEquals(staged.file.toURI().toString(), preview.url)
+                        playback.value =
+                            AudioPlaybackState(
+                                activeId = preview.playbackId,
+                                playing = true,
+                                canSeek = true,
+                                positionMs = 6_000,
+                                durationMs = staged.durationMs,
+                            )
+                    },
+                    onPreviewSeek = { preview, position -> seek = preview.playbackId to position },
+                    onToggleEncryption = {},
+                    onDestinationSelected = {},
+                    onErrorDismissed = {},
+                )
+            }
+        }
+
+        compose.onNodeWithText(context.getString(R.string.voice_review_title)).assertIsDisplayed()
+        val play = compose.onNodeWithTag("voice_preview_play")
+        val scrubber = compose.onNodeWithTag("voice_preview_scrubber")
+        play.performClick()
+        play.assertContentDescriptionEquals(context.getString(R.string.voice_review_pause))
+        scrubber
+            .assertRangeInfoEquals(ProgressBarRangeInfo(0.75f, 0f..1f))
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(0.25f) }
+        compose.runOnIdle {
+            assertEquals(playback.value.activeId to 2_000L, seek)
+            playback.value = playback.value.copy(activeId = "other-audio")
+        }
+        play.assertContentDescriptionEquals(context.getString(R.string.voice_review_play))
+        scrubber.assertRangeInfoEquals(ProgressBarRangeInfo(0f, 0f..1f)).assertIsNotEnabled()
     }
 
     private fun panelHeight() =

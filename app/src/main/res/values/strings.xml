@@ -991,6 +991,21 @@
         <item quantity="other">%1$d characters</item>
     </plurals>
     <string name="upload_confirm_title">Ready to upload</string>
+    <string name="voice_review_title">Review voice message</string>
+    <string name="voice_review_time">%1$s / %2$s</string>
+    <string name="voice_review_position">Voice preview position</string>
+    <string name="voice_review_play">Play voice preview</string>
+    <string name="voice_review_pause">Pause voice preview</string>
+    <string name="voice_review_retry">Retry voice preview</string>
+    <string name="voice_review_discard">Discard voice message</string>
+    <string name="voice_review_upload_options">Voice upload options</string>
+    <string name="voice_review_encrypted">Encrypted upload</string>
+    <string name="voice_review_standard">Standard audio link</string>
+    <string name="voice_review_file_details">%1$s · %2$s</string>
+    <string name="voice_review_encrypt">Encrypt upload</string>
+    <string name="voice_review_encrypt_note">The host cannot listen. IRC servers and bouncers can see the key in the link.</string>
+    <string name="voice_review_standard_note">The host and anyone with the link can play the audio in any client.</string>
+    <string name="voice_review_send">Send voice</string>
     <string name="upload_review_image">Open full-screen image preview</string>
     <string name="upload_review_close">Close image preview</string>
     <string name="upload_destination">Destination</string>

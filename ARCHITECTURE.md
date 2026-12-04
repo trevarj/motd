@@ -480,6 +480,9 @@ flowchart TD
   Opening tools expands the same floating pill around one horizontally scrolling
   row. Markdown and draft upload are direct actions, not an overflow menu.
   Large keeps its separate top toolbar.
+  Voice review draws the recorded envelope as a seek control and advances its playhead
+  between samples from the local player. Paused and reduced-motion review use
+  the reported playback position directly. Upload settings do not send the draft.
   Toolbar long-press shows the action name and purpose, with a Markdown example;
   normal taps perform actions. Voice recording retains its separate hold gesture.
   The recording strip draws 1.2 seconds of live peaks on demand, separate

@@ -66,6 +66,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -77,6 +78,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -87,7 +89,6 @@ import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.RecordVoiceOver
@@ -103,6 +104,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -182,6 +184,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -301,7 +304,7 @@ import io.github.trevarj.motd.ui.components.ReadAloudVoiceOptions
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
 import io.github.trevarj.motd.ui.components.SurfaceBackdropPage
 import io.github.trevarj.motd.ui.components.TypingIndicatorRow
-import io.github.trevarj.motd.ui.components.WaveformScrubber
+import io.github.trevarj.motd.ui.components.VoiceReviewWaveform
 import io.github.trevarj.motd.ui.components.avatarsHidden
 import io.github.trevarj.motd.ui.components.captureSurfaceBackdrop
 import io.github.trevarj.motd.ui.components.densityLabel
@@ -6844,22 +6847,33 @@ internal fun VoiceComposerPanel(
     ) {
         val staged = lastStaged ?: return@AnimatedVisibility
         val progress = state.progress
-        val destination = staged.destination
+        val reviewEnabled = state.staged != null && !state.sending
+        val title = stringResource(R.string.voice_review_title)
         val preview =
-            remember(staged.file, staged.durationMs, staged.mimeType, staged.sizeBytes) {
+            remember(staged.file, staged.durationMs, staged.mimeType, staged.sizeBytes, staged.waveform, title) {
                 AudioAttachment(
                     url = staged.file.toURI().toString(),
-                    title = "Voice message",
+                    title = title,
                     mimeType = staged.mimeType,
                     durationMs = staged.durationMs,
                     sizeBytes = staged.sizeBytes,
                     voice = true,
+                    waveform = staged.waveform,
                 )
             }
-        val previewActive = playbackState.activeId == preview.playbackId
+        val previewActive = state.staged != null && playbackState.activeId == preview.playbackId
         val previewPlaying = previewActive && playbackState.playing
         val previewDurationMs = playbackState.durationMs?.takeIf { previewActive && it > 0 } ?: staged.durationMs
         val previewPositionMs = playbackState.positionMs.takeIf { previewActive } ?: 0L
+        val previewLoading = previewActive && playbackState.loading
+        val previewError = playbackState.error.takeIf { previewActive }
+        val playbackAction =
+            when {
+                previewLoading -> Icons.Filled.Close to R.string.audio_cancel_loading
+                previewError != null -> Icons.Filled.Refresh to R.string.voice_review_retry
+                previewPlaying -> Icons.Filled.Pause to R.string.voice_review_pause
+                else -> Icons.Filled.PlayArrow to R.string.voice_review_play
+            }
         Surface(
             modifier = modifier.fillMaxWidth().testTag("voice_preview_panel"),
             color = panelColor,
@@ -6869,80 +6883,85 @@ internal fun VoiceComposerPanel(
             Column {
                 HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
                 Column(
-                    Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Mic, null, tint = previewInk)
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Voice message", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "${formatAudioDuration(staged.durationMs)} · ${staged.mimeType} · ${formatBytes(staged.sizeBytes)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
-                        IconButton(onClick = { onPreview(preview) }, enabled = !state.sending, modifier = Modifier.testTag("voice_preview_play")) {
-                            Icon(if (previewPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (previewPlaying) "Pause" else "Play")
-                        }
-                        IconButton(onClick = onDelete, enabled = !state.sending, modifier = Modifier.testTag("voice_delete")) {
-                            Icon(Icons.Filled.Delete, "Delete")
-                        }
-                    }
-                    WaveformScrubber(
-                        value = (previewPositionMs.toFloat() / previewDurationMs.coerceAtLeast(1L)).coerceIn(0f, 1f),
-                        onValueChange = { fraction ->
-                            onPreviewSeek(preview, (fraction * previewDurationMs).toLong())
-                        },
-                        onValueChangeFinished = {},
-                        enabled = !state.sending && previewActive && !playbackState.loading,
-                        waveform = staged.waveform,
-                        modifier = Modifier.fillMaxWidth().testTag("voice_preview_scrubber"),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Lock, null)
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Encrypt upload", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                            Text(
-                                if (staged.encrypted) {
-                                    "The host cannot listen. IRC servers and bouncers can see the key in the link."
-                                } else {
-                                    "Standard audio link. The host and anyone with the link can play it in any client."
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
-                        Switch(
-                            checked = staged.encrypted,
-                            onCheckedChange = { onToggleEncryption() },
-                            enabled = !state.sending,
-                            modifier = Modifier.testTag("voice_encryption_toggle"),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(
+                                R.string.voice_review_time,
+                                formatAudioDuration(previewPositionMs),
+                                formatAudioDuration(previewDurationMs),
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = previewInk,
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                destination?.backend?.label ?: "Soju file host",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Text(
-                                destination?.let(::backendRetention)
-                                    ?: "Uses the file host advertised by this IRC network",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = { onPreview(preview) },
+                            enabled = reviewEnabled,
+                            modifier = Modifier.testTag("voice_preview_play"),
+                        ) {
+                            Icon(playbackAction.first, stringResource(playbackAction.second))
                         }
+                        VoiceReviewWaveform(
+                            waveform = staged.waveform,
+                            positionMs = previewPositionMs,
+                            durationMs = previewDurationMs,
+                            speed = playbackState.speed,
+                            playing = reviewEnabled && previewPlaying && !previewLoading && previewError == null,
+                            canSeek = reviewEnabled && previewActive && playbackState.canSeek && !previewLoading && previewError == null,
+                            ink = previewInk,
+                            onSeek = { onPreviewSeek(preview, it) },
+                            modifier = Modifier.weight(1f).testTag("voice_preview_scrubber"),
+                        )
+                        IconButton(onClick = onDelete, enabled = reviewEnabled, modifier = Modifier.testTag("voice_delete")) {
+                            Icon(Icons.Filled.Delete, stringResource(R.string.voice_review_discard))
+                        }
+                    }
+                    if (previewError != null) {
+                        Text(
+                            previewError,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = recordingInk,
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         TextButton(
                             onClick = { destinationSheet = true },
-                            enabled = !state.sending,
-                            modifier = Modifier.testTag("voice_destination"),
+                            enabled = reviewEnabled,
+                            modifier = Modifier.weight(1f).testTag("voice_destination"),
                             colors = readableTextButtonColors(background = panelColor),
                         ) {
-                            Text("Change")
+                            Icon(Icons.Outlined.Tune, stringResource(R.string.voice_review_upload_options), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    staged.destination?.backend?.label ?: AttachmentBackend.SOJU_FILEHOST.label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                Text(
+                                    stringResource(if (staged.encrypted) R.string.voice_review_encrypted else R.string.voice_review_standard),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                        Button(onClick = onSend, enabled = reviewEnabled, modifier = Modifier.testTag("voice_send")) {
+                            Icon(Icons.Outlined.CloudUpload, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.voice_review_send))
                         }
                     }
                     when (progress) {
@@ -6963,11 +6982,6 @@ internal fun VoiceComposerPanel(
 
                         is VoiceSendProgress.Complete -> {}
                     }
-                    Button(onClick = onSend, enabled = !state.sending, modifier = Modifier.fillMaxWidth().testTag("voice_send")) {
-                        Icon(Icons.Outlined.CloudUpload, null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Send")
-                    }
                 }
             }
         }
@@ -6981,6 +6995,7 @@ internal fun VoiceComposerPanel(
                 config =
                     staged.destination ?: io.github.trevarj.motd.attachment
                         .PasteBackendConfig(),
+                onToggleEncryption = onToggleEncryption,
                 onSelect = {
                     destinationSheet = false
                     onDestinationSelected(it)
@@ -7005,6 +7020,7 @@ internal fun VoiceDestinationSheet(
     staged: StagedVoiceMessage,
     config: io.github.trevarj.motd.attachment.PasteBackendConfig,
     onSelect: (io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit,
+    onToggleEncryption: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -7021,7 +7037,29 @@ internal fun VoiceDestinationSheet(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .testTag("voice_destination_sheet"),
         ) {
-            Text("Voice destination", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.voice_review_upload_options), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(R.string.voice_review_file_details, staged.mimeType, formatBytes(staged.sizeBytes)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            androidx.compose.material3.ListItem(
+                headlineContent = { Text(stringResource(R.string.voice_review_encrypt)) },
+                supportingContent = {
+                    Text(stringResource(if (staged.encrypted) R.string.voice_review_encrypt_note else R.string.voice_review_standard_note))
+                },
+                trailingContent = {
+                    Switch(
+                        checked = staged.encrypted,
+                        onCheckedChange = null,
+                    )
+                },
+                modifier =
+                    Modifier
+                        .testTag("voice_encryption_toggle")
+                        .toggleable(value = staged.encrypted, role = Role.Switch) { onToggleEncryption() },
+            )
+            HorizontalDivider()
             uploadDestinations(staged.source, config, sojuFileHostAvailable = true).forEach { destination ->
                 val soju = destination.config.backend == AttachmentBackend.SOJU_FILEHOST
                 androidx.compose.material3.ListItem(

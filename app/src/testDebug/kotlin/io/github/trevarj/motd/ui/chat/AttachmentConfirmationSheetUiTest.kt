@@ -802,6 +802,7 @@ class AttachmentConfirmationSheetUiTest {
     fun voiceDestinationsOfferEveryBinaryBackendOnceAndSelectDefaultSoju() {
         val config = PasteBackendConfig()
         var selected: PasteBackendConfig? = config
+        val encrypted = mutableStateOf(false)
         compose.setContent {
             MotdTheme {
                 VoiceDestinationSheet(
@@ -812,20 +813,28 @@ class AttachmentConfirmationSheetUiTest {
                             mimeType = "audio/ogg",
                             extension = "ogg",
                             sizeBytes = 1,
-                            encrypted = false,
+                            encrypted = encrypted.value,
                             destination = config,
                             waveform = AudioWaveform.EMPTY,
                         ),
                     config = config,
                     onSelect = { selected = it },
+                    onToggleEncryption = { encrypted.value = !encrypted.value },
                     onDismiss = {},
                 )
             }
         }
 
+        val encryptionToggle = compose.onNodeWithTag("voice_encryption_toggle")
+        encryptionToggle
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsOff()
+            .performClick()
+        encryptionToggle.assertIsOn()
         val offered =
             compose
-                .onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("voice_destination_sheet")))
+                .onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("voice_destination_sheet")) and !hasTestTag("voice_encryption_toggle"))
                 .fetchSemanticsNodes()
                 .map { it.config[SemanticsProperties.Text].first().text }
         assertEquals(

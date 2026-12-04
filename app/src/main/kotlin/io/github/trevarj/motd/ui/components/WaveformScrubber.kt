@@ -50,8 +50,6 @@ fun WaveformScrubber(
 ) {
     val fraction = value.coerceIn(0f, 1f)
     val displayedFraction = rememberUpdatedState(fraction)
-    val changeValue = rememberUpdatedState(onValueChange)
-    val finishChange = rememberUpdatedState(onValueChangeFinished)
     val samples =
         remember(waveform) {
             normalizeWaveformHeights(
@@ -124,40 +122,54 @@ fun WaveformScrubber(
             modifier
                 .fillMaxWidth()
                 .height(MotdSizes.touchTarget)
-                .semantics {
-                    contentDescription = "Audio position"
-                    progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
-                    if (enabled) {
-                        setProgress { target ->
-                            changeValue.value(target.coerceIn(0f, 1f))
-                            finishChange.value()
-                            true
-                        }
-                    } else {
-                        disabled()
-                    }
-                }.pointerInput(enabled) {
-                    if (!enabled) return@pointerInput
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-
-                        fun update(x: Float) {
-                            changeValue.value((x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
-                        }
-                        update(down.position.x)
-                        down.consume()
-                        var pressed = true
-                        while (pressed) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            update(change.position.x)
-                            pressed = change.pressed
-                            change.consume()
-                        }
-                        finishChange.value()
-                    }
-                }.then(drawing),
+                .waveformSeek(fraction, enabled, "Audio position", onValueChange, onValueChangeFinished)
+                .then(drawing),
     )
+}
+
+@Composable
+internal fun Modifier.waveformSeek(
+    fraction: Float,
+    enabled: Boolean,
+    description: String,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+): Modifier {
+    val changeValue = rememberUpdatedState(onValueChange)
+    val finishChange = rememberUpdatedState(onValueChangeFinished)
+    return semantics {
+        contentDescription = description
+        progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+        if (enabled) {
+            setProgress { target ->
+                changeValue.value(target.coerceIn(0f, 1f))
+                finishChange.value()
+                true
+            }
+        } else {
+            disabled()
+        }
+    }.pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+
+            fun update(x: Float) {
+                changeValue.value((x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
+            }
+            update(down.position.x)
+            down.consume()
+            var pressed = true
+            while (pressed) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                update(change.position.x)
+                pressed = change.pressed
+                change.consume()
+            }
+            finishChange.value()
+        }
+    }
 }
 
 @Composable
