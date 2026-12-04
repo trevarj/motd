@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -67,7 +68,7 @@ class ComposerCaretTrailUiTest {
                 override var scaleFactor = 1f
             }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + clock + scale)
-        var timeNanos = 1L
+        var timeNanos = 0L
         val trail = ComposerCaretTrail(scope) { timeNanos }
 
         fun advance(time: Long) {
@@ -84,7 +85,7 @@ class ComposerCaretTrailUiTest {
                 ): android.graphics.Bitmap {
                     val image = ImageBitmap(140, 50)
                     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(140f, 50f)) {
-                        with(trail) { paint(measured, position, scroll) }
+                        with(trail) { paint(measured, position, scroll, Color.WHITE) }
                     }
                     return image.asAndroidBitmap()
                 }
@@ -154,4 +155,102 @@ class ComposerCaretTrailUiTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun blastStylesPaintDifferentAnimatedWakesWithoutCoveringTheNativeCaret() {
+        val text = "typing trail"
+        lateinit var layout: TextLayoutResult
+        compose.setContent {
+            val measured =
+                rememberTextMeasurer().measure(
+                    text,
+                    style = TextStyle(fontSize = 24.sp),
+                    constraints = Constraints.fixedWidth(240),
+                )
+            SideEffect { layout = measured }
+        }
+
+        compose.runOnIdle {
+            var classic: android.graphics.Bitmap? = null
+            for (style in ComposerCaretTrailStyle.entries) {
+                if (style == ComposerCaretTrailStyle.TORPEDO) continue
+                val clock = BroadcastFrameClock()
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + clock)
+                var now = 0L
+                val trail = ComposerCaretTrail(scope, style) { now }
+                val ink = Color.rgb(193, 219, 63)
+                val selection = TextRange(9)
+
+                fun render(position: TextRange): android.graphics.Bitmap {
+                    val image = ImageBitmap(240, 56)
+                    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(240f, 56f)) {
+                        with(trail) { paint(layout, position, 0, ink) }
+                    }
+                    return image.asAndroidBitmap()
+                }
+
+                try {
+                    val idle = render(TextRange.Zero)
+                    trail.edit(text, selection)
+                    now = 32_000_000L
+                    clock.sendFrame(now)
+                    val wake = render(selection)
+                    val cursor = layout.getCursorRect(selection.start)
+                    assertEquals(
+                        "$style must leave the native caret clear",
+                        0,
+                        Color.alpha(wake.getPixel(cursor.left.roundToInt() + 1, cursor.center.y.roundToInt())),
+                    )
+                    assertTrue("$style should use its reference hue", wake.containsTrailColor(style))
+                    assertTrue("$style must retain its paint on a same-frame redraw", wake.sameAs(render(selection)))
+                    if (style == ComposerCaretTrailStyle.CLASSIC) classic = wake
+                    if (style == ComposerCaretTrailStyle.MOTION_BLUR) {
+                        assertFalse("The short shutter must differ from the solid follower", checkNotNull(classic).sameAs(wake))
+                    }
+                    now = 80_000_000L
+                    clock.sendFrame(now)
+                    assertFalse("$style should move or fade after one edit", wake.sameAs(render(selection)))
+
+                    val next = TextRange(text.length)
+                    trail.edit(text, next)
+                    render(next)
+                    now = 96_000_000L
+                    clock.sendFrame(now)
+                    val fresh = render(next)
+                    val newCursor = layout.getCursorRect(next.start)
+                    assertTrue(
+                        "$style should carry the trail to a queued caret position that drew before the ticker",
+                        (cursor.right.roundToInt() + 6 until newCursor.left.roundToInt()).any { x ->
+                            (0 until fresh.height).any { y -> Color.alpha(fresh.getPixel(x, y)) >= 36 }
+                        },
+                    )
+                    now = 700_000_000L
+                    clock.sendFrame(now)
+                    assertTrue("$style must leave no idle glow", idle.sameAs(render(next)))
+                    assertFalse("$style must stop ticking at rest", clock.hasAwaiters)
+                } finally {
+                    scope.cancel()
+                }
+            }
+        }
+    }
+
+    private fun android.graphics.Bitmap.containsTrailColor(style: ComposerCaretTrailStyle): Boolean =
+        (0 until width).any { x ->
+            (0 until height).any inner@{ y ->
+                val pixel = getPixel(x, y)
+                if (Color.alpha(pixel) < 36) return@inner false
+                val r = Color.red(pixel)
+                val g = Color.green(pixel)
+                val b = Color.blue(pixel)
+                when (style) {
+                    ComposerCaretTrailStyle.CLASSIC, ComposerCaretTrailStyle.MOTION_BLUR -> r in 180..210 && g > 197 && b < 100
+                    ComposerCaretTrailStyle.BLAZE -> r > 210 && b < 100
+                    ComposerCaretTrailStyle.LIGHTNING -> b > 210 && b > r
+                    ComposerCaretTrailStyle.RAILGUN -> r > 175 && g < 175 && b > 200
+                    ComposerCaretTrailStyle.PIXIEDUST -> r > 220 && g > 150 && b in 150..240
+                    ComposerCaretTrailStyle.TORPEDO -> error("Torpedo has its own canvas regression")
+                }
+            }
+        }
 }

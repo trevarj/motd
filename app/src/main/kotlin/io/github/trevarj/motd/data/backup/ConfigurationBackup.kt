@@ -1069,6 +1069,7 @@ class ConfigurationBackupRepositoryImpl
                 appearancePrefs.setCustomTimeFormatPattern(it.customTimeFormatPattern)
                 appearancePrefs.setMessageSpacing(it.messageSpacing)
                 appearancePrefs.setComposerStyle(it.composerStyle)
+                appearancePrefs.setComposerCaretTrailStyle(it.composerCaretTrailStyle)
                 appearancePrefs.setComposerCaretTrailEnabled(it.composerCaretTrailEnabled)
                 appearancePrefs.setInputCornerStyle(it.inputCornerStyle)
                 appearancePrefs.setAvatarShape(it.avatarShape)

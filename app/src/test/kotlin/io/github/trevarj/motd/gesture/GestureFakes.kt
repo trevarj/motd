@@ -17,6 +17,7 @@ import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ChatWallpaper
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
+import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.data.prefs.FontChoice
 import io.github.trevarj.motd.data.prefs.FoolsMode
@@ -386,6 +387,10 @@ internal class FakeAppearance(
 
     override suspend fun setComposerCaretTrailEnabled(enabled: Boolean) {
         state.value = state.value.copy(composerCaretTrailEnabled = enabled)
+    }
+
+    override suspend fun setComposerCaretTrailStyle(style: ComposerCaretTrailStyle) {
+        state.value = state.value.copy(composerCaretTrailStyle = style)
     }
 
     override suspend fun setInputCornerStyle(style: UiCornerStyle) {

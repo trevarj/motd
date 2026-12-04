@@ -392,23 +392,39 @@ class AppearancePrefsTest {
             assertEquals(false, prefs.config.first().chatShadowsEnabled)
         }
 
-    @Test fun composerCaretTrailDefaultsOffAndPersistsAfterReload() =
+    @Test fun composerCaretTrailDefaultsOffAndRetainsStyleAcrossTogglesAndReloads() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val key = booleanPreferencesKey("composer_caret_trail_enabled_v1")
-            val original = context.appearanceDataStore.data.first()[key]
+            val enabledKey = booleanPreferencesKey("composer_caret_trail_enabled_v1")
+            val styleKey = stringPreferencesKey("composer_caret_trail_style_v1")
+            val original = context.appearanceDataStore.data.first()
             try {
-                context.appearanceDataStore.edit { it.remove(key) }
-                assertEquals(false, prefs.config.first().composerCaretTrailEnabled)
+                context.appearanceDataStore.edit {
+                    it.remove(enabledKey)
+                    it.remove(styleKey)
+                }
+                val defaults = prefs.config.first()
+                assertEquals(false, defaults.composerCaretTrailEnabled)
+                assertEquals(ComposerCaretTrailStyle.TORPEDO, defaults.composerCaretTrailStyle)
                 assertEquals(false, Json.decodeFromString<AppearanceConfig>("{}").composerCaretTrailEnabled)
+                val legacy = Json.decodeFromString<AppearanceConfig>("""{"composerCaretTrailEnabled":true}""")
+                assertEquals(true, legacy.composerCaretTrailEnabled)
+                assertEquals(ComposerCaretTrailStyle.TORPEDO, legacy.composerCaretTrailStyle)
 
                 prefs.setComposerCaretTrailEnabled(true)
-                assertEquals(true, AppearancePrefsImpl(context).config.first().composerCaretTrailEnabled)
+                assertEquals(ComposerCaretTrailStyle.TORPEDO, AppearancePrefsImpl(context).config.first().composerCaretTrailStyle)
+                prefs.setComposerCaretTrailStyle(ComposerCaretTrailStyle.PIXIEDUST)
+                assertEquals(true, prefs.config.first().composerCaretTrailEnabled)
                 prefs.setComposerCaretTrailEnabled(false)
-                assertEquals(false, AppearancePrefsImpl(context).config.first().composerCaretTrailEnabled)
+                val reloaded = AppearancePrefsImpl(context).config.first()
+                assertEquals(false, reloaded.composerCaretTrailEnabled)
+                assertEquals(ComposerCaretTrailStyle.PIXIEDUST, reloaded.composerCaretTrailStyle)
+                prefs.setComposerCaretTrailEnabled(true)
+                assertEquals(ComposerCaretTrailStyle.PIXIEDUST, prefs.config.first().composerCaretTrailStyle)
             } finally {
                 context.appearanceDataStore.edit {
-                    if (original == null) it.remove(key) else it[key] = original
+                    original[enabledKey]?.let { value -> it[enabledKey] = value } ?: it.remove(enabledKey)
+                    original[styleKey]?.let { value -> it[styleKey] = value } ?: it.remove(styleKey)
                 }
             }
         }

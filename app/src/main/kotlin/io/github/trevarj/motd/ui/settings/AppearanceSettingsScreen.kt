@@ -88,6 +88,7 @@ import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
+import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.data.prefs.DEFAULT_FONT_SCALE_PERCENT
 import io.github.trevarj.motd.data.prefs.FONT_SCALE_STEP_PERCENT
@@ -205,6 +206,7 @@ fun AppearanceSettingsScreen(
         onShowChannelPrefixes = viewModel::setShowChannelPrefixes,
         onComposerStyle = viewModel::setComposerStyle,
         onComposerCaretTrailEnabled = viewModel::setComposerCaretTrailEnabled,
+        onComposerCaretTrailStyle = viewModel::setComposerCaretTrailStyle,
         onInputCornerStyle = viewModel::setInputCornerStyle,
         onAvatarShape = viewModel::setAvatarShape,
         onChatCardCornerStyle = viewModel::setChatCardCornerStyle,
@@ -257,6 +259,7 @@ fun AppearanceSettingsContent(
     onLayoutDensity: (LayoutDensity) -> Unit,
     onComposerStyle: (ComposerStyle) -> Unit,
     onComposerCaretTrailEnabled: (Boolean) -> Unit = {},
+    onComposerCaretTrailStyle: (ComposerCaretTrailStyle) -> Unit = {},
     onCompactNickBrackets: (CompactNickBrackets) -> Unit = {},
     onShowChannelPrefixes: (Boolean) -> Unit = {},
     onInputCornerStyle: (UiCornerStyle) -> Unit = {},
@@ -332,6 +335,9 @@ fun AppearanceSettingsContent(
     var showEmojiSheet by rememberSaveable { mutableStateOf(false) }
     var showBubbleColorSheet by rememberSaveable { mutableStateOf(false) }
     var choiceSheet by rememberSaveable { mutableStateOf<AppearanceChoice?>(null) }
+    LaunchedEffect(appearance.composerCaretTrailEnabled) {
+        if (!appearance.composerCaretTrailEnabled && choiceSheet == AppearanceChoice.CARET_TRAIL_STYLE) choiceSheet = null
+    }
     // Update the sample on tap, before the persisted settings flow emits its new value.
     var previewDensity by rememberSaveable { mutableStateOf(settings.layoutDensity) }
     var previewSpacing by rememberSaveable { mutableStateOf(appearance.messageSpacing) }
@@ -625,6 +631,16 @@ fun AppearanceSettingsContent(
                     checked = appearance.composerCaretTrailEnabled,
                     onCheckedChange = onComposerCaretTrailEnabled,
                     modifier = targetModifier,
+                    switchTag = "settings_composer_caret_trail_switch",
+                )
+            }
+            if (appearance.composerCaretTrailEnabled) {
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                SettingsNavigationRow(
+                    title = stringResource(R.string.settings_composer_caret_trail_style),
+                    value = composerCaretTrailStyleLabel(appearance.composerCaretTrailStyle),
+                    modifier = Modifier.testTag("settings_composer_caret_trail_style_picker"),
+                    onClick = { choiceSheet = AppearanceChoice.CARET_TRAIL_STYLE },
                 )
             }
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -898,7 +914,7 @@ fun AppearanceSettingsContent(
             }
         }
     }
-    choiceSheet?.let { choice ->
+    choiceSheet?.takeIf { it != AppearanceChoice.CARET_TRAIL_STYLE || appearance.composerCaretTrailEnabled }?.let { choice ->
         AppearanceChoiceSheet(
             choice = choice,
             settings = previewSettings,
@@ -933,6 +949,7 @@ fun AppearanceSettingsContent(
                 previewAppearance = previewAppearance.copy(composerStyle = it)
                 onComposerStyle(it)
             },
+            onComposerCaretTrailStyle = onComposerCaretTrailStyle,
             onInputCornerStyle = {
                 previewAppearance = previewAppearance.copy(inputCornerStyle = it)
                 onInputCornerStyle(it)
@@ -1199,7 +1216,7 @@ internal fun EmojiSetPickerContent(
     }
 }
 
-private enum class AppearanceChoice { PALETTE, NICK_MENTION_STYLE, TYPING_INDICATOR_PLACEMENT, ICONS, FOLDER_LAYOUT, CHAT_CARD_SHAPE, DENSITY, COMPOSER_STYLE, INPUT_SHAPE, MEDIA_SHAPE, AVATAR, AVATAR_SHAPE, TIME, SPACING, BUBBLES, LAUNCHER }
+private enum class AppearanceChoice { PALETTE, NICK_MENTION_STYLE, TYPING_INDICATOR_PLACEMENT, ICONS, FOLDER_LAYOUT, CHAT_CARD_SHAPE, DENSITY, COMPOSER_STYLE, CARET_TRAIL_STYLE, INPUT_SHAPE, MEDIA_SHAPE, AVATAR, AVATAR_SHAPE, TIME, SPACING, BUBBLES, LAUNCHER }
 
 @Composable
 internal fun appearancePaletteSummary(appearance: AppearanceConfig): String {
@@ -1394,6 +1411,7 @@ private fun AppearanceChoiceSheet(
     onDensity: (LayoutDensity) -> Unit,
     onCompactNickBrackets: (CompactNickBrackets) -> Unit,
     onComposerStyle: (ComposerStyle) -> Unit,
+    onComposerCaretTrailStyle: (ComposerCaretTrailStyle) -> Unit,
     onInputCornerStyle: (UiCornerStyle) -> Unit,
     onAvatarShape: (AvatarShape) -> Unit,
     onChatCardCornerStyle: (UiCornerStyle) -> Unit,
@@ -1409,6 +1427,20 @@ private fun AppearanceChoiceSheet(
     onDismiss: () -> Unit,
 ) {
     when (choice) {
+        AppearanceChoice.CARET_TRAIL_STYLE -> {
+            SingleChoiceSheet(
+                title = stringResource(R.string.settings_composer_caret_trail_style),
+                selected = appearance.composerCaretTrailStyle,
+                options =
+                    ComposerCaretTrailStyle.entries.map {
+                        ChoiceOption(it, composerCaretTrailStyleLabel(it), tag = "settings_composer_caret_trail_style_${it.name.lowercase()}")
+                    },
+                onSelect = onComposerCaretTrailStyle,
+                onDismiss = onDismiss,
+                tag = "settings_composer_caret_trail_style_sheet",
+            )
+        }
+
         AppearanceChoice.TYPING_INDICATOR_PLACEMENT -> {
             SingleChoiceSheet(
                 title = stringResource(R.string.settings_typing_indicator_placement),
@@ -1777,6 +1809,20 @@ private fun AppearanceChoiceSheet(
         }
     }
 }
+
+@Composable
+private fun composerCaretTrailStyleLabel(style: ComposerCaretTrailStyle): String =
+    stringResource(
+        when (style) {
+            ComposerCaretTrailStyle.CLASSIC -> R.string.settings_composer_caret_trail_style_classic
+            ComposerCaretTrailStyle.MOTION_BLUR -> R.string.settings_composer_caret_trail_style_motion_blur
+            ComposerCaretTrailStyle.BLAZE -> R.string.settings_composer_caret_trail_style_blaze
+            ComposerCaretTrailStyle.LIGHTNING -> R.string.settings_composer_caret_trail_style_lightning
+            ComposerCaretTrailStyle.RAILGUN -> R.string.settings_composer_caret_trail_style_railgun
+            ComposerCaretTrailStyle.TORPEDO -> R.string.settings_composer_caret_trail_style_torpedo
+            ComposerCaretTrailStyle.PIXIEDUST -> R.string.settings_composer_caret_trail_style_pixiedust
+        },
+    )
 
 @Composable
 private fun typingIndicatorPlacementLabel(placement: TypingIndicatorPlacement): String =

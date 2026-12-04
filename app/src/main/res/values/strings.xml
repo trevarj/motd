@@ -1259,7 +1259,15 @@
     <string name="settings_composer_style_compact">Nickname</string>
     <string name="settings_composer_style_compact_desc">Small floating pill with your nickname and tools tucked away.</string>
     <string name="settings_composer_caret_trail">Typing trail</string>
-    <string name="settings_composer_caret_trail_desc">Show particles while typing, editing, or moving the cursor in the message field.</string>
+    <string name="settings_composer_caret_trail_desc">Show a trail while typing, editing, or moving the cursor in the message field.</string>
+    <string name="settings_composer_caret_trail_style">Typing trail style</string>
+    <string name="settings_composer_caret_trail_style_classic">Classic</string>
+    <string name="settings_composer_caret_trail_style_motion_blur">Motion Blur</string>
+    <string name="settings_composer_caret_trail_style_blaze">Blaze</string>
+    <string name="settings_composer_caret_trail_style_lightning">Lightning</string>
+    <string name="settings_composer_caret_trail_style_railgun">Railgun</string>
+    <string name="settings_composer_caret_trail_style_torpedo">Torpedo</string>
+    <string name="settings_composer_caret_trail_style_pixiedust">Pixiedust</string>
     <string name="settings_input_shape">Input shape</string>
     <string name="settings_input_shape_desc">Corners for the message input.</string>
     <string name="settings_avatar_shape">Avatar shape</string>

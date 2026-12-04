@@ -496,10 +496,11 @@ flowchart TD
   autocomplete, day/system pills, history overlays, and voice panels share the
   secondary container roles; reply previews use primary containers. Outgoing,
   warning, and action/notice bubbles retain their distinct roles and contrast rules.
-  The opt-in Typing trail paints up to four aqua Torpedo wakes for user edits
-  and cursor moves, clipped to the composer and masked at the native caret.
-  Each wake expires 315 ms after movement at normal speed. It is off by default and
-  respects disabled system animations. Draft restores and Send do not emit.
+  Typing trail is off by default. When enabled, its saved style selects Torpedo
+  (the default), Classic, Motion Blur, Blaze, Lightning, Railgun, or Pixiedust.
+  The composer uses one frame ticker for up to four particle wakes or a single
+  settling caret shape. It clips to the editor and masks the native caret.
+  Disabled system animations, draft restores, and Send do not emit trails.
 - Chat's positive `placeAtTop` entry snaps compact chrome and waits for its measured
   viewport before unread-row alignment. A shallow run that clamps at the effective
   bottom restores expanded chrome and waits for that layout before consuming the target.

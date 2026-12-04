@@ -389,6 +389,17 @@ private val emojiSetIdPattern = Regex("[a-z][a-z0-9_-]{0,63}")
 fun normalizeEmojiSetId(id: String?): String = id?.takeIf(emojiSetIdPattern::matches) ?: EmojiSets.SYSTEM_ID
 
 @Serializable
+enum class ComposerCaretTrailStyle {
+    CLASSIC,
+    MOTION_BLUR,
+    BLAZE,
+    LIGHTNING,
+    RAILGUN,
+    TORPEDO,
+    PIXIEDUST,
+}
+
+@Serializable
 data class AppearanceConfig(
     val theme: ColorThemePreset = ColorThemePreset.SYSTEM,
     val wallpaper: WallpaperSelection = WallpaperSelection(),
@@ -436,6 +447,7 @@ data class AppearanceConfig(
     val wallpaperLibrary: WallpaperLibrary? = null,
     @Transient val wallpaperLibraryReadError: WallpaperLibraryReadError? = null,
     val composerCaretTrailEnabled: Boolean = false,
+    val composerCaretTrailStyle: ComposerCaretTrailStyle = ComposerCaretTrailStyle.TORPEDO,
 )
 
 interface AppearancePrefs {
@@ -485,6 +497,8 @@ interface AppearancePrefs {
     suspend fun setComposerStyle(style: ComposerStyle)
 
     suspend fun setComposerCaretTrailEnabled(enabled: Boolean)
+
+    suspend fun setComposerCaretTrailStyle(style: ComposerCaretTrailStyle)
 
     suspend fun setInputCornerStyle(style: UiCornerStyle)
 

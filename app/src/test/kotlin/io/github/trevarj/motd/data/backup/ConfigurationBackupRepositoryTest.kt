@@ -37,6 +37,7 @@ import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
 import io.github.trevarj.motd.data.prefs.ComfortableBubbleColorRole
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
+import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefsImpl
@@ -1321,6 +1322,7 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setMessageSpacing(MessageSpacing.RELAXED)
             appearancePrefs.setComposerStyle(ComposerStyle.COMPACT)
             appearancePrefs.setComposerCaretTrailEnabled(true)
+            appearancePrefs.setComposerCaretTrailStyle(ComposerCaretTrailStyle.LIGHTNING)
             appearancePrefs.setCollapseTitleBar(false)
             appearancePrefs.setBubbleCornerStyle(BubbleCornerStyle.SQUARE)
             appearancePrefs.setChatShadowsEnabled(false)
@@ -1364,6 +1366,7 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setMessageSpacing(MessageSpacing.DEFAULT)
             appearancePrefs.setComposerStyle(ComposerStyle.COMFORTABLE)
             appearancePrefs.setComposerCaretTrailEnabled(false)
+            appearancePrefs.setComposerCaretTrailStyle(ComposerCaretTrailStyle.CLASSIC)
             appearancePrefs.setCollapseTitleBar(true)
             appearancePrefs.setBubbleCornerStyle(BubbleCornerStyle.ROUNDED)
             appearancePrefs.setChatShadowsEnabled(true)
@@ -1396,6 +1399,7 @@ class ConfigurationBackupRepositoryTest {
             assertEquals(MessageSpacing.RELAXED, config.messageSpacing)
             assertEquals(ComposerStyle.COMPACT, config.composerStyle)
             assertEquals(true, config.composerCaretTrailEnabled)
+            assertEquals(ComposerCaretTrailStyle.LIGHTNING, config.composerCaretTrailStyle)
             assertEquals(false, config.collapseTitleBar)
             assertEquals(BubbleCornerStyle.SQUARE, config.bubbleCornerStyle)
             assertEquals(false, config.chatShadowsEnabled)
@@ -1425,10 +1429,18 @@ class ConfigurationBackupRepositoryTest {
             val authoredBackup = source.exportToString(mode = BackupExportMode.CREDENTIALS_EXCLUDED, nowEpochMillis = 3_000L)
             appearancePrefs.setAdjustPaletteReadability(true)
             appearancePrefs.setComposerCaretTrailEnabled(true)
+            appearancePrefs.setComposerCaretTrailStyle(ComposerCaretTrailStyle.BLAZE)
             source.import(authoredBackup, importMode = BackupImportMode.REPLACE)
             assertEquals(false, AppearancePrefsImpl(context).config.first().adjustPaletteReadability)
             assertEquals(false, appearancePrefs.config.first().composerCaretTrailEnabled)
+            assertEquals(ComposerCaretTrailStyle.LIGHTNING, appearancePrefs.config.first().composerCaretTrailStyle)
             assertEquals(true, appearancePrefs.config.first().useThemeTextColors)
+
+            val legacyBackup = editBackupAppearance(raw) { JsonObject(it - "composerCaretTrailStyle") }
+            source.import(legacyBackup, importMode = BackupImportMode.MERGE)
+            val legacyConfig = appearancePrefs.config.first()
+            assertEquals(true, legacyConfig.composerCaretTrailEnabled)
+            assertEquals(ComposerCaretTrailStyle.TORPEDO, legacyConfig.composerCaretTrailStyle)
         }
 
     @Test

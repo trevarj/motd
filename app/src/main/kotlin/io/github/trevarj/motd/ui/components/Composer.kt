@@ -139,6 +139,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -201,6 +202,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.emoji.EmojiDataset
 import io.github.trevarj.motd.data.emoji.EmojiSequenceCatalog
+import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.irc.format.IrcColor
 import io.github.trevarj.motd.irc.format.IrcEditorDocument
@@ -532,7 +534,7 @@ fun Composer(
     currentNick: String? = null,
     onSchedule: (() -> Unit)? = null,
     commandContextIsChannel: Boolean? = true,
-    caretTrailEnabled: Boolean = false,
+    caretTrailStyle: ComposerCaretTrailStyle? = null,
 ) {
     val editorScrollState = rememberScrollState()
     val initialEditor = remember { IrcEditorDocument.fromRaw(value.text, value.selection.start, value.selection.end) }
@@ -549,9 +551,9 @@ fun Composer(
     var inputFocused by remember { mutableStateOf(false) }
     val windowInfo = LocalWindowInfo.current
     val caretTrail =
-        if (caretTrailEnabled && enabled) {
+        if (caretTrailStyle != null && enabled) {
             val scope = rememberCoroutineScope()
-            remember(scope) { ComposerCaretTrail(scope) }
+            remember(scope, caretTrailStyle) { ComposerCaretTrail(scope, caretTrailStyle) }
         } else {
             null
         }
@@ -608,7 +610,9 @@ fun Composer(
         caretTrail?.installed(document.text, nextSelection)
         if (!userEdit) {
             caretTrail?.clear()
-        } else if (caretTrail != null && (!document.text.contentEquals(textFieldState.text) || nextSelection != textFieldState.selection)) {
+        } else if (caretTrail != null && inputFocused && windowInfo.isWindowFocused &&
+            (!document.text.contentEquals(textFieldState.text) || nextSelection != textFieldState.selection)
+        ) {
             caretTrail.edit(document.text, nextSelection)
         }
         textFieldState.edit {
@@ -775,7 +779,7 @@ fun Composer(
             caretTrail?.let { trail ->
                 installRevision++
                 trail.installed(next.text, boundedSelection)
-                trail.edit(next.text, boundedSelection)
+                if (inputFocused && windowInfo.isWindowFocused) trail.edit(next.text, boundedSelection)
             }
             textFieldState.edit {
                 replace(0, length, next.text)
@@ -789,7 +793,9 @@ fun Composer(
 
     fun applyEditorValue(next: TextFieldValue) {
         if (caretTrail != null) {
-            if (!next.text.contentEquals(textFieldState.text) || next.selection != textFieldState.selection) {
+            if (inputFocused && windowInfo.isWindowFocused &&
+                (!next.text.contentEquals(textFieldState.text) || next.selection != textFieldState.selection)
+            ) {
                 caretTrail.edit(next.text, next.selection)
             }
             installRevision++
@@ -2707,9 +2713,10 @@ private fun ComposerTextField(
                             if (caretTrail == null) {
                                 Modifier
                             } else {
+                                val ink = cursorColor.toArgb()
                                 Modifier.drawWithContent {
                                     drawContent()
-                                    with(caretTrail) { paint(textLayout, state.selection, scrollState.value) }
+                                    with(caretTrail) { paint(textLayout, state.selection, scrollState.value, ink) }
                                 }
                             },
                     ) {

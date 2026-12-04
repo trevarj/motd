@@ -69,6 +69,7 @@ import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
+import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.FontChoice
@@ -142,6 +143,37 @@ class AppearanceFolderLayoutUiTest {
             assertEquals(TypingIndicatorPlacement.ABOVE_COMPOSER, settings.value.typingIndicatorPlacement)
             assertFalse(settings.value.showTypingIndicators)
         }
+    }
+
+    @Test
+    fun typingTrailStylePickerFollowsMasterSwitchAndRetainsSelection() {
+        val appearance = mutableStateOf(AppearanceConfig())
+        setContent(
+            appearanceProvider = { appearance.value },
+            targetProvider = { SettingsTarget.COMPOSER_CARET_TRAIL },
+            onComposerCaretTrailEnabled = { appearance.value = appearance.value.copy(composerCaretTrailEnabled = it) },
+            onComposerCaretTrailStyle = { appearance.value = appearance.value.copy(composerCaretTrailStyle = it) },
+        )
+        val toggle = compose.onNodeWithTag("settings_target_highlight_COMPOSER_CARET_TRAIL")
+        val picker = compose.onNodeWithTag("settings_composer_caret_trail_style_picker")
+        val sheet = "settings_composer_caret_trail_style_sheet"
+        val motionBlur = "settings_composer_caret_trail_style_motion_blur"
+
+        picker.assertDoesNotExist()
+        toggle.assertIsOff().performClick()
+        picker.performScrollTo().assertTextContains("Torpedo").performClick()
+        scrollToSheetNode(sheet, "settings_composer_caret_trail_style_torpedo").assertIsSelected()
+        scrollToSheetNode(sheet, motionBlur).assertTextContains("Motion Blur").performClick()
+        picker.assertTextContains("Motion Blur").performClick()
+        scrollToSheetNode(sheet, motionBlur).assertIsSelected()
+
+        compose.runOnIdle { appearance.value = appearance.value.copy(composerCaretTrailEnabled = false) }
+        compose.onNodeWithTag(sheet, useUnmergedTree = true).assertDoesNotExist()
+        picker.assertDoesNotExist()
+        toggle.performScrollTo().assertIsOff().performClick()
+        compose.onNodeWithTag(sheet, useUnmergedTree = true).assertDoesNotExist()
+        picker.performScrollTo().assertTextContains("Motion Blur").performClick()
+        scrollToSheetNode(sheet, motionBlur).assertIsSelected()
     }
 
     @Test
@@ -1684,6 +1716,8 @@ class AppearanceFolderLayoutUiTest {
         onLayoutDensity: (LayoutDensity) -> Unit = {},
         onCompactNickBrackets: (CompactNickBrackets) -> Unit = {},
         onComposerStyle: (ComposerStyle) -> Unit = {},
+        onComposerCaretTrailEnabled: (Boolean) -> Unit = {},
+        onComposerCaretTrailStyle: (ComposerCaretTrailStyle) -> Unit = {},
         onInputCornerStyle: (UiCornerStyle) -> Unit = {},
         onAvatarShape: (AvatarShape) -> Unit = {},
         onChatCardCornerStyle: (UiCornerStyle) -> Unit = {},
@@ -1743,6 +1777,8 @@ class AppearanceFolderLayoutUiTest {
                         onLayoutDensity = onLayoutDensity,
                         onCompactNickBrackets = onCompactNickBrackets,
                         onComposerStyle = onComposerStyle,
+                        onComposerCaretTrailEnabled = onComposerCaretTrailEnabled,
+                        onComposerCaretTrailStyle = onComposerCaretTrailStyle,
                         onInputCornerStyle = onInputCornerStyle,
                         onAvatarShape = onAvatarShape,
                         onChatCardCornerStyle = onChatCardCornerStyle,

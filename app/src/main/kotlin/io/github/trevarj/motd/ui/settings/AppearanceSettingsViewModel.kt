@@ -14,6 +14,7 @@ import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
+import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
 import io.github.trevarj.motd.data.prefs.FontChoice
@@ -217,6 +218,8 @@ class AppearanceSettingsViewModel
         fun setComposerStyle(value: ComposerStyle) = launch { appearancePrefs.setComposerStyle(value) }
 
         fun setComposerCaretTrailEnabled(enabled: Boolean) = launch { appearancePrefs.setComposerCaretTrailEnabled(enabled) }
+
+        fun setComposerCaretTrailStyle(style: ComposerCaretTrailStyle) = launch { appearancePrefs.setComposerCaretTrailStyle(style) }
 
         fun setInputCornerStyle(value: UiCornerStyle) = launch { appearancePrefs.setInputCornerStyle(value) }
 

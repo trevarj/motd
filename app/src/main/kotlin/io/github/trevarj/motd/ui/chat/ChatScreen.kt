@@ -245,6 +245,7 @@ import io.github.trevarj.motd.data.db.isSchedulableMessage
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
+import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.data.prefs.EffectSurface
 import io.github.trevarj.motd.data.prefs.FoolPreferences
@@ -766,7 +767,7 @@ internal fun ChatScreen(
         messageSpacing = appearance.messageSpacing,
         bubbleCornerStyle = appearance.bubbleCornerStyle,
         composerStyle = appearance.composerStyle,
-        composerCaretTrailEnabled = appearance.composerCaretTrailEnabled,
+        composerCaretTrailStyle = appearance.composerCaretTrailStyle.takeIf { appearance.composerCaretTrailEnabled },
         showComposerEmoji = settings.showComposerEmoji,
         typingIndicatorPlacement = settings.typingIndicatorPlacement,
         showComposerFormattingTools = settings.showComposerFormattingTools,
@@ -1618,7 +1619,7 @@ internal fun ChatContent(
     onReadAloudSaveOptions: (ReadAloudSelection) -> Unit = {},
     onReadAloudPreview: (ReadAloudSelection) -> Unit = {},
     composerStyle: ComposerStyle = ComposerStyle.COMFORTABLE,
-    composerCaretTrailEnabled: Boolean = false,
+    composerCaretTrailStyle: ComposerCaretTrailStyle? = null,
     scheduledComposer: ScheduledComposerActions? = null,
     reportReceiveSoundViewport: ((Boolean, Set<Long>?) -> Unit)? = null,
 ) {
@@ -4761,7 +4762,7 @@ internal fun ChatContent(
                                                     !isEbooksSearchOnly(composerText.text)
                                             },
                                         composerStyle = composerStyle,
-                                        caretTrailEnabled = composerCaretTrailEnabled,
+                                        caretTrailStyle = composerCaretTrailStyle,
                                         currentNick = state.composerNick,
                                         reply =
                                             (composerReply ?: lastComposerReply)?.let {
