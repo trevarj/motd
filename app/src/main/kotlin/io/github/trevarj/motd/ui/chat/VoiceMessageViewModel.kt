@@ -69,6 +69,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 
 data class VoiceRecordingUi(
@@ -333,7 +334,13 @@ class VoiceMessageViewModel
             timerJob?.cancel()
             timerJob = null
             activityTracker.setRecording(false)
-            val completed = recorder.stop()
+            val completed =
+                try {
+                    recorder.stop()
+                } catch (_: IOException) {
+                    _state.update { it.copy(recording = null, error = "Could not finalize the voice recording.") }
+                    return
+                }
             _state.update { current ->
                 current.copy(
                     recording = null,

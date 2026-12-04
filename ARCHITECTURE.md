@@ -751,6 +751,9 @@ flowchart TD
   thumbnails, text excerpts, and media duration. History retention owns those previews.
   A hosted image finishing during rotation restores its card beside the exact URL in the
   same chat draft. The preview itself never enters the IRC message.
+- After a successful Android Opus stop, the recorder adds a missing Ogg EOS flag
+  to the checksum-verified final page before staging. External Ogg files still
+  need to pass the strict upload metadata sanitizer without that recorder repair.
 - Network-owned images, avatars, icons, video, and image Save use `NetworkMediaHttp`
   with `routeForNetwork`, native OkHttp/Coil caching scoped by network, and Media3's
   OkHttp adapter for streaming/range requests. The route lease lasts through

@@ -35,6 +35,45 @@ class AudioVideoMetadataSanitizerTest {
             }
         }
 
+    @Test fun androidRecorderFinalizesOnlyCompleteOpusAudioBeforeSanitization() =
+        runBlocking {
+            withFiles { input, output ->
+                val headers = page(0, 2, 0, listOf(opusHead())) + page(1, 0, 0, listOf(tags("private", emptyList())))
+                val audio = byteArrayOf(0xf8.toByte(), 0xff.toByte(), 0xfe.toByte())
+                val last = page(2, 0, 960, listOf(audio))
+                input.writeBytes(headers + last)
+                expectIo { stripAudioVideoMetadata(input, output) } // External inputs still require EOS.
+                finalizeRecordedOpus(input)
+                finalizeRecordedOpus(input) // A recorder that already writes EOS needs no patch.
+                assertArrayEquals(headers + page(2, 4, 960, listOf(audio)), input.readBytes())
+                assertEquals(SanitizedMedia("audio/ogg", ".ogg"), stripAudioVideoMetadata(input, output))
+                val pages = parsePages(output.readBytes())
+                assertArrayEquals("OpusTags".toByteArray() + ByteArray(8), pages[1].body)
+                assertArrayEquals(audio, pages.last().body)
+                assertEquals(960L, pages.last().granule)
+                assertEquals(4, pages.last().flags)
+
+                val terminated = headers + last + rawPage(3, 4, 960, ByteArray(0), ByteArray(0))
+                input.writeBytes(terminated)
+                finalizeRecordedOpus(input)
+                assertArrayEquals(terminated, input.readBytes())
+                assertEquals(SanitizedMedia("audio/ogg", ".ogg"), stripAudioVideoMetadata(input, output))
+
+                val invalidTails =
+                    listOf(
+                        ByteArray(0),
+                        last.copyOf(last.size - 1),
+                        last.copyOf().apply { this[lastIndex] = 0 },
+                        rawPage(2, 0, -1, byteArrayOf(255.toByte()), ByteArray(255)),
+                    )
+                for (invalid in invalidTails) {
+                    input.writeBytes(headers + invalid)
+                    expectIo { finalizeRecordedOpus(input) }
+                    assertArrayEquals(headers + invalid, input.readBytes())
+                }
+            }
+        }
+
     @Test fun spanningCommentsAreRemovedAndSharedAudioPageIsPreserved() =
         runBlocking {
             withFiles { input, output ->

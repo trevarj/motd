@@ -4,7 +4,9 @@ import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.trevarj.motd.attachment.finalizeRecordedOpus
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -100,15 +102,22 @@ class AndroidVoiceRecorder
             recorder = null
             active = null
             return try {
-                mediaRecorder.stop()
-                mediaRecorder.reset()
-                mediaRecorder.release()
+                try {
+                    mediaRecorder.stop()
+                    mediaRecorder.reset()
+                    mediaRecorder.release()
+                } catch (_: RuntimeException) {
+                    runCatching { mediaRecorder.release() }
+                    started.file.delete()
+                    return null
+                }
                 val duration = (nowMs - started.startedAtMs).coerceAtLeast(0L)
                 val size = started.file.length()
                 if (duration < MIN_VALID_DURATION_MS || size <= 0L) {
                     started.file.delete()
                     null
                 } else {
+                    if (started.mimeType == "audio/ogg") finalizeRecordedOpus(started.file)
                     CompletedVoiceRecording(
                         file = started.file,
                         durationMs = duration,
@@ -118,10 +127,9 @@ class AndroidVoiceRecorder
                         waveform = peaks.finish(),
                     )
                 }
-            } catch (error: RuntimeException) {
-                runCatching { mediaRecorder.release() }
+            } catch (error: IOException) {
                 started.file.delete()
-                null
+                throw error
             } finally {
                 peaks = RecordingPeaks()
             }

@@ -13,6 +13,7 @@ import java.io.DataInputStream
 import java.io.EOFException
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 
 private const val MAX_COMPRESSED_SAMPLE_BYTES = 4 * 1024 * 1024
@@ -212,6 +213,49 @@ private suspend fun remuxMedia(
     }
 }
 
+// AOSP's OggWriter flushes the last Opus packet before it sets mReachedEOS.
+// Only repair files just closed by our recorder; external uploads still require EOS.
+internal fun finalizeRecordedOpus(file: File) {
+    RandomAccessFile(file, "rw").use { stream ->
+        val length = stream.length()
+        val tail = ByteArray(minOf(length, 27L + 255 + 255 * 255).toInt())
+        val base = length - tail.size
+        stream.seek(base)
+        stream.readFully(tail)
+        for (start in tail.size - 27 downTo 0) {
+            if (tail[start] != 'O'.code.toByte() || littleInt(tail, start) != 0x5367674f || tail[start + 4] != 0.toByte()) continue
+            val flags = tail[start + 5].toInt()
+            // Android writes OpusHead and OpusTags on separate pages (sequence 0 and 1).
+            val sequence = littleInt(tail, start + 18)
+            if (flags and 5.inv() != 0 || sequence < 2 || tail[start + 13] < 0) continue
+            val segments = tail[start + 26].toInt() and 255
+            val body = start + 27 + segments
+            if (body > tail.size) continue
+            if (segments == 0) {
+                if (flags and 4 == 0 || sequence < 3) continue
+            } else if (body == tail.size || tail[body - 1] == 255.toByte()) {
+                continue
+            }
+            val size = (start + 27 until body).sumOf { tail[it].toInt() and 255 }
+            if (size != tail.size - body) continue
+            val checksum = littleInt(tail, start + 22)
+            putLittleInt(tail, start + 22, 0)
+            if (oggCrcFrom(tail, start, 0) != checksum) {
+                putLittleInt(tail, start + 22, checksum)
+                continue
+            }
+            if (flags and 4 == 0) {
+                tail[start + 5] = (flags or 4).toByte()
+                putLittleInt(tail, start + 22, oggCrcFrom(tail, start, 0))
+                stream.seek(base + start + 5)
+                stream.write(tail, start + 5, 21)
+            }
+            return
+        }
+        throw IOException("Recording has no complete final Ogg audio page")
+    }
+}
+
 private data class OggPage(
     val header: ByteArray,
     val laces: ByteArray,
@@ -395,12 +439,16 @@ private val oggCrcTable =
         value
     }
 
-private fun oggCrc(vararg chunks: ByteArray): Int {
-    var crc = 0
-    for (chunk in chunks) {
-        for (byte in chunk) {
-            crc = (crc shl 8) xor oggCrcTable[((crc ushr 24) xor (byte.toInt() and 255)) and 255]
-        }
+private fun oggCrc(vararg chunks: ByteArray): Int = chunks.fold(0) { crc, chunk -> oggCrcFrom(chunk, 0, crc) }
+
+private fun oggCrcFrom(
+    bytes: ByteArray,
+    start: Int,
+    initial: Int,
+): Int {
+    var crc = initial
+    for (index in start until bytes.size) {
+        crc = (crc shl 8) xor oggCrcTable[((crc ushr 24) xor (bytes[index].toInt() and 255)) and 255]
     }
     return crc
 }
