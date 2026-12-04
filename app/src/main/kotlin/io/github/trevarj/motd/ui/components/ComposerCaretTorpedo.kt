@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.ui.geometry.Offset
+import androidx.core.graphics.withMatrix
 import kotlin.math.roundToInt
 
 // Port of BlastIRC's input_caret_trail::torpedo. Coordinates here are burst-local pixels.
@@ -47,35 +48,33 @@ internal class ComposerCaretTorpedo {
         transform[4] = direction.x
         transform[5] = anchor.y
         matrix.setValues(transform)
-        val save = canvas.save()
-        canvas.concat(matrix)
+        canvas.withMatrix(matrix) {
+            val fade = (1f - age) * (1f - age)
+            // Columns run +rim, center, -rim so Skia's mesh diagonals match the upstream triangles.
+            setRow(0, -em * age * 0.6f, 1f)
+            setRow(6, -(distance * 0.18f + em * age * 0.98f), em * (0.24f + age * 0.24f))
+            setRow(12, -(distance + em * (0.2f + age * 1.65f)), 0f)
+            colors[1] = Color.argb(fade * 0.85f, 0.69f, 1f, 0.93f)
+            colors[4] = Color.argb(fade * 0.64f, 0.24f, 0.86f, 1f)
+            paint.alpha = 255
+            drawBitmapMesh(white, 2, 2, vertices, 0, colors, 0, paint)
 
-        val fade = (1f - age) * (1f - age)
-        // Columns run +rim, center, -rim so Skia's mesh diagonals match the upstream triangles.
-        setRow(0, -em * age * 0.6f, 1f)
-        setRow(6, -(distance * 0.18f + em * age * 0.98f), em * (0.24f + age * 0.24f))
-        setRow(12, -(distance + em * (0.2f + age * 1.65f)), 0f)
-        colors[1] = Color.argb(fade * 0.85f, 0.69f, 1f, 0.93f)
-        colors[4] = Color.argb(fade * 0.64f, 0.24f, 0.86f, 1f)
-        paint.alpha = 255
-        canvas.drawBitmapMesh(white, 2, 2, vertices, 0, colors, 0, paint)
-
-        val lateral = 0.53f + age * 0.48f
-        val drift = em * age
-        var j = slot * SparkCount * 3
-        repeat(SparkCount) {
-            val t = jitter[j++]
-            val taper = 1f - t
-            val y = jitter[j++] * em * taper * lateral
-            val x = -(distance * t + drift * jitter[j++])
-            val r = maxOf(1f, em * (0.058f + 0.052f * taper))
-            val rx = r * (1.45f + taper + age)
-            val ry = r * 0.7f
-            rect.set(x - rx, y - ry, x + rx, y + ry)
-            paint.alpha = (255f * fade * taper).roundToInt()
-            canvas.drawBitmap(spark, null, rect, paint)
+            val lateral = 0.53f + age * 0.48f
+            val drift = em * age
+            var j = slot * SparkCount * 3
+            repeat(SparkCount) {
+                val t = jitter[j++]
+                val taper = 1f - t
+                val y = jitter[j++] * em * taper * lateral
+                val x = -(distance * t + drift * jitter[j++])
+                val r = maxOf(1f, em * (0.058f + 0.052f * taper))
+                val rx = r * (1.45f + taper + age)
+                val ry = r * 0.7f
+                rect.set(x - rx, y - ry, x + rx, y + ry)
+                paint.alpha = (255f * fade * taper).roundToInt()
+                drawBitmap(spark, null, rect, paint)
+            }
         }
-        canvas.restoreToCount(save)
     }
 
     private fun setRow(

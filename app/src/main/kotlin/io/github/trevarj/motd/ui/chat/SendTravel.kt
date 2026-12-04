@@ -105,23 +105,26 @@ internal fun SendTravelHost(
 }
 
 @Composable
-internal fun SendTravelTicket.travelModifier(messageId: Long): Modifier {
-    val overlay = LocalOverlay.current ?: return Modifier
-    if (finished) return Modifier
+internal fun Modifier.travelModifier(
+    ticket: SendTravelTicket,
+    messageId: Long,
+): Modifier {
+    val overlay = LocalOverlay.current ?: return this
+    if (ticket.finished) return this
     val scope = rememberCoroutineScope()
     val durationScale = scope.coroutineContext[MotionDurationScale]
-    val remaining = remember(this, messageId) { Animatable(1f) }
-    var delta by remember(this, messageId) { mutableStateOf(Offset.Unspecified) }
-    DisposableEffect(this, messageId) { onDispose { finished = true } }
+    val remaining = remember(ticket, messageId) { Animatable(1f) }
+    var delta by remember(ticket, messageId) { mutableStateOf(Offset.Unspecified) }
+    DisposableEffect(ticket, messageId) { onDispose { ticket.finished = true } }
 
     // Both the overlay and layer must drop the transform if interaction takes over. Latch it
     // without publishing snapshot state from a layer callback; the running tween cleans up.
     val active =
-        remember(this, messageId) {
+        remember(ticket, messageId) {
             var lost = false
             {
-                if (!lost && !finished && delta != Offset.Unspecified) {
-                    lost = !canTravel() || durationScale?.scaleFactor == 0f
+                if (!lost && !ticket.finished && delta != Offset.Unspecified) {
+                    lost = !ticket.canTravel() || durationScale?.scaleFactor == 0f
                     !lost
                 } else {
                     false
@@ -130,45 +133,49 @@ internal fun SendTravelTicket.travelModifier(messageId: Long): Modifier {
         }
     return with(overlay) {
         val placement =
-            Modifier.layout { measurable, constraints ->
+            this@travelModifier.layout { measurable, constraints ->
                 val row = measurable.measure(constraints)
                 layout(row.width, row.height) {
                     val size = IntSize(row.width, row.height)
-                    if (!isLookingAhead && !finished && claimedSize == null) {
-                        claimedSize = size
+                    if (!isLookingAhead && !ticket.finished && ticket.claimedSize == null) {
+                        ticket.claimedSize = size
                         val coords = coordinates
-                        val viewport = owner.viewport?.takeIf { it.isAttached }?.boundsInWindow()
-                        if (coords == null || viewport == null || !fresh() || !canTravel() || durationScale?.scaleFactor == 0f) {
-                            finished = true
+                        val viewport =
+                            ticket.owner.viewport
+                                ?.takeIf { it.isAttached }
+                                ?.boundsInWindow()
+                        if (coords == null || viewport == null || !ticket.fresh() || !ticket.canTravel() || durationScale?.scaleFactor == 0f) {
+                            ticket.finished = true
                         } else {
                             val base = coords.positionInWindow()
                             val height = row.height * StartScale
-                            val top = source.center.y - height / 2f
-                            val visibleBottom = minOf(viewport.bottom, owner.fieldBounds.top)
-                            val visibleTop = viewport.top + readTopHostHeightPx()
+                            val top = ticket.source.center.y - height / 2f
+                            val visibleBottom = minOf(viewport.bottom, ticket.owner.fieldBounds.top)
+                            val visibleTop = viewport.top + ticket.readTopHostHeightPx()
                             if (row.width == 0 || row.height == 0 || base.y < visibleTop || base.y + row.height > visibleBottom ||
                                 top < visibleTop || top + height > viewport.bottom
                             ) {
-                                finished = true
+                                ticket.finished = true
                             } else {
                                 val width = row.width * StartScale
-                                val inset = minOf(12.dp.toPx(), source.width / 2f)
-                                val start = if (layoutDirection == LayoutDirection.Ltr) source.left + inset else source.right - inset - width
-                                val minLeft = maxOf(viewport.left, minOf(source.left, base.x))
-                                val maxRight = minOf(viewport.right, maxOf(source.right, base.x + row.width))
+                                val inset = minOf(12.dp.toPx(), ticket.source.width / 2f)
+                                val start =
+                                    if (layoutDirection == LayoutDirection.Ltr) ticket.source.left + inset else ticket.source.right - inset - width
+                                val minLeft = maxOf(viewport.left, minOf(ticket.source.left, base.x))
+                                val maxRight = minOf(viewport.right, maxOf(ticket.source.right, base.x + row.width))
                                 val left = start.coerceIn(minLeft, maxOf(minLeft, maxRight - width))
-                                delta = Offset(left - base.x, source.center.y - base.y - row.height / 2f)
+                                delta = Offset(left - base.x, ticket.source.center.y - base.y - row.height / 2f)
                                 scope.launch {
                                     try {
                                         remaining.animateTo(0f, TravelSpec)
                                     } finally {
-                                        finished = true
+                                        ticket.finished = true
                                     }
                                 }
                             }
                         }
-                    } else if (!isLookingAhead && !finished && claimedSize != size) {
-                        finished = true
+                    } else if (!isLookingAhead && !ticket.finished && ticket.claimedSize != size) {
+                        ticket.finished = true
                     }
                     row.place(0, 0)
                 }

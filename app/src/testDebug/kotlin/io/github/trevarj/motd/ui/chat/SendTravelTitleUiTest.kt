@@ -53,7 +53,7 @@ class SendTravelTitleUiTest {
             SendTravelHost(travel, Modifier.size(180.dp, 128.dp)) {
                 destinationTop?.let { top ->
                     val ticket = checkNotNull(travel.ticketFor(SemanticIdentity.pendingKey(top.toString())))
-                    Box(Modifier.offset(y = top).then(ticket.travelModifier(messageId = 1L))) {
+                    Box(Modifier.offset(y = top).travelModifier(ticket, messageId = 1L)) {
                         Box(Modifier.size(80.dp, 24.dp).background(Color.Blue).testTag("bubble_$top"))
                     }
                 }

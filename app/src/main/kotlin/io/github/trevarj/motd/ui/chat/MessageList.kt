@@ -1365,7 +1365,7 @@ private fun LiveMessageEntry(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val motion = if (revealEntry) incomingMessageReveal(messageId, onRunningChanged) else Modifier
+    val motion = if (revealEntry) Modifier.incomingMessageReveal(messageId, onRunningChanged) else Modifier
     val sizeMotion =
         if (animateSize) {
             remember(messageId, onRunningChanged) {
@@ -1411,7 +1411,7 @@ private fun LiveMessageEntry(
 }
 
 @Composable
-private fun incomingMessageReveal(
+private fun Modifier.incomingMessageReveal(
     messageId: Long,
     onRunningChanged: (Boolean) -> Unit,
 ): Modifier {
@@ -1426,8 +1426,8 @@ private fun incomingMessageReveal(
             onRunningChanged(false)
         }
     }
-    if (complete) return Modifier
-    return Modifier
+    if (complete) return this
+    return this
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
             val height = (placeable.height * reveal.value).toInt().coerceIn(0, placeable.height)
@@ -1436,16 +1436,16 @@ private fun incomingMessageReveal(
 }
 
 @Composable
-private fun outgoingMessageRise(messageId: Long): Modifier {
-    if (rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return Modifier
+private fun Modifier.outgoingMessageRise(messageId: Long): Modifier {
+    if (rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return this
     val rise = remember(messageId) { Animatable(1f) }
     var complete by remember(messageId) { mutableStateOf(false) }
     LaunchedEffect(messageId) {
         rise.animateTo(0f, MotdMotion.microFadeOut)
         complete = true
     }
-    if (complete) return Modifier
-    return Modifier.graphicsLayer { translationY = 8.dp.toPx() * rise.value }
+    if (complete) return this
+    return graphicsLayer { translationY = 8.dp.toPx() * rise.value }
 }
 
 private fun mayContainWebUrl(text: String): Boolean = text.contains("http://", ignoreCase = true) || text.contains("https://", ignoreCase = true)
@@ -2202,8 +2202,9 @@ private fun MessageRow(
             null
         }
     // A legacy replan keeps the row ID but replaces the payload. Drop its transform without replaying entry.
-    val travelModifier = admittedTravel?.takeIf { !standaloneAudio && it.key == msg.dedupKey }?.travelModifier(msg.id) ?: Modifier
-    val sendRise = if (animateSendRise && admittedTravel == null) outgoingMessageRise(msg.id) else Modifier
+    val travelModifier =
+        admittedTravel?.takeIf { !standaloneAudio && it.key == msg.dedupKey }?.let { Modifier.travelModifier(it, msg.id) } ?: Modifier
+    val sendRise = if (animateSendRise && admittedTravel == null) Modifier.outgoingMessageRise(msg.id) else Modifier
     val source: @Composable (Modifier) -> Unit = { rowModifier ->
         Column(
             modifier =
