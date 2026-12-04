@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.ui.chat
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -54,6 +55,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -66,7 +69,9 @@ import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,6 +106,48 @@ class VoiceMessageViewModelTest {
             assertFalse(tracker.recording.value)
             assertNull(vm.state.value.recording)
             assertNotNull(vm.state.value.error)
+        }
+
+    @Test
+    fun `live peaks stay local to the recording across lock and timer changes`() =
+        voiceTest {
+            var reads = 0
+            val samples = listOf(12_000, 0, null, 24_000)
+            val recorder =
+                object : VoiceRecorder by RecordingRecorder() {
+                    override fun currentAmplitude(): Int? = samples[reads++]
+                }
+            val vm = fixture(Harness(), recorder = recorder)
+            vm.startRecording(locked = false)
+            val initial = vm.state.value
+            val signal = requireNotNull(initial.recording).amplitudes
+            val levels = mutableListOf<Int>()
+            backgroundScope.launch { signal.toList(levels) }
+            advanceTimeBy(150)
+            runCurrent()
+            assertEquals(listOf(12_000, 0, 0), levels)
+            assertSame(initial, vm.state.value)
+
+            vm.lockRecording()
+            assertTrue(requireNotNull(vm.state.value.recording).locked)
+            assertSame(signal, requireNotNull(vm.state.value.recording).amplitudes)
+            SystemClock.sleep(1_000)
+            advanceTimeBy(50)
+            runCurrent()
+            val timed = requireNotNull(vm.state.value.recording)
+            assertEquals(1_000L, timed.elapsedMs)
+            assertTrue(timed.locked)
+            assertSame(signal, timed.amplitudes)
+            assertEquals(listOf(12_000, 0, 0, 24_000), levels)
+
+            vm.cancelRecording()
+            advanceTimeBy(250)
+            runCurrent()
+            assertEquals(4, reads)
+            assertEquals(4, levels.size)
+            vm.startRecording(locked = true)
+            assertNotSame(signal, requireNotNull(vm.state.value.recording).amplitudes)
+            vm.cancelRecording()
         }
 
     @Test

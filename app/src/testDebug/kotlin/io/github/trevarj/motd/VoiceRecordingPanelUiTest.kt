@@ -1,6 +1,13 @@
 package io.github.trevarj.motd
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -10,12 +17,17 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.trevarj.motd.audio.AudioPlaybackState
 import io.github.trevarj.motd.ui.chat.VoiceComposerPanel
+import io.github.trevarj.motd.ui.chat.VoiceLevelTrace
 import io.github.trevarj.motd.ui.chat.VoiceMessageUiState
 import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +43,47 @@ class VoiceRecordingPanelUiTest {
     val uiDispatcher = UiDispatcherResetRule()
 
     @get:Rule val compose = createComposeRule()
+
+    @Test fun measuredCrestScrollsAndReturnsToSilenceWithAStationaryReducedMotionGauge() {
+        val trace = VoiceLevelTrace()
+        val idle = paint(trace)
+        val firstCrest = VoiceLevelTrace()
+        assertTrue(firstCrest.sample(32_767, 50_000_000L, animate = true))
+        val firstFrame = paint(firstCrest)
+        assertFalse(idle.sameAs(firstFrame))
+        for (x in 0 until 32) {
+            for (y in 0 until 36) {
+                assertEquals(idle.getPixel(x, y), firstFrame.getPixel(x, y))
+            }
+        }
+
+        assertFalse(trace.sample(0, 0L, animate = true))
+        assertTrue(trace.sample(32_767, 50_000_000L, animate = true))
+        assertTrue(trace.sample(0, 100_000_000L, animate = true))
+        val burst = paint(trace)
+        assertFalse(idle.sameAs(burst))
+        assertTrue(trace.advance(500_000_000L, animate = true))
+        assertFalse(burst.sameAs(paint(trace)))
+        assertFalse(trace.advance(1_250_000_000L, animate = true))
+        assertTrue(idle.sameAs(paint(trace)))
+
+        assertFalse(trace.sample(16_384, 1_300_000_000L, animate = false))
+        val gauge = paint(trace)
+        assertFalse(idle.sameAs(gauge))
+        assertFalse(trace.advance(1_600_000_000L, animate = false))
+        assertTrue(gauge.sameAs(paint(trace)))
+        assertFalse(trace.sample(0, 1_650_000_000L, animate = false))
+        assertTrue(idle.sameAs(paint(trace)))
+    }
+
+    private fun paint(trace: VoiceLevelTrace): android.graphics.Bitmap {
+        val image = ImageBitmap(64, 36)
+        val fill = Brush.horizontalGradient(listOf(Color.Transparent, Color.Red))
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(64f, 36f)) {
+            with(trace) { draw(Color.Red, fill) }
+        }
+        return image.asAndroidBitmap()
+    }
 
     @Test fun locking_keeps_the_recording_panel_height_stable() {
         val locked = mutableStateOf(false)

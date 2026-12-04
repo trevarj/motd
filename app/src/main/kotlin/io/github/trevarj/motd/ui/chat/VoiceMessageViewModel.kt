@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ui.chat
 
+import android.os.SystemClock
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -37,6 +38,7 @@ import io.github.trevarj.motd.audio.LocalPcmAudioLease
 import io.github.trevarj.motd.audio.PcmAudioDecoder
 import io.github.trevarj.motd.audio.PcmAudioException
 import io.github.trevarj.motd.audio.PcmAudioFailureKind
+import io.github.trevarj.motd.audio.VOICE_AMPLITUDE_INTERVAL_MS
 import io.github.trevarj.motd.audio.VoiceConfig
 import io.github.trevarj.motd.audio.VoiceMessageSender
 import io.github.trevarj.motd.audio.VoicePrefs
@@ -48,9 +50,12 @@ import io.github.trevarj.motd.ui.nav.ChatRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +63,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -68,7 +74,7 @@ import javax.inject.Inject
 data class VoiceRecordingUi(
     val elapsedMs: Long,
     val locked: Boolean,
-    val waveform: AudioWaveform = AudioWaveform.EMPTY,
+    val amplitudes: Flow<Int> = emptyFlow(),
 )
 
 data class StagedVoiceMessage(
@@ -235,10 +241,8 @@ class VoiceMessageViewModel
         val state: StateFlow<VoiceMessageUiState> = _state.asStateFlow()
         val playbackState = playbackController.state
         private val config = prefs.config.stateIn(viewModelScope, SharingStarted.Eagerly, VoiceConfig())
-        private var recordingStartedAtMs: Long = 0L
         private var timerJob: Job? = null
         private var sendJob: Job? = null
-        private val recordingAmplitudes = mutableListOf<Int>()
         private val transcriptionLock = Any()
         private var nextTranscriptionToken = 0L
         private val transcriptionTokens = mutableMapOf<String, Long>()
@@ -284,12 +288,11 @@ class VoiceMessageViewModel
                     _state.update { it.copy(error = error.message ?: "Could not start recording.") }
                     return
                 }
-            recordingStartedAtMs = active.startedAtMs
-            recordingAmplitudes.clear()
+            val amplitudes = MutableSharedFlow<Int>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
             activityTracker.setRecording(true)
             _state.update {
                 it.copy(
-                    recording = VoiceRecordingUi(elapsedMs = 0L, locked = locked),
+                    recording = VoiceRecordingUi(elapsedMs = 0L, locked = locked, amplitudes = amplitudes),
                     error = null,
                 )
             }
@@ -306,21 +309,16 @@ class VoiceMessageViewModel
             timerJob =
                 viewModelScope.launch {
                     while (true) {
-                        delay(RECORDING_TICK_MS)
-                        val elapsed = System.currentTimeMillis() - recordingStartedAtMs
-                        recorder.currentAmplitude()?.let(recordingAmplitudes::add)
+                        delay(VOICE_AMPLITUDE_INTERVAL_MS)
+                        val elapsed = SystemClock.elapsedRealtime() - active.startedAtMs
+                        amplitudes.tryEmit(recorder.currentAmplitude() ?: 0)
                         if (elapsed >= MAX_RECORDING_MS) {
                             stopRecording()
                             break
                         }
-                        _state.update { current ->
-                            current.copy(
-                                recording =
-                                    current.recording?.copy(
-                                        elapsedMs = elapsed,
-                                        waveform = AudioWaveform.fromAmplitudes(recordingAmplitudes),
-                                    ),
-                            )
+                        val displayedMs = elapsed / 1_000L * 1_000L
+                        if (_state.value.recording?.elapsedMs != displayedMs) {
+                            _state.update { it.copy(recording = it.recording?.copy(elapsedMs = displayedMs)) }
                         }
                     }
                 }
@@ -336,7 +334,6 @@ class VoiceMessageViewModel
             timerJob = null
             activityTracker.setRecording(false)
             val completed = recorder.stop()
-            recordingAmplitudes.clear()
             _state.update { current ->
                 current.copy(
                     recording = null,
@@ -355,7 +352,6 @@ class VoiceMessageViewModel
             timerJob?.cancel()
             timerJob = null
             recorder.cancel()
-            recordingAmplitudes.clear()
             activityTracker.setRecording(false)
             _state.update { it.copy(recording = null, error = null) }
         }
@@ -701,7 +697,6 @@ class VoiceMessageViewModel
             )
 
         private companion object {
-            const val RECORDING_TICK_MS = 250L
             const val MAX_RECORDING_MS = 30L * 60L * 1000L
         }
     }

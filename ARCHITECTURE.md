@@ -482,6 +482,10 @@ flowchart TD
   Large keeps its separate top toolbar.
   Toolbar long-press shows the action name and purpose, with a Markdown example;
   normal taps perform actions. Voice recording retains its separate hold gesture.
+  The recording strip draws 1.2 seconds of live peaks on demand, separate
+  from timer and chat state. The recorder samples the microphone once every
+  50 ms and retains quarter-second maxima for the outgoing waveform. With
+  system animations disabled, only the current level marker changes.
   All input styles use the selected palette's secondary container for the field
   and tools, with matched content ink; selected tools and send/voice actions keep
   primary emphasis. Editor ink preserves the theme-text preference and is fitted

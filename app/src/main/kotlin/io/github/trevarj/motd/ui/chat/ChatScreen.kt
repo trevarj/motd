@@ -6772,6 +6772,8 @@ internal fun VoiceComposerPanel(
                 fadeOut(MotdMotion.microFadeOut),
     ) {
         val recording = lastRecording ?: return@AnimatedVisibility
+        val recordingStatus =
+            stringResource(if (recording.locked) R.string.voice_recording_locked_status else R.string.voice_recording_hold_status)
         Surface(
             modifier =
                 modifier
@@ -6779,12 +6781,7 @@ internal fun VoiceComposerPanel(
                     .testTag("voice_recording_panel")
                     .semantics {
                         liveRegion = LiveRegionMode.Polite
-                        contentDescription =
-                            if (recording.locked) {
-                                "Recording locked. Cancel recording or stop and review."
-                            } else {
-                                "Recording. Slide left to cancel or swipe up to lock."
-                            }
+                        contentDescription = recordingStatus
                     },
             color = panelColor,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -6796,30 +6793,29 @@ internal fun VoiceComposerPanel(
                     Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Outlined.Mic, null, tint = recordingInk)
+                    VoiceRecordingTrace(amplitudes = state.recording?.amplitudes, ink = recordingInk)
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (recording.locked) "Recording locked" else "Recording",
+                            stringResource(if (recording.locked) R.string.voice_recording_locked else R.string.voice_recording),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            if (recording.locked) {
-                                "${formatAudioDuration(recording.elapsedMs)} · Tap stop to review"
-                            } else {
-                                "${formatAudioDuration(recording.elapsedMs)} · Slide left to cancel"
-                            },
+                            stringResource(
+                                if (recording.locked) R.string.voice_recording_locked_hint else R.string.voice_recording_hold_hint,
+                                formatAudioDuration(recording.elapsedMs),
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     }
                     if (recording.locked) {
                         IconButton(onClick = onCancelRecording, modifier = Modifier.testTag("voice_cancel_locked")) {
-                            Icon(Icons.Filled.Delete, "Cancel recording")
+                            Icon(Icons.Filled.Delete, stringResource(R.string.voice_recording_cancel))
                         }
                         IconButton(onClick = onStopRecording, modifier = Modifier.testTag("voice_stop_locked")) {
-                            Icon(Icons.Filled.Stop, "Stop and review recording")
+                            Icon(Icons.Filled.Stop, stringResource(R.string.voice_recording_review), tint = recordingInk)
                         }
                     } else {
                         Column(
@@ -6830,7 +6826,7 @@ internal fun VoiceComposerPanel(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(Icons.Outlined.Lock, null, modifier = Modifier.size(20.dp))
-                            Text("Swipe up", style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.voice_recording_lock), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

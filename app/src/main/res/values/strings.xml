@@ -933,6 +933,15 @@
     <string name="chat_parameter_topic">topic</string>
     <string name="voice_record">Record voice message</string>
     <string name="voice_stop_recording">Stop recording</string>
+    <string name="voice_recording">Recording</string>
+    <string name="voice_recording_locked">Recording locked</string>
+    <string name="voice_recording_hold_status">Recording. Slide left to cancel or swipe up to lock.</string>
+    <string name="voice_recording_locked_status">Recording locked. Cancel recording or stop and review.</string>
+    <string name="voice_recording_hold_hint">%1$s · Slide left to cancel</string>
+    <string name="voice_recording_locked_hint">%1$s · Tap stop to review</string>
+    <string name="voice_recording_cancel">Cancel recording</string>
+    <string name="voice_recording_review">Stop and review recording</string>
+    <string name="voice_recording_lock">Swipe up</string>
     <string name="upload_add_title">Share something</string>
     <string name="upload_add_subtitle">Choose what to add to your message</string>
     <string name="upload_photo">Photo</string>

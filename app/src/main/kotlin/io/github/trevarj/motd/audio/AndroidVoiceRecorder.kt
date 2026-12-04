@@ -16,7 +16,7 @@ class AndroidVoiceRecorder
     ) : VoiceRecorder {
         private var recorder: MediaRecorder? = null
         private var active: ActiveVoiceRecording? = null
-        private val amplitudes = mutableListOf<Int>()
+        private var peaks = RecordingPeaks()
 
         init {
             recordingDirectory().listFiles()?.forEach(File::delete)
@@ -28,7 +28,6 @@ class AndroidVoiceRecorder
         ): ActiveVoiceRecording {
             check(recorder == null) { "A voice recording is already active." }
             val format = recordingFormat()
-            amplitudes.clear()
             return try {
                 startRecorder(format, profile, nowMs, processingFallback = false)
             } catch (processedError: Exception) {
@@ -44,7 +43,7 @@ class AndroidVoiceRecorder
 
         override fun currentAmplitude(): Int? =
             recorder?.let { activeRecorder ->
-                runCatching { activeRecorder.maxAmplitude }.getOrNull()?.also(amplitudes::add)
+                runCatching { activeRecorder.maxAmplitude }.getOrNull().also(peaks::sample)
             }
 
         private fun startRecorder(
@@ -116,13 +115,15 @@ class AndroidVoiceRecorder
                         mimeType = started.mimeType,
                         extension = started.extension,
                         sizeBytes = size,
-                        waveform = AudioWaveform.fromAmplitudes(amplitudes),
+                        waveform = peaks.finish(),
                     )
                 }
             } catch (error: RuntimeException) {
                 runCatching { mediaRecorder.release() }
                 started.file.delete()
                 null
+            } finally {
+                peaks = RecordingPeaks()
             }
         }
 
@@ -135,7 +136,7 @@ class AndroidVoiceRecorder
             runCatching { mediaRecorder?.reset() }
             runCatching { mediaRecorder?.release() }
             started?.file?.delete()
-            amplitudes.clear()
+            peaks = RecordingPeaks()
         }
 
         private data class Format(
@@ -173,3 +174,25 @@ class AndroidVoiceRecorder
             const val MIN_VALID_DURATION_MS = 1_000L
         }
     }
+
+internal class RecordingPeaks {
+    private val peaks = mutableListOf<Int>()
+    private var samples = 0
+    private var maximum = -1
+
+    fun sample(amplitude: Int?) {
+        if (amplitude != null && amplitude > maximum) maximum = amplitude
+        if (++samples == (250L / VOICE_AMPLITUDE_INTERVAL_MS).toInt()) flush()
+    }
+
+    fun finish(): AudioWaveform {
+        flush()
+        return AudioWaveform.fromAmplitudes(peaks)
+    }
+
+    private fun flush() {
+        if (maximum >= 0) peaks.add(maximum)
+        samples = 0
+        maximum = -1
+    }
+}

@@ -1,6 +1,9 @@
 package io.github.trevarj.motd.audio
 
+import android.os.SystemClock
 import java.io.File
+
+internal const val VOICE_AMPLITUDE_INTERVAL_MS = 50L
 
 data class ActiveVoiceRecording(
     val file: File,
@@ -34,12 +37,12 @@ fun VoiceRecordingQuality.bitRate(opus: Boolean): Int =
 interface VoiceRecorder {
     fun start(
         profile: VoiceRecordingProfile = VoiceRecordingProfile(),
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = SystemClock.elapsedRealtime(),
     ): ActiveVoiceRecording
 
     fun currentAmplitude(): Int?
 
-    fun stop(nowMs: Long = System.currentTimeMillis()): CompletedVoiceRecording?
+    fun stop(nowMs: Long = SystemClock.elapsedRealtime()): CompletedVoiceRecording?
 
     fun cancel()
 }

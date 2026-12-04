@@ -8,6 +8,18 @@ import org.junit.Test
 
 class AudioWaveformTest {
     @Test
+    fun `recording waveform retains quarter second maxima and genuine partial bucket`() {
+        val peaks = RecordingPeaks()
+        listOf(500, null, 16_000, 20, null).forEach(peaks::sample)
+        repeat(5) { peaks.sample(null) }
+        repeat(5) { peaks.sample(0) }
+        peaks.sample(4_000)
+        peaks.sample(null)
+
+        assertEquals(AudioWaveform.fromAmplitudes(listOf(16_000, 0, 4_000)), peaks.finish())
+    }
+
+    @Test
     fun `five-bit waveform round trips with fixed display peak count`() {
         val waveform = AudioWaveform(List(AudioWaveform.DISPLAY_PEAKS) { it % 32 })
 
