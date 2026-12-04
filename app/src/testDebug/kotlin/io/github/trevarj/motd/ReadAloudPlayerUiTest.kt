@@ -22,6 +22,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -477,7 +478,7 @@ class ReadAloudPlayerUiTest {
             assertEquals(2, f.controller.state.value.total)
             compose.onNodeWithTag("audio_player_toggle", useUnmergedTree = true).performTouchInput { click() }
             compose.onNodeWithTag("audio_player_details", useUnmergedTree = true).performTouchInput { click() }
-            compose.onNodeWithText("Audio", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNode(hasAnyAncestor(isDialog()) and hasText("Voice message"), useUnmergedTree = true).assertIsDisplayed()
             compose.runOnIdle {
                 assertEquals(listOf(audio, audio), requests.map { it.attachment.url })
                 assertEquals(listOf("trev says, hello how are you", "me says, voice message", "me says, voice message"), f.synth.utterances)

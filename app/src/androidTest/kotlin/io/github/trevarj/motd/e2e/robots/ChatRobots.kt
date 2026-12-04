@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -202,7 +203,22 @@ internal class TimelineRobot(
         val players = rule.onAllNodes(playerMatcher, useUnmergedTree = true).assertCountEquals(1)
         players[0].assertIsDisplayed()
         rule.onAllNodes(detailsMatcher, useUnmergedTree = true).assertCountEquals(1)[0].performClick()
-        rule.onNodeWithText("Link", useUnmergedTree = true).assertIsDisplayed()
+        val sheet = isDialog()
+        val inSheet = hasAnyAncestor(sheet)
+        val title = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.voice_message_title)
+        rule.onNode(inSheet and hasText(title), useUnmergedTree = true).assertIsDisplayed()
+        val link = rule.onNode(inSheet and hasText("Link"), useUnmergedTree = true)
+        link.assertDoesNotExist()
+        val disclosure = "voice_message_file_details"
+        rule
+            .onNode(inSheet and hasTestTag(disclosure), useUnmergedTree = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        link.performScrollTo().assertIsDisplayed()
+        val dismiss = SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and (sheet or inSheet)
+        rule.onAllNodes(dismiss, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.Dismiss)
+        awaitTagGone(disclosure)
     }
 
     /**
