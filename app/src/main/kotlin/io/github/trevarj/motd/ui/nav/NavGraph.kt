@@ -18,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -503,9 +504,9 @@ fun MotdNavGraph(
                 },
             )
         }
-        composable<SettingsRoute> {
+        composable<SettingsRoute> { entry ->
             SettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.popFrom(entry) },
                 onOpenAppearance = { navController.navigate(AppearanceSettingsRoute()) },
                 onOpenChat = { navController.navigate(ChatSettingsRoute()) },
                 onOpenSecurity = { navController.navigate(SecuritySettingsRoute()) },
@@ -869,16 +870,12 @@ fun MotdNavGraph(
     }
     // The actual chat-list entry owns data; this root composition owns native presentation objects.
     // Neither the host nor this stable registry belongs to a disposable ChatRoute composition.
-    val currentEntry by navController.currentBackStackEntryAsState()
+    val listEntry = currentChatListPresentationOwner(navController)
     var leftStartupChatList by remember(navController) { mutableStateOf(false) }
-    if (currentEntry != null) {
-        val listEntry =
-            remember(navController, currentEntry) {
-                navController.getBackStackEntry(requireNotNull(ChatListRoute::class.qualifiedName))
-            }
+    if (listEntry != null) {
         val owner: ChatListViewModel = hiltViewModel(listEntry)
         if (!leftStartupChatList) {
-            if (currentEntry != listEntry) {
+            if (navController.currentBackStackEntry != listEntry) {
                 // Returning from onboarding or another route is not the launcher startup.
                 SideEffect { leftStartupChatList = true }
             } else if (launcherStartupReady && chatListVisible) {
@@ -890,6 +887,17 @@ fun MotdNavGraph(
         }
         owner.chatPageCache?.let { ChatPresentationHost(it, presentations) }
     }
+}
+
+@Composable
+internal fun currentChatListPresentationOwner(navController: NavHostController): NavBackStackEntry? {
+    val visibleEntries by navController.visibleEntries.collectAsState()
+    if (visibleEntries.isEmpty() || navController.currentBackStackEntry == null) return null
+    return navController.getBackStackEntry<ChatListRoute>().takeIf { it.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED) }
+}
+
+internal fun NavController.popFrom(entry: NavBackStackEntry) {
+    if (currentBackStackEntry === entry) popBackStack()
 }
 
 /** The entry owns DCC consent, not the detail pane or its resumed lifecycle. */

@@ -62,11 +62,14 @@ import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.ChatWorkspace
 import io.github.trevarj.motd.ui.nav.SettingsRoute
 import io.github.trevarj.motd.ui.nav.chatKeyboardAction
+import io.github.trevarj.motd.ui.nav.currentChatListPresentationOwner
 import io.github.trevarj.motd.ui.nav.openChat
 import io.github.trevarj.motd.ui.nav.openKeyboardChat
+import io.github.trevarj.motd.ui.nav.popFrom
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -89,6 +92,7 @@ class ChatListUnreadNavigationUiTest {
     private lateinit var nav: NavHostController
     private lateinit var listModel: ChatListViewModel
     private lateinit var inputMode: InputModeManager
+    private lateinit var settingsBack: () -> Unit
     private val buffers = FakeBuffers().apply { chats.value = listOf(row(1, 1), row(2, 1), row(3, 0)) }
 
     @Test
@@ -177,6 +181,40 @@ class ChatListUnreadNavigationUiTest {
 
         compose.onNodeWithTag("chatlist_more").performClick()
         compose.onNodeWithTag("chatlist_keyboard_shortcuts").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp")
+    fun moreReopensAfterLeavingSettingsAndReplacingTheChatListEntry() {
+        launchList(trackPresentationOwner = true)
+        val more = compose.onNodeWithTag("chatlist_more")
+        val menu = compose.onNodeWithTag("chatlist_more_menu")
+        val original = compose.runOnIdle { checkNotNull(nav.currentBackStackEntry) }
+        more.performClick()
+        compose.onNodeWithTag("chatlist_open_settings").performClick()
+        compose.onNodeWithText("Settings overlay").assertIsDisplayed()
+        compose.runOnIdle {
+            settingsBack()
+            settingsBack()
+            assertSame(original, nav.currentBackStackEntry)
+        }
+        more.performClick()
+        menu.assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_open_settings").performClick()
+        compose.onNodeWithText("Settings overlay").assertIsDisplayed()
+        val presentation = compose.onNodeWithTag("chatlist_presentation_${original.id}")
+        presentation.assertExists()
+
+        compose.runOnIdle { nav.popBackStack<ChatListRoute>(inclusive = true) }
+        presentation.assertDoesNotExist()
+        val replacement =
+            compose.runOnIdle {
+                nav.navigate(ChatListRoute)
+                checkNotNull(nav.currentBackStackEntry)
+            }
+        compose.onNodeWithTag("chatlist_presentation_${replacement.id}").assertExists()
+        more.performClick()
+        menu.assertIsDisplayed()
     }
 
     private fun exerciseKeyboardSwitching() {
@@ -330,7 +368,7 @@ class ChatListUnreadNavigationUiTest {
         input.addInputDeviceKeys(keypad.id, keys)
     }
 
-    private fun launchList() {
+    private fun launchList(trackPresentationOwner: Boolean = false) {
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 inputMode = LocalInputModeManager.current
@@ -348,6 +386,7 @@ class ChatListUnreadNavigationUiTest {
                                 ChatListScreen(
                                     viewModel = model,
                                     audioViewModel = audio,
+                                    onOpenSettings = { controller.navigate(SettingsRoute()) },
                                     onOpenBuffer = { controller.openChat(ChatRoute(it), replaceCurrentChat = false) },
                                     onKeyboardNavigate = { action, hardware ->
                                         controller.openKeyboardChat(entry, false, hardware) { model.keyboardTarget(action, null) }
@@ -386,7 +425,17 @@ class ChatListUnreadNavigationUiTest {
                             },
                         )
                     }
-                    composable<SettingsRoute> { Text("Settings overlay") }
+                    composable<SettingsRoute> { entry ->
+                        settingsBack = { controller.popFrom(entry) }
+                        Text("Settings overlay")
+                    }
+                }
+                if (trackPresentationOwner) {
+                    currentChatListPresentationOwner(controller)?.let { entry ->
+                        val owner = viewModel<ChatListViewModel>(viewModelStoreOwner = entry) { createModel(entry.savedStateHandle) }
+                        val rowCount = owner.state.value.rows.size
+                        Text(rowCount.toString(), Modifier.testTag("chatlist_presentation_${entry.id}"))
+                    }
                 }
             }
         }

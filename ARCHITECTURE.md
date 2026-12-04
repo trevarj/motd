@@ -568,6 +568,8 @@ flowchart TD
   does not resubscribe to its roster; member queries switch only when the resolved room ID changes.
   Decode the typed chat route once per back-stack entry so its IRC-link handler stays stable
   across updates that do not change the conversation.
+  The root presentation host resolves its chat-list owner from the live back stack.
+  Settings Back only pops its own entry; an exiting screen cannot pop the chat list.
   Detail navigation observes canonical routing fields rather than chat-list previews.
   Tracked nick presence is collected by open chat sheets and visible query rows. It does not
   republish ordinary chat state or rebuild the warm chat-list drawer.
