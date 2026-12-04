@@ -764,6 +764,9 @@ flowchart TD
   Missing/orphaned networks and broken routes fail closed; GET/HEAD requests
   and redirects carry no credentials. HTTPS retains platform validation or
   the route's destination-scoped certificate pin, never blanket trust.
+  A voice bubble's details sheet reuses the waveform trace without seek controls or
+  starting playback. Link actions keep their original URLs; the expanded
+  file details omit the URL fragment.
   Link metadata and extensionless-audio HEAD discovery use that same owning route;
   there is no direct-preview bypass. Global avatars require an unambiguous source
   network, while imported avatar files remain local.

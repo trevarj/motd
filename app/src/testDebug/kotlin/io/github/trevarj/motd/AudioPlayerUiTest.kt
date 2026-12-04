@@ -33,6 +33,10 @@ import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -795,6 +799,43 @@ class AudioPlayerUiTest {
     }
 
     @Test
+    fun voice_details_show_only_matching_waveform_and_hide_private_link_data() {
+        val base = "https://files.example/voice.opus"
+        val secret = "private-key-material"
+        val attachment = voiceAudio("$base#motd-key=$secret").copy(encrypted = true)
+        val other = audio()
+        var playback by mutableStateOf(
+            AudioPlaybackState(
+                activeId = other.playbackId,
+                attachment = other,
+                playing = true,
+                waveform = AudioWaveform(listOf(0, 31, 0)),
+            ),
+        )
+        showDetails(attachment, transcriptionEnabled = false, playbackState = { playback })
+
+        val inSheet = hasAnyAncestor(isDialog())
+        for (label in listOf("Voice message", "Copy", "Open", "Save")) {
+            compose.onNode(inSheet and hasText(label)).assertIsDisplayed()
+        }
+        val link = compose.onNode(inSheet and hasText(base, substring = true), useUnmergedTree = true)
+        val key = compose.onNode(inSheet and hasText(secret, substring = true), useUnmergedTree = true)
+        val waveform = compose.onNodeWithTag("voice_message_details_waveform", useUnmergedTree = true)
+        link.assertDoesNotExist()
+        key.assertDoesNotExist()
+        waveform.assertDoesNotExist()
+
+        compose.runOnIdle { playback = playback.copy(activeId = attachment.playbackId, attachment = attachment) }
+        waveform.assertIsDisplayed().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetProgress))
+        compose.onNode(inSheet and hasTestTag("audio_player_toggle"), useUnmergedTree = true).assertDoesNotExist()
+        compose.onNode(inSheet and SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress), useUnmergedTree = true).assertDoesNotExist()
+
+        compose.onNodeWithTag("voice_message_file_details").performClick()
+        compose.onNode(inSheet and hasText(base), useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        key.assertDoesNotExist()
+    }
+
+    @Test
     fun transcription_is_hidden_when_lab_is_off() {
         val attachment = voiceAudio()
         showDetails(attachment, transcriptionEnabled = false, transcriptionReady = true)
@@ -944,6 +985,7 @@ class AudioPlayerUiTest {
         origin: AudioPlaybackOrigin = audioOrigin(isSelf = false),
         transcriptionEnabled: Boolean = true,
         transcriptionReady: Boolean = true,
+        playbackState: () -> AudioPlaybackState = { AudioPlaybackState() },
         transcript: () -> VoiceTranscriptState? = { null },
         onTranscribe: (AudioPlaybackRequest, Boolean) -> Unit = { _, _ -> },
         onCancel: () -> Unit = {},
@@ -952,7 +994,7 @@ class AudioPlayerUiTest {
             MotdTheme(dynamicColor = false) {
                 AudioAttachmentPlayers(
                     attachments = listOf(attachment),
-                    playbackState = AudioPlaybackState(),
+                    playbackState = playbackState(),
                     networkId = 7,
                     isSelf = origin.isSelf,
                     onToggle = { _, _ -> },

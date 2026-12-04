@@ -15,6 +15,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -419,7 +421,7 @@ private fun AudioAttachmentPlayer(
                     ) {
                         Icon(
                             Icons.Filled.MoreVert,
-                            contentDescription = "Audio details",
+                            contentDescription = if (attachment.voice) stringResource(R.string.voice_message_details) else "Audio details",
                             modifier = Modifier.size(18.dp),
                             tint = playerInk,
                         )
@@ -476,6 +478,37 @@ private fun AudioAttachmentPlayer(
                     onTranscribe(AudioPlaybackRequest(attachment, networkId, origin), force)
                 },
                 onCancelTranscription = { onCancelTranscription(attachment.playbackId) },
+                voicePreview =
+                    if (attachment.voice) {
+                        { ink ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (waveform != null && waveform.peaks.isNotEmpty()) {
+                                    VoicePlaybackTrace(
+                                        waveform = waveform,
+                                        positionMs = position,
+                                        durationMs = duration,
+                                        speed = if (active) playbackState.speed else 1f,
+                                        playing = playing && !loading && error == null,
+                                        ink = ink,
+                                        modifier = Modifier.weight(1f).testTag("voice_message_details_waveform"),
+                                    )
+                                }
+                                if (duration != null) {
+                                    val total = formatAudioDuration(duration)
+                                    Text(
+                                        if (active) stringResource(R.string.voice_review_time, formatAudioDuration(position), total) else total,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = ink,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        null
+                    },
             )
         }
     }
@@ -514,6 +547,7 @@ private fun AudioPlayerSurface(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AudioDetailsSheet(
     attachment: AudioAttachment,
@@ -526,8 +560,12 @@ fun AudioDetailsSheet(
     transcript: VoiceTranscriptState? = null,
     onTranscribe: ((Boolean) -> Unit)? = null,
     onCancelTranscription: (() -> Unit)? = null,
+    voicePreview: (@Composable (Color) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    val accent = scheme.readableForeground(scheme.primary, background = scheme.surfaceContainerLow)
+    var fileDetails by remember(attachment.playbackId) { mutableStateOf(false) }
     var pendingCleartextTranscription by
         remember(attachment.playbackId) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(transcriptionEnabled, transcriptionReady) {
@@ -548,19 +586,58 @@ fun AudioDetailsSheet(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Text("Audio", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary))
-        Spacer(Modifier.height(8.dp))
-        DetailRow("Link", attachment.displayUrl)
-        origin?.let {
-            DetailRow("From", if (it.isSelf) "You" else it.sender)
-            DetailRow("Conversation", it.conversation)
+        if (voicePreview != null) {
+            Text(
+                stringResource(R.string.voice_message_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = accent,
+            )
+            origin?.let {
+                Text(
+                    stringResource(
+                        R.string.voice_message_source,
+                        if (it.isSelf) stringResource(R.string.voice_message_self) else it.sender,
+                        it.conversation,
+                    ),
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            if (attachment.encrypted) {
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Lock, null, modifier = Modifier.size(16.dp), tint = accent)
+                    Text(stringResource(R.string.voice_message_encrypted), style = MaterialTheme.typography.labelMedium, color = accent)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            voicePreview(accent)
+            Spacer(Modifier.height(4.dp))
+        } else {
+            Text(
+                "Audio",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.readableForeground(scheme.primary),
+            )
+            Spacer(Modifier.height(8.dp))
+            DetailRow("Link", attachment.displayUrl)
+            origin?.let {
+                DetailRow("From", if (it.isSelf) "You" else it.sender)
+                DetailRow("Conversation", it.conversation)
+            }
+            DetailRow("Type", attachment.mimeType ?: "Unknown", compact = true)
+            DetailRow("Duration", formatAudioDuration(attachment.durationMs), compact = true)
+            DetailRow("Size", attachment.sizeBytes?.let(::formatBytes) ?: "Unknown", compact = true)
+            DetailRow("Expires", attachment.expiry ?: "Unknown")
+            DetailRow("Encryption", if (attachment.encrypted) "Host-blind key in URL fragment" else "Off")
         }
-        DetailRow("Type", attachment.mimeType ?: "Unknown", compact = true)
-        DetailRow("Duration", formatAudioDuration(attachment.durationMs), compact = true)
-        DetailRow("Size", attachment.sizeBytes?.let(::formatBytes) ?: "Unknown", compact = true)
-        DetailRow("Expires", attachment.expiry ?: "Unknown")
-        DetailRow("Encryption", if (attachment.encrypted) "Host-blind key in URL fragment" else "Off")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val actions: @Composable () -> Unit = {
             TextButton(
                 colors = readableTextButtonColors(),
                 onClick =
@@ -592,6 +669,11 @@ fun AudioDetailsSheet(
                 Text("Save")
             }
         }
+        if (voicePreview != null) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
+        }
         if (attachment.supportsTranscription && transcriptionEnabled) {
             Spacer(Modifier.height(8.dp))
             VoiceTranscriptionDetails(
@@ -600,6 +682,22 @@ fun AudioDetailsSheet(
                 onTranscribe = requestTranscription,
                 onCancel = onCancelTranscription ?: {},
             )
+        }
+        if (voicePreview != null) {
+            TextButton(
+                colors = readableTextButtonColors(),
+                onClick = { fileDetails = !fileDetails },
+                modifier = Modifier.testTag("voice_message_file_details"),
+            ) {
+                Text(stringResource(if (fileDetails) R.string.voice_message_hide_file_details else R.string.voice_message_file_details))
+            }
+            if (fileDetails) {
+                DetailRow("Link", attachment.displayUrl.substringBefore('#'))
+                DetailRow("Type", attachment.mimeType ?: "Unknown", compact = true)
+                DetailRow("Size", attachment.sizeBytes?.let(::formatBytes) ?: "Unknown", compact = true)
+                DetailRow("Expires", attachment.expiry ?: "Unknown")
+                DetailRow("Encryption", if (attachment.encrypted) "Host-blind key in URL fragment" else "Off")
+            }
         }
         Spacer(Modifier.height(18.dp))
     }

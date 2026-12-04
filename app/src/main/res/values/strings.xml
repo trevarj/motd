@@ -467,6 +467,13 @@
     </plurals>
     <string name="audio_download_and_play">Download and play audio</string>
     <string name="audio_cancel_loading">Cancel audio loading</string>
+    <string name="voice_message_title">Voice message</string>
+    <string name="voice_message_details">Voice message details</string>
+    <string name="voice_message_source">%1$s · %2$s</string>
+    <string name="voice_message_self">You</string>
+    <string name="voice_message_encrypted">Encrypted</string>
+    <string name="voice_message_file_details">File details</string>
+    <string name="voice_message_hide_file_details">Hide file details</string>
     <string name="ai_transcription">Voice transcription</string>
     <string name="ai_transcription_summary">Transcribe voice messages locally when you request it.</string>
     <string name="voice_transcription_title">Local transcription</string>
