@@ -1,0 +1,4 @@
+- Sent messages animate from the composer into the chat without shifting the timeline.
+- Choose from seven optional typing trails in Appearance.
+- See a live waveform while recording voice messages, scrub the preview before sending, and open clearer voice message details in chat.
+- Fix voice uploads that failed with a truncated Ogg error.
