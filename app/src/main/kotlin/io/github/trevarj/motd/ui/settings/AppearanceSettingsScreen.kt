@@ -204,6 +204,7 @@ fun AppearanceSettingsScreen(
         onCompactNickBrackets = viewModel::setCompactNickBrackets,
         onShowChannelPrefixes = viewModel::setShowChannelPrefixes,
         onComposerStyle = viewModel::setComposerStyle,
+        onComposerCaretTrailEnabled = viewModel::setComposerCaretTrailEnabled,
         onInputCornerStyle = viewModel::setInputCornerStyle,
         onAvatarShape = viewModel::setAvatarShape,
         onChatCardCornerStyle = viewModel::setChatCardCornerStyle,
@@ -255,6 +256,7 @@ fun AppearanceSettingsContent(
     onAdjustPaletteReadability: (Boolean) -> Unit = {},
     onLayoutDensity: (LayoutDensity) -> Unit,
     onComposerStyle: (ComposerStyle) -> Unit,
+    onComposerCaretTrailEnabled: (Boolean) -> Unit = {},
     onCompactNickBrackets: (CompactNickBrackets) -> Unit = {},
     onShowChannelPrefixes: (Boolean) -> Unit = {},
     onInputCornerStyle: (UiCornerStyle) -> Unit = {},
@@ -613,6 +615,16 @@ fun AppearanceSettingsContent(
                     summary = stringResource(R.string.settings_composer_style_desc),
                     modifier = targetModifier.testTag("settings_composer_style_picker"),
                     onClick = { choiceSheet = AppearanceChoice.COMPOSER_STYLE },
+                )
+            }
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsTarget(target?.name, SettingsTarget.COMPOSER_CARET_TRAIL.name) { targetModifier ->
+                SwitchRow(
+                    title = stringResource(R.string.settings_composer_caret_trail),
+                    subtitle = stringResource(R.string.settings_composer_caret_trail_desc),
+                    checked = appearance.composerCaretTrailEnabled,
+                    onCheckedChange = onComposerCaretTrailEnabled,
+                    modifier = targetModifier,
                 )
             }
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))

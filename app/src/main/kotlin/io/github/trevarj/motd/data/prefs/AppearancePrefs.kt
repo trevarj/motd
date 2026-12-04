@@ -435,6 +435,7 @@ data class AppearanceConfig(
     @Transient val customPaletteReadError: PaletteReadError? = null,
     val wallpaperLibrary: WallpaperLibrary? = null,
     @Transient val wallpaperLibraryReadError: WallpaperLibraryReadError? = null,
+    val composerCaretTrailEnabled: Boolean = false,
 )
 
 interface AppearancePrefs {
@@ -482,6 +483,8 @@ interface AppearancePrefs {
     suspend fun setMessageSpacing(spacing: MessageSpacing)
 
     suspend fun setComposerStyle(style: ComposerStyle)
+
+    suspend fun setComposerCaretTrailEnabled(enabled: Boolean)
 
     suspend fun setInputCornerStyle(style: UiCornerStyle)
 

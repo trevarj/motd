@@ -1227,6 +1227,8 @@
     <string name="settings_composer_style_large_desc">Roomy input with tools always visible above.</string>
     <string name="settings_composer_style_compact">Nickname</string>
     <string name="settings_composer_style_compact_desc">Small floating pill with your nickname and tools tucked away.</string>
+    <string name="settings_composer_caret_trail">Caret trail</string>
+    <string name="settings_composer_caret_trail_desc">Show particles while typing, editing, or moving the cursor in the message field.</string>
     <string name="settings_input_shape">Input shape</string>
     <string name="settings_input_shape_desc">Corners for the message input.</string>
     <string name="settings_avatar_shape">Avatar shape</string>

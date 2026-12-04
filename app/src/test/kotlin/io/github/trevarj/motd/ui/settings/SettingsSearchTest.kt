@@ -91,6 +91,15 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun caretTrailIsSearchableByTitleAndCursorAnimation() {
+        val entries = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle)
+        val destination = SettingsSearchDestination.Page(SettingsSearchPage.APPEARANCE, SettingsTarget.COMPOSER_CARET_TRAIL)
+
+        assertEquals(destination, searchSettings("Caret trail", entries).first().destination)
+        assertEquals(destination, searchSettings("cursor animation", entries).single().destination)
+    }
+
+    @Test
     fun nickMentionStyleQueriesOpenGlobalAppearanceControl() {
         val entries = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle)
         val destination = SettingsSearchDestination.Page(SettingsSearchPage.APPEARANCE, SettingsTarget.NICK_MENTION_STYLE)
@@ -323,6 +332,7 @@ class SettingsSearchTest {
             R.string.settings_test_alert -> "Test this alert"
             R.string.settings_composer_formatting_tools -> "Formatting tools"
             R.string.settings_composer_formatting_tools_desc -> "Show rich text controls"
+            R.string.settings_composer_caret_trail -> "Caret trail"
             R.string.settings_voice_message_button -> "Show voice-message button"
             R.string.settings_voice_message_button_desc -> "Show the recording button in IRC chats"
             R.string.settings_nickname_tap_action -> "Nickname tap action"

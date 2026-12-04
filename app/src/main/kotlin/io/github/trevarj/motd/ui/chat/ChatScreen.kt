@@ -763,6 +763,7 @@ internal fun ChatScreen(
         messageSpacing = appearance.messageSpacing,
         bubbleCornerStyle = appearance.bubbleCornerStyle,
         composerStyle = appearance.composerStyle,
+        composerCaretTrailEnabled = appearance.composerCaretTrailEnabled,
         showComposerEmoji = settings.showComposerEmoji,
         typingIndicatorPlacement = settings.typingIndicatorPlacement,
         showComposerFormattingTools = settings.showComposerFormattingTools,
@@ -1614,6 +1615,7 @@ internal fun ChatContent(
     onReadAloudSaveOptions: (ReadAloudSelection) -> Unit = {},
     onReadAloudPreview: (ReadAloudSelection) -> Unit = {},
     composerStyle: ComposerStyle = ComposerStyle.COMFORTABLE,
+    composerCaretTrailEnabled: Boolean = false,
     scheduledComposer: ScheduledComposerActions? = null,
     reportReceiveSoundViewport: ((Boolean, Set<Long>?) -> Unit)? = null,
 ) {
@@ -4756,6 +4758,7 @@ internal fun ChatContent(
                                                     !isEbooksSearchOnly(composerText.text)
                                             },
                                         composerStyle = composerStyle,
+                                        caretTrailEnabled = composerCaretTrailEnabled,
                                         currentNick = state.composerNick,
                                         reply =
                                             (composerReply ?: lastComposerReply)?.let {

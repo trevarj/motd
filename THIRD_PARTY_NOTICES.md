@@ -165,6 +165,14 @@ are retained. The palette icon retains its upstream filled dots.
   retained verbatim and included in the APK assets. Copyright (c) 2026 Lucide
   Icons and Contributors; Feather-derived icons copyright (c) 2013-present Cole Bemis.
 
+## Composer caret trail: Torpedo
+
+The optional caret trail ports Torpedo from
+[BlastIRC’s vendored Noctalia input control](https://github.com/trevarj/BlastIRC/blob/ab52dba4e0798803e633b2de49a5b89ad18208af/vendor/noctalia/lib/ui/controls/input_caret_trail.h#L212-L236).
+Copyright (c) 2026 Trevor Arjeski and noctalia-dev, licensed under MIT.
+The [MIT notice](app/src/main/assets/composer-torpedo-LICENSE.txt) ships in
+the APK assets. The port uses Android Canvas with no upstream runtime.
+
 ## Wallpaper Workshop outline artwork
 
 The [version-1 wallpaper catalog](app/src/main/assets/wallpaper-icons/manifest.json)

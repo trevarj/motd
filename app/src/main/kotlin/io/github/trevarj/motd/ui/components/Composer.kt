@@ -108,6 +108,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -124,6 +125,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -530,6 +532,7 @@ fun Composer(
     currentNick: String? = null,
     onSchedule: (() -> Unit)? = null,
     commandContextIsChannel: Boolean? = true,
+    caretTrailEnabled: Boolean = false,
 ) {
     val editorScrollState = rememberScrollState()
     val initialEditor = remember { IrcEditorDocument.fromRaw(value.text, value.selection.start, value.selection.end) }
@@ -543,6 +546,24 @@ fun Composer(
     var installRevision by remember { mutableLongStateOf(0L) }
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
+    var inputFocused by remember { mutableStateOf(false) }
+    val windowInfo = LocalWindowInfo.current
+    val caretTrail =
+        if (caretTrailEnabled && enabled) {
+            val scope = rememberCoroutineScope()
+            remember(scope) { ComposerCaretTrail(scope) }
+        } else {
+            null
+        }
+    val latestCaretTrail by rememberUpdatedState(caretTrail)
+    if (caretTrail != null) {
+        DisposableEffect(caretTrail) {
+            onDispose { caretTrail.clear() }
+        }
+        if (!windowInfo.isWindowFocused) {
+            SideEffect { caretTrail.clear() }
+        }
+    }
     val context = LocalContext.current
     val latestOnImageContent by rememberUpdatedState(onImageContent)
     val imageContentModifier =
@@ -575,14 +596,24 @@ fun Composer(
             }
         }
 
-    fun installRaw(next: TextFieldValue) {
+    fun installRaw(
+        next: TextFieldValue,
+        userEdit: Boolean = false,
+    ) {
         val (document, selection) = IrcEditorDocument.fromRaw(next.text, next.selection.start, next.selection.end)
         editorDocument = document
         lastEmitted = next
         installRevision++
+        val nextSelection = TextRange(selection.first, selection.last)
+        caretTrail?.installed(document.text, nextSelection)
+        if (!userEdit) {
+            caretTrail?.clear()
+        } else if (caretTrail != null && (!document.text.contentEquals(textFieldState.text) || nextSelection != textFieldState.selection)) {
+            caretTrail.edit(document.text, nextSelection)
+        }
         textFieldState.edit {
             if (!document.text.contentEquals(textFieldState.text)) replace(0, length, document.text)
-            this.selection = TextRange(selection.first, selection.last)
+            this.selection = nextSelection
         }
     }
 
@@ -595,9 +626,20 @@ fun Composer(
         fun nativeSnapshot() = NativeEditorSnapshot(textFieldState.text.toString(), textFieldState.selection, installRevision)
         var previous = nativeSnapshot()
         snapshotFlow { nativeSnapshot() }.collect { current ->
+            val editorChanged = current.selection != previous.selection || current.text != previous.text
+            val trail = latestCaretTrail
+            val userEdit =
+                if (current.installRevision == previous.installRevision) {
+                    editorChanged
+                } else {
+                    trail?.consumeInstall(current.text, current.selection) == false
+                }
+            if (userEdit && inputFocused && windowInfo.isWindowFocused) {
+                trail?.edit(current.text, current.selection)
+            }
             var nextDocument = editorDocument
             if (current.text != nextDocument.text) nextDocument = nextDocument.replaceText(current.text)
-            if (current.selection != previous.selection || current.text != previous.text) {
+            if (editorChanged) {
                 nextDocument = nextDocument.moveCaret(current.selection.start)
             }
             editorDocument = nextDocument
@@ -616,7 +658,6 @@ fun Composer(
     var toolsOpen by remember { mutableStateOf(false) }
     var emojiSearchOpen by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
-    var inputFocused by remember { mutableStateOf(false) }
     var colorSheetVisible by remember { mutableStateOf(false) }
     var restoreFocusAfterColor by remember { mutableStateOf(false) }
     var colorSelection by remember { mutableStateOf(TextRange.Zero) }
@@ -731,6 +772,11 @@ fun Composer(
             )
         editorDocument = next
         if (next.text != editorValue.text) {
+            caretTrail?.let { trail ->
+                installRevision++
+                trail.installed(next.text, boundedSelection)
+                trail.edit(next.text, boundedSelection)
+            }
             textFieldState.edit {
                 replace(0, length, next.text)
                 this.selection = boundedSelection
@@ -742,6 +788,13 @@ fun Composer(
     }
 
     fun applyEditorValue(next: TextFieldValue) {
+        if (caretTrail != null) {
+            if (!next.text.contentEquals(textFieldState.text) || next.selection != textFieldState.selection) {
+                caretTrail.edit(next.text, next.selection)
+            }
+            installRevision++
+            caretTrail.installed(next.text, next.selection)
+        }
         textFieldState.edit {
             replace(0, length, next.text)
             selection = next.selection
@@ -777,7 +830,6 @@ fun Composer(
         onKeyboardOverlayChanged(keyboardOverlay)
         onDispose { if (keyboardOverlay) onKeyboardOverlayChanged(false) }
     }
-    val windowInfo = LocalWindowInfo.current
     val canComplete =
         keyboardShortcutsEnabled && enabled && inputFocused && !keyboardOverlay && windowInfo.isWindowFocused &&
             textFieldState.composition == null && value.composition == null
@@ -841,6 +893,7 @@ fun Composer(
             }
         onPauseOrDispose {
             settle?.cancel()
+            latestCaretTrail?.clear()
             imePauseGeneration++
             restoreImeOnReturn = false
             acknowledgedImeInteraction = imeInteractionGeneration
@@ -1082,6 +1135,7 @@ fun Composer(
                             dismissEmojiPicker()
                             toolsOpen = false
                             expanded = false
+                            caretTrail?.clear()
                             onSend()
                         }
                     }
@@ -1185,7 +1239,7 @@ fun Composer(
     }
 
     fun publishPick(result: TextFieldValue) {
-        installRaw(result)
+        installRaw(result, userEdit = true)
         if (suggestions.isEmpty()) onAutocompletePick(result) else latestOnValueChange(result)
     }
     if (visiblePanel == ComposerPanel.AUTOCOMPLETE) {
@@ -1482,7 +1536,10 @@ fun Composer(
                                             onFocusChanged = {
                                                 inputFocused = it
                                                 if (it) imeInteractionGeneration++
-                                                if (!it) cycle = null
+                                                if (!it) {
+                                                    cycle = null
+                                                    caretTrail?.clear()
+                                                }
                                             },
                                             onFocused = { dismissEmojiPicker() },
                                             keyboard = editorKeyboard,
@@ -1516,6 +1573,7 @@ fun Composer(
                                             backgroundColor = composerFill,
                                             contentColor = composerInk,
                                             cursorColor = composerCursor,
+                                            caretTrail = caretTrail,
                                             onColor = {
                                                 selectedRange()?.let { openColorSheet(editorDocument, it) }
                                             },
@@ -1629,6 +1687,10 @@ fun Composer(
             onForeground = { selectedForeground = it },
             onBackground = { selectedBackground = it },
             onCancel = {
+                caretTrail?.let { trail ->
+                    installRevision++
+                    trail.installed(textFieldState.text.toString(), colorSelection)
+                }
                 textFieldState.edit { selection = colorSelection }
                 restoreFocusAfterColor = true
                 colorSheetVisible = false
@@ -2426,6 +2488,7 @@ private fun ComposerTextField(
     backgroundColor: Color,
     contentColor: Color,
     cursorColor: Color,
+    caretTrail: ComposerCaretTrail?,
 ) {
     fun allowedSelection(): TextRange? {
         val text = state.text.toString()
@@ -2640,6 +2703,15 @@ private fun ComposerTextField(
                         style = editorTextStyle,
                         readTextLayout = { textLayout },
                         readScroll = { scrollState.value },
+                        modifier =
+                            if (caretTrail == null) {
+                                Modifier
+                            } else {
+                                Modifier.drawWithContent {
+                                    drawContent()
+                                    with(caretTrail) { paint(textLayout, state.selection, scrollState.value) }
+                                }
+                            },
                     ) {
                         Box(
                             modifier =
@@ -2690,9 +2762,11 @@ private fun ComposerInlineHint(
     style: TextStyle,
     readTextLayout: () -> TextLayoutResult?,
     readScroll: () -> Int,
+    modifier: Modifier = Modifier,
     editorContent: @Composable () -> Unit,
 ) {
     Layout(
+        modifier = modifier,
         content = {
             editorContent()
             if (hint != null) {

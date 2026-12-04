@@ -489,6 +489,10 @@ flowchart TD
   autocomplete, day/system pills, history overlays, and voice panels share the
   secondary container roles; reply previews use primary containers. Outgoing,
   warning, and action/notice bubbles retain their distinct roles and contrast rules.
+  The opt-in Caret trail paints up to four aqua Torpedo wakes for user edits
+  and cursor moves, clipped to the composer and masked at the native caret.
+  Each wake expires 315 ms after movement at normal speed. It is off by default and
+  respects disabled system animations. Draft restores and Send do not emit.
 - Chat's positive `placeAtTop` entry snaps compact chrome and waits for its measured
   viewport before unread-row alignment. A shallow run that clamps at the effective
   bottom restores expanded chrome and waits for that layout before consuming the target.

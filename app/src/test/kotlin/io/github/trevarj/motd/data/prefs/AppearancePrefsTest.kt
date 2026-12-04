@@ -392,6 +392,27 @@ class AppearancePrefsTest {
             assertEquals(false, prefs.config.first().chatShadowsEnabled)
         }
 
+    @Test fun composerCaretTrailDefaultsOffAndPersistsAfterReload() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val key = booleanPreferencesKey("composer_caret_trail_enabled_v1")
+            val original = context.appearanceDataStore.data.first()[key]
+            try {
+                context.appearanceDataStore.edit { it.remove(key) }
+                assertEquals(false, prefs.config.first().composerCaretTrailEnabled)
+                assertEquals(false, Json.decodeFromString<AppearanceConfig>("{}").composerCaretTrailEnabled)
+
+                prefs.setComposerCaretTrailEnabled(true)
+                assertEquals(true, AppearancePrefsImpl(context).config.first().composerCaretTrailEnabled)
+                prefs.setComposerCaretTrailEnabled(false)
+                assertEquals(false, AppearancePrefsImpl(context).config.first().composerCaretTrailEnabled)
+            } finally {
+                context.appearanceDataStore.edit {
+                    if (original == null) it.remove(key) else it[key] = original
+                }
+            }
+        }
+
     @Test fun nicknameBackgroundsRoundTripAndDefaultOnForMissingPreferences() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()

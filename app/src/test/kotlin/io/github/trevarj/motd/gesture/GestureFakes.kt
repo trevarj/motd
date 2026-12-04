@@ -384,6 +384,10 @@ internal class FakeAppearance(
         state.value = state.value.copy(composerStyle = style)
     }
 
+    override suspend fun setComposerCaretTrailEnabled(enabled: Boolean) {
+        state.value = state.value.copy(composerCaretTrailEnabled = enabled)
+    }
+
     override suspend fun setInputCornerStyle(style: UiCornerStyle) {
         state.value = state.value.copy(inputCornerStyle = style)
     }

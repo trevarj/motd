@@ -52,6 +52,7 @@ private val TIME_FORMAT = stringPreferencesKey("time_format_v1")
 private val CUSTOM_TIME_FORMAT_PATTERN = stringPreferencesKey("custom_time_format_pattern_v1")
 private val MESSAGE_SPACING = stringPreferencesKey("message_spacing_v1")
 private val COMPOSER_STYLE = stringPreferencesKey("composer_style_v1")
+private val COMPOSER_CARET_TRAIL_ENABLED = booleanPreferencesKey("composer_caret_trail_enabled_v1")
 private val INPUT_CORNER_STYLE = stringPreferencesKey("input_corner_style_v1")
 private val AVATAR_SHAPE = stringPreferencesKey("avatar_shape_v1")
 private val CHAT_CARD_CORNER_STYLE = stringPreferencesKey("chat_card_corner_style_v1")
@@ -348,6 +349,7 @@ class AppearancePrefsImpl
                     composerStyle =
                         prefs[COMPOSER_STYLE]?.let { runCatching { ComposerStyle.valueOf(it) }.getOrNull() }
                             ?: ComposerStyle.COMFORTABLE,
+                    composerCaretTrailEnabled = prefs[COMPOSER_CARET_TRAIL_ENABLED] ?: false,
                     inputCornerStyle =
                         prefs[INPUT_CORNER_STYLE]?.let { runCatching { UiCornerStyle.valueOf(it) }.getOrNull() }
                             ?: UiCornerStyle.DEFAULT,
@@ -532,6 +534,10 @@ class AppearancePrefsImpl
 
         override suspend fun setComposerStyle(style: ComposerStyle) {
             store.edit { it[COMPOSER_STYLE] = style.name }
+        }
+
+        override suspend fun setComposerCaretTrailEnabled(enabled: Boolean) {
+            store.edit { it[COMPOSER_CARET_TRAIL_ENABLED] = enabled }
         }
 
         override suspend fun setInputCornerStyle(style: UiCornerStyle) {

@@ -216,6 +216,8 @@ class AppearanceSettingsViewModel
 
         fun setComposerStyle(value: ComposerStyle) = launch { appearancePrefs.setComposerStyle(value) }
 
+        fun setComposerCaretTrailEnabled(enabled: Boolean) = launch { appearancePrefs.setComposerCaretTrailEnabled(enabled) }
+
         fun setInputCornerStyle(value: UiCornerStyle) = launch { appearancePrefs.setInputCornerStyle(value) }
 
         fun setAvatarShape(value: AvatarShape) = launch { appearancePrefs.setAvatarShape(value) }

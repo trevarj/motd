@@ -1320,6 +1320,7 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setCustomTimeFormatPattern("yyyy-MM-dd HH:mm:ss")
             appearancePrefs.setMessageSpacing(MessageSpacing.RELAXED)
             appearancePrefs.setComposerStyle(ComposerStyle.COMPACT)
+            appearancePrefs.setComposerCaretTrailEnabled(true)
             appearancePrefs.setCollapseTitleBar(false)
             appearancePrefs.setBubbleCornerStyle(BubbleCornerStyle.SQUARE)
             appearancePrefs.setChatShadowsEnabled(false)
@@ -1362,6 +1363,7 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setCustomTimeFormatPattern("HH:mm")
             appearancePrefs.setMessageSpacing(MessageSpacing.DEFAULT)
             appearancePrefs.setComposerStyle(ComposerStyle.COMFORTABLE)
+            appearancePrefs.setComposerCaretTrailEnabled(false)
             appearancePrefs.setCollapseTitleBar(true)
             appearancePrefs.setBubbleCornerStyle(BubbleCornerStyle.ROUNDED)
             appearancePrefs.setChatShadowsEnabled(true)
@@ -1393,6 +1395,7 @@ class ConfigurationBackupRepositoryTest {
             assertEquals("yyyy-MM-dd HH:mm:ss", config.customTimeFormatPattern)
             assertEquals(MessageSpacing.RELAXED, config.messageSpacing)
             assertEquals(ComposerStyle.COMPACT, config.composerStyle)
+            assertEquals(true, config.composerCaretTrailEnabled)
             assertEquals(false, config.collapseTitleBar)
             assertEquals(BubbleCornerStyle.SQUARE, config.bubbleCornerStyle)
             assertEquals(false, config.chatShadowsEnabled)
@@ -1418,10 +1421,13 @@ class ConfigurationBackupRepositoryTest {
                     .contains("\"PATTERN\""),
             )
             appearancePrefs.setAdjustPaletteReadability(false)
+            appearancePrefs.setComposerCaretTrailEnabled(false)
             val authoredBackup = source.exportToString(mode = BackupExportMode.CREDENTIALS_EXCLUDED, nowEpochMillis = 3_000L)
             appearancePrefs.setAdjustPaletteReadability(true)
+            appearancePrefs.setComposerCaretTrailEnabled(true)
             source.import(authoredBackup, importMode = BackupImportMode.REPLACE)
             assertEquals(false, AppearancePrefsImpl(context).config.first().adjustPaletteReadability)
+            assertEquals(false, appearancePrefs.config.first().composerCaretTrailEnabled)
             assertEquals(true, appearancePrefs.config.first().useThemeTextColors)
         }
 
