@@ -122,6 +122,11 @@ A certificate-only PEM file does not contain the private key required for EXTERN
 motd checks the server's advertised SASL mechanisms. If the server loses your
 login, motd can reauthenticate on the same connection when SASL is available.
 
+**Create an IRC account**: On a direct TLS connection, open **Keep this name**
+in the network's settings. If the server requires an account before connecting
+and supports early registration, choose **Create account** during onboarding.
+Complete verification if the server asks for it.
+
 **Through a bouncer**: point the network at your soju bouncer and authenticate
 with your bouncer account; motd negotiates capabilities and manages your
 upstream networks from a single connection. For CLoak, follow the

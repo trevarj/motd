@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
@@ -52,6 +53,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
@@ -283,9 +285,14 @@ class IrcClient(
     clientVersion: String = "motd",
     /** Must dispatch rather than resume inline on the protocol reader. */
     private val listProgressDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val holdForAccountRegistration: Boolean = false,
 ) {
     private val _state = MutableStateFlow<IrcClientState>(IrcClientState.Disconnected)
     val state: StateFlow<IrcClientState> = _state.asStateFlow()
+    private val _preRegistrationAccount = MutableStateFlow<AccountRegistrationOffer?>(null)
+    val preRegistrationAccount: StateFlow<AccountRegistrationOffer?> = _preRegistrationAccount.asStateFlow()
+    val isSecureTransport: Boolean
+        get() = accountSession?.transport?.isSecure == true
     private val _joinedChannels = MutableStateFlow<Set<String>>(emptySet())
     val joinedChannels: StateFlow<Set<String>> = _joinedChannels.asStateFlow()
     private val selfPrivileges = SelfChannelPrivileges()
@@ -346,7 +353,9 @@ class IrcClient(
     private var unlabeledChannelListDrain: UnlabeledChannelListResponse? = null
     private val channelBanSession = AtomicReference<ChannelBanRequests?>(null)
     private val joinRejections = AtomicReference<JoinRejections?>(null)
-    private val accountRegistrationLock = Mutex()
+    private val accountRegistrationGuard = Any()
+
+    @Volatile private var accountSession: AccountRegistrationSession? = null
     private val sensitiveEchoes = ConcurrentHashMap<String, Int>()
     private val outboundLock = Mutex()
     private var regainDisarmed = false
@@ -437,6 +446,9 @@ class IrcClient(
         eventMapper.reset()
         val t = transport
         transport = null
+        synchronized(accountRegistrationGuard) {
+            endAccountSession(accountSession)
+        }
         registered = false
         _targetClassificationReady.value = false
         _pendingFeatureCaps.value = emptySet()
@@ -495,6 +507,7 @@ class IrcClient(
         try {
             t.connect()
         } catch (e: CancellationException) {
+            withContext(NonCancellable) { runCatching { t.close() } }
             throw e
         } catch (e: Throwable) {
             // Invalid persisted transport config cannot recover through backoff. Keep ordinary
@@ -506,24 +519,31 @@ class IrcClient(
                 )
             emitDisconnected(criticalEvents, disconnectedPublished, e.message)
             if (transport === t) transport = null
+            runCatching { t.close() }
             if (joinRejections.compareAndSet(joinSession, null)) joinSession.close()
             if (unlabeledWhois.compareAndSet(whoisSession, null)) whoisSession.failAllDisconnected(e.message)
             return
         }
 
-        _state.value = IrcClientState.Registering
-        val reg = RegistrationStateMachine(config, nickRecoveryGuard::claim)
+        val account = AccountRegistrationSession(t)
+        synchronized(accountRegistrationGuard) {
+            if (transport !== t || criticalEventChannel !== criticalEvents) return
+            accountSession = account
+            _state.value = IrcClientState.Registering
+        }
+        val reg = RegistrationStateMachine(config, nickRecoveryGuard::claim, holdForAccountRegistration, t.isSecure)
         val runtimeSasl = RuntimeSasl()
-        for (a in reg.start()) applyRegAction(a, t, criticalEvents, disconnectedPublished)
 
         val wd =
             PingWatchdog(
                 scope = scope,
                 sendPing = { payload -> runCatching { sendSerialized(t, "PING $payload") } },
                 onDead = {
-                    _state.value = IrcClientState.Disconnected
-                    emitDisconnected(criticalEvents, disconnectedPublished, "watchdog timeout")
-                    runCatching { t.close() }
+                    if (transport === t && criticalEventChannel === criticalEvents) {
+                        _state.value = IrcClientState.Disconnected
+                        emitDisconnected(criticalEvents, disconnectedPublished, "watchdog timeout")
+                        runCatching { t.close() }
+                    }
                 },
             )
         watchdog = wd
@@ -541,6 +561,7 @@ class IrcClient(
 
         var metadataWireSequence = 0L
         try {
+            for (a in reg.start()) applyRegAction(a, t, criticalEvents, disconnectedPublished)
             t.incoming.collect { line ->
                 wd.onInbound()
                 val parsed =
@@ -577,20 +598,50 @@ class IrcClient(
                 // Correlate our own lag probes; an unmatched PONG (e.g. the watchdog's keepalive
                 // echo or an unsolicited server PONG) falls through to dispatch as before.
                 if (msg.command == "PONG" && lm.onPong(msg.params)) return@collect
+                if (msg.isAccountRegistrationReply()) {
+                    if (accountSession !== account) return@collect
+                    val request = account.pending
+                    val reply = request?.parseReply(msg)
+                    if (request != null && reply != null) {
+                        if (!request.reply.isCompleted) {
+                            val authenticated = reply is AccountRegistrationReply.Result && reply.result is AccountRegistrationResult.Success
+                            if (authenticated) runtimeSasl.loggedIn = true
+                            val retryAfterWelcome = (reply as? AccountRegistrationReply.Failure)?.retryAccount != null
+                            if (request.early && (authenticated || retryAfterWelcome)) {
+                                val actions = reg.finishAccountRegistration(authenticated)
+                                updateAccountOffer(account, reg, revokePending = false)
+                                for (a in actions) applyRegAction(a, t, criticalEvents, disconnectedPublished)
+                            }
+                        }
+                        synchronized(accountRegistrationGuard) {
+                            if (accountSession === account && account.pending === request) {
+                                account.pending = null
+                                if (!request.reply.isCompleted) request.reply.complete(reply)
+                            }
+                        }
+                    }
+                    return@collect
+                }
                 if (!registered) {
                     // Bouncer children can receive valued CAP NEW immediately before the
                     // registration machine marks them Ready. Retain those values so the
                     // subsequent value-less deferred ACK cannot widen a limited capability.
                     rememberAdvertisedCaps(msg)
-                    for (a in reg.onMessage(msg)) {
+                    val actions = reg.onMessage(msg)
+                    if (reg.accountOffer == null) updateAccountOffer(account, reg, revokePending = msg.command == "CAP")
+                    for (a in actions) {
                         applyRegAction(a, t, criticalEvents, disconnectedPublished, msg.wireSequence)
                         if (a is RegistrationStateMachine.Action.Complete) {
                             runtimeSasl.loggedIn = reg.saslLoggedIn
+                            account.ready.complete(true)
                             if (!hasCap("sasl") && runtimeAdvertisedCaps["sasl"]?.let(config.sasl::isAdvertisedBy) == true) {
                                 requestRuntimeCaps(t, setOf("sasl"))
                             }
                             runtimeSasl.maybeBegin(t)
                         }
+                    }
+                    if (reg.accountOffer != null && (msg.command == "005" || reg.accountOffer != _preRegistrationAccount.value)) {
+                        updateAccountOffer(account, reg, revokePending = false)
                     }
                 } else {
                     // First post-registration line: release any deferred feature CAP REQs waiting
@@ -605,18 +656,21 @@ class IrcClient(
                 }
             }
             // Clean EOF.
-            if (_state.value !is IrcClientState.Failed) {
+            if (transport === t && _state.value !is IrcClientState.Failed) {
                 _state.value = IrcClientState.Disconnected
             }
             emitDisconnected(criticalEvents, disconnectedPublished, null)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            if (_state.value !is IrcClientState.Failed) {
+            if (transport === t && _state.value !is IrcClientState.Failed) {
                 _state.value = IrcClientState.Disconnected
             }
             emitDisconnected(criticalEvents, disconnectedPublished, e.message)
         } finally {
+            synchronized(accountRegistrationGuard) {
+                endAccountSession(account)
+            }
             if (channelBanSession.compareAndSet(banSession, null)) banSession.close()
             if (joinRejections.compareAndSet(joinSession, null)) joinSession.close()
             wd.stop()
@@ -640,7 +694,10 @@ class IrcClient(
             cancelWhoxRequests("connection closed")
             batches.reset()
             eventMapper.reset()
-            if (transport === t) transport = null
+            if (transport === t) {
+                transport = null
+                withContext(NonCancellable) { runCatching { t.close() } }
+            }
         }
     }
 
@@ -657,6 +714,7 @@ class IrcClient(
         disconnectedPublished: AtomicBoolean,
         wireSequence: Long = 0L,
     ) {
+        if (transport !== t || criticalEventChannel !== criticalEvents) return
         when (a) {
             is RegistrationStateMachine.Action.Send -> {
                 runCatching { sendSerialized(t, a.line) }
@@ -736,7 +794,7 @@ class IrcClient(
             }
 
             is RegistrationStateMachine.Action.Fail -> {
-                _state.value = IrcClientState.Failed(a.reason, a.fatal)
+                _state.value = IrcClientState.Failed(a.reason, a.fatal, a.canRegisterAccount)
                 emitDisconnected(criticalEvents, disconnectedPublished, a.reason)
                 runCatching { t.close() }
             }
@@ -1361,14 +1419,16 @@ class IrcClient(
                 .split(' ')
                 .filter { it.isNotEmpty() }
         val caps = tokens.map { it.removePrefix("-").substringBefore('=') }.toSet()
+        if (ACCOUNT_REGISTRATION_CAP in caps && (!msg.isLiveNickReply() || !msg.addressesNick(selfNick.get(), isupport))) return
         val saslWasUsable = "sasl" in caps && hasCap("sasl") && config.sasl.isAdvertisedBy(runtimeAdvertisedCaps["sasl"])
         val requestedSasl = "sasl" in _pendingFeatureCaps.value
+        val requestedAccountRegistration = ACCOUNT_REGISTRATION_CAP in _pendingFeatureCaps.value
         rememberAdvertisedCaps(msg)
         when (sub) {
             "NEW" -> {
                 // CAP NEW can change the value of an already-enabled capability.
                 for (name in caps) {
-                    if ((name != "sasl" && name !in METADATA_CAP_ALIASES) || !hasCap(name)) continue
+                    if ((name != "sasl" && name != ACCOUNT_REGISTRATION_CAP && name !in METADATA_CAP_ALIASES) || !hasCap(name)) continue
                     val value = runtimeAdvertisedCaps[name].orEmpty()
                     val token = if (value.isEmpty()) name else "$name=$value"
                     if (token !in negotiatedCaps) {
@@ -1402,6 +1462,7 @@ class IrcClient(
                         .filterNot { it.startsWith("-") }
                         .mapNotNull { token ->
                             val name = token.substringBefore('=')
+                            if (name == ACCOUNT_REGISTRATION_CAP && !requestedAccountRegistration && !hasCap(name)) return@mapNotNull null
                             val value =
                                 if (name == "sasl") {
                                     if (!requestedSasl && !hasCap("sasl")) return@mapNotNull null
@@ -1468,6 +1529,11 @@ class IrcClient(
         val usable = CapNegotiator.usableCaps(negotiatedCaps)
         val previouslyUsable = ackedCaps.getAndSet(usable)
         updateReadyCaps(usable)
+        if (ACCOUNT_REGISTRATION_CAP in removed) {
+            synchronized(accountRegistrationGuard) {
+                if (criticalEventChannel === criticalEvents) accountSession?.revoke()
+            }
+        }
         val labeled = "labeled-response"
         _pendingFeatureCaps.update { pending ->
             val remaining = pending - settled
@@ -1566,6 +1632,9 @@ class IrcClient(
         reason: String?,
     ) {
         if (!disconnectedPublished.compareAndSet(false, true)) return
+        synchronized(accountRegistrationGuard) {
+            if (criticalEvents === criticalEventChannel) endAccountSession(accountSession)
+        }
         val banSession = channelBanSession.get()
         if (criticalEvents === criticalEventChannel && channelBanSession.compareAndSet(banSession, null)) banSession?.close()
         _joinedChannels.value = emptySet()
@@ -1592,6 +1661,7 @@ class IrcClient(
             val session = unlabeledWhois.get()?.takeIf { it.transport === t } ?: return false
             return sendUnlabeledWhois(session, msg, rawLabel = unlabeledWhoisLabel ?: msg.tags["label"], onWrite = onWrite)
         }
+        if (msg.command.equals("REGISTER", ignoreCase = true) || msg.command.equals("VERIFY", ignoreCase = true)) return false
         val line = msg.serialize()
         return outboundLock.withLock {
             var addingRegainWatch = false
@@ -2720,10 +2790,7 @@ class IrcClient(
         require(password.isNotEmpty() && password.toByteArray(Charsets.UTF_8).size <= 300 && password.none { it == '\r' || it == '\n' || it == '\u0000' }) {
             "invalid account registration password"
         }
-        return accountRegistrationCommand(
-            command = "REGISTER",
-            message = IrcMessage(command = "REGISTER", params = listOf(account, email ?: "*", password)),
-        )
+        return accountRegistrationCommand(IrcMessage(command = "REGISTER", params = listOf(account, email ?: "*", password)))
     }
 
     suspend fun verifyAccount(
@@ -2732,10 +2799,7 @@ class IrcClient(
     ): AccountRegistrationResult {
         requireRegistrationToken(account, allowStar = true)
         requireRegistrationToken(code, allowStar = false)
-        return accountRegistrationCommand(
-            command = "VERIFY",
-            message = IrcMessage(command = "VERIFY", params = listOf(account, code)),
-        )
+        return accountRegistrationCommand(IrcMessage(command = "VERIFY", params = listOf(account, code)))
     }
 
     private fun requireRegistrationToken(
@@ -2743,104 +2807,127 @@ class IrcClient(
         allowStar: Boolean,
     ) {
         require(
-            value.isNotEmpty() && value.toByteArray(Charsets.UTF_8).size <= 300 &&
-                value.none { it.isWhitespace() || it == '\r' || it == '\n' || it == '\u0000' } &&
-                (allowStar || value != "*"),
+            value.isNotEmpty() && !value.startsWith(':') && value.toByteArray(Charsets.UTF_8).size <= 300 &&
+                value.none { it.isWhitespace() || it == '\u0000' } && (allowStar || value != "*"),
         ) {
             "invalid account registration field"
         }
     }
 
-    private suspend fun accountRegistrationCommand(
-        command: String,
-        message: IrcMessage,
-    ): AccountRegistrationResult =
-        accountRegistrationLock.withLock {
-            if (!hasCap(ACCOUNT_REGISTRATION_CAP)) throw IrcProtocolException(command, "account registration is unsupported")
-            val policy = accountRegistrationPolicy
-            if (command == "REGISTER") {
-                val password = message.params.last()
-                val length = password.toByteArray(Charsets.UTF_8).size
-                require(policy?.minPasswordLength?.let { length >= it } != false) { "password is shorter than server minimum" }
-                require(policy?.maxPasswordLength?.let { length <= it } != false) { "password exceeds server maximum" }
+    private fun endAccountSession(session: AccountRegistrationSession?) {
+        if (session == null || accountSession !== session) return
+        accountSession = null
+        _preRegistrationAccount.value = null
+        session.close()
+    }
+
+    private fun updateAccountOffer(
+        session: AccountRegistrationSession,
+        reg: RegistrationStateMachine,
+        revokePending: Boolean,
+    ) {
+        if (reg.accountOffer == null && _preRegistrationAccount.value == null) return
+        synchronized(accountRegistrationGuard) {
+            if (accountSession !== session) return
+            session.earlyCaseMapping = reg.caseMapping
+            val hadOffer = _preRegistrationAccount.value != null
+            _preRegistrationAccount.value = reg.accountOffer
+            if (revokePending && hadOffer && reg.accountOffer == null) session.revoke()
+        }
+    }
+
+    private suspend fun accountRegistrationCommand(message: IrcMessage): AccountRegistrationResult {
+        val command = message.command
+        val session = accountSession ?: throw IrcDisconnectedException(command, null)
+        val reply =
+            session.commands.withLock {
+                val first = sendAccountRegistration(session, message)
+                val retryAccount = (first as? AccountRegistrationReply.Failure)?.retryAccount ?: return@withLock first
+                val ready = withTimeoutOrNull(ACCOUNT_REGISTRATION_TIMEOUT_MS) { session.ready.await() }
+                if (ready == null) throw IrcTimeoutException(command)
+                if (!ready) throw IrcDisconnectedException(command, null)
+                sendAccountRegistration(session, message, expectedAccount = retryAccount)
             }
-            val t = transport ?: throw IrcDisconnectedException(command, null)
-            coroutineScope {
-                val response =
-                    async(start = CoroutineStart.UNDISPATCHED) {
-                        broadcastEvents
-                            .mapNotNull { event ->
-                                when (event) {
-                                    is IrcEvent.Raw -> {
-                                        val raw = event.message
-                                        if (raw.command != command) return@mapNotNull null
-                                        when (raw.params.firstOrNull()) {
-                                            "SUCCESS" -> {
-                                                AccountRegistrationWire.Success(
-                                                    raw.params.getOrNull(1).orEmpty(),
-                                                    raw.params.lastOrNull().orEmpty(),
-                                                )
-                                            }
+        val secret = message.params.last()
 
-                                            "VERIFICATION_REQUIRED" -> {
-                                                AccountRegistrationWire.VerificationRequired(
-                                                    raw.params.getOrNull(1).orEmpty(),
-                                                    raw.params.lastOrNull().orEmpty(),
-                                                )
-                                            }
+        fun redact(text: String): String = text.replace(secret, "[redacted]", ignoreCase = true)
+        return when (reply) {
+            is AccountRegistrationReply.Failure -> {
+                val code = reply.code
+                val validCode =
+                    code.isNotEmpty() && code.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '_' } &&
+                        !code.contains(secret, ignoreCase = true)
+                throw IrcCommandException(command, if (validCode) code.uppercase() else "ACCOUNT_REGISTRATION_FAILED", redact(reply.message))
+            }
 
-                                            else -> {
-                                                null
-                                            }
-                                        }
-                                    }
-
-                                    is IrcEvent.StandardReply -> {
-                                        if (event.severity == IrcEvent.StandardReplySeverity.FAIL &&
-                                            event.commandName.equals(command, ignoreCase = true)
-                                        ) {
-                                            AccountRegistrationWire.Failure(event.code, event.description)
-                                        } else {
-                                            null
-                                        }
-                                    }
-
-                                    is IrcEvent.Disconnected -> {
-                                        AccountRegistrationWire.Disconnected(event.reason)
-                                    }
-
-                                    else -> {
-                                        null
-                                    }
-                                }
-                            }.first()
-                    }
-                try {
-                    sendSerialized(t, message)
-                    when (val result = withTimeout(ACCOUNT_REGISTRATION_TIMEOUT_MS) { response.await() }) {
-                        is AccountRegistrationWire.Success -> {
-                            AccountRegistrationResult.Success(result.account, result.message)
-                        }
-
-                        is AccountRegistrationWire.VerificationRequired -> {
-                            AccountRegistrationResult.VerificationRequired(result.account, result.message)
-                        }
-
-                        is AccountRegistrationWire.Failure -> {
-                            throw IrcCommandException(command, result.code, result.message)
-                        }
-
-                        is AccountRegistrationWire.Disconnected -> {
-                            throw IrcDisconnectedException(command, result.reason)
-                        }
-                    }
-                } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
-                    throw IrcTimeoutException(command)
-                } finally {
-                    response.cancel()
+            is AccountRegistrationReply.Result -> {
+                when (val result = reply.result) {
+                    is AccountRegistrationResult.Success -> result.copy(message = redact(result.message))
+                    is AccountRegistrationResult.VerificationRequired -> result.copy(message = redact(result.message))
                 }
             }
         }
+    }
+
+    private suspend fun sendAccountRegistration(
+        session: AccountRegistrationSession,
+        message: IrcMessage,
+        expectedAccount: String? = null,
+    ): AccountRegistrationReply {
+        val command = message.command
+        val t = session.transport
+        return withTimeoutOrNull(ACCOUNT_REGISTRATION_TIMEOUT_MS) {
+            val request =
+                outboundLock.withLock {
+                    val line: String
+                    val pending: AccountRegistrationRequest
+                    synchronized(accountRegistrationGuard) {
+                        if (accountSession !== session || transport !== t) throw IrcDisconnectedException(command, null)
+                        if (!t.isSecure) throw IrcProtocolException(command, "account registration requires a verified secure transport")
+                        if (session.pending != null) throw IrcProtocolException(command, "previous account command has no confirmed reply")
+                        val offer = _preRegistrationAccount.value
+                        val nick = selfNick.get()
+                        if (offer?.nick != nick && _state.value !is IrcClientState.Ready) {
+                            throw IrcProtocolException(command, "account registration is not available yet")
+                        }
+                        val policy = offer?.policy ?: accountRegistrationPolicy
+                        if (policy == null) throw IrcProtocolException(command, "account registration is unsupported")
+                        val mapping = if (offer == null) isupport.identityRules.caseMapping else session.earlyCaseMapping
+                        val account = expectedAccount ?: message.params[0].let { if (it == "*") nick else it }
+                        if (command == "REGISTER") {
+                            require(policy.customAccountName || mapping.normalize(account) == mapping.normalize(nick)) {
+                                "account name must match current nick"
+                            }
+                            require(!policy.emailRequired || message.params[1] != "*") { "email is required" }
+                            val password = message.params.last()
+                            val length = password.toByteArray(Charsets.UTF_8).size
+                            require(policy.minPasswordLength?.let { length >= it } != false) { "password is shorter than server minimum" }
+                            require(policy.maxPasswordLength?.let { length <= it } != false) { "password exceeds server maximum" }
+                        }
+                        val wireMessage =
+                            if (message.params[0] == "*" && mapping.normalize(account) != mapping.normalize(nick)) {
+                                message.copy(params = listOf(account) + message.params.drop(1))
+                            } else {
+                                message
+                            }
+                        line = wireMessage.serialize()
+                        pending = AccountRegistrationRequest(command, account, early = offer != null, caseMapping = mapping)
+                        session.pending = pending
+                    }
+                    try {
+                        t.send(line)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        throw IrcDisconnectedException(command, null)
+                    }
+                    pending
+                }
+            val reply = request.reply.await()
+            if (accountSession !== session) throw IrcDisconnectedException(command, null)
+            reply
+        } ?: throw IrcTimeoutException(command)
+    }
 
     // -- soju webpush --
 
@@ -3097,27 +3184,6 @@ class IrcClient(
     }
 }
 
-private sealed interface AccountRegistrationWire {
-    data class Success(
-        val account: String,
-        val message: String,
-    ) : AccountRegistrationWire
-
-    data class VerificationRequired(
-        val account: String,
-        val message: String,
-    ) : AccountRegistrationWire
-
-    data class Failure(
-        val code: String,
-        val message: String,
-    ) : AccountRegistrationWire
-
-    data class Disconnected(
-        val reason: String?,
-    ) : AccountRegistrationWire
-}
-
 private sealed interface WebPushResponse {
     data object Success : WebPushResponse
 
@@ -3146,6 +3212,7 @@ private fun isupportToMap(isupport: Isupport): Map<String, String> {
         "NETWORK",
         "draft/ICON",
         "BOT",
+        "draft/ACCOUNTREQUIRED",
         "CLIENTTAGDENY",
         "soju.im/FILEHOST",
     )) {

@@ -86,6 +86,7 @@ import io.github.trevarj.motd.ui.chat.ChatCommand
 import io.github.trevarj.motd.ui.chat.parseCommand
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -94,11 +95,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -123,6 +126,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -896,6 +900,31 @@ class ConnectionManagerImpl
         private val userIntents = java.util.concurrent.ConcurrentHashMap<Long, Boolean>()
 
         private val actorIntentLock = Mutex()
+        private val accountRegistrationLeases = mutableMapOf<Long, AccountRegistrationLease>()
+
+        private class AccountRegistrationLease {
+            var socket: AccountRegistrationSocket? = null
+            var resumeOrdinary = false
+
+            suspend fun closeSocket() {
+                val current = socket ?: return
+                socket = null
+                current.close()
+            }
+        }
+
+        private class AccountRegistrationSocket(
+            val connection: IrcClientConnection,
+            val lifetime: CompletableJob,
+        ) {
+            suspend fun close() =
+                withContext(NonCancellable) {
+                    connection.stop()
+                    lifetime.children.toList().joinAll()
+                    lifetime.cancel()
+                }
+        }
+
         private val scheduledPauses = appContext.getSharedPreferences("scheduled_connection_pauses", Context.MODE_PRIVATE)
         private val scheduledConnectionsInFlight = ConcurrentHashMap<Long, Int>()
         private val scopedActorIds = ConcurrentHashMap.newKeySet<Long>()
@@ -1445,6 +1474,10 @@ class ConnectionManagerImpl
                         actorIntentLock.withLock {
                             setScheduledPause("all", true)
                             registry.stop()
+                            accountRegistrationLeases.values.forEach {
+                                it.resumeOrdinary = false
+                                it.closeSocket()
+                            }
                             userIntents.clear()
                             scopedActorIds.clear()
                             processedMembershipEvents.clear()
@@ -1493,6 +1526,10 @@ class ConnectionManagerImpl
                 setScheduledPause(networkId.toString(), false)
                 if (scheduledPauses.getBoolean("all", false)) setScheduledPause("all", false)
             }
+            accountRegistrationLeases[networkId]?.let {
+                if (deliberate) it.resumeOrdinary = true
+                return@withLock
+            }
             // Seed the network snapshot so buildClient can resolve a child's root even before the
             // first reconcile emission (e.g. connecting a freshly imported BOUNCER_CHILD).
             if (row.role == NetworkRole.BOUNCER_CHILD && row.parentId != null && networksById[row.parentId] == null) {
@@ -1506,11 +1543,83 @@ class ConnectionManagerImpl
             registry.connect(row, fingerprint(row))
         }
 
+        override suspend fun withAccountRegistration(
+            networkId: Long,
+            block: suspend (dial: suspend (nick: String?) -> IrcClient) -> Unit,
+        ) {
+            val lease = AccountRegistrationLease()
+            try {
+                actorIntentLock.withLock {
+                    check(networkId !in accountRegistrationLeases) { "Account setup is already open for this network" }
+                    accountRegistrationLeases[networkId] = lease
+                    registry.disconnect(networkId)
+                }
+                block { nick ->
+                    actorIntentLock.withLock {
+                        check(accountRegistrationLeases[networkId] === lease) { "Account setup has ended" }
+                        lease.closeSocket()
+                        val row = networkDao.byId(networkId) ?: error("Network no longer exists")
+                        check(row.role == NetworkRole.DIRECT && row.saslMechanism == SaslMechanism.NONE.name) {
+                            "Account setup requires an unauthenticated direct network"
+                        }
+                        check(_certPrompts.value.none { it.networkId == networkId }) { "Review the server certificate before retrying" }
+                        val lifetime = SupervisorJob(scope.coroutineContext[Job])
+                        val clientScope = CoroutineScope(scope.coroutineContext + lifetime)
+                        val connection =
+                            try {
+                                buildConnection(
+                                    row = row,
+                                    nickRecoveryGuard = NickRecoveryGuard(),
+                                    holdForAccountRegistration = true,
+                                    nickOverride = nick,
+                                    clientScope = clientScope,
+                                    onCertUntrusted = { publishCertPrompt(networkId, it) },
+                                )
+                            } catch (error: Throwable) {
+                                lifetime.cancel()
+                                throw error
+                            }
+                        lease.socket = AccountRegistrationSocket(connection, lifetime)
+                        connection.start()
+                        clientScope.launch { connection.criticalEvents.consumeEach {} }
+                        connection.client
+                    }
+                }
+            } finally {
+                withContext(NonCancellable) {
+                    actorIntentLock.withLock {
+                        if (accountRegistrationLeases[networkId] !== lease) return@withLock
+                        try {
+                            lease.closeSocket()
+                        } finally {
+                            accountRegistrationLeases.remove(networkId)
+                        }
+                        val row = networkDao.byId(networkId) ?: return@withLock
+                        if (lease.resumeOrdinary) {
+                            userIntents[networkId] = true
+                            scopedActorIds.remove(networkId)
+                            registry.connect(row, fingerprint(row))
+                        } else if (registry.snapshot.value.started &&
+                            networkId in wantedNetworkIds(listOf(row), userIntents) &&
+                            networkId !in notificationReplySuspensions(pushSuspendedIds, notificationRepliesInFlight) &&
+                            _certPrompts.value.none { it.networkId == networkId }
+                        ) {
+                            registry.ensureScoped(row, fingerprint(row), emptySet())
+                        }
+                    }
+                }
+            }
+        }
+
         override suspend fun disconnect(networkId: Long) {
             val client =
                 actorIntentLock.withLock {
                     setScheduledPause(networkId.toString(), true)
                     userIntents[networkId] = false
+                    accountRegistrationLeases[networkId]?.let {
+                        it.resumeOrdinary = false
+                        it.closeSocket()
+                    }
                     val current = clientFor(networkId)
                     completedCatchUps.remove(networkId)
                     registry.disconnect(networkId)
@@ -1554,7 +1663,8 @@ class ConnectionManagerImpl
                 networksById = all.associateBy { it.id }
                 val suspended = notificationReplySuspensions(pushSuspendedIds, notificationRepliesInFlight)
                 val leased = scheduledConnectionsInFlight.keys.filterNotTo(mutableSetOf(), ::scheduleConnectionPaused)
-                val wantedIds = ((wantedNetworkIds(all, userIntents) - suspended) + leased).intersect(networksById.keys)
+                val wantedIds =
+                    ((wantedNetworkIds(all, userIntents) - suspended + leased) - accountRegistrationLeases.keys).intersect(networksById.keys)
                 diagnostics.record("connections", "reconcile") {
                     mapOf(
                         "configured" to all.size,
@@ -1574,6 +1684,7 @@ class ConnectionManagerImpl
                 // clear a tracked pass.
                 cancelCatchUpsOutside(wantedIds)
                 deletedIds.forEach {
+                    accountRegistrationLeases[it]?.closeSocket()
                     processedMembershipEvents.remove(it)
                     eventProcessor.evictNetwork(it)
                     _lagStates.update { states -> states - it }
@@ -2214,6 +2325,10 @@ class ConnectionManagerImpl
         private suspend fun buildConnection(
             row: NetworkEntity,
             nickRecoveryGuard: NickRecoveryGuard,
+            holdForAccountRegistration: Boolean = false,
+            nickOverride: String? = null,
+            clientScope: CoroutineScope = scope,
+            onCertUntrusted: (CertUntrustedException) -> Unit = { certFailures[row.id] = it },
         ): IrcClientConnection {
             // A BOUNCER_CHILD is a *bound connection to the bouncer*, not a direct socket to the
             // upstream network. Its own host/port/tls/SASL may carry the upstream server's details
@@ -2227,7 +2342,7 @@ class ConnectionManagerImpl
                 } else {
                     null
                 }
-            val config = buildChildConfig(row, root)
+            val config = buildChildConfig(row, root).let { if (nickOverride == null) it else it.copy(nick = nickOverride) }
             // Obfuscation/proxy follows the transport endpoint too: a bound child dials the same
             // bouncer endpoint on its OWN socket (and, for EMBEDDED_REALITY, its own libbox core — see
             // resolveTransportProxy), so it inherits the root's proxy CONFIGURATION, never its
@@ -2251,7 +2366,7 @@ class ConnectionManagerImpl
                     // TLS/cert trust follows the transport endpoint: the bouncer's for a bound child.
                     clientCertAlias = endpoint.clientCertAlias,
                     // Stash the failure keyed by network so the actor can park on it; unwrap defensively.
-                    onCertUntrusted = { ex -> certFailures[row.id] = ex },
+                    onCertUntrusted = onCertUntrusted,
                     proxy = proxyResolution.proxy,
                     proxyConfigurationError = proxyResolution.error,
                     // Splits Connecting time into transport establishment (which contains the whole
@@ -2267,9 +2382,10 @@ class ConnectionManagerImpl
                 IrcClient(
                     config,
                     factory,
-                    scope,
+                    clientScope,
                     nickRecoveryGuard = nickRecoveryGuard,
                     clientVersion = "motd ${BuildConfig.VERSION_NAME}",
+                    holdForAccountRegistration = holdForAccountRegistration,
                 ),
                 proxyResolution.release,
             )
@@ -2898,6 +3014,7 @@ class ConnectionManagerImpl
             try {
                 actorIntentLock.withLock {
                     if (scheduleConnectionPaused(networkId) || _certPrompts.value.any { it.networkId == networkId }) return@withLock
+                    if (networkId in accountRegistrationLeases) return@withLock
                     val row = networkDao.byId(networkId) ?: return@withLock
                     val parent = row.parentId?.let { networkDao.byId(it) }
                     if (row.role == NetworkRole.BOUNCER_CHILD && parent == null) return@withLock
@@ -3792,7 +3909,7 @@ class ConnectionManagerImpl
                     notAfter = ex.notAfter,
                     changed = ex.changed,
                 )
-            _certPrompts.value = _certPrompts.value.filterNot { it.networkId == networkId } + prompt
+            _certPrompts.update { prompts -> prompts.filterNot { it.networkId == networkId } + prompt }
             scheduledChanges.update { it + 1 }
         }
 

@@ -58,6 +58,11 @@ internal open class NoopConnectionManager(
 
     override suspend fun connect(networkId: Long) = Unit
 
+    override suspend fun withAccountRegistration(
+        networkId: Long,
+        block: suspend (dial: suspend (nick: String?) -> IrcClient) -> Unit,
+    ): Unit = error("Unexpected account enrollment connection")
+
     override suspend fun disconnect(networkId: Long) = Unit
 
     override suspend fun reconnectStale() = Unit

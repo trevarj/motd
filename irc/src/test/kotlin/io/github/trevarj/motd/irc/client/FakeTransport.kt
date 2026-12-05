@@ -11,7 +11,12 @@ import kotlinx.coroutines.flow.consumeAsFlow
  * (as if the server sent them) and inspects [sent] to assert what the client wrote. Reads block
  * until fed; [eof] completes the incoming flow.
  */
-class FakeTransport : IrcTransport {
+class FakeTransport(
+    private val secure: Boolean = false,
+) : IrcTransport {
+    override val isSecure: Boolean
+        get() = secure && connected && !closed
+
     private val inbound = Channel<String>(Channel.UNLIMITED)
     val sent = mutableListOf<String>()
 

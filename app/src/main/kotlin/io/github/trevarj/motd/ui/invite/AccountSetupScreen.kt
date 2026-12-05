@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ui.invite
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,12 +43,19 @@ fun AccountSetupScreen(
     onComplete: () -> Unit,
     viewModel: AccountSetupViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(networkId) { viewModel.init(networkId) }
+    LaunchedEffect(networkId, viewModel) { viewModel.init(networkId) }
+    val back = {
+        viewModel.leave()
+        onBack()
+    }
+    BackHandler(onBack = back)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.events.collect { onComplete() } }
+    LaunchedEffect(networkId, viewModel, state.phase) {
+        if (state.phase == AccountSetupPhase.SUCCESS && viewModel.consumeCompletion(networkId)) onComplete()
+    }
     AccountSetupContent(
         state = state,
-        onBack = onBack,
+        onBack = back,
         onAccountChange = viewModel::editAccount,
         onEmailChange = viewModel::editEmail,
         onPasswordChange = viewModel::editPassword,
@@ -101,6 +109,11 @@ fun AccountSetupContent(
         ) {
             Text(stringResource(R.string.account_setup_help))
             when (state.phase) {
+                AccountSetupPhase.CONNECTING -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Text(stringResource(R.string.onboarding_connect_title))
+                }
+
                 AccountSetupPhase.FORM, AccountSetupPhase.FAILED -> {
                     OutlinedTextField(
                         colors = readableOutlinedTextFieldColors(),
@@ -137,7 +150,11 @@ fun AccountSetupContent(
                         modifier = Modifier.fillMaxWidth().testTag("account_setup_password"),
                     )
                     state.error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
-                    Button(onClick = onSubmit, modifier = Modifier.fillMaxWidth().testTag("account_setup_submit")) {
+                    Button(
+                        onClick = onSubmit,
+                        enabled = state.provider != null && !state.needsReconnect,
+                        modifier = Modifier.fillMaxWidth().testTag("account_setup_submit"),
+                    ) {
                         Text(stringResource(R.string.account_setup_create))
                     }
                     if (state.phase == AccountSetupPhase.FAILED) {
@@ -160,12 +177,13 @@ fun AccountSetupContent(
                         }
                         OutlinedButton(
                             onClick = onRequestOftcVerification,
+                            enabled = !state.needsReconnect,
                             modifier = Modifier.fillMaxWidth().testTag("account_setup_new_verification"),
                         ) {
                             Text(stringResource(R.string.account_setup_new_verification))
                         }
                         state.error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
-                        Button(onClick = onVerify, modifier = Modifier.fillMaxWidth().testTag("account_setup_verify")) {
+                        Button(onClick = onVerify, enabled = !state.needsReconnect, modifier = Modifier.fillMaxWidth().testTag("account_setup_verify")) {
                             Text(stringResource(R.string.account_setup_oftc_verified))
                         }
                     } else {
@@ -180,8 +198,13 @@ fun AccountSetupContent(
                             modifier = Modifier.fillMaxWidth().testTag("account_setup_code"),
                         )
                         state.error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
-                        Button(onClick = onVerify, modifier = Modifier.fillMaxWidth().testTag("account_setup_verify")) {
+                        Button(onClick = onVerify, enabled = !state.needsReconnect, modifier = Modifier.fillMaxWidth().testTag("account_setup_verify")) {
                             Text(stringResource(R.string.account_setup_verify))
+                        }
+                    }
+                    if (state.needsReconnect) {
+                        OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.onboarding_connect_retry))
                         }
                     }
                 }

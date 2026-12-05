@@ -104,6 +104,7 @@ import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 fun OnboardingScreen(
     onDone: () -> Unit = {},
     onScanInvite: () -> Unit = {},
+    onOpenAccountSetup: (Long) -> Unit,
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -129,6 +130,7 @@ fun OnboardingScreen(
         onConfirmPlaintext = viewModel::confirmPlaintext,
         onDismissPlaintext = viewModel::dismissPlaintextWarning,
         onScanInvite = onScanInvite,
+        onOpenAccountSetup = onOpenAccountSetup,
     )
 }
 
@@ -155,6 +157,7 @@ fun OnboardingContent(
     onConfirmPlaintext: () -> Unit,
     onDismissPlaintext: () -> Unit,
     onScanInvite: () -> Unit = {},
+    onOpenAccountSetup: (Long) -> Unit = {},
 ) {
     val steps = OnboardingStep.entries
     val pagerState = rememberPagerState(pageCount = { steps.size })
@@ -205,6 +208,7 @@ fun OnboardingContent(
                         onBouncerAddDraftChange,
                         onAddBouncer,
                         onSelectHistoryDepth,
+                        onOpenAccountSetup,
                     )
                 }
 
@@ -604,6 +608,7 @@ private fun ConnectPage(
     onBouncerAddDraftChange: (BouncerAddDraft) -> Unit,
     onAddBouncer: () -> Unit,
     onSelectHistoryDepth: (HistorySyncDepth) -> Unit,
+    onOpenAccountSetup: (Long) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -614,7 +619,7 @@ private fun ConnectPage(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
         )
-        StateIndicator(state.connState)
+        if (!state.networkAlreadyExists) StateIndicator(state.connState)
         if (state.stateLog.isNotEmpty()) {
             OnboardingDisclosure(
                 title = stringResource(R.string.onboarding_connection_details),
@@ -628,13 +633,26 @@ private fun ConnectPage(
         }
         // The connection retries, so `connState` may already be back to Connecting after a failure;
         // surface the latest captured failure reason (reducer's `error`) so it stays visible (#43).
-        val failureReason = (state.connState as? IrcClientState.Failed)?.reason ?: state.error
+        val failureReason =
+            if (state.networkAlreadyExists) {
+                stringResource(R.string.add_network_duplicate)
+            } else {
+                (state.connState as? IrcClientState.Failed)?.reason ?: state.error
+            }
         if (failureReason != null) {
             Text(
                 failureReason,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
+            state.accountRegistrationNetworkId?.let { networkId ->
+                Button(
+                    onClick = { onOpenAccountSetup(networkId) },
+                    modifier = Modifier.testTag("onboarding_create_account"),
+                ) {
+                    Text(stringResource(R.string.account_setup_create))
+                }
+            }
             OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.onboarding_connect_retry)) }
         }
 

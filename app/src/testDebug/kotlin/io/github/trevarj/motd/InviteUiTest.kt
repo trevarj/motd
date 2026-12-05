@@ -29,6 +29,7 @@ import io.github.trevarj.motd.data.prefs.AccountEnrollmentProvider
 import io.github.trevarj.motd.invite.JoinInviteCodec
 import io.github.trevarj.motd.invite.JoinInviteV1
 import io.github.trevarj.motd.invite.JoinInviteV2
+import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.ui.invite.AccountSetupContent
 import io.github.trevarj.motd.ui.invite.AccountSetupPhase
 import io.github.trevarj.motd.ui.invite.AccountSetupUiState
@@ -41,8 +42,10 @@ import io.github.trevarj.motd.ui.invite.JoinInviteContent
 import io.github.trevarj.motd.ui.invite.JoinInvitePhase
 import io.github.trevarj.motd.ui.invite.JoinInviteUiState
 import io.github.trevarj.motd.ui.invite.QrInviteScannerScreen
+import io.github.trevarj.motd.ui.onboarding.ConnectionChoice
 import io.github.trevarj.motd.ui.onboarding.OnboardingContent
 import io.github.trevarj.motd.ui.onboarding.OnboardingState
+import io.github.trevarj.motd.ui.onboarding.OnboardingStep
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -66,10 +69,54 @@ class InviteUiTest {
     @Test
     fun onboardingBottomBarScansInvite() {
         var scanned = false
+        onboardingContent(state = { OnboardingState() }, onScanInvite = { scanned = true })
+
+        compose.onNodeWithTag("onboarding_scan_invite").assertExists().performClick()
+        assertTrue(scanned)
+    }
+
+    @Test
+    fun onboardingCreateAccountOpensOnlyForEligibleDirectFailure() {
+        val accountRequired = IrcClientState.Failed("Account required", fatal = true, canRegisterAccount = true)
+        var state by mutableStateOf(
+            OnboardingState(
+                step = OnboardingStep.CONNECT,
+                choice = ConnectionChoice.NETWORK,
+                networkId = 12L,
+                connState = accountRequired,
+            ),
+        )
+        var openedNetwork: Long? = null
+        onboardingContent(state = { state }, onOpenAccountSetup = { openedNetwork = it })
+
+        compose.onNodeWithTag("onboarding_create_account").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(12L, openedNetwork)
+            state = state.copy(choice = ConnectionChoice.BOUNCER)
+        }
+        compose.onNodeWithTag("onboarding_create_account").assertDoesNotExist()
+
+        compose.runOnIdle {
+            state = state.copy(choice = ConnectionChoice.NETWORK, connState = IrcClientState.Failed("Server unavailable", fatal = false))
+        }
+        compose.onNodeWithTag("onboarding_create_account").assertDoesNotExist()
+
+        compose.runOnIdle {
+            state = state.copy(networkId = null, connState = null, networkAlreadyExists = true)
+        }
+        compose.onNodeWithText("This connection already exists. Change its account or network details.").assertIsDisplayed()
+        compose.onNodeWithTag("onboarding_create_account").assertDoesNotExist()
+    }
+
+    private fun onboardingContent(
+        state: () -> OnboardingState,
+        onScanInvite: () -> Unit = {},
+        onOpenAccountSetup: (Long) -> Unit = {},
+    ) {
         compose.setContent {
             MotdTheme {
                 OnboardingContent(
-                    state = OnboardingState(),
+                    state = state(),
                     onNext = {},
                     onBack = {},
                     onSkip = {},
@@ -89,13 +136,11 @@ class InviteUiTest {
                     onFinish = {},
                     onConfirmPlaintext = {},
                     onDismissPlaintext = {},
-                    onScanInvite = { scanned = true },
+                    onScanInvite = onScanInvite,
+                    onOpenAccountSetup = onOpenAccountSetup,
                 )
             }
         }
-
-        compose.onNodeWithTag("onboarding_scan_invite").assertExists().performClick()
-        assertTrue(scanned)
     }
 
     @Test

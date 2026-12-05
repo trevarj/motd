@@ -199,6 +199,7 @@ data class OnboardingState(
     /** How much history the imported soju networks fetch on their first sync. */
     val historySyncDepth: HistorySyncDepth = HistorySyncDepth.MONTH,
     val error: String? = null,
+    val networkAlreadyExists: Boolean = false,
 ) {
     val isBouncer: Boolean get() = choice == ConnectionChoice.BOUNCER
     val isSoju: Boolean get() = isBouncer && bouncerKind == BouncerKind.SOJU
@@ -218,6 +219,13 @@ data class OnboardingState(
 
     /** True once the connect test reached a Ready state. */
     val isReady: Boolean get() = connState is IrcClientState.Ready
+
+    internal val accountRegistrationNetworkId: Long?
+        get() =
+            networkId?.takeIf {
+                step == OnboardingStep.CONNECT && choice == ConnectionChoice.NETWORK &&
+                    (connState as? IrcClientState.Failed)?.canRegisterAccount == true
+            }
 
     val bouncerNetworks: List<BouncerNetworkRow>
         get() =
@@ -497,7 +505,24 @@ fun onboardingReducer(
             state.copy(
                 connState = action.state,
                 stateLog = state.stateLog + action.state,
-                error = (action.state as? IrcClientState.Failed)?.reason ?: state.error,
+                error =
+                    when (val connection = action.state) {
+                        is IrcClientState.Failed -> {
+                            connection.reason
+                        }
+
+                        is IrcClientState.Ready -> {
+                            state.error?.takeUnless {
+                                state.choice == ConnectionChoice.NETWORK &&
+                                    (state.stateLog.lastOrNull { it is IrcClientState.Failed } as? IrcClientState.Failed)
+                                        ?.canRegisterAccount == true
+                            }
+                        }
+
+                        else -> {
+                            state.error
+                        }
+                    },
             )
         }
 

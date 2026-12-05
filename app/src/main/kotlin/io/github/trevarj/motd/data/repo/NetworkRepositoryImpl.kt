@@ -12,6 +12,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
+internal class NetworkAlreadyExistsException : IllegalStateException("A network with this connection identity already exists")
+
 // Thin pass-through over NetworkDao. Delete treats a bouncer root and its local child mirrors as
 // one local tree; a missing row is a no-op. addNetwork additionally dedups against existing rows
 // so re-running onboarding / "Add network" for a server the user already has does not create a
@@ -41,7 +43,7 @@ class NetworkRepositoryImpl
             addMutex.withLock {
                 val key = networkIdentityKey(n)
                 networkDao.allNow().firstOrNull { networkIdentityKey(it) == key }?.let {
-                    check(!requireNew) { "A network with this connection identity already exists" }
+                    if (requireNew) throw NetworkAlreadyExistsException()
                     return it.id
                 }
                 // Appended, never inserted at an arbitrary position: a new network belongs at the end of

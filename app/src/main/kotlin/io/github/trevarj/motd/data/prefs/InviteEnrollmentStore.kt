@@ -39,6 +39,7 @@ data class AccountEnrollmentDraft(
     val password: String,
     val phase: AccountEnrollmentPhase = AccountEnrollmentPhase.PREPARED,
     val verificationUrl: String? = null,
+    val nick: String? = null,
 )
 
 @Serializable

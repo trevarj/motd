@@ -12,6 +12,7 @@ import io.github.trevarj.motd.data.prefs.InviteEnrollmentStore
 import io.github.trevarj.motd.data.repo.NetworkRepository
 import io.github.trevarj.motd.irc.client.AccountRegistrationPolicy
 import io.github.trevarj.motd.irc.client.AccountRegistrationResult
+import io.github.trevarj.motd.irc.client.IrcClient
 import io.github.trevarj.motd.irc.client.IrcCommandException
 import io.github.trevarj.motd.irc.client.NickServIdentifySyntax
 import io.github.trevarj.motd.irc.client.SaslMechanism
@@ -22,16 +23,17 @@ import io.github.trevarj.motd.service.isDirectLiberaEndpoint
 import io.github.trevarj.motd.service.isDirectOftcEndpoint
 import io.github.trevarj.motd.ui.settings.sanitizeNickInput
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -43,7 +45,7 @@ import javax.inject.Inject
 private const val ACCOUNT_READY_TIMEOUT_MS = 30_000L
 private const val NICKSERV_REPLY_TIMEOUT_MS = 15_000L
 
-enum class AccountSetupPhase { FORM, SUBMITTING, VERIFY, ACTIVATING, SUCCESS, FAILED, UNSUPPORTED }
+enum class AccountSetupPhase { CONNECTING, FORM, SUBMITTING, VERIFY, ACTIVATING, SUCCESS, FAILED, UNSUPPORTED }
 
 data class AccountSetupUiState(
     val phase: AccountSetupPhase = AccountSetupPhase.FORM,
@@ -57,11 +59,8 @@ data class AccountSetupUiState(
     val serverMessage: String? = null,
     val verificationUrl: String? = null,
     val error: String? = null,
+    val needsReconnect: Boolean = false,
 )
-
-sealed interface AccountSetupEvent {
-    data object Complete : AccountSetupEvent
-}
 
 @HiltViewModel
 class AccountSetupViewModel
@@ -71,60 +70,185 @@ class AccountSetupViewModel
         private val connections: ConnectionManager,
         private val enrollment: InviteEnrollmentStore,
     ) : ViewModel() {
-        private val _state = MutableStateFlow(AccountSetupUiState())
+        private val _state = MutableStateFlow(AccountSetupUiState(phase = AccountSetupPhase.CONNECTING))
         val state: StateFlow<AccountSetupUiState> = _state.asStateFlow()
-        private val _events = MutableSharedFlow<AccountSetupEvent>(extraBufferCapacity = 1)
-        val events: SharedFlow<AccountSetupEvent> = _events.asSharedFlow()
         private var networkId: Long = 0
         private var initialized = false
+        private var completionConsumed = false
+        private var operation: Job? = null
+        private var session: Job? = null
+        private var dial: CompletableDeferred<suspend (String?) -> IrcClient>? = null
+        private var client: IrcClient? = null
 
         fun init(networkId: Long) {
-            if (initialized) return
+            if (initialized && this.networkId == networkId) return
+            if (initialized) leave()
             initialized = true
+            completionConsumed = false
             this.networkId = networkId
-            viewModelScope.launch {
-                val network = networks.networkById(networkId)
-                val draft = enrollment.accountDraft(networkId)
-                val resumingActivation = draft?.phase == AccountEnrollmentPhase.ACTIVATING
-                if (network == null || network.role != NetworkRole.DIRECT || !network.tls ||
-                    (network.saslMechanism != SaslMechanism.NONE.name && !resumingActivation)
-                ) {
-                    _state.value = AccountSetupUiState(phase = AccountSetupPhase.UNSUPPORTED, error = "Account setup requires an unauthenticated direct TLS network")
-                    return@launch
-                }
-                var client = connections.clientFor(networkId)
-                if (client == null && !resumingActivation) {
-                    connections.connect(networkId)
-                    withTimeoutOrNull(ACCOUNT_READY_TIMEOUT_MS) {
-                        connections.connectionStates
-                            .map { it[networkId] }
-                            .filter { it is IrcClientState.Ready }
-                            .first()
+            _state.value = AccountSetupUiState(phase = AccountSetupPhase.CONNECTING)
+            loadSetup()
+        }
+
+        internal fun consumeCompletion(networkId: Long): Boolean {
+            if (!initialized || this.networkId != networkId || completionConsumed || _state.value.phase != AccountSetupPhase.SUCCESS) return false
+            completionConsumed = true
+            return true
+        }
+
+        fun leave() {
+            initialized = false
+            operation?.cancel()
+            session?.cancel()
+            dial = null
+            client = null
+        }
+
+        private fun launchOperation(block: suspend () -> Unit) {
+            operation = viewModelScope.launch { block() }
+        }
+
+        private fun loadSetup(
+            retry: Boolean = false,
+            redial: Boolean = false,
+        ) {
+            val previous = _state.value
+            _state.value = previous.copy(phase = AccountSetupPhase.CONNECTING, error = null, needsReconnect = false)
+            launchOperation {
+                try {
+                    if (dial == null) session?.join()
+                    val network = networks.networkById(networkId)
+                    val draft = enrollment.accountDraft(networkId)
+                    val resumingActivation = draft?.phase == AccountEnrollmentPhase.ACTIVATING
+                    if (network == null || network.role != NetworkRole.DIRECT ||
+                        (network.saslMechanism != SaslMechanism.NONE.name && !resumingActivation)
+                    ) {
+                        _state.value = AccountSetupUiState(phase = AccountSetupPhase.UNSUPPORTED, error = "Account setup requires an unauthenticated direct network")
+                        return@launchOperation
                     }
-                    client = connections.clientFor(networkId)
+                    _state.value = _state.value.copy(network = network)
+                    val knownProvider = draft?.provider ?: accountEnrollmentProvider(network, hasIrcv3Registration = false)
+                    val requiresEarlyEnrollment = (connections.connectionStates.value[networkId] as? IrcClientState.Failed)?.canRegisterAccount == true
+                    if (!resumingActivation || draft?.provider == AccountEnrollmentProvider.OFTC) {
+                        val nick = draft?.nick?.takeUnless { it == network.nick }
+                        if ((knownProvider == AccountEnrollmentProvider.LIBERA || knownProvider == AccountEnrollmentProvider.OFTC) &&
+                            (draft != null || !requiresEarlyEnrollment)
+                        ) {
+                            prepareNickServClient(network, redial = redial, nick = nick)
+                        } else {
+                            prepareClient(redial = redial, nick = nick)
+                        }
+                    }
+                    val policy = registrationPolicy()
+                    val provider = draft?.provider ?: accountEnrollmentProvider(network, policy != null)
+                    if (provider == null || provider == AccountEnrollmentProvider.IRCV3 && policy == null && !resumingActivation) {
+                        releaseSession()
+                        _state.value = AccountSetupUiState(phase = AccountSetupPhase.UNSUPPORTED, network = network, error = "This server does not advertise account registration")
+                        return@launchOperation
+                    }
+                    _state.value =
+                        AccountSetupUiState(
+                            phase =
+                                when (draft?.phase) {
+                                    AccountEnrollmentPhase.ACTIVATING -> AccountSetupPhase.ACTIVATING
+                                    AccountEnrollmentPhase.AWAITING_VERIFICATION -> AccountSetupPhase.VERIFY
+                                    else -> AccountSetupPhase.FORM
+                                },
+                            network = network,
+                            provider = provider,
+                            account = (if (retry && previous.provider != null) previous.account else draft?.account) ?: currentNick() ?: network.nick,
+                            email = if (retry && previous.provider != null) previous.email else draft?.email.orEmpty(),
+                            password = if (retry && previous.provider != null) previous.password else draft?.password.orEmpty(),
+                            emailRequired = provider != AccountEnrollmentProvider.IRCV3 || policy?.emailRequired == true,
+                            verification = if (retry) previous.verification else "",
+                            verificationUrl = draft?.verificationUrl,
+                        )
+                    if (resumingActivation) activate(requireNotNull(draft))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    fail(error.message ?: "Could not connect for account setup", needsReconnect = true)
                 }
-                val provider = draft?.provider ?: accountEnrollmentProvider(network, client?.accountRegistrationPolicy != null)
-                if (provider == null) {
-                    _state.value = AccountSetupUiState(phase = AccountSetupPhase.UNSUPPORTED, network = network, error = "This server does not advertise account registration")
-                    return@launch
-                }
-                val readyNick = (connections.connectionStates.value[networkId] as? IrcClientState.Ready)?.nick ?: network.nick
-                _state.value =
-                    AccountSetupUiState(
-                        phase = if (draft?.phase == AccountEnrollmentPhase.AWAITING_VERIFICATION) AccountSetupPhase.VERIFY else AccountSetupPhase.FORM,
-                        network = network,
-                        provider = provider,
-                        account = draft?.account ?: readyNick,
-                        email = draft?.email.orEmpty(),
-                        password = draft?.password.orEmpty(),
-                        emailRequired =
-                            provider in setOf(AccountEnrollmentProvider.LIBERA, AccountEnrollmentProvider.OFTC) ||
-                                client?.accountRegistrationPolicy?.emailRequired == true,
-                        verificationUrl = draft?.verificationUrl,
-                    )
-                if (draft?.phase == AccountEnrollmentPhase.ACTIVATING) activate(draft)
             }
         }
+
+        private suspend fun prepareClient(
+            redial: Boolean = false,
+            nick: String? = null,
+        ) {
+            val ready = connections.clientFor(networkId)?.takeIf { it.state.value is IrcClientState.Ready }
+            val current =
+                if (!redial && nick == null && ready != null && dial == null) {
+                    ready
+                } else {
+                    val dialer =
+                        dial ?: CompletableDeferred<suspend (String?) -> IrcClient>().also { pending ->
+                            dial = pending
+                            session =
+                                viewModelScope.launch {
+                                    try {
+                                        connections.withAccountRegistration(networkId) {
+                                            pending.complete(it)
+                                            awaitCancellation()
+                                        }
+                                    } catch (cancelled: CancellationException) {
+                                        pending.cancel(cancelled)
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        pending.completeExceptionally(error)
+                                    }
+                                }
+                        }
+                    dialer.await().invoke(nick)
+                }
+            client = current
+            val (state, offer) =
+                withTimeoutOrNull(ACCOUNT_READY_TIMEOUT_MS) {
+                    combine(current.state, current.preRegistrationAccount, ::Pair).first { (state, offer) ->
+                        offer != null || state is IrcClientState.Ready || state is IrcClientState.Failed || state is IrcClientState.Disconnected
+                    }
+                } ?: error("Connection timed out before account setup")
+            if (state is IrcClientState.Failed) error(state.reason)
+            check(offer != null || state is IrcClientState.Ready) { "Connection closed before account setup" }
+            check(current.isSecureTransport) { "Account setup requires a verified TLS connection" }
+        }
+
+        private suspend fun prepareNickServClient(
+            network: NetworkEntity,
+            redial: Boolean = false,
+            nick: String? = null,
+        ) {
+            val ready = connections.clientFor(networkId)?.takeIf { it.state.value is IrcClientState.Ready }
+            val current =
+                if (!redial && nick == null && ready != null) {
+                    ready
+                } else {
+                    if (nick != null) networks.updateNetwork(network.copy(nick = nick, username = nick))
+                    connections.connect(networkId)
+                    connections.startAll()
+                    val state =
+                        withTimeoutOrNull(ACCOUNT_READY_TIMEOUT_MS) {
+                            connections.connectionStates
+                                .map { it[networkId] }
+                                .first { it is IrcClientState.Ready || it is IrcClientState.Failed }
+                        } ?: error("Connection timed out before account setup")
+                    if (state is IrcClientState.Failed) error(state.reason)
+                    connections.clientFor(networkId) ?: error("Connection unavailable")
+                }
+            client = current
+            check(current.isSecureTransport) { "Account setup requires a verified TLS connection" }
+        }
+
+        private suspend fun releaseSession() {
+            session?.cancelAndJoin()
+            session = null
+            dial = null
+            client = null
+        }
+
+        private fun registrationPolicy(): AccountRegistrationPolicy? = client?.let { it.preRegistrationAccount.value?.policy ?: it.accountRegistrationPolicy }
+
+        private fun currentNick(): String? = client?.let { it.preRegistrationAccount.value?.nick ?: (it.state.value as? IrcClientState.Ready)?.nick }
 
         fun editAccount(value: String) {
             _state.value = _state.value.copy(account = value, error = null)
@@ -144,12 +268,21 @@ class AccountSetupViewModel
 
         fun submit() {
             val state = _state.value
-            val network = state.network ?: return
+            if (state.needsReconnect || state.phase != AccountSetupPhase.FORM && state.phase != AccountSetupPhase.FAILED) return
             val provider = state.provider ?: return
             val password = state.password
-            val account = sanitizeNickInput(state.account)
+            val policy = if (provider == AccountEnrollmentProvider.IRCV3) registrationPolicy() else null
+            val account =
+                if (policy?.customAccountName == true) {
+                    state.account.trim().takeIf {
+                        it.isNotEmpty() && it != "*" && !it.startsWith(':') && it.toByteArray(Charsets.UTF_8).size <= 300 &&
+                            it.none { char -> char.isWhitespace() || char.isISOControl() }
+                    }
+                } else {
+                    sanitizeNickInput(state.account)?.takeUnless { it == "*" || it.startsWith(':') || it.any(Char::isISOControl) }
+                }
             if (account == null || provider == AccountEnrollmentProvider.OFTC && account.length < 2) {
-                fail("Choose a valid account nickname")
+                fail("Choose a valid account name")
                 return
             }
             val email = state.email.trim().takeIf(String::isNotEmpty)
@@ -157,70 +290,81 @@ class AccountSetupViewModel
                 fail("Enter a valid recovery email")
                 return
             }
-            val policy = if (provider == AccountEnrollmentProvider.IRCV3) connections.clientFor(networkId)?.accountRegistrationPolicy else null
+            if (provider == AccountEnrollmentProvider.IRCV3 && policy == null) {
+                fail("Account registration is unavailable on this connection", needsReconnect = true)
+                return
+            }
             accountPasswordError(password, provider, policy)?.let {
                 fail(it)
                 return
             }
-            viewModelScope.launch {
-                var resumedDraft: AccountEnrollmentDraft? = null
+            _state.value = state.copy(phase = AccountSetupPhase.SUBMITTING, error = null)
+            launchOperation {
                 try {
-                    val currentNick = (connections.connectionStates.value[networkId] as? IrcClientState.Ready)?.nick ?: network.nick
-                    val effectiveAccount = if (currentNick != account) reconnectWithNick(network, account) else currentNick
+                    if (policy?.customAccountName != true && currentNick() != account) {
+                        if (provider == AccountEnrollmentProvider.IRCV3) {
+                            prepareClient(redial = true, nick = account)
+                        } else {
+                            val network = networks.networkById(networkId) ?: error("Network no longer exists")
+                            prepareNickServClient(network, redial = true, nick = account)
+                        }
+                    }
+                    val nick = currentNick() ?: error("Connection unavailable")
+                    val effectiveAccount = if (policy?.customAccountName == true) account else nick
                     val existingDraft = enrollment.accountDraft(networkId)
-                    val draft =
+                    val recovered =
                         existingDraft?.takeIf {
                             it.phase == AccountEnrollmentPhase.PREPARED && it.provider == provider && it.account == effectiveAccount &&
                                 it.email == email && it.password == password
-                        } ?: AccountEnrollmentDraft(networkId, provider, effectiveAccount, email, password)
-                    if (draft === existingDraft) resumedDraft = draft
+                        }
+                    val draft =
+                        (recovered ?: AccountEnrollmentDraft(networkId, provider, effectiveAccount, email, password))
+                            .copy(nick = nick.takeIf { provider == AccountEnrollmentProvider.IRCV3 || it != state.network?.nick })
                     enrollment.putAccountDraft(draft)
-                    _state.value = _state.value.copy(phase = AccountSetupPhase.SUBMITTING, account = effectiveAccount, error = null)
+                    _state.value = _state.value.copy(account = effectiveAccount)
                     when (provider) {
-                        AccountEnrollmentProvider.IRCV3 -> registerIrcv3(draft)
-                        AccountEnrollmentProvider.LIBERA -> registerLibera(draft, resumed = resumedDraft != null)
-                        AccountEnrollmentProvider.OFTC -> registerOftc(draft, resumed = resumedDraft != null)
+                        AccountEnrollmentProvider.IRCV3 -> registerIrcv3(draft, resumed = recovered != null)
+                        AccountEnrollmentProvider.LIBERA -> registerLibera(draft, resumed = recovered != null)
+                        AccountEnrollmentProvider.OFTC -> registerOftc(draft, resumed = recovered != null)
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: IrcCommandException) {
-                    if (error.code == "ACCOUNT_EXISTS" && resumedDraft?.provider == AccountEnrollmentProvider.IRCV3) {
-                        activate(requireNotNull(resumedDraft))
-                    } else {
-                        fail(error.message ?: error.code)
-                    }
+                    fail(error.message ?: error.code)
                 } catch (error: Exception) {
-                    fail(error.message ?: "Account registration failed")
+                    fail(error.message ?: "Account registration failed", needsReconnect = true)
                 }
             }
         }
 
         fun verify() {
-            val raw = _state.value.verification
-            viewModelScope.launch {
+            val state = _state.value
+            if (state.phase != AccountSetupPhase.VERIFY || state.needsReconnect) return
+            val raw = state.verification
+            _state.value = state.copy(phase = AccountSetupPhase.SUBMITTING, error = null)
+            launchOperation {
                 val draft =
                     enrollment.accountDraft(networkId) ?: run {
                         fail("Registration details expired; start again")
-                        return@launch
+                        return@launchOperation
                     }
                 val code =
                     if (draft.provider == AccountEnrollmentProvider.OFTC) {
                         null
                     } else {
                         parseVerification(raw, draft) ?: run {
-                            fail("Paste the verification code or exact verification command")
-                            return@launch
+                            _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, error = "Paste the verification code or exact verification command")
+                            return@launchOperation
                         }
                     }
-                _state.value = _state.value.copy(phase = AccountSetupPhase.SUBMITTING, error = null)
                 try {
                     when (draft.provider) {
                         AccountEnrollmentProvider.IRCV3 -> {
-                            val result = connections.clientFor(networkId)?.verifyAccount(draft.account, requireNotNull(code)) ?: error("Connection unavailable")
+                            val result = requireSetupClient().verifyAccount(draft.account, requireNotNull(code))
                             if (result is AccountRegistrationResult.Success) {
-                                activate(draft)
+                                activate(draft.copy(account = result.account))
                             } else {
-                                fail((result as AccountRegistrationResult.VerificationRequired).message)
+                                _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, error = (result as AccountRegistrationResult.VerificationRequired).message)
                             }
                         }
 
@@ -240,18 +384,30 @@ class AccountSetupViewModel
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (error: IrcCommandException) {
+                    _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, error = error.message ?: error.code)
                 } catch (error: Exception) {
-                    fail(error.message ?: "Verification failed")
+                    _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, error = error.message ?: "Verification failed", needsReconnect = true)
                 }
             }
         }
 
         fun requestOftcVerification() {
-            viewModelScope.launch {
-                val draft = enrollment.accountDraft(networkId)?.takeIf { it.provider == AccountEnrollmentProvider.OFTC } ?: return@launch
+            val state = _state.value
+            if (state.phase != AccountSetupPhase.VERIFY || state.needsReconnect) return
+            _state.value = state.copy(phase = AccountSetupPhase.SUBMITTING, error = null)
+            launchOperation {
+                val draft = enrollment.accountDraft(networkId)?.takeIf { it.provider == AccountEnrollmentProvider.OFTC }
+                if (draft == null) {
+                    fail("Registration details expired; start again")
+                    return@launchOperation
+                }
                 try {
                     val identify = sendNickServ("IDENTIFY ${draft.password} ${draft.account}")
-                    if (nickServRejected(identify)) error(identify)
+                    if (nickServRejected(identify)) {
+                        _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, error = identify)
+                        return@launchOperation
+                    }
                     val response = sendNickServ("REVERIFY")
                     val url = parseOftcVerificationUrl(response)
                     val pending = draft.copy(phase = AccountEnrollmentPhase.AWAITING_VERIFICATION, verificationUrl = url ?: draft.verificationUrl)
@@ -266,22 +422,44 @@ class AccountSetupViewModel
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, error = error.message ?: "Could not request another link")
+                    _state.value =
+                        _state.value.copy(
+                            phase = AccountSetupPhase.VERIFY,
+                            error = error.message ?: "Could not request another link",
+                            needsReconnect = true,
+                        )
                 }
             }
         }
 
         fun retry() {
-            _state.value = _state.value.copy(phase = AccountSetupPhase.FORM, error = null)
+            val state = _state.value
+            if (state.phase == AccountSetupPhase.FAILED || state.phase == AccountSetupPhase.VERIFY && state.needsReconnect) {
+                if (session?.isCompleted == true) dial = null
+                loadSetup(retry = true, redial = dial != null || state.needsReconnect && client != null)
+            }
         }
 
         fun dismissReminder() {
             viewModelScope.launch { enrollment.setAccountReminder(networkId, false) }
         }
 
-        private suspend fun registerIrcv3(draft: AccountEnrollmentDraft) {
-            val client = connections.clientFor(networkId) ?: error("Connection unavailable")
-            when (val result = client.registerAccount("*", draft.email, draft.password)) {
+        private suspend fun registerIrcv3(
+            draft: AccountEnrollmentDraft,
+            resumed: Boolean,
+        ) {
+            val client = requireSetupClient()
+            val nick = currentNick() ?: error("Connection unavailable")
+            val argument = if (draft.account == nick) "*" else draft.account
+            val result =
+                try {
+                    client.registerAccount(argument, draft.email, draft.password)
+                } catch (error: IrcCommandException) {
+                    if (!resumed || error.code != "ACCOUNT_EXISTS") throw error
+                    activate(draft)
+                    return
+                }
+            when (result) {
                 is AccountRegistrationResult.Success -> {
                     _state.value = _state.value.copy(serverMessage = result.message)
                     activate(draft.copy(account = result.account))
@@ -290,7 +468,7 @@ class AccountSetupViewModel
                 is AccountRegistrationResult.VerificationRequired -> {
                     val pending = draft.copy(account = result.account, phase = AccountEnrollmentPhase.AWAITING_VERIFICATION)
                     enrollment.putAccountDraft(pending)
-                    _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, serverMessage = result.message)
+                    _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, account = result.account, serverMessage = result.message)
                 }
             }
         }
@@ -334,7 +512,7 @@ class AccountSetupViewModel
 
         private suspend fun sendNickServ(body: String): String =
             coroutineScope {
-                val client = connections.clientFor(networkId) ?: error("Connection unavailable")
+                val client = requireSetupClient()
                 val responses = Channel<String>(Channel.UNLIMITED)
                 val collector =
                     launch(start = CoroutineStart.UNDISPATCHED) {
@@ -343,19 +521,25 @@ class AccountSetupViewModel
                                 it is IrcEvent.ChatMessage &&
                                     it.source.nick.equals("NickServ", ignoreCase = true)
                             }.map { (it as IrcEvent.ChatMessage).text }
-                            .collect(responses::send)
+                            .collect { responses.trySend(it) }
+                    }
+                val disconnect =
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        client.state.first { it !is IrcClientState.Ready }
+                        responses.close(IllegalStateException("Connection unavailable"))
                     }
                 try {
                     if (!client.sendSensitivePrivmsg("NickServ", body)) error("Connection unavailable")
                     val first =
                         withTimeoutOrNull(NICKSERV_REPLY_TIMEOUT_MS) { responses.receive() }
-                            ?: return@coroutineScope "NickServ did not answer in time. Check the NickServ conversation before retrying."
+                            ?: error("NickServ did not answer in time. Check the NickServ conversation before retrying.")
                     buildList {
                         add(first)
                         while (true) add(withTimeoutOrNull(400L) { responses.receive() } ?: break)
                     }.joinToString("\n")
                 } finally {
                     collector.cancel()
+                    disconnect.cancel()
                 }
             }
 
@@ -390,7 +574,6 @@ class AccountSetupViewModel
             enrollment.clearAccountDraft(networkId)
             enrollment.setAccountReminder(networkId, false)
             _state.value = _state.value.copy(phase = AccountSetupPhase.SUCCESS, network = activated)
-            _events.emit(AccountSetupEvent.Complete)
         }
 
         private suspend fun activateSasl(draft: AccountEnrollmentDraft) {
@@ -403,10 +586,11 @@ class AccountSetupViewModel
                 )
             enrollment.putAccountDraft(draft.copy(phase = AccountEnrollmentPhase.ACTIVATING))
             _state.value = _state.value.copy(phase = AccountSetupPhase.ACTIVATING, error = null)
-            val wasAlreadyActivated = network.saslMechanism == SaslMechanism.PLAIN.name
+            val nick = draft.nick ?: draft.account
             val activated =
                 network.copy(
-                    nick = draft.account,
+                    nick = nick,
+                    username = if (draft.provider == AccountEnrollmentProvider.LIBERA && nick != network.nick) nick else network.username,
                     saslMechanism = SaslMechanism.PLAIN.name,
                     saslUser = draft.account,
                     saslPassword = draft.password,
@@ -415,57 +599,38 @@ class AccountSetupViewModel
                 )
             networks.updateNetwork(activated)
             connections.connect(networkId)
+            releaseSession()
+            connections.startAll()
             val result =
-                if (wasAlreadyActivated && connections.connectionStates.value[networkId] is IrcClientState.Ready) {
-                    connections.connectionStates.value[networkId]
-                } else {
-                    withTimeoutOrNull(ACCOUNT_READY_TIMEOUT_MS) {
-                        connections.connectionStates
-                            .map { it[networkId] }
-                            .dropWhile { it is IrcClientState.Ready }
-                            .filter { it is IrcClientState.Ready || it is IrcClientState.Failed }
-                            .first()
-                    }
+                withTimeoutOrNull(ACCOUNT_READY_TIMEOUT_MS) {
+                    connections.connectionStates
+                        .map { it[networkId] }
+                        .first { it is IrcClientState.Ready || it is IrcClientState.Failed }
                 }
             if (result is IrcClientState.Ready) {
                 enrollment.clearAccountDraft(networkId)
                 enrollment.setAccountReminder(networkId, false)
                 _state.value = _state.value.copy(phase = AccountSetupPhase.SUCCESS, network = activated)
-                _events.emit(AccountSetupEvent.Complete)
             } else {
                 networks.updateNetwork(guestNetwork)
                 connections.connect(networkId)
                 val reason = (result as? IrcClientState.Failed)?.reason ?: "Account login timed out"
                 if (reason.contains("SASL", ignoreCase = true)) {
                     enrollment.putAccountDraft(draft.copy(phase = AccountEnrollmentPhase.AWAITING_VERIFICATION))
-                    _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, error = reason)
+                    _state.value = _state.value.copy(phase = AccountSetupPhase.VERIFY, error = reason, needsReconnect = true)
                 } else {
-                    fail(reason)
+                    fail(reason, needsReconnect = true)
                 }
             }
         }
 
-        private suspend fun reconnectWithNick(
-            network: NetworkEntity,
-            account: String,
-        ): String {
-            networks.updateNetwork(network.copy(nick = account, username = account))
-            connections.connect(networkId)
-            val ready =
-                withTimeoutOrNull(ACCOUNT_READY_TIMEOUT_MS) {
-                    connections.connectionStates
-                        .map { it[networkId] }
-                        .dropWhile { it is IrcClientState.Ready }
-                        .filter { it is IrcClientState.Ready }
-                        .first()
-                } ?: error("Could not connect with that nickname")
-            val actualNick = (ready as IrcClientState.Ready).nick
-            _state.value = _state.value.copy(account = actualNick)
-            return actualNick
-        }
+        private fun requireSetupClient(): IrcClient = requireNotNull(client?.takeIf { it.isSecureTransport }) { "Verified TLS connection unavailable" }
 
-        private fun fail(message: String) {
-            _state.value = _state.value.copy(phase = AccountSetupPhase.FAILED, error = message)
+        private fun fail(
+            message: String,
+            needsReconnect: Boolean = false,
+        ) {
+            _state.value = _state.value.copy(phase = AccountSetupPhase.FAILED, error = message, needsReconnect = needsReconnect)
         }
     }
 
@@ -474,9 +639,9 @@ internal fun accountEnrollmentProvider(
     hasIrcv3Registration: Boolean,
 ): AccountEnrollmentProvider? =
     when {
+        hasIrcv3Registration -> AccountEnrollmentProvider.IRCV3
         network.isDirectLiberaEndpoint() -> AccountEnrollmentProvider.LIBERA
         network.isDirectOftcEndpoint() -> AccountEnrollmentProvider.OFTC
-        hasIrcv3Registration -> AccountEnrollmentProvider.IRCV3
         else -> null
     }
 
@@ -486,6 +651,7 @@ internal fun activateOftcNetwork(
 ): NetworkEntity =
     network.copy(
         nick = draft.account,
+        username = if (draft.account != network.nick) draft.account else network.username,
         saslMechanism = SaslMechanism.NONE.name,
         saslUser = null,
         saslPassword = null,
@@ -495,7 +661,7 @@ internal fun activateOftcNetwork(
         nickServRecoverySequence = "REGAIN",
     )
 
-internal fun validEmail(value: String?): Boolean = value != null && value.length <= 254 && '@' in value && value.none { it.isWhitespace() || it.isISOControl() }
+internal fun validEmail(value: String?): Boolean = value != null && value.length <= 254 && '@' in value && !value.startsWith(':') && value.none { it.isWhitespace() || it.isISOControl() }
 
 internal fun accountPasswordError(
     password: String,
@@ -557,8 +723,23 @@ internal fun parseVerification(
 ): String? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty() || trimmed.any(Char::isISOControl)) return null
-    if (' ' !in trimmed) return trimmed.takeIf { it.length <= 300 }
+
+    fun code(value: String): String? =
+        value.takeIf {
+            it.isNotEmpty() && it.toByteArray(Charsets.UTF_8).size <= 300 && it.none(Char::isWhitespace) &&
+                (draft.provider != AccountEnrollmentProvider.IRCV3 || it != "*" && !it.startsWith(':'))
+        }
+    if (trimmed.none(Char::isWhitespace)) return code(trimmed)
     val parts = trimmed.removePrefix("/").split(Regex("\\s+"))
+    if (draft.provider == AccountEnrollmentProvider.IRCV3) {
+        val target = parts.getOrNull(1)
+        if (parts.size != 3 || !parts[0].equals("VERIFY", true) ||
+            (target != draft.account && !(target == "*" && draft.nick == draft.account))
+        ) {
+            return null
+        }
+        return code(parts[2])
+    }
     val command =
         when {
             parts.size == 6 && parts[0].equals("msg", true) && parts[1].equals("NickServ", true) -> parts.drop(2)
@@ -566,5 +747,5 @@ internal fun parseVerification(
             else -> return null
         }
     if (!command[0].equals("VERIFY", true) || !command[1].equals("REGISTER", true) || command[2] != draft.account) return null
-    return command[3].takeIf { it.isNotEmpty() && it.length <= 300 }
+    return code(command[3])
 }

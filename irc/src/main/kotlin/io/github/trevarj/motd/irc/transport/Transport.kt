@@ -23,6 +23,9 @@ import javax.net.ssl.SSLSocket
 const val MAX_IRC_LINE_BYTES = 16_384
 
 interface IrcTransport {
+    val isSecure: Boolean
+        get() = false
+
     /** Open the connection. Throws on failure. */
     suspend fun connect()
 
@@ -82,6 +85,7 @@ class OkioLineTransport(
      * direct path, so SNI + hostname verification still key on the real [host]:[port].
      */
     private val proxy: Proxy? = null,
+    private val peerCertificatePinned: Boolean = false,
     /**
      * Optional dial-phase observer: invoked with a phase name (`socket_connected` once the raw
      * socket — including any SOCKS/tunnel path — is up, `tls_done` after the TLS handshake) and the
@@ -96,7 +100,11 @@ class OkioLineTransport(
         const val CONNECT_TIMEOUT_MS = 15_000
     }
 
-    private var socket: Socket? = null
+    @Volatile private var socket: Socket? = null
+
+    override val isSecure: Boolean
+        get() = socket?.let { it is SSLSocket && !it.isClosed && (verifyHostname || peerCertificatePinned) } == true
+
     private var source: BufferedSource? = null
     private var sink: BufferedSink? = null
 
@@ -109,39 +117,44 @@ class OkioLineTransport(
             // Proxied path: Socket(proxy) + an UNRESOLVED destination forces remote DNS through the
             // SOCKS5 proxy (leak-free, .onion-capable). Direct path keeps the resolving address.
             val raw = if (proxy != null) Socket(proxy) else Socket()
-            val dest =
-                if (proxy != null) {
-                    InetSocketAddress.createUnresolved(host, port)
-                } else {
-                    InetSocketAddress(host, port)
-                }
-            raw.connect(dest, CONNECT_TIMEOUT_MS)
-            raw.keepAlive = true
-            raw.soTimeout = 0 // reads block; watchdog handles death.
-            onConnectPhase("socket_connected", System.nanoTime() / 1_000_000 - dialStartMs)
-
-            val finalSocket: Socket =
-                if (tls) {
-                    val ctx = sslContext ?: SSLContext.getDefault()
-                    val ssl = ctx.socketFactory.createSocket(raw, host, port, true) as SSLSocket
-                    // createSocket(host, ...) sets SNI; endpoint identification adds hostname
-                    // verification on top, which we skip for leaf-pinned hosts (verifyHostname=false).
-                    if (verifyHostname) {
-                        ssl.sslParameters =
-                            ssl.sslParameters.apply {
-                                endpointIdentificationAlgorithm = "HTTPS"
-                            }
+            try {
+                val dest =
+                    if (proxy != null) {
+                        InetSocketAddress.createUnresolved(host, port)
+                    } else {
+                        InetSocketAddress(host, port)
                     }
-                    ssl.startHandshake()
-                    onConnectPhase("tls_done", System.nanoTime() / 1_000_000 - dialStartMs)
-                    ssl
-                } else {
-                    raw
-                }
+                raw.connect(dest, CONNECT_TIMEOUT_MS)
+                raw.keepAlive = true
+                raw.soTimeout = 0 // reads block; watchdog handles death.
+                onConnectPhase("socket_connected", System.nanoTime() / 1_000_000 - dialStartMs)
 
-            socket = finalSocket
-            source = finalSocket.source().buffer()
-            sink = finalSocket.sink().buffer()
+                val finalSocket: Socket =
+                    if (tls) {
+                        val ctx = sslContext ?: SSLContext.getDefault()
+                        val ssl = ctx.socketFactory.createSocket(raw, host, port, true) as SSLSocket
+                        // createSocket(host, ...) sets SNI; endpoint identification adds hostname
+                        // verification on top, which we skip for leaf-pinned hosts (verifyHostname=false).
+                        if (verifyHostname) {
+                            ssl.sslParameters =
+                                ssl.sslParameters.apply {
+                                    endpointIdentificationAlgorithm = "HTTPS"
+                                }
+                        }
+                        ssl.startHandshake()
+                        onConnectPhase("tls_done", System.nanoTime() / 1_000_000 - dialStartMs)
+                        ssl
+                    } else {
+                        raw
+                    }
+
+                source = finalSocket.source().buffer()
+                sink = finalSocket.sink().buffer()
+                socket = finalSocket
+            } catch (e: Throwable) {
+                runCatching { raw.close() }
+                throw e
+            }
         }
     }
 

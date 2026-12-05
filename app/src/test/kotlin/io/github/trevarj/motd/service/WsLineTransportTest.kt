@@ -11,13 +11,18 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.security.KeyStore
+import java.security.cert.X509Certificate
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
 
 /**
  * Framing tests for [WsLineTransport] against a real MockWebServer WebSocket (no TLS). Validates the
@@ -87,7 +92,9 @@ class WsLineTransportTest {
     fun `inbound frames surface as bare IRC lines`() =
         runBlocking {
             val transport = WsLineTransport(url = wsUrl())
+            assertFalse(transport.isSecure)
             transport.connect()
+            assertFalse(transport.isSecure)
             assertTrue(opened.await(5, TimeUnit.SECONDS))
 
             withTimeout(5_000) {
@@ -103,6 +110,26 @@ class WsLineTransportTest {
                 }
             }
             transport.close()
+        }
+
+    @Test
+    fun `WSS is secure only while the verified handshake is open`() =
+        runBlocking {
+            val password = "media-test".toCharArray()
+            val keys = KeyStore.getInstance("PKCS12")
+            javaClass.getResourceAsStream("/network-media.p12")!!.use { keys.load(it, password) }
+            val keyManager = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, password) }
+            val serverTls = SSLContext.getInstance("TLS").apply { init(keyManager.keyManagers, null, null) }
+            server.useHttps(serverTls.socketFactory, false)
+            val pin = PinningTrustManager.sha256Hex(keys.getCertificate("media") as X509Certificate)
+            val trust = PinningTrustManager(server.hostName, server.port, pin)
+            val clientTls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
+            val transport = WsLineTransport(wsUrl().replace("ws://", "wss://"), clientTls.socketFactory, trust, { _, _ -> true })
+            assertFalse(transport.isSecure)
+            transport.connect()
+            assertTrue(transport.isSecure)
+            transport.close()
+            assertFalse(transport.isSecure)
         }
 
     @Test

@@ -24,6 +24,7 @@ sealed interface IrcClientState {
     data class Failed(
         val reason: String,
         val fatal: Boolean,
+        val canRegisterAccount: Boolean = false,
     ) : IrcClientState // fatal = don't auto-retry (e.g. SASL fail)
 }
 

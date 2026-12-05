@@ -449,7 +449,7 @@ fun MotdNavGraph(
                 },
             )
         }
-        composable<OnboardingRoute> {
+        composable<OnboardingRoute> { entry ->
             // Finish lands on a fresh ChatList and clears onboarding (plus any duplicate
             // onboarding entries) from the backstack; a bare popBackStack could fall back to
             // the Welcome step instead of the chat list.
@@ -461,6 +461,11 @@ fun MotdNavGraph(
                     }
                 },
                 onScanInvite = { navController.navigate(QrInviteScannerRoute) },
+                onOpenAccountSetup = { networkId ->
+                    if (navController.currentBackStackEntry == entry) {
+                        navController.navigate(AccountSetupRoute(networkId))
+                    }
+                },
             )
         }
         composable<QrInviteScannerRoute> {

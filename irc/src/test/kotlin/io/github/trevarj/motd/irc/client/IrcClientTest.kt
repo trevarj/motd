@@ -958,7 +958,7 @@ class IrcClientTest {
     @Test
     fun `draft account registration reports success and verification`() =
         runTest {
-            val ft = FakeTransport()
+            val ft = FakeTransport(secure = true)
             val client = IrcClient(config(), ft.factory(), clientScope())
             client.start()
             runCurrent()
@@ -987,9 +987,9 @@ class IrcClientTest {
         }
 
     @Test
-    fun `draft account registration surfaces standard failure without password text`() =
+    fun `draft account registration redacts password and verification code from failures`() =
         runTest {
-            val ft = FakeTransport()
+            val ft = FakeTransport(secure = true)
             val client = IrcClient(config(), ft.factory(), clientScope())
             client.start()
             runCurrent()
@@ -1002,10 +1002,234 @@ class IrcClientTest {
             runCurrent()
             val result = async { runCatching { client.registerAccount("*", null, "never-log-this-password") } }
             runCurrent()
-            ft.feed(":srv FAIL REGISTER ACCOUNT_EXISTS motd :already exists")
+            ft.feed(":srv FAIL REGISTER ACCOUNT_EXISTS motd :already exists: never-log-this-password")
             val error = result.await().exceptionOrNull() as IrcCommandException
             assertEquals("ACCOUNT_EXISTS", error.code)
             assertFalse(error.message.orEmpty().contains("never-log"))
+
+            val malformedFailures =
+                listOf(
+                    Triple("REGISTER", "private_password", "PRIVATE_PASSWORD"),
+                    Triple("VERIFY", "12345", "12345"),
+                    Triple("VERIFY", "67890", "BAD_ß"),
+                )
+            for ((command, secret, code) in malformedFailures) {
+                val failure =
+                    async {
+                        runCatching {
+                            if (command == "REGISTER") {
+                                client.registerAccount("*", null, secret)
+                            } else {
+                                client.verifyAccount("*", secret)
+                            }
+                        }
+                    }
+                runCurrent()
+                ft.feed(":srv FAIL $command $code motd :refused $secret")
+                val rejected = failure.await().exceptionOrNull() as IrcCommandException
+                assertEquals("ACCOUNT_REGISTRATION_FAILED", rejected.code)
+                assertFalse(rejected.code.contains(secret, ignoreCase = true))
+                assertFalse(rejected.message.orEmpty().contains(secret, ignoreCase = true))
+            }
+        }
+
+    @Test
+    fun `early account registration keeps CAP open until addressed verification succeeds`() =
+        runTest {
+            val ft = FakeTransport(secure = true)
+            val client = IrcClient(config().copy(tls = false), ft.factory(), clientScope(), holdForAccountRegistration = true)
+            client.start()
+            val cap = "draft/account-registration=before-connect,email-required,min-password-length=8,max-password-length=12"
+            ft.feed(":srv CAP * LS :$cap standard-replies")
+            ft.feed(":srv CAP other ACK :draft/account-registration standard-replies")
+            runCurrent()
+            assertNull(client.preRegistrationAccount.value)
+            ft.feed(":srv CAP motd ACK :draft/account-registration standard-replies")
+            ft.feed(":srv 433 motd motd :Nickname unavailable")
+            ft.feed("PING :keepalive")
+            runCurrent()
+            assertEquals(
+                AccountRegistrationOffer(
+                    "motd_",
+                    AccountRegistrationPolicy(beforeConnect = true, emailRequired = true, minPasswordLength = 8, maxPasswordLength = 12),
+                ),
+                client.preRegistrationAccount.value,
+            )
+            assertTrue(client.isSecureTransport)
+            assertTrue("PONG keepalive" in ft.sent)
+            assertFalse("CAP END" in ft.sent)
+            val invalidRegistrations =
+                listOf(
+                    Triple("other", "me@example.org", "éééé"),
+                    Triple("*", null, "éééé"),
+                    Triple("*", "me@example.org", "ééé"),
+                    Triple("*", "me@example.org", "ééééééé"),
+                )
+            for ((account, email, password) in invalidRegistrations) {
+                assertTrue(runCatching { client.registerAccount(account, email, password) }.exceptionOrNull() is IllegalArgumentException)
+            }
+            assertFalse(ft.sent.any { it.startsWith("REGISTER ") })
+
+            val registering = async { client.registerAccount("*", "me@example.org", "éééé") }
+            runCurrent()
+            assertEquals("REGISTER * me@example.org éééé", ft.sent.last())
+            val verifying = async { client.verifyAccount("Motd_", "12345") }
+            ft.feed(":srv FAIL REGISTER ACCOUNT_EXISTS other :wrong account")
+            ft.feed(":bad!user@host REGISTER SUCCESS motd_ :not a server reply")
+            ft.feed("@batch=history :srv REGISTER SUCCESS motd_ :replayed")
+            ft.feed(":srv REGISTER SUCCESS other :wrong account")
+            runCurrent()
+            assertFalse(registering.isCompleted)
+            assertFalse(ft.sent.any { it.startsWith("VERIFY ") })
+            assertFalse("CAP END" in ft.sent)
+            ft.feed(":srv REGISTER VERIFICATION_REQUIRED Motd_ :check email")
+            assertEquals(AccountRegistrationResult.VerificationRequired("Motd_", "check email"), registering.await())
+            assertFalse("CAP END" in ft.sent)
+            runCurrent()
+            assertEquals("VERIFY Motd_ 12345", ft.sent.last())
+            ft.feed(":srv VERIFY SUCCESS motd_ :verified")
+            assertEquals(AccountRegistrationResult.Success("motd_", "verified"), verifying.await())
+            assertEquals("CAP END", ft.sent.last())
+            assertNull(client.preRegistrationAccount.value)
+            ft.feed(":srv 001 motd_ :welcome")
+            runCurrent()
+            assertTrue(client.state.value is IrcClientState.Ready)
+        }
+
+    @Test
+    fun `early account registration retries only one explicit rejection after welcome`() =
+        runTest {
+            val ft = FakeTransport(secure = true)
+            val client = IrcClient(config(), ft.factory(), clientScope(), holdForAccountRegistration = true)
+            client.start()
+            ft.feed(":srv CAP * LS :draft/account-registration=before-connect,custom-account-name")
+            ft.feed(":srv CAP motd ACK :draft/account-registration")
+            runCurrent()
+            val result = async { runCatching { client.registerAccount("newacct", null, "safe-password") } }
+            runCurrent()
+            val register = "REGISTER newacct * safe-password"
+            assertEquals(register, ft.sent.last())
+            ft.feed(":srv FAIL REGISTER COMPLETE_CONNECTION_REQUIRED :finish connecting")
+            runCurrent()
+            assertEquals("CAP END", ft.sent.last())
+            assertEquals(1, ft.sent.count { it == register })
+            assertFalse(result.isCompleted)
+            ft.feed(":srv 001 motd :welcome")
+            runCurrent()
+            assertEquals(register, ft.sent.last())
+            ft.feed(":srv FAIL REGISTER COMPLETE_CONNECTION_REQUIRED :still refused")
+            assertEquals("COMPLETE_CONNECTION_REQUIRED", (result.await().exceptionOrNull() as IrcCommandException).code)
+            assertEquals(2, ft.sent.count { it == register })
+        }
+
+    @Test
+    fun `early account registration does not replay a timed out or disconnected write`() =
+        runTest {
+            for (disconnect in listOf(false, true)) {
+                val ft = FakeTransport(secure = true)
+                val client = IrcClient(config(), ft.factory(), clientScope(), holdForAccountRegistration = true)
+                client.start()
+                ft.feed(":srv CAP * LS :draft/account-registration=before-connect")
+                ft.feed(":srv CAP motd ACK :draft/account-registration")
+                runCurrent()
+                val result = async { runCatching { client.registerAccount("*", null, "safe-password") } }
+                runCurrent()
+                if (disconnect) {
+                    ft.eof()
+                    assertTrue(result.await().exceptionOrNull() is IrcDisconnectedException)
+                    assertNull(client.preRegistrationAccount.value)
+                    assertFalse(client.isSecureTransport)
+                } else {
+                    advanceTimeBy(30_001L)
+                    assertTrue(result.await().exceptionOrNull() is IrcTimeoutException)
+                    assertTrue(runCatching { client.registerAccount("*", null, "next-password") }.exceptionOrNull() is IrcProtocolException)
+                    ft.feed(":srv FAIL REGISTER COMPLETE_CONNECTION_REQUIRED :late reply")
+                    ft.feed(":srv 001 motd :welcome")
+                    runCurrent()
+                }
+                assertEquals(1, ft.sent.count { it.startsWith("REGISTER ") })
+                client.stop()
+            }
+        }
+
+    @Test
+    fun `before-connect is opt-in and plaintext never sends account credentials`() =
+        runTest {
+            for (secure in listOf(false, true)) {
+                val ft = FakeTransport(secure = secure)
+                val client = IrcClient(config(), ft.factory(), clientScope(), holdForAccountRegistration = !secure)
+                client.start()
+                ft.feed(":srv CAP * LS :draft/account-registration=before-connect")
+                ft.feed(":srv CAP motd ACK :draft/account-registration")
+                runCurrent()
+                assertNull(client.preRegistrationAccount.value)
+                assertEquals("CAP END", ft.sent.last())
+                ft.feed(":srv 001 motd :welcome")
+                runCurrent()
+                assertTrue(client.state.value is IrcClientState.Ready)
+                if (!secure) {
+                    assertFalse(client.isSecureTransport)
+                    assertTrue(runCatching { client.registerAccount("*", null, "safe-password") }.exceptionOrNull() is IrcProtocolException)
+                    assertTrue(runCatching { client.verifyAccount("*", "12345") }.exceptionOrNull() is IrcProtocolException)
+                    assertFalse(client.sendIfConnected(IrcMessage(command = "REGISTER", params = listOf("*", "*", "safe-password"))))
+                    assertFalse(ft.sent.any { it.startsWith("REGISTER ") || it.startsWith("VERIFY ") })
+                }
+                client.stop()
+            }
+        }
+
+    @Test
+    fun `account capability withdrawal rejects pending credentials and drains their late reply`() =
+        runTest {
+            val ft = FakeTransport(secure = true)
+            val client = IrcClient(config(), ft.factory(), clientScope(), holdForAccountRegistration = true)
+            client.start()
+            ft.feed(":srv CAP * LS :draft/account-registration=before-connect")
+            ft.feed(":srv CAP motd ACK :draft/account-registration")
+            runCurrent()
+            val registering = async { runCatching { client.registerAccount("*", null, "safe-password") } }
+            runCurrent()
+            ft.feed(":srv CAP motd DEL :draft/account-registration")
+            assertTrue(registering.await().exceptionOrNull() is IrcProtocolException)
+            assertNull(client.preRegistrationAccount.value)
+            assertTrue(runCatching { client.verifyAccount("*", "12345") }.exceptionOrNull() is IrcProtocolException)
+            assertEquals(1, ft.sent.count { it.startsWith("REGISTER ") })
+            assertFalse(ft.sent.any { it.startsWith("VERIFY ") })
+            assertEquals("CAP END", ft.sent.last())
+
+            ft.feed(":srv REGISTER SUCCESS motd :late result")
+            ft.feed(":srv 001 motd :welcome")
+            ft.feed(":srv CAP motd NEW :draft/account-registration=before-connect")
+            runCurrent()
+            assertEquals("CAP REQ :draft/account-registration", ft.sent.last())
+            ft.feed(":srv CAP motd ACK :draft/account-registration")
+            runCurrent()
+            val retry = async { client.registerAccount("*", null, "another-password") }
+            runCurrent()
+            assertEquals("REGISTER * * another-password", ft.sent.last())
+            ft.feed(":srv REGISTER SUCCESS motd :done")
+            assertEquals(AccountRegistrationResult.Success("motd", "done"), retry.await())
+            assertEquals(1, ft.sent.count { it == "CAP END" })
+        }
+
+    @Test
+    fun `account required failure advertises enrollment only on secure before-connect servers`() =
+        runTest {
+            for (secure in listOf(false, true)) {
+                val ft = FakeTransport(secure = secure)
+                val client = IrcClient(config(), ft.factory(), clientScope())
+                client.start()
+                ft.feed(":srv CAP * LS :draft/account-registration=before-connect")
+                ft.feed(":srv CAP motd ACK :draft/account-registration")
+                ft.feed("@batch=history :srv FAIL * ACCOUNT_REQUIRED :stale failure")
+                runCurrent()
+                assertEquals(IrcClientState.Registering, client.state.value)
+                ft.feed(":srv FAIL * ACCOUNT_REQUIRED :log in")
+                runCurrent()
+                val failure = client.state.value as IrcClientState.Failed
+                assertTrue(failure.fatal)
+                assertEquals(secure, failure.canRegisterAccount)
+            }
         }
 
     @Test

@@ -166,6 +166,7 @@ class AppTransportFactory(
             tls = true,
             sslContext = sslContext,
             verifyHostname = pinned == null,
+            peerCertificatePinned = pinned != null,
             proxy = effProxy,
             onConnectPhase = onConnectPhase,
         )

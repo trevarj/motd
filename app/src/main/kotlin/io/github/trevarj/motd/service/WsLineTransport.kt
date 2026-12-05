@@ -58,6 +58,11 @@ class WsLineTransport(
 
     @Volatile private var closed = false
 
+    @Volatile private var tlsVerified = false
+
+    override val isSecure: Boolean
+        get() = tlsVerified && !closed
+
     override suspend fun connect() {
         val builder =
             OkHttpClient
@@ -89,6 +94,7 @@ class WsLineTransport(
                     webSocket: WebSocket,
                     response: Response,
                 ) {
+                    tlsVerified = response.handshake != null
                     opened.complete(Unit)
                 }
 
@@ -172,7 +178,9 @@ class WsLineTransport(
     override suspend fun close() {
         closed = true
         // 1000 = normal closure. queueSize/enqueue is thread-safe; ignore if already gone.
-        runCatching { webSocket?.close(1000, null) }
+        runCatching {
+            if (opened.isCompleted) webSocket?.close(1000, null) else webSocket?.cancel()
+        }
         webSocket = null
         inbound.close()
     }

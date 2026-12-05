@@ -24,6 +24,15 @@ class AccountSetupInputTest {
     }
 
     @Test
+    fun `IRCv3 accepts an exact VERIFY command for the draft account`() {
+        val custom = draft.copy(provider = AccountEnrollmentProvider.IRCV3, account = "custom.account", nick = "alice")
+        assertEquals("code", parseVerification("/VERIFY custom.account code", custom))
+        assertNull(parseVerification("VERIFY alice code", custom))
+        assertNull(parseVerification("VERIFY * code", custom))
+        assertEquals("code", parseVerification("VERIFY * code", custom.copy(account = "alice")))
+    }
+
+    @Test
     fun `Libera advances only after explicit registration and verification success`() {
         assertTrue(liberaRegistrationAccepted("An email containing nickname activation instructions has been sent to a@example.org."))
         assertEquals(false, liberaRegistrationAccepted("The nickname alice cannot be registered."))

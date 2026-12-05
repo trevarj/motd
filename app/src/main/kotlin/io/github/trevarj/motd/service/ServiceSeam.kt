@@ -182,6 +182,11 @@ interface ConnectionManager {
 
     suspend fun connect(networkId: Long)
 
+    suspend fun withAccountRegistration(
+        networkId: Long,
+        block: suspend (dial: suspend (nick: String?) -> IrcClient) -> Unit,
+    )
+
     suspend fun disconnect(networkId: Long)
 
     /**

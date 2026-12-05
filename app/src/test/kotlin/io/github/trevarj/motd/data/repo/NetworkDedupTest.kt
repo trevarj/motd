@@ -206,7 +206,7 @@ class NetworkDedupTest {
 
             val failure = runCatching { repo.addNetwork(existing.copy(tls = true), requireNew = true) }.exceptionOrNull()
 
-            assertTrue(failure is IllegalStateException)
+            assertTrue(failure is NetworkAlreadyExistsException)
             assertEquals(listOf(existing.copy(id = id)), dao.rows.values.toList())
         }
 

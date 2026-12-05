@@ -6,12 +6,16 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.trevarj.motd.bouncer.BouncerKind
 import io.github.trevarj.motd.bouncer.SojuLoginForm
 import io.github.trevarj.motd.bouncer.ZncLoginForm
+import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.prefs.BouncerKindPrefs
 import io.github.trevarj.motd.data.prefs.HistorySyncDepth
+import io.github.trevarj.motd.data.prefs.InviteEnrollmentStore
 import io.github.trevarj.motd.data.prefs.NoopBouncerKindPrefs
 import io.github.trevarj.motd.data.prefs.OnboardingPrefs
 import io.github.trevarj.motd.data.prefs.SettingsRepository
+import io.github.trevarj.motd.data.repo.NetworkAlreadyExistsException
 import io.github.trevarj.motd.data.repo.NetworkRepository
+import io.github.trevarj.motd.data.repo.networkIdentityKey
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.ui.settings.addnetwork.NetworkPresetId
@@ -19,11 +23,18 @@ import io.github.trevarj.motd.ui.settings.addnetwork.networkPreset
 import io.github.trevarj.motd.ui.settings.buildNetworkEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 private const val BOUNCER_CLIENT_WAIT_ATTEMPTS = 40
@@ -42,6 +53,7 @@ class OnboardingViewModel
         private val onboardingPrefs: OnboardingPrefs,
         private val bouncerOperations: OnboardingBouncerOperations,
         private val settingsRepository: SettingsRepository,
+        private val enrollment: InviteEnrollmentStore,
         private val bouncerKindPrefs: BouncerKindPrefs = NoopBouncerKindPrefs,
     ) : ViewModel() {
         private val _state = MutableStateFlow(OnboardingState())
@@ -120,6 +132,27 @@ class OnboardingViewModel
         // Tracks the in-flight connect-test coroutine (creates the network + collects its state) so a
         // new attempt or a Back cancels it — otherwise each attempt leaks a never-ending collector.
         private var connectTestJob: Job? = null
+        private val connectTestRows = Mutex()
+        private var provisionalNetwork: ProvisionalNetwork? = null
+        private val retainedAccountNetworks = mutableMapOf<AccountConnectionKey, RetainedAccountNetwork>()
+
+        private data class ProvisionalNetwork(
+            val id: Long,
+            val original: NetworkEntity,
+            val accountKey: AccountConnectionKey?,
+        )
+
+        private data class AccountConnectionKey(
+            val identity: String,
+            val tls: Boolean,
+            val auth: AuthForm,
+        )
+
+        private data class RetainedAccountNetwork(
+            val id: Long,
+            val name: String,
+            val realname: String,
+        )
 
         // soju delivers LISTNETWORKS as ordinary BOUNCER NETWORK notifications. Keep observing the
         // client's live snapshot after the initial request: the reply can legitimately arrive after
@@ -129,23 +162,22 @@ class OnboardingViewModel
         private var nextBouncerListAttempt = 0L
 
         private fun runConnectTest() {
-            // Drop any network + collector from a prior attempt first, so reconnecting after a settings
-            // change (e.g. TLS) rebuilds cleanly rather than piling up stale actors.
             connectTestJob?.cancel()
             stopBouncerNetworkSync()
             _state.value =
                 _state.value.copy(
+                    connState = null,
+                    stateLog = emptyList(),
+                    networkAlreadyExists = false,
                     bouncerDiscovery = null,
                     bouncerSessionGeneration = 0L,
                     bouncerListAttempt = 0L,
                     bouncerAdd = BouncerAddState.Idle,
                     bouncerAddDraft = BouncerAddDraft(),
                 )
-            val prior = _state.value.networkId
+            val s = _state.value
             connectTestJob =
                 viewModelScope.launch {
-                    if (prior != null) networkRepository.deleteNetwork(prior)
-                    val s = _state.value
                     val server =
                         if (s.isZnc) {
                             s.server.copy(
@@ -166,8 +198,58 @@ class OnboardingViewModel
                                     else -> networkPreset(s.presetId)?.displayName ?: s.server.host
                                 },
                         )
-                    val networkId = networkRepository.addNetwork(entity)
-                    dispatch(OnboardingAction.NetworkCreated(networkId))
+                    val accountKey =
+                        if (s.choice == ConnectionChoice.NETWORK) {
+                            AccountConnectionKey(networkIdentityKey(entity), entity.tls, s.auth)
+                        } else {
+                            null
+                        }
+                    val attempt = currentCoroutineContext().job
+                    val networkId =
+                        connectTestRows.withLock {
+                            attempt.ensureActive()
+                            withContext(NonCancellable) {
+                                releaseProvisionalNetwork(s.networkId)
+                                if (!attempt.isActive) return@withContext null
+                                _state.value = _state.value.copy(networkId = null)
+                                val retained = accountKey?.let(retainedAccountNetworks::get)
+                                if (accountKey != null && retained != null) {
+                                    val stored = networkRepository.networkById(retained.id)
+                                    if (stored != null && attempt.isActive) {
+                                        if (entity.name != retained.name || entity.realname != retained.realname) {
+                                            val updated =
+                                                stored.copy(
+                                                    name = if (entity.name != retained.name) entity.name else stored.name,
+                                                    realname = if (entity.realname != retained.realname) entity.realname else stored.realname,
+                                                )
+                                            networkRepository.updateNetwork(updated)
+                                            retainedAccountNetworks[accountKey] = retained.copy(name = entity.name, realname = entity.realname)
+                                        }
+                                        if (attempt.isActive) dispatch(OnboardingAction.NetworkCreated(stored.id))
+                                        return@withContext stored.id
+                                    }
+                                    if (stored == null) retainedAccountNetworks.remove(accountKey)
+                                }
+                                if (!attempt.isActive) return@withContext null
+                                val id =
+                                    try {
+                                        networkRepository.addNetwork(entity, requireNew = true)
+                                    } catch (_: NetworkAlreadyExistsException) {
+                                        if (attempt.isActive) {
+                                            _state.value = _state.value.copy(networkAlreadyExists = true)
+                                        }
+                                        return@withContext null
+                                    }
+                                if (attempt.isActive) {
+                                    provisionalNetwork = ProvisionalNetwork(id, entity, accountKey)
+                                    dispatch(OnboardingAction.NetworkCreated(id))
+                                } else {
+                                    networkRepository.deleteNetwork(id)
+                                }
+                                id
+                            }
+                        } ?: return@launch
+                    attempt.ensureActive()
 
                     connectionManager.connect(networkId)
 
@@ -187,17 +269,24 @@ class OnboardingViewModel
                 }
         }
 
-        /** Cancel the connect-test collector and delete its half-created network; reset connect state. */
         private fun cleanupConnectTest() {
             connectTestJob?.cancel()
             connectTestJob = null
             stopBouncerNetworkSync()
-            _state.value.networkId?.let { id -> viewModelScope.launch { networkRepository.deleteNetwork(id) } }
+            _state.value.networkId?.let { id ->
+                viewModelScope.launch {
+                    connectTestRows.withLock {
+                        withContext(NonCancellable) { releaseProvisionalNetwork(id) }
+                    }
+                }
+            }
             _state.value =
                 _state.value.copy(
                     networkId = null,
                     connState = null,
                     stateLog = emptyList(),
+                    error = null,
+                    networkAlreadyExists = false,
                     bouncerDiscovery = null,
                     bouncerSessionGeneration = 0L,
                     bouncerListAttempt = 0L,
@@ -206,7 +295,28 @@ class OnboardingViewModel
                 )
         }
 
-        /** Retry after a failed connect test: rerun (runConnectTest drops the prior half-created row). */
+        private suspend fun releaseProvisionalNetwork(networkId: Long?) {
+            val (id, original, accountKey) = provisionalNetwork ?: return
+            if (id != networkId) return
+            val hasDraft = accountKey != null && enrollment.accountDraft(id) != null
+            val stored = if (accountKey != null && !hasDraft) networkRepository.networkById(id) else null
+            val hasActivatedSasl =
+                stored?.saslPassword != null &&
+                    (
+                        stored.saslPassword != original.saslPassword || stored.saslUser != original.saslUser ||
+                            stored.saslMechanism != original.saslMechanism
+                    )
+            val hasActivatedNickServ =
+                stored?.nickServPassword != null &&
+                    (stored.nickServPassword != original.nickServPassword || stored.nick != original.nick)
+            if (accountKey != null && (hasDraft || hasActivatedSasl || hasActivatedNickServ)) {
+                retainedAccountNetworks[accountKey] = RetainedAccountNetwork(id, original.name, original.realname)
+            } else {
+                networkRepository.deleteNetwork(id)
+            }
+            provisionalNetwork = null
+        }
+
         fun retryConnect() {
             dispatch(OnboardingAction.Error(null))
             runConnectTest()

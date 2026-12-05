@@ -25,6 +25,8 @@ internal fun IrcMessage.addressesNick(
 internal class RegistrationStateMachine(
     private val config: IrcClientConfig,
     private val claimNickRecovery: () -> Boolean = { true },
+    private val holdForAccountRegistration: Boolean = false,
+    private val secureTransport: Boolean = false,
 ) {
     sealed interface Action {
         data class Send(
@@ -71,10 +73,11 @@ internal class RegistrationStateMachine(
         data class Fail(
             val reason: String,
             val fatal: Boolean,
+            val canRegisterAccount: Boolean = false,
         ) : Action
     }
 
-    private enum class Phase { INIT, CAP_LS, CAP_REQ, SASL, BIND, CAP_END, WELCOME, DONE, FAILED }
+    private enum class Phase { INIT, CAP_LS, CAP_REQ, SASL, ACCOUNT, BIND, CAP_END, WELCOME, DONE, FAILED }
 
     private var phase = Phase.INIT
     private var nick = config.nick
@@ -98,6 +101,18 @@ internal class RegistrationStateMachine(
         private set
     private var preAwayAttempted = false
     private var preAwayRejected = false
+    var accountOffer: AccountRegistrationOffer? = null
+        private set
+    val accountRegistrationEnabled: Boolean
+        get() = hasAcked(ACCOUNT_REGISTRATION_CAP)
+    val caseMapping
+        get() = isupport.identityRules.caseMapping
+
+    fun finishAccountRegistration(authenticated: Boolean): List<Action> {
+        if (phase != Phase.ACCOUNT) return emptyList()
+        if (authenticated) saslLoggedIn = true
+        return endRegistration()
+    }
 
     /** Opening lines: optional PASS, then CAP LS 302, NICK, USER. */
     fun start(): List<Action> {
@@ -190,6 +205,8 @@ internal class RegistrationStateMachine(
         }
 
     private fun onCap(msg: IrcMessage): List<Action> {
+        if (msg.params.size < 3) return emptyList()
+        if (ACCOUNT_REGISTRATION_CAP in msg.params.last() && (!msg.isLiveNickReply() || !msg.addressesNick(nick, isupport))) return emptyList()
         // params: <nick|*> <subcommand> [*] :<caps>
         val sub = msg.params.getOrNull(1) ?: return emptyList()
         return when (sub) {
@@ -202,6 +219,7 @@ internal class RegistrationStateMachine(
     }
 
     private fun onCapLs(msg: IrcMessage): List<Action> {
+        if (phase != Phase.CAP_LS) return emptyList()
         // Multiline: params[2] == "*" means more coming, caps in the trailing param.
         val multiline = msg.params.getOrNull(2) == "*"
         val capsText = msg.params.last()
@@ -250,6 +268,7 @@ internal class RegistrationStateMachine(
                 .filter { it.isNotEmpty() }
         for (c in caps) recordAcked(c)
         if (phase == Phase.SASL && !hasAcked("sasl")) return fail("SASL capability disabled during registration", fatal = true)
+        if (phase == Phase.ACCOUNT && !accountRegistrationEnabled) return endRegistration()
         ackedBatches++
         return maybeAfterReq()
     }
@@ -317,6 +336,19 @@ internal class RegistrationStateMachine(
 
     /** After SASL (or when none): BOUNCER BIND before CAP END, then CAP END. */
     private fun afterSasl(): List<Action> {
+        if (holdForAccountRegistration && secureTransport && !saslLoggedIn && !isBouncerChildRegistration()) {
+            val policy = accountRegistrationPolicy(acked)
+            if (policy?.beforeConnect == true) {
+                phase = Phase.ACCOUNT
+                accountOffer = AccountRegistrationOffer(nick, policy)
+                return emptyList()
+            }
+        }
+        return endRegistration()
+    }
+
+    private fun endRegistration(): List<Action> {
+        accountOffer = null
         val actions = mutableListOf<Action>()
         if (config.bouncerNetId != null) {
             if (!hasAcked("soju.im/bouncer-networks")) return fail("server did not allow bouncer network binding", fatal = true)
@@ -343,11 +375,12 @@ internal class RegistrationStateMachine(
         }
         nickTries++
         nick += "_"
+        accountOffer = accountOffer?.copy(nick = nick)
         return listOf(Action.SetNick(nick), Action.Send("NICK $nick"))
     }
 
     private fun onWelcome(msg: IrcMessage): List<Action> {
-        if (phase == Phase.DONE || phase == Phase.FAILED || !msg.isLiveNickReply()) return emptyList()
+        if (phase == Phase.ACCOUNT || phase == Phase.DONE || phase == Phase.FAILED || !msg.isLiveNickReply()) return emptyList()
         if (config.sasl != SaslMechanism.NONE && phase != Phase.WELCOME) {
             return fail("SASL required but server completed registration before authentication", fatal = true)
         }
@@ -358,6 +391,7 @@ internal class RegistrationStateMachine(
                     isupport.normalize(it) != isupport.normalize(config.nick)
             }
         nick = msg.params.firstOrNull() ?: nick
+        accountOffer = null
         phase = Phase.DONE
         val actions = mutableListOf<Action>(Action.SetNick(nick))
         if (config.sasl == SaslMechanism.NONE && !config.nickServPassword.isNullOrEmpty()) {
@@ -387,6 +421,16 @@ internal class RegistrationStateMachine(
     }
 
     private fun onFail(msg: IrcMessage): List<Action> {
+        if (!msg.isLiveNickReply() || msg.isAccountRegistrationReply()) return emptyList()
+        if (msg.params.size == 3 && msg.params[0] == "*" && msg.params[1].equals("ACCOUNT_REQUIRED", ignoreCase = true)) {
+            val advertisedPolicy = advertised[ACCOUNT_REGISTRATION_CAP]
+            val pendingBeforeConnect =
+                phase == Phase.CAP_REQ && advertisedPolicy?.split(',')?.any { it.substringBefore('=') == "before-connect" } == true
+            val canRegister =
+                secureTransport && !isBouncerChildRegistration() &&
+                    (accountRegistrationPolicy(acked)?.beforeConnect == true || pendingBeforeConnect)
+            return fail("ACCOUNT_REQUIRED: an account is required to connect", fatal = true, canRegisterAccount = canRegister)
+        }
         if (preAwayAttempted && phase == Phase.WELCOME && msg.params.firstOrNull()?.equals("AWAY", ignoreCase = true) == true) {
             preAwayRejected = true
             val code = msg.params.getOrNull(1) ?: "FAIL"
@@ -460,6 +504,15 @@ internal class RegistrationStateMachine(
                     acked.removeAll { it.substringBefore('=') == "sasl" }
                     recordAcked("sasl")
                 }
+                if (ACCOUNT_REGISTRATION_CAP in names && accountRegistrationEnabled) {
+                    acked.removeAll { it.substringBefore('=') == ACCOUNT_REGISTRATION_CAP }
+                    recordAcked(ACCOUNT_REGISTRATION_CAP)
+                    if (phase == Phase.ACCOUNT) {
+                        val policy = accountRegistrationPolicy(acked)
+                        if (policy?.beforeConnect != true) return endRegistration()
+                        accountOffer = AccountRegistrationOffer(nick, policy)
+                    }
+                }
                 if ("batch" in names) batchNew = true
                 if ("labeled-response" in names) labeledResponseNew = true
                 for (alias in METADATA_CAP_ALIASES) {
@@ -488,6 +541,7 @@ internal class RegistrationStateMachine(
                 names.forEach(advertised::remove)
                 acked.removeAll { it.substringBefore('=') in names }
                 postWelcomeCapReqs.removeAll { it in names }
+                if (phase == Phase.ACCOUNT && !accountRegistrationEnabled) return endRegistration()
             }
         }
         if (phase != Phase.WELCOME || !isBouncerChildRegistration()) return emptyList()
@@ -524,10 +578,12 @@ internal class RegistrationStateMachine(
     private fun fail(
         reason: String,
         fatal: Boolean,
+        canRegisterAccount: Boolean = false,
     ): List<Action> {
         phase = Phase.FAILED
         sasl = null
-        return listOf(Action.Fail(reason, fatal))
+        accountOffer = null
+        return listOf(Action.Fail(reason, fatal, canRegisterAccount))
     }
 
     // -- cap bookkeeping --
@@ -543,11 +599,12 @@ internal class RegistrationStateMachine(
     /** Record an ACKed cap, encoding its LS value as `name=value` when present. */
     private fun recordAcked(cap: String) {
         val normalized = cap.removePrefix("-").removePrefix("=").removePrefix("~")
-        val name = if (normalized.substringBefore('=') == "sasl") "sasl" else normalized
+        val name = normalized.substringBefore('=').let { if (it == "sasl" || it == ACCOUNT_REGISTRATION_CAP) it else normalized }
         if (cap.startsWith('-')) {
             acked.removeAll { it.substringBefore('=') == name }
             return
         }
+        if (name == ACCOUNT_REGISTRATION_CAP && name !in advertised) return
         val value = advertised[name]
         if (!value.isNullOrEmpty()) acked.add("$name=$value") else acked.add(name)
     }
