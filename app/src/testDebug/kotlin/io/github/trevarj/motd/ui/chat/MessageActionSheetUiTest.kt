@@ -39,7 +39,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -532,13 +532,10 @@ internal fun ComposeContentTestRule.tapEmojiCategory(
     onNodeWithTag("${tagPrefix}_emoji_grid").assertIsDisplayed()
 }
 
-internal fun ComposeContentTestRule.emojiScrollPosition(
-    tagPrefix: String = "message_reaction",
-): Float =
-    onNodeWithTag("${tagPrefix}_emoji_grid")
-        .fetchSemanticsNode()
-        .config[SemanticsProperties.VerticalScrollAxisRange]
-        .value()
+internal fun ComposeContentTestRule.emojiScrollPosition(tagPrefix: String = "message_reaction"): Float {
+    val grid = onNodeWithTag("${tagPrefix}_emoji_grid").fetchSemanticsNode()
+    return runOnUiThread { grid.config[SemanticsProperties.VerticalScrollAxisRange].value() }
+}
 
 internal fun ComposeContentTestRule.swipeEmojiBody(
     upward: Boolean,
@@ -546,14 +543,16 @@ internal fun ComposeContentTestRule.swipeEmojiBody(
 ) {
     val grid = onNodeWithTag("${tagPrefix}_emoji_grid")
     val picker = onNodeWithTag("${tagPrefix}_emoji_picker")
-    val bounds = picker.fetchSemanticsNode().boundsInRoot
+    val beforePicker = picker.fetchSemanticsNode()
+    val bounds = runOnUiThread { beforePicker.boundsInRoot }
     val before = emojiScrollPosition(tagPrefix)
     grid.performTouchInput {
         if (upward) swipeUp() else swipeDown()
     }
     val after = emojiScrollPosition(tagPrefix)
     assertTrue("Cell swipes scroll content in the requested direction: $before -> $after", if (upward) after > before else after < before)
-    assertEquals("Scrolling content does not drag its enclosing picker", bounds, picker.fetchSemanticsNode().boundsInRoot)
+    val afterPicker = picker.fetchSemanticsNode()
+    assertEquals("Scrolling content does not drag its enclosing picker", bounds, runOnUiThread { afterPicker.boundsInRoot })
     picker.assertIsDisplayed()
 }
 
