@@ -435,12 +435,13 @@ class ChatListTitleConnectivityUiTest {
     @Test
     fun seasonalWordmarkPlaysInPlaceAndLeavesContextualTitlesAlone() {
         val date = mutableStateOf(LocalDate.of(2026, 12, 30))
+        val country = mutableStateOf("US")
         val network = NetworkEntity(id = 1, name = "Libera", role = NetworkRole.DIRECT, host = "irc.test", port = 6697, nick = "me", username = "me", realname = "Me")
         val row = ChatListRow(bufferId = 7, networkId = 1, networkName = "Libera", displayName = "#kotlin", type = BufferType.CHANNEL, pinned = false, muted = false, lastMessageText = "hi", lastMessageSender = "alice", lastMessageTime = 1, unreadCount = 0, mentionCount = 0)
         val state = mutableStateOf(ChatListState(rows = listOf(row), networks = listOf(network), loading = false))
         val snackbar = SnackbarHostState()
         compose.setContent {
-            CompositionLocalProvider(LocalSeasonalWordmarkDate provides date.value) {
+            CompositionLocalProvider(LocalSeasonalWordmarkDate provides date.value, LocalSeasonalWordmarkCountry provides country.value) {
                 MotdTheme(dynamicColor = false) {
                     ChatListContent(
                         state = state.value,
@@ -552,6 +553,36 @@ class ChatListTitleConnectivityUiTest {
         assertEquals("Returning to the default title must not restore the year", 0, yearInk())
         compose.mainClock.advanceTimeBy(768)
         assertEquals("Returning to the default title must not replay the reveal", 0, yearInk())
+
+        fun hasRedHat(): Boolean {
+            val pixels = titlePixels()
+            return (0 until pixels.width).any { x ->
+                (0 until pixels.height).any { y ->
+                    val color = pixels.getPixel(x, y)
+                    Color.red(color) - Color.blue(color) > 70 && Color.blue(color) > Color.green(color)
+                }
+            }
+        }
+
+        compose.mainClock.autoAdvance = true
+        assertFalse("The ordinary New Year title has no red hat", hasRedHat())
+        compose.runOnIdle { country.value = "KZ" }
+        assertTrue("The regional New Year title paints the red hat", hasRedHat())
+        assertEquals(newYearLabel, action.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        assertEquals("Both ornaments fit without moving the title", ordinaryGeometry, geometry())
+        compose.mainClock.autoAdvance = false
+        action.performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(768)
+        assertTrue("New Year fireworks still reveal the year beside the hat", yearInk() > 0)
+        assertTrue("Fireworks do not remove the hat", hasRedHat())
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.mainClock.autoAdvance = true
+
+        compose.runOnIdle { date.value = LocalDate.of(2027, 1, 8) }
+        assertEquals(resources.getString(R.string.chatlist_seasonal_christmas), action.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        assertTrue("The hat still paints on January 8", hasRedHat())
+        compose.runOnIdle { date.value = LocalDate.of(2027, 1, 9) }
+        action.assertDoesNotExist()
     }
 
     @Test

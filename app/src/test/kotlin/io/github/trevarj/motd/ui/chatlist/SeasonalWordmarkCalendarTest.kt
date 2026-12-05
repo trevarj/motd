@@ -40,6 +40,29 @@ class SeasonalWordmarkCalendarTest {
     }
 
     @Test
+    fun extendedChristmasHatStaysThroughJanuary8WithoutReplacingNewYear() {
+        val countries = listOf("AM", "AZ", "BY", "BG", "CY", "GE", "GR", "KG", "KZ", "MD", "ME", "MK", "RO", "RS", "RU", "TJ", "TM", "UA", "UZ")
+        for (year in listOf(2027, 2028)) {
+            val newYear = SeasonalWordmark(SeasonalWordmarkKind.NEW_YEAR, year, showChristmasHat = true)
+            for (country in countries) {
+                assertNull(country, seasonalWordmark(LocalDate.of(year - 1, 12, 19), country))
+                for (day in 20..30) {
+                    assertEquals(country, SeasonalWordmarkKind.CHRISTMAS, seasonalWordmark(LocalDate.of(year - 1, 12, day), country)?.kind)
+                }
+                assertEquals(country, newYear, seasonalWordmark(LocalDate.of(year - 1, 12, 31), country))
+                assertEquals(country, newYear, seasonalWordmark(LocalDate.of(year, 1, 1), country))
+                for (day in 2..8) {
+                    assertEquals(country, SeasonalWordmarkKind.CHRISTMAS, seasonalWordmark(LocalDate.of(year, 1, day), country)?.kind)
+                }
+                assertNull(country, seasonalWordmark(LocalDate.of(year, 1, 9), country))
+            }
+            assertNull(seasonalWordmark(LocalDate.of(year - 1, 12, 27), "US"))
+            assertEquals(false, seasonalWordmark(LocalDate.of(year, 1, 1), "US")?.showChristmasHat)
+            assertNull(seasonalWordmark(LocalDate.of(year, 1, 8), "US"))
+        }
+    }
+
+    @Test
     fun orthodoxEasterIsPaschaThroughBrightSaturdayIncludingAcrossCenturies() {
         val celebration = SeasonalWordmark(SeasonalWordmarkKind.ORTHODOX_EASTER)
         for (date in listOf("2027-05-02", "2028-04-16", "2029-04-08", "2030-04-28", "2099-04-12", "2100-05-02")) {

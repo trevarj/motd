@@ -184,13 +184,14 @@ internal fun SeasonalChatListTitle(
             ChatListDefaultTitle(showStatus = showStatus, onTextLayout = { titleLayout = it })
         } else {
             val yearGap = 8.dp
+            val sparklerOffset = if (season.showChristmasHat) 28f else 0f
             val yearWidth = if (yearLayout == null) 0.dp else with(density) { yearLayout.size.width.toDp() } + yearGap
             val yearFits = yearLayout != null && yearWidth <= free && yearLayout.size.height <= layout.size.height
             val artSpan =
                 when (season.kind) {
                     SeasonalWordmarkKind.HALLOWEEN -> 46f
                     SeasonalWordmarkKind.CHRISTMAS -> 24f
-                    SeasonalWordmarkKind.NEW_YEAR -> 40f
+                    SeasonalWordmarkKind.NEW_YEAR -> 40f + sparklerOffset
                     SeasonalWordmarkKind.ORTHODOX_EASTER -> 0f
                 }
             val preferredUnit = if (showStatus || season.kind == SeasonalWordmarkKind.CHRISTMAS) 0.833.dp else 0.95.dp
@@ -212,12 +213,12 @@ internal fun SeasonalChatListTitle(
                         )
                     }
                 }
-            val hat = if (season.kind == SeasonalWordmarkKind.CHRISTMAS) remember { SeasonalChristmasArt() } else null
+            val hat = if (season.showChristmasHat) remember { SeasonalChristmasArt() } else null
             val bat = if (season.kind == SeasonalWordmarkKind.HALLOWEEN) remember { SeasonalHalloweenArt() } else null
             val sparkler = if (season.kind == SeasonalWordmarkKind.NEW_YEAR) remember { SeasonalNewYearArt() } else null
             val cross = if (pascha) remember { SeasonalPaschaArt() } else null
             val position =
-                if (hat != null) {
+                if (season.kind == SeasonalWordmarkKind.CHRISTMAS) {
                     Modifier.onGloballyPositioned { coordinates ->
                         val wordLeft = if (rtl) coordinates.size.width - layout.size.width else 0
                         playback.snowAnchorInRoot = coordinates.positionInRoot() + Offset(wordLeft + letterX, capTop)
@@ -246,9 +247,9 @@ internal fun SeasonalChatListTitle(
                         cross.draw(this, topLeft, width, height, time, dark)
                     } else {
                         scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f, pivot = anchor) {
-                            hat?.drawHat(this, anchor, artUnit, time)
                             bat?.draw(this, anchor, artUnit, time, dark)
-                            sparkler?.draw(this, anchor, artUnit, time, dark)
+                            sparkler?.draw(this, anchor + Offset(sparklerOffset * artUnit, 0f), artUnit, time, dark)
+                            hat?.drawHat(this, anchor, artUnit, time.takeIf { sparkler == null })
                         }
                     }
                     if (yearFits && time != null && time >= 468f) {

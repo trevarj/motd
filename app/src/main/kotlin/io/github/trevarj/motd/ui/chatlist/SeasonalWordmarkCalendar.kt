@@ -24,6 +24,7 @@ internal enum class SeasonalWordmarkKind { HALLOWEEN, CHRISTMAS, NEW_YEAR, ORTHO
 internal data class SeasonalWordmark(
     val kind: SeasonalWordmarkKind,
     val year: Int? = null,
+    val showChristmasHat: Boolean = kind == SeasonalWordmarkKind.CHRISTMAS,
 )
 
 internal val LocalSeasonalWordmarkDate = staticCompositionLocalOf<LocalDate?> { null }
@@ -32,19 +33,24 @@ internal val LocalSeasonalWordmarkCountry = staticCompositionLocalOf<String?> { 
 private const val DEBUG_SEASONAL_DATE_EXTRA = "io.github.trevarj.motd.debug.SEASONAL_DATE"
 private const val DEBUG_SEASONAL_COUNTRY_EXTRA = "io.github.trevarj.motd.debug.SEASONAL_COUNTRY"
 private val orthodoxEasterCountries = setOf("BY", "BG", "CY", "GE", "GR", "MD", "ME", "MK", "RO", "RU", "RS", "UA")
+private val extendedChristmasCountries = orthodoxEasterCountries + setOf("AM", "AZ", "KG", "KZ", "TJ", "TM", "UZ")
 
 internal fun seasonalWordmark(
     date: LocalDate,
     country: String? = null,
-): SeasonalWordmark? =
-    when {
-        date.month == Month.OCTOBER && date.dayOfMonth in 30..31 -> SeasonalWordmark(SeasonalWordmarkKind.HALLOWEEN)
-        date.month == Month.DECEMBER && date.dayOfMonth in 20..26 -> SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS)
-        date.month == Month.DECEMBER && date.dayOfMonth == 31 -> SeasonalWordmark(SeasonalWordmarkKind.NEW_YEAR, date.year + 1)
-        date.month == Month.JANUARY && date.dayOfMonth == 1 -> SeasonalWordmark(SeasonalWordmarkKind.NEW_YEAR, date.year)
+): SeasonalWordmark? {
+    val day = date.dayOfMonth
+    val extended = country in extendedChristmasCountries
+    return when {
+        date.month == Month.OCTOBER && day in 30..31 -> SeasonalWordmark(SeasonalWordmarkKind.HALLOWEEN)
+        date.month == Month.DECEMBER && day == 31 -> SeasonalWordmark(SeasonalWordmarkKind.NEW_YEAR, date.year + 1, showChristmasHat = extended)
+        date.month == Month.JANUARY && day == 1 -> SeasonalWordmark(SeasonalWordmarkKind.NEW_YEAR, date.year, showChristmasHat = extended)
+        date.month == Month.DECEMBER && day in 20..(if (extended) 30 else 26) -> SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS)
+        date.month == Month.JANUARY && day in 2..8 && extended -> SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS)
         country in orthodoxEasterCountries && isOrthodoxEasterWeek(date) -> SeasonalWordmark(SeasonalWordmarkKind.ORTHODOX_EASTER)
         else -> null
     }
+}
 
 private fun isOrthodoxEasterWeek(date: LocalDate): Boolean {
     val year = date.year

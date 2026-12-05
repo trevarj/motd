@@ -149,8 +149,11 @@ wordmark to make the bat fly, shake snow across the toolbar, or reveal the incom
 In Belarus, Bulgaria, Cyprus, Georgia, Greece, Moldova, Montenegro, North Macedonia,
 Romania, Russia, Serbia, and Ukraine, a tappable three-bar cross replaces the `t`
 from Orthodox Easter Sunday through Bright Saturday. Dates follow the device's
-local calendar, and Easter eligibility uses the Android system locale's region,
-not location permissions. With system animations off, tapping shows a still effect.
+local calendar. In those regions and in Armenia, Azerbaijan, Kazakhstan, Kyrgyzstan,
+Tajikistan, Turkmenistan, and Uzbekistan, the Santa hat stays from December 20
+through January 8, including alongside the New Year sparkler. Regional eligibility
+uses the Android system locale's region, not location permissions.
+With system animations off, tapping shows a still effect.
 Turn all of these off in **Settings → Appearance → Chat list → Seasonal Easter eggs**.
 
 Comfortable chat sends grow the actual formatted message bubble from the composer
