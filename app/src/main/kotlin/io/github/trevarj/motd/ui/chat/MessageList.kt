@@ -360,10 +360,8 @@ fun showsSender(
 }
 
 /**
- * Vertical gap to render before a bubble row. Reuses [showsSender] so the gap tracks the same-sender
- * grouping window: a burst gap while a group continues, a break gap when a new group opens (sender,
- * direction, or system-kind change, an ACTION boundary, or >[GROUP_WINDOW_MS]). Zero when there is
- * no older neighbor. Non-COMFORTABLE densities get 0 for both tokens, so this is a no-op there.
+ * Vertical gap before a message row: a burst gap while a group continues, a break gap when
+ * a new group opens, and zero when there is no older neighbor.
  */
 fun bubbleGap(
     showSender: Boolean,
@@ -1920,16 +1918,14 @@ private fun MessageRow(
             older == null || dayStart(msg.serverTime) != dayStart(older.serverTime)
         }
 
-    // Telegram-style inter-bubble gap (COMFORTABLE only): a small burst gap while a same-sender
-    // group continues, a larger break gap when a new group opens. Hoisted so the same value feeds
-    // both the gap spacer and the bubble's grouped-corner/header logic below.
+    val hasDivider = seam != null || showDay || showNewDivider
     val spacing = LocalSpacing.current
-    val showSender = showsSender(msg, older)
+    val showSender = hasDivider || showsSender(msg, older)
     val rawSender = msg.sender.ifBlank { fallbackSender.orEmpty() }
     val displaySender = timelineDisplaySender(rawSender, channelSenderPrefixes, identityRules, dickordEnabled)
-    val gap = bubbleGap(showSender, older != null, spacing)
+    val gap = if (hasDivider) 0.dp else bubbleGap(showSender, older != null, spacing)
     contentMetrics?.let { metrics ->
-        val leadingGapPx = with(LocalDensity.current) { if (seam == null && !showDay && !showNewDivider) gap.roundToPx() else 0 }
+        val leadingGapPx = with(LocalDensity.current) { gap.roundToPx() }
         SideEffect { metrics.leadingGapPx = leadingGapPx }
     }
 
@@ -2138,10 +2134,6 @@ private fun MessageRow(
         }
     val onReadClick = readMessage?.let { read -> { read(msg) } }
 
-    // Gap sits on the older-neighbor side (before the bubble) so it separates this row from the
-    // previous burst; day separators and read markers live on the newer side (after the bubble), so
-    // the two never stack. 0.dp (no older neighbor, or non-COMFORTABLE) collapses the spacer in
-    // place — Compose skips zero-height spacers in measurement.
     if (gap > 0.dp) Spacer(Modifier.height(gap))
 
     onCollapseFool?.let {
@@ -2175,7 +2167,7 @@ private fun MessageRow(
                     TimelineSender(rawSender, botDisplayName(displaySender, msg.isBot), msg.normalizedActor, msg.senderAccount, msg.isSelf),
                     opensGroup = showSender,
                     hasNick = showSender && !standaloneAudio,
-                    hasLeadingDecoration = seam != null || showDay || showNewDivider || onCollapseFool != null,
+                    hasLeadingDecoration = hasDivider || onCollapseFool != null,
                 )
             }
         SideEffect { senderMetrics.senderRow = senderRow }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -68,9 +70,7 @@ private const val COMPACT_ROW_TINT_ALPHA = 0.10f
  * right-alignment). NOTICE gets a subtle `-nick-` marker; ACTION is handled by the shared accent
  * row before this renderer.
  *
- * Sender grouping is per-line here (every row shows its nick), matching irssi/HexChat. Reply,
- * inline image, link preview, reactions, and pending/failed decorations are still shown, just
- * compactly (reactions/image/preview flow onto following lines).
+ * A sender run shows the nick once. Replies, media, reactions and delivery status remain visible.
  */
 @Composable
 internal fun CompactMessageRow(
@@ -247,11 +247,7 @@ internal fun CompactMessageRow(
                 inlineBody = true,
                 style = MaterialTheme.typography.bodyLarge,
                 color = bodyColor,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        // The inline sender link, not the paragraph, owns nickname gestures.
-                        .let { if (onSenderClick != null) it.padding(end = 6.dp) else it },
+                modifier = Modifier.weight(1f).alignBy(FirstBaseline),
                 onTextPositioned =
                     if (showSender && onSenderPositioned != null) {
                         { coordinates, layout ->
@@ -266,19 +262,15 @@ internal fun CompactMessageRow(
                         null
                     },
             )
-            // Trailing timestamp keeps the IRC "right gutter" feel without a bubble.
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                val metadataInk = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                val metadataColor = remember(metadataInk, contrastRow, normalPaintedRow, dimmed, failed, adjustPaletteReadability) { messageContentColor(metadataInk, contrastRow, dimmed, normalPaintedRow, failed || adjustPaletteReadability) }
-                MessageStatusIcon(isSelf = isSelf, pending = pending, failed = failed, contentColor = metadataColor)
-                if (LocalTimestampConfig.current.show) {
-                    Text(
-                        text = formattedTime,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = metadataColor,
-                    )
-                }
-            }
+            DenseMessageMetadata(
+                formattedTime = formattedTime,
+                isSelf = isSelf,
+                pending = pending,
+                failed = failed,
+                dimmed = dimmed,
+                fill = contrastRow,
+                normalFill = normalPaintedRow,
+            )
         }
 
         mediaUrls.forEachIndexed { index, url ->
@@ -308,6 +300,43 @@ internal fun CompactMessageRow(
 
         // Reactions on the next line (kept, just compact).
         ReactionRow(reactions = reactions, onReact = onReact, isSelf = isSelf, onOpenReactions = onOpenReactions)
+    }
+}
+
+@Composable
+internal fun RowScope.DenseMessageMetadata(
+    formattedTime: String,
+    isSelf: Boolean,
+    pending: Boolean,
+    failed: Boolean,
+    dimmed: Boolean,
+    fill: Color,
+    normalFill: Color,
+    inline: Boolean = true,
+) {
+    val showTime = LocalTimestampConfig.current.show
+    if (!isSelf && !showTime) return
+    val metadataInk = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    val adjustPaletteReadability = LocalAdjustPaletteReadability.current
+    val metadataColor =
+        remember(metadataInk, fill, normalFill, dimmed, failed, adjustPaletteReadability) {
+            messageContentColor(metadataInk, fill, dimmed, normalFill, failed || adjustPaletteReadability)
+        }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .then(if (inline && showTime) Modifier.alignBy(FirstBaseline) else Modifier.align(Alignment.CenterVertically))
+                .padding(start = 8.dp),
+    ) {
+        MessageStatusIcon(isSelf = isSelf, pending = pending, failed = failed, contentColor = metadataColor)
+        if (showTime) {
+            Text(
+                text = formattedTime,
+                style = MaterialTheme.typography.labelSmall,
+                color = metadataColor,
+            )
+        }
     }
 }
 

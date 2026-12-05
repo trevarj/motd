@@ -933,6 +933,7 @@ class ChatModelsTest {
     @Test fun `bubble gap tracks grouping and density`() {
         val comfortable = spacingFor(LayoutDensity.COMFORTABLE)
         val compact = spacingFor(LayoutDensity.COMPACT)
+        val twoLine = spacingFor(LayoutDensity.TWO_LINE)
 
         // No older neighbor => no gap (oldest row, nothing above to space from).
         assertEquals(0.dp, bubbleGap(showSender = true, hasOlder = false, comfortable))
@@ -942,9 +943,11 @@ class ChatModelsTest {
         assertEquals(2.dp, bubbleGap(showSender = false, hasOlder = true, comfortable))
         assertEquals(8.dp, bubbleGap(showSender = true, hasOlder = true, comfortable))
 
-        // COMPACT tokens are 0 => no gap regardless of grouping.
+        // Dense rows stay flush within a burst and open up between groups.
         assertEquals(0.dp, bubbleGap(showSender = false, hasOlder = true, compact))
-        assertEquals(0.dp, bubbleGap(showSender = true, hasOlder = true, compact))
+        assertEquals(2.dp, bubbleGap(showSender = true, hasOlder = true, compact))
+        assertEquals(0.dp, bubbleGap(showSender = false, hasOlder = true, twoLine))
+        assertEquals(4.dp, bubbleGap(showSender = true, hasOlder = true, twoLine))
 
         // RELAXED message spacing (1.75x) scales the COMFORTABLE burst/break gaps through unchanged.
         val relaxed = spacingFor(LayoutDensity.COMFORTABLE, MessageSpacing.RELAXED)

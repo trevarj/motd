@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -267,7 +268,7 @@ internal fun messageBubbleRoleColors(
 }
 
 /** Measure against the containing chat pane, not the whole device window. */
-private fun Modifier.chatBubbleWidth(): Modifier =
+private fun Modifier.chatBubbleWidth(leadingGutter: Dp = 0.dp): Modifier =
     layout { measurable, constraints ->
         val availableWidth =
             if (constraints.hasBoundedWidth) {
@@ -275,8 +276,10 @@ private fun Modifier.chatBubbleWidth(): Modifier =
             } else {
                 560.dp.roundToPx()
             }
+        val oppositeGutter = if (leadingGutter == 0.dp) 0 else 12.dp.roundToPx()
         val maximumWidth =
-            bubbleMaxWidthPx(availableWidth, 560.dp.roundToPx())
+            bubbleMaxWidthPx(availableWidth + leadingGutter.roundToPx(), 560.dp.roundToPx())
+                .coerceAtMost(availableWidth - oppositeGutter)
                 .coerceAtLeast(constraints.minWidth)
         val placeable =
             measurable.measure(
@@ -729,6 +732,7 @@ fun MessageBubble(
         }
     val elevation = if (backgroundAlpha == 0f) 0.dp else comfortableElevation(COMFORTABLE_BUBBLE_ELEVATION)
     val surfaceModifier = Modifier.shadow(elevation, shape).clip(shape).messageBacking(bubbleFill)
+    val showAvatar = !isSelf && !avatarsHidden()
 
     Row(
         modifier =
@@ -738,9 +742,8 @@ fun MessageBubble(
             ),
         horizontalArrangement = if (isSelf) Arrangement.End else Arrangement.Start,
     ) {
-        // Left avatar column for others, only on a group's first bubble. With avatars hidden the
-        // whole column goes, spacer included, so bubbles use the full row width.
-        if (!isSelf && !avatarsHidden()) {
+        // Reserve the same leading column on the first bubble and its continuations.
+        if (showAvatar) {
             if (showSender) {
                 val avatarShape = LocalAvatarShape.current.let { if (it == AvatarShape.DEFAULT) CircleShape else it.shape(isChannel = false) }
                 val avatarMod =
@@ -764,7 +767,7 @@ fun MessageBubble(
         MessagePaintedContent(
             modifier =
                 Modifier
-                    .chatBubbleWidth()
+                    .chatBubbleWidth(if (showAvatar) spacing.bubbleAvatarColumn else 0.dp)
                     .then(containerModifier)
                     .then(surfaceModifier),
             sourceModifier =
@@ -806,7 +809,11 @@ fun MessageBubble(
                         fontWeight = FontWeight.Bold,
                         // Friend tint: a subtle theme-primary rounded background behind the name,
                         // layered under the nick color.
-                        modifier = (if (senderIsFriend) Modifier.senderNickTint() else Modifier).reportSenderPosition(onSenderPositioned),
+                        modifier =
+                            Modifier
+                                .weight(1f, fill = false)
+                                .then(if (senderIsFriend) Modifier.senderNickTint() else Modifier)
+                                .reportSenderPosition(onSenderPositioned),
                     )
                     if (senderIsFriend) {
                         Icon(
@@ -1224,30 +1231,34 @@ private fun ComfortableActionBubble(
                         ),
                     modifier =
                         Modifier
-                            .weight(1f)
+                            .weight(1f, fill = false)
+                            .alignBy(FirstBaseline)
                             .testTag("chat_action_text"),
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier =
-                        Modifier
-                            .align(Alignment.Bottom)
-                            .padding(start = 8.dp, bottom = 1.dp),
-                ) {
-                    val metadataInk = if (failed) MaterialTheme.colorScheme.error else roles.normalContent
-                    val metadataColor = messageContentColor(metadataInk, rowColor, dimmed, roles.normalContainer, adjustPaletteReadability = true)
-                    MessageStatusIcon(
-                        isSelf = isSelf,
-                        pending = pending,
-                        failed = failed,
-                        contentColor = metadataColor,
-                    )
-                    if (LocalTimestampConfig.current.show) {
-                        Text(
-                            text = formattedTime,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = metadataColor,
+                val showTime = LocalTimestampConfig.current.show
+                if (isSelf || showTime) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier =
+                            Modifier
+                                .then(if (showTime) Modifier.alignBy(FirstBaseline) else Modifier.align(Alignment.CenterVertically))
+                                .padding(start = 8.dp),
+                    ) {
+                        val metadataInk = if (failed) MaterialTheme.colorScheme.error else roles.normalContent
+                        val metadataColor = messageContentColor(metadataInk, rowColor, dimmed, roles.normalContainer, adjustPaletteReadability = true)
+                        MessageStatusIcon(
+                            isSelf = isSelf,
+                            pending = pending,
+                            failed = failed,
+                            contentColor = metadataColor,
                         )
+                        if (showTime) {
+                            Text(
+                                text = formattedTime,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = metadataColor,
+                            )
+                        }
                     }
                 }
             }
@@ -1471,7 +1482,7 @@ private fun ActionMessageRow(
                 ReplyMiniBubble(it, nickColors, onReplyClick, contrastRow, dimmed)
             }
 
-            Row(verticalAlignment = Alignment.Bottom) {
+            Row(verticalAlignment = Alignment.Top) {
                 FoolBodyText(
                     text = actionLine,
                     concealment = LocalFoolBodyConcealment.current,
@@ -1487,23 +1498,18 @@ private fun ActionMessageRow(
                     modifier =
                         Modifier
                             .weight(1f)
+                            .alignBy(FirstBaseline)
                             .testTag("chat_action_text"),
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 8.dp, bottom = 1.dp),
-                ) {
-                    val metadataInk = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                    val metadataColor = remember(metadataInk, contrastRow, normalPaintedRow, dimmed, failed, adjustPaletteReadability) { messageContentColor(metadataInk, contrastRow, dimmed, normalPaintedRow, failed || adjustPaletteReadability) }
-                    MessageStatusIcon(isSelf = isSelf, pending = pending, failed = failed, contentColor = metadataColor)
-                    if (LocalTimestampConfig.current.show) {
-                        Text(
-                            text = formattedTime,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = metadataColor,
-                        )
-                    }
-                }
+                DenseMessageMetadata(
+                    formattedTime = formattedTime,
+                    isSelf = isSelf,
+                    pending = pending,
+                    failed = failed,
+                    dimmed = dimmed,
+                    fill = contrastRow,
+                    normalFill = normalPaintedRow,
+                )
             }
 
             mediaUrls.forEachIndexed { index, url ->
@@ -1846,42 +1852,39 @@ private fun TwoLineMessageRow(
                         account = senderAccount,
                     )
                 }
-                Text(
-                    text = botDisplayName(displaySender, isBot),
-                    color = nameColor,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier =
-                        Modifier
-                            .weight(1f, fill = false)
-                            .nicknameClicks(onSenderClick, onSenderLongClick)
-                            .reportSenderPosition(onSenderPositioned),
-                )
-                if (senderIsFriend) {
-                    Icon(
-                        Icons.Filled.Star,
-                        contentDescription = null,
-                        tint = nameColor,
-                        modifier = Modifier.padding(start = 4.dp).size(12.dp).testTag("chat_sender_friend_star"),
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = botDisplayName(displaySender, isBot),
+                        color = nameColor,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier =
+                            Modifier
+                                .weight(1f, fill = false)
+                                .nicknameClicks(onSenderClick, onSenderLongClick)
+                                .reportSenderPosition(onSenderPositioned),
                     )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 6.dp),
-                ) {
-                    val metadataInk = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                    val metadataColor = remember(metadataInk, contrastRow, normalPaintedRow, dimmed, failed, adjustPaletteReadability) { messageContentColor(metadataInk, contrastRow, dimmed, normalPaintedRow, failed || adjustPaletteReadability) }
-                    MessageStatusIcon(isSelf = isSelf, pending = pending, failed = failed, contentColor = metadataColor)
-                    if (LocalTimestampConfig.current.show) {
-                        Text(
-                            text = formattedTime,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = metadataColor,
+                    if (senderIsFriend) {
+                        Icon(
+                            Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = nameColor,
+                            modifier = Modifier.padding(start = 4.dp).size(12.dp).testTag("chat_sender_friend_star"),
                         )
                     }
                 }
+                DenseMessageMetadata(
+                    formattedTime = formattedTime,
+                    isSelf = isSelf,
+                    pending = pending,
+                    failed = failed,
+                    dimmed = dimmed,
+                    fill = contrastRow,
+                    normalFill = normalPaintedRow,
+                    inline = false,
+                )
             }
         }
 
@@ -1894,7 +1897,7 @@ private fun TwoLineMessageRow(
                 Modifier
                     .padding(
                         start = bodyIndent,
-                        top = if (showSender) spacing.bubbleInnerVPad else 0.dp,
+                        top = if (showSender) 2.dp else 0.dp,
                     ).testTag("message_two_line_body"),
         ) {
             reply?.let {

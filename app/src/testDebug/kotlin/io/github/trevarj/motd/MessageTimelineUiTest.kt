@@ -769,6 +769,44 @@ class MessageTimelineUiTest {
     }
 
     @Test
+    fun sameSenderRestartsAfterDateUnreadAndHistoryDividersInAllModes() {
+        val midnight =
+            LocalDate
+                .of(2024, 2, 6)
+                .atStartOfDay(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        val older = message(1, midnight - 1_000, MessageKind.PRIVMSG, "previous day")
+        val afterDay = message(2, midnight + 1_000, MessageKind.PRIVMSG, "new day")
+        val afterUnread = message(3, midnight + 2_000, MessageKind.PRIVMSG, "unread")
+        val afterGap = message(4, midnight + 3_000, MessageKind.PRIVMSG, "newer island")
+        val continuation = message(5, midnight + 4_000, MessageKind.PRIVMSG, "same burst")
+        val marker = TimelineAnchor(afterDay.serverTime, afterDay.id, afterDay.timelineOrder)
+        val gap = TimelineAnchor(afterGap.serverTime, afterGap.id, afterGap.timelineOrder)
+        var density by mutableStateOf(LayoutDensity.COMFORTABLE)
+        render(
+            flowOf(PagingData.from(listOf(continuation, afterGap, afterUnread, afterDay, older))),
+            marker = marker,
+            layoutDensity = { density },
+            timelineSeams = { TimelineSeamState(seams = listOf(TimelineSeam(1, gap, recoverable = true))) },
+        )
+
+        for (mode in LayoutDensity.entries) {
+            compose.runOnIdle { density = mode }
+            compose.onNodeWithText(dayLabel(afterDay.serverTime), useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("chat_read_marker_divider", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("chat_gap_divider", useUnmergedTree = true).assertIsDisplayed()
+
+            val nick = hasText(older.sender, substring = mode == LayoutDensity.COMPACT)
+            for (row in listOf(older, afterDay, afterUnread, afterGap)) {
+                compose.onNode(nick and hasAnyAncestor(hasTestTag(messageTag(row.id))), useUnmergedTree = true).assertIsDisplayed()
+            }
+            compose.onNodeWithTag(messageTag(continuation.id), useUnmergedTree = true).assertIsDisplayed()
+            compose.onNode(nick and hasAnyAncestor(hasTestTag(messageTag(continuation.id))), useUnmergedTree = true).assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun singleCommandReplyStartsCollapsedAndExpands() {
         val reply =
             message(

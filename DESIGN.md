@@ -100,6 +100,8 @@ Chat adapts to the safe content width: single pane below 720 dp, then a 280 dp l
 
 Comfortable uses grouped bubbles; Compact uses inline `nick: text` rows; Two-line puts the avatar, nick, and time above the message. These are three layouts, not three font sizes. The message-spacing setting changes vertical gaps, not the body role or horizontal measure.
 
+Keep messages from the same sender close and give new turns more space: 2 dp in Compact, 4 dp in Two-line, and 8 dp in Comfortable at default spacing. A date, unread marker, or history divider starts a fresh turn without a second gap. Compact puts time beside the first line; Two-line keeps time at the trailing edge of the sender header and aligns continuation bodies with the nickname. Comfortable counts the avatar column as part of the bubble's available width and leaves space on the opposite edge.
+
 Sources: `@app/src/main/kotlin/io/github/trevarj/motd/ui/settings/SettingsComponents.kt`, `@app/src/main/kotlin/io/github/trevarj/motd/ui/nav/ChatWorkspace.kt`, `@app/src/main/kotlin/io/github/trevarj/motd/ui/theme/Spacing.kt`.
 
 ## Elevation & Depth

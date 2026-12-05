@@ -32,11 +32,8 @@ data class MotdSpacing(
     val bubbleRowVPad: Dp, // MessageBubble outer Row vertical padding
     val bubbleInnerVPad: Dp, // bubble Column inner vertical padding
     val bubbleInnerHPad: Dp, // bubble Column inner horizontal padding
-    // Telegram-style inter-bubble gaps (COMFORTABLE only). Burst = a same-sender group continues;
-    // break = a new group opens (sender/direction/system-kind change, or >GROUP_WINDOW_MS). Both
-    // are 0 for COMPACT/TWO_LINE so those renderers remain deliberately dense.
-    val bubbleBurstGap: Dp, // gap before a bubble continuing a same-sender group
-    val bubbleBreakGap: Dp, // gap before a bubble opening a new group
+    val bubbleBurstGap: Dp, // gap before a row continuing a same-sender group
+    val bubbleBreakGap: Dp, // gap before a row opening a new group
     val bubbleCorner: Dp, // base bubble corner radius
     val bubbleGroupedCorner: Dp, // tightened inner corner for a grouped (non-showSender) bubble edge
     val bubbleAvatar: Dp, // in-bubble sender avatar size
@@ -89,8 +86,8 @@ fun spacingFor(
                 bubbleRowVPad = 0.dp * scale,
                 bubbleInnerVPad = 4.dp,
                 bubbleInnerHPad = 8.dp,
-                bubbleBurstGap = 0.dp * scale,
-                bubbleBreakGap = 0.dp * scale,
+                bubbleBurstGap = 0.dp,
+                bubbleBreakGap = 2.dp * scale,
                 bubbleCorner = 12.dp,
                 bubbleGroupedCorner = 6.dp,
                 bubbleAvatar = 26.dp,
@@ -139,8 +136,8 @@ fun spacingFor(
                 bubbleRowVPad = 2.dp * scale,
                 bubbleInnerVPad = 4.dp,
                 bubbleInnerHPad = 12.dp,
-                bubbleBurstGap = 0.dp * scale,
-                bubbleBreakGap = 0.dp * scale,
+                bubbleBurstGap = 0.dp,
+                bubbleBreakGap = 4.dp * scale,
                 bubbleCorner = 20.dp,
                 bubbleGroupedCorner = 6.dp,
                 // Small header avatar (line 1) — smaller than the bubble avatar to keep the row compact.

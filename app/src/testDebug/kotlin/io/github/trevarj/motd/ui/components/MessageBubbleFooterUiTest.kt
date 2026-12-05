@@ -41,6 +41,7 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -64,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
@@ -714,12 +716,88 @@ class MessageBubbleFooterUiTest {
     }
 
     @Test
+    fun denseMessagesAndActionsAlignTimeWithTheFirstLineInEitherDirection() {
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        val density = mutableStateOf(LayoutDensity.COMPACT)
+        val kind = mutableStateOf(MessageKind.PRIVMSG)
+        val body = "$BODY $BODY $BODY"
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, 2f),
+                LocalLayoutDirection provides direction.value,
+            ) {
+                Sample(width = 280.dp, density = density.value, kind = kind.value, body = body)
+            }
+        }
+
+        for (layoutDirection in LayoutDirection.entries) {
+            for ((mode, messageKind) in listOf(
+                LayoutDensity.COMPACT to MessageKind.PRIVMSG,
+                LayoutDensity.COMPACT to MessageKind.ACTION,
+                LayoutDensity.TWO_LINE to MessageKind.ACTION,
+            )) {
+                compose.runOnIdle {
+                    direction.value = layoutDirection
+                    density.value = mode
+                    kind.value = messageKind
+                }
+                val message = compose.onNodeWithText(body, substring = true, useUnmergedTree = true).assertIsDisplayed()
+                val clock = compose.onNodeWithText(TIME, useUnmergedTree = true).assertIsDisplayed()
+                val messageLayout = message.textLayout()
+                val clockLayout = clock.textLayout()
+                val messageBounds = message.fetchSemanticsNode().boundsInRoot
+                val clockBounds = clock.fetchSemanticsNode().boundsInRoot
+                assertTrue(messageLayout.lineCount > 1)
+                assertEquals(TIME.length, clockLayout.getLineEnd(0, visibleEnd = true))
+                assertEquals(messageBounds.top + messageLayout.firstBaseline, clockBounds.top + clockLayout.firstBaseline, 1f)
+                if (layoutDirection == LayoutDirection.Ltr) {
+                    assertTrue(messageBounds.right < clockBounds.left)
+                } else {
+                    assertTrue(clockBounds.right < messageBounds.left)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun comfortableAvatarDoesNotNarrowTheBubbleReadingColumn() {
+        val self = mutableStateOf(false)
+        val body = BODY.repeat(8)
+        compose.setContent { Sample(width = 320.dp, isSelf = self.value, avatarStyle = AvatarStyle.MONOGRAM, body = body) }
+
+        val message = compose.onNodeWithText(body, useUnmergedTree = true)
+        val received = message.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val avatar =
+            compose
+                .onNodeWithTag("chat_sender_avatar", useUnmergedTree = true)
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val pane = compose.onNodeWithTag("sample").fetchSemanticsNode().boundsInRoot
+        assertTrue(avatar.right < received.left)
+        assertTrue(received.right < pane.right)
+        compose.runOnIdle { self.value = true }
+        val outgoing = message.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(received.width, outgoing.width, 1f)
+    }
+
+    @Test
     fun twoLineKeepsOwnNickAboveBody() {
-        compose.setContent { Sample(density = LayoutDensity.TWO_LINE) }
+        compose.setContent {
+            Column {
+                Sample(density = LayoutDensity.TWO_LINE)
+                Sample(density = LayoutDensity.TWO_LINE, sender = LONG_NICK)
+            }
+        }
 
         val nick = compose.onNodeWithText(NICK, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val body = compose.onNodeWithText(BODY, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val body = compose.onAllNodesWithText(BODY, useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
+        val clocks = compose.onAllNodesWithText(TIME, useUnmergedTree = true)
+        clocks.assertCountEquals(2)
+        val shortNickClock = clocks[0].fetchSemanticsNode().boundsInRoot
+        val longNickClock = clocks[1].fetchSemanticsNode().boundsInRoot
         assertTrue("two-line sender must remain in its header", nick.bottom <= body.top)
+        assertEquals("clock position must not depend on nick length", shortNickClock.right, longNickClock.right, 1f)
         compose.onNodeWithTag("self_sender_label", useUnmergedTree = true).assertDoesNotExist()
     }
 
@@ -2516,6 +2594,7 @@ class MessageBubbleFooterUiTest {
         sentBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
         receivedBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
         adjustPaletteReadability: Boolean = false,
+        body: String = BODY,
     ) {
         MotdTheme(
             dynamicColor = false,
@@ -2531,7 +2610,7 @@ class MessageBubbleFooterUiTest {
             Surface(Modifier.width(width).testTag("sample")) {
                 MessageBubble(
                     sender = sender,
-                    text = BODY,
+                    text = body,
                     timeMs = 0,
                     formattedTime = TIME,
                     isSelf = isSelf,

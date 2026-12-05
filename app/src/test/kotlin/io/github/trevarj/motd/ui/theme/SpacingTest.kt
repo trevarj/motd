@@ -16,9 +16,8 @@ class SpacingTest {
         assertEquals(0.dp, s.bubbleRowVPad)
         assertEquals(4.dp, s.bubbleInnerVPad)
         assertEquals(8.dp, s.bubbleInnerHPad)
-        // COMPACT keeps today's tight rows: no inter-bubble gap.
         assertEquals(0.dp, s.bubbleBurstGap)
-        assertEquals(0.dp, s.bubbleBreakGap)
+        assertEquals(2.dp, s.bubbleBreakGap)
         assertEquals(12.dp, s.bubbleCorner)
         assertEquals(26.dp, s.bubbleAvatar)
         assertEquals(34.dp, s.bubbleAvatarColumn)
@@ -61,9 +60,8 @@ class SpacingTest {
         assertEquals(2.dp, s.bubbleRowVPad)
         assertEquals(4.dp, s.bubbleInnerVPad)
         assertEquals(12.dp, s.bubbleInnerHPad)
-        // TWO_LINE keeps its compact rows: no inter-bubble gap.
         assertEquals(0.dp, s.bubbleBurstGap)
-        assertEquals(0.dp, s.bubbleBreakGap)
+        assertEquals(4.dp, s.bubbleBreakGap)
         assertEquals(20.dp, s.bubbleCorner)
         assertEquals(20.dp, s.bubbleAvatar)
         assertEquals(28.dp, s.bubbleAvatarColumn)
@@ -147,12 +145,18 @@ class SpacingTest {
     }
 
     @Test
-    fun compact_density_relaxed_spacing_scales_compactRowVPad() {
+    fun compact_density_relaxed_spacing_scales_row_padding_and_group_break() {
         val s = spacingFor(LayoutDensity.COMPACT, MessageSpacing.RELAXED, BubbleCornerStyle.ROUNDED)
         assertEquals(1.75.dp, s.compactRowVPad)
-        // COMPACT's own bubbleRowVPad/gaps are 0.dp regardless of the multiplier.
         assertEquals(0.dp, s.bubbleRowVPad)
         assertEquals(0.dp, s.bubbleBurstGap)
-        assertEquals(0.dp, s.bubbleBreakGap)
+        assertEquals(3.5.dp, s.bubbleBreakGap)
+    }
+
+    @Test
+    fun two_line_density_compact_spacing_scales_group_break() {
+        val s = spacingFor(LayoutDensity.TWO_LINE, MessageSpacing.COMPACT)
+        assertEquals(0.dp, s.bubbleBurstGap)
+        assertEquals(2.dp, s.bubbleBreakGap)
     }
 }
