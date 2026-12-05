@@ -195,6 +195,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -4318,7 +4319,9 @@ internal fun ChatContent(
                                         .fillMaxWidth()
                                         .heightIn(min = if (compactHeader) 36.dp else 48.dp)
                                         .then(
-                                            if (!compactHeader && titleClickLabel != null) {
+                                            if (compactHeader) {
+                                                Modifier.padding(end = 16.dp)
+                                            } else if (titleClickLabel != null) {
                                                 Modifier.clickable(onClickLabel = titleClickLabel) {
                                                     buffer?.let { onOpenChannelInfo(it.id) }
                                                 }
@@ -4352,7 +4355,6 @@ internal fun ChatContent(
                                         )
                                     }
                                 }
-                                // The 10dp gap only separates the title from the avatar beside it.
                                 val subtitleModel =
                                     chatSubtitleModel(
                                         state,
@@ -4368,19 +4370,34 @@ internal fun ChatContent(
                                     }
                                 val profile = rememberIrcProfile(profileNetworkId, buffer?.displayName.orEmpty())
                                 val (primaryTitle, secondaryTitle) = ircIdentityLabels(conversationLabel.orEmpty(), profile[ProfileKey.DISPLAY_NAME])
-                                Column(modifier = Modifier.padding(start = if (hideAvatar) 0.dp else 10.dp).weight(1f)) {
+                                val avatarGap =
+                                    when {
+                                        hideAvatar -> 0.dp
+                                        compactHeader -> 8.dp
+                                        else -> 10.dp
+                                    }
+                                Column(modifier = Modifier.padding(start = avatarGap).weight(1f)) {
                                     if (compactHeader && subtitleModel is ChatSubtitleModel.Text && subtitleModel.isMemberCount) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            ChatHeaderIdentity(primaryTitle, secondaryTitle, compactHeader, Modifier.weight(1f, fill = false))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            ChatHeaderIdentity(primaryTitle, secondaryTitle, compactHeader, Modifier.weight(1f, fill = false).alignByBaseline())
                                             Text(
                                                 text = subtitleModel.value,
+                                                modifier = Modifier.alignByBaseline(),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     } else {
-                                        ChatHeaderIdentity(primaryTitle, secondaryTitle, compactHeader)
+                                        val bodyStyle = MaterialTheme.typography.bodySmall
+                                        val subtitleStyle =
+                                            if (compactHeader) {
+                                                remember(bodyStyle) { bodyStyle.copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Top, LineHeightStyle.Trim.None)) }
+                                            } else {
+                                                bodyStyle
+                                            }
+                                        ChatHeaderIdentity(primaryTitle, secondaryTitle, compactHeader, stacked = subtitleModel != null)
                                         AnimatedContent(
                                             targetState = subtitleModel,
                                             transitionSpec = {
@@ -4393,7 +4410,7 @@ internal fun ChatContent(
                                                 is ChatSubtitleModel.Text -> {
                                                     Text(
                                                         text = subtitle.value,
-                                                        style = MaterialTheme.typography.bodySmall,
+                                                        style = subtitleStyle,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
@@ -4401,7 +4418,7 @@ internal fun ChatContent(
                                                 }
 
                                                 is ChatSubtitleModel.Typing -> {
-                                                    TypingIndicatorRow(subtitle.value, singleLine = true)
+                                                    TypingIndicatorRow(subtitle.value, singleLine = true, style = subtitleStyle)
                                                 }
 
                                                 null -> {}
@@ -6182,8 +6199,15 @@ private fun ChatHeaderIdentity(
     secondary: String?,
     compact: Boolean,
     modifier: Modifier = Modifier,
+    stacked: Boolean = false,
 ) {
-    val titleStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
+    val baseTitleStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
+    val titleStyle =
+        if (compact && stacked) {
+            remember(baseTitleStyle) { baseTitleStyle.copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Bottom, LineHeightStyle.Trim.None)) }
+        } else {
+            baseTitleStyle
+        }
     if (secondary == null) {
         Text(primary, modifier = modifier, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
     } else {
@@ -6192,10 +6216,11 @@ private fun ChatHeaderIdentity(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(primary, modifier = Modifier.weight(1f, fill = false), style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val textModifier = Modifier.weight(1f, fill = false).then(if (compact) Modifier.alignByBaseline() else Modifier)
+            Text(primary, modifier = textModifier, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 secondary,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = textModifier,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

@@ -4035,16 +4035,19 @@ class ComposerSendClearUiTest {
         }
 
         fun assertMemberLayout(inline: Boolean) {
-            val titleBounds = compose.onNodeWithText(headerBuffer.displayName, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
-            val memberBounds = compose.onNodeWithText("42 members", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+            val titleText = compose.onNodeWithText(headerBuffer.displayName, useUnmergedTree = true).assertIsDisplayed()
+            val memberText = compose.onNodeWithText("42 members", useUnmergedTree = true).assertIsDisplayed()
+            val titleBounds = titleText.getUnclippedBoundsInRoot()
+            val memberBounds = memberText.getUnclippedBoundsInRoot()
             if (inline) {
                 assertEquals("Compact members must sit beside the title with a readable gap", 8f, (memberBounds.left - titleBounds.right).value, 0.5f)
-                assertEquals(
-                    "Compact title and members must share one text row",
-                    (titleBounds.top.value + titleBounds.bottom.value) / 2f,
-                    (memberBounds.top.value + memberBounds.bottom.value) / 2f,
-                    0.5f,
-                )
+                val baselines =
+                    listOf(titleText, memberText).map { node ->
+                        val layouts = mutableListOf<TextLayoutResult>()
+                        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                        node.fetchSemanticsNode().boundsInRoot.top + layouts.single().firstBaseline
+                    }
+                assertEquals("Compact title and count must share the same baseline", baselines.first(), baselines.last(), 1f)
             } else {
                 assertTrue("Expanded members must remain below the title", memberBounds.top >= titleBounds.bottom)
                 assertEquals("Expanded members must align with the title", titleBounds.left.value, memberBounds.left.value, 0.5f)
@@ -4108,6 +4111,8 @@ class ComposerSendClearUiTest {
         )
         compose.runOnIdle { headerBuffer = buffer }
         val avatarBounds = compose.onNodeWithTag("chat_header_avatar", useUnmergedTree = true).assertHeightIsEqualTo(20.dp).getUnclippedBoundsInRoot()
+        val titleBounds = compose.onNodeWithText(buffer.displayName, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals("Compact identity must stay close to its avatar", 8f, (titleBounds.left - avatarBounds.right).value, 0.5f)
         assertEquals(
             "The compact avatar must be centered below the status-bar inset",
             bar.getUnclippedBoundsInRoot().bottom.value - 18f,
@@ -4301,7 +4306,10 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("chat_open_conversation_list").assertIsDisplayed()
         compose.onNodeWithTag("chat_timeline").performScrollToIndex(50)
         compose.onNodeWithTag("chat_title").assertHeightIsEqualTo(36.dp).assertHasNoClickAction()
-        compose.onNodeWithTag(CHAT_TITLE_SYNC_SPINNER_TAG).assertIsDisplayed()
+        val spinner = compose.onNodeWithTag(CHAT_TITLE_SYNC_SPINNER_TAG).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val bar = compose.onNodeWithTag("chat_top_app_bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val avatar = compose.onNodeWithTag("chat_header_avatar", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals("The avatar and progress cue should share the same outer inset", (avatar.left - bar.left).value, (bar.right - spinner.right).value, 0.5f)
         compose.onNodeWithTag("chat_open_conversation_list").assertDoesNotExist()
         val actions = compose.onNodeWithTag("chat_compact_actions")
         actions.assertTouchHeightIsEqualTo(56.dp).assertTouchWidthIsEqualTo(56.dp)

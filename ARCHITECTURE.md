@@ -516,8 +516,11 @@ flowchart TD
   reader scrolls still animate, and latest stays expanded.
   With Appearance's title-bar collapse disabled, entry placement instead waits for the
   expanded viewport and keeps ordinary toolbar actions; suspended placement reads the live choice.
-  Compact headers keep member counts beside the ellipsizing title with separate text semantics;
-  expanded headers stack the count below it. Typing and connection/failure subtitles stay stacked.
+  The compact bar keeps its 36dp minimum and 20dp resting avatar. Its avatar and trailing
+  sync cue share equal edge insets. Inline member counts share the title baseline but keep separate
+  text semantics. Typing and connection/failure subtitles sit closer to the title without changing
+  the line heights. Expanded headers still stack the count below the title, and accessibility text
+  can grow either bar.
   Both typing placements replace the static ellipsis with the same fixed-size dot animation.
   The localized typing label remains accessible, and disabled system animations leave static dots.
   Entry's frozen unread metadata reads only the resolved canonical room, reusing the
