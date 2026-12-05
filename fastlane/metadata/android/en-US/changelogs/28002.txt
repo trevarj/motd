@@ -1,0 +1,6 @@
+- Improve Settings navigation, chat-list previews, and spacing across all three chat layouts.
+- Refine the compact chat header without increasing its height.
+- Support IRC account registration and SASL reauthentication on compatible networks.
+- Honor IRC strict transport security policies on reconnect.
+- Fix Settings Back navigation and chat-list updates when returning to the app.
+- Keep the chat-list Christmas hat through January 8 in supported regions.
