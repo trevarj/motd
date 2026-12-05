@@ -820,13 +820,15 @@ class DataStoreSettingsRepository
                 for ((k, v) in map) put(k, v)
             }.toString()
 
-        // -- STS policy storage (internal accessor for WP5) --
+        // -- STS policy storage (the connection layer owns the JSON schema) --
 
-        /** Raw STS-policy JSON blob (opaque to this layer); WP5 owns the schema. */
+        /** Read the last committed policy snapshot. */
         internal suspend fun stsPolicies(): String? = store.data.first()[PrefKeys.STS_POLICIES]
 
-        internal suspend fun setStsPolicies(jsonBlob: String?) {
+        /** Apply a read/modify/write to the current blob under DataStore's transaction. */
+        internal suspend fun updateStsPolicies(update: (String?) -> String?) {
             store.edit {
+                val jsonBlob = update(it[PrefKeys.STS_POLICIES])
                 if (jsonBlob == null) {
                     it.remove(PrefKeys.STS_POLICIES)
                 } else {

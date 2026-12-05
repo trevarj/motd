@@ -356,6 +356,7 @@ class ChannelListViewModelTest {
     }
 
     private class TestTransport : IrcTransport {
+        override val isSecure: Boolean = true
         private val inbound = Channel<String>(Channel.UNLIMITED)
         val sent = mutableListOf<String>()
 

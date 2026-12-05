@@ -446,6 +446,7 @@ class DccTransferMetadataTest {
     }
 
     private class RecordingTransport : IrcTransport {
+        override val isSecure: Boolean = true
         private val inbound = Channel<String>(Channel.UNLIMITED)
         val sent = ConcurrentLinkedQueue<String>()
         val firstDccOffer = CompletableDeferred<String>()

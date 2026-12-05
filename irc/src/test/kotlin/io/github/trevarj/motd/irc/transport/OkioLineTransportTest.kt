@@ -2,6 +2,7 @@ package io.github.trevarj.motd.irc.transport
 
 import app.cash.turbine.test
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -11,9 +12,12 @@ import okio.ForwardingSink
 import okio.buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
 import java.io.PrintWriter
 import java.net.ServerSocket
@@ -41,6 +45,27 @@ class OkioLineTransportTest {
         } catch (_: Exception) {
         }
     }
+
+    @Test
+    fun `close aborts a blocked TLS handshake before the peer sends any response`() =
+        runBlocking {
+            val transport = OkioLineTransport("127.0.0.1", port, tls = true)
+            server.soTimeout = 5_000
+            val connect = async { runCatching { transport.connect() } }
+            withContext(Dispatchers.IO) { server.accept() }.use { peer ->
+                withContext(Dispatchers.IO) {
+                    peer.soTimeout = 5_000
+                    assertEquals(22, peer.getInputStream().read())
+                }
+                assertFalse(transport.isSecure)
+                assertTrue(connect.isActive)
+                withTimeout(5_000) {
+                    transport.close()
+                    assertTrue(connect.await().exceptionOrNull() is IOException)
+                }
+                assertFalse(transport.isSecure)
+            }
+        }
 
     @Test
     fun `splits incoming lines on CRLF and completes on EOF`() =

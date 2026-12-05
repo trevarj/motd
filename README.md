@@ -80,7 +80,7 @@ them in motion on the [landing page](https://trevs.site/motd/).
 - **Conversation links** — open **Links** in a channel or DM to browse link cards from messages saved on this device. Each card shows who posted it and when. Tap a card for link actions or its arrow to jump to the source. Existing previews can appear without fetching new previews or older history.
 - **Theming** — Material You device colors, curated editor/terminal families (Ayu, Gruvbox, Catppuccin, Modus, and more), and editable, shareable local palettes with independent light and dark choices and System/Light/Dark mode; independent neutral/theme text and opt-in readability corrections; independent input, avatar, chat-card, and media shape presets with live previews; selectable Material (default) or Lucide interface icons
 - **Readable menus and settings** — palette-accented headings, neutral value pills, distinct selected options, and contextual notes; adaptive labels show resolved values, including the device’s current time format. The chat overflow groups conversation actions, Read Aloud controls, and chat settings separately.
-- **Hardened transport** — TLS with SASL PLAIN/EXTERNAL, client certificates, IRCv3 STS pinning, and optional SOCKS5/Tor/VLESS obfuscation
+- **Hardened transport** — TLS with SASL PLAIN/EXTERNAL, client certificates, IRCv3 STS upgrades, and optional SOCKS5/Tor/VLESS obfuscation
 - **Recents privacy** — optionally hide chat previews in the Android 13+ task switcher under Settings → Security & privacy; normal screenshots still work
 
 ## Install
@@ -111,6 +111,10 @@ to expand them. Official account guides stay available without opening help.
 
 **Direct**: add a network with host `irc.libera.chat`, port `6697`, TLS on,
 and SASL PLAIN with your NickServ credentials (or SASL NONE).
+
+If a server advertises IRCv3 Strict Transport Security (STS), motd upgrades
+the connection before sending IRC credentials. Once verified over TLS, an STS
+policy also prevents plaintext reconnects until it expires.
 
 **SASL EXTERNAL**: choose **Import certificate file** to open Android's file
 picker and import a PKCS#12 (`.p12`/`.pfx`) containing your private key and

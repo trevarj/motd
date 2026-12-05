@@ -39,7 +39,6 @@ internal object CapTiers {
             "soju.im/no-implicit-names",
             "extended-monitor",
             "draft/extended-monitor",
-            "sts",
         )
 
     val TIER3 =
@@ -78,7 +77,7 @@ internal object CapNegotiator {
         extraCaps: Set<String>,
     ): Set<String> {
         val wanted = CapTiers.ALL + extraCaps
-        var req = wanted.filter { it in advertised }.toMutableSet()
+        val req = wanted.filterTo(linkedSetOf()) { it.capabilityName() != STS_CAP && it in advertised }
         // event-playback only makes sense alongside chathistory.
         if ("draft/event-playback" in req && "draft/chathistory" !in advertised) {
             req.remove("draft/event-playback")

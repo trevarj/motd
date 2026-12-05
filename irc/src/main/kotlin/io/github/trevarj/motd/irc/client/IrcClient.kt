@@ -275,7 +275,7 @@ data class WhoxResult(
     val completed: Boolean,
 )
 
-/** One instance per physical socket. Restartable: start() after stop() reconnects fresh. */
+/** One IRC connection attempt, including an optional internal STS reconnect. */
 class IrcClient(
     val config: IrcClientConfig,
     private val factory: TransportFactory,
@@ -286,6 +286,7 @@ class IrcClient(
     /** Must dispatch rather than resume inline on the protocol reader. */
     private val listProgressDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val holdForAccountRegistration: Boolean = false,
+    private val stsPolicySession: StsPolicySession? = null,
 ) {
     private val _state = MutableStateFlow<IrcClientState>(IrcClientState.Disconnected)
     val state: StateFlow<IrcClientState> = _state.asStateFlow()
@@ -378,12 +379,17 @@ class IrcClient(
     private val whoxRequests = ConcurrentHashMap<String, Deferred<WhoxResult>>()
     private val whoxTokens = WhoxTokenPool()
 
+    // Keep an unvetted plaintext socket private; public sends use only [transport].
+    @Volatile private var activeTransport: IrcTransport? = null
+
     @Volatile private var transport: IrcTransport? = null
 
     @Volatile private var watchdog: PingWatchdog? = null
 
     @Volatile private var lagMonitor: LagMonitor? = null
     private var runJob: Job? = null
+    private val runLock = Mutex()
+    private var requiredUpgradePort: Int? = null
 
     private val _lag = MutableStateFlow<Long?>(null)
 
@@ -410,23 +416,14 @@ class IrcClient(
 
     fun start() {
         stop()
-        eventMapper.reset()
         require(observerBufferCapacity > 0) { "observer buffer capacity must be positive" }
-        postRegistrationActivity = CompletableDeferred()
         val criticalEvents = Channel<IrcEvent>(CRITICAL_EVENT_CAPACITY)
         criticalEventChannel = criticalEvents
-        registered = false
-        _targetClassificationReady.value = false
-        _pendingFeatureCaps.value = emptySet()
-        _bouncerNetworks.value = emptyMap() // drop any stale networks from a prior connection
         _state.value = IrcClientState.Connecting
         runJob = scope.launch { run(criticalEvents) }
     }
 
     fun stop() {
-        _joinedChannels.value = emptySet()
-        selfPrivileges.clear()
-        latestSelfMembershipEvent = null
         watchdog?.stop()
         watchdog = null
         lagMonitor?.stop()
@@ -434,30 +431,42 @@ class IrcClient(
         channelBanSession.getAndSet(null)?.close()
         joinRejections.getAndSet(null)?.close()
         runJob?.cancel()
-        runJob = null
         criticalEventChannel.cancel(CancellationException("client stopped"))
         labels.failAll(CancellationException("client stopped"))
         unlabeledChatHistory.failAll(CancellationException("client stopped"))
         unlabeledSearch.failAll(CancellationException("client stopped"))
         unlabeledWhois.getAndSet(null)?.failAll(CancellationException("client stopped"))
         cancelWhoxRequests("client stopped")
+        val t =
+            synchronized(accountRegistrationGuard) {
+                transport = null
+                endAccountSession(accountSession)
+                activeTransport.also { activeTransport = null }
+            }
+        resetWireState()
+        if (t != null) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { withContext(NonCancellable) { runCatching { t.close() } } }
+        }
+        _state.value = IrcClientState.Disconnected
+    }
+
+    private fun resetWireState() {
+        _joinedChannels.value = emptySet()
+        selfPrivileges.clear()
+        latestSelfMembershipEvent = null
+        selfNick.set(config.nick)
+        _isupport.set(Isupport())
         sensitiveEchoes.clear()
         batches.reset()
         eventMapper.reset()
-        val t = transport
-        transport = null
-        synchronized(accountRegistrationGuard) {
-            endAccountSession(accountSession)
-        }
         registered = false
         _targetClassificationReady.value = false
         _pendingFeatureCaps.value = emptySet()
         ackedCaps.set(emptySet())
+        negotiatedCaps = emptySet()
         runtimeAdvertisedCaps.clear()
-        if (t != null) scope.launch { runCatching { t.close() } }
-        if (_state.value != IrcClientState.Disconnected) {
-            _state.value = IrcClientState.Disconnected
-        }
+        _bouncerNetworks.value = emptyMap()
+        postRegistrationActivity = CompletableDeferred()
     }
 
     /** Wait until the socket reader has published and closed the current critical event channel. */
@@ -478,7 +487,7 @@ class IrcClient(
     private suspend fun run(criticalEvents: Channel<IrcEvent>) {
         val disconnectedPublished = AtomicBoolean(false)
         try {
-            runConnection(criticalEvents, disconnectedPublished)
+            runLock.withLock { runConnection(criticalEvents, disconnectedPublished) }
         } finally {
             criticalEvents.close()
         }
@@ -488,58 +497,112 @@ class IrcClient(
         criticalEvents: Channel<IrcEvent>,
         disconnectedPublished: AtomicBoolean,
     ) {
-        // proxy is null here; the app's per-network AppTransportFactory captures its own proxy.
-        val t = factory.create(config.host, config.port, config.tls, config.wsUrl, null)
-        val joinSession = JoinRejections(t)
-        joinRejections.set(joinSession)
-        val whoisSession = UnlabeledWhoisCorrelator(t)
-        unlabeledWhois.set(whoisSession)
-        outboundLock.withLock {
-            regainDisarmed = false
-            regainPending = false
-            regainWatchRequested = false
-            regainOfflineOpportunity = 0L
-            regainWatchRevision++
-            transport = t
-        }
-        val banSession = ChannelBanRequests(t)
-        channelBanSession.set(banSession)
+        var dialing = true
         try {
-            t.connect()
+            val configured = config.dialEndpoint()
+            val policyHost = configured.policyHost
+            while (true) {
+                dialing = true
+                val port = stsPolicySession?.portFor(policyHost) ?: requiredUpgradePort
+                val endpoint = port?.let(configured::secured) ?: configured
+                // The app's per-network factory captures its own proxy.
+                val t = factory.create(endpoint.host, endpoint.port, endpoint.tls, endpoint.wsUrl, null)
+                var secure = false
+                var upgraded = false
+                try {
+                    val context = currentCoroutineContext()
+                    synchronized(accountRegistrationGuard) {
+                        context.ensureActive()
+                        if (criticalEventChannel !== criticalEvents) throw CancellationException("client stopped")
+                        activeTransport = t
+                    }
+                    t.connect()
+                    context.ensureActive()
+                    secure = t.isSecure
+                    if (endpoint.tls && !secure) throw TransportConfigurationException("secure transport did not verify its peer")
+                    if (secure) {
+                        stsPolicySession?.secured(policyHost)
+                        requiredUpgradePort = null
+                    }
+                    dialing = false
+                    readConnection(t, endpoint, policyHost, secure, criticalEvents, disconnectedPublished)
+                    break
+                } catch (_: StsUpgrade) {
+                    upgraded = true
+                    currentCoroutineContext().ensureActive()
+                    if (registered) break
+                    resetWireState()
+                } finally {
+                    if (activeTransport === t) activeTransport = null
+                    withContext(NonCancellable) {
+                        if (!upgraded) runCatching { t.close() }
+                        if (secure) stsPolicySession?.disconnected()
+                    }
+                }
+            }
+            currentCoroutineContext().ensureActive()
+            if (_state.value !is IrcClientState.Failed) _state.value = IrcClientState.Disconnected
+            emitDisconnected(criticalEvents, disconnectedPublished, null)
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { runCatching { t.close() } }
             throw e
-        } catch (e: Throwable) {
-            // Invalid persisted transport config cannot recover through backoff. Keep ordinary
-            // socket/TLS failures retryable, but park until the user changes this setting.
-            _state.value =
-                IrcClientState.Failed(
-                    "connect failed: ${e.message}",
-                    fatal = e is TransportConfigurationException,
-                )
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            if (dialing) {
+                _state.value = IrcClientState.Failed("connect failed: ${e.message}", fatal = e is TransportConfigurationException)
+            } else if (_state.value !is IrcClientState.Failed) {
+                _state.value = IrcClientState.Disconnected
+            }
             emitDisconnected(criticalEvents, disconnectedPublished, e.message)
-            if (transport === t) transport = null
-            runCatching { t.close() }
-            if (joinRejections.compareAndSet(joinSession, null)) joinSession.close()
-            if (unlabeledWhois.compareAndSet(whoisSession, null)) whoisSession.failAllDisconnected(e.message)
-            return
+        }
+    }
+
+    private class StsUpgrade : RuntimeException(null, null, false, false)
+
+    private suspend fun readConnection(
+        t: IrcTransport,
+        endpoint: DialEndpoint,
+        policyHost: String,
+        secure: Boolean,
+        criticalEvents: Channel<IrcEvent>,
+        disconnectedPublished: AtomicBoolean,
+    ) {
+        val joinSession = JoinRejections(t)
+        val whoisSession = UnlabeledWhoisCorrelator(t)
+        val banSession = ChannelBanRequests(t)
+        val account = AccountRegistrationSession(t)
+
+        suspend fun activateRegistration() {
+            outboundLock.withLock {
+                synchronized(accountRegistrationGuard) {
+                    if (activeTransport !== t || criticalEventChannel !== criticalEvents) throw CancellationException("client stopped")
+                    regainDisarmed = false
+                    regainPending = false
+                    regainWatchRequested = false
+                    regainOfflineOpportunity = 0L
+                    regainWatchRevision++
+                    joinRejections.set(joinSession)
+                    unlabeledWhois.set(whoisSession)
+                    channelBanSession.set(banSession)
+                    accountSession = account
+                    transport = t
+                }
+            }
         }
 
-        val account = AccountRegistrationSession(t)
         synchronized(accountRegistrationGuard) {
-            if (transport !== t || criticalEventChannel !== criticalEvents) return
-            accountSession = account
+            if (activeTransport !== t || criticalEventChannel !== criticalEvents) throw CancellationException("client stopped")
             _state.value = IrcClientState.Registering
         }
-        val reg = RegistrationStateMachine(config, nickRecoveryGuard::claim, holdForAccountRegistration, t.isSecure)
+        val reg = RegistrationStateMachine(config, nickRecoveryGuard::claim, holdForAccountRegistration, secure)
         val runtimeSasl = RuntimeSasl()
 
         val wd =
             PingWatchdog(
                 scope = scope,
-                sendPing = { payload -> runCatching { sendSerialized(t, "PING $payload") } },
+                // While probing plaintext, keep the same timeout without writing our own PING.
+                sendPing = { payload -> if (transport === t) runCatching { sendSerialized(t, "PING $payload") } },
                 onDead = {
-                    if (transport === t && criticalEventChannel === criticalEvents) {
+                    if (activeTransport === t && criticalEventChannel === criticalEvents) {
                         _state.value = IrcClientState.Disconnected
                         emitDisconnected(criticalEvents, disconnectedPublished, "watchdog timeout")
                         runCatching { t.close() }
@@ -560,8 +623,11 @@ class IrcClient(
         lm.start()
 
         var metadataWireSequence = 0L
+        var stsLsValue: String? = null
         try {
-            for (a in reg.start()) applyRegAction(a, t, criticalEvents, disconnectedPublished)
+            val opening = reg.start()
+            if (secure) activateRegistration()
+            for (a in opening) applyRegAction(a, t, criticalEvents, disconnectedPublished)
             t.incoming.collect { line ->
                 wd.onInbound()
                 val parsed =
@@ -592,12 +658,57 @@ class IrcClient(
                     }
                 // Answer server PING immediately, before any mapping.
                 if (msg.command == "PING") {
-                    runCatching { sendSerialized(t, "PONG ${msg.params.firstOrNull().orEmpty()}") }
+                    runCatching { sendSerialized(t, IrcMessage(command = "PONG", params = msg.params.take(1)).serialize()) }
                     return@collect
                 }
                 // Correlate our own lag probes; an unmatched PONG (e.g. the watchdog's keepalive
                 // echo or an unsolicited server PONG) falls through to dispatch as before.
                 if (msg.command == "PONG" && lm.onPong(msg.params)) return@collect
+                if (msg.command == "CAP") {
+                    val valid =
+                        if (registered) msg.isLiveCapReply(selfNick.get(), isupport, allowWildcard = false) else reg.acceptsCap(msg)
+                    if (!valid) return@collect
+                    val value =
+                        when {
+                            msg.params[1] == "NEW" -> {
+                                msg.stsValue()
+                            }
+
+                            !registered && reg.awaitingCapabilityList && msg.params[1] == "LS" -> {
+                                val advertised = msg.stsValue()
+                                if (secure) {
+                                    advertised
+                                } else {
+                                    if (advertised != null) stsLsValue = advertised
+                                    if (msg.params.size == 3) stsLsValue else null
+                                }
+                            }
+
+                            else -> {
+                                null
+                            }
+                        }
+                    if (value != null) {
+                        if (secure) {
+                            stsPersistenceDuration(value)?.let { stsPolicySession?.advertised(policyHost, endpoint.port, it) }
+                        } else {
+                            val port = stsUpgradePort(value)
+                            if (port != null) {
+                                requiredUpgradePort = port
+                                stsPolicySession?.requireUpgrade(policyHost, port)
+                                synchronized(accountRegistrationGuard) {
+                                    if (activeTransport !== t) throw CancellationException("client stopped")
+                                    transport = null
+                                }
+                                wd.stop()
+                                // Close before unwinding the flow: a TCP producer may be blocked
+                                // waiting for another line from the abandoned socket.
+                                withContext(NonCancellable) { t.close() }
+                                throw StsUpgrade()
+                            }
+                        }
+                    }
+                }
                 if (msg.isAccountRegistrationReply()) {
                     if (accountSession !== account) return@collect
                     val request = account.pending
@@ -627,7 +738,9 @@ class IrcClient(
                     // registration machine marks them Ready. Retain those values so the
                     // subsequent value-less deferred ACK cannot widen a limited capability.
                     rememberAdvertisedCaps(msg)
+                    val probing = reg.awaitingPlaintextDecision
                     val actions = reg.onMessage(msg)
+                    if (probing && !reg.awaitingPlaintextDecision) activateRegistration()
                     if (reg.accountOffer == null) updateAccountOffer(account, reg, revokePending = msg.command == "CAP")
                     for (a in actions) {
                         applyRegAction(a, t, criticalEvents, disconnectedPublished, msg.wireSequence)
@@ -655,18 +768,6 @@ class IrcClient(
                     }
                 }
             }
-            // Clean EOF.
-            if (transport === t && _state.value !is IrcClientState.Failed) {
-                _state.value = IrcClientState.Disconnected
-            }
-            emitDisconnected(criticalEvents, disconnectedPublished, null)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            if (transport === t && _state.value !is IrcClientState.Failed) {
-                _state.value = IrcClientState.Disconnected
-            }
-            emitDisconnected(criticalEvents, disconnectedPublished, e.message)
         } finally {
             synchronized(accountRegistrationGuard) {
                 endAccountSession(account)
@@ -675,7 +776,8 @@ class IrcClient(
             if (joinRejections.compareAndSet(joinSession, null)) joinSession.close()
             wd.stop()
             lm.stop()
-            if (transport === t) lagMonitor = null
+            if (lagMonitor === lm) lagMonitor = null
+            if (watchdog === wd) watchdog = null
             if (currentCoroutineContext().isActive) {
                 labels.failAllDisconnected((_state.value as? IrcClientState.Failed)?.reason)
                 unlabeledChatHistory.failAllDisconnected((_state.value as? IrcClientState.Failed)?.reason)
@@ -694,10 +796,7 @@ class IrcClient(
             cancelWhoxRequests("connection closed")
             batches.reset()
             eventMapper.reset()
-            if (transport === t) {
-                transport = null
-                withContext(NonCancellable) { runCatching { t.close() } }
-            }
+            if (transport === t) transport = null
         }
     }
 
@@ -714,13 +813,13 @@ class IrcClient(
         disconnectedPublished: AtomicBoolean,
         wireSequence: Long = 0L,
     ) {
-        if (transport !== t || criticalEventChannel !== criticalEvents) return
+        if (activeTransport !== t || criticalEventChannel !== criticalEvents) return
         when (a) {
             is RegistrationStateMachine.Action.Send -> {
                 runCatching { sendSerialized(t, a.line) }
                     .onFailure {
+                        if (it is CancellationException) throw it
                         if (a.line.startsWith("AUTHENTICATE ")) {
-                            if (it is CancellationException) throw it
                             runCatching { t.close() }
                             throw IOException("SASL write failed")
                         }
@@ -1417,9 +1516,9 @@ class IrcClient(
             msg.params
                 .last()
                 .split(' ')
-                .filter { it.isNotEmpty() }
+                .filter { it.isNotEmpty() && it.capabilityName() != STS_CAP }
         val caps = tokens.map { it.removePrefix("-").substringBefore('=') }.toSet()
-        if (ACCOUNT_REGISTRATION_CAP in caps && (!msg.isLiveNickReply() || !msg.addressesNick(selfNick.get(), isupport))) return
+        if (caps.isEmpty()) return
         val saslWasUsable = "sasl" in caps && hasCap("sasl") && config.sasl.isAdvertisedBy(runtimeAdvertisedCaps["sasl"])
         val requestedSasl = "sasl" in _pendingFeatureCaps.value
         val requestedAccountRegistration = ACCOUNT_REGISTRATION_CAP in _pendingFeatureCaps.value
@@ -1565,7 +1664,7 @@ class IrcClient(
             msg.params
                 .lastOrNull()
                 ?.split(' ')
-                ?.filter(String::isNotEmpty)
+                ?.filter { it.isNotEmpty() && it.capabilityName() != STS_CAP }
                 .orEmpty()
         when (sub) {
             "LS", "NEW" -> {

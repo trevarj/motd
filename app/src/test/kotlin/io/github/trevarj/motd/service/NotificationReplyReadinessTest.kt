@@ -665,11 +665,12 @@ class NotificationReplyReadinessTest {
                 val networks = fixture.db.networkDao()
                 fixture.manager.startAll()
                 val peer = fixture.peer.accept()
+                peer.awaitLine { it == "CAP LS 302" }
+                peer.feed(":srv CAP * LS :batch")
                 peer.awaitLine { it == "NICK me" }
+                peer.awaitLine { it.startsWith("CAP REQ ") }
                 peer.feed(":srv 433 * me :Nickname in use")
                 peer.awaitLine { it == "NICK me_" }
-                peer.feed(":srv CAP * LS :batch")
-                peer.awaitLine { it.startsWith("CAP REQ ") }
                 peer.feed(":srv CAP me_ ACK :batch")
                 peer.feed(":srv 001 me_ :Welcome")
                 peer.feed(":srv 005 me_ MONITOR=1 :supported")
@@ -1054,6 +1055,8 @@ class NotificationReplyReadinessTest {
     }
 
     private class RecordingTransport : IrcTransport {
+        override val isSecure = true
+
         private val inbound = Channel<String>(Channel.UNLIMITED)
         private val sent = mutableListOf<String>()
 

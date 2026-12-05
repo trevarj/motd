@@ -388,6 +388,7 @@ class IrcChannelLinkTest {
     }
 
     private class TestTransport : IrcTransport {
+        override val isSecure: Boolean = true
         private val inbound = Channel<String>(Channel.UNLIMITED)
         override val incoming = inbound.consumeAsFlow()
 

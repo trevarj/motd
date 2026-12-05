@@ -4,105 +4,202 @@ import android.content.Context
 import android.security.KeyChain
 import io.github.trevarj.motd.data.db.ObfsMode
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
+import io.github.trevarj.motd.irc.client.StsPolicySession
 import io.github.trevarj.motd.irc.transport.IrcTransport
 import io.github.trevarj.motd.irc.transport.OkioLineTransport
 import io.github.trevarj.motd.irc.transport.TransportConfigurationException
 import io.github.trevarj.motd.irc.transport.TransportFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.net.IDN
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.Socket
 import java.security.Principal
 import java.security.PrivateKey
 import java.security.cert.X509Certificate
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.KeyManager
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509KeyManager
-import javax.net.ssl.X509TrustManager
 
-/**
- * One persisted STS policy per host: pins a TLS port and a `until` expiry (epoch ms).
- * Stored as JSON via the DataStore STS accessor.
- */
 @Serializable
-data class StsPolicy(
+private data class StsPolicy(
     val host: String,
     val port: Int,
     val until: Long,
+    val durationSeconds: Long = 0,
+    val revision: String? = null,
 )
 
-/**
- * STS policy store over the DataStore `sts_policies` JSON blob (WP4's internal accessor).
- * Enforcement: rewrite (port, tls=true) before connect when a live policy exists.
- * Persistence: on Ready, parse the `sts=...` cap value and upsert a policy.
- */
-class StsPolicyStore(
+internal fun stsHost(host: String): String {
+    val key =
+        host
+            .trim()
+            .trimEnd('.')
+            .removeSurrounding("[", "]")
+            .lowercase()
+    return when {
+        ':' in key -> "https://[$key]/".toHttpUrlOrNull()?.host ?: key
+        key.any { it.code > 127 } -> runCatching { IDN.toASCII(key).lowercase() }.getOrDefault(key)
+        else -> key
+    }
+}
+
+internal class StsUpgrade {
+    private val pending = AtomicReference<Pair<String, Int>?>(null)
+
+    fun portFor(host: String): Int? = pending.get()?.takeIf { it.first == host }?.second
+
+    fun require(
+        host: String,
+        port: Int,
+    ) {
+        pending.set(host to port)
+    }
+
+    fun secured(host: String) {
+        pending.updateAndGet { it?.takeUnless { route -> route.first == host } }
+    }
+}
+
+internal class StsPolicyStore(
     private val prefs: DataStoreSettingsRepository,
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val lock = Mutex()
+    private val active = mutableMapOf<String, Int>()
 
-    suspend fun all(now: Long = System.currentTimeMillis()): Map<String, StsPolicy> {
-        val raw = prefs.stsPolicies() ?: return emptyMap()
-        val list = runCatching { json.decodeFromString<List<StsPolicy>>(raw) }.getOrDefault(emptyList())
-        return list.filter { it.until > now }.associateBy { it.host.lowercase() }
+    fun session(upgrade: StsUpgrade): StsPolicySession = Session(upgrade)
+
+    private fun release(revision: String) {
+        active.computeIfPresent(revision) { _, count -> (count - 1).takeIf { it > 0 } }
     }
 
-    suspend fun policyFor(
-        host: String,
-        now: Long = System.currentTimeMillis(),
-    ): StsPolicy? = all(now)[host.lowercase()]
+    private fun decode(raw: String?): List<StsPolicy> = raw?.let { json.decodeFromString<List<StsPolicy>>(it) }.orEmpty()
 
-    suspend fun upsert(policy: StsPolicy) {
-        val current = all().values.filterNot { it.host.equals(policy.host, ignoreCase = true) }
-        prefs.setStsPolicies(json.encodeToString(current + policy))
+    private fun deadline(
+        time: Long,
+        seconds: Long,
+    ): Long {
+        val epochMillis = time.coerceAtLeast(0)
+        return if (seconds > (Long.MAX_VALUE - epochMillis) / 1_000) Long.MAX_VALUE else epochMillis + seconds * 1_000
     }
 
-    /**
-     * Parse an IRCv3 `sts` cap value (`duration=<s>[,port=<n>]`) into a policy for [host].
-     * Applies only over TLS (a plaintext STS upgrade is a separate reconnect the caller performs);
-     * returns null when no duration is present.
-     */
-    fun parse(
-        host: String,
-        capValue: String?,
-        tls: Boolean,
-        currentPort: Int,
-        now: Long = System.currentTimeMillis(),
-    ): StsPolicy? {
-        if (capValue == null) return null
-        val attrs =
-            capValue
-                .split(',')
-                .mapNotNull {
-                    val eq = it.indexOf('=')
-                    if (eq < 0) null else it.substring(0, eq) to it.substring(eq + 1)
-                }.toMap()
-        val duration = attrs["duration"]?.toLongOrNull() ?: return null
-        if (!tls) return null
-        val port = attrs["port"]?.toIntOrNull() ?: currentPort
-        return StsPolicy(host = host, port = port, until = now + duration * 1000)
+    private inner class Session(
+        private val upgrade: StsUpgrade,
+    ) : StsPolicySession {
+        private var receipt: String? = null
+
+        override suspend fun portFor(host: String): Int? =
+            lock.withLock {
+                val key = stsHost(host)
+                val policy = decode(prefs.stsPolicies()).lastOrNull { stsHost(it.host) == key }
+                val isActive = policy?.revision?.let { it in active } == true
+                if (policy != null && policy.port in 1..65535 && (policy.until > now() || isActive)) {
+                    policy.port
+                } else {
+                    upgrade.portFor(key)
+                }
+            }
+
+        override fun requireUpgrade(
+            host: String,
+            port: Int,
+        ) = upgrade.require(stsHost(host), port)
+
+        override fun secured(host: String) = upgrade.secured(stsHost(host))
+
+        override suspend fun advertised(
+            host: String,
+            port: Int,
+            durationSeconds: Long,
+        ) {
+            val key = stsHost(host)
+            val receivedAt = now()
+            withContext(NonCancellable) {
+                lock.withLock {
+                    var revision: String? = null
+                    prefs.updateStsPolicies { raw ->
+                        val existing = decode(raw)
+                        val policies =
+                            buildList(existing.size + 1) {
+                                var current: StsPolicy? = null
+                                for (policy in existing) {
+                                    if (stsHost(policy.host) == key) current = policy else add(policy)
+                                }
+                                if (durationSeconds > 0) {
+                                    val same = current?.takeIf { it.port == port && it.durationSeconds == durationSeconds }
+                                    val next = same?.revision ?: UUID.randomUUID().toString()
+                                    val until = maxOf(same?.until ?: 0, deadline(receivedAt, durationSeconds))
+                                    add(StsPolicy(key, port, until, durationSeconds, next))
+                                    revision = next
+                                }
+                            }
+                        policies.takeIf { it.isNotEmpty() }?.let { json.encodeToString(it) }
+                    }
+                    if (receipt != revision) {
+                        receipt?.let(::release)
+                        revision?.let { active[it] = (active[it] ?: 0) + 1 }
+                        receipt = revision
+                    }
+                }
+            }
+        }
+
+        override suspend fun disconnected() {
+            val closedAt = now()
+            withContext(NonCancellable) {
+                lock.withLock {
+                    val revision = receipt ?: return@withLock
+                    try {
+                        prefs.updateStsPolicies { raw ->
+                            val policies = decode(raw)
+                            if (policies.none { it.revision == revision }) {
+                                raw
+                            } else {
+                                json.encodeToString(
+                                    policies.map {
+                                        if (it.revision == revision) {
+                                            it.copy(until = maxOf(it.until, deadline(closedAt, it.durationSeconds)))
+                                        } else {
+                                            it
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    } finally {
+                        receipt = null
+                        release(revision)
+                    }
+                }
+            }
+        }
     }
 }
 
 /**
  * App-side [TransportFactory] wrapping [OkioLineTransport]. For TLS it always builds an
  * [SSLContext] pairing the optional Android KeyChain client-cert [KeyManager] (SASL EXTERNAL) with
- * a per-connection [PinningTrustManager] for TOFU leaf pinning. It also rewrites
- * (port, tls) to satisfy any live STS policy before connecting.
- *
- * Certificate and STS policy reads are resolved suspendingly before this synchronous transport
- * boundary is created. A pinned
- * host skips hostname verification (`verifyHostname = false`) because the exact-leaf pin is a
- * stronger guarantee and enables bare-IP / self-signed bouncer certs. Unpinned hosts keep full
- * CA + hostname validation, so Libera etc. stay prompt-free.
+ * a per-connection [PinningTrustManager] for TOFU leaf pinning. [TransportFactory.create] sees the
+ * physical endpoint after the core applies STS and reads the pin for that actual TCP/WSS dial.
+ * A pinned host skips hostname verification because the exact leaf is checked; unpinned hosts
+ * keep CA and hostname validation.
  */
 class AppTransportFactory(
     private val appContext: Context,
-    private val security: PreparedTransportSecurity,
+    private val pinnedFor: suspend (String, Int) -> String?,
     private val clientCertAlias: String?,
     /** Called from the handshake when an untrusted/changed leaf cert is hit; lets the connection
      *  layer publish a TOFU prompt even though IrcClient flattens the failure into a state string. */
@@ -129,7 +226,7 @@ class AppTransportFactory(
      */
     private val onConnectPhase: (phase: String, elapsedMs: Long) -> Unit = { _, _ -> },
 ) : TransportFactory {
-    override fun create(
+    override suspend fun create(
         host: String,
         port: Int,
         tls: Boolean,
@@ -144,25 +241,32 @@ class AppTransportFactory(
             return ConfigurationFailureTransport(it)
         }
 
-        // Opt-in IRC-over-WebSocket transport. When a wsUrl is configured the
-        // physical connection is a WebSocket to that URL instead of a raw TCP/TLS socket; TLS,
-        // pinning, and hostname verification still key on the wsUrl's REAL host/port.
-        if (!wsUrl.isNullOrBlank()) return createWs(wsUrl)
+        val webSocket =
+            wsUrl?.takeIf(String::isNotBlank)?.let {
+                val httpScheme = if (tls) "https" else "http"
+                "$httpScheme://${it.substringAfter("://")}".toHttpUrlOrNull()
+                    ?: return ConfigurationFailureTransport("Invalid WebSocket endpoint")
+            }
+        if (!tls) {
+            return if (webSocket == null) {
+                OkioLineTransport(host, port, tls = false, proxy = effProxy, onConnectPhase = onConnectPhase)
+            } else {
+                WsLineTransport(url = webSocket)
+            }
+        }
 
-        // STS enforcement: a live policy forces TLS on the pinned port.
-        val policy = security.stsPolicy
-        val effTls = tls || policy != null
-        val effPort = policy?.port ?: port
-        if (!effTls) return OkioLineTransport(host, effPort, tls = false, proxy = effProxy, onConnectPhase = onConnectPhase)
-
-        val pinned = security.tcpPin
-        val trustManager = PinningTrustManager(host, effPort, pinned, onCertUntrusted)
+        val pinHost = webSocket?.host ?: host
+        val pinPort = webSocket?.port ?: port
+        val pinned = pinnedFor(pinHost, pinPort)
+        val trustManager = PinningTrustManager(pinHost, pinPort, pinned, onCertUntrusted)
         val sslContext = buildTlsContext(clientCertAlias, trustManager)
-        // Pinned leaf → skip hostname verification (bare-IP certs); unpinned → enforce it. The proxy
-        // (if any) tunnels the connection; TLS/SNI/pin still key on the real host:port through it.
+        if (webSocket != null) {
+            val verifier = if (pinned == null) null else HostnameVerifier { _, _ -> true }
+            return WsLineTransport(webSocket, sslContext.socketFactory, trustManager, verifier)
+        }
         return OkioLineTransport(
             host,
-            effPort,
+            port,
             tls = true,
             sslContext = sslContext,
             verifyHostname = pinned == null,
@@ -172,87 +276,18 @@ class AppTransportFactory(
         )
     }
 
-    /**
-     * Build a [WsLineTransport] for [wsUrl] (`wss://host:443/`). Reuses the exact TLS stack of the
-     * TCP path: an [SSLContext] pairing the client-cert [KeyManager] with a [PinningTrustManager]
-     * keyed on the WS URL's real host/port, and hostname verification that a pinned leaf skips
-     * (matching `verifyHostname = false` above). Plaintext `ws://`/`ws+insecure://` (behind a
-     * reverse proxy terminating TLS) connects without an SSL stack.
-     */
-    private fun createWs(wsUrl: String): IrcTransport {
-        // OkHttp's HttpUrl parses ws/wss and fills the default port (443 for wss, 80 for ws).
-        val (wsHost, wsPort) = wsEndpoint(wsUrl)
-        val secure = wsUrl.startsWith("wss://")
-        if (!secure) return WsLineTransport(url = wsUrl)
-
-        val pinned = security.wsPin
-        val trustManager = PinningTrustManager(wsHost, wsPort, pinned, onCertUntrusted)
-        val sslContext = buildTlsContext(clientCertAlias, trustManager)
-        // Pinned leaf → skip hostname verification (bare-IP/self-signed bouncer certs), mirroring the
-        // TCP path's verifyHostname=false; the exact-leaf pin is the stronger guarantee. Unpinned →
-        // pass null so OkHttp keeps its default verifier (full CA + hostname).
-        val verifier: HostnameVerifier? =
-            if (pinned == null) null else HostnameVerifier { _, _ -> true }
-        return WsLineTransport(
-            url = wsUrl,
-            sslSocketFactory = sslContext.socketFactory,
-            trustManager = trustManager as X509TrustManager,
-            hostnameVerifier = verifier,
-        )
-    }
-
     /** SSLContext with the optional KeyChain client-cert KeyManager + the pinning trust manager. */
-    private fun buildTlsContext(
+    private suspend fun buildTlsContext(
         alias: String?,
         trustManager: TrustManager,
     ): SSLContext {
         val keyManagers: Array<KeyManager>? =
             alias?.let {
-                val km = KeyChainKeyManager(appContext, it).also { m -> m.resolve() }
+                val km = withContext(Dispatchers.IO) { KeyChainKeyManager(appContext, it).also { m -> m.resolve() } }
                 arrayOf(km)
             }
         return SSLContext.getInstance("TLS").apply { init(keyManagers, arrayOf(trustManager), null) }
     }
-}
-
-/** Immutable policy snapshot prepared before entering [TransportFactory]'s synchronous API. */
-data class PreparedTransportSecurity(
-    val stsPolicy: StsPolicy?,
-    val tcpPin: String?,
-    val wsPin: String?,
-)
-
-suspend fun prepareTransportSecurity(
-    host: String,
-    port: Int,
-    wsUrl: String?,
-    policyFor: suspend (String) -> StsPolicy?,
-    pinnedFor: suspend (String, Int) -> String?,
-): PreparedTransportSecurity {
-    if (!wsUrl.isNullOrBlank()) {
-        val wsPin =
-            wsUrl.takeIf { it.startsWith("wss://") }?.let { secureUrl ->
-                val (wsHost, wsPort) = wsEndpoint(secureUrl)
-                pinnedFor(wsHost, wsPort)
-            }
-        return PreparedTransportSecurity(stsPolicy = null, tcpPin = null, wsPin = wsPin)
-    }
-    val policy = policyFor(host)
-    val tcpPin = pinnedFor(host, policy?.port ?: port)
-    return PreparedTransportSecurity(policy, tcpPin, wsPin = null)
-}
-
-/** OkHttp-backed endpoint parsing plus a defensive fallback for unusual persisted URLs. */
-internal fun wsEndpoint(wsUrl: String): Pair<String, Int> {
-    val httpUrl =
-        wsUrl
-            .replaceFirst("wss://", "https://")
-            .replaceFirst("ws+insecure://", "http://")
-            .replaceFirst("ws://", "http://")
-            .toHttpUrlOrNull()
-    val host = httpUrl?.host ?: wsUrl.substringAfter("://").substringBefore('/').substringBefore(':')
-    val port = httpUrl?.port ?: if (wsUrl.startsWith("wss://")) 443 else 80
-    return host to port
 }
 
 /** Orbot's default local SOCKS5 endpoint, used by the TOR obfs shortcut. */

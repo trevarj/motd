@@ -1014,6 +1014,7 @@ class ConnectionManagerImpl
         private var pendingRecovered = false
 
         private val stsStore = StsPolicyStore(settings)
+        private val stsUpgrades = ConcurrentHashMap<Long, RoutedStsUpgrade>()
 
         private val _certPrompts = MutableStateFlow<List<CertPrompt>>(emptyList())
         override val certPrompts: StateFlow<List<CertPrompt>> = _certPrompts.asStateFlow()
@@ -1678,6 +1679,10 @@ class ConnectionManagerImpl
                     wantedIds = wantedIds,
                     awaitingCertTrust = _certPrompts.value.mapTo(mutableSetOf()) { it.networkId },
                 )
+                stsUpgrades.entries.removeIf { (id, upgrade) ->
+                    val row = networksById[id]
+                    row == null || upgrade.route != (bouncerRoot(row) ?: row).stsRoute()
+                }
                 scopedActorIds.retainAll(wantedIds)
                 // Reconcile is the only teardown path a deleted row or the Doze push hand-off takes, and
                 // neither goes through [disconnect] or [stopAll], the two places that used to be able to
@@ -2211,11 +2216,9 @@ class ConnectionManagerImpl
             }
         }
 
-        private fun fingerprint(row: NetworkEntity): String =
-            networkFingerprint(
-                row,
-                if (row.role == NetworkRole.BOUNCER_CHILD) row.parentId?.let { networksById[it] } else null,
-            )
+        private fun bouncerRoot(row: NetworkEntity): NetworkEntity? = if (row.role == NetworkRole.BOUNCER_CHILD) row.parentId?.let { networksById[it] } else null
+
+        private fun fingerprint(row: NetworkEntity): String = networkFingerprint(row, bouncerRoot(row))
 
         private suspend fun onMultilineRejected(
             networkId: Long,
@@ -2322,7 +2325,7 @@ class ConnectionManagerImpl
             }
         }
 
-        private suspend fun buildConnection(
+        private fun buildConnection(
             row: NetworkEntity,
             nickRecoveryGuard: NickRecoveryGuard,
             holdForAccountRegistration: Boolean = false,
@@ -2336,33 +2339,23 @@ class ConnectionManagerImpl
             // SASL the bouncer account against the upstream server and fail (SASL 904, #40). Resolve
             // the root row and build the config from the bouncer endpoint + account SASL, binding the
             // network via bouncerNetId.
-            val root =
-                if (row.role == NetworkRole.BOUNCER_CHILD) {
-                    row.parentId?.let { networksById[it] }
-                } else {
-                    null
-                }
+            val root = bouncerRoot(row)
             val config = buildChildConfig(row, root).let { if (nickOverride == null) it else it.copy(nick = nickOverride) }
             // Obfuscation/proxy follows the transport endpoint too: a bound child dials the same
             // bouncer endpoint on its OWN socket (and, for EMBEDDED_REALITY, its own libbox core — see
             // resolveTransportProxy), so it inherits the root's proxy CONFIGURATION, never its
             // connection.
             val endpoint = root ?: row
-            val security =
-                prepareTransportSecurity(
-                    host = config.host,
-                    port = config.port,
-                    wsUrl = config.wsUrl,
-                    policyFor = stsStore::policyFor,
-                    pinnedFor = certStore::pinnedFor,
-                )
-            // Resolve EMBEDDED_REALITY only after suspending policy reads complete, so a failed read
-            // cannot leak a newly acquired local proxy lease.
+            val route = endpoint.stsRoute()
+            val upgrade =
+                stsUpgrades.compute(row.id) { _, prior ->
+                    prior?.takeIf { it.route == route } ?: RoutedStsUpgrade(route)
+                }!!
             val proxyResolution = resolveTransportProxy(endpoint, localSocksProvider, ownerKey = row.id.toString())
             val factory =
                 AppTransportFactory(
                     appContext = appContext,
-                    security = security,
+                    pinnedFor = certStore::pinnedFor,
                     // TLS/cert trust follows the transport endpoint: the bouncer's for a bound child.
                     clientCertAlias = endpoint.clientCertAlias,
                     // Stash the failure keyed by network so the actor can park on it; unwrap defensively.
@@ -2386,6 +2379,7 @@ class ConnectionManagerImpl
                     nickRecoveryGuard = nickRecoveryGuard,
                     clientVersion = "motd ${BuildConfig.VERSION_NAME}",
                     holdForAccountRegistration = holdForAccountRegistration,
+                    stsPolicySession = stsStore.session(upgrade.state),
                 ),
                 proxyResolution.release,
             )
@@ -2445,7 +2439,7 @@ class ConnectionManagerImpl
             // session, or any other stateful backend not modeled as a bouncer role) replay a
             // synthetic self JOIN (+332/353/366) for every already-joined channel unprompted, right
             // after registration — sometimes before this method's other Ready-edge work (avatar sync,
-            // MONITOR reconciliation, STS, preset enrollment) has even started. Start listening for
+            // MONITOR reconciliation, preset enrollment) has even started. Start listening for
             // that replay immediately, in parallel with the rest of Ready, and only settle/consume it
             // right before the recovery JOIN loop below — starting the collector any later risks
             // missing replay events emitted while this method was still doing other suspending work.
@@ -2470,9 +2464,6 @@ class ConnectionManagerImpl
                 reportMalformed = true,
             )
             if (!isCurrent()) return
-            // Persist STS policy if the server advertised one.
-            val stsValue = client.caps.firstOrNull { it == "sts" || it.startsWith("sts=") }?.substringAfter('=', "")
-            stsStore.parse(row.host, stsValue?.ifEmpty { null }, row.tls, row.port)?.let { stsStore.upsert(it) }
             // Final self-heal for children whose loops died while the endpoint was down (startup
             // step 3A/3B): the primary revival now runs on the root's Registering edge, but Ready is
             // kept as the belt-and-braces pass — childrenNeedingReconnect makes both idempotent, so a
@@ -4682,6 +4673,39 @@ internal fun resolveTransportProxy(
 }
 
 private fun NetworkEntity.bouncerNetworkSelector(root: NetworkEntity?): String? = if (role == NetworkRole.BOUNCER_CHILD && root != null) bouncerNetworkName ?: name else null
+
+private class RoutedStsUpgrade(
+    val route: StsRoute,
+) {
+    val state = StsUpgrade()
+}
+
+private data class StsRoute(
+    val host: String?,
+    val port: Int?,
+    val tls: Boolean?,
+    val wsUrl: String?,
+    val obfsMode: ObfsMode?,
+    val proxyHost: String?,
+    val proxyPort: Int?,
+    val obfsLink: String?,
+) {
+    override fun toString(): String = "StsRoute"
+}
+
+private fun NetworkEntity.stsRoute(): StsRoute {
+    val webSocket = wsUrl?.takeIf(String::isNotBlank)
+    return StsRoute(
+        host = stsHost(host).takeIf { webSocket == null },
+        port = port.takeIf { webSocket == null },
+        tls = tls.takeIf { webSocket == null },
+        wsUrl = webSocket,
+        obfsMode = obfsMode,
+        proxyHost = proxyHost,
+        proxyPort = proxyPort,
+        obfsLink = obfsLink,
+    )
+}
 
 /**
  * Connection-affecting fingerprint for one network row. A bound child inherits its physical

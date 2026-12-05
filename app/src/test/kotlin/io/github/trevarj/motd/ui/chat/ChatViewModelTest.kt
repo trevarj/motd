@@ -8533,6 +8533,7 @@ class ChatViewModelTest {
     private class RecordingTransport(
         private val onSend: suspend RecordingTransport.(String) -> Unit = {},
     ) : IrcTransport {
+        override val isSecure: Boolean = true
         private val inbound = Channel<String>(Channel.UNLIMITED)
         val sent = mutableListOf<String>()
 

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.consumeAsFlow
  * until fed; [eof] completes the incoming flow.
  */
 class FakeTransport(
-    private val secure: Boolean = false,
+    private val secure: Boolean = true,
 ) : IrcTransport {
     override val isSecure: Boolean
         get() = secure && connected && !closed

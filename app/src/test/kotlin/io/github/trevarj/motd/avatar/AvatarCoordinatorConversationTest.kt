@@ -1261,6 +1261,7 @@ class AvatarCoordinatorConversationTest {
     }
 
     private class FakeTransport : IrcTransport {
+        override val isSecure: Boolean = true
         private val inbound = Channel<String>(Channel.UNLIMITED)
         val sent = mutableListOf<String>()
         val avatarWrites get() = sent.filter { it.startsWith("METADATA * SET avatar") }

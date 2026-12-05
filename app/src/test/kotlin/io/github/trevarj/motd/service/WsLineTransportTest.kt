@@ -5,6 +5,7 @@ import io.github.trevarj.motd.irc.transport.MAX_IRC_LINE_BYTES
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.HttpUrl
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okhttp3.mockwebserver.MockResponse
@@ -86,7 +87,7 @@ class WsLineTransportTest {
         runCatching { server.shutdown() }
     }
 
-    private fun wsUrl(): String = "ws://${server.hostName}:${server.port}/"
+    private fun wsUrl(): HttpUrl = server.url("/")
 
     @Test
     fun `inbound frames surface as bare IRC lines`() =
@@ -124,12 +125,31 @@ class WsLineTransportTest {
             val pin = PinningTrustManager.sha256Hex(keys.getCertificate("media") as X509Certificate)
             val trust = PinningTrustManager(server.hostName, server.port, pin)
             val clientTls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
-            val transport = WsLineTransport(wsUrl().replace("ws://", "wss://"), clientTls.socketFactory, trust, { _, _ -> true })
+            val url = wsUrl().newBuilder().scheme("https").build()
+            val transport = WsLineTransport(url, clientTls.socketFactory, trust, { _, _ -> true })
             assertFalse(transport.isSecure)
             transport.connect()
             assertTrue(transport.isSecure)
             transport.close()
             assertFalse(transport.isSecure)
+        }
+
+    @Test
+    fun `websocket redirect cannot change the dial endpoint`() =
+        runBlocking {
+            MockWebServer().use { redirect ->
+                redirect.enqueue(MockResponse().setResponseCode(302).addHeader("Location", server.url("/other").toString()))
+                redirect.start()
+                val transport = WsLineTransport(redirect.url("/irc"))
+                try {
+                    val error = runCatching { withTimeout(5_000) { transport.connect() } }.exceptionOrNull()
+                    assertTrue(error is IOException)
+                    assertEquals(1, redirect.requestCount)
+                    assertEquals(0, server.requestCount)
+                } finally {
+                    transport.close()
+                }
+            }
         }
 
     @Test

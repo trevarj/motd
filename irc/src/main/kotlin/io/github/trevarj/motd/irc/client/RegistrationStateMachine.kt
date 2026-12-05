@@ -15,9 +15,8 @@ internal fun IrcMessage.addressesNick(
 }
 
 /**
- * Drives IRC registration (steps 1-11): optional PASS → CAP LS 302 → CAP REQ/ACK → SASL →
- * optional BOUNCER BIND → CAP END → 001/005 → Ready. Message-driven and side-effect free:
- * [start] returns the opening lines; [onMessage] returns [Action]s for each inbound message.
+ * Drives IRC registration, including the plaintext CAP LS probe before identifying to the server.
+ * [start] returns opening lines; [onMessage] returns [Action]s for each inbound message.
  *
  * The client is responsible for actually sending [Action.Send] lines, applying [Action.SetNick],
  * and reacting to the terminal [Action.Complete] / [Action.Fail].
@@ -26,7 +25,7 @@ internal class RegistrationStateMachine(
     private val config: IrcClientConfig,
     private val claimNickRecovery: () -> Boolean = { true },
     private val holdForAccountRegistration: Boolean = false,
-    private val secureTransport: Boolean = false,
+    private val secureTransport: Boolean = config.tls,
 ) {
     sealed interface Action {
         data class Send(
@@ -82,11 +81,17 @@ internal class RegistrationStateMachine(
     private var phase = Phase.INIT
     private var nick = config.nick
     private var nickTries = 0
+    private var plaintextOpening: List<Action>? = null
+    private var partialLs = false
+    val awaitingPlaintextDecision: Boolean
+        get() = plaintextOpening != null
+    val awaitingCapabilityList: Boolean
+        get() = phase == Phase.CAP_LS
 
     // Advertised caps from CAP LS: name -> value ("" when valueless).
     private val advertised = LinkedHashMap<String, String>()
 
-    // ACKed caps, encoded as "name=value" when the LS carried a value (sts surfacing).
+    // ACKed caps, encoded as "name=value" when the LS carried a value.
     private val acked = LinkedHashSet<String>()
     private var requestedBatches = 0
     private var ackedBatches = 0
@@ -114,7 +119,7 @@ internal class RegistrationStateMachine(
         return endRegistration()
     }
 
-    /** Opening lines: optional PASS, then CAP LS 302, NICK, USER. */
+    /** On plaintext, send only CAP LS until the complete list has been checked for STS. */
     fun start(): List<Action> {
         val bouncerNetId = config.bouncerNetId
         if (bouncerNetId != null && (bouncerNetId.toLongOrNull() ?: 0) <= 0) {
@@ -138,17 +143,27 @@ internal class RegistrationStateMachine(
                 }
             actions += Action.Send(passLine)
         }
-        actions += Action.Send("CAP LS 302")
+        val capLs = Action.Send("CAP LS 302")
+        if (secureTransport) actions += capLs
         actions += Action.Send("NICK $nick")
         actions += Action.Send("USER ${config.username} 0 * :${config.realname}")
         phase = Phase.CAP_LS
+        if (!secureTransport) {
+            plaintextOpening = actions
+            return listOf(capLs)
+        }
         return actions
     }
 
-    fun onMessage(msg: IrcMessage): List<Action> =
-        when (msg.command) {
+    fun onMessage(msg: IrcMessage): List<Action> {
+        if (awaitingPlaintextDecision && msg.command !in PLAINTEXT_PROBE_COMMANDS) return emptyList()
+        return when (msg.command) {
             "CAP" -> {
                 onCap(msg)
+            }
+
+            "421" -> {
+                onUnknownCommand(msg)
             }
 
             "AUTHENTICATE" -> {
@@ -203,10 +218,33 @@ internal class RegistrationStateMachine(
                 emptyList()
             }
         }
+    }
+
+    fun acceptsCap(msg: IrcMessage): Boolean = msg.isLiveCapReply(nick, isupport, allowWildcard = true)
+
+    private fun onUnknownCommand(msg: IrcMessage): List<Action> {
+        // A legacy server can explicitly reject CAP. Once it starts an LS transcript, a
+        // numeric cannot stand in for the final fragment or discard an advertised STS policy.
+        val opening = plaintextOpening ?: return emptyList()
+        if (phase != Phase.CAP_LS || partialLs || msg.params.size != 3 ||
+            !msg.params[1].equals("CAP", ignoreCase = true) || !msg.isLiveNickReply() || !msg.addressesNick(nick, isupport)
+        ) {
+            return emptyList()
+        }
+        if (config.sasl != SaslMechanism.NONE) return fail("SASL required but server did not offer it", fatal = true)
+        if (config.bouncerNetId != null) return fail("server did not allow bouncer network binding", fatal = true)
+        plaintextOpening = null
+        phase = Phase.WELCOME
+        return opening
+    }
 
     private fun onCap(msg: IrcMessage): List<Action> {
-        if (msg.params.size < 3) return emptyList()
-        if (ACCOUNT_REGISTRATION_CAP in msg.params.last() && (!msg.isLiveNickReply() || !msg.addressesNick(nick, isupport))) return emptyList()
+        if (!acceptsCap(msg)) return emptyList()
+        if (awaitingPlaintextDecision && msg.params[1] != "LS") return emptyList()
+        val caps = msg.params.last()
+        if (caps.isNotBlank() && caps.split(' ').all { it.isEmpty() || it.capabilityName() == STS_CAP } && msg.params[1] != "LS") {
+            return emptyList()
+        }
         // params: <nick|*> <subcommand> [*] :<caps>
         val sub = msg.params.getOrNull(1) ?: return emptyList()
         return when (sub) {
@@ -220,13 +258,15 @@ internal class RegistrationStateMachine(
 
     private fun onCapLs(msg: IrcMessage): List<Action> {
         if (phase != Phase.CAP_LS) return emptyList()
-        // Multiline: params[2] == "*" means more coming, caps in the trailing param.
-        val multiline = msg.params.getOrNull(2) == "*"
-        val capsText = msg.params.last()
-        parseAdvertised(capsText)
-        if (multiline) return emptyList()
+        parseAdvertised(msg.params.last())
+        if (msg.params.size == 4) {
+            partialLs = true
+            return emptyList()
+        }
 
         unsupportedSaslReason()?.let { return fail(it, fatal = true) }
+        val opening = plaintextOpening.orEmpty()
+        plaintextOpening = null
 
         // Full LS received: compute request set and send REQs.
         phase = Phase.CAP_REQ
@@ -254,10 +294,10 @@ internal class RegistrationStateMachine(
             } else {
                 desired
             }
-        if (req.isEmpty()) return advanceAfterCaps()
+        if (req.isEmpty()) return opening + advanceAfterCaps()
         val batches = CapNegotiator.batches(req)
         requestedBatches = batches.size
-        return batches.map { Action.Send("CAP REQ :$it") }
+        return opening + batches.map { Action.Send("CAP REQ :$it") }
     }
 
     private fun onCapAck(msg: IrcMessage): List<Action> {
@@ -486,14 +526,7 @@ internal class RegistrationStateMachine(
                 ?.split(' ')
                 ?.filter { it.isNotEmpty() }
                 .orEmpty()
-        val names =
-            tokens.mapTo(linkedSetOf()) {
-                it
-                    .removePrefix("-")
-                    .removePrefix("=")
-                    .removePrefix("~")
-                    .substringBefore('=')
-            }
+        val names = tokens.mapNotNullTo(linkedSetOf()) { it.capabilityName().takeUnless { name -> name == STS_CAP } }
         when (subcommand) {
             "NEW" -> {
                 parseAdvertised(tokens.joinToString(" "))
@@ -590,7 +623,7 @@ internal class RegistrationStateMachine(
 
     private fun parseAdvertised(capsText: String) {
         for (token in capsText.split(' ')) {
-            if (token.isEmpty()) continue
+            if (token.isEmpty() || token.capabilityName() == STS_CAP) continue
             val eq = token.indexOf('=')
             if (eq < 0) advertised[token] = "" else advertised[token.substring(0, eq)] = token.substring(eq + 1)
         }
@@ -599,6 +632,7 @@ internal class RegistrationStateMachine(
     /** Record an ACKed cap, encoding its LS value as `name=value` when present. */
     private fun recordAcked(cap: String) {
         val normalized = cap.removePrefix("-").removePrefix("=").removePrefix("~")
+        if (normalized.substringBefore('=') == STS_CAP) return
         val name = normalized.substringBefore('=').let { if (it == "sasl" || it == ACCOUNT_REGISTRATION_CAP) it else normalized }
         if (cap.startsWith('-')) {
             acked.removeAll { it.substringBefore('=') == name }
@@ -645,6 +679,7 @@ internal class RegistrationStateMachine(
 
     companion object {
         const val FALLBACK_FEATURE_CAP_DELAY_MS = 1_000L
+        private val PLAINTEXT_PROBE_COMMANDS = setOf("CAP", "421", "PING", "ERROR")
     }
 }
 

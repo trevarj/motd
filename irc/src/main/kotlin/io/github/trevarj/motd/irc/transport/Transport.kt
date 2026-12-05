@@ -16,6 +16,7 @@ import java.io.EOFException
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.Socket
+import java.net.SocketException
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 
@@ -23,6 +24,7 @@ import javax.net.ssl.SSLSocket
 const val MAX_IRC_LINE_BYTES = 16_384
 
 interface IrcTransport {
+    /** True only after a live TLS connection has authenticated its peer (CA/hostname or exact pin). */
     val isSecure: Boolean
         get() = false
 
@@ -49,13 +51,11 @@ class TransportConfigurationException(
 
 fun interface TransportFactory {
     /**
-     * Build a transport for [host]:[port]. When [wsUrl] is non-null the factory may
-     * return an IRC-over-WebSocket transport dialing that URL instead of a raw TCP/TLS socket; the
-     * pure-JVM default factory ignores it. When [proxy] is non-null
-     * the connection is dialed through a SOCKS5 proxy with remote DNS; the pure-JVM default ignores
-     * it too. TLS/pinning still key on the real [host]:[port] through the tunnel.
+     * Build a transport for the effective physical [host]:[port]. When [wsUrl] is non-null
+     * it identifies that same endpoint and must be dialed as a WebSocket. When [proxy] is
+     * non-null the connection is dialed through it; TLS/pinning still key on the real endpoint.
      */
-    fun create(
+    suspend fun create(
         host: String,
         port: Int,
         tls: Boolean,
@@ -100,13 +100,19 @@ class OkioLineTransport(
         const val CONNECT_TIMEOUT_MS = 15_000
     }
 
-    @Volatile private var socket: Socket? = null
+    private class Streams(
+        val source: BufferedSource,
+        val sink: BufferedSink,
+    )
+
+    private val socketLock = Any()
+    private var rawSocket: Socket? = null
+    private var closed = false
+
+    @Volatile private var streams: Streams? = null
 
     override val isSecure: Boolean
-        get() = socket?.let { it is SSLSocket && !it.isClosed && (verifyHostname || peerCertificatePinned) } == true
-
-    private var source: BufferedSource? = null
-    private var sink: BufferedSink? = null
+        get() = tls && streams != null && (verifyHostname || peerCertificatePinned)
 
     // Serializes writes so interleaved sends never corrupt the wire.
     private val sendMutex = Mutex()
@@ -116,7 +122,12 @@ class OkioLineTransport(
             val dialStartMs = System.nanoTime() / 1_000_000
             // Proxied path: Socket(proxy) + an UNRESOLVED destination forces remote DNS through the
             // SOCKS5 proxy (leak-free, .onion-capable). Direct path keeps the resolving address.
-            val raw = if (proxy != null) Socket(proxy) else Socket()
+            val raw =
+                synchronized(socketLock) {
+                    if (closed) throw SocketException("Socket closed")
+                    check(rawSocket == null) { "transport already connected" }
+                    (if (proxy != null) Socket(proxy) else Socket()).also { rawSocket = it }
+                }
             try {
                 val dest =
                     if (proxy != null) {
@@ -126,7 +137,6 @@ class OkioLineTransport(
                     }
                 raw.connect(dest, CONNECT_TIMEOUT_MS)
                 raw.keepAlive = true
-                raw.soTimeout = 0 // reads block; watchdog handles death.
                 onConnectPhase("socket_connected", System.nanoTime() / 1_000_000 - dialStartMs)
 
                 val finalSocket: Socket =
@@ -141,18 +151,22 @@ class OkioLineTransport(
                                     endpointIdentificationAlgorithm = "HTTPS"
                                 }
                         }
+                        ssl.soTimeout = CONNECT_TIMEOUT_MS
                         ssl.startHandshake()
+                        ssl.soTimeout = 0 // The watchdog takes over after the handshake.
                         onConnectPhase("tls_done", System.nanoTime() / 1_000_000 - dialStartMs)
                         ssl
                     } else {
                         raw
                     }
 
-                source = finalSocket.source().buffer()
-                sink = finalSocket.sink().buffer()
-                socket = finalSocket
+                val ready = Streams(finalSocket.source().buffer(), finalSocket.sink().buffer())
+                synchronized(socketLock) {
+                    if (closed) throw SocketException("Socket closed")
+                    streams = ready
+                }
             } catch (e: Throwable) {
-                runCatching { raw.close() }
+                closeSocket()
                 throw e
             }
         }
@@ -160,7 +174,7 @@ class OkioLineTransport(
 
     override val incoming: Flow<String> =
         channelFlow {
-            val src = source ?: throw IllegalStateException("connect() not called")
+            val src = streams?.source ?: throw IllegalStateException("transport is not connected")
             while (true) {
                 val line =
                     try {
@@ -176,30 +190,24 @@ class OkioLineTransport(
         }.flowOn(Dispatchers.IO)
 
     override suspend fun send(line: String) {
-        val s = sink ?: throw IllegalStateException("connect() not called")
+        val s = streams?.sink ?: throw IllegalStateException("transport is not connected")
         sendMutex.withLock {
             runInterruptible(Dispatchers.IO) { s.writeIrcLines(listOf(line)) }
         }
     }
 
     override suspend fun close() {
-        runInterruptible(Dispatchers.IO) {
-            try {
-                source?.close()
-            } catch (_: Exception) {
+        runInterruptible(Dispatchers.IO) { closeSocket() }
+    }
+
+    private fun closeSocket() {
+        val raw =
+            synchronized(socketLock) {
+                closed = true
+                streams = null
+                rawSocket.also { rawSocket = null }
             }
-            try {
-                sink?.close()
-            } catch (_: Exception) {
-            }
-            try {
-                socket?.close()
-            } catch (_: Exception) {
-            }
-        }
-        source = null
-        sink = null
-        socket = null
+        runCatching { raw?.close() }
     }
 }
 

@@ -1157,7 +1157,7 @@ class IrcClientTest {
         runTest {
             for (secure in listOf(false, true)) {
                 val ft = FakeTransport(secure = secure)
-                val client = IrcClient(config(), ft.factory(), clientScope(), holdForAccountRegistration = !secure)
+                val client = IrcClient(config().copy(tls = secure), ft.factory(), clientScope(), holdForAccountRegistration = !secure)
                 client.start()
                 ft.feed(":srv CAP * LS :draft/account-registration=before-connect")
                 ft.feed(":srv CAP motd ACK :draft/account-registration")
@@ -1217,7 +1217,7 @@ class IrcClientTest {
         runTest {
             for (secure in listOf(false, true)) {
                 val ft = FakeTransport(secure = secure)
-                val client = IrcClient(config(), ft.factory(), clientScope())
+                val client = IrcClient(config().copy(tls = secure), ft.factory(), clientScope())
                 client.start()
                 ft.feed(":srv CAP * LS :draft/account-registration=before-connect")
                 ft.feed(":srv CAP motd ACK :draft/account-registration")
@@ -1817,7 +1817,7 @@ class IrcClientTest {
             // LS without sasl.
             ft.feed(":srv CAP * LS :message-tags server-time batch")
             runCurrent()
-            ft.feed(":srv CAP bob ACK :message-tags server-time batch")
+            ft.feed(":srv CAP motd ACK :message-tags server-time batch")
             runCurrent()
 
             val state = client.state.value

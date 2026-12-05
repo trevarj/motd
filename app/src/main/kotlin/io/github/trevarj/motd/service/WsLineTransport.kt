@@ -6,6 +6,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.consumeAsFlow
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -29,8 +30,8 @@ import javax.net.ssl.X509TrustManager
  * the raw TCP/TLS path. Pinning therefore still keys on the real bouncer host from [url].
  */
 class WsLineTransport(
-    private val url: String,
-    /** Non-null for `wss://`/`https://`; supplies the pinning + client-cert SSL stack. */
+    private val url: HttpUrl,
+    /** Non-null for a secure WebSocket; supplies the pinning + client-cert SSL stack. */
     private val sslSocketFactory: SSLSocketFactory? = null,
     private val trustManager: X509TrustManager? = null,
     private val hostnameVerifier: HostnameVerifier? = null,
@@ -67,6 +68,7 @@ class WsLineTransport(
         val builder =
             OkHttpClient
                 .Builder()
+                .followRedirects(false)
                 .connectTimeout(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 // IRC connections are long-lived and mostly idle; disable the read timeout and rely on
                 // the IrcClient ping watchdog for liveness, exactly like OkioLineTransport (soTimeout=0).

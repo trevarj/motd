@@ -433,6 +433,7 @@ class DickordPortalViewModelTest {
     }
 
     private class RecordingTransport : IrcTransport {
+        override val isSecure: Boolean = true
         private val incomingLines = Channel<String>(Channel.UNLIMITED)
         val sent = CopyOnWriteArrayList<String>()
         override val incoming = incomingLines.consumeAsFlow()

@@ -238,6 +238,8 @@ class ReadySessionCatchUpWiringTest {
     }
 
     private class FakeTransport : IrcTransport {
+        override val isSecure = true
+
         private val inbound = Channel<String>(Channel.UNLIMITED)
 
         override suspend fun connect() = Unit

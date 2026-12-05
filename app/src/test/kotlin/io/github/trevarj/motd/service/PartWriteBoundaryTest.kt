@@ -107,6 +107,8 @@ class PartWriteBoundaryTest {
     }
 
     private class RecordingTransport : IrcTransport {
+        override val isSecure = true
+
         private val inbound = Channel<String>(Channel.UNLIMITED)
         val sent = mutableListOf<String>()
 

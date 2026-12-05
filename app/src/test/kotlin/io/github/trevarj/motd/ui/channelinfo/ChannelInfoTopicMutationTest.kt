@@ -687,6 +687,7 @@ class ChannelInfoTopicMutationTest {
     }
 
     private class BanTransport : IrcTransport {
+        override val isSecure: Boolean = true
         private val inbound = Channel<String>(Channel.UNLIMITED)
         val modes = mutableListOf<String>()
         var rejectRemoval = false
