@@ -1144,6 +1144,62 @@ class IrcClientTest {
             assertTrue(client.hasCap("echo-message"))
         }
 
+    @Test
+    fun `registration cannot accept SASL success when the response write fails`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = IrcClient(config(SaslMechanism.EXTERNAL), ft.factory(), clientScope())
+            client.start()
+            ft.feed(":srv CAP * LS :sasl")
+            ft.feed(":srv CAP motd ACK :sasl")
+            runCurrent()
+            assertEquals("AUTHENTICATE EXTERNAL", ft.sent.last())
+
+            ft.beforeSend = {
+                ft.beforeSend = null
+                ft.feed(":srv 903 motd :SASL authentication successful")
+                ft.feed(":srv 001 motd :Welcome")
+                throw IOException("registration write failed")
+            }
+            ft.feed("AUTHENTICATE +")
+            runCurrent()
+
+            assertEquals(IrcClientState.Disconnected, client.state.value)
+            assertTrue(ft.closed)
+            assertFalse("CAP END" in ft.sent)
+        }
+
+    @Test
+    fun `runtime SASL continuation write failure closes the connection`() =
+        runTest {
+            val ft = FakeTransport()
+            val config = config(SaslMechanism.PLAIN).copy(saslPassword = "a".repeat(700))
+            val client = IrcClient(config, ft.factory(), clientScope())
+            client.start()
+            ft.feed(":srv CAP * LS :sasl=PLAIN")
+            ft.feed(":srv CAP motd ACK :sasl")
+            ft.feed("AUTHENTICATE +")
+            ft.feed(":srv 903 motd :SASL authentication successful")
+            ft.feed(":srv 001 motd :Welcome")
+            runCurrent()
+            assertTrue(client.state.value is IrcClientState.Ready)
+
+            ft.feed(":srv 901 motd :You are now logged out")
+            runCurrent()
+            assertEquals("AUTHENTICATE PLAIN", ft.sent.last())
+            var attemptedChunks = 0
+            ft.beforeSend = { if (++attemptedChunks == 2) throw IOException("continuation write failed") }
+            val before = ft.sent.size
+            ft.feed("AUTHENTICATE +")
+            runCurrent()
+
+            assertEquals(2, attemptedChunks)
+            val line = ft.sent.drop(before).single()
+            assertEquals(400, line.substringAfter("AUTHENTICATE ").length)
+            assertTrue(ft.closed)
+            assertEquals(IrcClientState.Disconnected, client.state.value)
+        }
+
     private suspend fun TestScope.registerFallback(
         ft: FakeTransport,
         nick: String = "motd",
@@ -1512,11 +1568,11 @@ class IrcClientTest {
             runCurrent()
             ft.feed(":srv CAP * LS :$fullLs")
             runCurrent()
-            ft.feed(":srv CAP bob ACK :$fullLs")
+            ft.feed(":srv CAP motd ACK :$fullLs")
             runCurrent()
             ft.feed("AUTHENTICATE +")
             runCurrent()
-            ft.feed(":srv 904 bob :SASL authentication failed")
+            ft.feed(":srv 904 motd :SASL authentication failed")
             runCurrent()
 
             val state = client.state.value
@@ -2588,6 +2644,160 @@ class IrcClientTest {
             job.cancel()
 
             assertTrue(collected.any { it is IrcEvent.CapsChanged && it.added.contains("draft/chathistory") })
+        }
+
+    @Test
+    fun `live SASL waits for a compatible CAP ACK and recovers after failure`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = IrcClient(config(SaslMechanism.PLAIN, "alice", "s3cret"), ft.factory(), clientScope())
+            client.start()
+            ft.feed(":srv CAP * LS :sasl=PLAIN")
+            ft.feed(":srv CAP motd ACK :sasl")
+            ft.feed("AUTHENTICATE +")
+            ft.feed(":srv 903 motd :SASL authentication successful")
+            ft.feed(":srv 001 motd :Welcome")
+            runCurrent()
+            assertTrue(client.state.value is IrcClientState.Ready)
+            ft.sent.clear()
+
+            ft.feed(":srv CAP motd DEL :sasl")
+            ft.feed(":srv 901 motd motd!u@h :Logged out")
+            ft.feed(":srv CAP motd NEW :sasl=FUTURE,EXTERNAL")
+            runCurrent()
+            assertTrue(ft.sent.isEmpty())
+
+            ft.feed(":srv CAP motd NEW :sasl=FUTURE,PLAIN")
+            ft.feed(":srv CAP motd NEW :sasl=FUTURE,PLAIN")
+            runCurrent()
+            assertEquals(listOf("CAP REQ :sasl"), ft.sent)
+            assertTrue("sasl" in client.pendingFeatureCaps.value)
+            ft.feed(":srv CAP motd NAK :sasl")
+            ft.feed(":srv CAP motd ACK :sasl")
+            runCurrent()
+            assertFalse(client.hasCap("sasl"))
+            assertTrue(client.pendingFeatureCaps.value.isEmpty())
+            assertEquals(listOf("CAP REQ :sasl"), ft.sent)
+
+            ft.sent.clear()
+            ft.feed(":srv CAP motd NEW :sasl=FUTURE,PLAIN")
+            ft.feed(":srv CAP motd ACK :sasl")
+            ft.feed(":srv CAP motd ACK :sasl")
+            ft.feed(":srv CAP motd NEW :sasl=FUTURE,PLAIN")
+            ft.feed(":other!u@h AUTHENTICATE +")
+            ft.feed("AUTHENTICATE +")
+            ft.feed("AUTHENTICATE +")
+            ft.feed(":srv 904 motd :SASL authentication failed")
+            ft.feed("AUTHENTICATE +")
+            runCurrent()
+            val payload = Base64.getEncoder().encodeToString("alice\u0000alice\u0000s3cret".toByteArray())
+            assertEquals(listOf("CAP REQ :sasl", "AUTHENTICATE PLAIN", "AUTHENTICATE $payload"), ft.sent)
+            assertEquals(setOf("sasl=FUTURE,PLAIN"), client.caps)
+            assertTrue(client.state.value is IrcClientState.Ready)
+            assertFalse(ft.closed)
+
+            ft.sent.clear()
+            ft.feed(":srv CAP motd DEL :sasl")
+            ft.feed(":srv CAP motd NEW :sasl")
+            ft.feed(":srv CAP motd ACK :sasl")
+            ft.feed(":srv CAP motd DEL :sasl")
+            ft.feed("AUTHENTICATE +")
+            ft.feed(":srv CAP motd NEW :sasl")
+            ft.feed(":srv CAP motd ACK :sasl")
+            ft.feed(":srv 903 motd :Stale success from the previous exchange")
+            ft.feed("AUTHENTICATE +")
+            ft.feed(":srv 900 motd motd!u@h alice :Logged in")
+            ft.feed(":srv 903 motd :SASL authentication successful")
+            runCurrent()
+            assertEquals(
+                listOf("CAP REQ :sasl", "AUTHENTICATE PLAIN", "CAP REQ :sasl", "AUTHENTICATE PLAIN", "AUTHENTICATE $payload"),
+                ft.sent,
+            )
+            assertTrue(client.state.value is IrcClientState.Ready)
+        }
+
+    @Test
+    fun `live SASL retries once when CAP NEW restores a mechanism rejected by 908`() =
+        runTest {
+            for (failedFirst in listOf(false, true)) {
+                val ft = FakeTransport()
+                val client = IrcClient(config(SaslMechanism.PLAIN, "alice", "s3cret"), ft.factory(), clientScope())
+                client.start()
+                ft.feed(":srv CAP * LS :sasl=PLAIN")
+                ft.feed(":srv CAP motd ACK :sasl")
+                ft.feed("AUTHENTICATE +")
+                ft.feed(":srv 903 motd :SASL authentication successful")
+                ft.feed(":srv 001 motd :Welcome")
+                ft.feed(":srv 901 motd motd!u@h :Logged out")
+                runCurrent()
+                assertTrue(client.state.value is IrcClientState.Ready)
+                assertEquals("AUTHENTICATE PLAIN", ft.sent.last())
+                ft.sent.clear()
+
+                if (failedFirst) ft.feed(":srv 904 motd :SASL authentication failed")
+                ft.feed(":srv 908 motd EXTERNAL :Available mechanisms")
+                ft.feed("AUTHENTICATE +")
+                runCurrent()
+                assertTrue(ft.sent.isEmpty())
+
+                ft.feed(":srv CAP motd NEW :sasl=PLAIN")
+                ft.feed(":srv CAP motd NEW :sasl=PLAIN")
+                runCurrent()
+                assertEquals(listOf("AUTHENTICATE PLAIN"), ft.sent)
+                assertTrue(client.state.value is IrcClientState.Ready)
+            }
+        }
+
+    @Test
+    fun `live SASL tracks login and logout around late capability availability`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = IrcClient(config(SaslMechanism.EXTERNAL), ft.factory(), clientScope())
+            client.start()
+            ft.feed(":srv CAP * LS :sasl")
+            ft.feed(":srv CAP motd ACK :sasl")
+            ft.feed("AUTHENTICATE +")
+            ft.feed(":srv 903 motd :SASL authentication successful")
+            ft.feed(":srv CAP motd DEL :sasl")
+            ft.feed(":srv CAP motd NEW :sasl=EXTERNAL")
+            ft.feed(":srv 001 motd :Welcome")
+            runCurrent()
+            assertTrue(client.state.value is IrcClientState.Ready)
+            assertEquals("CAP REQ :sasl", ft.sent.last())
+
+            ft.sent.clear()
+            ft.feed(":srv 900 motd motd!u@h alice :Logged in")
+            ft.feed(":srv CAP motd ACK :sasl")
+            ft.feed(":srv 901 other other!u@h :Logged out")
+            ft.feed("@batch=history :srv 901 motd motd!u@h :Logged out")
+            runCurrent()
+            assertTrue(ft.sent.isEmpty())
+
+            ft.feed(":srv CAP motd NEW :sasl=FUTURE,PLAIN")
+            ft.feed(":srv 901 motd motd!u@h :Logged out")
+            ft.feed(":srv 901 motd motd!u@h :Logged out")
+            runCurrent()
+            assertTrue(ft.sent.isEmpty())
+            ft.feed(":srv CAP motd NEW :sasl=FUTURE,PLAIN,EXTERNAL")
+            ft.feed("AUTHENTICATE +")
+            ft.feed(":srv 903 motd :SASL authentication successful")
+            runCurrent()
+            assertEquals(listOf("AUTHENTICATE EXTERNAL", "AUTHENTICATE +"), ft.sent)
+            assertTrue(client.state.value is IrcClientState.Ready)
+        }
+
+    @Test
+    fun `live SASL never authenticates when none is configured`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft, caps = "echo-message")
+            ft.feed(":srv CAP motd NEW :sasl=PLAIN,EXTERNAL")
+            ft.feed(":srv CAP motd ACK :sasl")
+            ft.feed(":srv 900 motd motd!u@h alice :Logged in")
+            ft.feed(":srv 901 motd motd!u@h :Logged out")
+            runCurrent()
+            assertTrue(client.hasCap("sasl"))
+            assertTrue(ft.sent.none { it.startsWith("AUTHENTICATE") })
         }
 
     @Test

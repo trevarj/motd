@@ -3,21 +3,28 @@ package io.github.trevarj.motd.irc.client
 import io.github.trevarj.motd.irc.proto.IrcMessage
 import java.util.Base64
 
+internal fun SaslMechanism.isAdvertisedBy(mechanisms: String?): Boolean {
+    if (this == SaslMechanism.NONE) return false
+    return mechanisms.isNullOrEmpty() || mechanisms.split(',').any { it.equals(name, ignoreCase = true) }
+}
+
 /**
- * Drives one SASL exchange, fed line-by-line from the registration state machine.
+ * Drives one SASL exchange during registration or in a registered session.
  *
  * PLAIN: AUTHENTICATE PLAIN -> server `AUTHENTICATE +` -> base64(authzid\\0authcid\\0pass),
  * chunked at 400 bytes; a trailing empty AUTHENTICATE + when the payload length is an exact
  * multiple of 400 (so the server knows the response ended).
  * EXTERNAL: AUTHENTICATE EXTERNAL -> server `+` -> AUTHENTICATE + (identity from the TLS cert).
  *
- * Success = 903. Failure = 904/905/906/907 -> fatal (never retry bad credentials).
+ * The caller decides how to handle failure.
  */
 internal class SaslAuthenticator(
     private val mechanism: SaslMechanism,
     private val user: String?,
     private val password: String?,
 ) {
+    private var sentResponse = false
+
     sealed interface Step {
         /** Emit these AUTHENTICATE lines, then keep feeding server responses. */
         data class Send(
@@ -46,8 +53,9 @@ internal class SaslAuthenticator(
     fun onMessage(msg: IrcMessage): Step =
         when (msg.command) {
             "AUTHENTICATE" -> {
-                // Server prompts with `AUTHENTICATE +` to request our response payload.
-                if (msg.params.firstOrNull() == "+") {
+                // Both supported mechanisms are client-first and send exactly one response.
+                if (!sentResponse && msg.params.firstOrNull() == "+") {
+                    sentResponse = true
                     when (mechanism) {
                         SaslMechanism.PLAIN -> Step.Send(plainResponse())
                         SaslMechanism.EXTERNAL -> Step.Send(listOf("AUTHENTICATE +"))
@@ -59,14 +67,27 @@ internal class SaslAuthenticator(
             }
 
             "903" -> {
-                Step.Done
+                if (sentResponse) Step.Done else Step.Ignore
             }
 
-            // RPL_SASLSUCCESS
-            "904", "905", "906", "907" -> {
-                Step.Failed(
-                    "SASL ${msg.command}: ${msg.params.lastOrNull().orEmpty()}",
-                )
+            "902", "904", "905", "906", "907" -> {
+                Step.Failed("SASL ${msg.command}: ${msg.params.lastOrNull().orEmpty()}")
+            }
+
+            "908" -> {
+                if (!mechanism.isAdvertisedBy(msg.params.getOrNull(1))) {
+                    Step.Failed("SASL $mechanism is no longer available")
+                } else {
+                    Step.Ignore
+                }
+            }
+
+            "FAIL" -> {
+                if (msg.params.firstOrNull().equals("AUTHENTICATE", ignoreCase = true)) {
+                    Step.Failed("SASL AUTHENTICATE failed")
+                } else {
+                    Step.Ignore
+                }
             }
 
             else -> {

@@ -513,6 +513,7 @@ class IrcClient(
 
         _state.value = IrcClientState.Registering
         val reg = RegistrationStateMachine(config, nickRecoveryGuard::claim)
+        val runtimeSasl = RuntimeSasl()
         for (a in reg.start()) applyRegAction(a, t, criticalEvents, disconnectedPublished)
 
         val wd =
@@ -583,16 +584,23 @@ class IrcClient(
                     rememberAdvertisedCaps(msg)
                     for (a in reg.onMessage(msg)) {
                         applyRegAction(a, t, criticalEvents, disconnectedPublished, msg.wireSequence)
+                        if (a is RegistrationStateMachine.Action.Complete) {
+                            runtimeSasl.loggedIn = reg.saslLoggedIn
+                            if (!hasCap("sasl") && runtimeAdvertisedCaps["sasl"]?.let(config.sasl::isAdvertisedBy) == true) {
+                                requestRuntimeCaps(t, setOf("sasl"))
+                            }
+                            runtimeSasl.maybeBegin(t)
+                        }
                     }
                 } else {
                     // First post-registration line: release any deferred feature CAP REQs waiting
                     // on proof the stream survived the registration fallback (see SendDeferred).
                     if (msg.command == "CAP") {
-                        dispatch(msg, t, criticalEvents)
+                        dispatch(msg, t, criticalEvents, runtimeSasl)
                         postRegistrationActivity.complete(Unit)
                     } else {
                         postRegistrationActivity.complete(Unit)
-                        dispatch(msg, t, criticalEvents)
+                        dispatch(msg, t, criticalEvents, runtimeSasl)
                     }
                 }
             }
@@ -653,6 +661,12 @@ class IrcClient(
             is RegistrationStateMachine.Action.Send -> {
                 runCatching { sendSerialized(t, a.line) }
                     .onFailure {
+                        if (a.line.startsWith("AUTHENTICATE ")) {
+                            if (it is CancellationException) throw it
+                            runCatching { t.close() }
+                            throw IOException("SASL write failed")
+                        }
+
                         if (a.line.startsWith("NICK ")) outboundLock.withLock { if (transport === t) regainDisarmed = true }
                     }
             }
@@ -729,11 +743,12 @@ class IrcClient(
         }
     }
 
-    /** Steady-state dispatch: label correlation → CAP NEW/DEL → batch assembly → event mapping. */
+    /** Steady-state dispatch: response correlation → CAP/SASL → batch assembly → event mapping. */
     private suspend fun dispatch(
         incoming: IrcMessage,
         t: IrcTransport,
         criticalEvents: Channel<IrcEvent>,
+        runtimeSasl: RuntimeSasl,
     ) {
         // Credential-bearing service commands must never become persisted self-echo chat rows.
         if (consumeSensitiveEcho(incoming)) return
@@ -755,11 +770,12 @@ class IrcClient(
         if (unlabeledChatHistory.route(msg)) return
         if (unlabeledSearch.route(msg)) return
 
-        // Runtime CAP NEW/DEL.
+        // Mid-session capability changes and authentication.
         if (msg.command == "CAP") {
-            handleRuntimeCap(msg, t, criticalEvents)
+            handleRuntimeCap(msg, t, criticalEvents, runtimeSasl)
             return
         }
+        if (runtimeSasl.onMessage(msg, t)) return
 
         // A bouncer may publish Ready before 001; the upstream's authoritative nick still wins.
         if (msg.command == "001" && msg.isLiveNickReply()) {
@@ -1239,10 +1255,104 @@ class IrcClient(
             }
         }
 
+    /** Reader-owned state for this socket's post-registration SASL exchanges. */
+    private inner class RuntimeSasl {
+        var loggedIn = false
+        private var exchange: SaslAuthenticator? = null
+
+        fun capabilityLost() {
+            // Services can disappear without sending RPL_LOGGEDOUT; allow reauth after CAP returns.
+            loggedIn = false
+            exchange = null
+        }
+
+        suspend fun maybeBegin(t: IrcTransport) {
+            if (loggedIn || exchange != null || !hasCap("sasl") || !config.sasl.isAdvertisedBy(runtimeAdvertisedCaps["sasl"])) return
+            val auth = SaslAuthenticator(config.sasl, config.saslUser, config.saslPassword)
+            exchange = auth
+            send(t, auth.begin())
+        }
+
+        suspend fun onMessage(
+            msg: IrcMessage,
+            t: IrcTransport,
+        ): Boolean {
+            if (config.sasl == SaslMechanism.NONE) return false
+            when (msg.command) {
+                "AUTHENTICATE", "FAIL" -> {
+                    if (!msg.isLiveNickReply()) return false
+                }
+
+                "900", "901", "902", "903", "904", "905", "906", "907", "908" -> {
+                    if (!msg.isLiveNickReply() || !msg.addressesNick(selfNick.get(), isupport)) return false
+                }
+
+                else -> {
+                    return false
+                }
+            }
+            when (msg.command) {
+                "900" -> {
+                    loggedIn = true
+                }
+
+                "901" -> {
+                    val wasLoggedIn = loggedIn
+                    loggedIn = false
+                    if (wasLoggedIn) maybeBegin(t)
+                }
+
+                "908" -> {
+                    msg.params.getOrNull(1)?.let { runtimeAdvertisedCaps["sasl"] = it }
+                }
+            }
+            val auth = exchange ?: return false
+            when (val step = auth.onMessage(msg)) {
+                is SaslAuthenticator.Step.Send -> {
+                    for (line in step.lines) if (!send(t, line)) break
+                }
+
+                SaslAuthenticator.Step.Done -> {
+                    exchange = null
+                    loggedIn = true
+                }
+
+                is SaslAuthenticator.Step.Failed -> {
+                    exchange = null
+                }
+
+                SaslAuthenticator.Step.Ignore -> {}
+            }
+            return msg.command == "AUTHENTICATE"
+        }
+
+        private suspend fun send(
+            t: IrcTransport,
+            line: String,
+        ): Boolean {
+            val sent =
+                try {
+                    outboundLock.withLock {
+                        if (transport !== t) return@withLock false
+                        t.send(line)
+                        true
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    runCatching { t.close() }
+                    throw IOException("SASL write failed")
+                }
+            if (!sent) exchange = null
+            return sent
+        }
+    }
+
     private suspend fun handleRuntimeCap(
         msg: IrcMessage,
         t: IrcTransport,
         criticalEvents: Channel<IrcEvent>,
+        runtimeSasl: RuntimeSasl,
     ) {
         val sub = msg.params.getOrNull(1) ?: return
         val tokens =
@@ -1251,28 +1361,32 @@ class IrcClient(
                 .split(' ')
                 .filter { it.isNotEmpty() }
         val caps = tokens.map { it.removePrefix("-").substringBefore('=') }.toSet()
+        val saslWasUsable = "sasl" in caps && hasCap("sasl") && config.sasl.isAdvertisedBy(runtimeAdvertisedCaps["sasl"])
+        val requestedSasl = "sasl" in _pendingFeatureCaps.value
         rememberAdvertisedCaps(msg)
         when (sub) {
             "NEW" -> {
-                // REQ any tier cap newly advertised that we want.
-                val activeMetadata =
-                    METADATA_CAP_ALIASES.firstOrNull { alias ->
-                        alias in caps && negotiatedCaps.any { it.substringBefore('=') == alias }
-                    }
-                if (activeMetadata != null) {
-                    val value = runtimeAdvertisedCaps[activeMetadata].orEmpty()
-                    val token = if (value.isEmpty()) activeMetadata else "$activeMetadata=$value"
+                // CAP NEW can change the value of an already-enabled capability.
+                for (name in caps) {
+                    if ((name != "sasl" && name !in METADATA_CAP_ALIASES) || !hasCap(name)) continue
+                    val value = runtimeAdvertisedCaps[name].orEmpty()
+                    val token = if (value.isEmpty()) name else "$name=$value"
                     if (token !in negotiatedCaps) {
-                        negotiatedCaps = negotiatedCaps.filterNotTo(linkedSetOf()) { it.substringBefore('=') == activeMetadata } + token
-                        publishRuntimeCaps(criticalEvents, setOf(activeMetadata), emptySet())
+                        negotiatedCaps = negotiatedCaps.filterNotTo(linkedSetOf()) { it.substringBefore('=') == name } + token
+                        publishRuntimeCaps(criticalEvents, setOf(name), emptySet())
                     }
                 }
-                val newlyAvailable = caps - _pendingFeatureCaps.value
+                var newlyAvailable = caps - _pendingFeatureCaps.value
+                if ("sasl" in newlyAvailable && config.sasl != SaslMechanism.NONE && !config.sasl.isAdvertisedBy(runtimeAdvertisedCaps["sasl"])) {
+                    newlyAvailable -= "sasl"
+                }
                 val candidates = if (hasCap("batch")) newlyAvailable else newlyAvailable - METADATA_VERSIONED_CAPS
                 requestRuntimeCaps(t, CapNegotiator.runtimeRequestSet(candidates, negotiatedAndPendingMetadataCaps(), config.extraCaps))
+                if ("sasl" in caps && !saslWasUsable) runtimeSasl.maybeBegin(t)
             }
 
             "DEL" -> {
+                if ("sasl" in caps) runtimeSasl.capabilityLost()
                 negotiatedCaps = negotiatedCaps.filterNotTo(linkedSetOf()) { it.substringBefore('=') in caps }
                 publishRuntimeCaps(criticalEvents, emptySet(), caps, caps)
             }
@@ -1286,17 +1400,21 @@ class IrcClient(
                 val added =
                     tokens
                         .filterNot { it.startsWith("-") }
-                        .map { token ->
+                        .mapNotNull { token ->
                             val name = token.substringBefore('=')
                             val value =
-                                token.substringAfter(
-                                    '=',
-                                    missingDelimiterValue = runtimeAdvertisedCaps[name].orEmpty(),
-                                )
+                                if (name == "sasl") {
+                                    if (!requestedSasl && !hasCap("sasl")) return@mapNotNull null
+                                    runtimeAdvertisedCaps[name].orEmpty()
+                                } else {
+                                    token.substringAfter('=', missingDelimiterValue = runtimeAdvertisedCaps[name].orEmpty())
+                                }
                             if (value.isEmpty()) name else "$name=$value"
                         }.toSet()
                 negotiatedCaps = negotiatedCaps.filterNotTo(linkedSetOf()) { it.substringBefore('=') in removed } + added
                 publishRuntimeCaps(criticalEvents, added.mapTo(linkedSetOf()) { it.substringBefore('=') }, removed, caps)
+                if ("sasl" in removed) runtimeSasl.capabilityLost()
+                if (requestedSasl && "sasl" in caps) runtimeSasl.maybeBegin(t)
             }
 
             "NAK" -> {
@@ -1333,7 +1451,12 @@ class IrcClient(
         val want = caps - _pendingFeatureCaps.value
         if (want.isEmpty()) return
         _pendingFeatureCaps.value += want
-        for (b in CapNegotiator.batches(want)) runCatching { sendSerialized(t, "CAP REQ :$b") }
+        for (b in CapNegotiator.batches(want)) {
+            runCatching { sendSerialized(t, "CAP REQ :$b") }.onFailure {
+                if (it is CancellationException) throw it
+                if ("sasl" in want && "sasl" in b.split(' ')) _pendingFeatureCaps.value -= "sasl"
+            }
+        }
     }
 
     private suspend fun publishRuntimeCaps(

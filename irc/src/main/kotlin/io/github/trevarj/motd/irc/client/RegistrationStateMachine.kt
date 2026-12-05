@@ -94,6 +94,8 @@ internal class RegistrationStateMachine(
 
     private val isupport = Isupport()
     private var sasl: SaslAuthenticator? = null
+    var saslLoggedIn = false
+        private set
     private var preAwayAttempted = false
     private var preAwayRejected = false
 
@@ -134,8 +136,12 @@ internal class RegistrationStateMachine(
                 onCap(msg)
             }
 
-            "AUTHENTICATE", "900", "901", "902", "903", "904", "905", "906", "907" -> {
+            "AUTHENTICATE" -> {
                 onSasl(msg)
+            }
+
+            "900", "901", "902", "903", "904", "905", "906", "907", "908" -> {
+                if (msg.addressesNick(nick, isupport)) onSasl(msg) else emptyList()
             }
 
             "464" -> {
@@ -162,7 +168,7 @@ internal class RegistrationStateMachine(
             }
 
             "FAIL" -> {
-                onFail(msg)
+                if (phase == Phase.SASL && msg.params.firstOrNull().equals("AUTHENTICATE", ignoreCase = true)) onSasl(msg) else onFail(msg)
             }
 
             "376", "422" -> {
@@ -201,6 +207,8 @@ internal class RegistrationStateMachine(
         val capsText = msg.params.last()
         parseAdvertised(capsText)
         if (multiline) return emptyList()
+
+        unsupportedSaslReason()?.let { return fail(it, fatal = true) }
 
         // Full LS received: compute request set and send REQs.
         phase = Phase.CAP_REQ
@@ -241,6 +249,7 @@ internal class RegistrationStateMachine(
                 .split(' ')
                 .filter { it.isNotEmpty() }
         for (c in caps) recordAcked(c)
+        if (phase == Phase.SASL && !hasAcked("sasl")) return fail("SASL capability disabled during registration", fatal = true)
         ackedBatches++
         return maybeAfterReq()
     }
@@ -263,6 +272,7 @@ internal class RegistrationStateMachine(
             if (!hasAcked("sasl")) {
                 return fail("SASL required but server did not offer it", fatal = true)
             }
+            unsupportedSaslReason()?.let { return fail(it, fatal = true) }
             phase = Phase.SASL
             val authenticator = SaslAuthenticator(config.sasl, config.saslUser, config.saslPassword)
             sasl = authenticator
@@ -271,13 +281,37 @@ internal class RegistrationStateMachine(
         return afterSasl()
     }
 
+    private fun unsupportedSaslReason(): String? {
+        val mechanisms = advertised["sasl"] ?: return null
+        if (config.sasl == SaslMechanism.NONE || config.sasl.isAdvertisedBy(mechanisms)) return null
+        return "Server does not advertise SASL ${config.sasl}"
+    }
+
     private fun onSasl(msg: IrcMessage): List<Action> {
+        if (!msg.isLiveNickReply()) return emptyList()
+        when (msg.command) {
+            "900" -> saslLoggedIn = true
+            "901" -> saslLoggedIn = false
+        }
         val s = sasl ?: return emptyList()
         return when (val step = s.onMessage(msg)) {
-            is SaslAuthenticator.Step.Send -> step.lines.map { Action.Send(it) }
-            SaslAuthenticator.Step.Done -> afterSasl()
-            is SaslAuthenticator.Step.Failed -> fail(step.reason, fatal = true)
-            SaslAuthenticator.Step.Ignore -> emptyList()
+            is SaslAuthenticator.Step.Send -> {
+                step.lines.map { Action.Send(it) }
+            }
+
+            SaslAuthenticator.Step.Done -> {
+                sasl = null
+                saslLoggedIn = true
+                afterSasl()
+            }
+
+            is SaslAuthenticator.Step.Failed -> {
+                fail(step.reason, fatal = true)
+            }
+
+            SaslAuthenticator.Step.Ignore -> {
+                emptyList()
+            }
         }
     }
 
@@ -314,6 +348,9 @@ internal class RegistrationStateMachine(
 
     private fun onWelcome(msg: IrcMessage): List<Action> {
         if (phase == Phase.DONE || phase == Phase.FAILED || !msg.isLiveNickReply()) return emptyList()
+        if (config.sasl != SaslMechanism.NONE && phase != Phase.WELCOME) {
+            return fail("SASL required but server completed registration before authentication", fatal = true)
+        }
         // 001 <nick> :Welcome — server's canonical nick wins.
         val fallback =
             msg.params.firstOrNull()?.takeIf {
@@ -416,6 +453,13 @@ internal class RegistrationStateMachine(
         when (subcommand) {
             "NEW" -> {
                 parseAdvertised(tokens.joinToString(" "))
+                if ("sasl" in names && phase == Phase.SASL) {
+                    unsupportedSaslReason()?.let { return fail(it, fatal = true) }
+                }
+                if ("sasl" in names && hasAcked("sasl")) {
+                    acked.removeAll { it.substringBefore('=') == "sasl" }
+                    recordAcked("sasl")
+                }
                 if ("batch" in names) batchNew = true
                 if ("labeled-response" in names) labeledResponseNew = true
                 for (alias in METADATA_CAP_ALIASES) {
@@ -437,6 +481,10 @@ internal class RegistrationStateMachine(
             }
 
             "DEL" -> {
+                if ("sasl" in names) {
+                    if (phase == Phase.SASL) return fail("SASL capability withdrawn during registration", fatal = true)
+                    saslLoggedIn = false
+                }
                 names.forEach(advertised::remove)
                 acked.removeAll { it.substringBefore('=') in names }
                 postWelcomeCapReqs.removeAll { it in names }
@@ -478,6 +526,7 @@ internal class RegistrationStateMachine(
         fatal: Boolean,
     ): List<Action> {
         phase = Phase.FAILED
+        sasl = null
         return listOf(Action.Fail(reason, fatal))
     }
 
@@ -493,7 +542,8 @@ internal class RegistrationStateMachine(
 
     /** Record an ACKed cap, encoding its LS value as `name=value` when present. */
     private fun recordAcked(cap: String) {
-        val name = cap.removePrefix("-").removePrefix("=").removePrefix("~")
+        val normalized = cap.removePrefix("-").removePrefix("=").removePrefix("~")
+        val name = if (normalized.substringBefore('=') == "sasl") "sasl" else normalized
         if (cap.startsWith('-')) {
             acked.removeAll { it.substringBefore('=') == name }
             return
@@ -531,6 +581,7 @@ internal class RegistrationStateMachine(
                 add("cap-notify")
                 add("labeled-response")
                 addAll(METADATA_CAP_ALIASES)
+                add("sasl") // The live SASL handler also checks the mechanism advertisement.
                 // Slash-auth children are already bound by their SASL authcid and must not BOUNCER BIND.
                 if (config.bouncerNetId == null) add("soju.im/bouncer-networks")
             }

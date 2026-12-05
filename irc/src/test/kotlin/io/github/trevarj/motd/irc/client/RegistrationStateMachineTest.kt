@@ -119,6 +119,54 @@ class RegistrationStateMachineTest {
     }
 
     @Test
+    fun `SASL LS uses the configured mechanism with unknown or absent advertisements`() {
+        val advertisements =
+            listOf(
+                SaslMechanism.PLAIN to "sasl",
+                SaslMechanism.PLAIN to "sasl=FUTURE,EXTERNAL,PLAIN",
+                SaslMechanism.EXTERNAL to "sasl=FUTURE,PLAIN,external",
+            )
+        for ((mechanism, advertisement) in advertisements) {
+            val config = IrcClientConfig("irc.example", 6697, true, "motd", "motd", "motd", sasl = mechanism)
+            val machine = RegistrationStateMachine(config)
+            machine.start()
+            val partial = IrcMessage(command = "CAP", params = listOf("*", "LS", "*", advertisement))
+            assertTrue(machine.onMessage(partial).isEmpty())
+            assertEquals(listOf("CAP REQ :sasl"), machine.onMessage(cap("LS", "")).sentLines())
+            assertEquals(listOf("AUTHENTICATE $mechanism"), machine.onMessage(cap("ACK", "sasl")).sentLines())
+            machine.onMessage(IrcMessage(command = "AUTHENTICATE", params = listOf("+")))
+            assertEquals(listOf("CAP END"), machine.onMessage(IrcMessage(command = "903", params = listOf("motd", "Authenticated"))).sentLines())
+            val complete = machine.onMessage(IrcMessage(command = "001", params = listOf("motd", "Welcome")))
+            assertEquals(setOf(advertisement), complete.filterIsInstance<RegistrationStateMachine.Action.Complete>().single().caps)
+        }
+    }
+
+    @Test
+    fun `SASL LS rejects an unavailable configured mechanism without falling back`() {
+        val config = IrcClientConfig("irc.example", 6697, true, "motd", "motd", "motd", sasl = SaslMechanism.PLAIN)
+        val machine = RegistrationStateMachine(config)
+        machine.start()
+        assertEquals(
+            listOf(RegistrationStateMachine.Action.Fail("Server does not advertise SASL PLAIN", fatal = true)),
+            machine.onMessage(cap("LS", "sasl=FUTURE,EXTERNAL")),
+        )
+    }
+
+    @Test
+    fun `SASL numerics for another nick cannot fail or finish registration`() {
+        val config = IrcClientConfig("irc.example", 6697, true, "motd", "motd", "motd", sasl = SaslMechanism.EXTERNAL)
+        val machine = RegistrationStateMachine(config)
+        machine.start()
+        machine.onMessage(cap("LS", "sasl=EXTERNAL"))
+        assertEquals(listOf("AUTHENTICATE EXTERNAL"), machine.onMessage(cap("ACK", "sasl")).sentLines())
+
+        assertTrue(machine.onMessage(IrcMessage(command = "908", params = listOf("other", "PLAIN", "Available mechanisms"))).isEmpty())
+        assertEquals(listOf("AUTHENTICATE +"), machine.onMessage(IrcMessage(command = "AUTHENTICATE", params = listOf("+"))).sentLines())
+        assertTrue(machine.onMessage(IrcMessage(command = "903", params = listOf("other", "Authenticated"))).isEmpty())
+        assertEquals(listOf("CAP END"), machine.onMessage(IrcMessage(command = "903", params = listOf("MoTD", "Authenticated"))).sentLines())
+    }
+
+    @Test
     fun `Soju password mismatch after successful child SASL reports a selection failure`() {
         val machine =
             RegistrationStateMachine(
@@ -127,7 +175,8 @@ class RegistrationStateMachineTest {
         machine.start()
         machine.onMessage(cap("LS", "sasl soju.im/bouncer-networks"))
         machine.onMessage(cap("ACK", "sasl"))
-        assertEquals(listOf("CAP END"), machine.onMessage(IrcMessage(command = "903")).sentLines())
+        machine.onMessage(IrcMessage(command = "AUTHENTICATE", params = listOf("+")))
+        assertEquals(listOf("CAP END"), machine.onMessage(IrcMessage(command = "903", params = listOf("motd", "Authenticated"))).sentLines())
 
         val fail = machine.onMessage(IrcMessage(command = "464", params = listOf("motd", "Failed to connect"))).single()
         assertEquals(RegistrationStateMachine.Action.Fail("Soju could not select the upstream network", fatal = true), fail)
