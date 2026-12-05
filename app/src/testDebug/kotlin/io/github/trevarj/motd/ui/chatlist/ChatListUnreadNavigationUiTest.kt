@@ -5,6 +5,7 @@ import android.hardware.input.InputManager
 import android.view.InputDevice
 import androidx.compose.foundation.focusable
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -433,7 +434,8 @@ class ChatListUnreadNavigationUiTest {
                 if (trackPresentationOwner) {
                     currentChatListPresentationOwner(controller)?.let { entry ->
                         val owner = viewModel<ChatListViewModel>(viewModelStoreOwner = entry) { createModel(entry.savedStateHandle) }
-                        val rowCount = owner.state.value.rows.size
+                        val state = owner.state.collectAsState()
+                        val rowCount = state.value.rows.size
                         Text(rowCount.toString(), Modifier.testTag("chatlist_presentation_${entry.id}"))
                     }
                 }
