@@ -213,11 +213,11 @@ internal fun chatListPreviewSender(
         type == BufferType.CHANNEL && messageText != null && it.isNotBlank()
     }
 
-private val ChatCardMetadataWidth = chatCardWidthShare(4)
-private val ChatCardBadgeWidth = chatCardWidthShare(3)
+private val ChatCardMetadataWidth = Modifier.chatCardWidthShare(4)
+private val ChatCardBadgeWidth = Modifier.chatCardWidthShare(3)
 
-private fun chatCardWidthShare(divisor: Int): Modifier =
-    Modifier.layout { measurable, constraints ->
+private fun Modifier.chatCardWidthShare(divisor: Int): Modifier =
+    layout { measurable, constraints ->
         val metadataConstraints =
             if (constraints.hasBoundedWidth) {
                 constraints.copy(maxWidth = (constraints.maxWidth / divisor).coerceAtLeast(constraints.minWidth))

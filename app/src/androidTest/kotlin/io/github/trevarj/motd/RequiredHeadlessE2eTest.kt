@@ -768,43 +768,34 @@ class RequiredHeadlessE2eTest {
                 fixture.flushThroughServer("${token}p$ordinal")
                 Thread.sleep(2)
             }
-            fixture.flushThroughServer("${token}gap")
-        }
-        runBlocking {
-            coroutineScope {
-                // Subscribed BEFORE the reconnect, and it has to stay that way: the probe waits for
-                // this buffer to become active and then settle, and per-buffer status is a
-                // conflating StateFlow, so a late subscriber can miss the whole episode.
-                //
-                // The active window no longer opens when the pass starts. A catch-up pass is latent
-                // until CHATHISTORY TARGETS proves at least one room moved — a reconnect that finds
-                // nothing changed is not something the user should watch — so the first active
-                // status here is published at discovery's first changed page rather than at
-                // registration. This buffer IS changed (260 rows landed while the socket was down),
-                // so the episode still runs Queued -> Syncing -> settled, with a real round trip
-                // between the reveal and the settle. The 45s budget is unchanged and still covers
-                // one discovery round trip plus one newest page.
-                val historySettled =
-                    async(start = CoroutineStart.UNDISPATCHED) {
-                        HistorySyncProbe(bootstrap.seams.history(), milestones).awaitCycle(bufferId)
-                    }
-                bootstrap.seams.connections().connect(network.childId)
-                connectionProbe.awaitReady(
-                    network.childId,
-                    setOf("draft/chathistory", "draft/read-marker", "batch", "message-tags", "server-time"),
-                )
-                historySettled.await()
+            // Keep the seeding client joined until catch-up has fetched the newest page.
+            // Otherwise its QUIT can occupy one of the 50 history slots before we reconnect.
+            runBlocking {
+                coroutineScope {
+                    // Subscribe before reconnect: a late collector can miss the whole cycle
+                    // because per-buffer status is a conflating StateFlow.
+                    val historySettled =
+                        async(start = CoroutineStart.UNDISPATCHED) {
+                            HistorySyncProbe(bootstrap.seams.history(), milestones).awaitCycle(bufferId)
+                        }
+                    bootstrap.seams.connections().connect(network.childId)
+                    connectionProbe.awaitReady(
+                        network.childId,
+                        setOf("draft/chathistory", "draft/read-marker", "batch", "message-tags", "server-time"),
+                    )
+                    historySettled.await()
+                }
             }
         }
-        // Automatic CHATHISTORY fetches one 50-event newest page; chat-only search omits the
-        // replayed state event in that page.
+        // Automatic CHATHISTORY fetches one 50-event newest page of fixture messages.
+        val catchUpCount = 50
         val recentWindow =
             runBlocking {
                 runProbe.awaitStableRecentRows(
                     token = token,
                     bufferId = bufferId,
-                    minimumCount = 49,
-                    maximumCount = 49,
+                    minimumCount = catchUpCount,
+                    maximumCount = catchUpCount,
                     expectedNewestOrdinal = 260,
                     requiredText = "$token row260",
                     excludedText = "$token row001",
@@ -830,13 +821,13 @@ class RequiredHeadlessE2eTest {
                 withTimeout(10_000) {
                     bootstrap.seams.buffers().observeChatList().first { rows ->
                         rows.singleOrNull { it.bufferId == bufferId }?.let { row ->
-                            row.unreadCount == 49 && row.unreadCountIncomplete
+                            row.unreadCount == catchUpCount && row.unreadCountIncomplete
                         } == true
                     }
                 }
             }
         val boundedRow = listBeforeEntry.single { it.bufferId == bufferId }
-        assertEquals(49, boundedRow.unreadCount)
+        assertEquals(catchUpCount, boundedRow.unreadCount)
         assertTrue(boundedRow.unreadCountIncomplete)
 
         ChatListRobot(compose).open(bufferId)
@@ -855,7 +846,7 @@ class RequiredHeadlessE2eTest {
                     probedEventId = oldestLoaded.id,
                     probedMsgid = oldestLoaded.msgid,
                 ),
-            expectedLabel = "49+ new messages",
+            expectedLabel = "$catchUpCount+ new messages",
         )
         compose.waitForIdle()
         assertMarkerAtLeast(bootstrap, bufferId, marker)
@@ -868,14 +859,14 @@ class RequiredHeadlessE2eTest {
         // viewport that does not move fetches nothing more. The wire is timestamp-only (soju
         // advertises MSGREFTYPES=timestamp): the catch-up gap must stay RECOVERABLE across
         // msgid-less saturated pages for the fill to run past its FIRST page at all — the regression
-        // this pins, and the reason the count is 199 rather than 99.
+        // this pins.
         //
         // This step is also the negative control for the seam-prefetch signal itself. Loading has
         // exactly one demand source now, so a signal that never reports the seam — a viewport range
         // that is never derived, a debounce that never settles, a set never handed to the ViewModel
-        // — leaves the window at 49 and fails here loudly rather than degrading quietly.
+        // — leaves the window at 50 and fails here loudly rather than degrading quietly.
         //
-        // An EXACT count, because the outcome is deterministic: 49 + 3 * 50 = 199. It used to be a
+        // An EXACT count, because the outcome is deterministic: 50 + 3 * 50 = 200. It used to be a
         // range only because two demand sources were both aiming at this interval — the seam's own
         // load and Paging's Recent APPEND — and which of them claimed a boundary first decided how
         // many of the three pages landed anything. That contention is gone structurally: Recent
@@ -887,8 +878,8 @@ class RequiredHeadlessE2eTest {
         // refused until the reader scrolls further into history, and nothing here scrolls. A range
         // would now hide exactly the defect it was papering over.
         //
-        // 199 is also the most this surface can observe: the chat-only search caps at newest-200
-        // rows, and the marker row occupies the 200th slot.
+        // Search caps at 200, so verify the room's unread count as well: otherwise an extra page
+        // could land and the search window would still look identical.
         //
         // Paging's own APPEND still auto-fires with no scroll — the initial source load of an
         // under-initialLoadSize store returns nextKey == null, which is unconditional Paging3
@@ -898,31 +889,40 @@ class RequiredHeadlessE2eTest {
         // Hosted through [awaitWhileComposing] rather than `runBlocking`, and that is not a style
         // choice: everything this step waits for is produced by composition-scoped effects, which
         // the compose rule can only run while the instrumentation thread is inside a Compose wait.
+        val postOpenCount = 200
         val postOpenWindow =
             awaitWhileComposing(
                 "settled post-open history window for buffer=$bufferId",
                 probeTimeoutMs = HISTORY_WINDOW_SETTLE_TIMEOUT_MS,
             ) {
-                runProbe.awaitStableRecentRows(
-                    token = token,
-                    bufferId = bufferId,
-                    minimumCount = 199,
-                    maximumCount = 199,
-                    expectedNewestOrdinal = 260,
-                    // row062 is the OLDEST row the budgeted fill reaches, so it exists only in the
-                    // terminal state: the probe cannot settle on a mid-cascade snapshot, and a row from
-                    // the pre-open window would have settled it immediately and asserted nothing.
-                    requiredText = "$token row062",
-                    excludedText = "$token row001",
-                    // The three pages are one uninterrupted cascade now, but a slow hosted emulator can
-                    // still quiesce between them. A longer quiet window keeps the settle off a
-                    // pre-terminal snapshot that would hand the reopen divider stale oldest-row anchors.
-                    // Wall-clock, on the probe's own dispatcher, not the rule's test clock.
-                    stableMs = 4_000,
-                    // Pinned rather than defaulted so the probe and the Compose pump hosting it are
-                    // provably the same budget; see awaitWhileComposing.
-                    timeoutMs = HISTORY_WINDOW_SETTLE_TIMEOUT_MS,
-                )
+                val rows =
+                    runProbe.awaitStableRecentRows(
+                        token = token,
+                        bufferId = bufferId,
+                        minimumCount = postOpenCount,
+                        maximumCount = postOpenCount,
+                        expectedNewestOrdinal = 260,
+                        // row061 is the oldest row the budgeted fill reaches, so a partially loaded
+                        // window cannot settle early.
+                        requiredText = "$token row061",
+                        excludedText = "$token row001",
+                        // The three pages are one uninterrupted cascade now, but a slow hosted emulator can
+                        // still quiesce between them. A longer quiet window keeps the settle off a
+                        // pre-terminal snapshot that would hand the reopen divider stale oldest-row anchors.
+                        // Wall-clock, on the probe's own dispatcher, not the rule's test clock.
+                        stableMs = 4_000,
+                        // Pinned rather than defaulted so the probe and the Compose pump hosting it are
+                        // provably the same budget; see awaitWhileComposing.
+                        timeoutMs = HISTORY_WINDOW_SETTLE_TIMEOUT_MS,
+                    )
+                val room =
+                    bootstrap.seams
+                        .buffers()
+                        .observeChatList()
+                        .first()
+                        .single { row -> row.bufferId == bufferId }
+                assertEquals("Opening the room must fetch exactly one history gap quantum", postOpenCount, room.unreadCount)
+                rows
             }
         // The reopen entry re-resolves against the grown island: its two oldest rows become the
         // next divider anchor.
@@ -930,9 +930,8 @@ class RequiredHeadlessE2eTest {
         val reopenOldest = orderedPostOpen.first()
         val reopenSecond = orderedPostOpen[1]
 
-        // Reopening anchors a bounded entry on the settled window, not the backlog. The divider
-        // count equals the visible unread window rows (fixture rows plus k), so no exact label is
-        // pinned here; the frozen "49+" assertion above already proves the bounded-catch-up label.
+        // Reopening anchors on the grown unread window, not the backlog. The exact divider label
+        // was already checked on cold entry.
         scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ChatListRobot(compose).apply {
             awaitTag("chatlist_row_$bufferId")
@@ -957,7 +956,7 @@ class RequiredHeadlessE2eTest {
         // No search pin after the reopen: its entry lands ON the window's oldest unread row (the
         // APPEND boundary), so the boundary hint appends one more bounded page, which can saturate
         // the chat-only search surface (newest-200 cap) and become indistinguishable from deeper
-        // windows there. The backfill mechanics are already pinned by the ranged settle above;
+        // windows there. The backfill mechanics are already pinned by the exact settle above;
         // deeper paging is verified by row001 becoming reachable plus the terminal canonicality and
         // newest-200 cap assertions below.
         //
@@ -1057,8 +1056,7 @@ class RequiredHeadlessE2eTest {
         // placeholder rule that makes that true in a room too large to retain — a deliberately
         // reverted predicate still passes here. That rule is pinned where it can actually fail, on a
         // 400-row store with real placeholders: see `BoundedIslandMarkReadTest` and `ChatModelsTest`,
-        // both of which do fail against the reverted predicate. Growing this fixture past `maxSize`
-        // would move the pinned 199/200 row counts above, so the split is intentional.
+        // which both do fail against the reverted predicate.
         timeline.assertNotAtConversationBottom()
         scenario.scenario?.onActivity { it.recreate() }
         // Activity recreation replays the same deep entry from scratch on the same cold budget,

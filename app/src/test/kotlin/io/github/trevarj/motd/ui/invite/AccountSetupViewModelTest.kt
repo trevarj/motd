@@ -361,7 +361,7 @@ class AccountSetupViewModelTest {
                     vm.requestOftcVerification()
                     transport.awaitCommand("PRIVMSG NickServ :IDENTIFY")
                     nickServReply("You are now identified for alice.")
-                    transport.awaitCommand("PRIVMSG NickServ :REVERIFY")
+                    assertEquals("PRIVMSG NickServ REVERIFY", transport.awaitCommand("PRIVMSG NickServ"))
                     transport.close()
                     awaitPhase(AccountSetupPhase.VERIFY)
                     assertTrue(vm.state.value.needsReconnect)
