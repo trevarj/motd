@@ -149,6 +149,10 @@ flowchart TD
   Selected utility rows/tabs use `secondaryContainer`/`onSecondaryContainer` and retain native
   indicators and selection semantics. Tertiary utility fills are reserved for settings-search targets;
   content swatches and conversation colors are not utility chrome.
+- Settings navigation uses supporting-size summaries and mirrored chevrons. Home
+  dividers align with row titles; Networks separates peer networks and bouncer
+  families without splitting a bouncer from its children. Disabled rows mute the
+  action label while keeping explanations and current values readable.
 - Settings search localizes its catalog only for a nonblank query and reuses it
   while the query changes. Configuration, network, and upload changes refresh it.
   Android Back and toolbar Back close active search before leaving Settings;

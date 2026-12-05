@@ -32,7 +32,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -193,14 +193,16 @@ internal fun SettingsNavigationRow(
                 if (summary != null || value != null) {
                     {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            summary?.let { Text(it) }
-                            value?.let { MetadataPill(it) }
+                            summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            value?.let {
+                                if (enabled) MetadataPill(it) else Text(it, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 } else {
                     null
                 },
-            trailingContent = { Icon(Icons.Outlined.ChevronRight, contentDescription = null) },
+            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
             colors =
                 if (enabled) {
                     colors
@@ -252,12 +254,19 @@ internal fun SettingsActionRow(
     destructive: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     ListItem(
         headlineContent = {
-            Text(title, color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified)
+            val color =
+                when {
+                    !enabled -> colors.disabledHeadlineColor
+                    destructive -> MaterialTheme.colorScheme.error
+                    else -> Color.Unspecified
+                }
+            Text(title, color = color)
         },
         supportingContent = summary?.let { text -> ({ Text(text) }) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        colors = colors,
         modifier = modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).semantics { role = Role.Button },
     )
 }
@@ -385,8 +394,11 @@ internal fun SwitchRow(
 }
 
 @Composable
-internal fun SettingsDivider() {
-    HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+internal fun SettingsDivider(afterLeadingIcon: Boolean = false) {
+    HorizontalDivider(
+        Modifier.padding(start = if (afterLeadingIcon) 56.dp else 16.dp, end = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
 }
 
 @Composable

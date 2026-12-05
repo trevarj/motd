@@ -1065,6 +1065,13 @@ class SettingsHomeAndPrimitivesUiTest {
                             SettingsValueRow("Ordinary title", "Current value", summary = "Supporting description")
                             SettingsActionRow("Ordinary action", onClick = {})
                             SettingsActionRow("Destructive action", destructive = true, onClick = {})
+                            SettingsActionRow(
+                                "Unavailable destructive action",
+                                summary = "Wait until the current cleanup finishes",
+                                enabled = false,
+                                destructive = true,
+                                onClick = {},
+                            )
                         }
                         RadioRow("Disabled choice", selected = false, enabled = false, onClick = {})
                         SwitchRow("Disabled switch", "Why unavailable", checked = false, onCheckedChange = {}, enabled = false)
@@ -1130,6 +1137,7 @@ class SettingsHomeAndPrimitivesUiTest {
                     "Ordinary title" to scheme.onSurface,
                     "Supporting description" to scheme.onSurfaceVariant,
                     "Ordinary action" to scheme.onSurface,
+                    "Wait until the current cleanup finishes" to scheme.onSurfaceVariant,
                     "Input text" to scheme.onSurface,
                     "Input metadata" to scheme.onSurfaceVariant,
                     "Input placeholder" to scheme.onSurfaceVariant,
@@ -1138,6 +1146,7 @@ class SettingsHomeAndPrimitivesUiTest {
                 }
                 assertEquals("$theme destructive", scheme.error, inkOf("Destructive action"))
                 assertNotEquals("$theme error stays colored", neutral, inkOf("Destructive action"))
+                assertEquals("$theme disabled destructive action", inkOf("Disabled choice"), inkOf("Unavailable destructive action"))
                 assertEquals("$theme filled action", scheme.onPrimary, inkOf("Filled action"))
                 assertTrue("$theme filled contrast", contrastRatio(inkOf("Filled action"), scheme.primary) >= 4.5)
                 assertEquals("$theme inverse content", scheme.inverseOnSurface, inkOf("Inverse content"))

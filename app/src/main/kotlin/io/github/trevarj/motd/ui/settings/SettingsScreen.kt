@@ -245,7 +245,7 @@ private fun SettingsRoot(
             modifier = Modifier.testTag("settings_category_appearance"),
             onClick = onOpenAppearance,
         )
-        SettingsDivider()
+        SettingsDivider(afterLeadingIcon = true)
         SettingsNavigationRow(
             title = stringResource(R.string.settings_chat),
             icon = Icons.Outlined.ChatBubbleOutline,
@@ -254,7 +254,7 @@ private fun SettingsRoot(
             modifier = Modifier.testTag("settings_category_chat"),
             onClick = onOpenChat,
         )
-        SettingsDivider()
+        SettingsDivider(afterLeadingIcon = true)
         SettingsNavigationRow(
             title = stringResource(R.string.settings_security),
             icon = Icons.Outlined.Security,
@@ -280,7 +280,7 @@ private fun SettingsRoot(
             modifier = Modifier.testTag("settings_category_delivery"),
             onClick = onOpenDelivery,
         )
-        SettingsDivider()
+        SettingsDivider(afterLeadingIcon = true)
         SettingsNavigationRow(
             title = stringResource(R.string.settings_notifications),
             icon = Icons.Outlined.Notifications,
@@ -289,7 +289,7 @@ private fun SettingsRoot(
             modifier = Modifier.testTag("settings_category_notifications"),
             onClick = onOpenNotifications,
         )
-        SettingsDivider()
+        SettingsDivider(afterLeadingIcon = true)
         SettingsNavigationRow(
             title = stringResource(R.string.settings_uploads),
             icon = Icons.Outlined.CloudUpload,
@@ -309,7 +309,7 @@ private fun SettingsRoot(
             modifier = Modifier.testTag("settings_category_history"),
             onClick = onOpenHistory,
         )
-        SettingsDivider()
+        SettingsDivider(afterLeadingIcon = true)
         SettingsNavigationRow(
             title = stringResource(R.string.settings_backup_restore),
             icon = Icons.Outlined.ImportExport,
@@ -317,7 +317,7 @@ private fun SettingsRoot(
             modifier = Modifier.testTag("settings_category_backup_restore"),
             onClick = onOpenBackupRestore,
         )
-        SettingsDivider()
+        SettingsDivider(afterLeadingIcon = true)
         SettingsNavigationRow(
             title = stringResource(R.string.settings_labs),
             icon = Icons.Outlined.Science,
@@ -326,7 +326,7 @@ private fun SettingsRoot(
             modifier = Modifier.testTag("settings_category_labs"),
             onClick = onOpenLabs,
         )
-        SettingsDivider()
+        SettingsDivider(afterLeadingIcon = true)
         SettingsNavigationRow(
             title = stringResource(R.string.settings_about),
             icon = Icons.Outlined.Info,

@@ -92,7 +92,8 @@ fun NetworksSettingsContent(
         val organized = organizeNetworks(networks, zncNetworkIds)
         if (organized.bouncerRoots.isNotEmpty()) {
             SettingsGroup(title = stringResource(R.string.settings_bouncers_section)) {
-                organized.bouncerRoots.forEach { root ->
+                organized.bouncerRoots.forEachIndexed { index, root ->
+                    if (index > 0) SettingsDivider()
                     NetworkRow(root, networks, zncNetworkIds, connectionStates[root.id], onOpenNetwork)
                     organized.childrenByRoot[root.id].orEmpty().forEach { child ->
                         NetworkRow(child, networks, zncNetworkIds, connectionStates[child.id], onOpenNetwork, child = true)
@@ -102,12 +103,18 @@ fun NetworksSettingsContent(
         }
         if (organized.direct.isNotEmpty()) {
             SettingsGroup(title = stringResource(R.string.settings_direct_networks_section)) {
-                organized.direct.forEach { NetworkRow(it, networks, zncNetworkIds, connectionStates[it.id], onOpenNetwork) }
+                organized.direct.forEachIndexed { index, network ->
+                    if (index > 0) SettingsDivider()
+                    NetworkRow(network, networks, zncNetworkIds, connectionStates[network.id], onOpenNetwork)
+                }
             }
         }
         if (organized.orphanChildren.isNotEmpty()) {
             SettingsGroup(title = stringResource(R.string.settings_managed_networks_section)) {
-                organized.orphanChildren.forEach { NetworkRow(it, networks, zncNetworkIds, connectionStates[it.id], onOpenNetwork, child = true) }
+                organized.orphanChildren.forEachIndexed { index, network ->
+                    if (index > 0) SettingsDivider()
+                    NetworkRow(network, networks, zncNetworkIds, connectionStates[network.id], onOpenNetwork, child = true)
+                }
             }
         }
     }
