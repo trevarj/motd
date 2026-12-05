@@ -892,8 +892,11 @@ fun MotdNavGraph(
 @Composable
 internal fun currentChatListPresentationOwner(navController: NavHostController): NavBackStackEntry? {
     val visibleEntries by navController.visibleEntries.collectAsState()
-    if (visibleEntries.isEmpty() || navController.currentBackStackEntry == null) return null
-    return navController.getBackStackEntry<ChatListRoute>().takeIf { it.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED) }
+    if (visibleEntries.isEmpty()) return null
+    val currentEntry = navController.currentBackStackEntry ?: return null
+    val listEntry = remember(navController, currentEntry) { navController.getBackStackEntry<ChatListRoute>() }
+    val lifecycle by listEntry.lifecycle.currentStateFlow.collectAsState()
+    return listEntry.takeIf { lifecycle.isAtLeast(Lifecycle.State.CREATED) }
 }
 
 internal fun NavController.popFrom(entry: NavBackStackEntry) {
