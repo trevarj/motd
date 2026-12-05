@@ -1,0 +1,315 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T19:13:49Z",
+  "title": "Design System: motd",
+  "extensions": {
+    "colorMeta": {
+      "ayu-light.primary": {
+        "role": "primary",
+        "displayName": "Ayu Light primary",
+        "tonalRamp": [
+          "oklch(16% 0.0605 52.4)",
+          "oklch(27% 0.1021 52.4)",
+          "oklch(39% 0.1475 52.4)",
+          "oklch(51% 0.1627 52.4)",
+          "oklch(63% 0.1627 52.4)",
+          "oklch(74% 0.1322 52.4)",
+          "oklch(85% 0.0762 52.4)",
+          "oklch(95% 0.0254 52.4)"
+        ]
+      },
+      "ayu-light.secondary": {
+        "role": "secondary",
+        "displayName": "Ayu Light secondary",
+        "tonalRamp": [
+          "oklch(16% 0.0667 125.6)",
+          "oklch(27% 0.1126 125.6)",
+          "oklch(39% 0.1626 125.6)",
+          "oklch(51% 0.1793 125.6)",
+          "oklch(63% 0.1793 125.6)",
+          "oklch(74% 0.1457 125.6)",
+          "oklch(85% 0.0841 125.6)",
+          "oklch(95% 0.0280 125.6)"
+        ]
+      },
+      "ayu-light.tertiary": {
+        "role": "tertiary",
+        "displayName": "Ayu Light tertiary",
+        "tonalRamp": [
+          "oklch(16% 0.0373 223.0)",
+          "oklch(27% 0.0630 223.0)",
+          "oklch(39% 0.0910 223.0)",
+          "oklch(51% 0.1004 223.0)",
+          "oklch(63% 0.1004 223.0)",
+          "oklch(74% 0.0815 223.0)",
+          "oklch(85% 0.0470 223.0)",
+          "oklch(95% 0.0157 223.0)"
+        ]
+      },
+      "ayu-light.surface": {
+        "role": "neutral",
+        "displayName": "Ayu Light surface",
+        "tonalRamp": [
+          "oklch(16% 0.0006 247.8)",
+          "oklch(27% 0.0011 247.8)",
+          "oklch(39% 0.0015 247.8)",
+          "oklch(51% 0.0017 247.8)",
+          "oklch(63% 0.0017 247.8)",
+          "oklch(74% 0.0014 247.8)",
+          "oklch(85% 0.0008 247.8)",
+          "oklch(95% 0.0003 247.8)"
+        ]
+      },
+      "ayu-dark.primary": {
+        "role": "primary",
+        "displayName": "Ayu Dark primary",
+        "tonalRamp": [
+          "oklch(16% 0.0483 82.2)",
+          "oklch(27% 0.0815 82.2)",
+          "oklch(39% 0.1178 82.2)",
+          "oklch(51% 0.1298 82.2)",
+          "oklch(63% 0.1298 82.2)",
+          "oklch(74% 0.1055 82.2)",
+          "oklch(85% 0.0609 82.2)",
+          "oklch(95% 0.0203 82.2)"
+        ]
+      },
+      "ayu-dark.secondary": {
+        "role": "secondary",
+        "displayName": "Ayu Dark secondary",
+        "tonalRamp": [
+          "oklch(16% 0.0649 125.8)",
+          "oklch(27% 0.1096 125.8)",
+          "oklch(39% 0.1583 125.8)",
+          "oklch(51% 0.1745 125.8)",
+          "oklch(63% 0.1745 125.8)",
+          "oklch(74% 0.1418 125.8)",
+          "oklch(85% 0.0818 125.8)",
+          "oklch(95% 0.0273 125.8)"
+        ]
+      },
+      "ayu-dark.tertiary": {
+        "role": "tertiary",
+        "displayName": "Ayu Dark tertiary",
+        "tonalRamp": [
+          "oklch(16% 0.0465 225.7)",
+          "oklch(27% 0.0785 225.7)",
+          "oklch(39% 0.1135 225.7)",
+          "oklch(51% 0.1251 225.7)",
+          "oklch(63% 0.1251 225.7)",
+          "oklch(74% 0.1016 225.7)",
+          "oklch(85% 0.0586 225.7)",
+          "oklch(95% 0.0195 225.7)"
+        ]
+      },
+      "ayu-dark.surface": {
+        "role": "neutral",
+        "displayName": "Ayu Dark surface",
+        "tonalRamp": [
+          "oklch(16% 0.0051 264.1)",
+          "oklch(27% 0.0086 264.1)",
+          "oklch(39% 0.0124 264.1)",
+          "oklch(51% 0.0136 264.1)",
+          "oklch(63% 0.0136 264.1)",
+          "oklch(74% 0.0111 264.1)",
+          "oklch(85% 0.0064 264.1)",
+          "oklch(95% 0.0021 264.1)"
+        ]
+      },
+      "neutral-reading.light": {
+        "role": "neutral",
+        "displayName": "Neutral reading ink: light",
+        "tonalRamp": [
+          "oklch(16% 0.0000 0.0)",
+          "oklch(27% 0.0000 0.0)",
+          "oklch(39% 0.0000 0.0)",
+          "oklch(51% 0.0000 0.0)",
+          "oklch(63% 0.0000 0.0)",
+          "oklch(74% 0.0000 0.0)",
+          "oklch(85% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "neutral-reading.dark": {
+        "role": "neutral",
+        "displayName": "Neutral reading ink: dark",
+        "tonalRamp": [
+          "oklch(16% 0.0000 0.0)",
+          "oklch(27% 0.0000 0.0)",
+          "oklch(39% 0.0000 0.0)",
+          "oklch(51% 0.0000 0.0)",
+          "oklch(63% 0.0000 0.0)",
+          "oklch(74% 0.0000 0.0)",
+          "oklch(85% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "true-black": {
+        "role": "neutral",
+        "displayName": "True black base",
+        "tonalRamp": [
+          "oklch(16% 0.0000 0.0)",
+          "oklch(27% 0.0000 0.0)",
+          "oklch(39% 0.0000 0.0)",
+          "oklch(51% 0.0000 0.0)",
+          "oklch(63% 0.0000 0.0)",
+          "oklch(74% 0.0000 0.0)",
+          "oklch(85% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title-medium": {
+        "displayName": "Conversation title",
+        "purpose": "Names and familiar navigation hierarchy; bold on unread cards."
+      },
+      "body-large": {
+        "displayName": "Message body",
+        "purpose": "Chat content across all three densities."
+      },
+      "body-medium": {
+        "displayName": "Message preview",
+        "purpose": "Single-line chat preview and neutral value metadata."
+      },
+      "label-small": {
+        "displayName": "Compact label",
+        "purpose": "Timestamp and small chat metadata."
+      }
+    },
+    "motion": [
+      {
+        "name": "micro",
+        "value": "140ms cubic-bezier(0.2,0,0,1)",
+        "purpose": "Brief container and affordance feedback."
+      },
+      {
+        "name": "standard",
+        "value": "210ms cubic-bezier(0.2,0,0,1)",
+        "purpose": "Standard Compose fade."
+      },
+      {
+        "name": "navigation",
+        "value": "340ms cubic-bezier(0.2,0,0,1)",
+        "purpose": "Bounded navigation tween."
+      },
+      {
+        "name": "chat-back",
+        "value": "420ms cubic-bezier(0.2,0,0,1)",
+        "purpose": "Returning from a conversation to the list."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "native-dual-pane",
+        "value": "720px"
+      },
+      {
+        "name": "native-resizable-pane",
+        "value": "840px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Filled button",
+      "kind": "button",
+      "refersTo": "filled-button",
+      "description": "Material primary action; the active theme supplies primary and onPrimary.",
+      "html": "<button type=\"button\" class=\"ds-filled\">Export</button>",
+      "css": ".ds-filled{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 24px;border:0;border-radius:999px;font:500 14px/20px sans-serif;letter-spacing:.1px;cursor:pointer;background:#FF8F40;color:#000000;}.ds-filled:hover{background:color-mix(in srgb,#FF8F40 92%,#000000)}.ds-filled:active{background:color-mix(in srgb,#FF8F40 88%,#000000)}.ds-filled:focus-visible{outline:2px solid #171717;outline-offset:2px}"
+    },
+    {
+      "name": "Filled tonal button",
+      "kind": "button",
+      "refersTo": "tonal-button",
+      "description": "Secondary action on the secondary container; this variant includes a leading icon.",
+      "html": "<button type=\"button\" class=\"ds-tonal\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Add network</button>",
+      "css": ".ds-tonal{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 24px;border:0;border-radius:999px;font:500 14px/20px sans-serif;letter-spacing:.1px;cursor:pointer;background:color-mix(in oklab, #86B300 18%, #F8F9FA);color:#171717}.ds-tonal:hover{background:color-mix(in srgb,color-mix(in oklab, #86B300 18%, #F8F9FA) 92%,#171717)}.ds-tonal:active{background:color-mix(in srgb,color-mix(in oklab, #86B300 18%, #F8F9FA) 88%,#171717)}.ds-tonal:focus-visible{outline:2px solid #171717;outline-offset:2px}"
+    },
+    {
+      "name": "Outlined settings search",
+      "kind": "input",
+      "refersTo": "outlined-search",
+      "description": "Labeled Material outlined field with a leading search icon.",
+      "html": "<label class=\"ds-search\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.5 15.5 21 21M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z\"/></svg><input type=\"search\" aria-label=\"Search settings\" placeholder=\"Search settings\"></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 12px;border:1px solid color-mix(in srgb, #171717 65%, #F8F9FA);border-radius:8px;color:#171717;background:color-mix(in srgb, #F8F9FA 90%, white)}.ds-search:focus-within{outline:2px solid #171717;outline-offset:2px;outline-offset:0}.ds-search input{border:0;outline:0;background:transparent;min-width:0;flex:1;font:400 16px/24px sans-serif;color:inherit}.ds-search input::placeholder{color:color-mix(in srgb, #171717 65%, #F8F9FA)}"
+    },
+    {
+      "name": "Metadata pill",
+      "kind": "chip",
+      "refersTo": "metadata-pill",
+      "description": "Wrapping neutral status text with no action or selection semantics.",
+      "html": "<span class=\"ds-value\">5 networks</span>",
+      "css": ".ds-value{display:inline-block;padding:4px 8px;border-radius:12px;color:#171717;background:color-mix(in srgb, #F8F9FA 85%, #171717);font:400 14px/20px sans-serif}"
+    },
+    {
+      "name": "Settings top bar",
+      "kind": "nav",
+      "refersTo": "settings-top-bar",
+      "description": "Native context title, labeled Back, and search action.",
+      "html": "<header class=\"ds-top\"><button class=\"ds-top-action\" type=\"button\" aria-label=\"Back\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 12H4m0 0 7 7M4 12l7-7\"/></svg></button><span>Settings</span><button class=\"ds-top-action\" type=\"button\" aria-label=\"Search settings\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.5 15.5 21 21M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z\"/></svg></button></header>",
+      "css": ".ds-top{display:flex;align-items:center;gap:8px;padding:0 4px;min-height:64px;color:#171717;background:color-mix(in srgb, #F8F9FA 90%, white);font:400 22px/28px sans-serif}.ds-top span{flex:1}.ds-top-action{display:grid;place-items:center;min-width:48px;min-height:48px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}.ds-top-action:hover{background:color-mix(in srgb, #F8F9FA 90%, #171717)}.ds-top-action:active{background:color-mix(in srgb, #F8F9FA 85%, #171717)}.ds-top-action:focus-visible{outline:2px solid #171717;outline-offset:2px}"
+    },
+    {
+      "name": "Grouped settings navigation",
+      "kind": "nav",
+      "refersTo": "settings-navigation-row",
+      "description": "Full-row navigation with a readable supporting description on a low tonal group.",
+      "html": "<button class=\"ds-setting\" type=\"button\"><span><strong>Appearance</strong><small>Personalize themes, text size, chat layout, avatars, and wallpaper.</small></span><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 6 6 6-6 6\"/></svg></button>",
+      "css": ".ds-setting{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:16px;text-align:start;color:#171717;background:color-mix(in srgb, #F8F9FA 90%, #171717);font:400 16px/24px sans-serif;cursor:pointer}.ds-setting small{display:block;font:400 12px/16px sans-serif}.ds-setting strong{font-weight:500}.ds-setting svg{flex:none}.ds-setting:hover{background:color-mix(in srgb, #F8F9FA 85%, #171717)}.ds-setting:active{background:color-mix(in oklab, #86B300 18%, #F8F9FA)}.ds-setting:focus-visible{outline:2px solid #171717;outline-offset:2px}"
+    },
+    {
+      "name": "Unread chat card",
+      "kind": "card",
+      "refersTo": "chat-card",
+      "description": "Compact card showing an unread title and preview, aligned time, and separate count.",
+      "html": "<button class=\"ds-chat\" type=\"button\"><span class=\"ds-avatar\" aria-hidden=\"true\">#</span><span class=\"ds-chat-body\"><strong>#guix</strong><span>See you around the next build.</span></span><span class=\"ds-chat-meta\"><time>8m</time><span class=\"ds-count\" aria-label=\"1 unread\">1</span></span></button>",
+      "css": ".ds-chat{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:10px 12px;border:0;border-radius:16px;color:#171717;background:color-mix(in oklab,color-mix(in oklab, #FF8F40 17%, #F8F9FA) 20%,#F8F9FA);text-align:start;font:500 14px/20px sans-serif;cursor:pointer}.ds-avatar{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:30%;background:#FF8F40;color:#000000;font:500 24px/32px sans-serif}.ds-chat-body{display:grid;gap:2px;flex:1;min-width:0}.ds-chat-body strong{font:700 16px/24px sans-serif}.ds-chat-body span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-chat-meta{display:grid;justify-items:end;align-self:start;gap:4px;font:400 11px/16px sans-serif;font-variant-numeric:tabular-nums}.ds-count{min-width:20px;border-radius:999px;background:#FF8F40;color:#000000;text-align:center;font-weight:700;line-height:20px}.ds-chat:hover{background:color-mix(in oklab, #FF8F40 17%, #F8F9FA)}.ds-chat:active{background:color-mix(in oklab, #86B300 18%, #F8F9FA)}.ds-chat:focus-visible{outline:2px solid #171717;outline-offset:2px}"
+    },
+    {
+      "name": "Comfortable received bubble",
+      "kind": "card",
+      "refersTo": "comfortable-bubble",
+      "description": "A received message uses a secondary content fill, reading-size body, and a compact time.",
+      "html": "<article class=\"ds-bubble\"><strong>alice</strong><p>See you around the next build.</p><time>8:22 PM</time></article>",
+      "css": ".ds-bubble{display:grid;width:fit-content;max-width:min(100%,560px);padding:6px 10px;border-radius:20px;color:#171717;background:color-mix(in oklab, #86B300 18%, #F8F9FA);font:400 16px/24px sans-serif}.ds-bubble strong{font:700 14px/20px sans-serif}.ds-bubble p{margin:0}.ds-bubble time{justify-self:end;font:500 11px/16px sans-serif;letter-spacing:.5px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Modern IRC App",
+    "overview": "motd looks and behaves like an Android messenger. Chat names and messages lead; network, connection, and protocol detail is visible where it helps someone act. Settings group related decisions without putting the weight of a dashboard behind every control.\n\nThe interface is calm and familiar. Personality belongs to the matte ceramic mark, conversation avatars, palettes, and wallpapers. Familiar Android controls use quiet styling that keeps the action clear. This records the incumbent app, not a new identity.",
+    "keyCharacteristics": [
+      "Native Material 3 controls, semantic colors, and visible state.",
+      "Readable conversations from compact IRC rows to grouped bubbles.",
+      "Tonal layers first; blur and lift only where controls sit over content."
+    ],
+    "rules": [
+      {
+        "name": "The Active Palette Rule",
+        "body": "Device colors alone can use Material You on Android 12+ when enabled. Light and dark slots can hold different built-in or custom palettes. Match text to theme, palette readability corrections, and dark-only true black are independent. True black changes the base surfaces, not every raised layer. Use legible foregrounds against the painted fill, including translucent overlays; do not rewrite authored palette data to solve a local contrast problem. Normal bubble text targets 7:1 and dimmed bubble text 4.5:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Density Is Not Type Size Rule",
+        "body": "UI and conversation size each default to 100% and range from 80% to 140% in 5-point steps. Both still honor system scaling. Changing conversation density changes layout, not the message-body role.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tone First Rule",
+        "body": "Separate resting layers with semantic fills and readable dividers, not shadows. Native overlays may lift; conversation shadows are optional and off by default. Where chat-list chrome replays scrolled content, the blur belongs to the backing, never the text, badges, or system glyphs. The default chat-list backing uses a 32 dp blur and a 60% tint; Android API 26–30 uses the unblurred tint.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do pair semantic fills with their foregrounds and verify actual painted contrast in light and dark.",
+      "Do test large text on a compact window and in split view; navigation and actions must stay usable.",
+      "Do keep chrome familiar and give character to the existing artwork and user choices."
+    ],
+    "donts": [
+      "Don't turn an example palette or legacy fallback color into a hard-coded brand requirement.",
+      "Don't use a value pill as a button, or communicate selection or errors by color alone.",
+      "Don't replace themed matte ceramic marks with flat silhouettes or apply neutral export treatment to in-app and launcher artwork."
+    ]
+  }
+}
