@@ -367,6 +367,54 @@ class ChatListSelectionUiTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w280dp-h600dp", fontScale = 2f)
+    fun longMetadataLeavesRoomForReadableTitleAndPreview() {
+        val title = "#build-room-updates"
+        val preview = "Build logs are ready for review"
+        val timestamp = "Wednesday evening after the final nightly build"
+        compose.setContent {
+            MotdTheme(
+                dynamicColor = false,
+                timestampConfig = TimestampConfig(format = TimeFormat.CUSTOM, customPattern = "'$timestamp'"),
+            ) {
+                ChatListRowItem(
+                    row =
+                        row().copy(
+                            type = BufferType.CHANNEL,
+                            displayName = title,
+                            networkName = "Long community network name",
+                            lastMessageSender = "very-long-build-bot-nickname",
+                            lastMessageText = preview,
+                            unreadCount = 12,
+                            mentionCount = 4,
+                        ),
+                    showNetworkChip = true,
+                    onClick = {},
+                    onLongClick = {},
+                )
+            }
+        }
+
+        fun layoutOf(text: String): TextLayoutResult {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose
+                .onNodeWithText(text, useUnmergedTree = true)
+                .assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            return layouts.single()
+        }
+
+        val titleLayout = layoutOf(title)
+        val previewLayout = layoutOf(preview)
+        assertEquals("Long names can wrap at large text sizes", 2, titleLayout.lineCount)
+        assertTrue("The reader can identify the conversation (${titleLayout.size})", titleLayout.getLineEnd(1, visibleEnd = true) >= "#build".length)
+        assertTrue("The reader can see the first word of the preview (${previewLayout.size})", previewLayout.getLineEnd(0, visibleEnd = true) >= "Build".length)
+        assertTrue("The full custom time stays accessible but cannot crowd out the chat", layoutOf(timestamp).isLineEllipsized(0))
+        compose.onNodeWithTag("chatlist_row_mention_badge", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("chatlist_row_unread_badge", useUnmergedTree = true).assertIsDisplayed()
+    }
+
     @Test fun typing_replaces_only_its_chat_preview_until_cleared_or_ineligible() {
         val first = row()
         val second = row().copy(bufferId = 2, displayName = "bob", lastMessageSender = "bob", lastMessageText = "see you later")

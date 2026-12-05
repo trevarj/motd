@@ -164,6 +164,10 @@ flowchart TD
   When Show typing indicators is enabled, a connected chat row replaces its preview text
   and sender with the live animated typing label until typing clears. The timestamp, unread
   badges and row order continue to use the underlying chat state.
+  Cards keep message previews on one line and let conversation names wrap to
+  two lines at large text sizes. Network, sender and timestamp labels have
+  bounded widths, and count badges can stack when space is tight. Timestamps
+  align with the title line and keep their full accessible text when ellipsized.
 - The chat-list canvas, section headers and chat rows share theme `surface`; other utility
   canvases keep `surfaceContainerLowest`. The scrolling viewport extends to the Scaffold's
   window top, including the status area. Its initial content padding reserves the measured

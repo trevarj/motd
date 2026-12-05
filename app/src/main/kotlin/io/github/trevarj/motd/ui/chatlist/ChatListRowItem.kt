@@ -8,6 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -39,7 +40,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -210,6 +213,21 @@ internal fun chatListPreviewSender(
         type == BufferType.CHANNEL && messageText != null && it.isNotBlank()
     }
 
+private val ChatCardMetadataWidth = chatCardWidthShare(4)
+private val ChatCardBadgeWidth = chatCardWidthShare(3)
+
+private fun chatCardWidthShare(divisor: Int): Modifier =
+    Modifier.layout { measurable, constraints ->
+        val metadataConstraints =
+            if (constraints.hasBoundedWidth) {
+                constraints.copy(maxWidth = (constraints.maxWidth / divisor).coerceAtLeast(constraints.minWidth))
+            } else {
+                constraints
+            }
+        val placeable = measurable.measure(metadataConstraints)
+        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+    }
+
 /**
  * One chat-list row: avatar, display name, supporting network/last-message line, relative time, and
  * unread/mention badges. Muted rows use subdued semantic colors with a bell-off glyph.
@@ -343,7 +361,9 @@ fun ChatListRowItem(
             )
             Spacer(Modifier.width(12.dp))
         }
-        Column(modifier = Modifier.weight(1f)) {
+        val previewTime = row.previewTime
+        val alignTime = if (previewTime != null) Modifier.alignByBaseline() else Modifier
+        Column(modifier = Modifier.weight(1f).then(alignTime)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // The presence dot loses its avatar anchor when avatars are hidden, so it leads the
                 // title line instead: query presence stays visible either way.
@@ -354,12 +374,13 @@ fun ChatListRowItem(
                         modifier = Modifier.padding(end = 6.dp),
                     )
                 }
+                val titleStyle = MaterialTheme.typography.titleMedium
                 Text(
                     text = displayTitle ?: profileLabels?.first ?: dickordChannelLabel(row.displayName, dickordEnabled),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = titleStyle,
                     fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Medium,
                     color = readingColor,
-                    maxLines = 1,
+                    maxLines = if (with(LocalDensity.current) { titleStyle.fontSize.toDp() >= 24.dp }) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
@@ -414,6 +435,7 @@ fun ChatListRowItem(
                     NetworkChip(
                         name = stringResource(R.string.dickord_badge),
                         dimmed = true,
+                        modifier = ChatCardMetadataWidth,
                     )
                 }
                 if (showNetworkChip) {
@@ -421,6 +443,7 @@ fun ChatListRowItem(
                     NetworkChip(
                         name = row.networkName,
                         dimmed = true,
+                        modifier = ChatCardMetadataWidth,
                     )
                 }
                 if (syncIndicator != ChatListSyncIndicator.NONE) {
@@ -467,6 +490,7 @@ fun ChatListRowItem(
                                     MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
                             unread = isUnread,
+                            modifier = ChatCardMetadataWidth,
                         )
                         Spacer(Modifier.width(6.dp))
                     }
@@ -523,22 +547,32 @@ fun ChatListRowItem(
         }
         Spacer(Modifier.width(8.dp))
         Column(
+            modifier = alignTime,
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            row.previewTime?.let { time ->
+            if (previewTime != null) {
+                val labelStyle = MaterialTheme.typography.labelSmall
                 Text(
                     text =
                         if (timestampConfig.format == TimeFormat.CUSTOM) {
-                            formatTimestamp(time)
+                            formatTimestamp(previewTime)
                         } else {
-                            relativeChatTime(time, is24Hour = is24Hour)
+                            relativeChatTime(previewTime, is24Hour = is24Hour)
                         },
-                    style = MaterialTheme.typography.labelSmall,
+                    style = remember(labelStyle) { labelStyle.copy(fontFeatureSettings = "tnum") },
+                    fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = ChatCardMetadataWidth,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(
+                modifier = ChatCardBadgeWidth,
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 badges.mutedActivity?.let { count ->
                     MutedActivityBadge(
                         count = count,
