@@ -16,8 +16,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
- * Started service for reply, retry, and mark-read notification actions. A RemoteInput reply is forwarded to
- * [ConnectionManager.sendNotificationReply]; the mark-read action to [ConnectionManager.markRead].
+ * Started service for reply, retry, mark-read and device-local notification mute actions.
  */
 @AndroidEntryPoint
 class NotificationActionService : LifecycleService() {
@@ -76,6 +75,10 @@ class NotificationActionService : LifecycleService() {
                 val upTo = intent.getLongExtra(EXTRA_UP_TO_TIME, 0L)
                 val eventId = intent.getLongExtra(EXTRA_UP_TO_EVENT_ID, 0L)
                 connectionManager.markRead(bufferId, TimelineAnchor(upTo, eventId))
+            }
+
+            ACTION_MUTE -> {
+                notifications.muteForOneHour(bufferId)
             }
 
             else -> {}
@@ -137,6 +140,7 @@ class NotificationActionService : LifecycleService() {
     }
 
     companion object {
+        const val ACTION_MUTE = "io.github.trevarj.motd.MUTE"
         const val ACTION_REPLY = "io.github.trevarj.motd.service.REPLY"
         const val ACTION_RETRY_REPLY = "io.github.trevarj.motd.service.RETRY_REPLY"
         const val ACTION_MARK_READ = "io.github.trevarj.motd.service.MARK_READ"

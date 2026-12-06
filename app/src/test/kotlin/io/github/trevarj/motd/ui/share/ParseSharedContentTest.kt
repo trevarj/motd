@@ -47,6 +47,22 @@ class ParseSharedContentTest {
             stream?.let { putExtra(Intent.EXTRA_STREAM, it) }
         }
 
+    @Test fun directShareAcceptsOnlyCanonicalPositiveRoomIds() {
+        assertEquals(Long.MAX_VALUE, directShareRoomId("motd:chat:${Long.MAX_VALUE}"))
+        for (invalid in listOf(null, "123", "motd:chat:", "motd:chat:0", "motd:chat:-1", "motd:chat:+2", "motd:chat:02", "motd:chat:2/3", "motd:chat:9223372036854775808")) {
+            assertNull(directShareRoomId(invalid))
+        }
+    }
+
+    @Test fun targetedSingleFileRequiresReadableContentBeforeReview() {
+        fun incoming(source: Uri) = sendIntent("image/png", stream = source).putExtra(Intent.EXTRA_SHORTCUT_ID, "motd:chat:7")
+        val request = incoming(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        assertEquals(expectedError(context.getString(R.string.share_batch_error_permission)), classify(request))
+        assertEquals(expectedError(context.getString(R.string.share_batch_error_unsupported)), classify(incoming(Uri.parse("file:///private.txt"))))
+        context.grantShareRead(uri)
+        assertEquals(IncomingContent.Share(PendingShare.File(uri, "image/png")), classify(request))
+    }
+
     @Test fun plainTextShareBecomesText() {
         val share = parseSharedContent(sendIntent(type = "text/plain", text = "hello"))
         assertEquals(PendingShare.Text("hello"), share)

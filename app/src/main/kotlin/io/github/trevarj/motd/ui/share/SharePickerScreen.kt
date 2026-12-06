@@ -17,7 +17,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -33,8 +32,6 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.repo.BufferRepository
-import io.github.trevarj.motd.ui.chat.ComposerDraftStore
-import io.github.trevarj.motd.ui.chat.ComposerPrefill
 import io.github.trevarj.motd.ui.chatlist.ChatListRowItem
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +40,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
@@ -72,7 +68,7 @@ class SharePickerViewModel
     constructor(
         private val bufferRepository: BufferRepository,
         private val store: PendingShareStore,
-        private val draftStore: ComposerDraftStore,
+        private val destinations: ShareDestinations,
     ) : ViewModel() {
         private val queryState = MutableStateFlow("")
         val query: StateFlow<String> = queryState.asStateFlow()
@@ -93,20 +89,10 @@ class SharePickerViewModel
         }
 
         /** Picking only hands off a draft or files; it never sends a message. */
-        suspend fun pick(bufferId: Long): Boolean {
+        fun pick(bufferId: Long): Boolean {
             val current = share ?: return false
-            when (current) {
-                is PendingShare.Text -> {
-                    if (!store.consumeIfUnchanged(current)) return false
-                    draftStore.push(bufferId, ComposerPrefill(current.text))
-                }
-
-                is PendingShare.Attachment -> {
-                    if (!store.assignPendingAttachment(bufferId, current)) return false
-                }
-            }
-            handled = true
-            return true
+            handled = destinations.pick(bufferId, current)
+            return handled
         }
 
         fun cancel() = discardUnhandled()
@@ -131,7 +117,6 @@ fun SharePickerScreen(
 ) {
     val rows by viewModel.targets.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
@@ -187,13 +172,7 @@ fun SharePickerScreen(
                             row = row,
                             showNetworkChip = true,
                             onClick = {
-                                scope.launch {
-                                    if (viewModel.pick(row.bufferId)) {
-                                        onPicked(row.bufferId)
-                                    } else {
-                                        onCancel()
-                                    }
-                                }
+                                if (viewModel.pick(row.bufferId)) onPicked(row.bufferId) else onCancel()
                             },
                             onLongClick = {},
                         )

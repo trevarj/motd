@@ -4,6 +4,8 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.ProviderInfo
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
 import android.content.res.AssetFileDescriptor
 import android.database.Cursor
 import android.database.MatrixCursor
@@ -25,7 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.core.view.drawToBitmap
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -38,10 +40,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.data.db.buffer
+import io.github.trevarj.motd.data.db.inMemoryDb
+import io.github.trevarj.motd.data.db.network
 import io.github.trevarj.motd.data.prefs.*
 import io.github.trevarj.motd.invite.JoinInviteCodec
 import io.github.trevarj.motd.invite.JoinInviteV1
+import io.github.trevarj.motd.service.NotificationPreview
+import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import io.github.trevarj.motd.ui.nav.ChatListRoute
+import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.JoinInviteRoute
 import io.github.trevarj.motd.ui.nav.PalettePreviewRoute
 import io.github.trevarj.motd.ui.nav.SharePickerRoute
@@ -499,6 +507,161 @@ class PaletteImportUiTest {
         assertEquals(listOf(intent), consumed)
     }
 
+    private fun publishShareTargets(vararg roomIds: Long) {
+        val shortcuts = context.getSystemService(ShortcutManager::class.java)
+        assertTrue(
+            shortcuts.addDynamicShortcuts(
+                roomIds.map { id ->
+                    ShortcutInfo
+                        .Builder(context, "motd:chat:$id")
+                        .setShortLabel("Chat $id")
+                        .setCategories(setOf("io.github.trevarj.motd.category.SHARE_CHAT"))
+                        .setIntent(Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW))
+                        .build()
+                },
+            ),
+        )
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun suggestedTextNeedsAPublishedRoomAndExplicitConsentBeforePrefill() {
+        val db = inMemoryDb()
+        try {
+            val room = runBlocking { db.bufferDao().insert(buffer(db.networkDao().insert(network()), "#open")) }
+            val drafts = ComposerDraftStore(db)
+            runBlocking { drafts.saveDraft(room, "unsent", null) }
+            mount(ShareDestinations(context, db, settings, shares, drafts))
+            val incoming =
+                Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_SHORTCUT_ID, "motd:chat:$room")
+                    .putExtra(Intent.EXTRA_TEXT, "suggested")
+            receive(incoming)
+            await { nav.currentDestination?.hasRoute<SharePickerRoute>() == true }
+            assertEquals(PendingShare.Text("suggested"), shares.consume())
+            compose.runOnIdle { nav.popBackStack() }
+
+            publishShareTargets(room)
+            repeat(2) { attempt ->
+                receive(Intent(incoming))
+                compose.waitUntil(10_000) { compose.onAllNodesWithTag("direct_share_add_to_draft").fetchSemanticsNodes().isNotEmpty() }
+                assertEquals(room, nav.currentBackStackEntry!!.toRoute<ChatRoute>().bufferId)
+                assertEquals("unsent", runBlocking { drafts.loadDraft(room)?.text })
+                assertNull(drafts.consume(room))
+                if (attempt == 0) {
+                    compose.onNodeWithText(context.getString(R.string.action_cancel)).performClick()
+                    assertNull(drafts.consume(room))
+                } else {
+                    compose.onNodeWithTag("direct_share_add_to_draft").performClick()
+                }
+                await { consumed.size == attempt + 2 }
+            }
+            assertEquals(listOf("suggested"), drafts.consume(room)?.map { it.text })
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun replacementDuringDirectLookupKeepsOnlyTheNewPickerClaim() {
+        val db = inMemoryDb()
+        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val heldSettings =
+            object : SettingsRepository by settings {
+                override val notificationPreview =
+                    kotlinx.coroutines.flow.flow {
+                        if (entered.complete(Unit)) release.await()
+                        emit(NotificationPreview.FULL)
+                    }
+            }
+
+        try {
+            val room = runBlocking { db.bufferDao().insert(buffer(db.networkDao().insert(network()), "#open")) }
+            publishShareTargets(room)
+            val drafts = ComposerDraftStore(db)
+            mount(ShareDestinations(context, db, heldSettings, shares, drafts))
+
+            fun targeted(
+                id: Long,
+                text: String,
+            ) = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SHORTCUT_ID, "motd:chat:$id")
+                .putExtra(Intent.EXTRA_TEXT, text)
+
+            receive(targeted(room, "obsolete"))
+            await { entered.isCompleted }
+            val latest = targeted(Long.MAX_VALUE, "choose destination")
+            receive(latest)
+            await { nav.currentDestination?.hasRoute<SharePickerRoute>() == true }
+            release.complete(Unit)
+            compose.waitForIdle()
+            assertNull(drafts.consume(room))
+            assertEquals(PendingShare.Text("choose destination"), shares.peek())
+            assertEquals(listOf(latest), consumed)
+        } finally {
+            release.complete(Unit)
+            db.close()
+        }
+    }
+
+    @Config(sdk = [34])
+    @Test
+    fun directBatchUsesExactRoomAndRestoredTargetIsPartOfItsIdentity() {
+        val db = inMemoryDb()
+        try {
+            val rooms =
+                runBlocking {
+                    val networkId = db.networkDao().insert(network())
+                    listOf("#one", "#two").map { db.bufferDao().insert(buffer(networkId, it)) }
+                }
+            publishShareTargets(*rooms.toLongArray())
+            mount(ShareDestinations(context, db, settings, shares, ComposerDraftStore(db)))
+            val first = source(byteArrayOf(1), "first.png")
+            val second = source(byteArrayOf(2), "second.png")
+            val files = arrayListOf(second, first, second)
+            val incoming =
+                Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                    type = "image/png"
+                    putParcelableArrayListExtra(Intent.EXTRA_STREAM, files)
+                    putExtra(Intent.EXTRA_SHORTCUT_ID, "motd:chat:${rooms.first()}")
+                }
+            context.grantShareRead(first, second)
+            receive(incoming)
+            for ((index, roomId) in rooms.withIndex()) {
+                if (index != 0) {
+                    val restored = SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+                    compose.runOnIdle {
+                        intake = owner(restored)
+                        intake!!.receive(Intent(incoming), restoring = true)
+                    }
+                    compose.waitForIdle()
+                    assertEquals(1, consumed.size)
+                    compose.runOnIdle {
+                        intake!!.receive(Intent(incoming).putExtra(Intent.EXTRA_SHORTCUT_ID, "motd:chat:$roomId"), restoring = true)
+                    }
+                }
+                await { consumed.size == index + 1 }
+                assertEquals(roomId, nav.currentBackStackEntry!!.toRoute<ChatRoute>().bufferId)
+                val assigned = checkNotNull(shares.consumeAttachment(roomId))
+                assertEquals(files, (assigned.share as PendingShare.Files).files.map { it.uri })
+                checkNotNull(assigned.batchLease).close()
+                assertNull(shares.peek())
+            }
+            runBlocking { settings.setNotificationPreview(NotificationPreview.GENERIC) }
+            receive(Intent(incoming))
+            await { nav.currentDestination?.hasRoute<SharePickerRoute>() == true }
+            assertEquals(files, (shares.peek() as PendingShare.Files).files.map { it.uri })
+            assertEquals(0, provider.entry(first).opens.get())
+            assertEquals(0, provider.entry(second).opens.get())
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun restoredPickerWithoutItsProcessLocalShareClosesWithError() {
         mount()
         val image = source(byteArrayOf(1, 2, 3), "photo.png")
@@ -605,7 +768,7 @@ class PaletteImportUiTest {
         compose.onNodeWithTag("palette_preview_apply").assertIsEnabled()
     }
 
-    private fun mount() {
+    private fun mount(destinations: ShareDestinations? = null) {
         restoration.setContent {
             val appearance by prefs.config.collectAsState(AppearanceConfig())
             val selection = appearance.paletteSelection
@@ -622,6 +785,7 @@ class PaletteImportUiTest {
                 Surface(Modifier.fillMaxSize()) {
                     NavHost(navController = nav, startDestination = ChatListRoute) {
                         composable<ChatListRoute> { Text("Channels") }
+                        composable<ChatRoute> { Text("Conversation") }
                         composable<PalettePreviewRoute> { entry ->
                             val route = entry.toRoute<PalettePreviewRoute>()
                             val model =
@@ -645,7 +809,7 @@ class PaletteImportUiTest {
                         composable<JoinInviteRoute> { Text("Join invite") }
                         composable<SharePickerRoute> { Text("Share picker") }
                     }
-                    IncomingContentNavigation(intake!!, nav, shares, { consumed.add(it) })
+                    IncomingContentNavigation(intake!!, nav, shares, { consumed.add(it) }, destinations)
                 }
             }
         }

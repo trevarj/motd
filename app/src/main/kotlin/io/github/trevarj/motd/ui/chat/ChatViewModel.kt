@@ -156,6 +156,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -3242,6 +3243,7 @@ class ChatViewModel
          */
         val composerPrefills: Flow<List<ComposerPrefill>> =
             draftStore.prefillPushes
+                .onSubscription { emit(operationalBufferId.value) }
                 .filter { it == operationalBufferId.value }
                 .mapNotNull { draftStore.consume(it) }
 

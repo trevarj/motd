@@ -910,6 +910,7 @@ class BufferStore
                             pinned = winner.pinned || loser.pinned,
                             anchorOrder = rooms.mapNotNull { it.anchorOrder }.minOrNull(),
                             muted = winner.muted || loser.muted,
+                            notificationMuteUntil = maxNullable(winner.notificationMuteUntil, loser.notificationMuteUntil),
                             // The canonical winner owns the current archive decision; an older redirect must
                             // never unexpectedly hide a conversation the user has already revived.
                             archived = winner.archived,

@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.net.Uri
 import android.os.Build
@@ -63,12 +64,14 @@ import io.github.trevarj.motd.irc.event.MessageContext
 import io.github.trevarj.motd.irc.event.ServerTimeSource
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.irc.proto.Prefix
+import io.github.trevarj.motd.ui.share.CONVERSATION_SHORTCUT_PREFIX
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
@@ -78,6 +81,20 @@ import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 import android.provider.Settings as AndroidSettings
+
+private const val SHARE_CATEGORY = "io.github.trevarj.motd.category.SHARE_CHAT"
+private const val NOTIFICATION_CATEGORY = ShortcutInfo.SHORTCUT_CATEGORY_CONVERSATION
+
+internal fun Context.isPublishedDirectShareTarget(roomId: Long): Boolean {
+    if (roomId <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+    val id = "$CONVERSATION_SHORTCUT_PREFIX$roomId"
+    return runCatching {
+        getSystemService(ShortcutManager::class.java).dynamicShortcuts.any {
+            it.id == id && it.isEnabled && SHARE_CATEGORY in it.categories.orEmpty() &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !it.isExcludedFromSurfaces(ShortcutInfo.SURFACE_LAUNCHER))
+        }
+    }.getOrDefault(false)
+}
 
 /**
  * Buffer and sender suppression decision. Quiet hours and away state apply only to new cards.
@@ -199,8 +216,12 @@ class MotdNotifications
 
         // Guarded by history; no presentation lock may span a Room read inside playback's transaction.
         private var historyRevision = 0L
+
+        private val pendingNotificationMutes = mutableListOf<Long>()
         private var currentPreview: NotificationPreview? = null
         private val shortcutRooms = HashMap<String, Job>()
+        private var sharePublication: Job? = null
+        private var recentShareIds: Set<String>? = null
 
         init {
             ensureChannels()
@@ -258,13 +279,44 @@ class MotdNotifications
                     canHaveLegacyActions && !notification.extras.getBoolean(EXTRA_SERVICE_ACTIONS) &&
                         !notification.actions.isNullOrEmpty()
                 }.forEach { manager.cancel(it.tag, it.id) }
-            val shortcuts = conversationShortcuts().map { it.id }
+            sharePublication?.cancel()
+            recentShareIds = null
             if (preview == NotificationPreview.GENERIC) {
                 shortcutRooms.values.forEach { it.cancel() }
                 shortcutRooms.clear()
-                forgetConversationShortcuts(shortcuts)
-            } else {
-                shortcuts.forEach(::watchShortcutRoom)
+                forgetConversationShortcuts(conversationShortcuts().map { it.id })
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                conversationShortcuts().forEach { watchShortcutRoom(it.id) }
+                sharePublication =
+                    applicationScope?.launch {
+                        db.bufferDao().observeDirectShareRooms().distinctUntilChanged().collect { rooms ->
+                            val ids = rooms.mapTo(HashSet()) { "$CONVERSATION_SHORTCUT_PREFIX${it.id}" }
+                            val previous = conversationShortcuts().filter { it.id !in ids }
+                            val retained =
+                                previous
+                                    .mapNotNull { shortcut ->
+                                        val roomId = shortcut.id.removePrefix(CONVERSATION_SHORTCUT_PREFIX).toLongOrNull() ?: return@mapNotNull null
+                                        db.bufferDao().directShareRoom(roomId)?.let { shortcut.id to it }
+                                    }.toMap()
+                            val style = optionalMetadata { settingsRepository.settings.first().avatarStyle } ?: Settings().avatarStyle
+                            if (readPreview() != preview) return@collect
+                            synchronized(history) {
+                                if (sharePublication !== coroutineContext[Job] || currentPreview != preview) return@synchronized
+                                recentShareIds = ids
+                                val existing = conversationShortcuts()
+                                forgetConversationShortcuts(previous.filter { it.id !in retained }.map { it.id }, stopWatching = false)
+                                for (shortcut in existing) {
+                                    val room = retained[shortcut.id] ?: continue
+                                    if (SHARE_CATEGORY !in shortcut.categories.orEmpty()) continue
+                                    publishShortcut(room.id, room.displayName, null, style, existing, shortcut.longLabel?.toString() ?: room.displayName)
+                                    watchShortcutRoom(shortcut.id)
+                                }
+                                rooms.forEach { room ->
+                                    publishShortcut(room.id, room.title, room.network.takeIf { it.isNotBlank() }, style, existing)
+                                }
+                            }
+                        }
+                    }
             }
             currentPreview = preview
         }
@@ -557,18 +609,17 @@ class MotdNotifications
                 val (preview, revision) = previewSnapshot()
                 // Plain suspend reads: Room and DataStore dispatch off the main thread on their own.
                 // Historical enrichment can call this inside Room's exclusive playback transaction.
-                val buffer =
-                    runCatching { db.bufferDao().observeById(bufferId) }.getOrElse { error ->
-                        if (refreshOnly) throw error
-                        null
-                    }
+                val buffer = db.bufferDao().observeById(bufferId)
                 if (buffer != null && (buffer.id != bufferId || buffer.dismissed || buffer.pendingCloseAt != null)) return
+                val muteUntil = buffer?.notificationMuteUntil
+                if (muteUntil != null && System.currentTimeMillis() < muteUntil) return
                 val canonicalEvent =
                     eventId?.let { id ->
                         db.messageDao().byCanonicalId(id)?.takeIf { event ->
                             buffer != null && db.bufferDao().canonicalId(event.bufferId) == buffer.id
                         }
                     }
+                if (canonicalEvent != null && predatesMuteExpiry(canonicalEvent.id, muteUntil)) return
                 if ((eventId != null && canonicalEvent == null) ||
                     canonicalEvent?.kind == MessageKind.REDACTED || canonicalEvent?.suppressesNotifications == true ||
                     (
@@ -740,6 +791,7 @@ class MotdNotifications
                     cachedRows.orEmpty().forEachIndexed { index, row ->
                         checkNotNull(row)
                         if (!row.suppressesNotifications && foolPolicy.allowsNotification(row, type) &&
+                            !predatesMuteExpiry(row.id, muteUntil) &&
                             (type != BufferType.CHANNEL || row.alertsAsMention == thread.channelMentions) &&
                             (effectiveReadAnchor == null || TimelineAnchor(row.serverTime, row.id, row.timelineOrder) > effectiveReadAnchor)
                         ) {
@@ -790,6 +842,7 @@ class MotdNotifications
                 var requestedAlert = false
                 val canPost =
                     commitPreview(preview, revision) {
+                        if (bufferId in pendingNotificationMutes) return
                         val eligibleNewBody = firstPresentation && addedNewBody
                         val now = SystemClock.elapsedRealtime()
                         if (eligibleNewBody) pruneAlertWindows(now)
@@ -934,6 +987,23 @@ class MotdNotifications
                     ).setShowsUserInterface(!automotiveMessaging)
                     .build()
 
+            val muteIntent =
+                PendingIntent.getService(
+                    context,
+                    bufferId.toInt(),
+                    Intent(context, NotificationActionService::class.java)
+                        .setAction(NotificationActionService.ACTION_MUTE)
+                        .setData(destination("mute"))
+                        .putExtra(NotificationActionService.EXTRA_BUFFER_ID, bufferId),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            val muteAction =
+                NotificationCompat.Action
+                    .Builder(android.R.drawable.ic_lock_silent_mode, context.getString(R.string.notification_projection_mute_hour), muteIntent)
+                    .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MUTE)
+                    .setShowsUserInterface(false)
+                    .build()
+
             // Open at this lane's latest represented anchor. The full buffer/lane URI keeps
             // PendingIntents independent even when their truncated request codes collide;
             // FLAG_UPDATE_CURRENT refreshes only this lane's deep-jump extras.
@@ -974,6 +1044,7 @@ class MotdNotifications
                     },
                 ).addAction(replyAction)
                 .addAction(markReadAction)
+                .addAction(muteAction)
                 .build()
         }
 
@@ -1078,6 +1149,7 @@ class MotdNotifications
                 cachedRows.orEmpty().forEachIndexed { index, event ->
                     val row = checkNotNull(event)
                     if (row.id != promoted.id && !row.suppressesNotifications && !row.alertsAsMention &&
+                        !predatesMuteExpiry(row.id, buffer.notificationMuteUntil) &&
                         foolPolicy.allowsNotification(row, BufferType.CHANNEL) &&
                         (readFloor == null || TimelineAnchor(row.serverTime, row.id, row.timelineOrder) > readFloor)
                     ) {
@@ -1188,19 +1260,11 @@ class MotdNotifications
             avatarStyle: AvatarStyle,
         ): String? {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || preview == NotificationPreview.GENERIC ||
-                buffer == null || buffer.type == BufferType.SERVER ||
-                (
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                        androidx.core.content.ContextCompat
-                            .checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
-                        android.content.pm.PackageManager.PERMISSION_GRANTED
-                )
+                buffer == null || buffer.type == BufferType.SERVER || buffer.archived || buffer.dismissed ||
+                buffer.pendingCloseAt != null || buffer.redirectToRoomId != null || buffer.displayName.isBlank()
             ) {
                 return null
             }
-            val id = "$CONVERSATION_SHORTCUT_PREFIX${buffer.id}"
-            val title = buffer.displayName.takeIf { it.isNotBlank() } ?: return null
-            val longLabel = shortcutLongLabel(title, network)
             val shortcuts = conversationShortcuts()
             val watched = shortcutRooms.iterator()
             while (watched.hasNext()) {
@@ -1210,9 +1274,25 @@ class MotdNotifications
                     job.cancel()
                 }
             }
-            val existing = shortcuts.find { it.id == id && (it.isDynamic || it.isCached) }
-            if (existing?.shortLabel?.toString() == title && existing.longLabel?.toString() == longLabel) {
-                watchShortcutRoom(id)
+            return publishShortcut(buffer.id, buffer.displayName, network, avatarStyle, shortcuts)?.also(::watchShortcutRoom)
+        }
+
+        private fun publishShortcut(
+            roomId: Long,
+            title: String,
+            network: String?,
+            avatarStyle: AvatarStyle,
+            shortcuts: List<ShortcutInfoCompat>,
+            retainedLabel: String? = null,
+        ): String? {
+            val id = "$CONVERSATION_SHORTCUT_PREFIX$roomId"
+            val longLabel = retainedLabel ?: shortcutLongLabel(title, network)
+            val shareTarget = recentShareIds?.contains(id) == true
+            val existing = shortcuts.find { it.id == id && it.isDynamic }
+            if (existing?.shortLabel?.toString() == title && existing.longLabel?.toString() == longLabel &&
+                (existing.categories?.contains(SHARE_CATEGORY) == true) == shareTarget &&
+                (!shareTarget || context.isPublishedDirectShareTarget(roomId))
+            ) {
                 return id
             }
 
@@ -1221,6 +1301,8 @@ class MotdNotifications
                 ShortcutInfoCompat
                     .Builder(context, id)
                     .setIsConversation()
+                    .setCategories(setOf(if (shareTarget) SHARE_CATEGORY else NOTIFICATION_CATEGORY))
+                    .setRank(if (shareTarget) 0 else 4)
                     .setShortLabel(title)
                     .setLongLabel(longLabel)
                     .setIcon(icon)
@@ -1231,15 +1313,20 @@ class MotdNotifications
                             .setKey(id)
                             .setIcon(icon)
                             .build(),
-                    ).setIntent(openBufferIntent(buffer.id, "motd://notification/conversation/${buffer.id}".toUri()))
+                    ).setIntent(openBufferIntent(roomId, "motd://notification/conversation/$roomId".toUri()))
                     .apply {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        if (!shareTarget && retainedLabel == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             setExcludedFromSurfaces(ShortcutInfoCompat.SURFACE_LAUNCHER)
                         }
                     }.build()
-            val published = runCatching { ShortcutManagerCompat.pushDynamicShortcut(context, shortcut) }.getOrDefault(false)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+            val published =
+                runCatching {
+                    val manager = context.getSystemService(ShortcutManager::class.java)
+                    val native = shortcut.toShortcutInfo()
+                    if (retainedLabel == null || !manager.updateShortcuts(listOf(native))) manager.pushDynamicShortcut(native)
+                }.isSuccess
             if (!published && existing == null) return null
-            watchShortcutRoom(id)
             return id
         }
 
@@ -1260,11 +1347,15 @@ class MotdNotifications
             network: String?,
         ): String = network?.let { context.getString(R.string.notification_projection_shortcut_on_network, title, it) } ?: title
 
-        private fun forgetConversationShortcuts(ids: List<String>) {
+        private fun forgetConversationShortcuts(
+            ids: List<String>,
+            stopWatching: Boolean = true,
+        ) {
             if (ids.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-            ids.forEach { shortcutRooms.remove(it)?.cancel() }
+            if (stopWatching) ids.forEach { shortcutRooms.remove(it)?.cancel() }
             val label = context.getString(R.string.notification_projection_message)
-            val pinned = conversationShortcuts().filter { it.isPinned && it.id in ids }
+            val shortcutManager = context.getSystemService(ShortcutManager::class.java)
+            val pinned = shortcutManager.pinnedShortcuts.filter { it.id in ids }
             if (pinned.isNotEmpty()) {
                 val sanitized =
                     pinned.map {
@@ -1272,6 +1363,7 @@ class MotdNotifications
                             .Builder(context, it.id)
                             .setShortLabel(label)
                             .setLongLabel(label)
+                            .setCategories(setOf(NOTIFICATION_CATEGORY))
                             .setIcon(IconCompat.createWithResource(context, R.drawable.ic_notification_motd))
                             .setPerson(
                                 Person
@@ -1283,15 +1375,19 @@ class MotdNotifications
                             .build()
                     }
                 if (!ShortcutManagerCompat.updateShortcuts(context, sanitized)) {
-                    sanitized.forEach { shortcut -> optionalMetadata { ShortcutManagerCompat.pushDynamicShortcut(context, shortcut) } }
-                    val remaining =
-                        context
-                            .getSystemService(ShortcutManager::class.java)
-                            .pinnedShortcuts
-                            .filter { it.id in ids && (it.shortLabel.toString() != label || it.longLabel.toString() != label) }
-                            .map { it.id }
-                    if (remaining.isNotEmpty()) ShortcutManagerCompat.disableShortcuts(context, remaining, label)
+                    sanitized.forEach { shortcut ->
+                        optionalMetadata { shortcutManager.pushDynamicShortcut(shortcut.toShortcutInfo()) }
+                    }
                 }
+                val remaining =
+                    shortcutManager.pinnedShortcuts
+                        .filter {
+                            it.id in ids && (
+                                it.shortLabel.toString() != label || it.longLabel.toString() != label ||
+                                    SHARE_CATEGORY in it.categories.orEmpty()
+                            )
+                        }.map { it.id }
+                if (remaining.isNotEmpty()) ShortcutManagerCompat.disableShortcuts(context, remaining, label)
             }
             ShortcutManagerCompat.removeDynamicShortcuts(context, ids)
             ShortcutManagerCompat.removeLongLivedShortcuts(context, ids)
@@ -1303,12 +1399,17 @@ class MotdNotifications
             val bufferId = id.removePrefix(CONVERSATION_SHORTCUT_PREFIX).toLongOrNull() ?: return
             val job =
                 scope.launch(start = CoroutineStart.LAZY) {
-                    db.bufferDao().observe(bufferId).first { it?.id != bufferId || it.dismissed || it.pendingCloseAt != null }
+                    val room =
+                        db.bufferDao().observe(bufferId).first {
+                            it?.id != bufferId || it.dismissed || it.pendingCloseAt != null || it.archived || it.type == BufferType.SERVER
+                        }
                     synchronized(history) {
                         if (shortcutRooms[id] !== coroutineContext[Job]) return@synchronized
                         historyRevision++
-                        clearThread(NotificationThreadKey(bufferId, false))
-                        clearThread(NotificationThreadKey(bufferId, true))
+                        if (room?.id != bufferId || room.dismissed || room.pendingCloseAt != null) {
+                            clearThread(NotificationThreadKey(bufferId, false))
+                            clearThread(NotificationThreadKey(bufferId, true))
+                        }
                         forgetConversationShortcuts(listOf(id))
                     }
                 }
@@ -1322,6 +1423,45 @@ class MotdNotifications
             dickordBatches.remove(thread)
             manager.cancel(if (thread.channelMentions) CHANNEL_MENTION_TAG else null, messageNotificationId(thread.bufferId))
         }
+
+        internal suspend fun muteForOneHour(bufferId: Long) =
+            withContext(NonCancellable) {
+                synchronized(history) { pendingNotificationMutes.add(bufferId) }
+                var initialCanonicalId = bufferId
+                var canonicalId = bufferId
+                try {
+                    val dao = db.bufferDao()
+                    initialCanonicalId = dao.canonicalId(bufferId) ?: return@withContext
+                    if (initialCanonicalId != bufferId) synchronized(history) { pendingNotificationMutes.add(initialCanonicalId) }
+                    val committed =
+                        db.withTransaction {
+                            canonicalId = dao.canonicalId(bufferId) ?: return@withTransaction false
+                            if (canonicalId != bufferId && canonicalId != initialCanonicalId) {
+                                synchronized(history) { pendingNotificationMutes.add(canonicalId) }
+                            }
+                            dao.extendNotificationMute(canonicalId, System.currentTimeMillis() + 60 * 60 * 1000L)
+                            true
+                        }
+                    if (committed) {
+                        synchronized(history) {
+                            historyRevision++
+                            clearThread(NotificationThreadKey(canonicalId, false))
+                            clearThread(NotificationThreadKey(canonicalId, true))
+                        }
+                    }
+                } finally {
+                    synchronized(history) {
+                        pendingNotificationMutes.remove(bufferId)
+                        if (initialCanonicalId != bufferId) pendingNotificationMutes.remove(initialCanonicalId)
+                        if (canonicalId != bufferId && canonicalId != initialCanonicalId) pendingNotificationMutes.remove(canonicalId)
+                    }
+                }
+            }
+
+        private suspend fun predatesMuteExpiry(
+            eventId: Long,
+            muteUntil: Long?,
+        ): Boolean = muteUntil != null && (db.messageDao().firstObservedAt(eventId) ?: Long.MIN_VALUE) < muteUntil
 
         override suspend fun onMessageRedacted(
             bufferId: Long,
@@ -1362,8 +1502,12 @@ class MotdNotifications
             }
             val mentionRooms = mutableSetOf<Long>()
             val suppressedRooms = mutableSetOf<Long>()
+            val checkedRooms = mutableSetOf<Long>()
             for (id in ids) {
                 val event = dao.byCanonicalId(id) ?: continue
+                if (checkedRooms.add(event.bufferId) && db.bufferDao().observeById(event.bufferId)?.notificationMuteUntil != null) {
+                    suppressedRooms += event.bufferId
+                }
                 if (event.kind == MessageKind.REDACTED) {
                     onMessageRedacted(event.bufferId, event.id)
                 } else if (event.suppressesNotifications) {
@@ -1473,7 +1617,7 @@ class MotdNotifications
                     db
                         .bufferDao()
                         .observeById(bufferId)
-                        ?.takeIf { it.id == bufferId && it.type != BufferType.SERVER } ?: return
+                        ?.takeIf { it.id == bufferId && (it.type != BufferType.SERVER || it.notificationMuteUntil != null) } ?: return
                 if (thread.channelMentions && room.type != BufferType.CHANNEL) return
                 val tag = if (thread.channelMentions) CHANNEL_MENTION_TAG else null
                 val active =
@@ -1486,7 +1630,20 @@ class MotdNotifications
                     } ?: return
                 val ids = active.notification.extras.getLongArray(EXTRA_NOTIFICATION_EVENT_IDS) ?: return
                 val messages = db.messageDao()
-                val rows = ids.map { messages.byCanonicalId(it)?.takeIf { row -> row.bufferId == bufferId && row.kind != MessageKind.REDACTED } }
+                val muteUntil = room.notificationMuteUntil
+                val muted = muteUntil != null && System.currentTimeMillis() < muteUntil
+                var removedByMute = muted
+                val rows =
+                    ids.map { id ->
+                        messages.byCanonicalId(id)?.takeIf { row ->
+                            if (muted || predatesMuteExpiry(row.id, muteUntil)) {
+                                removedByMute = true
+                                false
+                            } else {
+                                row.bufferId == bufferId && row.kind != MessageKind.REDACTED
+                            }
+                        }
+                    }
                 val projected =
                     if (thread.channelMentions) {
                         null
@@ -1502,7 +1659,7 @@ class MotdNotifications
                         rows.any { it != null && (!it.eligibleIn(room) || (thread.channelMentions && !it.alertsAsMention)) } ||
                             (!thread.channelMentions && projected?.alertsAsMention == false)
                     }
-                if (!needsRebuild) return
+                if (!needsRebuild && !removedByMute) return
 
                 fun cardStillActive(): Boolean = manager.activeNotifications.any { it.id == active.id && it.tag == active.tag && it.postTime == active.postTime }
 
@@ -1537,6 +1694,7 @@ class MotdNotifications
                 if (remaining.isEmpty()) {
                     val cleared =
                         commitPreview(preview, revision) {
+                            if (bufferId in pendingNotificationMutes) return
                             if (cardStillActive()) {
                                 historyRevision++
                                 clearThread(thread)
@@ -1566,6 +1724,7 @@ class MotdNotifications
                 if (readPreview() != preview) continue
                 val committed =
                     commitPreview(preview, revision) {
+                        if (bufferId in pendingNotificationMutes) return
                         if (!cardStillActive()) {
                             return@commitPreview false
                         }
@@ -1922,7 +2081,6 @@ class MotdNotifications
                     CHANNEL_SEND_FAILURES,
                 )
             private const val V10_NOTIFICATION_RESET = "v10_notification_reset"
-            private const val CONVERSATION_SHORTCUT_PREFIX = "motd:chat:"
             private const val EXTRA_MESSAGE_CHANNEL = "motd.messageChannel"
             private const val MAX_RECOVERY_NOTIFICATIONS = 200
 

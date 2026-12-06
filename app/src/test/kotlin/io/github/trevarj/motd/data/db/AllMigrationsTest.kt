@@ -667,23 +667,7 @@ class AllMigrationsTest {
     fun migrateVersion61ToCurrent_doesNotMakeLegacyDisplayNamesAuthoritative() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            legacyHelper =
-                FrameworkSQLiteOpenHelperFactory().create(
-                    SupportSQLiteOpenHelper.Configuration
-                        .builder(context)
-                        .name(DB_NAME)
-                        .callback(
-                            object : SupportSQLiteOpenHelper.Callback(61) {
-                                override fun onCreate(db: SupportSQLiteDatabase) = createExportedVersion(db, 61)
-
-                                override fun onUpgrade(
-                                    db: SupportSQLiteDatabase,
-                                    old: Int,
-                                    new: Int,
-                                ) = Unit
-                            },
-                        ).build(),
-                )
+            legacyHelper = openExportedDatabase(context, 61)
             legacyHelper!!.writableDatabase.execSQL(
                 """INSERT INTO networks
                     (id, name, role, parentId, bouncerNetId, host, port, tls, nick, username,
@@ -710,6 +694,62 @@ class AllMigrationsTest {
             }
         }
 
+    @Test
+    fun migrateVersion62ToCurrent_keepsPermanentMuteAndReadStateWithoutSnoozing() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            legacyHelper = openExportedDatabase(context, 62)
+            legacyHelper!!.writableDatabase.apply {
+                execSQL(
+                    """INSERT INTO networks(id,name,role,host,port,tls,nick,username,realname,saslMechanism,autoConnect,ordering,restoreAutoConnect)
+                       VALUES (1,'Net','DIRECT','irc.example.org',6697,1,'me','me','Me','NONE',1,0,1)""",
+                )
+                execSQL(
+                    """INSERT INTO buffers(id,networkId,name,displayName,type,joined,membershipCycle,pinned,muted,archived,ordering,
+                                           historyComplete,dismissed,readMarkerTime,localReadAnchorTime,localReadAnchorEventId,localUnreadFloorTime)
+                       VALUES (2,1,'#room','#room','CHANNEL',1,1,0,1,0,0,0,0,100,200,7,300)""",
+                )
+            }
+            legacyHelper!!.close()
+            legacyHelper = null
+            val migrated = Room.databaseBuilder(context, MotdDatabase::class.java, DB_NAME).addMigrations(*ALL_MIGRATIONS).build()
+            try {
+                val dao = migrated.bufferDao()
+                val room = requireNotNull(dao.observeById(2))
+                assertNull(room.notificationMuteUntil)
+                assertTrue(room.muted)
+                assertEquals(100L, room.readMarkerTime)
+                assertEquals(200L, room.localReadAnchorTime)
+                assertEquals(7L, room.localReadAnchorEventId)
+                assertEquals(300L, room.localUnreadFloorTime)
+                dao.extendNotificationMute(2, 4_000)
+                assertEquals(room.copy(notificationMuteUntil = 4_000), dao.observeById(2))
+            } finally {
+                migrated.close()
+            }
+        }
+
+    private fun openExportedDatabase(
+        context: Context,
+        version: Int,
+    ): SupportSQLiteOpenHelper =
+        FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration
+                .builder(context)
+                .name(DB_NAME)
+                .callback(
+                    object : SupportSQLiteOpenHelper.Callback(version) {
+                        override fun onCreate(db: SupportSQLiteDatabase) = createExportedVersion(db, version)
+
+                        override fun onUpgrade(
+                            db: SupportSQLiteDatabase,
+                            oldVersion: Int,
+                            newVersion: Int,
+                        ) = Unit
+                    },
+                ).build(),
+        )
+
     private fun schemaResource(version: Int): URL? = javaClass.classLoader?.getResource("${MotdDatabase::class.java.canonicalName}/$version.json")
 
     /** Creates the real v1 tables, indices, FTS triggers, and Room identity from the tracked JSON. */
@@ -719,10 +759,10 @@ class AllMigrationsTest {
         const val DB_NAME = "all-migrations-test.db"
 
         /**
-         * Mirrors `version = 62` on `@Database`. Room's annotation is CLASS-retained, so the
+         * Mirrors `version = 63` on `@Database`. Room's annotation is CLASS-retained, so the
          * declared version cannot be read reflectively; the exported schema JSON is the runtime
          * witness for it instead.
          */
-        const val DECLARED_VERSION = 62
+        const val DECLARED_VERSION = 63
     }
 }

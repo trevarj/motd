@@ -923,7 +923,7 @@ flowchart TD
   messages use disjoint local-only rows; body histories and canonical read/open anchors
   stay lane-specific. Local-only is a bridging hint, not a security boundary. Channel
   replies use the actual public `ircTarget`, never an internal alias or the mention sender.
-  Reply, retry, and mark-read use explicit PendingIntents to one non-exported
+  Reply, retry, mark-read, and one-hour mute use explicit PendingIntents to one non-exported
   started service. It stays alive until overlapping actions complete, without a
   broadcast deadline, and does not redeliver actions after process death.
   Notification replies request one reconnect when not Ready and allow five seconds for
@@ -932,6 +932,13 @@ flowchart TD
   preserves text with phone-only manual Retry. Durable acceptance retires an unchanged retry draft
   before awaiting transport and never recreates it on wire failure; uncertain delivery retains
   the durable rows with a phone-only review notice, without text-based Retry.
+  Mute gates both notification lanes before waiting for Room's writer and persists a
+  canonical, device-local cutoff without marking anything read. Rebuilds use first local
+  receipt time to exclude muted messages even after expiry.
+- Android Direct Share publishes a bounded set of eligible recent chats on Android 11+.
+  The shortcut ID is a destination hint, not proof of consent. The selected chat reviews
+  text before queuing it against the hydrated draft and routes files with explicit URI
+  grants into normal attachment review. Generic preview mode removes named suggestions.
 
 - Foreground receive sounds follow the exact readable row when the active chat is
   following the live end. The sound may fall back if layout stalls; it never blocks

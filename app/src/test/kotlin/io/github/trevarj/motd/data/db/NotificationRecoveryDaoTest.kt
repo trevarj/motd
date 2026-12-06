@@ -42,6 +42,7 @@ class NotificationRecoveryDaoTest {
     private suspend fun observed(
         event: TimelineEventEntity,
         origin: ObservationOrigin,
+        observedAt: Long = event.serverTime,
     ): TimelineEventId {
         val dao = db.canonicalTimelineDao()
         val id = dao.insertEvent(event)
@@ -56,11 +57,24 @@ class NotificationRecoveryDaoTest {
                 timeProvenance = TimeProvenance.SERVER_TAG,
                 semanticFingerprint = event.text.toByteArray(),
                 batchExactOrdinal = null,
-                observedAt = event.serverTime,
+                observedAt = observedAt,
             ),
         )
         return id
     }
+
+    @Test
+    fun notificationMuteFiltersRecoveryAndRebuildByLocalReceiptNotServerTime() =
+        runTest {
+            val watched =
+                message(bufferId, "watched", serverTime = 90_000, dedupKey = "watched", hasMention = true)
+                    .copy(notificationEligible = true, notificationEligibilityResolved = true, notificationWatched = true)
+            observed(watched, ObservationOrigin.PUSH, observedAt = 999)
+            val next = observed(watched.copy(text = "new", serverTime = 10), ObservationOrigin.LIVE, observedAt = 1_000)
+            db.bufferDao().extendNotificationMute(bufferId, 1_000)
+            assertEquals(listOf(next), db.canonicalTimelineDao().pendingNotifications(10, 100_000, 100).map { it.id })
+            assertEquals(listOf(next), db.messageDao().recentNotifiable(bufferId, Long.MIN_VALUE, Long.MIN_VALUE, -1, 10, null).map { it.id })
+        }
 
     @Test
     fun recoveryOnlyConsidersEventsWithinTheWindowOfTheNewestOne() =

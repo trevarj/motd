@@ -342,7 +342,7 @@ class MessageNotificationIdCollisionTest {
                 targets.keys
                     .flatMap { id ->
                         listOf("default", "channel_mentions").flatMap { lane ->
-                            listOf("reply", "read", "open").map { action -> "motd://notification/$id/$lane/$action" }
+                            listOf("reply", "read", "mute", "open").map { action -> "motd://notification/$id/$lane/$action" }
                         }
                     }.toSet(),
                 destinations.toSet(),

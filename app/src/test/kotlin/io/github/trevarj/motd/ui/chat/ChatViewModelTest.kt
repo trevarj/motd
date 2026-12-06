@@ -2604,6 +2604,20 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `prefill accepted before hydration stays queued for the hydrated composer`() =
+        runTest {
+            val drafts = ComposerDraftStore(db)
+            drafts.saveDraft(channel.id, "existing draft", null)
+            val vm = viewModel(channel, FakeConnectionManager(network.id), drafts = drafts)
+            val shared = ComposerPrefill("new text")
+            drafts.push(channel.id, shared)
+            assertEquals("existing draft", vm.composerDraft.first { it.hydrated }.text)
+            assertEquals(listOf(shared), vm.composerPrefills.first())
+            assertNull(vm.consumePrefill())
+            assertEquals("existing draft", drafts.loadDraft(channel.id)?.text)
+        }
+
+    @Test
     fun `late hydration keeps fresh text and restores persisted reply`() =
         runTest {
             val parent = message(channel.id, "parent", msgid = "parent-1", sender = "alice", id = 88)

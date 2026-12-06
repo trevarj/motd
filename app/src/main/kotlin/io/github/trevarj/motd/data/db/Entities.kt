@@ -311,6 +311,7 @@ data class RoomEntity(
     val membershipCycle: Long = 0,
     val pinned: Boolean = false,
     val muted: Boolean = false,
+    val notificationMuteUntil: Long? = null,
     /** Hidden from the active chat list without altering membership, history, or read state. */
     val archived: Boolean = false,
     val ordering: Int = 0,

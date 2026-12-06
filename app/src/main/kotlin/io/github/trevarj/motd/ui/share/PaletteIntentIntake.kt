@@ -10,15 +10,21 @@ import android.os.Process
 import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.annotation.StringRes
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.AndroidViewModel
@@ -28,16 +34,20 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.toRoute
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.data.db.DirectShareRoomRow
 import io.github.trevarj.motd.data.prefs.PaletteException
 import io.github.trevarj.motd.data.prefs.decodePaletteTree
 import io.github.trevarj.motd.data.prefs.encodePalette
 import io.github.trevarj.motd.data.prefs.parsePaletteJson
 import io.github.trevarj.motd.data.prefs.readPaletteBytes
 import io.github.trevarj.motd.parseJoinInvitePayload
+import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.JoinInviteRoute
 import io.github.trevarj.motd.ui.nav.PalettePreviewRoute
 import io.github.trevarj.motd.ui.nav.SharePickerRoute
+import io.github.trevarj.motd.ui.nav.completeShareNavigation
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -108,7 +118,7 @@ private fun Context.readSharedFiles(intent: Intent): IncomingContent {
             } else {
                 clip?.getItemAt(index)?.takeIf { it.intent == null }?.uri
             } ?: return error(R.string.share_batch_error_invalid)
-        if (uri.scheme != ContentResolver.SCHEME_CONTENT || uri.isOpaque || uri.authority.isNullOrEmpty()) {
+        if (!uri.isSharedContentUri()) {
             return error(R.string.share_batch_error_unsupported)
         }
         files.add(PendingShare.File(uri, mimeType))
@@ -118,18 +128,19 @@ private fun Context.readSharedFiles(intent: Intent): IncomingContent {
 
 private fun IncomingContent?.sharedFiles(): PendingShare.Files? = (this as? IncomingContent.Share)?.share as? PendingShare.Files
 
+private fun Uri.isSharedContentUri(): Boolean = scheme == ContentResolver.SCHEME_CONTENT && !isOpaque && !authority.isNullOrEmpty()
+
+// An exported activity's own provider permissions must never authorize a sender's URI.
+private fun Context.hasShareGrant(uri: Uri): Boolean =
+    try {
+        checkUriPermission(uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED
+    } catch (_: SecurityException) {
+        false
+    }
+
 private fun Context.authorizeSharedFiles(batch: IncomingContent): IncomingContent {
     val files = batch.sharedFiles()?.files ?: return batch
-    val pid = Process.myPid()
-    val uid = Process.myUid()
-    // An exported activity's own provider permissions must never authorize a sender's URI.
-    val granted =
-        try {
-            files.all { checkUriPermission(it.uri, pid, uid, Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED }
-        } catch (_: SecurityException) {
-            false
-        }
-    return if (granted) {
+    return if (files.all { hasShareGrant(it.uri) }) {
         batch
     } else {
         IncomingContent.Error(getString(R.string.share_batch_error_permission), R.string.share_batch_error_title)
@@ -149,6 +160,15 @@ internal suspend fun classifyIncomingContent(
         if (intent.action != Intent.ACTION_SEND && !view) return@withContext null
         val uri = (share as? PendingShare.File)?.uri ?: if (view) intent.data else null
         if (uri == null) return@withContext null
+        if (intent.action == Intent.ACTION_SEND && intent.hasExtra(Intent.EXTRA_SHORTCUT_ID)) {
+            val failure =
+                when {
+                    !uri.isSharedContentUri() -> R.string.share_batch_error_unsupported
+                    !context.hasShareGrant(uri) -> R.string.share_batch_error_permission
+                    else -> null
+                }
+            if (failure != null) return@withContext IncomingContent.Error(context.getString(failure), R.string.share_batch_error_title)
+        }
         val mime = intent.type?.substringBefore(';')?.lowercase()
         val vendor = mime == "application/vnd.motd.palette+json"
         val json = mime == "application/json" || mime == "text/json" || mime?.endsWith("+json") == true
@@ -200,6 +220,7 @@ class PaletteIntentIntake(
         val token: Long,
         val source: Intent,
         val content: IncomingContent,
+        val targetRoomId: Long?,
     )
 
     init {
@@ -228,7 +249,14 @@ class PaletteIntentIntake(
         restoring: Boolean = false,
     ) {
         val batch = if (intent.action == Intent.ACTION_SEND_MULTIPLE) getApplication<Application>().readSharedFiles(intent) else null
-        val source = intent.deliveryFingerprint(batch.sharedFiles())
+        val shortcut =
+            if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) {
+                intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID)
+            } else {
+                null
+            }
+        val source = intent.deliveryFingerprint(batch.sharedFiles(), shortcut)
+        val targetRoomId = directShareRoomId(shortcut)
         if (restoring && (initializedSource == source || savedState.get<String>("consumedSource") == source)) return
         initializedSource = source
         savedState["consumedSource"] = null
@@ -248,7 +276,7 @@ class PaletteIntentIntake(
                         withContext(Dispatchers.IO) { context.authorizeSharedFiles(batch) }
                     }
                 if (generation == token) {
-                    mutablePending.value = content?.let { Pending(token, intent, it) }
+                    mutablePending.value = content?.let { Pending(token, intent, it, targetRoomId) }
                     if (content == null) mutableActive.value = false
                 }
             }
@@ -266,7 +294,10 @@ class PaletteIntentIntake(
     }
 }
 
-private fun Intent.deliveryFingerprint(orderedFiles: PendingShare.Files?): String {
+private fun Intent.deliveryFingerprint(
+    orderedFiles: PendingShare.Files?,
+    shortcut: String?,
+): String {
     val digest = MessageDigest.getInstance("SHA-256")
 
     fun number(value: Int) {
@@ -285,6 +316,7 @@ private fun Intent.deliveryFingerprint(orderedFiles: PendingShare.Files?): Strin
     text(action)
     text(dataString)
     text(type)
+    if (shortcut != null) text(shortcut)
     if (action == Intent.ACTION_SEND_MULTIPLE) {
         val files = orderedFiles?.files
         number(files?.size ?: -1)
@@ -314,12 +346,23 @@ fun IncomingContentNavigation(
     navController: NavHostController,
     shares: PendingShareStore,
     onConsumed: (Intent) -> Unit,
+    destinations: ShareDestinations? = null,
 ) {
     val expiredMessage by rememberUpdatedState(stringResource(R.string.share_batch_error_expired))
     val reviewActiveMessage by rememberUpdatedState(stringResource(R.string.share_batch_error_review_active))
     val backStackEntry by navController.currentBackStackEntryAsState()
     val active by intake.active.collectAsStateWithLifecycle()
     val pending by intake.pending.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var review by remember(pending?.token) { mutableStateOf<DirectShareRoomRow?>(null) }
+
+    fun openPicker(share: PendingShare) {
+        shares.set(share)
+        // A replacement needs a fresh picker claim, even when the picker is already open.
+        if (navController.currentDestination?.hasRoute<SharePickerRoute>() == true) navController.popBackStack()
+        navController.navigate(SharePickerRoute) { launchSingleTop = true }
+    }
+
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var errorTitle by rememberSaveable { mutableStateOf<Int?>(null) }
     val delivery by intake.delivery.collectAsStateWithLifecycle()
@@ -359,16 +402,27 @@ fun IncomingContentNavigation(
             }
 
             is IncomingContent.Share -> {
+                val target = next.targetRoomId?.let { destinations?.directTarget(it) }
+                if (!intake.isCurrent(next.token)) return@LaunchedEffect
                 if (shares.hasActiveBatchReview) {
                     errorTitle = R.string.share_batch_error_title
                     error = reviewActiveMessage
-                } else {
-                    // A replacement share needs a fresh picker claim, even if the picker is open.
-                    if (navController.currentDestination?.hasRoute<SharePickerRoute>() == true) {
-                        navController.popBackStack()
+                } else if (target != null && destinations != null) {
+                    if (content.share is PendingShare.Text) {
+                        navController.completeShareNavigation(target.id, shares)
+                        review = target
+                        return@LaunchedEffect
                     }
                     shares.set(content.share)
-                    navController.navigate(SharePickerRoute) { launchSingleTop = true }
+                    if (destinations.pick(target.id, content.share)) {
+                        navController.completeShareNavigation(target.id, shares)
+                    } else {
+                        shares.consumeIfUnchanged(content.share)
+                        errorTitle = R.string.share_batch_error_title
+                        error = reviewActiveMessage
+                    }
+                } else {
+                    openPicker(content.share)
                 }
             }
 
@@ -378,6 +432,53 @@ fun IncomingContentNavigation(
             }
         }
         intake.consume(next.token)?.let(onConsumed)
+    }
+    val next = pending
+    val text = (next?.content as? IncomingContent.Share)?.share as? PendingShare.Text
+    val room = review
+    if (room != null && next != null && text != null && destinations != null) {
+        val entry = backStackEntry
+        val inRoom = entry?.destination?.hasRoute<ChatRoute>() == true && entry.toRoute<ChatRoute>().bufferId == room.id
+
+        fun dismiss() {
+            intake.consume(next.token)?.let(onConsumed)
+        }
+        if (inRoom) {
+            AlertDialog(
+                onDismissRequest = ::dismiss,
+                title = {
+                    val label = stringResource(R.string.notification_projection_shortcut_on_network, room.title, room.network)
+                    Text(stringResource(R.string.direct_share_confirm_title, label))
+                },
+                text = { Text(text.text, modifier = Modifier.verticalScroll(rememberScrollState())) },
+                confirmButton = {
+                    TextButton(
+                        modifier = Modifier.testTag("direct_share_add_to_draft"),
+                        colors = readableTextButtonColors(),
+                        onClick = {
+                            scope.launch {
+                                val stillEligible = destinations.directTarget(room.id) == room
+                                if (!intake.isCurrent(next.token) || navController.currentBackStackEntry !== entry) return@launch
+                                if (stillEligible) {
+                                    shares.set(text)
+                                    destinations.pick(room.id, text)
+                                } else {
+                                    openPicker(text)
+                                }
+                                dismiss()
+                            }
+                        },
+                    ) { Text(stringResource(R.string.direct_share_add_to_draft)) }
+                },
+                dismissButton = {
+                    TextButton(colors = readableTextButtonColors(), onClick = ::dismiss) { Text(stringResource(R.string.action_cancel)) }
+                },
+            )
+        } else {
+            LaunchedEffect(room, entry) {
+                if (navController.currentBackStackEntry === entry) dismiss()
+            }
+        }
     }
     error?.let { message ->
         AlertDialog(

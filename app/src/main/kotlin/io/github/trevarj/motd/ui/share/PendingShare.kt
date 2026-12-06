@@ -4,6 +4,15 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 
+internal const val CONVERSATION_SHORTCUT_PREFIX = "motd:chat:"
+
+internal fun directShareRoomId(shortcut: String?): Long? {
+    if (shortcut == null || !shortcut.startsWith(CONVERSATION_SHORTCUT_PREFIX)) return null
+    val suffix = shortcut.substring(CONVERSATION_SHORTCUT_PREFIX.length)
+    if (suffix.isEmpty() || suffix[0] !in '1'..'9' || !suffix.all { it in '0'..'9' }) return null
+    return suffix.toLongOrNull()
+}
+
 /** An inbound share payload waiting for the user to pick a destination buffer. */
 sealed interface PendingShare {
     data class Text(

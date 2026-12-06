@@ -29,6 +29,16 @@ internal const val CHAT_WALLPAPER_EDIT_PREFIX = "chat-wallpaper-edit"
 private const val CHAT_WALLPAPER_ROWS =
     "type IN ('CHANNEL', 'QUERY') AND redirectToRoomId IS NULL AND wallpaperOverrideEncoded IS NOT NULL"
 
+private const val DIRECT_SHARE_ROOM =
+    "buffers.type IN ('CHANNEL', 'QUERY') AND buffers.archived = 0 AND buffers.dismissed = 0 AND " +
+        "buffers.pendingCloseAt IS NULL AND buffers.redirectToRoomId IS NULL AND trim(buffers.displayName) != ''"
+
+data class DirectShareRoomRow(
+    val id: Long,
+    val title: String,
+    val network: String,
+)
+
 internal const val LOCAL_MESSAGE_SEARCH_LIMIT = 200
 
 private const val SEARCH_PROJECTION =
@@ -600,8 +610,26 @@ interface BufferDao {
     @Query("SELECT * FROM buffers WHERE id = :id")
     suspend fun rawById(id: RoomId): BufferEntity?
 
+    @Query("SELECT * FROM buffers WHERE id = :id AND $DIRECT_SHARE_ROOM")
+    suspend fun directShareRoom(id: RoomId): RoomEntity?
+
+    @Query(
+        """SELECT buffers.id, buffers.displayName AS title, networks.name AS network
+           FROM buffers JOIN networks ON networks.id = buffers.networkId
+           WHERE $DIRECT_SHARE_ROOM
+           ORDER BY (SELECT MAX(m.serverTime) FROM messages m WHERE m.bufferId = buffers.id) DESC, buffers.id DESC
+           LIMIT 4""",
+    )
+    fun observeDirectShareRooms(): Flow<List<DirectShareRoomRow>>
+
     @Query("SELECT COALESCE(redirectToRoomId, id) FROM buffers WHERE id = :id")
     suspend fun canonicalId(id: RoomId): RoomId?
+
+    @Query("UPDATE buffers SET notificationMuteUntil = :until WHERE id = :id AND (notificationMuteUntil IS NULL OR notificationMuteUntil < :until)")
+    suspend fun extendNotificationMute(
+        id: RoomId,
+        until: Long,
+    )
 
     @Query(
         """SELECT canonical.* FROM buffers requested
@@ -1609,21 +1637,24 @@ interface MessageDao {
     )
     fun observeInvitations(): Flow<List<InvitationEventRow>>
 
+    @Query("SELECT MIN(observedAt) FROM event_observations WHERE timelineEventId = :eventId")
+    suspend fun firstObservedAt(eventId: TimelineEventId): Long?
+
     @Query(
-        """SELECT * FROM messages
-           WHERE bufferId = :bufferId AND id != :excludeEventId
+        """SELECT m.* FROM messages m JOIN buffers b ON b.id = m.bufferId
+           WHERE m.bufferId = :bufferId AND m.id != :excludeEventId AND $AFTER_NOTIFICATION_MUTE
               AND isSelf = 0 AND failed = 0 AND (
                   serverTime > :afterTime OR (serverTime = :afterTime AND (
                       timelineOrder > COALESCE((SELECT timelineOrder FROM messages WHERE id = :afterEventId), :afterEventId)
                       OR (timelineOrder = COALESCE((SELECT timelineOrder FROM messages WHERE id = :afterEventId), :afterEventId)
-                          AND id > :afterEventId)
+                          AND m.id > :afterEventId)
                   ))
               )
              AND kind IN ('PRIVMSG', 'NOTICE', 'ACTION')
              AND notificationEligible = 1
              AND (COALESCE(suppressedSignals, 0) & $SUPPRESS_NOTIFICATIONS) = 0
              AND (:hasMention IS NULL OR (directMention = 1 OR keywordMatch IS 'ALERT') = :hasMention)
-           ORDER BY serverTime DESC, timelineOrder DESC, id DESC
+           ORDER BY serverTime DESC, timelineOrder DESC, m.id DESC
            LIMIT :limit""",
     )
     suspend fun recentNotifiable(
@@ -2765,6 +2796,10 @@ interface RoomAliasDao {
     ): Int
 }
 
+private const val AFTER_NOTIFICATION_MUTE =
+    """(b.notificationMuteUntil IS NULL OR b.notificationMuteUntil <=
+        (SELECT MIN(o.observedAt) FROM event_observations o WHERE o.timelineEventId = m.id))"""
+
 private const val RECOVERABLE_NOTIFICATION =
     """m.notificationHandled = 0 AND m.isSelf = 0 AND m.failed = 0
        AND EXISTS (
@@ -2773,6 +2808,7 @@ private const val RECOVERABLE_NOTIFICATION =
        )
        AND (
            (m.kind IN ('PRIVMSG', 'NOTICE', 'ACTION') AND b.type != 'SERVER'
+              AND $AFTER_NOTIFICATION_MUTE
               AND m.notificationEligibilityResolved = 1 AND m.notificationEligible = 1
               AND (COALESCE(m.suppressedSignals, 0) & $SUPPRESS_NOTIFICATIONS) = 0
               AND EXISTS (

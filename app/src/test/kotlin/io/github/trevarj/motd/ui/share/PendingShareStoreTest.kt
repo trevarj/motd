@@ -65,6 +65,19 @@ class PendingShareStoreTest {
         assertNull(store.peek())
     }
 
+    @Test fun handoffUsesIdentityAndPushesTextOnlyOnce() {
+        val first = PendingShare.Text("same")
+        val latest = first.copy()
+        val pushed = mutableListOf<String>()
+        store.set(first)
+        store.set(latest)
+        assertFalse(store.handOff(7L, first, pushed::add))
+        assertTrue(store.handOff(7L, latest, pushed::add))
+        assertFalse(store.handOff(7L, latest, pushed::add))
+        assertEquals(listOf("same"), pushed)
+        assertNull(store.peekAttachment(7L))
+    }
+
     @Test fun batchReservationStartsBeforeRoomConsumesAndBlocksAnotherAssignment() {
         val original = PendingShare.Files(listOf(file("a")))
         val next = PendingShare.Files(listOf(file("b")))

@@ -87,6 +87,20 @@ class BufferStoreCanonicalTest {
         }
 
     @Test
+    fun `room merges preserve the later notification mute without muting unread state`() =
+        runTest {
+            val winner = store.getOrCreate(networkId, "alice", "Alice", BufferType.QUERY)
+            val loser = store.getOrCreate(networkId, "bob", "Bob", BufferType.QUERY)
+            db.bufferDao().extendNotificationMute(winner.id, 100)
+            db.bufferDao().extendNotificationMute(loser.id, 200)
+            val merged = store.mergeRooms(winner.id, loser.id)
+            assertEquals(200L, merged.notificationMuteUntil)
+            assertFalse(merged.muted)
+            assertEquals(null, merged.localUnreadFloorTime)
+            assertEquals(merged.notificationMuteUntil, db.bufferDao().observeById(loser.id)?.notificationMuteUntil)
+        }
+
+    @Test
     fun `room merge retains the canonical winners archive choice`() =
         runTest {
             val winner = store.getOrCreate(networkId, "alice", "Alice", BufferType.QUERY)

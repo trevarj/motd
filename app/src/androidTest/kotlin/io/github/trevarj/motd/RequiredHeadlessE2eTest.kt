@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -411,9 +412,45 @@ class RequiredHeadlessE2eTest {
                         }
                     }
                 }
-            assertTrue(checkNotNull(markedRoom?.localReadAnchorTime) < ordinary.serverTime)
+            assertTrue(checkNotNull(checkNotNull(markedRoom).localReadAnchorTime) < ordinary.serverTime)
             ChatListRobot(compose).awaitTag("chatlist_row_$bufferId")
             milestones.record("notification_reply_and_read", "buffer=$bufferId reply=${replied.id} unread=${ordinary.id}")
+
+            val snoozedText = "$nick: autosnooze$token"
+            sender.sendMessage(bootstrap.args.channel, snoozedText)
+            sender.flushThroughServer("autosnooze$token")
+            val snoozed = runBlocking { probe.awaitCanonicalFromAnySender(snoozedText, bufferId) }
+            val notificationId = MotdNotifications.messageNotificationId(bufferId)
+            var muteAction: Notification.Action? = null
+            compose.waitUntil("the unread mention offers a mute action", 20_000) {
+                muteAction =
+                    notificationManager.activeNotifications
+                        .singleOrNull { it.id == notificationId && it.tag == "channel_mentions" }
+                        ?.notification
+                        ?.takeIf {
+                            NotificationCompat.MessagingStyle
+                                .extractMessagingStyleFromNotification(it)
+                                ?.messages
+                                ?.any { message -> message.text.toString() == snoozedText } == true
+                        }?.actions
+                        ?.singleOrNull { it.semanticAction == Notification.Action.SEMANTIC_ACTION_MUTE }
+                muteAction != null
+            }
+            val muteIntent = checkNotNull(muteAction).actionIntent
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) assertTrue(muteIntent.isService && muteIntent.isImmutable)
+            muteIntent.send(context, 0, Intent())
+            compose.waitUntil("mute clears the room's notifications", 20_000) {
+                notificationManager.activeNotifications.none { it.id == notificationId }
+            }
+            val roomAfterMute =
+                runBlocking {
+                    val buffers = bootstrap.seams.buffers()
+                    checkNotNull(buffers.observeBuffer(bufferId).first())
+                }
+            assertEquals(markedRoom.localReadAnchorTime, roomAfterMute.localReadAnchorTime)
+            assertEquals(markedRoom.localReadAnchorEventId, roomAfterMute.localReadAnchorEventId)
+            assertTrue(!markerAtLeast(roomAfterMute.localReadAnchorTime, roomAfterMute.localReadAnchorEventId, snoozed.anchor()))
+            milestones.record("notification_muted_without_reading", "buffer=$bufferId event=${snoozed.id}")
         }
         ChatListRobot(compose).open(bufferId)
 
@@ -490,8 +527,63 @@ class RequiredHeadlessE2eTest {
         val cancel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.action_cancel)
         compose.onNodeWithText(cancel).performClick()
         ChatRobot(compose).awaitTagGone("attachment_upload")
+        assertDirectShareAppendsToOpenDraft(bootstrap, bufferId)
         exerciseOrderedSharedFiles(bootstrap, bufferId)
         exerciseVideoCompression(bufferId)
+    }
+
+    private fun assertDirectShareAppendsToOpenDraft(
+        bootstrap: E2eBootstrap,
+        bufferId: Long,
+    ) {
+        val chat = ChatRobot(compose)
+        val draft = "Unsent draft"
+        val shared = "directshare${bootstrap.args.runId.filter(Char::isLetterOrDigit)}"
+        chat.replace("chat_composer_field", draft)
+        requireNotNull(scenario.scenario).onActivity { activity ->
+            activity.startActivity(
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, shared),
+                    null,
+                ),
+            )
+        }
+        val chooser = InstrumentationRegistry.getInstrumentation().uiAutomation
+        compose.waitUntil("Android Sharesheet offers the channel directly", 20_000) {
+            val root = chooser.rootInActiveWindow
+            val owner = root?.packageName?.toString()
+            (owner == "android" || owner == "com.android.intentresolver") && clickShareTarget(root, bootstrap.args.channel)
+        }
+        chat.awaitTag("direct_share_add_to_draft")
+        requireNotNull(scenario.scenario).onActivity { activity ->
+            assertEquals(Intent.ACTION_SEND, activity.intent.action)
+        }
+        chat.click("direct_share_add_to_draft")
+        val expected = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("$draft $shared"))
+        compose.waitUntil("Direct Share appends to the open chat's draft", 10_000) {
+            compose.onAllNodes(hasTestTag("chat_composer_field") and expected, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("share_picker_list").assertDoesNotExist()
+        val search = bootstrap.seams.search()
+        val hits = runBlocking { search.search(shared, bufferId).first().hits }
+        assertTrue(hits.isEmpty())
+        chat.replace("chat_composer_field", "")
+        milestones.record("direct_share_prefilled_open_chat", "buffer=$bufferId")
+    }
+
+    private fun clickShareTarget(
+        node: AccessibilityNodeInfo?,
+        label: String,
+    ): Boolean {
+        if (node == null) return false
+        if (node.text?.contains(label, ignoreCase = true) == true || node.contentDescription?.contains(label, ignoreCase = true) == true) {
+            var target: AccessibilityNodeInfo? = node
+            while (target != null && !target.isClickable) target = target.parent
+            if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return true
+        }
+        return (0 until node.childCount).any { clickShareTarget(node.getChild(it), label) }
     }
 
     private fun assertSharedImageReviewReturnsToUpload(bufferId: Long) {

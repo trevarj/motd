@@ -80,6 +80,7 @@ import io.github.trevarj.motd.ui.profile.LocalIrcProfileRepository
 import io.github.trevarj.motd.ui.profile.LocalProfileDisplayNameFirst
 import io.github.trevarj.motd.ui.share.PaletteIntentIntake
 import io.github.trevarj.motd.ui.share.PendingShareStore
+import io.github.trevarj.motd.ui.share.ShareDestinations
 import io.github.trevarj.motd.ui.splash.SplashOverlayRequest
 import io.github.trevarj.motd.ui.splash.StartupSplashGate
 import io.github.trevarj.motd.ui.splash.shouldShowStartupSplash
@@ -134,6 +135,8 @@ class MainActivity :
     @Inject lateinit var notificationPermission: NotificationPermissionStatus
 
     @Inject lateinit var pendingShareStore: PendingShareStore
+
+    @Inject lateinit var shareDestinations: ShareDestinations
 
     @Inject lateinit var diagnostics: DiagnosticLogger
 
@@ -334,6 +337,7 @@ class MainActivity :
                                     onNotificationTargetHandled = { consumeNotificationTarget(notificationIntent) },
                                     incomingIntake = incomingIntake,
                                     pendingShareStore = pendingShareStore,
+                                    shareDestinations = shareDestinations,
                                     onIncomingConsumed = ::consumeIncomingIntent,
                                 )
                             }, overlays = {
@@ -423,6 +427,9 @@ class MainActivity :
                 lifecycleScope.launch { connectionManager.checkpointHistory(bufferId) }
             },
         )
+        if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            pendingShareStore.consume()
+        }
         incomingIntake.receive(intent)
         acceptInvitationFrom(intent)
     }

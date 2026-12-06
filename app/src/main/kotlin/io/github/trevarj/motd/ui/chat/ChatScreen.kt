@@ -479,6 +479,7 @@ internal fun ChatScreen(
     onOpenNetworkTools: ((Long) -> Unit)? = null,
     onKeyboardNavigate: ChatKeyboardNavigate? = null,
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
+    sharedAttachmentRevision: Long = 0L,
 ) {
     val savedMessages = hiltViewModel<SavedMessagesViewModel>()
     val scheduledComposer =
@@ -527,10 +528,6 @@ internal fun ChatScreen(
     var inviteChannelOpen by rememberSaveable { mutableStateOf(false) }
     var editingFool by rememberSaveable { mutableStateOf<String?>(null) }
     var privateNote by rememberNickNoteTarget(bufferId)
-    // Prefills aimed at the already-open conversation are drained without another screen entry.
-    LaunchedEffect(viewModel) {
-        viewModel.composerPrefills.collect { composerPrefillRequest = System.nanoTime() to it }
-    }
     val state by viewModel.presentationState.collectAsStateWithLifecycle()
     val ebooksHelperRoomId by viewModel.ebooksHelperRoomId.collectAsStateWithLifecycle()
     val ebooksDccOffers by viewModel.ebooksDccOffers.collectAsStateWithLifecycle()
@@ -654,6 +651,11 @@ internal fun ChatScreen(
     val localReadAnchor by viewModel.localReadAnchor.collectAsStateWithLifecycle()
     val rawNewestAnchor by viewModel.rawNewestAnchor.collectAsStateWithLifecycle()
     val composerDraft by viewModel.composerDraft.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, composerDraft.hydrated) {
+        if (composerDraft.hydrated) {
+            viewModel.composerPrefills.collect { composerPrefillRequest = System.nanoTime() to it }
+        }
+    }
     val composerUpload by viewModel.composerUpload.collectAsStateWithLifecycle()
     LaunchedEffect(composerDraft.revision, state.buffer?.id, aiTextState) {
         val source = aiTextState.source() as? AiTextSource.Composer
@@ -896,6 +898,7 @@ internal fun ChatScreen(
         onVoiceNoticeDismissed = voiceViewModel::clearNotice,
         consumePrefill = viewModel::consumePrefill,
         consumeSharedAttachment = viewModel::consumeSharedAttachment,
+        sharedAttachmentRevision = sharedAttachmentRevision,
         consumeAttachmentRequest = viewModel::consumeAttachmentRequest,
         attachmentSheetRequests = viewModel.attachmentSheetRequests,
         attachmentViewModel = hiltViewModel(),
@@ -1506,6 +1509,7 @@ internal fun ChatContent(
     consumePrefill: () -> List<ComposerPrefill>? = { null },
     // Consume-once files routed here by the share picker.
     consumeSharedAttachment: () -> AssignedAttachment? = { null },
+    sharedAttachmentRevision: Long = 0L,
     // Consume-once attachment request queued (by the gesture orb) before this screen was entered.
     consumeAttachmentRequest: () -> Boolean = { false },
     // The same request aimed at this conversation while it is already open; see ChatViewModel.
@@ -1955,7 +1959,7 @@ internal fun ChatContent(
                 sharedFile = null
             }
         }
-        LaunchedEffect(traceBufferId, attachmentSheetOpen, attachmentBatch?.id) {
+        LaunchedEffect(traceBufferId, attachmentSheetOpen, attachmentBatch?.id, sharedAttachmentRevision) {
             if (traceBufferId == null || attachmentSheetOpen || attachmentBatch != null) return@LaunchedEffect
             val assigned = consumeSharedAttachment()
             when (val shared = assigned?.share) {

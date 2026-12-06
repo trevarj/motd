@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.ui.nav
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -14,6 +15,8 @@ import androidx.navigation.toRoute
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.data.prefs.decodePalette
 import io.github.trevarj.motd.data.prefs.encodePalette
+import io.github.trevarj.motd.ui.share.PendingShare
+import io.github.trevarj.motd.ui.share.PendingShareStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -230,6 +233,28 @@ class NavGraphTest {
             assertTrue(controller.popBackStack())
             assertEquals(ChatListRoute, controller.currentBackStackEntry!!.toRoute<ChatListRoute>())
         }
+    }
+
+    @Test
+    fun `direct share wakes an existing destination and preserves unrelated screens on back`() {
+        val controller = portalController()
+        val shares = PendingShareStore()
+        controller.navigate(ChatRoute(5))
+        val owner = controller.currentBackStackEntry!!
+        owner.savedStateHandle["draft"] = "keep me"
+        val file = PendingShare.File(Uri.parse("content://files/1"), "image/png")
+        repeat(2) {
+            assertTrue(shares.assignAttachment(5, file))
+            controller.completeShareNavigation(5, shares)
+            assertEquals(owner, controller.currentBackStackEntry)
+            assertEquals("keep me", owner.savedStateHandle.get<String>("draft"))
+            assertEquals(it + 1L, owner.savedStateHandle.get<Long>("sharedAttachmentRevision"))
+            assertEquals(file, shares.consumeAttachment(5)?.share)
+        }
+        controller.navigate(SearchRoute())
+        controller.completeShareNavigation(7, shares)
+        assertTrue(controller.popBackStack())
+        assertEquals(SearchRoute(), controller.currentBackStackEntry!!.toRoute<SearchRoute>())
     }
 
     @Test

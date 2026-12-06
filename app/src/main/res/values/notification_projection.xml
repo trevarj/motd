@@ -5,6 +5,7 @@
     <string name="notification_projection_you">You</string>
     <string name="notification_projection_reply">Reply</string>
     <string name="notification_projection_mark_read">Mark read</string>
+    <string name="notification_projection_mute_hour">Mute for 1 hour</string>
     <string name="notification_projection_invitation">New invitation</string>
     <string name="notification_projection_invitation_to">Invitation to %1$s</string>
     <string name="notification_projection_join">Join</string>
@@ -23,4 +24,6 @@
     <string name="notification_projection_send_unsupported">This conversation can\'t receive messages</string>
     <string name="notification_projection_retry">Retry</string>
     <string name="notification_projection_shortcut_on_network">%1$s on %2$s</string>
+    <string name="direct_share_confirm_title">Add shared text to %1$s?</string>
+    <string name="direct_share_add_to_draft">Add to draft</string>
 </resources>

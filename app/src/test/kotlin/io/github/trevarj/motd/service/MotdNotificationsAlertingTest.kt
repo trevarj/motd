@@ -14,6 +14,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.SupportSQLiteProgram
@@ -66,11 +67,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -355,9 +359,12 @@ class MotdNotificationsAlertingTest {
         automotiveMessaging: Boolean,
     ) {
         assertEquals(!automotiveMessaging, notification.flags and Notification.FLAG_LOCAL_ONLY != 0)
-        assertEquals(listOf("Reply", "Mark read"), notification.actions.map { it.title.toString() })
+        assertEquals(listOf("Reply", "Mark read", "Mute for 1 hour"), notification.actions.map { it.title.toString() })
         val reply = requireNotNull(NotificationCompat.getAction(notification, 0))
         val read = requireNotNull(NotificationCompat.getAction(notification, 1))
+        val mute = requireNotNull(NotificationCompat.getAction(notification, 2))
+        assertEquals(NotificationCompat.Action.SEMANTIC_ACTION_MUTE, mute.semanticAction)
+        assertFalse(mute.showsUserInterface)
         assertEquals(
             if (automotiveMessaging) NotificationCompat.Action.SEMANTIC_ACTION_REPLY else NotificationCompat.Action.SEMANTIC_ACTION_NONE,
             reply.semanticAction,
@@ -374,6 +381,8 @@ class MotdNotificationsAlertingTest {
         assertTrue(read.remoteInputs.isNullOrEmpty())
         val replyPending = shadowOf(reply.actionIntent)
         val readPending = shadowOf(read.actionIntent)
+        val mutePending = shadowOf(mute.actionIntent)
+        assertTrue(mutePending.flags and PendingIntent.FLAG_IMMUTABLE != 0)
         assertTrue(replyPending.flags and PendingIntent.FLAG_MUTABLE != 0)
         assertFalse(replyPending.flags and PendingIntent.FLAG_IMMUTABLE != 0)
         assertTrue(readPending.flags and PendingIntent.FLAG_IMMUTABLE != 0)
@@ -381,6 +390,7 @@ class MotdNotificationsAlertingTest {
         for ((pending, action, suffix) in listOf(
             Triple(replyPending, NotificationActionService.ACTION_REPLY, "reply"),
             Triple(readPending, NotificationActionService.ACTION_MARK_READ, "read"),
+            Triple(mutePending, NotificationActionService.ACTION_MUTE, "mute"),
         )) {
             assertTrue(pending.isService)
             val intent = pending.savedIntent
@@ -471,6 +481,114 @@ class MotdNotificationsAlertingTest {
         }
 
     @Test
+    @Config(sdk = [30, 34])
+    fun recentShareTargetsPublishWithoutCardsAndRetireWhenArchived() =
+        runBlocking {
+            val dao = db.bufferDao()
+            val room = requireNotNull(dao.directShareRoom(dmBufferId))
+            val ineligible =
+                listOf(
+                    room.copy(archived = true),
+                    room.copy(dismissed = true),
+                    room.copy(pendingCloseAt = 123),
+                    room.copy(redirectToRoomId = dmBufferId),
+                    room.copy(type = BufferType.SERVER),
+                ).mapIndexed { index, candidate ->
+                    dao.insert(candidate.copy(id = 0, name = "hidden$index", displayName = "hidden$index"))
+                }
+            ineligible.forEach { assertNull(dao.directShareRoom(it)) }
+            val shortcuts = context.getSystemService(ShortcutManager::class.java)
+            val id = "motd:chat:$dmBufferId"
+            val legacy =
+                ShortcutInfo
+                    .Builder(context, id)
+                    .setShortLabel(room.displayName)
+                    .setLongLabel(context.getString(R.string.notification_projection_shortcut_on_network, room.displayName, "libera"))
+                    .setIntent(Intent(context, MainActivity::class.java).setAction(MotdNotifications.ACTION_OPEN_BUFFER))
+                    .build()
+            shortcuts.addDynamicShortcuts(listOf(legacy))
+            assertFalse(context.isPublishedDirectShareTarget(dmBufferId))
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            try {
+                notifications =
+                    MotdNotifications(
+                        context,
+                        db,
+                        ForegroundBufferTrackerImpl(),
+                        withPreview(MutableStateFlow(NotificationPreview.FULL)),
+                        unusedConnections,
+                        applicationScope = scope,
+                    )
+                withTimeout(10_000) {
+                    while (!context.isPublishedDirectShareTarget(dmBufferId)) delay(10)
+                }
+                assertEquals(listOf(id), shortcuts.dynamicShortcuts.map { it.id })
+                assertTrue(postedNotifications().isEmpty())
+                assertTrue(shortcuts.requestPinShortcut(shortcuts.dynamicShortcuts.single(), null))
+                val newer =
+                    (1..4).map { n ->
+                        dao.insert(room.copy(id = 0, name = "new$n", displayName = "new$n"))
+                    }
+                withTimeout(10_000) {
+                    while (context.isPublishedDirectShareTarget(dmBufferId) || newer.any { !context.isPublishedDirectShareTarget(it) }) delay(10)
+                }
+                val retained = shortcuts.pinnedShortcuts.single { it.id == id }
+                assertEquals(room.displayName, retained.shortLabel)
+                assertEquals(dmBufferId, retained.intent!!.getLongExtra(MotdNotifications.EXTRA_BUFFER_ID, -1))
+                dao.update(room.copy(archived = true))
+                val genericLabel = context.getString(R.string.notification_projection_message)
+                val retired =
+                    withTimeout(10_000) {
+                        var pinned = shortcuts.pinnedShortcuts.single { it.id == id }
+                        while (pinned.shortLabel.toString() != genericLabel) {
+                            delay(10)
+                            pinned = shortcuts.pinnedShortcuts.single { it.id == id }
+                        }
+                        pinned
+                    }
+                assertEquals(Intent.ACTION_MAIN, retired.intent?.action)
+                assertFalse("io.github.trevarj.motd.category.SHARE_CHAT" in retired.categories.orEmpty())
+            } finally {
+                scope.coroutineContext.job.cancelAndJoin()
+            }
+        }
+
+    @Test
+    @Config(sdk = [29])
+    fun androidTenDoesNotPublishPinnableChatLabels() =
+        runTest {
+            notifications.onIncoming(networkId, dmBufferId, BufferType.QUERY, false, chat("alert-peer", "message"))
+            assertNull(lane(null).shortcutId)
+            assertFalse(context.isPublishedDirectShareTarget(dmBufferId))
+            assertTrue(context.getSystemService(ShortcutManager::class.java).dynamicShortcuts.isEmpty())
+        }
+
+    @Test
+    fun shareSuggestionsBoundAndRankByRetainedActivity() =
+        runTest {
+            val dao = db.bufferDao()
+            val room = requireNotNull(dao.directShareRoom(dmBufferId))
+            val laterIds =
+                (1..5).map { n ->
+                    dao.insert(room.copy(id = 0, name = "other$n", displayName = "other$n"))
+                }
+            db.messageDao().insertAll(
+                listOf(
+                    MessageEntity(
+                        bufferId = room.id,
+                        msgid = "recent",
+                        serverTime = 500,
+                        sender = room.displayName,
+                        kind = MessageKind.PRIVMSG,
+                        text = "hello",
+                        dedupKey = "recent",
+                    ),
+                ),
+            )
+            assertEquals(listOf(room.id) + laterIds.takeLast(3).asReversed(), dao.observeDirectShareRooms().first().map { it.id })
+        }
+
+    @Test
     @Config(sdk = [30], shadows = [RateLimitedShortcutManager::class])
     fun genericPreviewAnonymizesPinnedShortcutWhenUpdatesAreThrottled() =
         runTest {
@@ -480,6 +598,7 @@ class MotdNotificationsAlertingTest {
                     .Builder(context, "motd:chat:$dmBufferId")
                     .setShortLabel("private peer")
                     .setLongLabel("private peer on private network")
+                    .setCategories(setOf("io.github.trevarj.motd.category.SHARE_CHAT"))
                     .setIntent(Intent(context, MainActivity::class.java).setAction(MotdNotifications.ACTION_OPEN_BUFFER))
                     .build()
             assertTrue(shortcuts.requestPinShortcut(old, null))
@@ -499,6 +618,7 @@ class MotdNotificationsAlertingTest {
             assertEquals(genericLabel, pinned.shortLabel.toString())
             assertEquals(genericLabel, pinned.longLabel.toString())
             assertEquals(Intent.ACTION_MAIN, pinned.intent?.action)
+            assertFalse("io.github.trevarj.motd.category.SHARE_CHAT" in pinned.categories.orEmpty())
         }
 
     @Implements(ShortcutManager::class)
@@ -554,6 +674,77 @@ class MotdNotificationsAlertingTest {
     private fun withPreview(preview: MutableStateFlow<NotificationPreview>): SettingsRepository =
         object : SettingsRepository by repo {
             override val notificationPreview = preview
+        }
+
+    @Test
+    fun notificationMuteClearsBothLanesWithoutReadingAndRejectsAnInFlightWatchedMention() =
+        runTest {
+            val id = channel()
+            val settings = allSettings().also { it.startWatch(id, null) }
+            val staged = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            var pause = false
+            val gated =
+                object : SettingsRepository by repo {
+                    override val settings =
+                        flow {
+                            if (pause) {
+                                staged.complete(Unit)
+                                resume.await()
+                            }
+                            emit(repo.settings.first())
+                        }
+                }
+            notifications = MotdNotifications(context, db, ForegroundBufferTrackerImpl(), gated, unusedConnections)
+            val processor = EventProcessor(db, TypingTrackerImpl(), notifications, notificationSettings = settings)
+            processor.onRegistered(networkId, "me", emptyMap())
+            processor.process(networkId, chat("peer", "ordinary", "ordinary").copy(target = "#chan"))
+            processor.process(networkId, chat("peer", "me: first", "first", 2_000).copy(target = "#chan"))
+            assertEquals(2, postedNotifications().size)
+            val before = requireNotNull(db.bufferDao().observeById(id))
+            val message = chat("peer", "me: racing", "racing", 3_000).copy(target = "#chan")
+            pause = true
+            val posting =
+                async {
+                    db.withTransaction {
+                        processor.process(networkId, message)
+                        assertEquals(listOf("me: first"), bodies(lane("channel_mentions")))
+                        assertEquals(listOf("ordinary"), bodies(lane(null)))
+                    }
+                }
+            staged.await()
+            val muting = async(start = CoroutineStart.UNDISPATCHED) { notifications.muteForOneHour(id) }
+            resume.complete(Unit)
+            posting.await()
+            muting.await()
+            val after = requireNotNull(db.bufferDao().observeById(id))
+            assertTrue(requireNotNull(after.notificationMuteUntil) > System.currentTimeMillis())
+            assertEquals(before.localReadAnchorTime, after.localReadAnchorTime)
+            assertEquals(before.localReadAnchorEventId, after.localReadAnchorEventId)
+            assertEquals(before.localUnreadFloorTime, after.localUnreadFloorTime)
+            assertEquals(before.readMarkerTime, after.readMarkerTime)
+            assertEquals(before.muted, after.muted)
+            assertTrue(requireNotNull(db.messageDao().byMsgid(id, "racing")).notificationWatched)
+            assertTrue(postedNotifications().isEmpty())
+        }
+
+    @Test
+    fun failedMuteLeavesTheCardAndReleasesItsPresentationGate() =
+        runTest {
+            val live = EventProcessor(db, TypingTrackerImpl(), notifications)
+            live.onRegistered(networkId, "me", emptyMap())
+            live.process(networkId, chat("alert-peer", "first", "first"))
+            val original = lane(null)
+            db.openHelper.writableDatabase.execSQL(
+                """CREATE TRIGGER reject_mute BEFORE UPDATE OF notificationMuteUntil ON buffers
+                   BEGIN SELECT RAISE(ABORT, 'rejected mute'); END""",
+            )
+            assertTrue(runCatching { notifications.muteForOneHour(dmBufferId) }.isFailure)
+            db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_mute")
+            assertNull(db.bufferDao().observeById(dmBufferId)?.notificationMuteUntil)
+            assertSame(original, lane(null))
+            live.process(networkId, chat("alert-peer", "next", "next", 2_000))
+            assertEquals(listOf("first", "next"), bodies(lane(null)))
         }
 
     @Test

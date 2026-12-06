@@ -33,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -115,8 +116,10 @@ import io.github.trevarj.motd.ui.settings.labs.LabsScreen
 import io.github.trevarj.motd.ui.share.IncomingContentNavigation
 import io.github.trevarj.motd.ui.share.PaletteIntentIntake
 import io.github.trevarj.motd.ui.share.PendingShareStore
+import io.github.trevarj.motd.ui.share.ShareDestinations
 import io.github.trevarj.motd.ui.share.SharePickerScreen
 import io.github.trevarj.motd.ui.theme.MotdMotion
+import kotlinx.coroutines.launch
 import kotlin.reflect.typeOf
 
 /**
@@ -141,6 +144,7 @@ fun MotdNavGraph(
     notificationSource: android.content.Intent? = null,
     incomingIntake: PaletteIntentIntake? = null,
     pendingShareStore: PendingShareStore? = null,
+    shareDestinations: ShareDestinations? = null,
     onIncomingConsumed: (android.content.Intent) -> Unit = {},
     launcherStartupReady: Boolean = false,
 ) {
@@ -169,7 +173,7 @@ fun MotdNavGraph(
         onNotificationTargetHandled()
     }
     if (incomingIntake != null && pendingShareStore != null) {
-        IncomingContentNavigation(incomingIntake, navController, pendingShareStore, onIncomingConsumed)
+        IncomingContentNavigation(incomingIntake, navController, pendingShareStore, onIncomingConsumed, shareDestinations)
     }
     val presentations = remember(navController) { ChatPresentationRegistry() }
     val listWidth = rememberSaveable { mutableFloatStateOf(CHAT_LIST_INITIAL_DP) }
@@ -374,6 +378,11 @@ fun MotdNavGraph(
                         ) {
                             ChatScreen(
                                 bufferId = route.bufferId,
+                                sharedAttachmentRevision =
+                                    entry.savedStateHandle
+                                        .getStateFlow("sharedAttachmentRevision", 0L)
+                                        .collectAsStateWithLifecycle()
+                                        .value,
                                 appearance = appearance,
                                 viewModel = chatViewModel,
                                 pageCache = chatListViewModel.chatPageCache,
@@ -1120,14 +1129,23 @@ internal fun NavHostController.completeShareNavigation(
     shares: PendingShareStore? = null,
 ) {
     val assigned = shares?.peekAttachment(bufferId)
-    popBackStack()
-    openChat(ChatRoute(bufferId), replaceCurrentChat = true)
+    val fromPicker = currentDestination?.hasRoute<SharePickerRoute>() == true
+    if (fromPicker) popBackStack()
+    val current = currentBackStackEntry
+    if (fromPicker || current?.destination?.hasRoute<ChatRoute>() != true || current.toRoute<ChatRoute>().bufferId != bufferId) {
+        openChat(ChatRoute(bufferId), replaceCurrentChat = fromPicker)
+    } else if (assigned != null) {
+        val state = current.savedStateHandle
+        state["sharedAttachmentRevision"] = (state.get<Long>("sharedAttachmentRevision") ?: 0L) + 1
+    }
     if (assigned != null) {
-        currentBackStackEntry?.lifecycle?.addObserver(
-            LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_DESTROY) shares.discardAttachment(bufferId, assigned)
-            },
-        )
+        currentBackStackEntry?.lifecycleScope?.launch {
+            try {
+                assigned.transferred.await()
+            } finally {
+                shares.discardAttachment(bufferId, assigned)
+            }
+        }
     }
 }
 
