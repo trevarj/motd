@@ -19,12 +19,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -77,6 +81,9 @@ internal fun ConversationLinksSheet(
     onJump: (ConversationLinkOccurrence) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var tab by androidx.compose.runtime.saveable
+        .rememberSaveable { mutableStateOf(GalleryKind.MEDIA) }
+    val rows = remember(tab, state.occurrences) { state.occurrences.filter { it.kind == tab } }
     var selected by remember { mutableStateOf<ConversationLinkOccurrence?>(null) }
     val visibleSelection = selected?.takeIf { it in state.occurrences }
     LaunchedEffect(visibleSelection) {
@@ -99,6 +106,22 @@ internal fun ConversationLinksSheet(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         )
+        PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+            for (kind in GalleryKind.entries) {
+                val label =
+                    when (kind) {
+                        GalleryKind.MEDIA -> R.string.gallery_media
+                        GalleryKind.FILES -> R.string.gallery_files
+                        GalleryKind.LINKS -> R.string.gallery_links
+                    }
+                Tab(
+                    selected = kind == tab,
+                    onClick = { tab = kind },
+                    text = { Text(stringResource(label)) },
+                    modifier = Modifier.testTag("chat_gallery_${kind.name.lowercase()}"),
+                )
+            }
+        }
         LazyColumn(
             modifier =
                 Modifier
@@ -109,11 +132,11 @@ internal fun ConversationLinksSheet(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(state.occurrences, key = { "${it.eventId}_${it.urlIndex}" }) { occurrence ->
+            items(rows, key = { "${it.eventId}_${it.urlIndex}" }) { occurrence ->
                 ConversationLinkCard(
                     occurrence = occurrence,
                     networkId = networkId,
-                    preview = if (showLinkPreviews) cachedPreview(occurrence.url, networkId)?.preview else null,
+                    preview = if (showLinkPreviews && occurrence.url != null) cachedPreview(occurrence.url, networkId)?.preview else null,
                     showImages = showImages,
                     onLinkActions = { selected = occurrence },
                     onJump = { onJump(occurrence) },
@@ -133,9 +156,15 @@ internal fun ConversationLinksSheet(
                     }
 
                     else -> {
-                        if (state.occurrences.isEmpty()) {
+                        if (rows.isEmpty()) {
                             Text(
-                                stringResource(if (state.hasMore) R.string.chat_links_empty_page else R.string.chat_links_empty),
+                                stringResource(
+                                    when (tab) {
+                                        GalleryKind.MEDIA -> R.string.gallery_media_empty
+                                        GalleryKind.FILES -> R.string.gallery_files_empty
+                                        GalleryKind.LINKS -> R.string.gallery_links_empty
+                                    },
+                                ),
                                 Modifier.padding(vertical = 12.dp).testTag("chat_links_empty"),
                             )
                         }
@@ -148,8 +177,8 @@ internal fun ConversationLinksSheet(
                 }
             }
         }
-        visibleSelection?.let { occurrence ->
-            LinkActionsSheet(listOf(occurrence.url), onDismiss = { selected = null })
+        visibleSelection?.url?.let { url ->
+            LinkActionsSheet(listOf(url), onDismiss = { selected = null })
         }
     }
 }
@@ -184,13 +213,18 @@ private fun ConversationLinkCard(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 72.dp)
-                    .clickable(onClickLabel = actionsLabel, role = Role.Button, onClick = onLinkActions)
+                    .then(if (occurrence.url == null) Modifier else Modifier.clickable(onClickLabel = actionsLabel, role = Role.Button, onClick = onLinkActions))
                     .testTag("chat_links_url_$rowId")
                     .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val imageUrl = if (showImages) preview?.imageUrl?.takeIf(String::isHttpLink) else null
-            key(imageUrl, networkId) { ConversationLinkThumbnail(imageUrl, networkId) }
+            val imageUrl =
+                if (showImages) {
+                    preview?.imageUrl?.takeIf(String::isHttpLink) ?: occurrence.url?.takeIf { it.isHttpLink() && isImageUrl(it) }
+                } else {
+                    null
+                }
+            key(imageUrl, networkId) { ConversationLinkThumbnail(imageUrl, networkId, occurrence.kind) }
             Column(
                 modifier = Modifier.weight(1f).padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -202,7 +236,7 @@ private fun ConversationLinkCard(
                     Text(it, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Text(
-                    occurrence.url,
+                    occurrence.displayFilename ?: occurrence.url.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.primary,
                     maxLines = 2,
@@ -237,6 +271,7 @@ private fun ConversationLinkCard(
 private fun ConversationLinkThumbnail(
     url: String?,
     networkId: Long,
+    kind: GalleryKind,
 ) {
     val size = 48.dp
     Surface(
@@ -267,7 +302,13 @@ private fun ConversationLinkThumbnail(
             )
         } else {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Link, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                val icon =
+                    when (kind) {
+                        GalleryKind.MEDIA -> Icons.Outlined.Image
+                        GalleryKind.FILES -> Icons.Outlined.Description
+                        GalleryKind.LINKS -> Icons.Outlined.Link
+                    }
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

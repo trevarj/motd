@@ -204,6 +204,7 @@ class LinkPreviewSsrfTest {
             assertEquals(finalUrl, preview?.imageUrl)
             assertEquals("image", preview?.title)
             assertEquals("image/png", preview?.description)
+            assertEquals(true, preview?.isDirectImage)
             assertEquals(server.url("/").host, preview?.siteName)
             assertEquals(preview, repository.cachedPreview(url, NETWORK_ID)?.preview)
             assertEquals(preview, repository.preview(url, NETWORK_ID))

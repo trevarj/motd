@@ -823,6 +823,7 @@ internal fun ChatScreen(
         onOpenUserProfile = onOpenUserProfile,
         onOpenSearch = onOpenSearch,
         onOpenConversationLinks = viewModel::openConversationLinks,
+        onJumpToDate = viewModel::jumpToDate,
         onOpenMedia = { url, isVideo -> onOpenMedia(url, state.buffer?.networkId, isVideo) },
         onOpenPalette = onOpenPalette,
         onInviteUser = {
@@ -1400,6 +1401,7 @@ internal fun ChatContent(
     onOpenUserProfile: ((Long) -> Unit)? = null,
     onOpenSearch: (Long) -> Unit,
     onOpenConversationLinks: (() -> Unit)? = null,
+    onJumpToDate: ((java.time.LocalDate) -> Unit)? = null,
     onOpenMedia: (url: String, isVideo: Boolean) -> Unit,
     onOpenPalette: (PaletteDocument, String) -> Unit,
     nickNormalizer: (String) -> String,
@@ -1989,6 +1991,17 @@ internal fun ChatContent(
         }
         var longDraftPrompt by rememberSaveable { mutableStateOf(false) }
         var overflowOpen by rememberSaveable { mutableStateOf(false) }
+        var datePickerOpen by key(traceBufferId) { rememberSaveable { mutableStateOf(false) } }
+        if (datePickerOpen && onJumpToDate != null) {
+            io.github.trevarj.motd.ui.components.CalendarDayPicker(
+                initial = null,
+                onDismiss = { datePickerOpen = false },
+                onSelect = { date ->
+                    datePickerOpen = false
+                    onJumpToDate(date)
+                },
+            )
+        }
         var shortcutsOpen by remember(traceBufferId) { mutableStateOf(false) }
         var composerOverlayOpen by remember { mutableStateOf(false) }
         val scheduleFocus = LocalFocusManager.current
@@ -2559,6 +2572,10 @@ internal fun ChatContent(
 
                     is ChatUiEvent.ReplyJumpUnavailable -> {
                         jumpNotLoaded
+                    }
+
+                    ChatUiEvent.NoRetainedMessagesOnDate -> {
+                        stringResource(R.string.chat_date_empty)
                     }
 
                     ChatUiEvent.ConversationLinkUnavailable -> {
@@ -3946,7 +3963,7 @@ internal fun ChatContent(
             }
         }
         val ordinaryChat =
-            !keyboardOverlayOpen && !overflowOpen && !shortcutsOpen && activeSelectionId == null && sheetRequest == null &&
+            !keyboardOverlayOpen && !overflowOpen && !datePickerOpen && !shortcutsOpen && activeSelectionId == null && sheetRequest == null &&
                 !conversationLayoutSheetOpen && !notificationSheetOpen && !presenceModeSheetOpen && !historySyncModeSheetOpen &&
                 !longDraftPrompt && scheduledDraft == null && !scheduleAttachmentPending &&
                 !readAloudOptionsOpen && redactionTarget == null && reactionPickerTarget == null && translationTarget == null &&
@@ -4034,6 +4051,17 @@ internal fun ChatContent(
                         onClick = {
                             overflowOpen = false
                             onOpenConversationLinks()
+                        },
+                    )
+                }
+                if (onJumpToDate != null && (buffer?.type == BufferType.CHANNEL || buffer?.type == BufferType.QUERY)) {
+                    DropdownMenuItem(
+                        modifier = Modifier.testTag("chat_jump_date"),
+                        text = { Text(stringResource(R.string.chat_jump_date)) },
+                        leadingIcon = { Icon(Icons.Outlined.DateRange, contentDescription = null) },
+                        onClick = {
+                            overflowOpen = false
+                            datePickerOpen = true
                         },
                     )
                 }

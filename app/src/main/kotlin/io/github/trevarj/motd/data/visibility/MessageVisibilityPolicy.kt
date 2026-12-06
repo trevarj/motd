@@ -226,6 +226,8 @@ internal class MessageVisibilitySql(
     private val directMessagesDisabled = identities { !it.notifyDirectMessages }
     private val defaultNotFoolPredicate = buildNotFoolPredicate(foolIdentities)
 
+    fun readableConversationBody(): String = buildNotFoolPredicate(identities { (it.visibility ?: spec.foolsMode) != FoolsMode.DIMMED })
+
     fun timeline(alias: String = "m"): String =
         allOf(
             when (spec.presenceMode) {

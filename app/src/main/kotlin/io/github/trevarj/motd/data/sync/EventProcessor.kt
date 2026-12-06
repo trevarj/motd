@@ -3036,6 +3036,7 @@ class EventProcessor
                     updatedAt = e.ctx.serverTime,
                 )
             val transferId = dccTransferDao.insertIgnore(transfer)
+            if (transferId == -1L) dccTransferDao.attachRestoredOffer(networkId, offerKey, result.event.id)
             if (origin.notifies && !historical) {
                 presentNotification(result.event.id) {
                     notifier.onDccTransferOffer(networkId, result.event.bufferId, result.event.id, silent = transferId == -1L)

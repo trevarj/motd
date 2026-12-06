@@ -46,7 +46,7 @@ class SearchRepositoryImpl
                 return flowOf(LocalSearchResult(emptyList(), truncated = false))
             }
 
-            fun filteredQuery(networkNames: Set<String>?) = filteredMessageSearchQuery(match, bufferId, filters.room, networkNames, filters.senders)
+            fun filteredQuery(networkNames: Set<String>?) = filteredMessageSearchQuery(match, bufferId, filters.room, networkNames, filters.senders, filters.startInclusive, filters.endExclusive)
 
             val hits: Flow<List<SearchHit>> =
                 if (filters.isEmpty) {

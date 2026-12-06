@@ -54,6 +54,8 @@ internal fun filteredMessageSearchQuery(
     room: String?,
     networkNames: Set<String>?,
     senders: List<String>,
+    startInclusive: Long? = null,
+    endExclusive: Long? = null,
 ): SupportSQLiteQuery {
     val args = ArrayList<Any>()
 
@@ -72,6 +74,8 @@ internal fun filteredMessageSearchQuery(
                 val scope = bind(bufferId)
                 append(" AND m.bufferId = COALESCE($SEARCH_CANONICAL_BUFFER$scope), $scope)")
             }
+            if (startInclusive != null) append(" AND m.serverTime >= ${bind(startInclusive)}")
+            if (endExclusive != null) append(" AND m.serverTime < ${bind(endExclusive)}")
             val networkKeys = networkNames?.let { bind(packSearchKeys(it)) }
             if (networkKeys != null) append(" AND ${searchKeyIn(networkKeys, "n.name")}")
             if (room != null) {
@@ -1538,6 +1542,9 @@ interface MessageDao {
     @RawQuery
     suspend fun rawMessages(query: SupportSQLiteQuery): List<MessageEntity>
 
+    @RawQuery
+    suspend fun retainedGalleryRows(query: SupportSQLiteQuery): List<RetainedGalleryRow>
+
     /**
      * As [rawMessage], but re-run whenever the row set changes. Seam placement needs the newest
      * row a visibility predicate ADMITS, which moves on any insert rather than only on the gap
@@ -2100,6 +2107,11 @@ interface MessageDao {
  * One message plus its conversation tag and the identity columns needed to apply
  * [io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy] to a row from an unknown network.
  */
+data class RetainedGalleryRow(
+    @Embedded val message: MessageEntity,
+    val displayFilename: String?,
+)
+
 data class SearchHit(
     @Embedded val message: MessageEntity,
     val bufferDisplayName: String,
@@ -3396,6 +3408,22 @@ interface DccTransferDao {
         networkId: Long,
         offerKey: String,
     ): DccTransferEntity?
+
+    @Query("UPDATE dcc_transfers SET timelineEventId = :eventId WHERE networkId = :networkId AND offerKey = :offerKey AND timelineEventId IS NULL")
+    suspend fun attachRestoredOffer(
+        networkId: Long,
+        offerKey: String,
+        eventId: TimelineEventId,
+    )
+
+    @Query("UPDATE dcc_transfers SET timelineEventId = :winnerId WHERE timelineEventId = :loserId")
+    suspend fun repointEvent(
+        loserId: TimelineEventId,
+        winnerId: TimelineEventId,
+    )
+
+    @Query("SELECT displayFilename FROM dcc_transfers WHERE timelineEventId = :eventId ORDER BY id LIMIT 1")
+    fun observeDisplayFilename(eventId: TimelineEventId): Flow<String?>
 
     @Query("SELECT * FROM dcc_transfers WHERE timelineEventId = :timelineEventId LIMIT 1")
     fun observeByTimelineEventId(timelineEventId: TimelineEventId): Flow<DccTransferEntity?>

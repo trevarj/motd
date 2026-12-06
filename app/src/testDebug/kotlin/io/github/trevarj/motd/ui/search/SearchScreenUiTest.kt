@@ -45,6 +45,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.ai.text.TextTermination
 import io.github.trevarj.motd.ai.text.TextTransformResult
+import io.github.trevarj.motd.data.CalendarDays
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -83,6 +84,43 @@ class SearchScreenUiTest {
     val uiDispatcher = UiDispatcherResetRule()
 
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "w320dp-h700dp")
+    fun dateOnlyServerSubmitIsVisibleWithoutScrollingTheDateChips() {
+        val date = java.time.LocalDate.of(2026, 3, 8)
+        var submits = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                SearchContent(
+                    SearchUiState(scope = SearchScope.SERVER, dates = CalendarDays(date, date), hasBufferScope = true, serverSearchAvailable = true),
+                    {},
+                    {},
+                    {},
+                    {},
+                    onServerSearchSubmit = { submits++ },
+                )
+            }
+        }
+        compose.onNodeWithTag("search_server_submit").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(1, submits) }
+    }
+
+    @Test
+    fun calendarFilterCanBeAppliedAndClearedWithoutText() {
+        var dates by mutableStateOf(CalendarDays())
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                SearchContent(SearchUiState(dates = dates), {}, {}, {}, {}, onDatesChange = { dates = it })
+            }
+        }
+        compose.onNodeWithTag("search_from_date").performClick()
+        compose.onNodeWithTag("date_picker_confirm").performClick()
+        compose.runOnIdle { assertTrue(dates.from != null && dates.through == null) }
+        compose.onNodeWithTag("search_from_date").performClick()
+        compose.onNodeWithTag("date_picker_clear").performClick()
+        compose.runOnIdle { assertEquals(CalendarDays(), dates) }
+    }
 
     @Test
     fun accountOnlyServerFoolWithDifferentNickStaysConcealedUntilReveal() {

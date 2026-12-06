@@ -60,7 +60,8 @@ class ConversationLinksSheetUiTest {
         val url = "IRCS://chat.test/%23motd"
         val first = ConversationLinkOccurrence(42, 0, url, "alice", 1_760_000_000_000)
         val second = first.copy(urlIndex = 1)
-        var links by mutableStateOf<ConversationLinksState?>(ConversationLinksState(listOf(first, second)))
+        val file = ConversationLinkOccurrence(55, 0, null, "bob", first.serverTime, GalleryKind.FILES, "notes.pdf")
+        var links by mutableStateOf<ConversationLinksState?>(ConversationLinksState(listOf(first, second, file)))
         val jumped = mutableListOf<ConversationLinkOccurrence>()
         val opened = mutableListOf<IrcChannelLink>()
         compose.setContent {
@@ -86,6 +87,10 @@ class ConversationLinksSheetUiTest {
         }
 
         compose.onNodeWithTag("chat_links_title").assertIsDisplayed()
+        compose.onNodeWithTag("chat_gallery_files").performClick()
+        compose.onNodeWithText("notes.pdf").assertIsDisplayed()
+        compose.onNodeWithTag("chat_links_jump_55_0").assertIsDisplayed()
+        compose.onNodeWithTag("chat_gallery_links").performClick()
         val link = compose.onNodeWithTag("chat_links_url_42_0")
         val jump = compose.onNodeWithTag("chat_links_jump_42_0")
         jump.assertIsDisplayed().assertContentDescriptionEquals("Jump to message")
@@ -146,10 +151,10 @@ class ConversationLinksSheetUiTest {
 
         compose.onNodeWithTag("chat_links_loading").assertIsDisplayed()
         compose.runOnIdle { state = ConversationLinksState(hasMore = true) }
-        compose.onNodeWithText("No links found so far. You can check older saved messages.").assertIsDisplayed()
+        compose.onNodeWithText("No media in the saved messages shown.").assertIsDisplayed()
         compose.onNodeWithTag("chat_links_load_older").performClick()
         compose.onNodeWithTag("chat_links_retry").assertIsDisplayed().performClick()
-        compose.onNodeWithText("No links found in saved messages.").assertIsDisplayed()
+        compose.onNodeWithText("No media in the saved messages shown.").assertIsDisplayed()
         compose.onNodeWithTag("chat_links_retry").assertDoesNotExist()
         compose.onNodeWithTag("chat_links_load_older").assertDoesNotExist()
         compose.runOnIdle { assertEquals(2, loads) }
@@ -193,10 +198,12 @@ class ConversationLinksSheetUiTest {
             val first = ConversationLinkOccurrence(3, 0, "https://example.test/warm", "alice", 1_760_000_000_000)
             val second = first.copy(urlIndex = 1, url = "https://example.test/cold")
             val third = first.copy(urlIndex = 2, url = "https://example.test/negative")
+            val direct = first.copy(eventId = 4, url = warmUrl, kind = GalleryKind.MEDIA)
+            val miss = second.copy(eventId = 5, url = coldUrl, kind = GalleryKind.MEDIA)
             val previews =
                 mapOf(
-                    first.url to CachedLinkPreview(LinkPreview(first.url, "Cached article", "Saved summary", warmUrl, "Example")),
-                    second.url to CachedLinkPreview(LinkPreview(second.url, "Cached title, cold image", null, coldUrl, null)),
+                    first.url to CachedLinkPreview(LinkPreview(checkNotNull(first.url), "Cached article", "Saved summary", warmUrl, "Example")),
+                    second.url to CachedLinkPreview(LinkPreview(checkNotNull(second.url), "Cached title, cold image", null, coldUrl, null)),
                     third.url to CachedLinkPreview(null),
                 )
             val networks = mutableSetOf<Long?>()
@@ -206,7 +213,7 @@ class ConversationLinksSheetUiTest {
                 MotdTheme(dynamicColor = false) {
                     CompositionLocalProvider(LocalAutomaticRemoteMedia provides true) {
                         ConversationLinksSheet(
-                            state = ConversationLinksState(listOf(first, second, third)),
+                            state = ConversationLinksState(listOf(first, second, third, direct, miss)),
                             networkId = fixture.networkId,
                             showLinkPreviews = showPreviews,
                             showImages = showImages,
@@ -222,6 +229,12 @@ class ConversationLinksSheetUiTest {
                 }
             }
 
+            compose.waitUntil(10_000) {
+                results.containsKey(coldUrl) && compose.onAllNodesWithTag("chat_links_cached_image", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onAllNodesWithTag("chat_links_cached_image", useUnmergedTree = true).assertCountEquals(1)
+            assertEquals(0, fixture.server.requestCount)
+            compose.onNodeWithTag("chat_gallery_links").performClick()
             compose.onNodeWithText("Cached article", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithText("Saved summary", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithText("Cached title, cold image", useUnmergedTree = true).assertIsDisplayed()

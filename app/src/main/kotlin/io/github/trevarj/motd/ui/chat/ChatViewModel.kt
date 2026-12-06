@@ -41,6 +41,7 @@ import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.NetworkDao
 import io.github.trevarj.motd.data.db.NetworkIdentityDao
 import io.github.trevarj.motd.data.db.NetworkIdentityEntity
+import io.github.trevarj.motd.data.db.RetainedGalleryRow
 import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.db.UserDao
 import io.github.trevarj.motd.data.db.identityRules
@@ -72,6 +73,7 @@ import io.github.trevarj.motd.data.sync.HistoryGapFiller
 import io.github.trevarj.motd.data.sync.HistoryPageLoader
 import io.github.trevarj.motd.data.sync.NoopHistoryGapFiller
 import io.github.trevarj.motd.data.sync.historySource
+import io.github.trevarj.motd.data.visibility.CONVERSATION_KINDS
 import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
 import io.github.trevarj.motd.data.visibility.MessageVisibilityReader
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
@@ -135,11 +137,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
@@ -154,8 +154,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -1540,6 +1540,7 @@ class ChatViewModel
 
         private data class ConversationLinkContext(
             val roomId: Long?,
+            val networkId: Long?,
             val spec: MessageVisibilitySpec,
             val rules: IrcIdentityRules,
         )
@@ -1553,6 +1554,7 @@ class ChatViewModel
                     combine(pagingSpecs, persisted, connectionManager.connectionActivity) { (pagingRoom, spec), identity, activity ->
                         ConversationLinkContext(
                             room?.first?.takeIf { it == pagingRoom },
+                            room?.second,
                             spec,
                             timelineIdentityRules(room?.second?.let(activity.states::get), identity),
                         )
@@ -1568,77 +1570,76 @@ class ChatViewModel
             _conversationLinks.value = ConversationLinksState(loading = true)
             conversationLinksJob =
                 viewModelScope.launch(start = CoroutineStart.LAZY) {
-                    var context: ConversationLinkContext? = null
                     var renderedContext: ConversationLinkContext? = null
                     var before: TimelineAnchor? = null
-                    var retainedRows = emptyList<MessageEntity>()
+                    var retainedRows = emptyList<RetainedGalleryRow>()
                     var retryOlder = false
-                    val refreshes =
-                        combine(
-                            conversationLinkContext(),
-                            visibilityReader.observeRetainedConversationLinkChanges(),
-                        ) { current, _ -> current }.conflate()
-                    merge(refreshes, demand.receiveAsFlow().map { null }).buffer(Channel.RENDEZVOUS).collect { refresh ->
-                        val next = refresh ?: context ?: return@collect
+                    combine(
+                        conversationLinkContext(),
+                        visibilityReader.observeRetainedConversationLinkChanges(),
+                    ) { current, _ -> current }.collectLatest { next ->
                         if (next.roomId != roomId) {
                             closeConversationLinks()
-                            return@collect
+                            return@collectLatest
                         }
-                        context = next
-                        val current = _conversationLinks.value ?: return@collect
-                        if (refresh == null && !current.hasMore && !current.failed) return@collect
-                        val loadOlder = refresh == null && (!current.failed || retryOlder)
-                        retryOlder = loadOlder
-                        if (refresh == null) _conversationLinks.value = current.copy(loading = true, failed = false)
-                        try {
-                            val cursor = before
-                            // Refresh to the last demanded anchor, not a count from the live head:
-                            // newer rows must not push previously loaded links out of the window.
-                            val through = cursor?.takeUnless { loadOlder }
-                            val batch =
-                                if (through != null) {
-                                    visibilityReader.retainedConversationLinkWindow(roomId, through)
-                                } else {
-                                    visibilityReader.retainedConversationLinkRows(roomId, cursor, CONVERSATION_LINK_PAGE_SIZE + 1)
-                                }
-                            val rows =
-                                if (through != null || batch.size <= CONVERSATION_LINK_PAGE_SIZE) {
-                                    batch
-                                } else {
-                                    batch.subList(0, CONVERSATION_LINK_PAGE_SIZE)
-                                }
-                            val candidates = if (through != null) rows else rows.filter { ':' in it.conversationLinkBody() }
-                            val hasMore =
-                                if (through != null) {
-                                    visibilityReader.retainedConversationLinkRows(roomId, through, limit = 1).isNotEmpty()
-                                } else {
-                                    batch.size > rows.size
-                                }
-                            val occurrences =
-                                if (!loadOlder && renderedContext == next && candidates == retainedRows) {
-                                    current.occurrences
-                                } else {
-                                    val links = conversationLinkOccurrences(roomId, next, candidates)
-                                    when {
-                                        !loadOlder -> links
-                                        links.isEmpty() -> current.occurrences
-                                        else -> current.occurrences + links
+                        demand.receiveAsFlow().map { false }.onStart { emit(true) }.collect page@{ refresh ->
+                            val current = _conversationLinks.value ?: return@page
+                            if (!refresh && !current.hasMore && !current.failed) return@page
+                            val loadOlder = !refresh && (!current.failed || retryOlder)
+                            retryOlder = loadOlder
+                            if (!refresh) _conversationLinks.value = current.copy(loading = true, failed = false)
+                            try {
+                                val cursor = before
+                                // Refresh to the last demanded anchor, not a count from the live head:
+                                // newer rows must not push previously loaded links out of the window.
+                                val through = cursor?.takeUnless { loadOlder }
+                                val batch =
+                                    if (through != null) {
+                                        visibilityReader.retainedConversationLinkWindow(roomId, through)
+                                    } else {
+                                        visibilityReader.retainedConversationLinkRows(roomId, cursor, CONVERSATION_LINK_PAGE_SIZE + 1)
                                     }
+                                val rows =
+                                    if (through != null || batch.size <= CONVERSATION_LINK_PAGE_SIZE) {
+                                        batch
+                                    } else {
+                                        batch.subList(0, CONVERSATION_LINK_PAGE_SIZE)
+                                    }
+                                val candidates = if (through != null) rows else rows.filter { it.displayFilename != null || ':' in it.message.conversationLinkBody() }
+                                val hasMore =
+                                    if (through != null) {
+                                        visibilityReader.retainedConversationLinkRows(roomId, through, limit = 1).isNotEmpty()
+                                    } else {
+                                        batch.size > rows.size
+                                    }
+                                val occurrences =
+                                    if (!loadOlder && renderedContext == next && candidates == retainedRows) {
+                                        current.occurrences
+                                    } else {
+                                        val links = conversationLinkOccurrences(roomId, next, candidates)
+                                        when {
+                                            !loadOlder -> links
+                                            links.isEmpty() -> current.occurrences
+                                            else -> current.occurrences + links
+                                        }
+                                    }
+                                if (through == null) {
+                                    rows.lastOrNull()?.message?.let { before = TimelineAnchor(it.serverTime, it.id, it.timelineOrder) }
                                 }
-                            if (through == null) {
-                                rows.lastOrNull()?.let { before = TimelineAnchor(it.serverTime, it.id, it.timelineOrder) }
+                                renderedContext = next
+                                if (!loadOlder) {
+                                    retainedRows = candidates
+                                } else if (candidates.isNotEmpty()) {
+                                    retainedRows += candidates
+                                }
+                                _conversationLinks.value = ConversationLinksState(occurrences, hasMore = hasMore)
+                            } catch (cancelled: CancellationException) {
+                                if (loadOlder) demand.trySend(Unit)
+                                throw cancelled
+                            } catch (_: Exception) {
+                                if (!loadOlder) renderedContext = null
+                                _conversationLinks.value = if (loadOlder) current.copy(loading = false, failed = true) else ConversationLinksState(failed = true)
                             }
-                            renderedContext = next
-                            if (!loadOlder) {
-                                retainedRows = candidates
-                            } else if (candidates.isNotEmpty()) {
-                                retainedRows += candidates
-                            }
-                            _conversationLinks.value = ConversationLinksState(occurrences, hasMore = hasMore)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            _conversationLinks.value = current.copy(loading = false, failed = true)
                         }
                     }
                 }
@@ -1648,16 +1649,24 @@ class ChatViewModel
         private suspend fun conversationLinkOccurrences(
             roomId: Long,
             context: ConversationLinkContext,
-            rows: List<MessageEntity>,
+            rows: List<RetainedGalleryRow>,
         ): List<ConversationLinkOccurrence> =
             withContext(Dispatchers.Default) {
                 val policy = MessageVisibilityPolicy(context.spec, context.rules)
                 buildList {
-                    for (row in rows) {
+                    for ((row, filename) in rows) {
                         ensureActive()
                         if (row.bufferId != roomId || !policy.allowsConversationLink(row)) continue
-                        conversationBodyLinks(row.conversationLinkBody()).forEachIndexed { urlIndex, url ->
-                            add(ConversationLinkOccurrence(row.id, urlIndex, url, row.sender, row.serverTime))
+                        if (filename != null) {
+                            add(ConversationLinkOccurrence(row.id, 0, null, row.sender, row.serverTime, GalleryKind.FILES, filename))
+                            continue
+                        }
+                        val body = row.conversationLinkBody()
+                        val voices = if (body.contains("[voice", ignoreCase = true)) messageUrls(body).audio.filter { it.voice } else emptyList()
+                        conversationBodyLinks(body).forEachIndexed { urlIndex, url ->
+                            val preview = if (url.isHttpLink()) cachedLinkPreview(url, context.networkId)?.preview else null
+                            val kind = galleryKind(url, voices.any { it.url == url }, preview)
+                            add(ConversationLinkOccurrence(row.id, urlIndex, url, row.sender, row.serverTime, kind))
                         }
                     }
                 }
@@ -2433,7 +2442,7 @@ class ChatViewModel
             foregroundBufferTracker.set(null)
             visibleSession.value = null
             closeConversationLinks()
-            activeJumpRequest?.takeIf { it.conversationLink != null }?.let(::clearRetainedLinkJump)
+            activeJumpRequest?.takeIf { it.retained != null }?.let(::clearRetainedJump)
             // Leaving the chat acknowledges a settled history error: the user has had the in-chat
             // detail (stale chip / retry pill) on screen, so the chat-list badge must not keep
             // nagging. Transient Queued/Syncing states are left untouched.
@@ -3690,10 +3699,13 @@ class ChatViewModel
         private val jumpTime: Long = route.jumpToTime
         private val jumpEventId: Long? = route.jumpToEventId
 
-        private data class ConversationLinkJump(
+        private data class RetainedJump(
             val roomId: Long,
-            val occurrence: ConversationLinkOccurrence,
-        )
+            val occurrence: ConversationLinkOccurrence? = null,
+            val day: LongRange? = null,
+        ) {
+            var eventId: Long? = occurrence?.eventId
+        }
 
         private class JumpRequest(
             val token: Long,
@@ -3701,7 +3713,7 @@ class ChatViewModel
             val time: Long,
             val eventId: Long?,
             val settlesEntryPosition: Boolean,
-            val conversationLink: ConversationLinkJump? = null,
+            val retained: RetainedJump? = null,
         ) {
             var reresolveUsed: Boolean = false
         }
@@ -3723,7 +3735,7 @@ class ChatViewModel
             get() = activeJumpRequest != null
 
         private val retainedLinkOwnsPosition: Boolean
-            get() = activeJumpRequest?.conversationLink != null
+            get() = activeJumpRequest?.retained != null
 
         private suspend fun jumpPosition(
             targetBufferId: Long,
@@ -4293,8 +4305,8 @@ class ChatViewModel
             request: JumpRequest,
         ) {
             if (activeJumpRequest?.token != request.token) return
-            request.conversationLink?.let {
-                publishConversationLinkJump(request, it)
+            request.retained?.let {
+                publishRetainedJump(request, it)
                 return
             }
             when (
@@ -4491,16 +4503,30 @@ class ChatViewModel
                 uiEventQueue.enqueue(ChatUiEvent.ConversationLinkUnavailable)
                 return
             }
+            startRetainedJump(RetainedJump(roomId, occurrence))
+        }
+
+        fun jumpToDate(date: java.time.LocalDate) {
+            val roomId = buffer.value?.conversationLinkRoom() ?: return
+            val zone = java.time.ZoneId.systemDefault()
+            val day =
+                io.github.trevarj.motd.data
+                    .CalendarDays(date, date)
+            val start = checkNotNull(day.startInclusive(zone))
+            val end = checkNotNull(day.endExclusive(zone))
+            startRetainedJump(RetainedJump(roomId, day = start until end))
+        }
+
+        private fun startRetainedJump(link: RetainedJump) {
             onTimelineInteraction()
-            val link = ConversationLinkJump(roomId, occurrence)
             val request =
                 JumpRequest(
                     token = ++nextJumpToken,
                     msgid = null,
                     time = 0,
-                    eventId = occurrence.eventId,
+                    eventId = link.eventId,
                     settlesEntryPosition = _entryState.value is EntryPositionState.Pending,
-                    conversationLink = link,
+                    retained = link,
                 )
             jumpResolveJob?.cancel()
             activeJumpRequest = request
@@ -4511,29 +4537,51 @@ class ChatViewModel
             _jumpTarget.value = null
             jumpResolveJob =
                 viewModelScope.launch(start = CoroutineStart.LAZY) {
-                    publishConversationLinkJump(request, link)
+                    publishRetainedJump(request, link)
                 }
             jumpResolveJob?.start()
         }
 
-        private suspend fun publishConversationLinkJump(
+        private suspend fun publishRetainedJump(
             request: JumpRequest,
-            link: ConversationLinkJump,
+            link: RetainedJump,
         ) {
+            val eventId =
+                link.eventId ?: run {
+                    val context = conversationLinkContext().first()
+                    val day = checkNotNull(link.day)
+                    val first =
+                        try {
+                            if (context.roomId == link.roomId) visibilityReader.firstRetainedConversationOnDay(link.roomId, day.first, day.last + 1, context.spec, context.rules) else null
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            failActiveJump(request)
+                            return
+                        }
+                    if (activeJumpRequest?.token != request.token) return
+                    if (first == null) {
+                        clearRetainedJump(request)
+                        uiEventQueue.enqueue(ChatUiEvent.NoRetainedMessagesOnDate)
+                        return
+                    }
+                    first.id.also { link.eventId = it }
+                }
             combine(
                 conversationLinkContext(),
                 // A null msgid makes this an event-only Room observation, including for local echoes.
                 messageRepository
-                    .observeReplyTarget(link.roomId, link.occurrence.eventId, msgid = null)
+                    .observeReplyTarget(link.roomId, eventId, msgid = null)
                     .catch { emit(null) }
                     .distinctUntilChanged(),
-            ) { context, row -> context to row }
+                if (link.occurrence?.displayFilename != null) dccTransferDao.observeDisplayFilename(eventId).distinctUntilChanged() else flowOf(null),
+            ) { context, row, name -> context to row.takeIf { name == link.occurrence?.displayFilename } }
                 .onEach {
                     if (activeJumpRequest?.token == request.token) _jumpTarget.value = null
                 }.collectLatest { (context, row) ->
                     val target =
                         try {
-                            conversationLinkPosition(link, context, row)
+                            retainedPosition(link, context, row)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
@@ -4548,17 +4596,22 @@ class ChatViewModel
                 }
         }
 
-        private suspend fun conversationLinkPosition(
-            link: ConversationLinkJump,
+        private suspend fun retainedPosition(
+            link: RetainedJump,
             context: ConversationLinkContext,
             row: MessageEntity?,
         ): ChatPositionTarget? {
-            if (context.roomId != link.roomId || row == null || row.id != link.occurrence.eventId || row.bufferId != link.roomId) return null
+            if (context.roomId != link.roomId || row == null || row.id != link.eventId || row.bufferId != link.roomId) return null
             val body = row.conversationLinkBody()
             val matches =
                 withContext(Dispatchers.Default) {
                     MessageVisibilityPolicy(context.spec, context.rules).allowsConversationLink(row) &&
-                        conversationBodyLinks(body).getOrNull(link.occurrence.urlIndex) == link.occurrence.url
+                        when {
+                            link.day != null -> row.kind in CONVERSATION_KINDS && row.serverTime in link.day
+                            link.occurrence?.displayFilename != null -> row.kind == MessageKind.DCC_TRANSFER
+                            link.occurrence?.url != null -> row.kind in CONVERSATION_KINDS && conversationBodyLinks(body).getOrNull(link.occurrence.urlIndex) == link.occurrence.url
+                            else -> false
+                        }
                 }
             if (!matches || bufferRepository.buffer(bufferId)?.conversationLinkRoom() != link.roomId) return null
             return ChatPositionTarget(
@@ -4569,6 +4622,7 @@ class ChatViewModel
                 requiredVisibilitySpec = context.spec,
                 retainedLinkRoomId = link.roomId,
                 retainedLinkBody = body,
+                retainedSourceKind = row.kind,
             )
         }
 
@@ -4578,8 +4632,8 @@ class ChatViewModel
 
         private fun failActiveJump(request: JumpRequest) {
             if (activeJumpRequest?.token != request.token) return
-            if (request.conversationLink != null) {
-                clearRetainedLinkJump(request)
+            if (request.retained != null) {
+                clearRetainedJump(request)
                 uiEventQueue.enqueue(ChatUiEvent.ConversationLinkUnavailable)
                 return
             }
@@ -4597,7 +4651,7 @@ class ChatViewModel
             }
         }
 
-        private fun clearRetainedLinkJump(request: JumpRequest) {
+        private fun clearRetainedJump(request: JumpRequest) {
             val intent = _entryPositionIntent.value
             jumpResolveJob?.cancel()
             jumpResolveJob = null
@@ -4686,7 +4740,7 @@ class ChatViewModel
             }
             request.reresolveUsed = true
             jumpResolveJob?.cancel()
-            if (request.conversationLink != null) _jumpTarget.value = null
+            if (request.retained != null) _jumpTarget.value = null
             jumpResolveJob =
                 viewModelScope.launch {
                     publishResolve(state.value.buffer?.ircTarget, request)

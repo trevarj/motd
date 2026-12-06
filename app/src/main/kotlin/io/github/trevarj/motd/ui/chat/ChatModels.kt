@@ -997,6 +997,7 @@ data class ChatPositionTarget(
     /** Retained Links must land in the original canonical room, on a still-present conversation body. */
     val retainedLinkRoomId: Long? = null,
     val retainedLinkBody: String? = null,
+    val retainedSourceKind: MessageKind? = null,
 )
 
 internal fun messageHighlightMatches(
@@ -1338,7 +1339,11 @@ fun positionTargetMatches(
     val retainedLinkRoomId = target.retainedLinkRoomId
     if (
         retainedLinkRoomId != null &&
-        (actual.bufferId != retainedLinkRoomId || actual.kind !in CONVERSATION_KINDS || actual.conversationLinkBody() != target.retainedLinkBody)
+        (
+            actual.bufferId != retainedLinkRoomId || !actual.isGallerySource ||
+                (target.retainedSourceKind != null && (actual.kind != target.retainedSourceKind || actual.serverTime != target.serverTime)) ||
+                actual.conversationLinkBody() != target.retainedLinkBody
+        )
     ) {
         return false
     }
@@ -1403,18 +1408,24 @@ internal suspend fun <T> requestAndAwaitTarget(
 
 internal fun MessageEntity.conversationLinkBody(): String = ircFormattedText ?: text
 
+internal val MessageEntity.isGallerySource: Boolean get() = kind in CONVERSATION_KINDS || kind == MessageKind.DCC_TRANSFER
+
 internal fun MessageVisibilityPolicy.allowsConversationLink(row: MessageEntity): Boolean {
-    if (row.kind !in CONVERSATION_KINDS) return false
-    val mode = foolPreferences(row)?.visibility
+    if (!row.isGallerySource) return false
+    val mode = if (row.isSelf) null else foolPreferences(row.senderAccount, row.normalizedActor)?.visibility
     return mode == null || mode == FoolsMode.DIMMED
 }
+
+enum class GalleryKind { MEDIA, FILES, LINKS }
 
 data class ConversationLinkOccurrence(
     val eventId: Long,
     val urlIndex: Int,
-    val url: String,
+    val url: String?,
     val sender: String,
     val serverTime: Long,
+    val kind: GalleryKind = GalleryKind.LINKS,
+    val displayFilename: String? = null,
 )
 
 data class ConversationLinksState(
@@ -1471,6 +1482,8 @@ sealed interface ChatUiEvent {
     data class ReplyJumpUnavailable(
         val request: ReplyTarget,
     ) : ChatUiEvent
+
+    data object NoRetainedMessagesOnDate : ChatUiEvent
 
     data object ConversationLinkUnavailable : ChatUiEvent
 

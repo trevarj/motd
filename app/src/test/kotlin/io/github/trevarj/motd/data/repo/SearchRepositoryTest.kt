@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -70,6 +71,18 @@ class SearchRepositoryTest {
 
     @After
     fun tearDown() = db.close()
+
+    @Test
+    fun dateOnlyAndTextBoundsApplyBeforeTheCap() =
+        runTest {
+            insertMatches(b1, "hello", SearchRepositoryImpl.LOCAL_SEARCH_LIMIT + 10)
+            val range = LocalSearchFilters(startInclusive = 1, endExclusive = 2)
+            for (text in listOf("", "hello")) {
+                val result = repo.search(text, null, range).first()
+                assertEquals(listOf("hello world"), result.hits.map { it.message.text })
+                assertFalse(result.truncated)
+            }
+        }
 
     @Test
     fun rawPrefixInput_matchesAcrossBuffers_excludesSystemKinds() =

@@ -1,5 +1,9 @@
 package io.github.trevarj.motd.ui.search
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -81,13 +85,16 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.AiFeature
+import io.github.trevarj.motd.data.CalendarDays
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -104,6 +111,7 @@ import io.github.trevarj.motd.ui.ai.AiTextViewModel
 import io.github.trevarj.motd.ui.ai.source
 import io.github.trevarj.motd.ui.chatlist.relativeChatTime
 import io.github.trevarj.motd.ui.components.Avatar
+import io.github.trevarj.motd.ui.components.CalendarDayPicker
 import io.github.trevarj.motd.ui.components.EmptyState
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.NetworkChip
@@ -121,6 +129,9 @@ import io.github.trevarj.motd.ui.theme.readableFilledTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import io.github.trevarj.motd.ui.theme.readingInk
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.components.EmojiTextField as TextField
@@ -153,6 +164,19 @@ fun SearchScreen(
     onOpenAiSetup: () -> Unit = {},
 ) {
     LaunchedEffect(bufferId) { viewModel.init(bufferId) }
+    val context = LocalContext.current
+    LifecycleResumeEffect(context, viewModel) {
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) = viewModel.onTimeZoneChanged(ZoneId.systemDefault())
+            }
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        viewModel.onTimeZoneChanged(ZoneId.systemDefault())
+        onPauseOrDispose { context.unregisterReceiver(receiver) }
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val aiState by aiTextViewModel.state.collectAsStateWithLifecycle()
     val aiLabs by aiTextViewModel.labsState.collectAsStateWithLifecycle()
@@ -194,6 +218,10 @@ fun SearchScreen(
         onScopeChange = {
             aiTextViewModel.close()
             viewModel.onScopeChange(it)
+        },
+        onDatesChange = {
+            aiTextViewModel.close()
+            viewModel.onDatesChange(it)
         },
         onServerSearchSubmit = {
             aiTextViewModel.close()
@@ -246,6 +274,7 @@ fun SearchContent(
     onTranslateLocalHit: ((SearchHit) -> Unit)? = null,
     onTranslateServerHit: ((ServerHitUi, Long, Int) -> Unit)? = null,
     onBufferMatchesExpandedChange: (Boolean) -> Unit = {},
+    onDatesChange: (CalendarDays) -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -408,6 +437,49 @@ fun SearchContent(
                 }
             }
 
+            var pickingFrom by rememberSaveable { mutableStateOf<Boolean?>(null) }
+            val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+            val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale) }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (from in listOf(true, false)) {
+                    val date = if (from) state.dates.from else state.dates.through
+                    val label = stringResource(if (from) R.string.search_from_date else R.string.search_through_date)
+                    FilterChip(
+                        selected = date != null,
+                        label = { Text(if (date == null) label else stringResource(R.string.search_date_value, label, date.format(formatter))) },
+                        onClick = {
+                            keyboard?.hide()
+                            closeMatchesSheet()
+                            pickingFrom = from
+                        },
+                        modifier = Modifier.testTag(if (from) "search_from_date" else "search_through_date"),
+                    )
+                }
+            }
+            if (showsServer) {
+                TextButton(
+                    onClick = onServerSearchSubmit,
+                    enabled = !state.dates.reversed && (!parsed.isEmpty || !state.dates.isEmpty),
+                    colors = readableTextButtonColors(),
+                    modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp).testTag("search_server_submit"),
+                ) { Text(stringResource(R.string.search_run_server)) }
+            }
+            pickingFrom?.let { from ->
+                val date = if (from) state.dates.from else state.dates.through
+
+                fun change(value: java.time.LocalDate?) {
+                    onDatesChange(if (from) state.dates.copy(from = value) else state.dates.copy(through = value))
+                    pickingFrom = null
+                }
+                CalendarDayPicker(date, onDismiss = { pickingFrom = null }, onSelect = ::change, onClear = if (date != null) ({ change(null) }) else null)
+            }
+            if (state.dates.reversed) {
+                Text(stringResource(R.string.search_reversed_dates), modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
+                return@Column
+            }
             val notice = if (serverLocalFallback) R.string.search_filters_local else coverageNotice(visibleState)
             if (notice != null) {
                 Text(
@@ -555,7 +627,7 @@ private fun searchPane(
 ): SearchPane =
     when {
         showsServer -> SearchPane.SERVER
-        state.rawQuery.isBlank() -> SearchPane.PROMPT
+        state.rawQuery.isBlank() && state.dates.isEmpty -> SearchPane.PROMPT
         state.searching -> SearchPane.SEARCHING
         state.groups.isEmpty() && state.bufferMatches.isEmpty() -> SearchPane.NO_RESULTS
         else -> SearchPane.RESULTS

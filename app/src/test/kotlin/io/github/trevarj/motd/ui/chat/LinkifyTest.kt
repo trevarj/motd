@@ -11,6 +11,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LinkifyTest {
+    @Test fun galleryClassifiesOnlyDirectMediaAndFileSources() {
+        val page = "https://example.png/stories/image.jpg/page?file=doc.pdf#end.mp4"
+        val social =
+            io.github.trevarj.motd.data.repo
+                .LinkPreview(page, null, null, "https://example.test/social.png", null)
+        assertEquals(GalleryKind.LINKS, galleryKind(page, false, social))
+        assertEquals(GalleryKind.MEDIA, galleryKind(page, false, social.copy(isDirectImage = true)))
+        assertEquals(GalleryKind.LINKS, galleryKind("https://example.png", false, null))
+        assertEquals(GalleryKind.FILES, galleryKind("https://files.test/doc.PDF?q=1", false, null))
+        assertEquals(GalleryKind.FILES, galleryKind(page, false, social.copy(kind = io.github.trevarj.motd.data.repo.LinkPreviewKind.FILE)))
+        assertEquals(GalleryKind.MEDIA, galleryKind("https://files.test/audio.ogg", false, null))
+        assertEquals(GalleryKind.MEDIA, galleryKind("https://files.test/movie.MP4", false, null))
+        assertEquals(GalleryKind.MEDIA, galleryKind("https://files.test/voice", true, null))
+    }
+
     @Test fun palette_links_keep_first_url_order_repeats_punctuation_and_code_rules() {
         val palette = "https://files.example/pair.MOTD-PALETTE.JSON?download=1#sample"
         val ordinary = "https://example.com/article"

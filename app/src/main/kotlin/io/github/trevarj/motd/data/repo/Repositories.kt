@@ -429,9 +429,11 @@ data class LocalSearchFilters(
     val room: String? = null,
     val network: String? = null,
     val senders: List<String> = emptyList(),
+    val startInclusive: Long? = null,
+    val endExclusive: Long? = null,
 ) {
     val isEmpty: Boolean
-        get() = room == null && network == null && senders.isEmpty()
+        get() = room == null && network == null && senders.isEmpty() && startInclusive == null && endExclusive == null
 }
 
 interface SearchRepository {
@@ -494,6 +496,7 @@ data class LinkPreview(
     val kind: LinkPreviewKind = LinkPreviewKind.WEB,
     val palette: PaletteDocument? = null,
     val isDirectVideo: Boolean = false,
+    val isDirectImage: Boolean = false,
 ) {
     init {
         require((kind == LinkPreviewKind.PALETTE) == (palette != null))

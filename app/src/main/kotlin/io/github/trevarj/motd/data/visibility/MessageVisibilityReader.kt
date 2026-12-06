@@ -4,6 +4,7 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MotdDatabase
+import io.github.trevarj.motd.data.db.RetainedGalleryRow
 import io.github.trevarj.motd.data.db.RoomEntity
 import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.db.identityRules
@@ -65,7 +66,7 @@ class MessageVisibilityReader
 
         internal fun observeRetainedConversationLinkChanges(): Flow<Unit> =
             db.invalidationTracker
-                .createFlow("messages", "buffers", "event_redirects", emitInitialState = true)
+                .createFlow("messages", "buffers", "event_redirects", "dcc_transfers", emitInitialState = true)
                 .map { _: Set<String> -> }
 
         /** Local candidates only; the caller applies body visibility before extracting links. */
@@ -73,13 +74,13 @@ class MessageVisibilityReader
             bufferId: Long,
             before: TimelineAnchor?,
             limit: Int,
-        ): List<MessageEntity> = if (limit <= 0) emptyList() else retainedConversationLinkRows(bufferId, before, "<", limit)
+        ): List<RetainedGalleryRow> = if (limit <= 0) emptyList() else retainedConversationLinkRows(bufferId, before, "<", limit)
 
         /** Refresh possible URL bodies only, within the range the user has already paged through. */
         internal suspend fun retainedConversationLinkWindow(
             bufferId: Long,
             through: TimelineAnchor,
-        ): List<MessageEntity> = retainedConversationLinkRows(bufferId, through, ">=", -1, possibleUrlsOnly = true)
+        ): List<RetainedGalleryRow> = retainedConversationLinkRows(bufferId, through, ">=", -1, possibleUrlsOnly = true)
 
         private suspend fun retainedConversationLinkRows(
             bufferId: Long,
@@ -87,24 +88,26 @@ class MessageVisibilityReader
             operator: String,
             limit: Int,
             possibleUrlsOnly: Boolean = false,
-        ): List<MessageEntity> {
+        ): List<RetainedGalleryRow> {
             val seek = if (anchor == null) "" else "AND (m.serverTime, m.timelineOrder, m.id) $operator (?, ?, ?) "
             // URI tokens require ':' even if IRC formatting later splits the visible token.
-            val possibleUrls = if (possibleUrlsOnly) "AND instr(COALESCE(m.ircFormattedText, m.text), ':') > 0 " else ""
+            val possibleUrls = if (possibleUrlsOnly) "AND (m.kind = 'DCC_TRANSFER' OR instr(COALESCE(m.ircFormattedText, m.text), ':') > 0) " else ""
             val args =
                 if (anchor == null) {
                     arrayOf<Any>(bufferId, limit)
                 } else {
                     arrayOf<Any>(bufferId, anchor.serverTime, anchor.timelineOrder, anchor.eventId, limit)
                 }
-            return db.messageDao().rawMessages(
+            return db.messageDao().retainedGalleryRows(
                 SimpleSQLiteQuery(
-                    "SELECT m.* FROM buffers requested " +
+                    "SELECT m.*, CASE WHEN m.kind = 'DCC_TRANSFER' THEN " +
+                        "(SELECT t.displayFilename FROM dcc_transfers t WHERE t.timelineEventId = m.id ORDER BY t.id LIMIT 1) END AS displayFilename " +
+                        "FROM buffers requested " +
                         "JOIN buffers canonical ON canonical.id = COALESCE(requested.redirectToRoomId, requested.id) " +
                         "JOIN messages m ON m.bufferId = canonical.id " +
                         "WHERE requested.id = ? AND canonical.type IN ('CHANNEL', 'QUERY') " +
                         "AND canonical.redirectToRoomId IS NULL AND canonical.pendingCloseAt IS NULL " +
-                        "AND m.kind IN ($CONVERSATION_KIND_SQL) " +
+                        "AND (m.kind IN ($CONVERSATION_KIND_SQL) OR displayFilename IS NOT NULL) " +
                         "AND NOT EXISTS (SELECT 1 FROM event_redirects WHERE losingEventId = m.id) " +
                         seek +
                         possibleUrls +
@@ -113,6 +116,24 @@ class MessageVisibilityReader
                 ),
             )
         }
+
+        internal suspend fun firstRetainedConversationOnDay(
+            roomId: Long,
+            start: Long,
+            end: Long,
+            spec: MessageVisibilitySpec,
+            rules: IrcIdentityRules,
+        ): MessageEntity? =
+            queryMessage(
+                where =
+                    "m.serverTime >= ? AND m.serverTime < ? AND m.kind IN ($CONVERSATION_KIND_SQL) " +
+                        "AND NOT EXISTS (SELECT 1 FROM event_redirects WHERE losingEventId = m.id) " +
+                        "AND EXISTS (SELECT 1 FROM buffers b WHERE b.id = m.bufferId AND b.type IN ('CHANNEL','QUERY') AND b.redirectToRoomId IS NULL AND b.pendingCloseAt IS NULL)",
+                args = listOf(start, end),
+                bufferId = roomId,
+                visibility = MessageVisibilitySql(spec, rules).readableConversationBody(),
+                order = "m.serverTime, m.timelineOrder, m.id",
+            )
 
         suspend fun latestRawAnchor(bufferId: Long): TimelineAnchor? =
             db.messageDao().newestMessage(canonicalRoomId(bufferId))?.let {

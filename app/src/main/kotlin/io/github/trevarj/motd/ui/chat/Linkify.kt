@@ -3,6 +3,8 @@ package io.github.trevarj.motd.ui.chat
 import io.github.trevarj.motd.audio.AudioAttachment
 import io.github.trevarj.motd.audio.isImmediateAudioUrl
 import io.github.trevarj.motd.audio.parseAudioAttachments
+import io.github.trevarj.motd.data.repo.LinkPreview
+import io.github.trevarj.motd.data.repo.LinkPreviewKind
 import io.github.trevarj.motd.irc.format.containsIrcFormatting
 import io.github.trevarj.motd.irc.format.plainIrcText
 import java.net.URI
@@ -153,11 +155,32 @@ fun isImageUrl(url: String): Boolean = urlExtension(url) in IMAGE_EXT
 fun isVideoUrl(url: String): Boolean = urlExtension(url) in VIDEO_EXT
 
 private fun urlExtension(url: String): String =
-    url
-        .substringBefore('?')
-        .substringBefore('#')
-        .substringAfterLast('.', "")
-        .lowercase()
+    try {
+        URI(url)
+            .path
+            .orEmpty()
+            .substringAfterLast('/')
+            .substringAfterLast('.', "")
+            .lowercase()
+    } catch (_: URISyntaxException) {
+        ""
+    }
+
+private val FILE_EXT = setOf("pdf", "txt", "md", "csv", "json", "xml", "zip", "7z", "rar", "tar", "gz", "xz", "bz2", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "epub", "apk", "iso", "log")
+
+internal fun galleryKind(
+    url: String,
+    voice: Boolean,
+    preview: LinkPreview?,
+): GalleryKind {
+    if (!url.isHttpLink()) return GalleryKind.LINKS
+    val extension = urlExtension(url)
+    return when {
+        voice || extension in IMAGE_EXT || extension in VIDEO_EXT || isImmediateAudioUrl(url) || preview?.isDirectImage == true || preview?.isDirectVideo == true -> GalleryKind.MEDIA
+        extension in FILE_EXT || preview?.kind == LinkPreviewKind.FILE || preview?.kind == LinkPreviewKind.TEXT -> GalleryKind.FILES
+        else -> GalleryKind.LINKS
+    }
+}
 
 /** First non-inline-media URL in [text], or null (used for the link preview card). */
 fun firstLinkUrl(text: String): String? = messageUrls(text).linkUrl

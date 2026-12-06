@@ -6745,6 +6745,14 @@ class EventProcessorTest {
             assertEquals(listOf(row.id to false, row.id to true), presentations)
             assertFalse(row.notificationClaimed)
             assertTrue(row.notificationHandled)
+
+            val expired = transfer.copy(state = DccTransferState.EXPIRED, bytesTransferred = 512)
+            db.dccTransferDao().update(expired)
+            db.messageDao().deleteById(row.id)
+            assertNull(db.dccTransferDao().byId(transfer.id)?.timelineEventId)
+            recording.process(networkId, offer)
+            val restored = pagingList(buffer.id).single()
+            assertEquals(expired.copy(timelineEventId = restored.id), db.dccTransferDao().byId(transfer.id))
         }
 
     @Test

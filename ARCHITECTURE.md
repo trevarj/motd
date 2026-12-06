@@ -542,6 +542,11 @@ flowchart TD
   Swipe-to-reply keeps its resting row height and draws its indicator only during the gesture or settle.
   History-gap dividers keep the same native content subtree when appearing or closing;
   expanded network batches, invite actions and transfer rows are not remounted by seam changes.
+- The conversation gallery pages retained visible events. DCC filenames and their
+  source events come from the same Room snapshot; pruning, redaction and room changes
+  invalidate the view. Gallery browsing never fetches history or remote thumbnail bytes.
+  An explicit source jump rechecks the exact retained identity. Date search uses local
+  calendar days and exclusive next-midnight bounds; server searches remain explicit.
 - Forwarding destinations observe the whole chat list only while the forwarding picker
   is open. Dismissal cancels that subscription and clears its targets; preview edits do
   not restart it. Confirmation still freshly validates the source, destination and connection.

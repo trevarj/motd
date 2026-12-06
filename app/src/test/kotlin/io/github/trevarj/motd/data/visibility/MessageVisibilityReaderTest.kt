@@ -630,6 +630,27 @@ class MessageVisibilityReaderTest {
         }
 
     @Test
+    fun retainedDaySelectsFirstReadableIdentityInTimelineOrder() =
+        runTest {
+            val rows =
+                listOf(
+                    message(bufferId, "prior", serverTime = 99, dedupKey = "before"),
+                    message(bufferId, "concealed", sender = "blocked", serverTime = 100, dedupKey = "blocked").copy(normalizedActor = "blocked", timelineOrder = 1),
+                    message(bufferId, "later", serverTime = 100, dedupKey = "later").copy(timelineOrder = 9),
+                    message(bufferId, "winner", serverTime = 100, dedupKey = "winner").copy(timelineOrder = 5),
+                    message(bufferId, "tie", serverTime = 100, dedupKey = "tie").copy(timelineOrder = 5),
+                    message(bufferId, "tomorrow", serverTime = 200, dedupKey = "end"),
+                )
+            val ids = db.messageDao().insertAll(rows)
+            val spec = MessageVisibilitySpec(fools = setOf("blocked"), foolsMode = FoolsMode.BLUR, revealHiddenFools = true)
+            val rules =
+                io.github.trevarj.motd.irc.proto
+                    .IrcIdentityRules()
+            assertEquals(ids[3], reader.firstRetainedConversationOnDay(bufferId, 100, 200, spec, rules)?.id)
+            assertNull(reader.firstRetainedConversationOnDay(bufferId, 101, 200, spec, rules))
+        }
+
+    @Test
     fun retainedConversationLinkRowsPageCanonicalRoomWithoutWrites() =
         runTest {
             val query = db.bufferDao().insert(buffer(networkId, "peer", type = BufferType.QUERY))
@@ -665,16 +686,22 @@ class MessageVisibilityReaderTest {
             observedQueries.clear()
 
             val ordered = listOf(tiedNewer, tiedOlder, lowerOrder, olderTime)
-            assertEquals(ordered, reader.retainedConversationLinkRows(query, before = null, limit = 10).map { it.id })
+            assertEquals(ordered, reader.retainedConversationLinkRows(query, before = null, limit = 10).map { it.message.id })
             var before: TimelineAnchor? = null
             for (eventId in ordered) {
-                val row = reader.retainedConversationLinkRows(alias, before, limit = 1).single()
+                val row = reader.retainedConversationLinkRows(alias, before, limit = 1).single().message
                 assertEquals(query, row.bufferId)
                 assertEquals(eventId, row.id)
                 before = TimelineAnchor(row.serverTime, row.id, row.timelineOrder)
             }
             assertTrue(reader.retainedConversationLinkRows(alias, before, limit = 1).isEmpty())
-            assertEquals(channel, reader.retainedConversationLinkRows(bufferId, before = null, limit = 1).single().id)
+            assertEquals(
+                channel,
+                reader
+                    .retainedConversationLinkRows(bufferId, before = null, limit = 1)
+                    .single()
+                    .message.id,
+            )
             for (roomId in listOf(server, closing, Long.MAX_VALUE)) {
                 assertTrue(reader.retainedConversationLinkRows(roomId, before = null, limit = 10).isEmpty())
             }

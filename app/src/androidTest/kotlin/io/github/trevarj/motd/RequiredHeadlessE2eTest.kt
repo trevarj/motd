@@ -1116,6 +1116,8 @@ class RequiredHeadlessE2eTest {
             val mentionText = "${ready.nick}: direct mention"
             val tailText = "activity viewport tail ${bootstrap.args.runId}"
             val reactionTargetText = "$word own reaction target"
+            val galleryUrl = "https://example.invalid/gallery"
+            val sharedItems = "$galleryUrl.png $galleryUrl.pdf $galleryUrl"
             val probe = MessageLifecycleProbe(bootstrap.seams.search(), milestones)
             chats.open(bufferId)
             timeline.awaitTag("chat_timeline")
@@ -1125,12 +1127,14 @@ class RequiredHeadlessE2eTest {
             FixtureIrcClient.connect(bootstrap.args).use { peer ->
                 peer.sendMessage(bootstrap.args.channel, keywordText)
                 peer.sendMessage(bootstrap.args.channel, mentionText)
+                peer.sendMessage(bootstrap.args.channel, sharedItems)
                 repeat(36) { index -> peer.sendMessage(bootstrap.args.channel, "Filler line $index for the normal chat viewport") }
                 peer.sendMessage(bootstrap.args.channel, tailText)
                 peer.flushThroughServer(word)
             }
             val keyword = runBlocking { probe.awaitCanonicalFromAnySender(keywordText, bufferId) }
             val mention = runBlocking { probe.awaitCanonicalFromAnySender(mentionText, bufferId) }
+            val shared = runBlocking { probe.awaitCanonicalFromAnySender(sharedItems, bufferId) }
             val tail = runBlocking { probe.awaitCanonicalFromAnySender(tailText, bufferId) }
             if (timeline.isPresent("chat_scroll_to_bottom_fab")) timeline.scrollToBottom()
             timeline.assertMessageVisible(tail.tag())
@@ -1140,6 +1144,7 @@ class RequiredHeadlessE2eTest {
                 awaitMarkerAtLeast(bootstrap, bufferId, tail.anchor())
             }
             exerciseStructuredSearch(bootstrap, network, keyword, word)
+            exerciseConversationGallery(shared, tail)
             requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
             chats.awaitTag("chatlist_row_$bufferId")
             val keywordRow = "activity_row_${keyword.id}"
@@ -1291,6 +1296,30 @@ class RequiredHeadlessE2eTest {
                 networks.updateNetwork(record.copy(name = originalName))
             }
         }
+    }
+
+    private fun exerciseConversationGallery(
+        message: MessageEntity,
+        tail: MessageEntity,
+    ) {
+        val chat = ChatRobot(compose)
+        val timeline = TimelineRobot(compose)
+        val source = "chat_links_jump_${message.id}"
+        if (timeline.isPresent("chat_scroll_to_bottom_fab")) timeline.scrollToBottom()
+        timeline.assertMessageVisible(tail.tag())
+        compose.onNodeWithTag(message.tag(), useUnmergedTree = true).assertIsNotDisplayed()
+        chat.click("chat_overflow")
+        chat.click("chat_open_links")
+        chat.awaitTag("chat_links_sheet")
+        chat.awaitTag("${source}_0")
+        chat.click("chat_gallery_files")
+        chat.awaitTag("${source}_1")
+        chat.click("chat_gallery_links")
+        chat.awaitTag("${source}_2")
+        chat.click("${source}_2")
+        chat.awaitTagGone("chat_links_sheet")
+        timeline.assertMessageVisible(message.tag())
+        milestones.record("conversation_gallery_origin_visible", "buffer=${message.bufferId} event=${message.id}")
     }
 
     private fun exerciseSelectiveIgnore(

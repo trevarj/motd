@@ -4,6 +4,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import io.github.trevarj.motd.data.CalendarDays
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
@@ -364,6 +365,73 @@ class SearchViewModelTest {
                 // The per-network SERVER buffer is not a conversation either.
                 buffers.buffers.value = buffer(type = BufferType.SERVER)
                 assertTrue(!awaitStateWhere { !it.serverSearchAvailable }.serverSearchAvailable)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun calendarDaysIncludeBothEndpointsAcrossDst() {
+        val zone = java.time.ZoneId.of("America/New_York")
+        for ((iso, hours) in listOf("2026-03-08" to 23L, "2026-11-01" to 25L)) {
+            val day = java.time.LocalDate.parse(iso)
+            val bounds = CalendarDays(day, day)
+            assertEquals(hours * 3_600_000L, bounds.endExclusive(zone)!! - bounds.startInclusive(zone)!!)
+        }
+    }
+
+    @Test
+    fun dateOnlyLocalSearchRequeriesAfterTimeZoneChange() =
+        runTest {
+            val repo = ControlledSearchRepository()
+            val vm = viewModel(repo)
+            val dates = CalendarDays(java.time.LocalDate.of(2026, 3, 8))
+            val original = dates.startInclusive(java.time.ZoneId.systemDefault())
+            val changed = if (original == dates.startInclusive(java.time.ZoneOffset.UTC)) java.time.ZoneOffset.ofHours(12) else java.time.ZoneOffset.UTC
+            val first = hit(BUFFER_ID, "original zone")
+            val second = hit(BUFFER_ID, "changed zone")
+            repo.emit("", null, listOf(first), filters = LocalSearchFilters(startInclusive = original))
+            repo.emit("", null, listOf(second), filters = LocalSearchFilters(startInclusive = dates.startInclusive(changed)))
+            vm.state.test {
+                vm.onDatesChange(dates)
+                awaitStateWhere { it.groups.singleOrNull()?.hits == listOf(first) }
+                vm.onTimeZoneChanged(changed)
+                awaitStateWhere { it.groups.singleOrNull()?.hits == listOf(second) }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun dateOnlyServerSearchIsExplicitAndRejectsReversedBounds() =
+        runTest {
+            val connections = FakeConnectionManager(available = true)
+            val vm = serverViewModel(connections)
+            val day = java.time.LocalDate.of(2026, 3, 8)
+            val dates = CalendarDays(day, day)
+            vm.state.test {
+                enterServerScope(vm, query = "")
+                vm.onDatesChange(dates)
+                awaitStateWhere { it.dates == dates }
+                assertTrue(connections.requests.isEmpty())
+                vm.onServerSearchSubmit()
+                awaitStateWhere { it.server is ServerSearchState.Results }
+                val request = connections.requests.single()
+                val zone = java.time.ZoneId.systemDefault()
+                assertEquals(dates.startInclusive(zone)!! - 1, request.after)
+                assertEquals(dates.endExclusive(zone), request.before)
+                assertEquals(null, request.text)
+                val changedZone = if (dates.startInclusive(zone) == dates.startInclusive(java.time.ZoneOffset.UTC)) java.time.ZoneOffset.ofHours(12) else java.time.ZoneOffset.UTC
+                vm.onTimeZoneChanged(changedZone)
+                awaitStateWhere { it.server == ServerSearchState.Idle }
+                assertEquals(1, connections.requests.size)
+                vm.onServerSearchSubmit()
+                awaitStateWhere { it.server is ServerSearchState.Results }
+                val rebound = connections.requests.last()
+                assertEquals(dates.startInclusive(changedZone)!! - 1, rebound.after)
+                assertEquals(dates.endExclusive(changedZone), rebound.before)
+                vm.onDatesChange(dates.copy(through = day.minusDays(1)))
+                awaitStateWhere { it.dates.reversed && it.server == ServerSearchState.Idle }
+                vm.onServerSearchSubmit()
+                assertEquals(2, connections.requests.size)
                 cancelAndIgnoreRemainingEvents()
             }
         }

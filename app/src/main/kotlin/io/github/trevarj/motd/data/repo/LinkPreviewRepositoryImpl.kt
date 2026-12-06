@@ -347,6 +347,7 @@ class LinkPreviewRepositoryImpl
                         title = textTitle(finalUrl),
                         description = contentType?.substringBefore(';')?.trim(),
                         imageUrl = finalUrl,
+                        isDirectImage = true,
                         siteName = conn.url.host,
                         kind = LinkPreviewKind.WEB,
                     )

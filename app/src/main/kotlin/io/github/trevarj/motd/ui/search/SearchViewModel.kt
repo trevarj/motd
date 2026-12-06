@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.data.CalendarDays
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 import javax.inject.Inject
 
 /**
@@ -118,6 +120,7 @@ data class SearchUiState(
     val visibility: io.github.trevarj.motd.data.visibility.MessageVisibilitySpec =
         io.github.trevarj.motd.data.visibility
             .MessageVisibilitySpec(),
+    val dates: CalendarDays = CalendarDays(),
 )
 
 /** Free text and exact structured filters, parsed before querying either corpus. */
@@ -211,13 +214,23 @@ private data class SearchKey(
     val rawQuery: String = "",
     val scope: SearchScope = SearchScope.ALL,
     val bufferId: Long? = null,
+    val dates: CalendarDays = CalendarDays(),
+    val zone: ZoneId = ZoneId.systemDefault(),
 ) {
-    val parsed = parseSearchQuery(rawQuery)
+    val parsed =
+        parseSearchQuery(rawQuery).let {
+            if (dates.isEmpty) {
+                it
+            } else {
+                it.copy(filters = it.filters.copy(startInclusive = dates.startInclusive(zone), endExclusive = dates.endExclusive(zone)))
+            }
+        }
     val usesServer: Boolean get() = scope == SearchScope.SERVER && !parsed.requiresLocalSearch
     val localBufferId: Long? get() = bufferId.takeUnless { scope == SearchScope.ALL }
 
     fun emptyState() =
         SearchUiState(
+            dates = dates,
             rawQuery = rawQuery,
             scope = scope,
             hasBufferScope = bufferId != null,
@@ -228,7 +241,7 @@ private data class SearchKey(
 
 private fun SearchKey.pendingState(): SearchUiState =
     when {
-        usesServer || parsed.isEmpty -> emptyState()
+        dates.reversed || usesServer || parsed.isEmpty -> emptyState()
         else -> loadingState()
     }
 
@@ -314,7 +327,7 @@ class SearchViewModel
 
         fun onServerSearchSubmit() {
             val key = searchInput.value.key
-            if (!key.usesServer) return
+            if (!key.usesServer || key.dates.reversed) return
             val buffer =
                 serverBuffer ?: run {
                     serverSection.update { it.copy(key = key, state = ServerSearchState.Failed(ServerSearchError.UNAVAILABLE)) }
@@ -341,6 +354,10 @@ class SearchViewModel
                                         from =
                                             key.parsed.filters.senders
                                                 .singleOrNull(),
+                                        after =
+                                            key.parsed.filters.startInclusive
+                                                ?.minus(1),
+                                        before = key.parsed.filters.endExclusive,
                                         limit = SOJU_SEARCH_MAX_LIMIT,
                                     ),
                                 )?.let { raw -> raw.toResults(buffer, generation) }
@@ -402,7 +419,7 @@ class SearchViewModel
                 .flatMapLatest { key ->
                     val states =
                         when {
-                            key.usesServer -> {
+                            key.usesServer || key.dates.reversed -> {
                                 flowOf(key.emptyState())
                             }
 
@@ -501,6 +518,18 @@ class SearchViewModel
                 val key = transform(input.key)
                 if (key == input.key) input else SearchInput(key)
             }
+        }
+
+        fun onTimeZoneChanged(zone: ZoneId) {
+            val key = searchInput.value.key
+            if (key.zone == zone || key.dates.isEmpty) return
+            updateSearchKey { it.copy(zone = zone) }
+            cancelServerSearch()
+        }
+
+        fun onDatesChange(dates: CalendarDays) {
+            updateSearchKey { it.copy(dates = dates, zone = ZoneId.systemDefault()) }
+            cancelServerSearch()
         }
 
         fun onQueryChange(q: String) {

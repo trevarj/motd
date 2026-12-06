@@ -4936,6 +4936,101 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun galleryJumpsAcrossSourceKindsAndDateWithoutRequestingHistory() =
+        runTest(dispatcher) {
+            val date = java.time.LocalDate.of(2026, 3, 8)
+            val start = date.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val photo = message(channel.id, "https://files.test/photo.png https://files.test/manual.pdf", null, "alice", 31).copy(serverTime = start, timelineOrder = 20)
+            val voice = message(channel.id, "[voice 0:05 audio/ogg] https://files.test/recording", null, "alice", 42).copy(serverTime = start, timelineOrder = 10)
+            val dcc = message(channel.id, "DCC file offer", null, "alice", 52).copy(serverTime = start, kind = MessageKind.DCC_TRANSFER)
+            db.messageDao().insertAll(listOf(photo, voice, dcc))
+            val offer =
+                DccTransferEntity(
+                    networkId = network.id,
+                    timelineEventId = dcc.id,
+                    offerKey = "fixture",
+                    direction = DccDirection.INCOMING,
+                    protocol = DccTransferProtocol.SEND,
+                    peerNick = "alice",
+                    normalizedPeer = "alice",
+                    filename = "../secret/report.csv",
+                    displayFilename = "report.csv",
+                    address = "192.0.2.1",
+                    addressKind = DccAddressKind.IPV4_DOTTED,
+                    port = 9000,
+                    sizeBytes = 120,
+                    token = "private",
+                    state = DccTransferState.OFFERED,
+                    createdAt = 1,
+                    expiresAt = null,
+                    updatedAt = 1,
+                )
+            db.dccTransferDao().insertIgnore(offer)
+            db.dccTransferDao().insertIgnore(offer.copy(timelineEventId = null, offerKey = "orphan", displayFilename = "orphan.csv"))
+            val fallback = FakeMessageRepository()
+            val messages =
+                object : MessageRepository by fallback {
+                    override fun observeReplyTarget(
+                        bufferId: Long,
+                        eventId: Long?,
+                        msgid: String?,
+                    ) = db.messageDao().observeReplyTarget(bufferId, eventId, msgid)
+                }
+            val manager = FakeConnectionManager(network.id, state = IrcClientState.Disconnected)
+            val vm = viewModel(channel, manager, messages = messages)
+            try {
+                vm.state.first { it.buffer != null }
+                vm.onInitialPositionHandled()
+                val calls = manager.clientForCalls
+                for ((event, index, kind) in listOf(Triple(photo, 0, GalleryKind.MEDIA), Triple(photo, 1, GalleryKind.FILES), Triple(dcc, 0, GalleryKind.FILES), Triple(voice, 0, GalleryKind.MEDIA))) {
+                    vm.openConversationLinks()
+                    val rows =
+                        vm.conversationLinks
+                            .filterNotNull()
+                            .first { !it.loading }
+                            .occurrences
+                    assertEquals(4, rows.size)
+                    val occurrence = rows.single { it.eventId == event.id && it.urlIndex == index }
+                    assertEquals(kind, occurrence.kind)
+                    if (event == dcc) {
+                        assertNull(occurrence.url)
+                        assertEquals("report.csv", occurrence.displayFilename)
+                    }
+                    vm.jumpToConversationLink(occurrence)
+                    val target = vm.jumpTarget.filterNotNull().first()
+                    assertEquals(event.id, target.highlightEventId)
+                    assertTrue(positionTargetMatches(target, event))
+                    vm.onJumpHandled(target.requestToken)
+                }
+                vm.openConversationLinks()
+                vm.conversationLinks.filterNotNull().first { state -> state.occurrences.any { it.eventId == dcc.id } }
+                db.messageDao().update(dcc.copy(kind = MessageKind.REDACTED))
+                assertEquals("report.csv", db.dccTransferDao().observeDisplayFilename(dcc.id).first())
+                val refreshed = vm.conversationLinks.filterNotNull().first { state -> !state.loading && state.occurrences.none { it.eventId == dcc.id } }
+                assertEquals(3, refreshed.occurrences.size)
+                vm.closeConversationLinks()
+                vm.jumpToDate(date)
+                val target = vm.jumpTarget.filterNotNull().first()
+                assertEquals(voice.id, target.highlightEventId)
+                assertFalse(positionTargetMatches(target, photo))
+                vm.onJumpHandled(target.requestToken)
+                vm.jumpToDate(date.minusDays(1))
+                assertEquals(
+                    ChatUiEvent.NoRetainedMessagesOnDate,
+                    vm.uiEvents
+                        .first { it.isNotEmpty() }
+                        .single()
+                        .value,
+                )
+                assertNull(vm.jumpTarget.value)
+                assertEquals(calls, manager.clientForCalls)
+                assertTrue(fallback.requestedMsgids.isEmpty())
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
     fun retainedLinkJumpUsesExactLocalEventAndNoWireFallback() =
         runTest(dispatcher) {
             val url = "https://example.test/repeated"
