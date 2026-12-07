@@ -1,6 +1,8 @@
 package io.github.trevarj.motd
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.RemoteInput
@@ -13,6 +15,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -602,37 +605,67 @@ class RequiredHeadlessE2eTest {
         compose.waitUntil("MOTD publishes the channel shortcut before opening Sharesheet", 20_000) {
             instrumentation.targetContext.isPublishedDirectShareTarget(bufferId)
         }
-        requireNotNull(scenario.scenario).onActivity { activity ->
-            activity.startActivity(
-                Intent
-                    .createChooser(
-                        Intent(Intent.ACTION_SEND)
-                            .setPackage(activity.packageName)
-                            .setType("text/plain")
-                            .putExtra(Intent.EXTRA_TEXT, shared),
-                        null,
-                    ).putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false),
-            )
-        }
         val chooser = instrumentation.uiAutomation
-        compose.waitUntil("Android Sharesheet offers the channel directly", 20_000) {
-            val root = chooser.rootInActiveWindow
-            val owner = root?.packageName?.toString()
-            (owner == "android" || owner == "com.android.intentresolver") && clickShareTarget(root, channel)
+        val accessibilityFlags = chooser.serviceInfo.flags
+        chooser.serviceInfo =
+            chooser.serviceInfo.apply {
+                flags = accessibilityFlags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            }
+        var appActive = false
+        var resolverSeen = false
+        var labelSeen = false
+        var clickableSeen = false
+        try {
+            requireNotNull(scenario.scenario).onActivity { activity ->
+                activity.startActivity(
+                    Intent
+                        .createChooser(
+                            Intent(Intent.ACTION_SEND)
+                                .setPackage(activity.packageName)
+                                .setType("text/plain")
+                                .putExtra(Intent.EXTRA_TEXT, shared),
+                            null,
+                        ).putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false),
+                )
+            }
+            compose.waitUntil("Android Sharesheet offers the channel directly", 20_000) {
+                val active = chooser.rootInActiveWindow
+                appActive = appActive || active?.packageName?.toString() == instrumentation.targetContext.packageName
+                (sequenceOf(active) + chooser.windows.asSequence().map { it.root }).any { root ->
+                    val owner = root?.packageName?.toString()
+                    if (owner != "android" && owner != "com.android.intentresolver") return@any false
+                    resolverSeen = true
+                    clickShareTarget(root, channel) { clickable ->
+                        labelSeen = true
+                        clickableSeen = clickableSeen || clickable
+                    }
+                }
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            val lowRam = instrumentation.targetContext.getSystemService(ActivityManager::class.java).isLowRamDevice
+            milestones.record(
+                "direct_share_chooser_timeout",
+                "resolver=$resolverSeen,label=$labelSeen,clickable=$clickableSeen,app=$appActive,low_ram=$lowRam",
+            )
+            throw timeout
+        } finally {
+            chooser.serviceInfo = chooser.serviceInfo.apply { flags = accessibilityFlags }
         }
     }
 
     private fun clickShareTarget(
         node: AccessibilityNodeInfo?,
         label: String,
+        foundLabel: (clickable: Boolean) -> Unit,
     ): Boolean {
         if (node == null) return false
         if (node.text?.contains(label, ignoreCase = true) == true || node.contentDescription?.contains(label, ignoreCase = true) == true) {
             var target: AccessibilityNodeInfo? = node
             while (target != null && !target.isClickable) target = target.parent
+            foundLabel(target != null)
             if (target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return true
         }
-        return (0 until node.childCount).any { clickShareTarget(node.getChild(it), label) }
+        return (0 until node.childCount).any { clickShareTarget(node.getChild(it), label, foundLabel) }
     }
 
     private fun assertSharedImageReviewReturnsToUpload(bufferId: Long) {
