@@ -104,6 +104,7 @@ import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.event.IrcEvent
 import io.github.trevarj.motd.service.MotdNotifications
 import io.github.trevarj.motd.service.NotificationActionService
+import io.github.trevarj.motd.service.isPublishedDirectShareTarget
 import io.github.trevarj.motd.ui.share.PendingShare
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -552,7 +553,7 @@ class RequiredHeadlessE2eTest {
         field.assert(empty)
         requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ChatListRobot(compose).awaitTag("chatlist_row_$bufferId")
-        chooseDirectShareTarget(bootstrap.args.channel, shared)
+        chooseDirectShareTarget(bufferId, bootstrap.args.channel, shared)
         chat.assertDisplayed("direct_share_cancel_prefill")
         compose.waitUntil("Direct Share focuses the empty composer", 10_000) {
             compose.onAllNodes(hasTestTag("chat_composer_field") and isFocused(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -572,7 +573,7 @@ class RequiredHeadlessE2eTest {
         milestones.record("direct_share_cancelled_temporary_prefill", "buffer=$bufferId")
 
         chat.replace("chat_composer_field", draft)
-        chooseDirectShareTarget(bootstrap.args.channel, shared)
+        chooseDirectShareTarget(bufferId, bootstrap.args.channel, shared)
         chat.awaitTag("direct_share_add_to_draft")
         chat.assertComposerText(draft)
         compose.onNodeWithTag("direct_share_cancel_prefill", useUnmergedTree = true).assertDoesNotExist()
@@ -593,9 +594,14 @@ class RequiredHeadlessE2eTest {
     }
 
     private fun chooseDirectShareTarget(
+        bufferId: Long,
         channel: String,
         shared: String,
     ) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        compose.waitUntil("MOTD publishes the channel shortcut before opening Sharesheet", 20_000) {
+            instrumentation.targetContext.isPublishedDirectShareTarget(bufferId)
+        }
         requireNotNull(scenario.scenario).onActivity { activity ->
             activity.startActivity(
                 Intent.createChooser(
@@ -606,7 +612,7 @@ class RequiredHeadlessE2eTest {
                 ),
             )
         }
-        val chooser = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val chooser = instrumentation.uiAutomation
         compose.waitUntil("Android Sharesheet offers the channel directly", 20_000) {
             val root = chooser.rootInActiveWindow
             val owner = root?.packageName?.toString()
