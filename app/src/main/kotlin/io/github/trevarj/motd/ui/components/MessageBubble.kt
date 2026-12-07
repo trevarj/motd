@@ -42,13 +42,23 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.FirstBaseline
@@ -116,6 +126,7 @@ import io.github.trevarj.motd.ui.theme.LocalNickMentionStyle
 import io.github.trevarj.motd.ui.theme.LocalNicknameBackgroundsEnabled
 import io.github.trevarj.motd.ui.theme.LocalSpacing
 import io.github.trevarj.motd.ui.theme.LocalTimestampConfig
+import io.github.trevarj.motd.ui.theme.LocalTwoLineMessageBorders
 import io.github.trevarj.motd.ui.theme.MotdLottieMotion
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdSemanticColors
@@ -176,6 +187,12 @@ internal fun messageContentColor(
             if (dimmed) DIMMED_MESSAGE_TEXT_CONTRAST else MESSAGE_TEXT_CONTRAST,
         )
     }
+
+@Composable
+internal fun messageTimestampColor(
+    ink: Color,
+    fill: Color,
+): Color = remember(ink, fill) { ensureContrast(lerp(ink, fill, 0.30f), listOf(fill), DIMMED_MESSAGE_TEXT_CONTRAST) }
 
 /** Resolve the existing Two-line baseline before applying explicit user opacity. */
 private fun twoLineContrastFill(fill: Color): Color {
@@ -333,7 +350,7 @@ internal fun Modifier.nicknameClicks(
         )
     }
 
-/** Persistent, non-animated mention marker shared by every message density. */
+/** Persistent, non-animated mention rail for Compact and Comfortable. */
 private fun Modifier.mentionHighlight(accent: Color): Modifier =
     drawWithContent {
         drawContent()
@@ -451,6 +468,10 @@ fun MessageBubble(
     trailingContent: (@Composable (Color) -> Unit)? = null,
     // Native nickname text coordinates and visible height in pixels; omitted when no nick is shown.
     onSenderPositioned: ((LayoutCoordinates, Int) -> Unit)? = null,
+    joinTwoLineAbove: Boolean = !showSender,
+    joinTwoLineBelow: Boolean = false,
+    joinTwoLineMentionAbove: Boolean = false,
+    joinTwoLineMentionBelow: Boolean = false,
 ) {
     // Production timelines pass a string from one list-scoped formatter. The fallback keeps
     // previews/direct callers source-compatible without making every real row query system time
@@ -464,7 +485,7 @@ fun MessageBubble(
     val mentionHighlighted = hasMention && !isSelf
     val triggerNick = highlightNick.takeIf { mentionHighlighted && originalText }
     val renderedModifier =
-        if (mentionHighlighted && (kind != MessageKind.ACTION || (!spacing.compact && !spacing.twoLine))) {
+        if (mentionHighlighted && !spacing.twoLine && (kind != MessageKind.ACTION || !spacing.compact)) {
             modifier.mentionHighlight(accent = MaterialTheme.colorScheme.primary)
         } else {
             modifier
@@ -619,8 +640,7 @@ fun MessageBubble(
         return
     }
 
-    // TWO_LINE density = a compact header line (avatar + nick + own-sent check + time) over the body
-    // line. Not a bubble; delegates to the dedicated two-line renderer.
+    // TWO_LINE retains the compact header over the body, with its own sender-turn backing.
     if (spacing.twoLine) {
         TwoLineMessageRow(
             sender = sender,
@@ -634,7 +654,7 @@ fun MessageBubble(
             kind = kind,
             nickColors = nickColors,
             spacing = spacing,
-            modifier = renderedModifier,
+            modifier = modifier,
             hasMention = mentionHighlighted,
             highlightNick = triggerNick,
             highlightCaseMapping = highlightCaseMapping,
@@ -653,6 +673,10 @@ fun MessageBubble(
             knownNicks = knownNicks,
             identityRules = identityRules,
             showSender = showSender,
+            joinAbove = joinTwoLineAbove,
+            joinBelow = joinTwoLineBelow,
+            joinMentionAbove = joinTwoLineMentionAbove,
+            joinMentionBelow = joinTwoLineMentionBelow,
             onLongPress = onLongPress,
             onClick = onClick,
             onClickLabel = onClickLabel,
@@ -980,7 +1004,7 @@ fun MessageBubble(
                     Text(
                         text = displayedTime,
                         style = MaterialTheme.typography.labelSmall,
-                        color = metadataColor,
+                        color = messageTimestampColor(metadataColor, bubbleColor),
                         modifier = Modifier.align(Alignment.CenterVertically),
                     )
                 }
@@ -1256,7 +1280,7 @@ private fun ComfortableActionBubble(
                             Text(
                                 text = formattedTime,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = metadataColor,
+                                color = messageTimestampColor(metadataColor, rowColor),
                             )
                         }
                     }
@@ -1450,6 +1474,7 @@ private fun ActionMessageRow(
                 receiptNickColor = nickColors::mention,
             ).let { if (selecting) it else it.withoutPreviewUrls(mediaUrls, audioPreviewUrls) }
         }
+    val backingInset = if (spacing.twoLine) TwoLineBackingInset else 0.dp
 
     // The caller's modifier carries the stable per-message semantics. Keep the ACTION-specific
     // identity on a nested layout node so its test tag does not compete with that message tag.
@@ -1459,8 +1484,20 @@ private fun ActionMessageRow(
                 Modifier
                     .fillMaxWidth()
                     .then(containerModifier)
-                    .messageBacking(drawFill)
-                    .actionAccentRail(if (hasMention) MaterialTheme.colorScheme.primary else accent),
+                    .messageBacking(drawFill, horizontalInset = backingInset)
+                    .then(
+                        if (spacing.twoLine) {
+                            Modifier.twoLineMessageBorder(RectangleShape, contrastRow, hasMention)
+                        } else {
+                            Modifier
+                        },
+                    ).then(
+                        if (!spacing.twoLine || !hasMention) {
+                            Modifier.actionAccentRail(if (hasMention) MaterialTheme.colorScheme.primary else accent, backingInset)
+                        } else {
+                            Modifier
+                        },
+                    ),
             sourceModifier =
                 Modifier
                     .testTag("chat_action_row")
@@ -1696,25 +1733,94 @@ internal fun buildActionLine(
         pop()
     }
 
-/** Theme-aware leading rail shared by ordinary and mention-highlighted ACTION rows. */
-private fun Modifier.actionAccentRail(accent: Color): Modifier =
+/** Theme-aware leading rail for Compact ACTION rows and ordinary Two-line ACTION rows. */
+private fun Modifier.actionAccentRail(
+    accent: Color,
+    horizontalInset: Dp,
+): Modifier =
     drawWithContent {
         drawContent()
-        val railWidth = 3.dp.toPx()
-        val inset = 2.dp.toPx()
+        val insetX = horizontalInset.toPx().coerceAtMost(size.width / 2f)
+        val railWidth = 3.dp.toPx().coerceAtMost(size.width - 2 * insetX)
+        val insetY = 2.dp.toPx()
         val railX =
             if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                0f
+                insetX
             } else {
-                size.width - railWidth
+                size.width - insetX - railWidth
             }
         drawRoundRect(
             color = accent,
-            topLeft = Offset(railX, inset),
-            size = Size(railWidth, (size.height - inset * 2).coerceAtLeast(0f)),
+            topLeft = Offset(railX, insetY),
+            size = Size(railWidth, (size.height - insetY * 2).coerceAtLeast(0f)),
             cornerRadius = CornerRadius(railWidth / 2f, railWidth / 2f),
         )
     }
+
+private val TwoLineSingleBacking = RoundedCornerShape(12.dp)
+private val TwoLineStartBacking = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+private val TwoLineEndBacking = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+private val TwoLineBackingInset = 4.dp
+
+/** An inward ring follows the existing turn corners and shares the weight of flush seams. */
+@Composable
+private fun Modifier.twoLineMessageBorder(
+    shape: Shape,
+    contrastFill: Color,
+    hasMention: Boolean,
+    joinAbove: Boolean = false,
+    joinBelow: Boolean = false,
+    joinMentionAbove: Boolean = false,
+    joinMentionBelow: Boolean = false,
+): Modifier {
+    if (!hasMention && !LocalTwoLineMessageBorders.current) return this
+    val scheme = MaterialTheme.colorScheme
+    val color =
+        if (hasMention) {
+            remember(scheme.primary, contrastFill) { ensureContrast(scheme.primary, listOf(contrastFill), 3.0) }
+        } else {
+            scheme.onSurface.copy(alpha = 0.08f)
+        }
+    return drawWithCache {
+        val inset = TwoLineBackingInset.toPx().coerceAtMost(size.width / 2f)
+        val extent = Size(size.width - 2 * inset, size.height)
+        val width = (if (hasMention) 1.5.dp else 1.dp).toPx()
+        val top = if (joinAbove && (!hasMention || joinMentionAbove)) width / 2 else width
+        val bottom = if (joinBelow && (!hasMention || joinMentionBelow)) width / 2 else width
+        val outline = shape.createOutline(extent, layoutDirection, this)
+        val border =
+            Path().apply {
+                fillType = PathFillType.EvenOdd
+                addOutline(outline)
+                if (extent.width > 2 * width && extent.height > top + bottom) {
+                    val inner = Rect(width, top, extent.width - width, extent.height - bottom)
+                    if (outline is Outline.Rounded) {
+                        val corners = outline.roundRect
+
+                        fun CornerRadius.inset(vertical: Float) = CornerRadius((x - width).coerceAtLeast(0f), (y - vertical).coerceAtLeast(0f))
+                        addRoundRect(
+                            RoundRect(
+                                inner.left,
+                                inner.top,
+                                inner.right,
+                                inner.bottom,
+                                corners.topLeftCornerRadius.inset(top),
+                                corners.topRightCornerRadius.inset(top),
+                                corners.bottomRightCornerRadius.inset(bottom),
+                                corners.bottomLeftCornerRadius.inset(bottom),
+                            ),
+                        )
+                    } else {
+                        addRect(inner)
+                    }
+                }
+            }
+        onDrawWithContent {
+            drawContent()
+            translate(inset, 0f) { drawPath(border, color) }
+        }
+    }
+}
 
 /**
  * TWO_LINE density renderer: a compact two-line message row.
@@ -1724,7 +1830,7 @@ private fun Modifier.actionAccentRail(accent: Color): Modifier =
  *    the now-compact reactions.
  *
  * NOTICE gets its label. ACTION is handled by the shared accent-row renderer before this function.
- * Uniformly left-aligned — no own-message right alignment or bubble background.
+ * Both directions stay start-aligned with the same sender-turn backing.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1741,6 +1847,10 @@ private fun TwoLineMessageRow(
     nickColors: NickColorScheme,
     spacing: io.github.trevarj.motd.ui.theme.MotdSpacing,
     showSender: Boolean,
+    joinAbove: Boolean,
+    joinBelow: Boolean,
+    joinMentionAbove: Boolean,
+    joinMentionBelow: Boolean,
     modifier: Modifier = Modifier,
     hasMention: Boolean = false,
     highlightNick: String? = null,
@@ -1807,13 +1917,21 @@ private fun TwoLineMessageRow(
     val adjustPaletteReadability = LocalAdjustPaletteReadability.current
     val bodyColor = remember(bodyInk, contrastRow, normalPaintedRow, dimmed, adjustPaletteReadability) { messageContentColor(bodyInk, contrastRow, dimmed, normalPaintedRow, adjustPaletteReadability) }
     val nameColor = remember(nameInk, contrastRow, normalPaintedRow, dimmed, nickColors, sender) { messageContentColor(nameInk, contrastRow, dimmed, normalPaintedRow, !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true)) }
+    val shape =
+        when {
+            joinAbove && joinBelow -> RectangleShape
+            joinAbove -> TwoLineEndBacking
+            joinBelow -> TwoLineStartBacking
+            else -> TwoLineSingleBacking
+        }
 
     MessagePaintedContent(
         modifier =
             modifier
                 .fillMaxWidth()
                 .then(containerModifier)
-                .messageBacking(drawFill, blurEnabled = !hasMention),
+                .messageBacking(drawFill, blurEnabled = !hasMention, shape = shape, horizontalInset = TwoLineBackingInset)
+                .twoLineMessageBorder(shape, contrastRow, hasMention, joinAbove, joinBelow, joinMentionAbove, joinMentionBelow),
         sourceModifier =
             Modifier.messageRowClicks(
                 onClick = onClick,
@@ -3004,6 +3122,7 @@ private fun MessageBubbleTwoLinePreview() {
                     isSelf = false,
                     kind = MessageKind.PRIVMSG,
                     showSender = true,
+                    joinTwoLineBelow = true,
                     hasMention = true,
                     reply = ReplyPreviewData("bob", "Earlier message"),
                     mediaUrls = listOf("https://example.com/image.png"),

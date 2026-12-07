@@ -229,6 +229,11 @@ internal class FakeBuffers : BufferRepository {
         intensity: Int?,
     ): Boolean = false
 
+    override suspend fun setTwoLineMessageBordersOverride(
+        id: Long,
+        enabled: Boolean?,
+    ): Boolean = false
+
     override suspend fun setPresenceModeOverride(
         id: Long,
         mode: PresenceMode?,
@@ -480,6 +485,10 @@ internal class FakeAppearance(
     }
 
     override suspend fun setBubbleCornerStyle(style: BubbleCornerStyle) = Unit
+
+    override suspend fun setTwoLineMessageBorders(enabled: Boolean) {
+        state.value = state.value.copy(twoLineMessageBorders = enabled)
+    }
 
     override suspend fun setLauncherIcon(icon: LauncherIcon) = Unit
 

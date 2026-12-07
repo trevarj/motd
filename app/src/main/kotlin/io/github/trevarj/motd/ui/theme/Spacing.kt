@@ -124,8 +124,7 @@ fun spacingFor(
             )
         }
 
-        // TWO_LINE = a compact two-line row: small avatar + nick + time header over the body. Not a
-        // bubble and not the single-line IRC row; [twoLine] routes MessageBubble to that renderer.
+        // TWO_LINE keeps a compact header and body, with its backing shaped by the renderer.
         LayoutDensity.TWO_LINE -> {
             MotdSpacing(
                 compact = false,

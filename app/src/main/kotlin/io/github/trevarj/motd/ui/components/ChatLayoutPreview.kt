@@ -104,6 +104,7 @@ internal fun ChatLayoutPreview(
                                         isSelf = false,
                                         kind = MessageKind.PRIVMSG,
                                         showSender = true,
+                                        joinTwoLineBelow = spacing.twoLine,
                                         knownNicks = knownNicks,
                                         modifier = Modifier.testTag("${tagPrefix}_incoming"),
                                     )

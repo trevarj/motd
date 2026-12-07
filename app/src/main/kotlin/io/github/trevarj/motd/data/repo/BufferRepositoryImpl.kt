@@ -168,6 +168,11 @@ class BufferRepositoryImpl
             intensity: Int?,
         ): Boolean = bufferDao.setMessageBackgroundBlurOverride(id, intensity?.coerceIn(0, 100)) == 1
 
+        override suspend fun setTwoLineMessageBordersOverride(
+            id: Long,
+            enabled: Boolean?,
+        ): Boolean = bufferDao.setTwoLineMessageBordersOverride(id, enabled) == 1
+
         override suspend fun setPresenceModeOverride(
             id: Long,
             mode: PresenceMode?,

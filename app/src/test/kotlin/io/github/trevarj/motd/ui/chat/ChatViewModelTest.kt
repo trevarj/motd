@@ -2897,6 +2897,24 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun twoLineBorderOverridePersistsFalseAndReturnsToInheritance() =
+        runTest {
+            val buffers = FakeBufferRepository(channel)
+            val vm = viewModel(channel, FakeConnectionManager(network.id), buffers = buffers)
+            val initial = vm.state.first { it.buffer != null }
+            assertNull(initial.conversationLayout.twoLineMessageBordersOverride)
+
+            vm.setTwoLineMessageBordersOverride(false).join()
+            val disabled = vm.state.first { it.conversationLayout.twoLineMessageBordersOverride == false }
+            assertEquals(channel.id, disabled.buffer?.id)
+            assertEquals(false, disabled.buffer?.twoLineMessageBordersOverride)
+
+            vm.setTwoLineMessageBordersOverride(null).join()
+            val inherited = vm.state.first { it.buffer != null && it.conversationLayout.twoLineMessageBordersOverride == null }
+            assertNull(inherited.buffer?.twoLineMessageBordersOverride)
+        }
+
+    @Test
     fun `server layout defaults to two-line until explicitly overridden`() =
         runTest {
             val server = channel.copy(name = "*", displayName = "test", type = BufferType.SERVER)
@@ -8495,6 +8513,15 @@ class ChatViewModelTest {
             blurWriteFailure?.let { throw it }
             if (blurWriteResult && emitBlurWrites) buffer.value = buffer.value.copy(messageBackgroundBlurOverride = intensity)
             return blurWriteResult
+        }
+
+        override suspend fun setTwoLineMessageBordersOverride(
+            id: Long,
+            enabled: Boolean?,
+        ): Boolean {
+            if (buffer.value.id != id) return false
+            buffer.value = buffer.value.copy(twoLineMessageBordersOverride = enabled)
+            return true
         }
 
         override suspend fun setPresenceModeOverride(

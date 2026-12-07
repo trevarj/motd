@@ -202,6 +202,7 @@ fun AppearanceSettingsScreen(
         onUseThemeTextColors = viewModel::setUseThemeTextColors,
         onAdjustPaletteReadability = viewModel::setAdjustPaletteReadability,
         onLayoutDensity = viewModel::setLayoutDensity,
+        onTwoLineMessageBorders = viewModel::setTwoLineMessageBorders,
         onCompactNickBrackets = viewModel::setCompactNickBrackets,
         onShowChannelPrefixes = viewModel::setShowChannelPrefixes,
         onComposerStyle = viewModel::setComposerStyle,
@@ -305,6 +306,7 @@ fun AppearanceSettingsContent(
     onDownloadEmojiSet: (String) -> Unit = {},
     onCancelEmojiDownload: () -> Unit = {},
     onRemoveEmojiSet: (String) -> Unit = {},
+    onTwoLineMessageBorders: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -941,6 +943,10 @@ fun AppearanceSettingsContent(
                 previewDensity = it
                 onLayoutDensity(it)
             },
+            onTwoLineMessageBorders = {
+                previewAppearance = previewAppearance.copy(twoLineMessageBorders = it)
+                onTwoLineMessageBorders(it)
+            },
             onCompactNickBrackets = {
                 previewSettings = previewSettings.copy(compactNickBrackets = it)
                 onCompactNickBrackets(it)
@@ -1273,6 +1279,7 @@ internal fun AppearanceChatLayoutPreview(
             ),
         messageSpacing = messageSpacing,
         bubbleCornerStyle = bubbleCorners,
+        twoLineMessageBorders = appearance.twoLineMessageBorders,
         inputCornerStyle = appearance.inputCornerStyle,
         avatarShape = appearance.avatarShape,
         chatCardCornerStyle = appearance.chatCardCornerStyle,
@@ -1350,6 +1357,7 @@ private fun ComposerStylePreview(
             ),
         messageSpacing = appearance.messageSpacing,
         bubbleCornerStyle = appearance.bubbleCornerStyle,
+        twoLineMessageBorders = appearance.twoLineMessageBorders,
         inputCornerStyle = appearance.inputCornerStyle,
         avatarShape = appearance.avatarShape,
         chatCardCornerStyle = appearance.chatCardCornerStyle,
@@ -1409,6 +1417,7 @@ private fun AppearanceChoiceSheet(
     onNickMentionStyle: (NickMentionStyle) -> Unit,
     onTypingIndicatorPlacement: (TypingIndicatorPlacement) -> Unit,
     onDensity: (LayoutDensity) -> Unit,
+    onTwoLineMessageBorders: (Boolean) -> Unit,
     onCompactNickBrackets: (CompactNickBrackets) -> Unit,
     onComposerStyle: (ComposerStyle) -> Unit,
     onComposerCaretTrailStyle: (ComposerCaretTrailStyle) -> Unit,
@@ -1691,6 +1700,13 @@ private fun AppearanceChoiceSheet(
                             )
                         }
                     }
+                    SwitchRow(
+                        title = stringResource(R.string.settings_two_line_message_borders),
+                        subtitle = stringResource(R.string.settings_two_line_message_borders_desc),
+                        checked = appearance.twoLineMessageBorders,
+                        onCheckedChange = onTwoLineMessageBorders,
+                        switchTag = "settings_two_line_message_borders",
+                    )
                 },
             )
         }

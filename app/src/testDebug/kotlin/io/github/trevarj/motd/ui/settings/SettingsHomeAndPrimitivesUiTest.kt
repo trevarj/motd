@@ -751,6 +751,46 @@ class SettingsHomeAndPrimitivesUiTest {
     }
 
     @Test
+    fun twoLineBordersCanOverrideAndResumeGlobalInheritance() {
+        var saved by mutableStateOf(ConversationLayoutState(global = LayoutDensity.TWO_LINE))
+        var globalBorders by mutableStateOf(true)
+        compose.setContent {
+            MotdTheme(dynamicColor = false, twoLineMessageBorders = globalBorders) {
+                ConversationLayoutSheet(
+                    state = saved,
+                    onSelect = { saved = saved.copy(override = it) },
+                    onOpacity = {},
+                    globalOpacity = 100,
+                    onBlur = {},
+                    globalBlur = 0,
+                    globalCompactNickBrackets = CompactNickBrackets.NONE,
+                    onCompactNickBracketsOverride = {},
+                    onTwoLineMessageBordersOverride = { saved = saved.copy(twoLineMessageBordersOverride = it) },
+                    onDismiss = {},
+                    wallpaper = resolveWallpaper(AppearanceConfig()),
+                    conversationFontScalePercent = 100,
+                    messageSpacing = MessageSpacing.DEFAULT,
+                    bubbleCorners = BubbleCornerStyle.ROUNDED,
+                )
+            }
+        }
+        val options = compose.onNodeWithTag("chat_layout_sheet_options")
+
+        fun control(tag: String) = options.performScrollToNode(hasTestTag(tag)).let { compose.onNodeWithTag(tag) }
+
+        control("chat_two_line_message_borders_global").assertIsSelected()
+        control("chat_two_line_message_borders_off").performClick().assertIsSelected()
+        control("chat_layout_comfortable").performClick()
+        compose.onNodeWithTag("chat_two_line_message_borders_off").assertDoesNotExist()
+        control("chat_layout_global").performClick()
+        control("chat_two_line_message_borders_off").assertIsSelected()
+        compose.runOnIdle { globalBorders = false }
+        control("chat_two_line_message_borders_on").performClick().assertIsSelected()
+        control("chat_two_line_message_borders_global").performClick().assertIsSelected()
+        compose.runOnIdle { assertEquals(null, saved.twoLineMessageBordersOverride) }
+    }
+
+    @Test
     @Config(qualifiers = "w640dp-h360dp-land", fontScale = 2f)
     fun layoutSheetUsesSavedInheritanceAndStaysOpenAcrossSelectionsAndRejectedWrites() {
         var saved by mutableStateOf(ConversationLayoutState(global = LayoutDensity.COMPACT))

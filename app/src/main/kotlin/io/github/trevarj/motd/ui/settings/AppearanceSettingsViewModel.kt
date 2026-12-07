@@ -291,6 +291,8 @@ class AppearanceSettingsViewModel
 
         fun setBubbleCornerStyle(value: BubbleCornerStyle) = launch { appearancePrefs.setBubbleCornerStyle(value) }
 
+        fun setTwoLineMessageBorders(enabled: Boolean) = launch { appearancePrefs.setTwoLineMessageBorders(enabled) }
+
         fun setChatShadowsEnabled(value: Boolean) = launch { appearancePrefs.setChatShadowsEnabled(value) }
 
         fun setNicknameBackgroundsEnabled(value: Boolean) = launch { appearancePrefs.setNicknameBackgroundsEnabled(value) }

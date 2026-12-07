@@ -1533,6 +1533,7 @@ data class ConversationLayoutState(
     val compactNickBracketsOverride: CompactNickBrackets? = null,
     val messageBackgroundOpacityOverride: Int? = null,
     val messageBackgroundBlurOverride: Int? = null,
+    val twoLineMessageBordersOverride: Boolean? = null,
 ) {
     val effective: LayoutDensity get() = override ?: bufferDefault ?: global
 
@@ -1542,6 +1543,14 @@ data class ConversationLayoutState(
 
     fun effectiveMessageBackgroundBlur(globalBlur: Int): Int = (messageBackgroundBlurOverride ?: globalBlur).coerceIn(0, 100)
 }
+
+data class ConversationLayoutActions(
+    val select: (LayoutDensity?) -> Unit = {},
+    val setCompactNickBrackets: (CompactNickBrackets?) -> Unit = {},
+    val setOpacity: (Int?) -> Unit = {},
+    val setBlur: (Int?) -> Unit = {},
+    val setTwoLineMessageBorders: (Boolean?) -> Unit = {},
+)
 
 data class ConversationPresenceState(
     val global: PresenceMode = PresenceMode.SMART,

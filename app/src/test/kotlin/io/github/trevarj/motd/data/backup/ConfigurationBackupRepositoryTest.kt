@@ -1327,6 +1327,7 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setBubbleCornerStyle(BubbleCornerStyle.SQUARE)
             appearancePrefs.setChatShadowsEnabled(false)
             appearancePrefs.setNicknameBackgroundsEnabled(false)
+            appearancePrefs.setTwoLineMessageBorders(false)
             appearancePrefs.setMessageBackgroundOpacity(37)
             appearancePrefs.setMessageBackgroundBlur(63)
             val effects =
@@ -1371,6 +1372,7 @@ class ConfigurationBackupRepositoryTest {
             appearancePrefs.setBubbleCornerStyle(BubbleCornerStyle.ROUNDED)
             appearancePrefs.setChatShadowsEnabled(true)
             appearancePrefs.setNicknameBackgroundsEnabled(true)
+            appearancePrefs.setTwoLineMessageBorders(true)
             appearancePrefs.setMessageBackgroundOpacity(100)
             appearancePrefs.setMessageBackgroundBlur(0)
             appearancePrefs.restoreGlobalEffects(
@@ -1404,6 +1406,7 @@ class ConfigurationBackupRepositoryTest {
             assertEquals(BubbleCornerStyle.SQUARE, config.bubbleCornerStyle)
             assertEquals(false, config.chatShadowsEnabled)
             assertEquals(false, config.nicknameBackgroundsEnabled)
+            assertFalse(config.twoLineMessageBorders)
             assertEquals(37, config.messageBackgroundOpacityPercent)
             assertEquals(63, config.messageBackgroundBlur)
             assertEquals(effects, config.surfaceEffects)

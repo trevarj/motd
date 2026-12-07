@@ -340,6 +340,7 @@ import io.github.trevarj.motd.ui.theme.LocalCompactNickBrackets
 import io.github.trevarj.motd.ui.theme.LocalMessageBackgroundBlur
 import io.github.trevarj.motd.ui.theme.LocalMessageBackgroundOpacityPercent
 import io.github.trevarj.motd.ui.theme.LocalSpacing
+import io.github.trevarj.motd.ui.theme.LocalTwoLineMessageBorders
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdSizes
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -991,10 +992,14 @@ internal fun ChatScreen(
         onAccountSetup = { state.buffer?.networkId?.let(onOpenAccountSetup) },
         onDismissAccountSetup = viewModel::dismissAccountSetupReminder,
         conversationLayout = state.conversationLayout,
-        onConversationLayoutSelected = viewModel::setConversationLayoutOverride,
-        onCompactNickBracketsOverride = viewModel::setCompactNickBracketsOverride,
-        onConversationMessageBackgroundOpacitySelected = viewModel::setConversationMessageBackgroundOpacityOverride,
-        onConversationMessageBackgroundBlurSelected = viewModel::setConversationMessageBackgroundBlurOverride,
+        conversationLayoutActions =
+            ConversationLayoutActions(
+                select = viewModel::setConversationLayoutOverride,
+                setCompactNickBrackets = viewModel::setCompactNickBracketsOverride,
+                setOpacity = viewModel::setConversationMessageBackgroundOpacityOverride,
+                setBlur = viewModel::setConversationMessageBackgroundBlurOverride,
+                setTwoLineMessageBorders = viewModel::setTwoLineMessageBordersOverride,
+            ),
         onPresenceModeSelected = viewModel::setPresenceModeOverride,
         onPresenceCustomKindSelected = viewModel::togglePresenceCustomKind,
         onHistorySyncModeSelected = viewModel::setHistorySyncModeOverride,
@@ -1613,10 +1618,7 @@ internal fun ChatContent(
     countUnreadBelowViewport: suspend (Int, io.github.trevarj.motd.data.db.TimelineAnchor) -> Int = { _, _ -> 0 },
     nearestUnreadMentionBelow: suspend (Int, io.github.trevarj.motd.data.db.TimelineAnchor) -> ChatPositionTarget? = { _, _ -> null },
     conversationLayout: ConversationLayoutState = ConversationLayoutState(),
-    onConversationLayoutSelected: (io.github.trevarj.motd.data.prefs.LayoutDensity?) -> Unit = {},
-    onCompactNickBracketsOverride: (CompactNickBrackets?) -> Unit = {},
-    onConversationMessageBackgroundOpacitySelected: (Int?) -> Unit = {},
-    onConversationMessageBackgroundBlurSelected: (Int?) -> Unit = {},
+    conversationLayoutActions: ConversationLayoutActions = ConversationLayoutActions(),
     onPresenceModeSelected: (io.github.trevarj.motd.data.prefs.PresenceMode?) -> Unit = {},
     onPresenceCustomKindSelected: (io.github.trevarj.motd.data.db.MessageKind) -> Unit = {},
     onHistorySyncModeSelected: (io.github.trevarj.motd.data.prefs.HistorySyncMode?) -> Unit = {},
@@ -4939,6 +4941,7 @@ internal fun ChatContent(
                                     LocalCompactNickBrackets provides conversationLayout.effectiveCompactNickBrackets(globalCompactNickBrackets),
                                     LocalMessageBackgroundOpacityPercent provides conversationLayout.effectiveMessageBackgroundOpacity(LocalMessageBackgroundOpacityPercent.current),
                                     LocalMessageBackgroundBlur provides effectiveBlur,
+                                    LocalTwoLineMessageBorders provides (conversationLayout.twoLineMessageBordersOverride ?: LocalTwoLineMessageBorders.current),
                                     LocalMessageWallpaperBackdrop provides wallpaperBackdrop,
                                     LocalWallpaperNeedsReadableBacking provides wallpaperBacking,
                                 ) {
@@ -5884,13 +5887,14 @@ internal fun ChatContent(
         if (conversationLayoutSheetOpen) {
             ConversationLayoutSheet(
                 state = conversationLayout,
-                onSelect = onConversationLayoutSelected,
-                onOpacity = onConversationMessageBackgroundOpacitySelected,
+                onSelect = conversationLayoutActions.select,
+                onOpacity = conversationLayoutActions.setOpacity,
                 globalOpacity = LocalMessageBackgroundOpacityPercent.current,
-                onBlur = onConversationMessageBackgroundBlurSelected,
+                onBlur = conversationLayoutActions.setBlur,
                 globalBlur = LocalMessageBackgroundBlur.current,
                 globalCompactNickBrackets = globalCompactNickBrackets,
-                onCompactNickBracketsOverride = onCompactNickBracketsOverride,
+                onCompactNickBracketsOverride = conversationLayoutActions.setCompactNickBrackets,
+                onTwoLineMessageBordersOverride = conversationLayoutActions.setTwoLineMessageBorders,
                 onDismiss = { conversationLayoutSheetOpen = false },
                 wallpaper = chatWallpaper,
                 conversationFontScalePercent = conversationFontScalePercent,

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -138,6 +139,7 @@ class MessageBubbleFooterUiTest {
             val self: Boolean = false,
             val sender: Boolean = true,
             val intensities: List<Int> = listOf(75),
+            val mention: Boolean = false,
         )
         val current = mutableStateOf(Case(LayoutDensity.COMFORTABLE, MessageKind.PRIVMSG, false))
         val blur = mutableStateOf(0)
@@ -154,6 +156,7 @@ class MessageBubbleFooterUiTest {
                     showSender = row.sender,
                     isSelf = row.self,
                     invertWallpaper = { invertedWallpaper.value },
+                    mention = row.mention,
                 )
             }
         }
@@ -171,8 +174,12 @@ class MessageBubbleFooterUiTest {
                     Case(LayoutDensity.COMFORTABLE, MessageKind.PRIVMSG, false, opacity = 37, intensities = listOf(25, 75, 100)),
                     Case(LayoutDensity.COMPACT, MessageKind.ACTION, true, opacity = 37),
                     Case(LayoutDensity.COMFORTABLE, MessageKind.PRIVMSG, false, opacity = 100),
+                    Case(LayoutDensity.TWO_LINE, MessageKind.ACTION, false, opacity = 37),
                     Case(LayoutDensity.TWO_LINE, MessageKind.ACTION, false, opacity = 100),
-                )
+                ) +
+                listOf(0, 37, 100).map {
+                    Case(LayoutDensity.TWO_LINE, MessageKind.ACTION, false, opacity = it, mention = true)
+                }
         for (row in cases) {
             val label = row.toString()
             compose.runOnIdle {
@@ -193,6 +200,19 @@ class MessageBubbleFooterUiTest {
             val top = (backing.top - parent.top).toInt()
             val xs = (left + 24) until (right - 24)
             assertTrue("$label has a real painted sample band", !xs.isEmpty())
+
+            fun assertActionGutters(image: Bitmap) {
+                if (row.density != LayoutDensity.TWO_LINE || row.kind != MessageKind.ACTION) return
+                val gutterXs = (left until left + 4) + (right - 4 until right)
+                val bottom = (backing.bottom - parent.top).toInt()
+                for (y in top until bottom) {
+                    for (x in gutterXs) {
+                        val wallpaper = if ((x / 32 + y / 32) % 2 == 0) Color.White else Color.Black
+                        assertEquals("$label leaves the wallpaper visible at $x,$y", wallpaper.toArgb(), image.getPixel(x, y))
+                    }
+                }
+            }
+            assertActionGutters(original)
 
             fun edgeStep(image: Bitmap): Int {
                 val values = xs.map { image.getPixel(it, top + 1) and 255 }
@@ -215,6 +235,7 @@ class MessageBubbleFooterUiTest {
             for (intensity in row.intensities) {
                 compose.runOnIdle { blur.value = intensity }
                 val blurred = sample.captureToImage().asAndroidBitmap()
+                assertActionGutters(blurred)
                 edgeSteps += edgeStep(blurred)
                 val changedGlyphs = glyphs.filter { (x, y) -> blurred.getPixel(x, y) != ink.toArgb() }
                 val changedColors = changedGlyphs.take(3).map { (x, y) -> "$x,$y ${ink.toArgb().toUInt().toString(16)} -> ${blurred.getPixel(x, y).toUInt().toString(16)}" }
@@ -317,7 +338,7 @@ class MessageBubbleFooterUiTest {
 
     @Test
     @Config(sdk = [35])
-    fun nativeBlurPreservesOrdinaryMentionsAndBlursActionMentionsWithoutChangingRailsOrReplyAudio() {
+    fun nativeBlurPreservesOrdinaryMentionsAndBlursActionMentionsWithoutChangingAccentsOrReplyAudio() {
         val layout = mutableStateOf(LayoutDensity.COMFORTABLE)
         val kind = mutableStateOf(MessageKind.PRIVMSG)
         val blur = mutableStateOf(0)
@@ -344,15 +365,29 @@ class MessageBubbleFooterUiTest {
                 val originalReply = reply.captureToImage().asAndroidBitmap()
                 compose.runOnIdle { blur.value = 100 }
                 val highlightedBlur = sample.captureToImage().asAndroidBitmap()
-                val primary = requireNotNull(fixedThemeScheme(ColorThemePreset.AYU_LIGHT)).primary.toArgb()
-                val mentionRailPixels = mutableListOf<Pair<Int, Int>>()
-                for (x in 0 until 3) {
-                    for (y in 0 until highlighted.height) {
-                        if (highlighted.getPixel(x, y) == primary) mentionRailPixels += x to y
+                val accentPixels =
+                    if (density == LayoutDensity.TWO_LINE) {
+                        val sampleBounds = sample.fetchSemanticsNode().boundsInRoot
+                        val backingBounds = compose.onNodeWithTag("blur_backing", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                        val top = (backingBounds.top - sampleBounds.top).toInt()
+                        val bottom = (backingBounds.bottom - sampleBounds.top).toInt()
+                        val middle = (top + bottom) / 2
+                        listOf(4 to middle, highlighted.width - 5 to middle, highlighted.width / 2 to top, highlighted.width / 2 to bottom - 1).also {
+                            val outline = highlighted.getPixel(4, middle)
+                            assertTrue("$messageKind mention has an outline distinct from its fill", outline != highlighted.getPixel(7, middle))
+                            assertTrue("$messageKind has the same outline on all four sides", it.all { (x, y) -> highlighted.getPixel(x, y) == outline })
+                        }
+                    } else {
+                        val primary = requireNotNull(fixedThemeScheme(ColorThemePreset.AYU_LIGHT)).primary.toArgb()
+                        buildList {
+                            for (x in 0 until 3) {
+                                for (y in 0 until highlighted.height) {
+                                    if (highlighted.getPixel(x, y) == primary) add(x to y)
+                                }
+                            }
+                        }.also { assertTrue("$density $messageKind mention has a primary leading rail", it.isNotEmpty()) }
                     }
-                }
-                assertTrue("$density $messageKind mention has a primary leading rail", mentionRailPixels.isNotEmpty())
-                assertTrue("$density $messageKind mention rail stays sharp at opacity=$percent", mentionRailPixels.all { (x, y) -> highlightedBlur.getPixel(x, y) == primary })
+                assertTrue("$density $messageKind mention accent stays sharp at opacity=$percent", accentPixels.all { (x, y) -> highlighted.getPixel(x, y) == highlightedBlur.getPixel(x, y) })
                 if (messageKind == MessageKind.ACTION) {
                     assertTrue("$density ACTION mention opacity=$percent samples wallpaper blur", !highlighted.sameAs(highlightedBlur))
                 } else {
@@ -364,7 +399,7 @@ class MessageBubbleFooterUiTest {
                     blur.value = 0
                 }
                 val ordinary = sample.captureToImage().asAndroidBitmap()
-                assertTrue("$density $messageKind nonmention has no primary attention rail", mentionRailPixels.none { (x, y) -> ordinary.getPixel(x, y) == primary })
+                assertTrue("$density $messageKind nonmention has no attention accent", accentPixels.all { (x, y) -> ordinary.getPixel(x, y) != highlighted.getPixel(x, y) })
                 val ordinaryReply = reply.captureToImage().asAndroidBitmap()
                 val audio = compose.onNodeWithTag("audio_player", useUnmergedTree = true).captureToImage().asAndroidBitmap()
                 val railColor =
@@ -375,7 +410,8 @@ class MessageBubbleFooterUiTest {
                     }
                 val railPixels = mutableListOf<Pair<Int, Int>>()
                 if (railColor != null) {
-                    for (x in 0 until ordinary.width) {
+                    val railXs = if (density == LayoutDensity.TWO_LINE) 4 until 7 else 0 until 3
+                    for (x in railXs) {
                         for (y in 0 until ordinary.height) {
                             if (ordinary.getPixel(x, y) == railColor) railPixels += x to y
                         }
@@ -547,7 +583,7 @@ class MessageBubbleFooterUiTest {
                     .style
                     .color
             assertTrue("self=$self body=$body", contrastRatio(body, fill) >= MESSAGE_TEXT_CONTRAST)
-            assertTrue("self=$self time=$time", contrastRatio(time, fill) >= MESSAGE_TEXT_CONTRAST)
+            assertTrue("self=$self time=$time", contrastRatio(time, fill) >= 4.5)
         }
         compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.chat_failed), useUnmergedTree = true).assertIsDisplayed()
     }
@@ -799,6 +835,223 @@ class MessageBubbleFooterUiTest {
         assertTrue("two-line sender must remain in its header", nick.bottom <= body.top)
         assertEquals("clock position must not depend on nick length", shortNickClock.right, longNickClock.right, 1f)
         compose.onNodeWithTag("self_sender_label", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun twoLinePaintsInsetSenderRunsWithFlushJoinsAndIndependentHitTargets() {
+        val wallpaper = Color.Magenta
+        val backing = Color(0xFF202020)
+        val primary = Color.Cyan
+        val rows = listOf("Starter", "Middle", "End", "Singleton", "Mention")
+        val held = mutableListOf<String>()
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalLayoutDirection provides LayoutDirection.Ltr) {
+                MotdTheme(
+                    dynamicColor = false,
+                    layoutDensity = LayoutDensity.TWO_LINE,
+                    avatarStyle = AvatarStyle.NONE,
+                    nicknameBackgroundsEnabled = false,
+                    messageBackgroundOpacityPercent = 100,
+                    twoLineMessageBorders = false,
+                ) {
+                    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(background = backing, primary = primary)) {
+                        Column(Modifier.width(240.dp).background(wallpaper).testTag("two_line_run")) {
+                            rows.forEachIndexed { index, body ->
+                                MessageBubble(
+                                    sender = if (index < 3) "alice" else "bob",
+                                    text = body,
+                                    timeMs = 0,
+                                    formattedTime = TIME,
+                                    isSelf = false,
+                                    kind = MessageKind.PRIVMSG,
+                                    showSender = index !in 1..2,
+                                    joinTwoLineAbove = index in 1..2,
+                                    joinTwoLineBelow = index in 0..1,
+                                    hasMention = body == "Mention",
+                                    modifier = Modifier.testTag("two_line_$body"),
+                                    onLongPress = { held += body },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val run = compose.onNodeWithTag("two_line_run")
+        val bounds = run.fetchSemanticsNode().boundsInRoot
+        val pixels = run.captureToImage().toPixelMap()
+        var previousBottom = 0
+        rows.dropLast(1).forEachIndexed { index, body ->
+            val row = compose.onNodeWithTag("two_line_$body", useUnmergedTree = true)
+            val rowBounds = row.fetchSemanticsNode().boundsInRoot
+            val top = (rowBounds.top - bounds.top).toInt()
+            val bottom = (rowBounds.bottom - bounds.top).toInt()
+            val middle = (top + bottom) / 2
+            assertEquals("$body starts immediately after the previous row", previousBottom, top)
+            previousBottom = bottom
+            assertEquals("$body retains the full row width", bounds.width, rowBounds.width, 0f)
+
+            for (inset in 0..3) {
+                for (y in top until bottom) {
+                    assertEquals("$body left gutter at $inset,$y", wallpaper, pixels[inset, y])
+                    assertEquals("$body right gutter at $inset,$y", wallpaper, pixels[pixels.width - 1 - inset, y])
+                }
+            }
+            for (x in listOf(4, pixels.width - 5)) {
+                assertEquals("$body backing begins exactly 4dp from the edge", backing, pixels[x, middle])
+            }
+            for (x in listOf(6, pixels.width - 7)) {
+                assertEquals("$body top corner at x=$x", if (index in 1..2) backing else wallpaper, pixels[x, top])
+                assertEquals("$body bottom corner at x=$x", if (index in 0..1) backing else wallpaper, pixels[x, bottom - 1])
+            }
+            for (y in listOf(top, bottom - 1)) {
+                assertEquals("$body backing reaches the row edge at center", backing, pixels[pixels.width / 2, y])
+            }
+            val bodyBounds = compose.onNodeWithText(body, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertEquals("$body keeps its original text inset", 12f, bodyBounds.left - rowBounds.left, 0f)
+            row.performTouchInput { longClick(Offset(if (index % 2 == 0) 1f else center.x * 2 - 1f, center.y)) }
+            compose.runOnIdle { assertEquals("$body owns its gutter long-press", rows.take(index + 1), held) }
+        }
+        val nick = compose.onNodeWithText("alice", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val starterBody = compose.onNodeWithText("Starter", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals("nick and body retain their shared left edge", nick.left, starterBody.left, 0f)
+        assertTrue("the nick stays above the starter body", nick.bottom <= starterBody.top)
+        val mentionY = (previousBottom + pixels.height) / 2
+        val outline = pixels[4, mentionY]
+        assertTrue("the mention outline is distinct from its fill", outline != pixels[7, mentionY])
+        assertEquals("the opposite side carries the same accent", outline, pixels[pixels.width - 5, mentionY])
+        assertEquals("the top carries the same accent", outline, pixels[pixels.width / 2, previousBottom])
+        assertEquals("the bottom carries the same accent", outline, pixels[pixels.width / 2, pixels.height - 1])
+        assertEquals("the mention follows the rounded backing corner", wallpaper, pixels[6, previousBottom])
+        for (inset in 0..3) {
+            assertEquals("the outline leaves the left gutter clear", wallpaper, pixels[inset, mentionY])
+            assertEquals("the outline leaves the right gutter clear", wallpaper, pixels[pixels.width - 1 - inset, mentionY])
+        }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun twoLineBordersShareFlushSeamsAndNeverHideMentionOutlines() {
+        val backing = Color(0xFF202020)
+        val tertiary = Color.Cyan
+        val borders = mutableStateOf(true)
+        val rows = listOf("First", "Second", "Highlighted notice", "Mention again", "Fourth", "Action", "Highlighted action")
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(2f), LocalLayoutDirection provides LayoutDirection.Ltr) {
+                MotdTheme(
+                    dynamicColor = false,
+                    layoutDensity = LayoutDensity.TWO_LINE,
+                    avatarStyle = AvatarStyle.NONE,
+                    nicknameBackgroundsEnabled = false,
+                    twoLineMessageBorders = borders.value,
+                ) {
+                    MaterialTheme(
+                        colorScheme =
+                            MaterialTheme.colorScheme.copy(
+                                background = backing,
+                                onSurface = Color.White,
+                                primary = backing,
+                                tertiary = tertiary,
+                                tertiaryContainer = backing,
+                            ),
+                    ) {
+                        CompositionLocalProvider(LocalMotdSemanticColors provides LocalMotdSemanticColors.current.copy(warningContainer = backing)) {
+                            Column(Modifier.width(150.dp).background(backing).testTag("outlined_turn")) {
+                                rows.forEachIndexed { index, body ->
+                                    MessageBubble(
+                                        sender = "alice",
+                                        text = body,
+                                        timeMs = 0,
+                                        formattedTime = TIME,
+                                        isSelf = false,
+                                        kind =
+                                            when (index) {
+                                                2 -> MessageKind.NOTICE
+                                                in 5..6 -> MessageKind.ACTION
+                                                else -> MessageKind.PRIVMSG
+                                            },
+                                        showSender = index == 0,
+                                        joinTwoLineAbove = index in 1..4,
+                                        joinTwoLineBelow = index in 0..3,
+                                        joinTwoLineMentionAbove = index == 3,
+                                        joinTwoLineMentionBelow = index == 2,
+                                        hasMention = index in 2..3 || index == 6,
+                                        modifier = Modifier.testTag("outline_$index"),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val turn = compose.onNodeWithTag("outlined_turn")
+        val turnTop = turn.fetchSemanticsNode().boundsInRoot.top
+        val rowBounds = rows.indices.map { compose.onNodeWithTag("outline_$it", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot }
+
+        fun top(row: Int) = (rowBounds[row].top - turnTop).toInt()
+
+        fun bottom(row: Int) = (rowBounds[row].bottom - turnTop).toInt()
+
+        fun middle(row: Int) = (top(row) + bottom(row)) / 2
+        val on = turn.captureToImage().toPixelMap()
+        compose.runOnIdle { borders.value = false }
+        val off = turn.captureToImage().toPixelMap()
+        val center = on.width / 2
+        val faint = on[8, middle(0)]
+        assertTrue("ordinary outlines are visible but faint", contrastRatio(faint, backing) in 1.15..1.35)
+
+        assertEquals(bottom(0), top(1))
+        for (y in top(1) - 2..top(1) + 1) {
+            val expected = if (y == top(1) - 1 || y == top(1)) faint else backing
+            assertEquals("one 2px seam, shared equally by the two rows at 2x density", expected, on[center, y])
+            assertEquals("disabling borders removes the seam", backing, off[center, y])
+        }
+        for (row in listOf(0, 1, 4, 5)) {
+            val y = middle(row)
+            val edge = on.width - 9
+            val base = off[edge - 2, y]
+            assertTrue("ordinary row $row has a faint outline", contrastRatio(on[edge, y], base) in 1.15..1.35)
+            assertEquals("the ordinary border is 1dp wide", on[edge, y], on[edge - 1, y])
+            assertEquals(base, on[edge - 2, y])
+            assertEquals(base, off[edge, y])
+        }
+        assertEquals("ordinary /me retains its inset accent rail", tertiary, on[11, middle(5)])
+        assertEquals("the ordinary /me rail survives the toggle", tertiary, off[11, middle(5)])
+        assertTrue("mentioned /me replaces the rail", on[11, middle(6)] != tertiary)
+
+        for (row in listOf(2, 3, 6)) {
+            val bodyY = middle(row)
+            val highlight = on[8, bodyY]
+            val interior = on[11, bodyY]
+            assertTrue("the mention outline contrasts with its own backing", contrastRatio(highlight, interior) >= 2.95)
+            for ((x, y) in listOf(8 to middle(row), on.width - 9 to middle(row), center to top(row), center to bottom(row) - 1)) {
+                assertEquals("each edge belongs to mentioned row $row", highlight, on[x, y])
+                assertEquals("mention outlines ignore the toggle", highlight, off[x, y])
+            }
+            for (x in 8..10) assertEquals("the mention outline is 1.5dp", highlight, on[x, middle(row)])
+            assertEquals(interior, off[11, bodyY])
+            assertEquals("square corners follow the joined notice or /me backing", highlight, on[8, top(row)])
+        }
+        assertEquals("no highlight bleeds onto the preceding row", backing, off[center, top(2) - 1])
+        assertEquals("no highlight bleeds onto the following row", backing, off[center, bottom(3)])
+        val seam = top(3)
+        assertEquals(bottom(2), seam)
+        for (pixels in listOf(on, off)) {
+            for ((row, edge, step) in listOf(Triple(2, seam - 1, -1), Triple(3, seam, 1))) {
+                val fill = pixels[11, middle(row)]
+                val highlight = pixels[8, middle(row)]
+                assertEquals("each row contributes one solid pixel at 2x density", highlight, pixels[center, edge])
+                val partial = contrastRatio(pixels[center, edge + step], fill)
+                assertTrue("each row contributes an antialiased half pixel", partial > 1.0 && partial < contrastRatio(highlight, fill))
+                assertEquals("one 3px seam leaves the next full pixel clear", fill, pixels[center, edge + 2 * step])
+            }
+        }
+        compose.onNodeWithText("Highlighted notice", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("* alice Highlighted action", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -1352,6 +1605,7 @@ class MessageBubbleFooterUiTest {
         var fill = Color.Unspecified
         var codeFill = Color.Unspecified
         var replyFill = Color.Unspecified
+        var metadataInk = Color.Unspecified
         var timestampColor = Color.Unspecified
         var linkColor = Color.Unspecified
         var mentionColor = Color.Unspecified
@@ -1382,8 +1636,8 @@ class MessageBubbleFooterUiTest {
                         else -> nicks.nick("alice", scheme.onSurfaceVariant).copy(alpha = 0.10f)
                     }
                 fill = if (density.value == LayoutDensity.COMFORTABLE) bubble.container else flatTint.compositeOver(scheme.background)
-                val metadataInk = if (density.value == LayoutDensity.COMFORTABLE) bubble.content else scheme.onSurfaceVariant
-                timestampColor = ensureContrast(metadataInk, listOf(fill), MESSAGE_TEXT_CONTRAST)
+                metadataInk = if (density.value == LayoutDensity.COMFORTABLE) bubble.content else scheme.onSurfaceVariant
+                timestampColor = ensureContrast(lerp(ensureContrast(metadataInk, listOf(fill), MESSAGE_TEXT_CONTRAST), fill, 0.30f), listOf(fill), 4.5)
                 val codeBackground = scheme.surfaceVariant.copy(alpha = if (density.value == LayoutDensity.COMPACT && kind != MessageKind.ACTION) 0.72f else 1f)
                 codeFill = codeBackground.compositeOver(fill)
                 replyFill = scheme.primaryContainer
@@ -1450,13 +1704,16 @@ class MessageBubbleFooterUiTest {
                             // Resolve contrast against the actual baseline over the known theme canvas,
                             // not the unattenuated nick tint or arbitrary wallpaper.
                             val pixels = compose.onNodeWithTag("reading_ink_message", useUnmergedTree = true).captureToImage().toPixelMap()
-                            val paintedFill = pixels[8, 2]
+                            val paintedFill = pixels[pixels.width / 2, 2]
                             val attainable = maxOf(contrastRatio(Color.Black, paintedFill), contrastRatio(Color.White, paintedFill))
                             val minimum = if (attainable >= MESSAGE_TEXT_CONTRAST) MESSAGE_TEXT_CONTRAST else 4.5
                             for (word in listOf("Reading", "https://", "@bob")) {
                                 assertTrue("$label $word reading contrast", contrastRatio(body.inkAt(word), paintedFill) >= minimum - 0.05)
                             }
-                            assertTrue("$label timestamp reading contrast", contrastRatio(timestamp, paintedFill) >= minimum - 0.05)
+                            val timestampContrast = contrastRatio(timestamp, paintedFill)
+                            val originalContrast = contrastRatio(ensureContrast(metadataInk, listOf(paintedFill), MESSAGE_TEXT_CONTRAST), paintedFill)
+                            assertTrue("$label timestamp reading contrast", timestampContrast >= 4.5 - 0.05)
+                            assertTrue("$label timestamp is quieter than full metadata ink", timestampContrast < originalContrast)
                         } else {
                             assertEquals("$label prose", ensureContrast(seed, listOf(fill), MESSAGE_TEXT_CONTRAST), body.inkAt("Reading"))
                             assertEquals("$label link", linkColor, body.inkAt("https://"))
@@ -1468,8 +1725,6 @@ class MessageBubbleFooterUiTest {
                             val prose = body.inkAt("Reading")
                             assertEquals("$label neutral prose red/green", prose.red, prose.green, 0.00001f)
                             assertEquals("$label neutral prose green/blue", prose.green, prose.blue, 0.00001f)
-                            assertEquals("$label neutral timestamp red/green", timestamp.red, timestamp.green, 0.00001f)
-                            assertEquals("$label neutral timestamp green/blue", timestamp.green, timestamp.blue, 0.00001f)
                         }
                         val quote = compose.onNodeWithText("Quoted reply", useUnmergedTree = true).textLayout()
                         assertEquals("$label reply", ensureContrast(seed, listOf(replyFill), MESSAGE_TEXT_CONTRAST), quote.inkAt("Quoted"))
@@ -1804,8 +2059,9 @@ class MessageBubbleFooterUiTest {
                         val bounds = compose.onNodeWithTag("contrast_message", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                         val y = (bounds.top - canvasBounds.top).toInt() + 2
                         val expected = messageContainerColor(scheme.background, scheme.background, sample.dimmed).toArgb()
-                        assertTrue("$label OFF must paint the normal chat backing", matchesPixel(plain.getPixel(8, y), expected))
-                        assertTrue("$label ON must have a sender wash", tinted.getPixel(8, y) != plain.getPixel(8, y))
+                        val x = if (layout == LayoutDensity.TWO_LINE) plain.width / 2 else 8
+                        assertTrue("$label OFF must paint the normal chat backing", matchesPixel(plain.getPixel(x, y), expected))
+                        assertTrue("$label ON must have a sender wash", tinted.getPixel(x, y) != plain.getPixel(x, y))
                         if (sample == Row()) {
                             val ink = compose.onNodeWithText("alice", substring = true, useUnmergedTree = true).textLayout().inkAt("alice")
                             if (nickColors) {
@@ -1884,7 +2140,8 @@ class MessageBubbleFooterUiTest {
                             .copy(alpha = percent / 100f)
                             .compositeOver(Color.Magenta)
                             .toArgb()
-                    val actual = pixels.getPixel(8, y)
+                    val x = if (layout == LayoutDensity.TWO_LINE) pixels.width / 2 else 8
+                    val actual = pixels.getPixel(x, y)
                     for (channel in 0..3) {
                         val shift = channel * 8
                         assertTrue(
@@ -2067,7 +2324,7 @@ class MessageBubbleFooterUiTest {
                         }
                         val label = "$preset $layout $messageKind opacity=$percent"
                         assertPaintedTextContrast(label, compose.onNodeWithText("Reading", substring = true, useUnmergedTree = true))
-                        assertPaintedTextContrast(label, compose.onNodeWithText(TIME, useUnmergedTree = true))
+                        assertPaintedTextContrast(label, compose.onNodeWithText(TIME, useUnmergedTree = true), 4.5)
                     }
                 }
             }
@@ -2103,7 +2360,8 @@ class MessageBubbleFooterUiTest {
                     val pixels = image.toPixelMap()
                     val canvasBounds = canvas.fetchSemanticsNode().boundsInRoot
                     val row = compose.onNodeWithTag("contrast_message", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                    val fill = pixels[8, (row.top - canvasBounds.top).toInt() + 2]
+                    val x = if (layout == LayoutDensity.TWO_LINE) pixels.width / 2 else 8
+                    val fill = pixels[x, (row.top - canvasBounds.top).toInt() + 2]
                     val expectedFill = requireNotNull(fixedThemeScheme(preset, adjustPaletteReadability = true)).background.toArgb()
                     val actualFill = fill.toArgb()
                     for (channel in 0..3) {
@@ -2216,13 +2474,14 @@ class MessageBubbleFooterUiTest {
                         val noInk = noImage.toPixelMap()
                         assertPaintedTextContrast("$label known theme canvas", compose.onNodeWithText("Reading", substring = true, useUnmergedTree = true))
                         if (layout == LayoutDensity.TWO_LINE && (nicknameBackgroundsEnabled || mention || messageKind == MessageKind.ACTION)) {
+                            val x = fullInk.width / 2
                             assertTrue(
                                 "$label must let wallpaper contribute to the row fill",
-                                (top + 2 until bottom - 2).any { y -> noInk[8, y] != fullInk[8, y] },
+                                (top + 2 until bottom - 2).any { y -> noInk[x, y] != fullInk[x, y] },
                             )
                             if (name != null) {
-                                val fill = fullInk[8, top + 2]
-                                assertTrue("$label must retain more tint than wallpaper", contrastRatio(fill, noInk[8, top + 2]) < contrastRatio(fill, Color.Magenta))
+                                val fill = fullInk[x, top + 2]
+                                assertTrue("$label must retain more tint than wallpaper", contrastRatio(fill, noInk[x, top + 2]) < contrastRatio(fill, Color.Magenta))
                             }
                             for (word in listOf("Reading", "alice", TIME)) {
                                 val node = compose.onNodeWithText(word, substring = word != TIME, useUnmergedTree = true)
@@ -2246,7 +2505,9 @@ class MessageBubbleFooterUiTest {
                                 )
                             }
                         } else {
-                            for (x in 8 until fullInk.width - 8) {
+                            // Two-line's rounded endcaps expose wallpaper outside the painted backing.
+                            val inset = if (layout == LayoutDensity.TWO_LINE) 16 else 8
+                            for (x in inset until fullInk.width - inset) {
                                 for (y in top + 2 until bottom - 2) {
                                     assertEquals("$label wallpaper leaked under row at $x,$y", noInk[x, y], fullInk[x, y])
                                 }
@@ -2289,12 +2550,12 @@ class MessageBubbleFooterUiTest {
             (0 until pixels.width).any { x -> (0 until top - 8).any { y -> pixels[x, y] != plain[x, y] } }
         }
         val wallpaper = sample.captureToImage().toPixelMap()
-        for (x in 8 until wallpaper.width - 8) {
+        for (x in 16 until wallpaper.width - 16) {
             for (y in top + 2 until bottom - 2) {
                 assertEquals("mid-tone fallback must keep wallpaper outside the row at $x,$y", plain[x, y], wallpaper[x, y])
             }
         }
-        val fill = wallpaper[8, top + 2]
+        val fill = wallpaper[wallpaper.width / 2, top + 2]
         assertTrue("fixture must exercise a mid-tone fill without an attainable 7:1 ink", maxOf(contrastRatio(Color.Black, fill), contrastRatio(Color.White, fill)) < MESSAGE_TEXT_CONTRAST)
         for (word in listOf("Reading", "alice", TIME)) {
             assertPaintedTextContrast("mid-tone fallback $word", compose.onNodeWithText(word, substring = word != TIME, useUnmergedTree = true), 4.5)

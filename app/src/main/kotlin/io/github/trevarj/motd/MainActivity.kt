@@ -279,6 +279,7 @@ class MainActivity :
                         ),
                     messageSpacing = appearance.messageSpacing,
                     bubbleCornerStyle = appearance.bubbleCornerStyle,
+                    twoLineMessageBorders = appearance.twoLineMessageBorders,
                     inputCornerStyle = appearance.inputCornerStyle,
                     avatarShape = appearance.avatarShape,
                     chatCardCornerStyle = appearance.chatCardCornerStyle,

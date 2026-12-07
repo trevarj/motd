@@ -254,6 +254,12 @@ interface BufferRepository {
         intensity: Int?,
     ): Boolean
 
+    /** Null inherits global Two-line borders. Returns false if the conversation disappeared. */
+    suspend fun setTwoLineMessageBordersOverride(
+        id: Long,
+        enabled: Boolean?,
+    ): Boolean
+
     /** Persists a nullable per-conversation presence override; false means the room disappeared. */
     suspend fun setPresenceModeOverride(
         id: Long,

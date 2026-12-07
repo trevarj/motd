@@ -334,7 +334,7 @@ internal fun RowScope.DenseMessageMetadata(
             Text(
                 text = formattedTime,
                 style = MaterialTheme.typography.labelSmall,
-                color = metadataColor,
+                color = messageTimestampColor(metadataColor, fill),
             )
         }
     }

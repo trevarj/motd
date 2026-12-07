@@ -14,13 +14,18 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -29,6 +34,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** One wallpaper display list and one native blur, shared by timeline backings. */
@@ -91,13 +97,31 @@ internal fun Modifier.recordMessageWallpaper(
 internal fun Modifier.messageBacking(
     tint: Color,
     blurEnabled: Boolean = true,
+    shape: Shape = RectangleShape,
+    horizontalInset: Dp = 0.dp,
 ): Modifier {
     val backdrop = LocalMessageWallpaperBackdrop.current
     // Opaque tint already covers the wallpaper. Keep its original single-paint clipped edge,
     // especially for incoming mention highlights; a second replay would compound edge coverage.
-    if (!io.github.trevarj.motd.ui.theme.LocalSurfaceEffects.current.enabled || !blurEnabled || backdrop == null || tint.alpha == 1f) {
-        return background(tint)
+    val replay = io.github.trevarj.motd.ui.theme.LocalSurfaceEffects.current.enabled && blurEnabled && backdrop != null && tint.alpha != 1f
+    val rectangular = shape == RectangleShape
+    if (!replay) {
+        if (horizontalInset == 0.dp) return background(tint, shape)
+        if (tint.alpha == 0f) return this
+        return drawWithCache {
+            val inset = horizontalInset.toPx().coerceAtMost(size.width / 2f)
+            val extent = Size(size.width - 2 * inset, size.height)
+            val mask = if (rectangular) null else Path().apply { addOutline(shape.createOutline(extent, layoutDirection, this@drawWithCache)) }
+            onDrawBehind {
+                if (mask == null) {
+                    drawRect(tint, topLeft = Offset(inset, 0f), size = extent)
+                } else {
+                    translate(inset, 0f) { drawPath(mask, tint) }
+                }
+            }
+        }
     }
+    checkNotNull(backdrop)
     var coordinates by remember(backdrop) { mutableStateOf<LayoutCoordinates?>(null) }
     var positionRevision by remember(backdrop) { mutableIntStateOf(0) }
     val positioned =
@@ -105,18 +129,24 @@ internal fun Modifier.messageBacking(
             .onGloballyPositioned { coordinates = it }
             .onLayoutRectChanged(throttleMillis = 0, debounceMillis = 0) { positionRevision++ }
     return positioned.drawWithCache {
+        val inset = horizontalInset.toPx().coerceAtMost(size.width / 2f)
+        val extent = Size(size.width - 2 * inset, size.height)
+        val mask = if (rectangular) null else Path().apply { addOutline(shape.createOutline(extent, layoutDirection, this@drawWithCache)) }
         onDrawBehind {
             val source = backdrop.coordinates
             val consumer = coordinates
             // Read live coordinates in draw, not a saved first-layout position or rounded rect.
             positionRevision
             backdrop.revision
-            clipRect {
+            withTransform({
+                translate(inset, 0f)
+                if (mask == null) clipRect(0f, 0f, extent.width, extent.height) else clipPath(mask)
+            }) {
                 if (source?.isAttached == true && consumer?.isAttached == true) {
                     val offset = consumer.localPositionOf(source, Offset.Zero)
-                    translate(offset.x, offset.y) { drawLayer(backdrop.blurred) }
+                    translate(offset.x - inset, offset.y) { drawLayer(backdrop.blurred) }
                 }
-                drawRect(tint)
+                drawRect(tint, size = extent)
             }
         }
     }

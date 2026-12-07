@@ -1024,6 +1024,35 @@ class AppearanceFolderLayoutUiTest {
     }
 
     @Test
+    fun twoLineMessageBordersDefaultOnAndRetainTheSavedChoiceAcrossLayouts() {
+        val settings = mutableStateOf(Settings(layoutDensity = LayoutDensity.COMFORTABLE))
+        val appearance = mutableStateOf(AppearanceConfig())
+        setContent(
+            settingsProvider = { settings.value },
+            appearanceProvider = { appearance.value },
+            onLayoutDensity = { settings.value = settings.value.copy(layoutDensity = it) },
+            onTwoLineMessageBorders = { appearance.value = appearance.value.copy(twoLineMessageBorders = it) },
+        )
+        val picker = compose.onNodeWithTag("settings_density_picker")
+        val sheet = "settings_density_sheet"
+        val switchRow = "settings_two_line_message_borders_row"
+
+        picker.performScrollTo().performClick()
+        scrollToSheetNode(sheet, switchRow).assertIsOn().performClick().assertIsOff()
+        compose.runOnIdle {
+            assertEquals(LayoutDensity.COMFORTABLE, settings.value.layoutDensity)
+            assertFalse(appearance.value.twoLineMessageBorders)
+        }
+
+        scrollToSheetNode(sheet, "settings_density_compact").performClick()
+        scrollToSheetNode(sheet, switchRow).assertIsOff()
+        dismissSheet(sheet)
+        picker.performScrollTo().performClick()
+        scrollToSheetNode(sheet, "settings_density_two_line").performClick()
+        scrollToSheetNode(sheet, switchRow).assertIsOff()
+    }
+
+    @Test
     fun chatLayoutPreviewUpdatesWhileEachChoiceSheetRemainsOpen() {
         var selectedDensity: LayoutDensity? = null
         var selectedSpacing: MessageSpacing? = null
@@ -1715,6 +1744,7 @@ class AppearanceFolderLayoutUiTest {
         lifecycleOwner: LifecycleOwner? = null,
         onLayoutDensity: (LayoutDensity) -> Unit = {},
         onCompactNickBrackets: (CompactNickBrackets) -> Unit = {},
+        onTwoLineMessageBorders: (Boolean) -> Unit = {},
         onComposerStyle: (ComposerStyle) -> Unit = {},
         onComposerCaretTrailEnabled: (Boolean) -> Unit = {},
         onComposerCaretTrailStyle: (ComposerCaretTrailStyle) -> Unit = {},
@@ -1776,6 +1806,7 @@ class AppearanceFolderLayoutUiTest {
                         onAdjustPaletteReadability = onAdjustPaletteReadability,
                         onLayoutDensity = onLayoutDensity,
                         onCompactNickBrackets = onCompactNickBrackets,
+                        onTwoLineMessageBorders = onTwoLineMessageBorders,
                         onComposerStyle = onComposerStyle,
                         onComposerCaretTrailEnabled = onComposerCaretTrailEnabled,
                         onComposerCaretTrailStyle = onComposerCaretTrailStyle,

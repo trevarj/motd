@@ -24,6 +24,7 @@ import io.github.trevarj.motd.ui.settings.SingleChoiceSheet
 import io.github.trevarj.motd.ui.settings.SwitchRow
 import io.github.trevarj.motd.ui.theme.LocalMessageBackgroundBlur
 import io.github.trevarj.motd.ui.theme.LocalMessageBackgroundOpacityPercent
+import io.github.trevarj.motd.ui.theme.LocalTwoLineMessageBorders
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 @Composable
@@ -41,8 +42,10 @@ fun ConversationLayoutSheet(
     conversationFontScalePercent: Int,
     messageSpacing: MessageSpacing,
     bubbleCorners: BubbleCornerStyle,
+    onTwoLineMessageBordersOverride: (Boolean?) -> Unit = {},
 ) {
     val inherited = state.bufferDefault ?: state.global
+    val globalBorders = LocalTwoLineMessageBorders.current
     SingleChoiceSheet(
         title = stringResource(R.string.chat_layout_title),
         selected = state.override,
@@ -79,6 +82,7 @@ fun ConversationLayoutSheet(
                 CompositionLocalProvider(
                     LocalMessageBackgroundOpacityPercent provides state.effectiveMessageBackgroundOpacity(globalOpacity),
                     LocalMessageBackgroundBlur provides state.effectiveMessageBackgroundBlur(globalBlur),
+                    LocalTwoLineMessageBorders provides (state.twoLineMessageBordersOverride ?: globalBorders),
                 ) {
                     ChatLayoutPreview(
                         density = state.effective,
@@ -116,6 +120,30 @@ fun ConversationLayoutSheet(
                         modifier = Modifier.testTag("chat_compact_nick_brackets_${brackets.name.lowercase()}"),
                     )
                 }
+            }
+            if (state.effective == LayoutDensity.TWO_LINE) {
+                Text(stringResource(R.string.settings_two_line_message_borders), style = MaterialTheme.typography.titleSmall)
+                RadioRow(
+                    label = stringResource(if (globalBorders) R.string.chat_layout_message_borders_global_on else R.string.chat_layout_message_borders_global_off),
+                    selected = state.twoLineMessageBordersOverride == null,
+                    enabled = true,
+                    onClick = { onTwoLineMessageBordersOverride(null) },
+                    modifier = Modifier.testTag("chat_two_line_message_borders_global"),
+                )
+                RadioRow(
+                    label = stringResource(R.string.chat_layout_message_borders_on),
+                    selected = state.twoLineMessageBordersOverride == true,
+                    enabled = true,
+                    onClick = { onTwoLineMessageBordersOverride(true) },
+                    modifier = Modifier.testTag("chat_two_line_message_borders_on"),
+                )
+                RadioRow(
+                    label = stringResource(R.string.chat_layout_message_borders_off),
+                    selected = state.twoLineMessageBordersOverride == false,
+                    enabled = true,
+                    onClick = { onTwoLineMessageBordersOverride(false) },
+                    modifier = Modifier.testTag("chat_two_line_message_borders_off"),
+                )
             }
             SwitchRow(
                 title = stringResource(R.string.chat_layout_global_opacity),

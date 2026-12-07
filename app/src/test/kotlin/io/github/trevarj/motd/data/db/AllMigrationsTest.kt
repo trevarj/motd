@@ -729,6 +729,55 @@ class AllMigrationsTest {
             }
         }
 
+    @Test
+    fun migrateVersion63ToCurrent_keepsRoomsInheritingUntilAnOverrideIsSaved() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            legacyHelper = openExportedDatabase(context, 63)
+            legacyHelper!!.writableDatabase.apply {
+                execSQL(
+                    """INSERT INTO networks(id,name,role,host,port,tls,nick,username,realname,saslMechanism,autoConnect,ordering,restoreAutoConnect)
+                       VALUES (1,'Net','DIRECT','irc.example.org',6697,1,'me','me','Me','NONE',1,0,1)""",
+                )
+                execSQL(
+                    """INSERT INTO buffers(id,networkId,name,displayName,type,joined,membershipCycle,pinned,muted,archived,ordering,
+                                           historyComplete,dismissed,messageBackgroundOpacityOverride)
+                       VALUES (2,1,'#room','#room','CHANNEL',1,1,0,0,0,0,0,0,37),
+                              (3,1,'*server*','Net','SERVER',0,0,0,0,0,0,0,0,NULL)""",
+                )
+            }
+            legacyHelper!!.close()
+            legacyHelper = null
+
+            val builder = Room.databaseBuilder(context, MotdDatabase::class.java, DB_NAME).addMigrations(*ALL_MIGRATIONS)
+            val migrated = builder.build()
+            try {
+                assertEquals(DECLARED_VERSION, migrated.openHelper.writableDatabase.version)
+                val dao = migrated.bufferDao()
+                assertNull(requireNotNull(dao.observeById(2)).twoLineMessageBordersOverride)
+                assertNull(requireNotNull(dao.observeById(3)).twoLineMessageBordersOverride)
+                assertEquals(1, dao.setTwoLineMessageBordersOverride(2, false))
+                assertEquals(1, dao.setTwoLineMessageBordersOverride(3, true))
+                assertEquals(0, dao.setTwoLineMessageBordersOverride(-1, false))
+            } finally {
+                migrated.close()
+            }
+
+            val reopened = builder.build()
+            try {
+                val dao = reopened.bufferDao()
+                assertEquals(false, dao.observeById(2)?.twoLineMessageBordersOverride)
+                assertEquals(true, dao.observeById(3)?.twoLineMessageBordersOverride)
+                assertEquals(1, dao.setTwoLineMessageBordersOverride(2, null))
+                val reset = requireNotNull(dao.observeById(2))
+                assertNull(reset.twoLineMessageBordersOverride)
+                assertEquals(37, reset.messageBackgroundOpacityOverride)
+                assertEquals(true, dao.observeById(3)?.twoLineMessageBordersOverride)
+            } finally {
+                reopened.close()
+            }
+        }
+
     private fun openExportedDatabase(
         context: Context,
         version: Int,
@@ -758,11 +807,7 @@ class AllMigrationsTest {
     private companion object {
         const val DB_NAME = "all-migrations-test.db"
 
-        /**
-         * Mirrors `version = 63` on `@Database`. Room's annotation is CLASS-retained, so the
-         * declared version cannot be read reflectively; the exported schema JSON is the runtime
-         * witness for it instead.
-         */
-        const val DECLARED_VERSION = 63
+        /** Mirrors the CLASS-retained `@Database` version for the migrated database check. */
+        const val DECLARED_VERSION = 64
     }
 }

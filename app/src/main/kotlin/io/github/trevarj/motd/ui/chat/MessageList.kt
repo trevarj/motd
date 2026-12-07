@@ -363,6 +363,32 @@ fun showsSender(
     return current.serverTime - olderNeighbor.serverTime > GROUP_WINDOW_MS
 }
 
+private fun MessageEntity.hasJoinableTwoLineBacking(
+    policy: MessageVisibilityPolicy,
+    quietFeed: Boolean,
+): Boolean {
+    if (kind != MessageKind.PRIVMSG && kind != MessageKind.NOTICE) return false
+    if (isSelf) return true
+    if (quietFeed) return false
+    val visibility = policy.foolPreferences(this)?.visibility
+    return visibility != FoolsMode.HIDE && visibility != FoolsMode.COLLAPSE
+}
+
+private fun twoLineBackingsCanJoin(
+    older: MessageEntity,
+    newer: MessageEntity,
+    policy: MessageVisibilityPolicy,
+    quietFeed: Boolean,
+): Boolean =
+    !older.failed && !showsSender(newer, older) &&
+        older.hasJoinableTwoLineBacking(policy, quietFeed) && newer.hasJoinableTwoLineBacking(policy, quietFeed)
+
+private fun showsUnreadDivider(
+    message: MessageEntity,
+    older: MessageEntity?,
+    marker: TimelineAnchor?,
+): Boolean = marker != null && message.timelineAnchor() > marker && (older == null || older.timelineAnchor() <= marker)
+
 /**
  * Vertical gap before a message row: a burst gap while a group continues, a break gap when
  * a new group opens, and zero when there is no older neighbor.
@@ -497,6 +523,7 @@ fun MessageList(
     pendingPrefixSize: Int = 0,
 ) {
     val dickordEnabled = LocalDickordLabsEnabled.current
+    val twoLine = LocalSpacing.current.twoLine
     val foolPolicy =
         remember(fools, foolsMode, foolPreferences, identityRules) {
             MessageVisibilityPolicy(
@@ -779,6 +806,15 @@ fun MessageList(
                 }
             }
 
+            val joinTwoLineAbove =
+                twoLine && older != null && twoLineBackingsCanJoin(older, msg, foolPolicy, ebooksQuietFeed)
+            val joinTwoLineBelow =
+                twoLine && newer != null && twoLineBackingsCanJoin(msg, newer, foolPolicy, ebooksQuietFeed) &&
+                    !showsUnreadDivider(newer, msg, readMarkerTime) &&
+                    (timelineSeams.seams.isEmpty() || rowSeam(newer, msg, timelineSeams) == null) &&
+                    remember(msg.serverTime, newer.serverTime) { dayStart(msg.serverTime) == dayStart(newer.serverTime) }
+            val mentionAttention = foolPolicy.mentionAttention(msg, directMessage)
+
             // Column (not Box): MessageRow emits several vertical siblings — the collapse chip,
             // bubble, retry row, and read-marker/day dividers. A Box would stack them on top of one
             // another (dividers over message text; the fool-collapse chip trapped behind the bubble).
@@ -854,10 +890,14 @@ fun MessageList(
                         hideInlineAudioLinks = hideInlineAudioLinks,
                         directMessage = directMessage,
                         dimmed = foolMode == FoolsMode.DIMMED && !renderExpanded,
-                        mentionAttention = foolPolicy.mentionAttention(msg, directMessage),
+                        mentionAttention = mentionAttention,
                         fallbackSender = conversationName.takeUnless { collapseSystemEvents },
                         dickordEnabled = dickordEnabled,
                         older = older,
+                        joinTwoLineAbove = joinTwoLineAbove,
+                        joinTwoLineBelow = joinTwoLineBelow,
+                        joinTwoLineMentionAbove = mentionAttention && joinTwoLineAbove && foolPolicy.mentionAttention(older, directMessage),
+                        joinTwoLineMentionBelow = mentionAttention && joinTwoLineBelow && foolPolicy.mentionAttention(newer, directMessage),
                         formatTime = formatMessageTime,
                         readMarkerTime = readMarkerTime,
                         readMarkerLabel = readMarkerLabel,
@@ -1847,6 +1887,10 @@ private fun MessageRow(
     fallbackSender: String?,
     dickordEnabled: Boolean,
     older: MessageEntity?,
+    joinTwoLineAbove: Boolean,
+    joinTwoLineBelow: Boolean,
+    joinTwoLineMentionAbove: Boolean,
+    joinTwoLineMentionBelow: Boolean,
     formatTime: (Long) -> String,
     readMarkerTime: TimelineAnchor?,
     readMarkerLabel: String?,
@@ -1912,10 +1956,7 @@ private fun MessageRow(
     // UNKNOWN and abstains: a seam's slot is defined by the pair, so with no lower end the placement
     // is genuinely undecidable and a guess would visibly jump when the placeholder loads. Do not
     // unify them.
-    val showNewDivider =
-        readMarkerTime != null &&
-            msg.timelineAnchor() > readMarkerTime &&
-            (older == null || older.timelineAnchor() <= readMarkerTime)
+    val showNewDivider = showsUnreadDivider(msg, older, readMarkerTime)
 
     // Day separator when this message starts a new day relative to the older neighbor.
     val showDay =
@@ -2258,6 +2299,10 @@ private fun MessageRow(
                         isBot = msg.isBot,
                         kind = msg.kind,
                         showSender = showSender,
+                        joinTwoLineAbove = joinTwoLineAbove && !hasDivider,
+                        joinTwoLineBelow = joinTwoLineBelow && audioAttachments.isEmpty(),
+                        joinTwoLineMentionAbove = joinTwoLineMentionAbove,
+                        joinTwoLineMentionBelow = joinTwoLineMentionBelow,
                         onSenderPositioned = measureNick,
                         hasMention = mentionAttention,
                         highlightNick = msg.highlightNick,

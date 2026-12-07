@@ -412,6 +412,11 @@ class DickordPortalViewModelTest {
             intensity: Int?,
         ): Boolean = true
 
+        override suspend fun setTwoLineMessageBordersOverride(
+            id: Long,
+            enabled: Boolean?,
+        ): Boolean = true
+
         override suspend fun setPresenceModeOverride(
             id: Long,
             mode: PresenceMode?,

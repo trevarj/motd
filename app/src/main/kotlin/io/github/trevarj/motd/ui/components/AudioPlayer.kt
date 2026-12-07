@@ -397,12 +397,13 @@ private fun AudioAttachmentPlayer(
                         )
                     }
                     formattedTime?.let { time ->
+                        val metadataColor = if (failed) errorInk else playerInk
                         Spacer(Modifier.width(6.dp))
-                        MessageStatusIcon(isSelf = origin?.isSelf == true, pending = pending, failed = failed, contentColor = if (failed) errorInk else playerInk)
+                        MessageStatusIcon(isSelf = origin?.isSelf == true, pending = pending, failed = failed, contentColor = metadataColor)
                         Text(
                             time,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (failed) errorInk else playerInk,
+                            color = messageTimestampColor(metadataColor, playerColor),
                             maxLines = 1,
                         )
                     }

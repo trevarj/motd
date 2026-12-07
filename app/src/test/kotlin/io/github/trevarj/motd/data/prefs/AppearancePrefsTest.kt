@@ -39,6 +39,35 @@ class AppearancePrefsTest {
             }
         }
 
+    @Test fun twoLineMessageBordersDefaultOnAndPersistInConfiguration() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val key = booleanPreferencesKey("two_line_message_borders")
+            val original = context.appearanceDataStore.data.first()[key]
+            try {
+                context.appearanceDataStore.edit { it.remove(key) }
+                assertEquals(true, prefs.config.first().twoLineMessageBorders)
+                val legacyConfig = Json.decodeFromString<AppearanceConfig>("{}")
+                assertEquals(true, legacyConfig.twoLineMessageBorders)
+
+                prefs.setTwoLineMessageBorders(false)
+                assertEquals(false, context.appearanceDataStore.data.first()[key])
+                val reloaded = AppearancePrefsImpl(context).config.first()
+                assertEquals(false, reloaded.twoLineMessageBorders)
+                val decoded = Json.decodeFromString<AppearanceConfig>(jsonWithDefaults.encodeToString(reloaded))
+                assertEquals(false, decoded.twoLineMessageBorders)
+
+                prefs.setTwoLineMessageBorders(legacyConfig.twoLineMessageBorders)
+                assertEquals(true, prefs.config.first().twoLineMessageBorders)
+                prefs.setTwoLineMessageBorders(decoded.twoLineMessageBorders)
+                assertEquals(false, prefs.config.first().twoLineMessageBorders)
+            } finally {
+                context.appearanceDataStore.edit {
+                    if (original == null) it.remove(key) else it[key] = original
+                }
+            }
+        }
+
     @Test fun linkedGlobalEditsBroadcastOnlyTheirDimensionFromEveryEntryPoint() =
         runTest {
             val original = prefs.config.first()

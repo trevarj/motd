@@ -448,6 +448,7 @@ data class AppearanceConfig(
     @Transient val wallpaperLibraryReadError: WallpaperLibraryReadError? = null,
     val composerCaretTrailEnabled: Boolean = false,
     val composerCaretTrailStyle: ComposerCaretTrailStyle = ComposerCaretTrailStyle.TORPEDO,
+    val twoLineMessageBorders: Boolean = true,
 )
 
 interface AppearancePrefs {
@@ -513,6 +514,8 @@ interface AppearancePrefs {
     suspend fun setUiIconSet(iconSet: UiIconSet)
 
     suspend fun setBubbleCornerStyle(style: BubbleCornerStyle)
+
+    suspend fun setTwoLineMessageBorders(enabled: Boolean)
 
     suspend fun setChatShadowsEnabled(enabled: Boolean)
 

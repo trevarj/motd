@@ -1083,6 +1083,7 @@ class ChatViewModel
                     compactNickBracketsOverride = room?.compactNickBracketsOverride,
                     messageBackgroundOpacityOverride = room?.messageBackgroundOpacityOverride,
                     messageBackgroundBlurOverride = room?.messageBackgroundBlurOverride,
+                    twoLineMessageBordersOverride = room?.twoLineMessageBordersOverride,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ConversationLayoutState())
 
@@ -2034,6 +2035,21 @@ class ChatViewModel
                 val written =
                     try {
                         bufferRepository.setMessageBackgroundBlurOverride(requestedId, intensity)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        false
+                    }
+                if (!written) uiEventQueue.enqueue(ChatUiEvent.ConversationLayoutWriteFailed)
+            }
+        }
+
+        fun setTwoLineMessageBordersOverride(enabled: Boolean?): Job {
+            val requestedId = operationalBufferId.value
+            return viewModelScope.launch {
+                val written =
+                    try {
+                        bufferRepository.setTwoLineMessageBordersOverride(requestedId, enabled)
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {

@@ -480,6 +480,11 @@ class ChatListHistoryRecoveryTest {
                     intensity: Int?,
                 ): Boolean = error("Unexpected blur mutation")
 
+                override suspend fun setTwoLineMessageBordersOverride(
+                    id: Long,
+                    enabled: Boolean?,
+                ): Boolean = error("Unexpected Two-line message borders mutation")
+
                 override suspend fun setPresenceModeOverride(
                     id: Long,
                     mode: PresenceMode?,

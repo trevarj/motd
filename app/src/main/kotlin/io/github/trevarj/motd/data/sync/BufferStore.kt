@@ -927,6 +927,7 @@ class BufferStore
                             compactNickBracketsOverride = winner.compactNickBracketsOverride ?: loser.compactNickBracketsOverride,
                             messageBackgroundOpacityOverride = winner.messageBackgroundOpacityOverride ?: loser.messageBackgroundOpacityOverride,
                             messageBackgroundBlurOverride = winner.messageBackgroundBlurOverride ?: loser.messageBackgroundBlurOverride,
+                            twoLineMessageBordersOverride = winner.twoLineMessageBordersOverride ?: loser.twoLineMessageBordersOverride,
                             presenceModeOverride = winner.presenceModeOverride ?: loser.presenceModeOverride,
                             presenceCustomKindsOverride = winner.presenceCustomKindsOverride ?: loser.presenceCustomKindsOverride,
                             historySyncModeOverride = winner.historySyncModeOverride ?: loser.historySyncModeOverride,

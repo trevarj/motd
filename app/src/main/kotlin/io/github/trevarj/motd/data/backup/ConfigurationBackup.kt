@@ -1080,6 +1080,7 @@ class ConfigurationBackupRepositoryImpl
                 appearancePrefs.setBubbleCornerStyle(it.bubbleCornerStyle)
                 appearancePrefs.setChatShadowsEnabled(it.chatShadowsEnabled)
                 appearancePrefs.setNicknameBackgroundsEnabled(it.nicknameBackgroundsEnabled)
+                appearancePrefs.setTwoLineMessageBorders(it.twoLineMessageBorders)
                 appearancePrefs.restoreGlobalEffects(it)
                 appearancePrefs.setSentBubbleColor(it.sentBubbleColor)
                 appearancePrefs.setReceivedBubbleColor(it.receivedBubbleColor)

@@ -425,15 +425,19 @@ flowchart TD
   Appearance → Transparency and blur owns continuous 0–100 controls for ordinary PRIVMSG, NOTICE, and ACTION
   backings in every layout, with or without nickname tint: opacity defaults to 100%, and independent
   wallpaper blur defaults to Off (0), mapping linearly to 32dp at 100. Zero opacity removes tint,
-  not blur; content, child surfaces, incoming mention fills, and semantic rails remain sharp.
+  not blur; content, child surfaces, incoming mention fills, and attention markers remain sharp.
   Dimming precedes tint alpha, and contrast uses the fill composited over the known theme canvas,
   not arbitrary wallpaper pixels. Two-line tinted/ACTION fills retain their existing 90%/opaque
   baseline before multiplying opacity; zero tint keeps the existing no-elevation rule.
   Ordinary incoming mentions keep their existing fill/alpha and do not sample backdrop blur;
   ACTION mentions retain their layout's ordinary opacity/blur controls. The existing UI
-  `mentionAttention` decision adds one persistent, RTL-aware 3dp theme-primary rail to
-  PRIVMSG, NOTICE, and ACTION in all three layouts, without moving content. Nonmention
-  ACTION rails retain tertiary; mention tints and text colors remain independent of the rail.
+  `mentionAttention` decision adds a persistent marker to PRIVMSG, NOTICE, and ACTION
+  without moving content. Comfortable and Compact keep the RTL-aware primary rail.
+  Two-line uses a contrast-fitted primary outline on the exact message, not the sender turn;
+  adjacent mentions in a flush join share one outline stroke. ACTION keeps its square backing
+  inside the same 4dp inset as the outline. Nonmention ACTION rails retain tertiary.
+  Timestamp ink is subdued independently of delivery status and contrast-fitted to 4.5:1
+  against the resolved backing in all layouts.
   No arrival pulse is implemented: `EventOrigin.LIVE` identifies socket delivery, not
   genuinely live traffic when a bouncer sends unmarked reconnect backlog. A strict
   never-history/catch-up pulse needs an authoritative provenance boundary absent today.
@@ -564,6 +568,12 @@ flowchart TD
   Normal Two-line message and action fills admit subtle wallpaper while retaining their
   speaker/mention tint. Opaque ink is contrast-normalized for wallpaper extremes;
   Dimmed and contrast-limited fills remain opaque.
+  Two-line sender turns round only the painted outer corners; each message keeps its own
+  full-width layout and hit target. The same outline bounds tint and wallpaper blur.
+  Ordinary Two-line message borders are faint and enabled by default. Flush joins share the
+  thickness of one border. Appearance → Message layout sets the global default; the chat's
+  Conversation layout can inherit, show, or hide them without affecting mentions. Room 64 adds the
+  nullable override; canonical merges preserve the winner's explicit choice, including off.
   The transparent foreground consumes Scaffold and IME padding; only the measured
   composer host reserves the bottom navigation inset. The timeline extends beneath
   the gesture handle while resting messages clear the complete composer host.
@@ -582,6 +592,8 @@ flowchart TD
   update the same durable row. Reading history does not jump back to newest. A submitted
   reply stays hidden until draft acceptance or rejection. Updating a room's read anchor
   does not resubscribe to its roster; member queries switch only when the resolved room ID changes.
+  Comfortable and Two-line share the overlay transform; Two-line lands on its inset,
+  start-aligned backing without moving its metadata or body relative to the row.
   Decode the typed chat route once per back-stack entry so its IRC-link handler stays stable
   across updates that do not change the conversation.
   The root presentation host resolves its chat-list owner from the live back stack.

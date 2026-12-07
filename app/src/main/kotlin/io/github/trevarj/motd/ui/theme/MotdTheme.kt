@@ -177,6 +177,8 @@ val LocalMessageBackgroundOpacityPercent: ProvidableCompositionLocal<Int> = stat
 /** Native wallpaper blur intensity, independent of ordinary message tint opacity. */
 val LocalMessageBackgroundBlur: ProvidableCompositionLocal<Int> = staticCompositionLocalOf { 0 }
 
+val LocalTwoLineMessageBorders: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { true }
+
 val LocalSurfaceEffects: ProvidableCompositionLocal<SurfaceEffects> = staticCompositionLocalOf { SurfaceEffects() }
 
 /** Apply the master at the final draw alpha, after layout-specific baselines. */
@@ -302,6 +304,7 @@ fun MotdTheme(
     nicknameBackgroundsEnabled: Boolean = true,
     messageBackgroundOpacityPercent: Int = 100,
     messageBackgroundBlur: Int = 0,
+    twoLineMessageBorders: Boolean = LocalTwoLineMessageBorders.current,
     surfaceEffects: SurfaceEffects = LocalSurfaceEffects.current,
     sentBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
     receivedBubbleColor: ComfortableBubbleColor = ComfortableBubbleColor(),
@@ -465,6 +468,7 @@ fun MotdTheme(
             LocalMessageBackgroundOpacityPercent provides messageBackgroundOpacityPercent.coerceIn(0, 100),
             LocalSurfaceEffects provides surfaceEffects,
             LocalMessageBackgroundBlur provides messageBackgroundBlur.coerceIn(0, 100),
+            LocalTwoLineMessageBorders provides twoLineMessageBorders,
             LocalComfortableBubbleColors provides comfortableBubbleColors,
             LocalMotdDark provides dark,
             LocalNickColors provides nickColorScheme,

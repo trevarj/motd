@@ -1331,6 +1331,26 @@ class BufferStoreCanonicalTest {
         }
 
     @Test
+    fun twoLineBorderMergePreservesExplicitOffAndRedirectWritesReachOnlyTheWinner() =
+        runTest {
+            val dao = db.bufferDao()
+            val winner = store.getOrCreate(networkId, "older", "Older", BufferType.QUERY)
+            val loser = store.getOrCreate(networkId, "newer", "Newer", BufferType.QUERY)
+            dao.setTwoLineMessageBordersOverride(winner.id, false)
+            dao.setTwoLineMessageBordersOverride(loser.id, true)
+            assertEquals(false, store.mergeRooms(winner.id, loser.id).twoLineMessageBordersOverride)
+            assertEquals(false, dao.observeById(loser.id)?.twoLineMessageBordersOverride)
+
+            assertEquals(1, dao.setTwoLineMessageBordersOverride(loser.id, null))
+            assertEquals(null, requireNotNull(dao.rawById(winner.id)).twoLineMessageBordersOverride)
+            assertEquals(true, dao.rawById(loser.id)?.twoLineMessageBordersOverride)
+
+            val explicitOff = store.getOrCreate(networkId, "explicit", "Explicit", BufferType.QUERY)
+            dao.setTwoLineMessageBordersOverride(explicitOff.id, false)
+            assertEquals(false, store.mergeRooms(winner.id, explicitOff.id).twoLineMessageBordersOverride)
+        }
+
+    @Test
     fun bracketMergePreservesWinnerChoiceAndFallsBackToLoserOnlyForInheritance() =
         runTest {
             val winner = store.getOrCreate(networkId, "older", "Older", BufferType.QUERY)

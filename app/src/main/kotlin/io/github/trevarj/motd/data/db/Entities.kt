@@ -337,6 +337,8 @@ data class RoomEntity(
     val messageBackgroundOpacityOverride: Int? = null,
     /** Null inherits global wallpaper blur; zero explicitly disables it, independently of tint. */
     val messageBackgroundBlurOverride: Int? = null,
+    /** Null inherits global Two-line message borders. */
+    val twoLineMessageBordersOverride: Boolean? = null,
     /** Null inherits the global presence-event preference for this durable conversation. */
     val presenceModeOverride: PresenceMode? = null,
     /** Null inherits global Custom kinds; an empty set is an explicit local hide. */
