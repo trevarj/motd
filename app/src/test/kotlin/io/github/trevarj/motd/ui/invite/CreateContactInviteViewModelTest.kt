@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ui.invite
 
+import androidx.lifecycle.viewModelScope
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.CertTrustStore
@@ -8,9 +9,12 @@ import io.github.trevarj.motd.data.repo.NetworkRepository
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.testing.NoopConnectionManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -24,9 +28,20 @@ import org.junit.Test
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class CreateContactInviteViewModelTest {
+    private lateinit var viewModel: CreateContactInviteViewModel
+
     @Before fun setUp() = Dispatchers.setMain(Dispatchers.Default)
 
-    @After fun tearDown() = Dispatchers.resetMain()
+    @After
+    fun tearDown() {
+        try {
+            if (::viewModel.isInitialized) {
+                runBlocking { viewModel.viewModelScope.coroutineContext[Job]?.cancelAndJoin() }
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
 
     @Test
     fun `preferred Ready network uses authoritative connected nick and can be changed`() =
@@ -39,7 +54,7 @@ class CreateContactInviteViewModelTest {
                         2L to IrcClientState.Ready("current-two", emptySet(), emptyMap()),
                     ),
                 )
-            val viewModel =
+            viewModel =
                 CreateContactInviteViewModel(
                     networks,
                     connections,
@@ -69,7 +84,7 @@ class CreateContactInviteViewModelTest {
         runTest {
             val networks = FakeNetworks(listOf(network(1, "Offline")))
             val connections = NoopConnectionManager()
-            val viewModel =
+            viewModel =
                 CreateContactInviteViewModel(
                     networks,
                     connections,
