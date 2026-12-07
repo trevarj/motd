@@ -2,3 +2,4 @@
 - Share directly to recent chats, review shared text before sending, and snooze notifications for an hour.
 - Typing responds faster and sent messages appear sooner.
 - Two-line chat gets rounded bubbles, optional faint borders, and clearer mention outlines. Timestamps are dimmer in all layouts.
+- Keep syncing other chats when the server cannot retrieve one chat’s history.

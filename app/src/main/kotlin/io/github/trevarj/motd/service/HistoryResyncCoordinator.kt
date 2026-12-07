@@ -1982,8 +1982,8 @@ class HistoryResyncCoordinator
         /**
          * One target's share of a pass: resolve its room, skip cheaply when nothing changed, fetch the
          * newest page, and settle its status. Throws [StaleConnectionException] (aborting the pass and
-         * cancelling fan-out siblings) when the connection is superseded; contains target-scoped
-         * permanent refusals so one bad target cannot abort the pass.
+         * cancelling fan-out siblings) when the connection is superseded; contains room-scoped server
+         * refusals, except for read failures that must abort automatic backfill before checkpointing.
          */
         private suspend fun syncOneTarget(
             networkId: Long,
@@ -2063,11 +2063,13 @@ class HistoryResyncCoordinator
                 } catch (_: BackfillPolicyStopped) {
                     return TargetOutcome(policyDeferred = true)
                 } catch (refused: IrcCommandException) {
-                    // A target-scoped permanent refusal (services such as ChanServ typically answer
-                    // FAIL CHATHISTORY INVALID_TARGET) must not abort the pass: letting it escape
-                    // skipped every remaining target, marked every open buffer Failed, and left an
-                    // unrecoverable retry banner because the next attempt reissues the same request.
-                    if (refused.code != HistoryPageLoader.INVALID_TARGET) throw refused
+                    val messageError = refused.ircCommand == "CHATHISTORY" && refused.code == "MESSAGE_ERROR"
+                    if (messageError && automaticBackfill) throw refused
+                    if (!messageError && refused.code != HistoryPageLoader.INVALID_TARGET) throw refused
+                    if (messageError) {
+                        currentCoroutineContext().ensureActive()
+                        if (!isCurrent()) throw StaleConnectionException()
+                    }
                     diagnostics.record("history", "target_history_refused") {
                         mapOf(
                             "network_id" to networkId,
@@ -2075,6 +2077,11 @@ class HistoryResyncCoordinator
                             "target_fp" to diagnostics.fingerprint(source.normalizeTarget(target)),
                             "code" to refused.code,
                         )
+                    }
+                    if (messageError) {
+                        val reason = "The server could not retrieve this conversation's history"
+                        session?.settle(canonicalRoomId, HistorySyncStatus.Failed(reason))
+                        return TargetOutcome(status = WorkStatus.Incomplete(reason))
                     }
                     // The server will never serve this target; a retry affordance would be a lie.
                     session?.settle(canonicalRoomId, HistorySyncStatus.Unavailable)

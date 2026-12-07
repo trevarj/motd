@@ -315,6 +315,10 @@ flowchart TD
   Reconcile-only publication never takes the network retirement guard; network sessions retain
   retirement-before-session locking. Syncing broadcasts snapshot their owners so synchronous
   observers can attach another owner without invalidating the current iteration.
+- A room's `CHATHISTORY MESSAGE_ERROR` is a retryable room failure, not a reason to
+  restart reconnect catch-up for the network. The room keeps its stored messages, cursor,
+  gaps and advertised activity. Healthy rooms continue; discovery keeps its own watermark
+  policy. A failed historical backfill seed still leaves its page uncheckpointed.
 - Startup splash plays the active spark cut without opening or final still holds.
   Once the root local settings/database snapshot resolves, remaining motion is capped
   at a nominal 200 ms without restarting the cut. Handoff and animation share a

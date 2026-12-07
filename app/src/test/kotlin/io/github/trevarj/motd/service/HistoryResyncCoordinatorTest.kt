@@ -10,7 +10,6 @@ import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.HistoryBackfillCursorEntity
 import io.github.trevarj.motd.data.db.HistoryCursorEntity
-import io.github.trevarj.motd.data.db.HistoryGapEntity
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
@@ -2323,6 +2322,108 @@ class HistoryResyncCoordinatorTest {
         }
 
     @Test
+    fun messageErrorLeavesOnlyTheBrokenRoomRetryableAndAHealthySiblingSyncs() =
+        runTest {
+            val healthyId = insertChannels(listOf("#healthy")).single()
+            processor.process(networkId, message("old", 100_000))
+            val cached = FakeSource { FakeResponse(listOf(message("cached", 300_000))) }
+            assertEquals(HistoryResyncState.Updated(1), coordinator.reconcileBuffer(networkId, bufferId, "#chan", cached))
+            val cachedRows = rows()
+            val cursor = requireNotNull(db.historyCursorDao().byRoom(bufferId))
+            val gap = db.historyGapDao().forRoom(bufferId).single()
+            syncPrefs.setLastSuccessfulSync(networkId, 500_000)
+
+            var backendRecovered = false
+            val source =
+                FakeSource { request ->
+                    when {
+                        request.subcommand == ChatHistoryRequest.Subcommand.TARGETS -> {
+                            FakeResponse(targets = listOf("#chan" to 900_000L, "#healthy" to 800_000L), endOfHistory = true)
+                        }
+
+                        request.subcommand == ChatHistoryRequest.Subcommand.LATEST && request.target == "#chan" -> {
+                            if (!backendRecovered) throw IrcCommandException("CHATHISTORY", "MESSAGE_ERROR", "Messages could not be retrieved")
+                            FakeResponse(listOf(message("recovered", 900_000)), endOfHistory = true)
+                        }
+
+                        request.subcommand == ChatHistoryRequest.Subcommand.LATEST && request.target == "#healthy" -> {
+                            FakeResponse(listOf(message("healthy", 800_000, target = "#healthy")), endOfHistory = true)
+                        }
+
+                        else -> {
+                            error("Unexpected history request: $request")
+                        }
+                    }
+                }
+
+            val result = coordinator.resyncNetwork(networkId, openTargets(bufferId to "#chan", healthyId to "#healthy"), source)
+
+            val reason = "The server could not retrieve this conversation's history"
+            val terminal = HistoryResyncState.Incomplete(inserted = 1, reason = reason, retryRecommended = false)
+            assertEquals(terminal, result)
+            assertTrue(terminalCatchUpCanVouchForConnection(result as HistoryResyncState.Incomplete))
+            assertEquals(listOf("TARGETS" to "*", "LATEST" to "#chan", "LATEST" to "#healthy"), source.requests.map { it.subcommand.name to it.target })
+            assertEquals(listOf("healthy"), rows(healthyId).map { it.msgid })
+            assertEquals(mapOf(bufferId to HistorySyncStatus.Failed(reason)), coordinator.syncStatuses.value)
+            assertEquals(900_000L, syncPrefs.lastSuccessfulSync(networkId))
+            assertEquals(900_000L, db.bufferDao().rawById(bufferId)?.advertisedLatestTime)
+            assertEquals(cachedRows, rows())
+            assertEquals(cursor, db.historyCursorDao().byRoom(bufferId))
+            assertEquals(listOf(gap), db.historyGapDao().forRoom(bufferId))
+
+            backendRecovered = true
+            source.requests.clear()
+            val retry = coordinator.reconcileBuffer(networkId, bufferId, "#chan", source, advertisedLatestTime = 900_000L)
+
+            assertEquals(HistoryResyncState.Updated(1), retry)
+            assertEquals(listOf("LATEST" to "#chan"), source.requests.map { it.subcommand.name to it.target })
+            assertEquals("recovered", rows().first().msgid)
+            assertEquals("recovered", db.historyCursorDao().byRoom(bufferId)?.newestMsgid)
+            assertTrue(coordinator.syncStatuses.value.isEmpty())
+        }
+
+    @Test
+    fun targetsMessageErrorStillFailsTheNetworkPass() =
+        runTest {
+            syncPrefs.setLastSuccessfulSync(networkId, 500_000)
+            val error = IrcCommandException("CHATHISTORY", "MESSAGE_ERROR", "Messages could not be retrieved")
+            val source = FakeSource { throw error }
+
+            val result = coordinator.resyncNetwork(networkId, openTargets(bufferId to "#chan"), source)
+
+            assertEquals(HistoryResyncState.Failed(requireNotNull(error.message)), result)
+            assertEquals(ChatHistoryRequest.Subcommand.TARGETS, source.requests.single().subcommand)
+            assertEquals(500_000L, syncPrefs.lastSuccessfulSync(networkId))
+        }
+
+    @Test
+    fun lateRoomMessageErrorLeavesHistoryAwaitingTheNextConnection() =
+        runTest {
+            var current = true
+            val source =
+                FakeSource { request ->
+                    when (request.subcommand) {
+                        ChatHistoryRequest.Subcommand.TARGETS -> {
+                            FakeResponse(targets = listOf("#chan" to 900_000L), endOfHistory = true)
+                        }
+
+                        ChatHistoryRequest.Subcommand.LATEST -> {
+                            current = false
+                            throw IrcCommandException("CHATHISTORY", "MESSAGE_ERROR", "Messages could not be retrieved")
+                        }
+
+                        else -> {
+                            error("Unexpected history request: $request")
+                        }
+                    }
+                }
+
+            coordinator.resyncNetwork(networkId, openTargets(bufferId to "#chan"), source, isCurrent = { current })
+
+            assertEquals(HistorySyncStatus.AwaitingConnection, coordinator.syncStatus(bufferId).first())
+        }
+
+    @Test
     fun automaticNetworkResyncContinuesPastTargetsRequestCap() =
         runTest {
             db.bufferDao().deleteBuffer(bufferId)
@@ -3720,6 +3821,34 @@ class HistoryResyncCoordinatorTest {
             assertTrue(requireNotNull(db.historyBackfillCursorDao().byNetwork(networkId)).complete)
             // Backfill never advances the reconnect watermark.
             assertEquals(null, syncPrefs.lastSuccessfulSync(networkId))
+        }
+
+    @Test
+    fun backfillMessageErrorDoesNotAdvanceOrCompleteTheCheckpoint() =
+        runTest {
+            val cursor = HistoryBackfillCursorEntity(networkId, upperBound = 1_000)
+            db.historyBackfillCursorDao().seed(cursor)
+
+            for (terminalPage in listOf(false, true)) {
+                val source =
+                    FakeSource { request ->
+                        if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                            if (requireNotNull(request.bound1).timestampBoundMillis() == cursor.upperBound) {
+                                FakeResponse(targets = listOf("old-friend" to 500L), endOfHistory = terminalPage)
+                            } else {
+                                FakeResponse(endOfHistory = true)
+                            }
+                        } else {
+                            throw IrcCommandException("CHATHISTORY", "MESSAGE_ERROR", "Messages could not be retrieved")
+                        }
+                    }
+
+                coordinator.backfillTargets(networkId, source) { true }
+
+                assertEquals(listOf("TARGETS", "LATEST"), source.requests.map { it.subcommand.name })
+                assertEquals(cursor, db.historyBackfillCursorDao().byNetwork(networkId))
+                assertTrue(coordinator.syncStatuses.value.isEmpty())
+            }
         }
 
     @Test
