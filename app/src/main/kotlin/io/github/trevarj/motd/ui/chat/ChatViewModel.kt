@@ -3469,12 +3469,17 @@ class ChatViewModel
         }
 
         private suspend fun runDraftWriter() {
+            suspend fun persist(snapshot: DraftSnapshot): ComposerDraftEntity? {
+                val (roomId, text, replyTo) = snapshot
+                return runCatching { draftStore.saveDraft(roomId, text, replyTo) }.getOrNull()
+            }
+
             val loaded = runCatching { draftStore.loadDraft(operationalBufferId.value) }.getOrNull()
             val loadedReply =
                 loaded?.replyToEventId?.let {
                     runCatching { messageRepository.byId(it) }.getOrNull()
                 }
-            val editedBeforeHydration: DraftSnapshot? =
+            val (initial, wasEdited) =
                 synchronized(draftStateLock) {
                     val wasEdited = draftTextEdited || draftReplyEdited
                     if (!draftTextEdited) currentDraftText = loaded?.text.orEmpty()
@@ -3482,12 +3487,9 @@ class ChatViewModel
                         currentReplyToEventId = loadedReply?.id ?: loaded?.replyToEventId
                         currentReplyTo = loadedReply
                     }
-                    val snapshot = advanceDraftRevisionLocked(hydrated = true)
-                    snapshot.takeIf { wasEdited }
+                    advanceDraftRevisionLocked(hydrated = true) to wasEdited
                 }
-            editedBeforeHydration?.let {
-                runCatching { draftStore.saveDraft(it.roomId, it.text, it.replyToEventId) }
-            }
+            var lastSaved = (if (wasEdited) persist(initial) else loaded)?.let { initial.revision to it }
             draftHydrated.complete(Unit)
 
             for (command in draftCommands) {
@@ -3498,13 +3500,7 @@ class ChatViewModel
                                 _composerDraft.value.revision == command.snapshot.revision
                             }
                         if (current) {
-                            runCatching {
-                                draftStore.saveDraft(
-                                    command.snapshot.roomId,
-                                    command.snapshot.text,
-                                    command.snapshot.replyToEventId,
-                                )
-                            }
+                            lastSaved = persist(command.snapshot)?.let { command.snapshot.revision to it }
                         }
                     }
 
@@ -3519,13 +3515,12 @@ class ChatViewModel
                             }
                         val persisted =
                             if (unchanged) {
-                                runCatching {
-                                    draftStore.saveDraft(
-                                        command.snapshot.roomId,
-                                        command.snapshot.text,
-                                        command.snapshot.replyToEventId,
-                                    )
-                                }.getOrNull()
+                                val saved = lastSaved?.takeIf { it.first == command.snapshot.revision }?.second
+                                if (saved == null) {
+                                    persist(command.snapshot)?.also { lastSaved = command.snapshot.revision to it }
+                                } else {
+                                    runCatching { saved.takeIf { draftStore.stillOwnsDraft(command.snapshot.roomId, it) } }.getOrNull()
+                                }
                             } else {
                                 null
                             }

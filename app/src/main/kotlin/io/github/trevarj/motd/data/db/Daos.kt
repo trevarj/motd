@@ -2188,6 +2188,14 @@ interface ComposerDraftDao {
     @Query("SELECT * FROM composer_drafts WHERE roomId = :roomId")
     suspend fun byRoom(roomId: RoomId): ComposerDraftEntity?
 
+    @Query(
+        """SELECT draft.* FROM buffers requested
+           JOIN buffers canonical ON canonical.id = COALESCE(requested.redirectToRoomId, requested.id)
+           JOIN composer_drafts draft ON draft.roomId = canonical.id
+           WHERE requested.id = :roomId AND NOT canonical.dismissed""",
+    )
+    suspend fun byActiveRoom(roomId: RoomId): ComposerDraftEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(draft: ComposerDraftEntity)
 

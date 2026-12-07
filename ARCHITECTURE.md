@@ -603,9 +603,11 @@ flowchart TD
   inline deletion confirmation. Cancel or Back keeps the row; confirmation only
   removes a row still locally failed.
   Forwarding closes on durable acceptance.
-  Ordinary composer sends run service preparation on the IO dispatcher. They clear the accepted
-  draft by persisted version before returning to Main, even if the submitting coroutine has been
-  canceled. Rejection and UI feedback stay on Main.
+  Ordinary composer sends reuse the current saved draft version after a read-only ownership check;
+  an unsaved revision still has to persist before submission. A draft overwritten by a newer
+  writer is not restamped. Service preparation runs on IO, and acceptance clears only the
+  submitted version, including when the submitting coroutine is canceled.
+  Plain editor text keeps its native UTF-16 offsets without IRC formatting serialization or parsing.
 - Scheduled text stays in a device-local Room queue, outside the transcript until its
   registered network and current-session channel membership permit dispatch. A
   persisted Android job requests a temporary connection for due timed messages;

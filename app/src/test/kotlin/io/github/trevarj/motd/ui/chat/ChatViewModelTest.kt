@@ -2492,9 +2492,11 @@ class ChatViewModelTest {
             val vm = viewModel(channel, manager)
             vm.state.first { it.buffer != null }
             vm.saveDraft("accepted")
+            val saved = db.composerDraftDao().observe(channel.id).first { it?.text == "accepted" }
             val submission = vm.submit("accepted", {}, {})
             manager.messageStarted.await()
-            val external = ComposerDraftStore(db).saveDraft(channel.id, "new external draft", null)
+            assertEquals(saved, db.composerDraftDao().byRoom(channel.id))
+            val external = ComposerDraftStore(db).saveDraft(channel.id, "accepted", null)
 
             gate.complete(Unit)
             submission.join()
@@ -2502,7 +2504,7 @@ class ChatViewModelTest {
             assertEquals("", vm.composerDraft.value.text)
             assertEquals(external, db.composerDraftDao().byRoom(channel.id))
             val recreated = viewModel(channel, FakeConnectionManager(network.id))
-            assertEquals("new external draft", recreated.composerDraft.first { it.hydrated }.text)
+            assertEquals("accepted", recreated.composerDraft.first { it.hydrated }.text)
         }
 
     @Test
@@ -2515,6 +2517,7 @@ class ChatViewModelTest {
             val parent = message(channel.id, "parent", "parent", "alice", 88)
             vm.setReply(parent)
             vm.saveDraft("not submitted")
+            db.composerDraftDao().observe(channel.id).first { it?.text == "not submitted" }
             db.bufferDao().update(channel.copy(dismissed = true))
 
             vm.submit("not submitted", {}, {}).join()

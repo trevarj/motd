@@ -68,7 +68,7 @@ data class IrcFormatState(
     val background: IrcColor? = null,
 ) {
     val isDefault: Boolean
-        get() = this == IrcFormatState()
+        get() = !bold && !italic && !underline && !strikethrough && !monospace && !reverse && foreground == null && background == null
 
     fun enabled(style: IrcTextStyle): Boolean =
         when (style) {
@@ -617,7 +617,7 @@ fun isIrcStyleSelected(
         parsed.characterStates.subList(visibleStart, visibleEnd).all { it.enabled(style) }
 }
 
-fun plainIrcText(raw: String): String = parseIrcFormatting(raw).visibleText
+fun plainIrcText(raw: String): String = if (containsIrcFormatting(raw)) parseIrcFormatting(raw).visibleText else raw
 
 /** Convert supported composer Markdown and Halloy-style `$` tokens to IRC controls. */
 fun markdownToIrcFormatting(text: String): String =

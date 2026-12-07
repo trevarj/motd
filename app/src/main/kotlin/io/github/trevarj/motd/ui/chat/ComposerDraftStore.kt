@@ -60,6 +60,16 @@ class ComposerDraftStore
             return db.composerDraftDao().byRoom(roomId)
         }
 
+        internal suspend fun stillOwnsDraft(
+            bufferId: Long,
+            saved: ComposerDraftEntity,
+        ): Boolean {
+            val current = db.composerDraftDao().byActiveRoom(bufferId) ?: return false
+            if (current.updatedAt != saved.updatedAt || current.text != saved.text) return false
+            return current.replyToEventId == saved.replyToEventId ||
+                saved.replyToEventId?.let { db.canonicalTimelineDao().canonicalEventId(it) == current.replyToEventId } == true
+        }
+
         /** Persist text and reply identity as one versioned value, including reply-only drafts. */
         suspend fun saveDraft(
             bufferId: Long,

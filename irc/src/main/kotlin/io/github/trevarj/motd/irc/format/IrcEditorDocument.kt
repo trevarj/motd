@@ -131,12 +131,15 @@ data class IrcEditorDocument(
         selectionStart: Int,
         selectionEnd: Int,
     ): IrcEditorRawValue {
+        val start = selectionStart.coerceIn(0, text.length)
+        val end = selectionEnd.coerceIn(0, text.length)
+        if (states.all(IrcFormatState::isDefault) && !containsIrcFormatting(text)) return IrcEditorRawValue(text, start, end)
         val raw = serializeVisibleIrc(text, states)
         val parsed = parseIrcFormatting(raw)
         return IrcEditorRawValue(
             text = raw,
-            selectionStart = parsed.rawOffset(selectionStart.coerceIn(0, text.length)),
-            selectionEnd = parsed.rawOffset(selectionEnd.coerceIn(0, text.length)),
+            selectionStart = parsed.rawOffset(start),
+            selectionEnd = parsed.rawOffset(end),
         )
     }
 

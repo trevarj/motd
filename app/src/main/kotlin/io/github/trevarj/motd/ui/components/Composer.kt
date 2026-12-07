@@ -668,7 +668,8 @@ fun Composer(
     var colorSelection by remember { mutableStateOf(TextRange.Zero) }
     var selectedForeground by remember { mutableStateOf<IrcColor?>(null) }
     var selectedBackground by remember { mutableStateOf<IrcColor?>(null) }
-    val hasDraftText = plainIrcText(editorValue.text).isNotEmpty()
+    val plainEditorText = plainIrcText(editorValue.text)
+    val hasDraftText = plainEditorText.isNotEmpty()
     val relocatedTools = composerStyle != ComposerStyle.COMFORTABLE
     val attachmentInToolbar = onAttachment != null && (relocatedTools || hasDraftText)
     val formattingToolsVisible = ircFormattingEnabled && (showFormattingTools || expanded)
@@ -1131,7 +1132,7 @@ fun Composer(
 
     @Composable
     fun PrimaryAction(modifier: Modifier = Modifier) {
-        val canSend = enabled && sendEnabled && plainIrcText(editorValue.text).isNotBlank()
+        val canSend = enabled && sendEnabled && plainEditorText.isNotBlank()
         Column(
             modifier = modifier,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -2851,13 +2852,14 @@ internal data class EmojiQuery(
 
 internal fun activeEmojiQuery(value: TextFieldValue): EmojiQuery? {
     if (!value.selection.collapsed) return null
-    val formatted = parseIrcFormatting(value.text)
-    val visibleCursor = formatted.visibleOffset(value.selection.start)
-    val tokenStart = formatted.visibleText.lastIndexOfAny(charArrayOf(' ', '\n', '\t'), startIndex = visibleCursor - 1) + 1
-    if (tokenStart >= visibleCursor || formatted.visibleText.getOrNull(tokenStart) != ':') return null
-    val query = formatted.visibleText.substring(tokenStart + 1, visibleCursor)
+    val formatted = if (containsIrcFormatting(value.text)) parseIrcFormatting(value.text) else null
+    val text = formatted?.visibleText ?: value.text
+    val visibleCursor = formatted?.visibleOffset(value.selection.start) ?: value.selection.start
+    val tokenStart = text.lastIndexOfAny(charArrayOf(' ', '\n', '\t'), startIndex = visibleCursor - 1) + 1
+    if (tokenStart >= visibleCursor || text.getOrNull(tokenStart) != ':') return null
+    val query = text.substring(tokenStart + 1, visibleCursor)
     if (query.isEmpty() || query.any { !it.isLetterOrDigit() && it != '_' && it != '-' }) return null
-    val rawStart = formatted.rawToVisible.indexOfLast { it == tokenStart }.coerceAtLeast(0)
+    val rawStart = formatted?.rawToVisible?.indexOfLast { it == tokenStart }?.coerceAtLeast(0) ?: tokenStart
     return EmojiQuery(rawStart, value.selection.start, query)
 }
 

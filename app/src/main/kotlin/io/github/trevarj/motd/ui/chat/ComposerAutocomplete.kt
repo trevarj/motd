@@ -29,9 +29,9 @@ fun autocompleteFor(
     normalize: (String) -> String,
     isChannel: Boolean = true,
 ): List<Completion> {
-    val formatted = parseIrcFormatting(value.text)
-    val text = formatted.visibleText
-    val cursor = formatted.visibleOffset(value.selection.end)
+    val formatted = if (containsIrcFormatting(value.text)) parseIrcFormatting(value.text) else null
+    val text = formatted?.visibleText ?: value.text
+    val cursor = formatted?.visibleOffset(value.selection.end) ?: value.selection.end
 
     // Command hints: a leading "/word" with no space yet.
     if (text.startsWith("/") && !text.startsWith("//") && !text.contains(' ')) {

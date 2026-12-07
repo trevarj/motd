@@ -6,6 +6,17 @@ import org.junit.Test
 
 class IrcEditorDocumentTest {
     @Test
+    fun `plain Unicode selection stays in UTF-16 and pasted controls still map to raw offsets`() {
+        val (draft) = IrcEditorDocument.fromRaw("a🙂z")
+        val plain = draft.toRawValue(3, 1)
+        assertEquals(IrcEditorRawValue("a🙂z", 3, 1), plain)
+
+        val edited = draft.replaceText("a${IRC_COLOR}04z")
+        val formatted = edited.toRawValue(1, edited.text.length)
+        assertEquals(IrcEditorRawValue("a${IRC_COLOR}04z", 4, 5), formatted)
+    }
+
+    @Test
     fun `clear formatting preserves visible text and selection`() {
         val raw = "$IRC_BOLD${IRC_COLOR}04,01hello\nworld$IRC_RESET"
         val (document, selection) = IrcEditorDocument.fromRaw(raw, 0, raw.length)
