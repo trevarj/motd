@@ -1,0 +1,4 @@
+- Browse a chat’s shared media, files, and links, or jump to a date in saved history.
+- Share directly to recent chats, review shared text before sending, and snooze notifications for an hour.
+- Typing responds faster and sent messages appear sooner.
+- Two-line chat gets rounded bubbles, optional faint borders, and clearer mention outlines. Timestamps are dimmer in all layouts.
