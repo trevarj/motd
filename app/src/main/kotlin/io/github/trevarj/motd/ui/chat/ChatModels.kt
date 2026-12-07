@@ -791,6 +791,35 @@ internal fun isLocalOutgoingRow(message: MessageEntity): Boolean =
         message.dedupKey != message.msgid &&
         SemanticIdentity.isPendingKey(message.dedupKey)
 
+private val newestMessageFirst =
+    compareByDescending<MessageEntity> { it.serverTime }.thenByDescending { it.timelineOrder }.thenByDescending { it.id }
+
+internal fun projectPendingSends(
+    snapshot: ItemSnapshotList<MessageEntity>,
+    pending: List<MessageEntity>,
+    roomId: Long,
+    policy: MessageVisibilityPolicy,
+): ItemSnapshotList<MessageEntity> {
+    if (pending.isEmpty() || snapshot.placeholdersBefore != 0) return snapshot
+    val head = snapshot.items.firstOrNull()
+    if (head == null && snapshot.size != 0) return snapshot
+    val prefix =
+        pending.filterTo(ArrayList()) { row ->
+            row.bufferId == roomId && row.pendingLabel != null && isLocalOutgoingRow(row) &&
+                policy.timeline(row) && (head == null || newestMessageFirst.compare(row, head) < 0) &&
+                snapshot.items.none { it.id == row.id }
+        }
+    if (prefix.isEmpty()) return snapshot
+    prefix.sortWith(newestMessageFirst)
+    val rows =
+        object : AbstractList<MessageEntity>() {
+            override val size = prefix.size + snapshot.items.size
+
+            override fun get(index: Int): MessageEntity = if (index < prefix.size) prefix[index] else snapshot.items[index - prefix.size]
+        }
+    return ItemSnapshotList(0, snapshot.placeholdersAfter, rows)
+}
+
 internal fun leadingLiveEntries(
     previous: List<MessageEntity>,
     previousHighWater: Long,

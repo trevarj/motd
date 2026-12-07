@@ -844,9 +844,16 @@ internal fun ChatScreen(
         onSubmit = { raw, followNewest ->
             viewModel.submit(raw, onOpenBuffer = onOpenBuffer, onOpenChannelList = onOpenChannelList, followNewest = followNewest)
         },
-        onSubmitWithTravel = { raw, label ->
-            viewModel.submit(raw, onOpenBuffer = onOpenBuffer, onOpenChannelList = onOpenChannelList, singleRowLabel = label)
-        },
+        sendHandoff =
+            remember(viewModel, onOpenBuffer, onOpenChannelList) {
+                ChatSendHandoff(
+                    submitWithTravel = { raw, label ->
+                        viewModel.submit(raw, onOpenBuffer = onOpenBuffer, onOpenChannelList = onOpenChannelList, singleRowLabel = label)
+                    },
+                    unpagedSends = viewModel.unpagedSends,
+                    onPagedSends = viewModel::retirePagedSends,
+                )
+            },
         onTyping = viewModel::sendTyping,
         onSetReply = { message ->
             viewModel.setReply(
@@ -1385,6 +1392,12 @@ private fun UploadedImageDraftCard(record: UploadRecord) {
     }
 }
 
+internal class ChatSendHandoff(
+    val submitWithTravel: (String, String) -> Unit,
+    val unpagedSends: StateFlow<List<MessageEntity>>? = null,
+    val onPagedSends: (List<MessageEntity>) -> Unit = {},
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ChatContent(
@@ -1415,7 +1428,7 @@ internal fun ChatContent(
     onOpenPalette: (PaletteDocument, String) -> Unit,
     nickNormalizer: (String) -> String,
     onSubmit: (String, Boolean) -> Unit,
-    onSubmitWithTravel: ((String, String) -> Unit)? = null,
+    sendHandoff: ChatSendHandoff? = null,
     onTyping: (Boolean) -> Unit,
     onSetReply: (MessageEntity?) -> Unit,
     // React to a message. Takes the whole entity so a still-pending own message (msgid == null) can
@@ -3988,7 +4001,7 @@ internal fun ChatContent(
                 !readAloudOptionsOpen && redactionTarget == null && reactionPickerTarget == null && translationTarget == null &&
                 forwardState == null && aiTextState == AiTextUiState.Closed && !ebooksOffersOpen && !ebooksHelpOpen &&
                 ebooksResults == null && ebooksResultsError == null && pendingDccAccept == null
-        val travelEnabled = onSubmitWithTravel != null && (buffer?.type == BufferType.CHANNEL || buffer?.type == BufferType.QUERY)
+        val travelEnabled = sendHandoff != null && (buffer?.type == BufferType.CHANNEL || buffer?.type == BufferType.QUERY)
         val sendTravel =
             remember(travelEnabled, traceBufferId, presentationVisit, conversationLayout.effective) {
                 if (travelEnabled) SendTravel() else null
@@ -4813,7 +4826,7 @@ internal fun ChatContent(
                                                     // is presentation only -- notifying onDraftChanged here would count
                                                     // as an edit and make the submission itself stale.
                                                     val travelLabel =
-                                                        if (followNewest && onSubmitWithTravel != null && sendTravel != null &&
+                                                        if (followNewest && sendHandoff != null && sendTravel != null &&
                                                             travelMayStart && liveViewportAvailable() && !sendTravel.fieldBounds.isEmpty &&
                                                             parseCommand(text) is ChatCommand.Message &&
                                                             scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f
@@ -4827,8 +4840,8 @@ internal fun ChatContent(
                                                             null
                                                         }
                                                     composerText = TextFieldValue("")
-                                                    if (travelLabel != null && onSubmitWithTravel != null) {
-                                                        onSubmitWithTravel(text, travelLabel)
+                                                    if (travelLabel != null && sendHandoff != null) {
+                                                        sendHandoff.submitWithTravel(text, travelLabel)
                                                     } else {
                                                         onSubmit(text, followNewest)
                                                     }
@@ -5018,7 +5031,22 @@ internal fun ChatContent(
                                                         blendMode = BlendMode.DstOut,
                                                     ).then(if (timelineVisible) Modifier else Modifier.clearAndSetSemantics {}),
                                         ) {
-                                            val snapshot = items.itemSnapshotList
+                                            val paged = items.itemSnapshotList
+                                            val unpagedSends = sendHandoff?.unpagedSends
+                                            val pending = unpagedSends?.collectAsStateWithLifecycle()?.value.orEmpty()
+                                            if (sendHandoff != null && pending.isNotEmpty()) {
+                                                LaunchedEffect(paged, pending) { sendHandoff.onPagedSends(paged.items) }
+                                            }
+                                            val snapshot =
+                                                if (pending.isNotEmpty() && buffer != null && timelineVisible && initialPositionSettled &&
+                                                    payloadAllowed && !suppressNextAutoFollow && autoFollow.following && liveViewportAvailable()
+                                                ) {
+                                                    remember(paged, pending, buffer.id, visibilityPolicy) {
+                                                        projectPendingSends(paged, pending, buffer.id, visibilityPolicy)
+                                                    }
+                                                } else {
+                                                    paged
+                                                }
                                             val presented =
                                                 snapshot.items.takeIf {
                                                     snapshot.placeholdersBefore == 0 && it.isNotEmpty() && it !== lastLivePresentation.rows
@@ -5097,11 +5125,14 @@ internal fun ChatContent(
                                             MessageList(
                                                 items = items,
                                                 snapshot = snapshot,
+                                                pendingPrefixSize = snapshot.size - paged.size,
                                                 listState = listState,
                                                 modifier =
                                                     Modifier
                                                         .onGloballyPositioned {
-                                                            if (presentationLease?.ownsSlot() == true) measuredSnapshot?.value = snapshot
+                                                            if (presentationLease?.ownsSlot() == true) {
+                                                                measuredSnapshot?.value = paged.takeIf { snapshot === paged }
+                                                            }
                                                         }.then(entryLayoutModifier)
                                                         .nestedScroll(readerScrollInput),
                                                 pagingHintsEnabled =

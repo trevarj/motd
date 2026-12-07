@@ -11,7 +11,7 @@ bytecode across measured builds. Build the APK once per source revision, not onc
 | --- | --- |
 | `StartupBenchmark#coldStartToChatList` | Cold start of an onboarded soju account; the measured journey waits for the fixture channel row |
 | `TimelineScrollBenchmark#flingIntoRetainedHistory` | One older-directed fling and its inertial tail in a warm, already-local plain-text chat timeline |
-| `ChatInteractionBenchmark#sendComfortablePopulatedSteady` | Send tap to first observable pending body, and separately to the visible server echo, in a populated chat |
+| `ChatInteractionBenchmark#send{Comfortable,Compact,TwoLine}PopulatedSteady` | First pending-bubble draw, first observable pending body, and separately the visible server echo, in a populated chat |
 | `ChatInteractionBenchmark#firstSendComfortablePopulatedSteady` | Same send after restarting the app process, with the populated database retained |
 
 - `timeToInitialDisplayMs` (TTID): Android's first rendered app frame, which can be an empty chat list.
@@ -184,7 +184,7 @@ nix develop -c bash ./gradlew :benchmark:connectedBenchmarkAndroidTest \
   "-Pandroid.testInstrumentationRunnerArguments.class=${filter%,}"
 ```
 
-### Populated Comfortable steady send
+### Populated steady sends
 
 For a before/after comparison, run the **same harness** on both revisions of the release-style
 `benchmark` app. On the dedicated USB device prepared above, start a fresh direct fixture with the
@@ -203,14 +203,21 @@ nix develop -c bash ./gradlew :benchmark:connectedBenchmarkAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.iterations=10
 ```
 
+Use `sendCompactPopulatedSteady` and `sendTwoLinePopulatedSteady` in place of
+`sendComfortablePopulatedSteady` to measure the other layouts.
+
 Keep the compilation mode, iteration count, keyboard, refresh rate and display settings fixed.
 Save each run's JSON, Perfetto traces and `MotdChatBench` output before running the other revision.
-Compare `sendComfortablePopulatedSteadyToPendingBody` median and p95. The test starts at newest
+Compare the `ToPendingBody` median and p95 within each layout. The test starts at newest
 with the keyboard open and stages a unique body before the tap. It must observe one matching
-visible numeric-ID row marked `Sending…` before the echo, then one matching server-ID row with
-no local duplicate after settling. Both latencies start at the same tap.
-`sendComfortablePopulatedSteadyToEchoedRow` includes the fixture's 1.5 s delay; report it separately.
-These are accessibility observations, not GPU frame presentation timestamps.
+visible numeric-ID row before the echo, then one matching server-ID row with no local duplicate
+after settling. Comfortable and Compact also require the pending status; Two-line continuations
+omit the timestamp and status header. Both latencies start at the same tap.
+`ToEchoedRow` includes the fixture's 1.5 s delay; report it separately.
+These are accessibility observations, not GPU frame presentation timestamps. For frame
+latency, measure from the app-targeted Send `ACTION_UP` to the SurfaceFlinger present
+timestamp for the frame containing `motd pending bubble draw`. Report draw time separately
+if the corresponding frame was dropped or cannot be matched.
 
 The `#bench-a` fixture knobs are independent; omitting them retains the original seed and
 roster, with no live burst:

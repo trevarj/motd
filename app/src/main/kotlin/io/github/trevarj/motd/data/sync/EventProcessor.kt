@@ -4365,7 +4365,7 @@ class EventProcessor
             channelContext: String? = null,
             requireChannelMembership: Boolean = false,
             scheduledDestinationMatches: ((BufferEntity) -> Boolean)? = null,
-        ): List<DurableOutgoingEvent> {
+        ): List<MessageEntity> {
             require(events.isNotEmpty()) { "outgoing plan is empty" }
             val networkId =
                 requireNotNull(bufferDao.rawById(bufferId)?.networkId) {
@@ -4425,9 +4425,9 @@ class EventProcessor
                                 persistHistoryCursor = networkId !in activeProtocolPageCursorWrites,
                             )
                         }
-                    canonicalTimeline.ingestBatch(observations).mapIndexed { index, result ->
+                    canonicalTimeline.ingestBatch(observations).map { result ->
                         traceMessageWrite("canonical_pending_insert", result.event, fromHistory = false)
-                        DurableOutgoingEvent(result.event.id, events[index].label)
+                        result.event
                     }
                 }
             }
@@ -4448,7 +4448,7 @@ class EventProcessor
                 events = listOf(OutgoingEventPlan(label, text, kind)),
                 replyToEventId = null,
                 replyToMsgid = replyToMsgid,
-            ).single().eventId
+            ).single().id
 
         suspend fun beginRetry(
             eventId: TimelineEventId,

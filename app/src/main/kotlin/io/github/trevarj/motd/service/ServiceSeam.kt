@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.service
 
+import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.db.TimelineEventId
 import io.github.trevarj.motd.irc.client.HistoryAvailability
@@ -43,6 +44,7 @@ sealed interface SendAcceptance {
         val eventIds: List<TimelineEventId>,
         /** Durable acceptance precedes the ordered transport attempt; Room owns delivery state. */
         val wireOutcome: Deferred<ImmediateWireAcceptance> = acceptedWireOutcome,
+        val committedRows: List<MessageEntity> = emptyList(),
     ) : SendAcceptance
 
     data class Rejected(

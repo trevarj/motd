@@ -324,14 +324,25 @@ class ChatInteractionBenchmark {
     fun sendComfortableSteady() = flight("Comfortable", FlightInput.STEADY)
 
     @Test
-    fun sendComfortablePopulatedSteady() = populatedSend(firstInProcess = false)
+    fun sendComfortablePopulatedSteady() = populatedSend("Comfortable")
 
     @Test
-    fun firstSendComfortablePopulatedSteady() = populatedSend(firstInProcess = true)
+    fun sendCompactPopulatedSteady() = populatedSend("Compact")
 
-    private fun populatedSend(firstInProcess: Boolean) {
-        val phase = if (firstInProcess) "firstSendComfortablePopulatedSteady" else "sendComfortablePopulatedSteady"
+    @Test
+    fun sendTwoLinePopulatedSteady() = populatedSend("Two-line")
+
+    @Test
+    fun firstSendComfortablePopulatedSteady() = populatedSend("Comfortable", firstInProcess = true)
+
+    private fun populatedSend(
+        layout: String,
+        firstInProcess: Boolean = false,
+    ) {
+        val journey = "send${layout.replace("-", "")}PopulatedSteady"
+        val phase = if (firstInProcess) "first${journey.replaceFirstChar { it.uppercase() }}" else journey
         lateinit var payload: String
+        lateinit var body: BySelector
         lateinit var send: Point
         lateinit var rows: BySelector
         lateinit var echoed: BySelector
@@ -349,17 +360,17 @@ class ChatInteractionBenchmark {
                 ensureLocalFixture()
             }
             device.openLatestRoom()
-            device.selectChatLayout("Comfortable")
+            device.selectChatLayout(layout)
             device.awaitFlightConnection()
             device.click(editor)
             awaitValue("visible soft keyboard") { true.takeIf { imeIsVisible() } }
             payload = "bench populated ${UUID.randomUUID()}"
-            rows = rowWithBody(payload)
-            echoed = rowWithBody(payload, By.res("chat_message_bench-live-.*".toPattern()))
+            body = By.textContains(payload)
+            rows = By.res(messageTag).hasAncestor(By.res(TIMELINE)).hasDescendant(body)
+            echoed = By.res("chat_message_bench-live-.*".toPattern()).hasAncestor(By.res(TIMELINE)).hasDescendant(body)
             send = device.stageSend(payload)
             check(!device.hasObject(rows) && !device.hasObject(newestFab)) { "send must start at newest with a fresh payload" }
         }) { timings ->
-            val body = By.text(payload)
             val tappedAt = SystemClock.elapsedRealtimeNanos()
             timings.observe("${phase}ToEchoedRow", tappedAt) {
                 timings.observe("${phase}ToPendingBody", tappedAt) {
@@ -370,7 +381,7 @@ class ChatInteractionBenchmark {
                         check(!tag.startsWith("chat_message_bench-live-")) { "echo arrived before pending $payload was observed" }
                         true.takeIf {
                             localMessageTag.matcher(tag).matches() &&
-                                row.hasObject(By.desc("Sending…")) &&
+                                (layout == "Two-line" || row.hasObject(By.desc("Sending…"))) &&
                                 row.findObject(body)?.visibleBounds?.isEmpty == false
                         }
                     }

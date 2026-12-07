@@ -37,6 +37,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -171,6 +172,8 @@ class ChatModelsTest {
         failed = failed,
         dedupKey = "1",
     )
+
+    private fun MessageEntity.pending(label: String) = copy(pendingLabel = label, dedupKey = "pending:$label")
 
     @Test fun `message highlight matches exact msgid or canonical event id`() {
         val row = message(id = 42).copy(msgid = null)
@@ -462,6 +465,75 @@ class ChatModelsTest {
         assertTrue(hasConfirmedOwnHeadPromotion(pending, afterFirst))
         assertFalse(tracker.onTimelineChanged(afterSecond.size, confirmedSecond.id))
         assertTrue(hasConfirmedOwnHeadPromotion(afterFirst, afterSecond))
+    }
+
+    @Test fun `pending projection yields to failed rows and reordered confirmed echoes without duplicate IDs`() {
+        val policy = MessageVisibilityPolicy(MessageVisibilitySpec())
+        val head = message(id = 1, serverTime = 100)
+        val first = message(self = true, id = 2, serverTime = 200).pending("first")
+        val second = message(self = true, id = 3, serverTime = 300).pending("second")
+        val pending = listOf(first, second)
+        val beforeAdoption = ItemSnapshotList(0, 0, listOf(head))
+
+        assertEquals(listOf(second, first, head), projectPendingSends(beforeAdoption, pending, 1L, policy).items)
+
+        val failed = first.copy(failed = true, pendingLabel = null)
+        val afterFailure = ItemSnapshotList(0, 0, listOf(failed, head))
+        assertEquals(listOf(second, failed, head), projectPendingSends(afterFailure, pending, 1L, policy).items)
+
+        val confirmed = second.copy(pendingLabel = null, msgid = "second-echo", serverTime = 150)
+        val afterEcho = ItemSnapshotList(0, 0, listOf(failed, confirmed, head))
+        assertSame(afterEcho, projectPendingSends(afterEcho, pending, 1L, policy))
+    }
+
+    @Test fun `rapid pending sends sort by time then timeline order then ID and preserve trailing placeholders`() {
+        val policy = MessageVisibilityPolicy(MessageVisibilitySpec())
+        val head = message(id = 100, serverTime = 100).copy(timelineOrder = 80)
+        val sameHeadOrder = message(self = true, id = 101, serverTime = 100).copy(timelineOrder = 80).pending("head-tie")
+        val lowerId = message(self = true, id = 20, serverTime = 100).copy(timelineOrder = 90).pending("lower-id")
+        val higherId = message(kind = MessageKind.ACTION, self = true, id = 50, serverTime = 100).copy(timelineOrder = 90).pending("action")
+        val newestTime = message(self = true, id = 10, serverTime = 101).pending("newer-time")
+        val raw = ItemSnapshotList(0, 3, listOf(head))
+        val pending = listOf(lowerId, sameHeadOrder, newestTime, higherId)
+        val expected = listOf(newestTime, higherId, lowerId, sameHeadOrder)
+
+        val projected = projectPendingSends(raw, pending, 1L, policy)
+
+        assertEquals(expected + head, projected.items)
+        assertEquals(0, projected.placeholdersBefore)
+        assertEquals(3, projected.placeholdersAfter)
+        assertEquals(8, projected.size)
+        assertNull(projected[5])
+        assertEquals(expected, projectPendingSends(ItemSnapshotList(0, 0, emptyList()), pending, 1L, policy).items)
+    }
+
+    @Test fun `pending projection falls back to Paging for history and an intervening newer raw head`() {
+        val policy = MessageVisibilityPolicy(MessageVisibilitySpec())
+        val older = message(id = 1, serverTime = 100)
+        val pending = listOf(message(self = true, id = 2, serverTime = 200).pending("send"))
+        val history = ItemSnapshotList(2, 3, listOf(older))
+        val placeholdersOnly = ItemSnapshotList<MessageEntity>(0, 3, emptyList())
+        val newer = message(id = 3, serverTime = 200)
+        val live = ItemSnapshotList(0, 3, listOf(newer, older))
+
+        assertSame(history, projectPendingSends(history, pending, 1L, policy))
+        assertSame(placeholdersOnly, projectPendingSends(placeholdersOnly, pending, 1L, policy))
+        assertSame(live, projectPendingSends(live, pending, 1L, policy))
+    }
+
+    @Test fun `pending projection ignores another room and rows that are not pending self sends`() {
+        val policy = MessageVisibilityPolicy(MessageVisibilitySpec())
+        val raw = ItemSnapshotList(0, 0, listOf(message(id = 1, serverTime = 100)))
+        val own = message(self = true, id = 2, serverTime = 200).pending("send")
+        val ineligible =
+            listOf(
+                own.copy(bufferId = 2L),
+                own.copy(id = 3, isSelf = false),
+                own.copy(id = 4, pendingLabel = null),
+                own.copy(id = 5, kind = MessageKind.ERROR),
+            )
+
+        assertSame(raw, projectPendingSends(raw, ineligible, 1L, policy))
     }
 
     @Test fun `one presentation reveals new leading rows including an outgoing row but not a reordered echo`() {

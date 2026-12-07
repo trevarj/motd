@@ -487,6 +487,7 @@ internal suspend fun completeDurableAcceptance(
     secondaryEffect: suspend () -> Unit,
     scope: CoroutineScope,
     lifecycle: DurableSendLifecycle,
+    committedRows: List<MessageEntity> = emptyList(),
     failPending: suspend (List<Long>) -> Unit,
 ): SendAcceptance.Accepted {
     val outcome =
@@ -509,7 +510,7 @@ internal suspend fun completeDurableAcceptance(
                 result
             }
         }
-    return SendAcceptance.Accepted(eventIds, outcome)
+    return SendAcceptance.Accepted(eventIds, outcome, committedRows)
 }
 
 internal const val NOTIFICATION_REPLY_READY_TIMEOUT_MS = 5_000L
@@ -3303,13 +3304,14 @@ class ConnectionManagerImpl
                     } catch (_: Exception) {
                         return@sending SendAcceptance.Rejected(SendRejectionReason.PERSISTENCE_FAILED)
                     }
-                val eventIds = durable.map { it.eventId }
+                val eventIds = durable.map { it.id }
                 completeDurableAcceptance(
                     scope = scope,
                     lifecycle = sendLifecycle,
                     failPending = eventProcessor::failPendingEvents,
                     networkId = buffer.networkId,
                     eventIds = eventIds,
+                    committedRows = durable,
                     transition = {
                         // Serialize only the wire, inside post-commit cancellation protection.
                         sendLocks.getOrPut(buffer.networkId) { Mutex() }.withLock {

@@ -1111,6 +1111,13 @@ class ChatViewModel
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ConversationHistorySyncState())
 
+        private val _unpagedSends = MutableStateFlow<List<MessageEntity>>(emptyList())
+        internal val unpagedSends = _unpagedSends.asStateFlow()
+
+        internal fun retirePagedSends(rows: List<MessageEntity>) {
+            _unpagedSends.update { pending -> pending.filterNot { send -> rows.any { it.id == send.id } } }
+        }
+
         private val _externalTranslations = MutableStateFlow<Map<Long, InlineTranslation>>(emptyMap())
         val externalTranslations: StateFlow<Map<Long, InlineTranslation>> = _externalTranslations.asStateFlow()
         private val _externalTranslationInFlight = MutableStateFlow(false)
@@ -2734,8 +2741,13 @@ class ChatViewModel
                                         submission.snapshot.replyToEventId,
                                         singleRowLabel = singleRowLabel,
                                     )
-                                // Cancellation can discard a result dispatched back to Main, but never an accepted clear.
-                                if (acceptance is SendAcceptance.Accepted) clearDraftSubmission(submission)
+                                if (acceptance is SendAcceptance.Accepted) {
+                                    if (followNewest && roomId == operationalBufferId.value && acceptance.committedRows.isNotEmpty()) {
+                                        _unpagedSends.update { it + acceptance.committedRows }
+                                    }
+                                    // Cancellation can discard a result dispatched back to Main, but never an accepted clear.
+                                    clearDraftSubmission(submission)
+                                }
                                 acceptance
                             }
                         if (result is SendAcceptance.Accepted) {

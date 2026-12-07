@@ -762,7 +762,7 @@ class EchoFlowTest {
             )
 
             val timeline = rows()
-            val confirmed = timeline.single { it.id == sent.eventId }
+            val confirmed = timeline.single { it.id == sent.id }
             assertEquals(2, timeline.size)
             assertEquals("reply-msgid", confirmed.msgid)
             assertEquals("parent-msgid", confirmed.replyToMsgid)
@@ -786,11 +786,12 @@ class EchoFlowTest {
                     replyToMsgid = null,
                 )
 
-            assertEquals(3, durable.map { it.eventId }.distinct().size)
+            assertEquals(3, durable.map { it.id }.distinct().size)
             assertEquals(setOf("one", "two", "three"), rows().map { it.text }.toSet())
+            assertEquals(rows().associateBy { it.id }, durable.associateBy { it.id })
             durable.forEach { event ->
                 assertTrue(
-                    db.canonicalTimelineDao().aliasesFor(event.eventId).any {
+                    db.canonicalTimelineDao().aliasesFor(event.id).any {
                         it.namespace == io.github.trevarj.motd.data.db.EventAliasNamespace.LABEL
                     },
                 )
@@ -820,7 +821,7 @@ class EchoFlowTest {
             val replanned =
                 processor.replanPendingOutgoing(
                     networkId = networkId,
-                    eventId = durable.eventId,
+                    eventId = durable.id,
                     oldLabel = "motd-logical",
                     events =
                         listOf(
@@ -830,7 +831,7 @@ class EchoFlowTest {
                 )
 
             assertEquals(bufferId, replanned?.bufferId)
-            assertEquals(durable.eventId, replanned?.events?.first()?.eventId)
+            assertEquals(durable.id, replanned?.events?.first()?.eventId)
             assertEquals(
                 2,
                 replanned
@@ -905,11 +906,11 @@ class EchoFlowTest {
             val marker = mapOf("+trevarj.github.io/audio" to "1")
 
             assertEquals(marker, outgoingClientTags(plan.kind, plan.ircFormattedText ?: plan.text))
-            processor.failPendingEvents(listOf(durable.eventId))
-            val retry = checkNotNull(processor.beginRetry(durable.eventId, "motd-audio-new"))
+            processor.failPendingEvents(listOf(durable.id))
+            val retry = checkNotNull(processor.beginRetry(durable.id, "motd-audio-new"))
             val retryBody = retry.ircFormattedText ?: retry.text
 
-            assertEquals(durable.eventId, retry.id)
+            assertEquals(durable.id, retry.id)
             assertEquals(body, retryBody)
             assertEquals(MessageKind.PRIVMSG, retry.kind)
             assertEquals(marker, outgoingClientTags(retry.kind, retryBody))
@@ -958,19 +959,19 @@ class EchoFlowTest {
                     replyToEventId = null,
                     replyToMsgid = null,
                 )
-            assertTrue(db.messageDao().byIds(durable.map { it.eventId }).all { it.bufferId == canonicalId })
+            assertTrue(db.messageDao().byIds(durable.map { it.id }).all { it.bufferId == canonicalId })
             assertTrue(rows(redirectId).isEmpty())
 
-            processor.failPendingEvents(listOf(durable.first().eventId))
-            val retry = processor.beginRetry(durable.first().eventId, "motd-redirect-retry")
+            processor.failPendingEvents(listOf(durable.first().id))
+            val retry = processor.beginRetry(durable.first().id, "motd-redirect-retry")
             processor.confirmIfStillPending(redirectId, "motd-redirect-retry")
             processor.failIfStillPending(redirectId, "motd-redirect-confirm")
 
             assertEquals(canonicalId, retry?.bufferId)
-            val transitioned = db.messageDao().byIds(durable.map { it.eventId }).associateBy { it.id }
-            assertNull(transitioned.getValue(durable.first().eventId).pendingLabel)
-            assertEquals(false, transitioned.getValue(durable.first().eventId).failed)
-            assertEquals(true, transitioned.getValue(durable.last().eventId).failed)
+            val transitioned = db.messageDao().byIds(durable.map { it.id }).associateBy { it.id }
+            assertNull(transitioned.getValue(durable.first().id).pendingLabel)
+            assertEquals(false, transitioned.getValue(durable.first().id).failed)
+            assertEquals(true, transitioned.getValue(durable.last().id).failed)
             assertEquals(canonicalId, db.bufferDao().rawById(redirectId)?.redirectToRoomId)
         }
 

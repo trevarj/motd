@@ -622,6 +622,9 @@ flowchart TD
   A confirmation committed after the first SQL read but before its caller resumes discards that
   generation; the replacement page keeps the canonical event ID and viewport/read anchors.
   This covers Room 2.8.5's initial-load invalidation gap without a separate delivery-status store.
+  At the settled live end, the composer can render committed outgoing rows before Paging publishes
+  them. The canonical ID keeps the same list key; a row from Paging wins in the same frame.
+  Projected rows never count as a measured Room page, and readers in history use Paging alone.
   If confirming an existing send moves it to index zero, an already-following viewport stays
   pinned without replaying its entrance. A reader scroll or explicit jump keeps viewport ownership.
   A settled, measured live-end viewport can refresh from a single native page when the new page

@@ -171,6 +171,7 @@ import io.github.trevarj.motd.ui.chat.CHAT_ENTRY_VEIL_TAG
 import io.github.trevarj.motd.ui.chat.CHAT_TITLE_SYNC_SPINNER_TAG
 import io.github.trevarj.motd.ui.chat.ChatContent
 import io.github.trevarj.motd.ui.chat.ChatPositionTarget
+import io.github.trevarj.motd.ui.chat.ChatSendHandoff
 import io.github.trevarj.motd.ui.chat.ChatState
 import io.github.trevarj.motd.ui.chat.ChatViewModel
 import io.github.trevarj.motd.ui.chat.ChatViewModelTest
@@ -611,7 +612,7 @@ class ComposerSendClearUiTest {
                             onInviteUser = onInviteUser,
                             nickNormalizer = { it.lowercase() },
                             onSubmit = onSubmit,
-                            onSubmitWithTravel = onSubmitWithTravel,
+                            sendHandoff = onSubmitWithTravel?.let { ChatSendHandoff(it) },
                             onTyping = {},
                             onSetReply = {
                                 onSetReply(it)

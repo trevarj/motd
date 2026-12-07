@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.ui.chat
 
+import android.os.Build
+import android.os.Trace
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -73,6 +75,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -100,6 +103,7 @@ import androidx.paging.ItemSnapshotList
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.AudioAttachment
 import io.github.trevarj.motd.audio.AudioCacheStatus
@@ -490,6 +494,7 @@ fun MessageList(
     topContentPadding: Dp = 0.dp,
     rowContentMetrics: MutableMap<Long, TimelineRowContentMetrics>? = null,
     snapshot: ItemSnapshotList<MessageEntity> = items.itemSnapshotList,
+    pendingPrefixSize: Int = 0,
 ) {
     val dickordEnabled = LocalDickordLabsEnabled.current
     val foolPolicy =
@@ -525,8 +530,8 @@ fun MessageList(
     val placeholderKey = items.itemKey()
     // Hint only after layout: reading Paging in a lazy item subcomposition can replace the
     // presentation while Compose still measures its old keyed provider.
-    LaunchedEffect(items, listState, pagingHintsEnabled) {
-        if (!pagingHintsEnabled) return@LaunchedEffect
+    LaunchedEffect(items, listState, pagingHintsEnabled, pendingPrefixSize) {
+        if (!pagingHintsEnabled || pendingPrefixSize != 0) return@LaunchedEffect
         snapshotFlow {
             val layout = listState.layoutInfo
             val window = items.itemSnapshotList
@@ -592,7 +597,7 @@ fun MessageList(
         // one Paging slot. Paging owns the namespace for placeholders; loaded IDs stay Long keys.
         items(
             count = snapshot.size,
-            key = { index -> snapshot[index]?.id ?: placeholderKey(index) },
+            key = { index -> snapshot[index]?.id ?: placeholderKey(index - pendingPrefixSize) },
             contentType = { index -> snapshot[index]?.let { messageContentType(it, collapseSystemEvents) } },
         ) { index ->
             val msg = snapshot[index]
@@ -2197,6 +2202,27 @@ private fun MessageRow(
     val travelModifier =
         admittedTravel?.takeIf { !standaloneAudio && it.key == msg.dedupKey }?.let { Modifier.travelModifier(it, msg.id) } ?: Modifier
     val sendRise = if (animateSendRise && admittedTravel == null) Modifier.outgoingMessageRise(msg.id) else Modifier
+    val pendingDraw =
+        if (BuildConfig.BUILD_TYPE == "benchmark" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && msg.pendingLabel != null) {
+            remember(msg.id) {
+                var recorded = false
+                Modifier.drawWithContent {
+                    if (!recorded && Trace.isEnabled()) {
+                        recorded = true
+                        Trace.beginSection("motd pending bubble draw")
+                        try {
+                            drawContent()
+                        } finally {
+                            Trace.endSection()
+                        }
+                    } else {
+                        drawContent()
+                    }
+                }
+            }
+        } else {
+            Modifier
+        }
     val source: @Composable (Modifier) -> Unit = { rowModifier ->
         Column(
             modifier =
@@ -2295,7 +2321,7 @@ private fun MessageRow(
                         onMentionLongClick = onMentionLongClick,
                         sourceWrapper = translatedSourceWrapper,
                         trailingContent = translationContent.takeUnless { standaloneAudio },
-                        containerModifier = if (standaloneAudio) Modifier else travelModifier.then(translationHostModifier),
+                        containerModifier = pendingDraw.then(if (standaloneAudio) Modifier else travelModifier.then(translationHostModifier)),
                     )
                 }
             }
