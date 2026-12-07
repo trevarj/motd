@@ -604,12 +604,14 @@ class RequiredHeadlessE2eTest {
         }
         requireNotNull(scenario.scenario).onActivity { activity ->
             activity.startActivity(
-                Intent.createChooser(
-                    Intent(Intent.ACTION_SEND)
-                        .setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, shared),
-                    null,
-                ),
+                Intent
+                    .createChooser(
+                        Intent(Intent.ACTION_SEND)
+                            .setPackage(activity.packageName)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, shared),
+                        null,
+                    ).putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false),
             )
         }
         val chooser = instrumentation.uiAutomation
