@@ -957,6 +957,8 @@ flowchart TD
   canonical, device-local cutoff without marking anything read. Rebuilds use first local
   receipt time to exclude muted messages even after expiry.
 - Android Direct Share publishes a bounded set of eligible recent chats on Android 11+.
+  MOTD ranks the shortcuts by retained message activity so Android's per-app limit
+  favors recent rooms, while the system keeps final control of what it displays.
   The shortcut ID is a destination hint, not proof of consent. A validated text or link
   share opens the exact chat and waits for draft hydration. An empty composer gets focused,
   editable temporary text; Cancel or Back discards it without saving it as a draft, and only

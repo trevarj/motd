@@ -14,6 +14,7 @@ import android.content.pm.ShortcutManager
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
@@ -221,7 +222,7 @@ class MotdNotifications
         private var currentPreview: NotificationPreview? = null
         private val shortcutRooms = HashMap<String, Job>()
         private var sharePublication: Job? = null
-        private var recentShareIds: Set<String>? = null
+        private var recentShareIds = emptyList<String>()
 
         init {
             ensureChannels()
@@ -280,7 +281,7 @@ class MotdNotifications
                         !notification.actions.isNullOrEmpty()
                 }.forEach { manager.cancel(it.tag, it.id) }
             sharePublication?.cancel()
-            recentShareIds = null
+            recentShareIds = emptyList()
             if (preview == NotificationPreview.GENERIC) {
                 shortcutRooms.values.forEach { it.cancel() }
                 shortcutRooms.clear()
@@ -290,7 +291,7 @@ class MotdNotifications
                 sharePublication =
                     applicationScope?.launch {
                         db.bufferDao().observeDirectShareRooms().distinctUntilChanged().collect { rooms ->
-                            val ids = rooms.mapTo(HashSet()) { "$CONVERSATION_SHORTCUT_PREFIX${it.id}" }
+                            val ids = rooms.map { "$CONVERSATION_SHORTCUT_PREFIX${it.id}" }
                             val previous = conversationShortcuts().filter { it.id !in ids }
                             val retained =
                                 previous
@@ -314,6 +315,7 @@ class MotdNotifications
                                 rooms.forEach { room ->
                                     publishShortcut(room.id, room.title, room.network.takeIf { it.isNotBlank() }, style, existing)
                                 }
+                                rankShareShortcuts(ids)
                             }
                         }
                     }
@@ -1287,7 +1289,8 @@ class MotdNotifications
         ): String? {
             val id = "$CONVERSATION_SHORTCUT_PREFIX$roomId"
             val longLabel = retainedLabel ?: shortcutLongLabel(title, network)
-            val shareTarget = recentShareIds?.contains(id) == true
+            val shareRank = recentShareIds.indexOf(id)
+            val shareTarget = shareRank >= 0
             val existing = shortcuts.find { it.id == id && it.isDynamic }
             if (existing?.shortLabel?.toString() == title && existing.longLabel?.toString() == longLabel &&
                 (existing.categories?.contains(SHARE_CATEGORY) == true) == shareTarget &&
@@ -1302,7 +1305,7 @@ class MotdNotifications
                     .Builder(context, id)
                     .setIsConversation()
                     .setCategories(setOf(if (shareTarget) SHARE_CATEGORY else NOTIFICATION_CATEGORY))
-                    .setRank(if (shareTarget) 0 else 4)
+                    .setRank(if (shareTarget) shareRank else 4)
                     .setShortLabel(title)
                     .setLongLabel(longLabel)
                     .setIcon(icon)
@@ -1328,6 +1331,27 @@ class MotdNotifications
                 }.isSuccess
             if (!published && existing == null) return null
             return id
+        }
+
+        @RequiresApi(Build.VERSION_CODES.R)
+        private fun rankShareShortcuts(ids: List<String>) {
+            if (ids.size < 2) return
+            optionalMetadata {
+                val manager = context.getSystemService(ShortcutManager::class.java)
+                val published = manager.dynamicShortcuts
+                if (ids.indices.all { index -> published.firstOrNull { it.id == ids[index] }?.rank == index }) {
+                    return@optionalMetadata true
+                }
+                manager.updateShortcuts(
+                    ids.map { id ->
+                        ShortcutInfo
+                            .Builder(context, id)
+                            .setRank(0)
+                            .setLongLived(true)
+                            .build()
+                    },
+                )
+            }
         }
 
         private fun conversationShortcuts(): List<ShortcutInfoCompat> =

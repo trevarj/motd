@@ -95,6 +95,8 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowShortcutManager
 import org.robolectric.shadows.ShadowSystemClock
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
@@ -481,7 +483,7 @@ class MotdNotificationsAlertingTest {
         }
 
     @Test
-    @Config(sdk = [30, 34])
+    @Config(sdk = [30, 34], shadows = [PartialShortcutUpdates::class])
     fun recentShareTargetsPublishWithoutCardsAndRetireWhenArchived() =
         runBlocking {
             val dao = db.bufferDao()
@@ -620,6 +622,24 @@ class MotdNotificationsAlertingTest {
             assertEquals(Intent.ACTION_MAIN, pinned.intent?.action)
             assertFalse("io.github.trevarj.motd.category.SHARE_CHAT" in pinned.categories.orEmpty())
         }
+
+    @Implements(ShortcutManager::class)
+    class PartialShortcutUpdates : ShadowShortcutManager() {
+        @Implementation
+        override fun updateShortcuts(shortcutInfoList: MutableList<ShortcutInfo>): Boolean {
+            if (shortcutInfoList.any { it.shortLabel != null }) return super.updateShortcuts(shortcutInfoList)
+            val published = dynamicShortcuts
+            for (update in shortcutInfoList) {
+                val shortcut = published.firstOrNull { it.id == update.id } ?: continue
+                ReflectionHelpers.callInstanceMethod<Unit>(
+                    shortcut,
+                    "copyNonNullFieldsFrom",
+                    ClassParameter.from(ShortcutInfo::class.java, update),
+                )
+            }
+            return true
+        }
+    }
 
     @Implements(ShortcutManager::class)
     class RateLimitedShortcutManager : ShadowShortcutManager() {
