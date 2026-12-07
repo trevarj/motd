@@ -25,9 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.text.AnnotatedString
 import androidx.core.view.drawToBitmap
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -39,7 +41,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.buffer
 import io.github.trevarj.motd.data.db.inMemoryDb
 import io.github.trevarj.motd.data.db.network
@@ -47,6 +52,9 @@ import io.github.trevarj.motd.data.prefs.*
 import io.github.trevarj.motd.invite.JoinInviteCodec
 import io.github.trevarj.motd.invite.JoinInviteV1
 import io.github.trevarj.motd.service.NotificationPreview
+import io.github.trevarj.motd.ui.chat.ChatContent
+import io.github.trevarj.motd.ui.chat.ChatState
+import io.github.trevarj.motd.ui.chat.ComposerDraftState
 import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import io.github.trevarj.motd.ui.nav.ChatListRoute
 import io.github.trevarj.motd.ui.nav.ChatRoute
@@ -58,6 +66,7 @@ import io.github.trevarj.motd.ui.settings.PalettePreviewViewModel
 import io.github.trevarj.motd.ui.share.*
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -531,7 +540,7 @@ class PaletteImportUiTest {
             val room = runBlocking { db.bufferDao().insert(buffer(db.networkDao().insert(network()), "#open")) }
             val drafts = ComposerDraftStore(db)
             runBlocking { drafts.saveDraft(room, "unsent", null) }
-            mount(ShareDestinations(context, db, settings, shares, drafts))
+            mount(ShareDestinations(context, db, settings, shares, drafts)) { ComposerDraftState("unsent", hydrated = true) }
             val incoming =
                 Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
@@ -558,6 +567,44 @@ class PaletteImportUiTest {
                 await { consumed.size == attempt + 2 }
             }
             assertEquals(listOf("suggested"), drafts.consume(room)?.map { it.text })
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    @Config(sdk = [34])
+    fun directTextWaitsForHydrationAndEditingThenCancelDoesNotSave() {
+        val db = inMemoryDb()
+        try {
+            val room = runBlocking { db.bufferDao().insert(buffer(db.networkDao().insert(network()), "#open")) }
+            publishShareTargets(room)
+            val drafts = ComposerDraftStore(db)
+            var draft by mutableStateOf(ComposerDraftState())
+            mount(ShareDestinations(context, db, settings, shares, drafts)) { draft }
+            val incoming =
+                Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_SHORTCUT_ID, "motd:chat:$room")
+                    .putExtra(Intent.EXTRA_TEXT, "suggested")
+            receive(incoming)
+            await { nav.currentDestination?.hasRoute<ChatRoute>() == true }
+            val field = compose.onNodeWithTag("chat_composer_field")
+            val emptyField = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(""))
+            field.assert(emptyField)
+            compose.onNodeWithTag("direct_share_cancel_prefill").assertDoesNotExist()
+
+            compose.runOnIdle { draft = ComposerDraftState(hydrated = true, revision = 1) }
+            compose.onNodeWithTag("direct_share_add_to_draft").assertDoesNotExist()
+            field.assertTextEquals("suggested").performTextReplacement("edited")
+            field.assertTextEquals("edited")
+            assertNull(runBlocking { drafts.loadDraft(room) })
+            assertTrue(consumed.isEmpty())
+
+            compose.onNodeWithTag("direct_share_cancel_prefill").performClick()
+            field.assert(emptyField)
+            assertNull(runBlocking { drafts.loadDraft(room) })
+            assertEquals(listOf(incoming), consumed)
         } finally {
             db.close()
         }
@@ -768,7 +815,10 @@ class PaletteImportUiTest {
         compose.onNodeWithTag("palette_preview_apply").assertIsEnabled()
     }
 
-    private fun mount(destinations: ShareDestinations? = null) {
+    private fun mount(
+        destinations: ShareDestinations? = null,
+        directDraft: (() -> ComposerDraftState)? = null,
+    ) {
         restoration.setContent {
             val appearance by prefs.config.collectAsState(AppearanceConfig())
             val selection = appearance.paletteSelection
@@ -783,9 +833,38 @@ class PaletteImportUiTest {
             ) {
                 nav = rememberNavController()
                 Surface(Modifier.fillMaxSize()) {
+                    val review = IncomingContentNavigation(intake!!, nav, shares, { consumed.add(it) }, destinations)
                     NavHost(navController = nav, startDestination = ChatListRoute) {
                         composable<ChatListRoute> { Text("Channels") }
-                        composable<ChatRoute> { Text("Conversation") }
+                        composable<ChatRoute> { entry ->
+                            val draft = directDraft?.invoke()
+                            if (draft == null) {
+                                Text("Conversation")
+                            } else {
+                                val room = entry.toRoute<ChatRoute>().bufferId
+                                val items = remember { flowOf(PagingData.empty<MessageEntity>()) }.collectAsLazyPagingItems()
+                                ChatContent(
+                                    state = ChatState(buffer = buffer(1, "#open").copy(id = room)),
+                                    items = items,
+                                    composerEnabled = true,
+                                    onBack = { nav.popBackStack() },
+                                    onOpenChannelInfo = {},
+                                    onOpenSearch = {},
+                                    onOpenMedia = { _, _ -> },
+                                    onOpenPalette = { _, _ -> },
+                                    nickNormalizer = { it },
+                                    onSubmit = { _, _ -> error("Direct Share must not send automatically") },
+                                    onTyping = {},
+                                    onSetReply = {},
+                                    onReact = { _, _ -> },
+                                    onRetry = {},
+                                    loadPreview = { _, _ -> null },
+                                    composerDraft = draft,
+                                    directShareReview = review,
+                                    onDraftChanged = { error("Temporary share must not change the saved draft") },
+                                )
+                            }
+                        }
                         composable<PalettePreviewRoute> { entry ->
                             val route = entry.toRoute<PalettePreviewRoute>()
                             val model =
@@ -809,7 +888,6 @@ class PaletteImportUiTest {
                         composable<JoinInviteRoute> { Text("Join invite") }
                         composable<SharePickerRoute> { Text("Share picker") }
                     }
-                    IncomingContentNavigation(intake!!, nav, shares, { consumed.add(it) }, destinations)
                 }
             }
         }

@@ -27,6 +27,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -527,36 +528,49 @@ class RequiredHeadlessE2eTest {
         val cancel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.action_cancel)
         compose.onNodeWithText(cancel).performClick()
         ChatRobot(compose).awaitTagGone("attachment_upload")
-        assertDirectShareAppendsToOpenDraft(bootstrap, bufferId)
+        exerciseDirectShare(bootstrap, bufferId)
         exerciseOrderedSharedFiles(bootstrap, bufferId)
         exerciseVideoCompression(bufferId)
     }
 
-    private fun assertDirectShareAppendsToOpenDraft(
+    private fun exerciseDirectShare(
         bootstrap: E2eBootstrap,
         bufferId: Long,
     ) {
         val chat = ChatRobot(compose)
+        val field = compose.onNodeWithTag("chat_composer_field", useUnmergedTree = true)
+        val drafts = bootstrap.seams.composerDrafts()
         val draft = "Unsent draft"
         val shared = "directshare${bootstrap.args.runId.filter(Char::isLetterOrDigit)}"
+        val empty = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(""))
+
+        field.assert(empty)
+        requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        ChatListRobot(compose).awaitTag("chatlist_row_$bufferId")
+        chooseDirectShareTarget(bootstrap.args.channel, shared)
+        chat.assertDisplayed("direct_share_cancel_prefill")
+        compose.waitUntil("Direct Share focuses the empty composer", 10_000) {
+            compose.onAllNodes(hasTestTag("chat_composer_field") and isFocused(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        chat.assertComposerText(shared)
+        val title = hasText(bootstrap.args.channel) and hasAnyAncestor(hasTestTag("chat_title"))
+        compose.onNode(title, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("direct_share_add_to_draft", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("share_picker_list").assertDoesNotExist()
+        chat.replace("chat_composer_field", "$shared edited")
+        chat.assertComposerText("$shared edited")
+        assertEquals(null, runBlocking { drafts.loadDraft(bufferId) })
+        chat.click("direct_share_cancel_prefill")
+        chat.awaitTagGone("direct_share_cancel_prefill")
+        field.assert(empty)
+        assertEquals(null, runBlocking { drafts.loadDraft(bufferId) })
+        milestones.record("direct_share_cancelled_temporary_prefill", "buffer=$bufferId")
+
         chat.replace("chat_composer_field", draft)
-        requireNotNull(scenario.scenario).onActivity { activity ->
-            activity.startActivity(
-                Intent.createChooser(
-                    Intent(Intent.ACTION_SEND)
-                        .setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, shared),
-                    null,
-                ),
-            )
-        }
-        val chooser = InstrumentationRegistry.getInstrumentation().uiAutomation
-        compose.waitUntil("Android Sharesheet offers the channel directly", 20_000) {
-            val root = chooser.rootInActiveWindow
-            val owner = root?.packageName?.toString()
-            (owner == "android" || owner == "com.android.intentresolver") && clickShareTarget(root, bootstrap.args.channel)
-        }
+        chooseDirectShareTarget(bootstrap.args.channel, shared)
         chat.awaitTag("direct_share_add_to_draft")
+        chat.assertComposerText(draft)
+        compose.onNodeWithTag("direct_share_cancel_prefill", useUnmergedTree = true).assertDoesNotExist()
         requireNotNull(scenario.scenario).onActivity { activity ->
             assertEquals(Intent.ACTION_SEND, activity.intent.action)
         }
@@ -571,6 +585,28 @@ class RequiredHeadlessE2eTest {
         assertTrue(hits.isEmpty())
         chat.replace("chat_composer_field", "")
         milestones.record("direct_share_prefilled_open_chat", "buffer=$bufferId")
+    }
+
+    private fun chooseDirectShareTarget(
+        channel: String,
+        shared: String,
+    ) {
+        requireNotNull(scenario.scenario).onActivity { activity ->
+            activity.startActivity(
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, shared),
+                    null,
+                ),
+            )
+        }
+        val chooser = InstrumentationRegistry.getInstrumentation().uiAutomation
+        compose.waitUntil("Android Sharesheet offers the channel directly", 20_000) {
+            val root = chooser.rootInActiveWindow
+            val owner = root?.packageName?.toString()
+            (owner == "android" || owner == "com.android.intentresolver") && clickShareTarget(root, channel)
+        }
     }
 
     private fun clickShareTarget(

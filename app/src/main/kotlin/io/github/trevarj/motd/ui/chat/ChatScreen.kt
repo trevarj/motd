@@ -330,6 +330,9 @@ import io.github.trevarj.motd.ui.saved.SavedMessagesViewModel
 import io.github.trevarj.motd.ui.settings.FoolSettingsSheet
 import io.github.trevarj.motd.ui.settings.foolEditorPreferences
 import io.github.trevarj.motd.ui.share.AssignedAttachment
+import io.github.trevarj.motd.ui.share.DirectShareDraftConfirmation
+import io.github.trevarj.motd.ui.share.DirectShareTextComposer
+import io.github.trevarj.motd.ui.share.DirectShareTextReview
 import io.github.trevarj.motd.ui.share.PendingShare
 import io.github.trevarj.motd.ui.theme.ConversationTypography
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
@@ -480,6 +483,7 @@ internal fun ChatScreen(
     onKeyboardNavigate: ChatKeyboardNavigate? = null,
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
     sharedAttachmentRevision: Long = 0L,
+    directShareReview: DirectShareTextReview? = null,
 ) {
     val savedMessages = hiltViewModel<SavedMessagesViewModel>()
     val scheduledComposer =
@@ -934,6 +938,8 @@ internal fun ChatScreen(
             if (snapshot != null) aiTextViewModel.openComposer(snapshot) else aiTextViewModel.showUnavailable()
         },
         onDraftChanged = viewModel::saveDraft,
+        directShareReview = directShareReview,
+        stageDirectShareForSend = viewModel::stageDirectShareForSend,
         mentionPrefill = mentionRequest,
         composerPrefill = composerPrefillRequest,
         nicknameTapAction = settings.nicknameTapAction,
@@ -1539,6 +1545,8 @@ internal fun ChatContent(
     onConfirmForward: () -> Unit = {},
     onDismissForward: () -> Unit = {},
     onDraftChanged: (String) -> Unit = {},
+    directShareReview: DirectShareTextReview? = null,
+    stageDirectShareForSend: (Long, String) -> Boolean = { _, _ -> false },
     // Immediate raw-nickname request. The nonce permits mentioning the same nick repeatedly.
     mentionPrefill: Pair<Long, String>? = null,
     composerPrefill: Pair<Long, List<ComposerPrefill>>? = null,
@@ -1885,6 +1893,13 @@ internal fun ChatContent(
             mutableStateOf(TextFieldValue(""))
         }
         val composerReply = composerDraft.replyTo?.takeIf { it.bufferId == traceBufferId }
+        val shareReview = directShareReview?.takeIf { composerDraft.hydrated && it.room.id == traceBufferId }
+        val temporaryShare =
+            shareReview?.takeIf {
+                composerDraft.text.isEmpty() && composerText.text.isEmpty() && composerReply == null && !composerDraft.submittingReply &&
+                    voiceState.staged == null && voiceState.recording == null
+            }
+        if (shareReview != null && temporaryShare == null) DirectShareDraftConfirmation(shareReview)
         var lastComposerReply by remember(traceBufferId) { mutableStateOf<MessageEntity?>(null) }
         SideEffect {
             if (composerReply != null) lastComposerReply = composerReply
@@ -4635,7 +4650,7 @@ internal fun ChatContent(
                                             .fillMaxWidth()
                                             .testTag("chat_bottom_host")
                                             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
-                                ) {
+                                ) composerHost@{
                                     AboveComposerTyping(
                                         summary =
                                             if (typingIndicatorPlacement == io.github.trevarj.motd.data.prefs.TypingIndicatorPlacement.ABOVE_COMPOSER &&
@@ -4704,6 +4719,26 @@ internal fun ChatContent(
                                             channel = conversationLabel.orEmpty(),
                                             onRejoin = onRejoin,
                                         )
+                                    }
+                                    if (temporaryShare != null) {
+                                        DirectShareTextComposer(temporaryShare, composerEnabled, composerStyle) { text ->
+                                            val plain = plainIrcText(text).trimStart()
+                                            val raw = if (plain.startsWith('/')) "/$plain" else text
+                                            if (!stageDirectShareForSend(temporaryShare.room.id, raw)) {
+                                                false
+                                            } else {
+                                                if (isLongDraft(raw)) {
+                                                    composerText = TextFieldValue(raw, TextRange(raw.length))
+                                                    longDraftPrompt = true
+                                                } else {
+                                                    val followNewest = prepareComposerSend(raw)
+                                                    onSubmit(raw, followNewest)
+                                                    if (followNewest) scope.launch { scrollToNewest(animate = true, reason = "composer_send_action") }
+                                                }
+                                                true
+                                            }
+                                        }
+                                        return@composerHost
                                     }
                                     if (eligibleEbooksRoomId != null) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {

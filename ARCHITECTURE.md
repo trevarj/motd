@@ -936,9 +936,12 @@ flowchart TD
   canonical, device-local cutoff without marking anything read. Rebuilds use first local
   receipt time to exclude muted messages even after expiry.
 - Android Direct Share publishes a bounded set of eligible recent chats on Android 11+.
-  The shortcut ID is a destination hint, not proof of consent. The selected chat reviews
-  text before queuing it against the hydrated draft and routes files with explicit URI
-  grants into normal attachment review. Generic preview mode removes named suggestions.
+  The shortcut ID is a destination hint, not proof of consent. A validated text or link
+  share opens the exact chat and waits for draft hydration. An empty composer gets focused,
+  editable temporary text; Cancel or Back discards it without saving it as a draft, and only
+  explicit Send sends it. A populated draft stays unchanged unless the user confirms
+  **Add to draft**, which appends the text. Files with explicit URI grants still enter normal
+  attachment review. Generic preview mode removes named suggestions.
 
 - Foreground receive sounds follow the exact readable row when the active chat is
   following the live end. The sound may fall back if layout stalls; it never blocks

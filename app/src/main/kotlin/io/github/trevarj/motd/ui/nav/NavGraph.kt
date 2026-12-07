@@ -172,9 +172,12 @@ fun MotdNavGraph(
         )
         onNotificationTargetHandled()
     }
-    if (incomingIntake != null && pendingShareStore != null) {
-        IncomingContentNavigation(incomingIntake, navController, pendingShareStore, onIncomingConsumed, shareDestinations)
-    }
+    val directShareReview =
+        if (incomingIntake != null && pendingShareStore != null) {
+            IncomingContentNavigation(incomingIntake, navController, pendingShareStore, onIncomingConsumed, shareDestinations)
+        } else {
+            null
+        }
     val presentations = remember(navController) { ChatPresentationRegistry() }
     val listWidth = rememberSaveable { mutableFloatStateOf(CHAT_LIST_INITIAL_DP) }
     NavHost(
@@ -378,6 +381,7 @@ fun MotdNavGraph(
                         ) {
                             ChatScreen(
                                 bufferId = route.bufferId,
+                                directShareReview = directShareReview?.takeIf { it.room.id == route.bufferId },
                                 sharedAttachmentRevision =
                                     entry.savedStateHandle
                                         .getStateFlow("sharedAttachmentRevision", 0L)

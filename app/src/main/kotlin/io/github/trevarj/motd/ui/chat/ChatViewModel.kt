@@ -3441,6 +3441,20 @@ class ChatViewModel
             invalidateAiDraftTransform()
         }
 
+        internal fun stageDirectShareForSend(
+            roomId: Long,
+            text: String,
+        ): Boolean =
+            synchronized(draftStateLock) {
+                if (!canAppendSharedLinksLocked(roomId) || currentDraftText.isNotEmpty() ||
+                    currentReplyToEventId != null || inFlightDraftSubmissions.isNotEmpty()
+                ) {
+                    return@synchronized false
+                }
+                saveDraft(text)
+                true
+            }
+
         fun saveDraft(text: String) {
             synchronized(draftStateLock) {
                 draftTextEdited = true

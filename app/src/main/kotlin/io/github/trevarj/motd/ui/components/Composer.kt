@@ -535,6 +535,7 @@ fun Composer(
     onSchedule: (() -> Unit)? = null,
     commandContextIsChannel: Boolean? = true,
     caretTrailStyle: ComposerCaretTrailStyle? = null,
+    focusOnEnter: Boolean = false,
 ) {
     val editorScrollState = rememberScrollState()
     val initialEditor = remember { IrcEditorDocument.fromRaw(value.text, value.selection.start, value.selection.end) }
@@ -864,6 +865,12 @@ fun Composer(
             }
         }
     val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(focusOnEnter, enabled, windowInfo.isWindowFocused) {
+        if (focusOnEnter && enabled && windowInfo.isWindowFocused && focusRequester.requestFocus()) {
+            withFrameNanos { }
+            keyboard?.show()
+        }
+    }
     // Reset on opening the next picker, not on close: measure can still see the old session
     // until recomposition and must not briefly fall back to its full captured height.
     var collapsingResidual by remember { mutableStateOf(false) }

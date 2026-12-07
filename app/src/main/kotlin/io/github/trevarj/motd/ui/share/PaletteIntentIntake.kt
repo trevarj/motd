@@ -9,23 +9,37 @@ import android.net.Uri
 import android.os.Process
 import android.provider.OpenableColumns
 import android.util.Base64
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -37,12 +51,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.DirectShareRoomRow
+import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.data.prefs.PaletteException
 import io.github.trevarj.motd.data.prefs.decodePaletteTree
 import io.github.trevarj.motd.data.prefs.encodePalette
 import io.github.trevarj.motd.data.prefs.parsePaletteJson
 import io.github.trevarj.motd.data.prefs.readPaletteBytes
+import io.github.trevarj.motd.irc.format.plainIrcText
 import io.github.trevarj.motd.parseJoinInvitePayload
+import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.JoinInviteRoute
 import io.github.trevarj.motd.ui.nav.PalettePreviewRoute
@@ -340,14 +357,23 @@ private fun Intent.deliveryFingerprint(
     return Base64.encodeToString(digest.digest(), Base64.NO_WRAP)
 }
 
+internal class DirectShareTextReview(
+    val token: Long,
+    val room: DirectShareRoomRow,
+    val text: String,
+    val dismiss: () -> Unit,
+    val addToDraft: () -> Unit,
+    val submit: (String, () -> Boolean) -> Unit,
+)
+
 @Composable
-fun IncomingContentNavigation(
+internal fun IncomingContentNavigation(
     intake: PaletteIntentIntake,
     navController: NavHostController,
     shares: PendingShareStore,
     onConsumed: (Intent) -> Unit,
     destinations: ShareDestinations? = null,
-) {
+): DirectShareTextReview? {
     val expiredMessage by rememberUpdatedState(stringResource(R.string.share_batch_error_expired))
     val reviewActiveMessage by rememberUpdatedState(stringResource(R.string.share_batch_error_review_active))
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -436,50 +462,53 @@ fun IncomingContentNavigation(
     val next = pending
     val text = (next?.content as? IncomingContent.Share)?.share as? PendingShare.Text
     val room = review
-    if (room != null && next != null && text != null && destinations != null) {
-        val entry = backStackEntry
-        val inRoom = entry?.destination?.hasRoute<ChatRoute>() == true && entry.toRoute<ChatRoute>().bufferId == room.id
+    val request =
+        if (room != null && next != null && text != null && destinations != null) {
+            val entry = backStackEntry
+            val inRoom = entry?.destination?.hasRoute<ChatRoute>() == true && entry.toRoute<ChatRoute>().bufferId == room.id
 
-        fun dismiss() {
-            intake.consume(next.token)?.let(onConsumed)
-        }
-        if (inRoom) {
-            AlertDialog(
-                onDismissRequest = ::dismiss,
-                title = {
-                    val label = stringResource(R.string.notification_projection_shortcut_on_network, room.title, room.network)
-                    Text(stringResource(R.string.direct_share_confirm_title, label))
-                },
-                text = { Text(text.text, modifier = Modifier.verticalScroll(rememberScrollState())) },
-                confirmButton = {
-                    TextButton(
-                        modifier = Modifier.testTag("direct_share_add_to_draft"),
-                        colors = readableTextButtonColors(),
-                        onClick = {
-                            scope.launch {
-                                val stillEligible = destinations.directTarget(room.id) == room
-                                if (!intake.isCurrent(next.token) || navController.currentBackStackEntry !== entry) return@launch
-                                if (stillEligible) {
-                                    shares.set(text)
-                                    destinations.pick(room.id, text)
-                                } else {
-                                    openPicker(text)
-                                }
-                                dismiss()
-                            }
-                        },
-                    ) { Text(stringResource(R.string.direct_share_add_to_draft)) }
-                },
-                dismissButton = {
-                    TextButton(colors = readableTextButtonColors(), onClick = ::dismiss) { Text(stringResource(R.string.action_cancel)) }
-                },
-            )
-        } else {
-            LaunchedEffect(room, entry) {
-                if (navController.currentBackStackEntry === entry) dismiss()
+            fun dismiss() {
+                intake.consume(next.token)?.let(onConsumed)
             }
+
+            fun apply(
+                edited: PendingShare.Text,
+                action: () -> Boolean,
+            ) {
+                scope.launch {
+                    val stillEligible = destinations.directTarget(room.id) == room
+                    if (!intake.isCurrent(next.token) || navController.currentBackStackEntry !== entry) return@launch
+                    if (!stillEligible) {
+                        openPicker(edited)
+                        dismiss()
+                    } else if (action()) {
+                        dismiss()
+                    }
+                }
+            }
+            if (inRoom) {
+                DirectShareTextReview(
+                    token = next.token,
+                    room = room,
+                    text = text.text,
+                    dismiss = ::dismiss,
+                    addToDraft = {
+                        apply(text) {
+                            shares.set(text)
+                            destinations.pick(room.id, text)
+                        }
+                    },
+                    submit = { edited, action -> apply(PendingShare.Text(edited), action) },
+                )
+            } else {
+                LaunchedEffect(room, entry) {
+                    if (navController.currentBackStackEntry === entry) dismiss()
+                }
+                null
+            }
+        } else {
+            null
         }
-    }
     error?.let { message ->
         AlertDialog(
             onDismissRequest = { error = null },
@@ -488,6 +517,78 @@ fun IncomingContentNavigation(
             confirmButton = {
                 TextButton(colors = readableTextButtonColors(), onClick = { error = null }) { Text(stringResource(R.string.action_ok)) }
             },
+        )
+    }
+    return request
+}
+
+@Composable
+internal fun DirectShareDraftConfirmation(review: DirectShareTextReview) {
+    AlertDialog(
+        onDismissRequest = review.dismiss,
+        title = {
+            val label = stringResource(R.string.notification_projection_shortcut_on_network, review.room.title, review.room.network)
+            Text(stringResource(R.string.direct_share_confirm_title, label))
+        },
+        text = { Text(review.text, modifier = Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = {
+            TextButton(
+                modifier = Modifier.testTag("direct_share_add_to_draft"),
+                colors = readableTextButtonColors(),
+                onClick = review.addToDraft,
+            ) { Text(stringResource(R.string.direct_share_add_to_draft)) }
+        },
+        dismissButton = {
+            TextButton(colors = readableTextButtonColors(), onClick = review.dismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DirectShareTextComposer(
+    review: DirectShareTextReview,
+    enabled: Boolean,
+    style: ComposerStyle,
+    onSend: (String) -> Boolean,
+) {
+    key(review.token) {
+        var value by remember { mutableStateOf(TextFieldValue(review.text, TextRange(review.text.length))) }
+        val keyboard = LocalSoftwareKeyboardController.current
+
+        fun cancel() {
+            keyboard?.hide()
+            review.dismiss()
+        }
+
+        BackHandler(enabled = !WindowInsets.isImeVisible, onBack = ::cancel)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.direct_share_temporary_label),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            TextButton(
+                modifier = Modifier.testTag("direct_share_cancel_prefill"),
+                colors = readableTextButtonColors(),
+                onClick = ::cancel,
+            ) { Text(stringResource(R.string.action_cancel)) }
+        }
+        Composer(
+            value = value,
+            onValueChange = { value = it },
+            onSend = {
+                val text = value.text
+                if (plainIrcText(text).isBlank()) return@Composer
+                review.submit(text) { onSend(text) }
+            },
+            enabled = enabled,
+            sendEnabled = plainIrcText(value.text).isNotBlank(),
+            composerStyle = style,
+            focusOnEnter = true,
         )
     }
 }
