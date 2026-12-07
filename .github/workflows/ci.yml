@@ -221,52 +221,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Resolve emulator revision for the AVD cache key
-        id: emulator-revision
-        run: |
-          set -uo pipefail
-          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
-          revision=""
-          if [ -x "$sdk/emulator/emulator" ]; then
-            revision="$(timeout 60 "$sdk/emulator/emulator" -version 2>/dev/null \
-              | sed -n 's/.*emulator version \([0-9][0-9A-Za-z.]*\).*/\1/p' \
-              | head -n 1)" || revision=""
-          fi
-          if [ -z "$revision" ] && [ -x "$sdk/cmdline-tools/latest/bin/sdkmanager" ]; then
-            revision="$(timeout 300 "$sdk/cmdline-tools/latest/bin/sdkmanager" \
-              --list_installed 2>/dev/null \
-              | awk -F'|' '$1 ~ /^[[:space:]]*emulator[[:space:]]*$/ {
-                  gsub(/[[:space:]]/, "", $2); print $2; exit }')" || revision=""
-          fi
-          if [ -z "$revision" ] && [ -n "${ImageVersion:-}" ]; then
-            revision="image-${ImageVersion}"
-          fi
-          if [ -z "$revision" ]; then
-            revision="unresolved-${GITHUB_RUN_ID:-$(date +%s)}"
-          fi
-          revision="$(printf '%s' "$revision" | tr -c 'A-Za-z0-9._-' '-')"
-          echo "Emulator revision for AVD cache key: $revision"
-          echo "revision=$revision" >> "$GITHUB_OUTPUT"
-      - name: AVD cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: avd-cache
-        with:
-          path: ~/.android/avd/*
-          key: avd-api34-default-x86_64-pixel6-userdata3g-emu-${{ steps.emulator-revision.outputs.revision }}
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 34
-          target: default
-          arch: x86_64
-          profile: pixel_6
-          # Leave room for the APKs and native build outputs on hosted runners.
-          disk-size: 3G
-          force-avd-creation: false
-          disable-animations: false
-          emulator-options: -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect
-          script: echo "Generated AVD snapshot for caching."
       - name: Start hermetic bouncer stack
         run: ./test/e2e/hermetic-stack.sh up
       - name: Run required isolated journeys
@@ -276,11 +230,11 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_6
+          emulator-build: '15507667'
           disk-size: 3G
-          force-avd-creation: false
           emulator-port: 5554
           disable-animations: true
-          emulator-options: -no-window -no-snapshot-save -noaudio -no-boot-anim -gpu swiftshader_indirect
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
           script: bash ./test/e2e/ci-emulator-suite.sh emulator-5554
       - name: Audit required diagnostics before upload
         if: always()

@@ -230,9 +230,10 @@ Required CI uses the direct launcher: AGP 9.4's connected task can report succes
 after `Invalid userId -2` without starting any case. Direct mode requires a
 completed instrumentation result from each of the four discovered methods.
 
-The hosted launcher first runs `ci-emulator-suite.sh` with the action's explicit
-emulator serial. It requires GitHub CI and QEMU confirmation before removing the
-two E2E packages, so cached userdata cannot retain APKs signed by another runner.
+Required CI cold-boots a fresh API 34 AVD with the emulator build used by the
+local Nix shell. The hosted launcher runs `ci-emulator-suite.sh` with the action's
+explicit serial. It requires GitHub CI and QEMU confirmation before removing any
+preinstalled E2E packages.
 Normal local launchers never perform this uninstall. Build, install, discovery and
 data-clear failures abort before running cases against stale or uninitialized state.
 
