@@ -1790,9 +1790,18 @@ private fun Modifier.twoLineMessageBorder(
         val outline = shape.createOutline(extent, layoutDirection, this)
         val border =
             Path().apply {
-                fillType = PathFillType.EvenOdd
-                addOutline(outline)
-                if (extent.width > 2 * width && extent.height > top + bottom) {
+                if (extent.width <= 2 * width || extent.height <= top + bottom) {
+                    addOutline(outline)
+                } else if (outline is Outline.Rectangle) {
+                    val right = extent.width - width
+                    val lower = extent.height - bottom
+                    addRect(Rect(0f, 0f, extent.width, top))
+                    addRect(Rect(0f, lower, extent.width, extent.height))
+                    addRect(Rect(0f, top, width, lower))
+                    addRect(Rect(right, top, extent.width, lower))
+                } else {
+                    fillType = PathFillType.EvenOdd
+                    addOutline(outline)
                     val inner = Rect(width, top, extent.width - width, extent.height - bottom)
                     if (outline is Outline.Rounded) {
                         val corners = outline.roundRect

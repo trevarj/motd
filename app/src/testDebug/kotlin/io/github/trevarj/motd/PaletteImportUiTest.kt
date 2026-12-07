@@ -833,7 +833,7 @@ class PaletteImportUiTest {
             ) {
                 nav = rememberNavController()
                 Surface(Modifier.fillMaxSize()) {
-                    val review = IncomingContentNavigation(intake!!, nav, shares, { consumed.add(it) }, destinations)
+                    val review = incomingContentNavigation(intake!!, nav, shares, { consumed.add(it) }, destinations)
                     NavHost(navController = nav, startDestination = ChatListRoute) {
                         composable<ChatListRoute> { Text("Channels") }
                         composable<ChatRoute> { entry ->

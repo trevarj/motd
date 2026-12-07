@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Process
 import android.provider.OpenableColumns
 import android.util.Base64
@@ -267,7 +268,9 @@ class PaletteIntentIntake(
     ) {
         val batch = if (intent.action == Intent.ACTION_SEND_MULTIPLE) getApplication<Application>().readSharedFiles(intent) else null
         val shortcut =
-            if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE)
+            ) {
                 intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID)
             } else {
                 null
@@ -367,7 +370,7 @@ internal class DirectShareTextReview(
 )
 
 @Composable
-internal fun IncomingContentNavigation(
+internal fun incomingContentNavigation(
     intake: PaletteIntentIntake,
     navController: NavHostController,
     shares: PendingShareStore,

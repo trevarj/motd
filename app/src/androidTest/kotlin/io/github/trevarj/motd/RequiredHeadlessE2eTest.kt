@@ -395,6 +395,7 @@ class RequiredHeadlessE2eTest {
                 }
             assertEquals(listOf(replied.id), replyRows.map { it.id })
             ChatListRobot(compose).awaitTag("chatlist_row_$bufferId")
+            runBlocking { connectionProbe.awaitReady(network.childId, setOf("draft/read-marker")) }
 
             // Another mention would update the captured mark-read PendingIntent's boundary.
             runBlocking { awaitWallClockAfter(mention.serverTime) }
@@ -404,12 +405,13 @@ class RequiredHeadlessE2eTest {
             assertTrue(!ordinary.hasMention)
             assertTrue(mention.serverTime < ordinary.serverTime)
             readAction.actionIntent.send(context, 0, Intent())
+            // Wait for the bouncer's timestamp-only echo to replace the precise local event ID.
             val markedRoom =
                 runBlocking {
                     withTimeout(20_000) {
                         bootstrap.seams.buffers().observeBuffer(bufferId).first { room ->
-                            room != null &&
-                                markerAtLeast(room.localReadAnchorTime, room.localReadAnchorEventId, mention.anchor())
+                            room != null && room.readMarkerTime == mention.serverTime &&
+                                room.localReadAnchorTime == mention.serverTime && room.localReadAnchorEventId == Long.MAX_VALUE
                         }
                     }
                 }
@@ -448,8 +450,11 @@ class RequiredHeadlessE2eTest {
                     val buffers = bootstrap.seams.buffers()
                     checkNotNull(buffers.observeBuffer(bufferId).first())
                 }
+            assertTrue(checkNotNull(roomAfterMute.notificationMuteUntil) > System.currentTimeMillis())
             assertEquals(markedRoom.localReadAnchorTime, roomAfterMute.localReadAnchorTime)
             assertEquals(markedRoom.localReadAnchorEventId, roomAfterMute.localReadAnchorEventId)
+            assertEquals(markedRoom.readMarkerTime, roomAfterMute.readMarkerTime)
+            assertEquals(markedRoom.localUnreadFloorTime, roomAfterMute.localUnreadFloorTime)
             assertTrue(!markerAtLeast(roomAfterMute.localReadAnchorTime, roomAfterMute.localReadAnchorEventId, snoozed.anchor()))
             milestones.record("notification_muted_without_reading", "buffer=$bufferId event=${snoozed.id}")
         }

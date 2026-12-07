@@ -113,11 +113,11 @@ import io.github.trevarj.motd.ui.settings.labs.AiLabsScreen
 import io.github.trevarj.motd.ui.settings.labs.AiModelLibraryScreen
 import io.github.trevarj.motd.ui.settings.labs.GestureMenuEditorScreen
 import io.github.trevarj.motd.ui.settings.labs.LabsScreen
-import io.github.trevarj.motd.ui.share.IncomingContentNavigation
 import io.github.trevarj.motd.ui.share.PaletteIntentIntake
 import io.github.trevarj.motd.ui.share.PendingShareStore
 import io.github.trevarj.motd.ui.share.ShareDestinations
 import io.github.trevarj.motd.ui.share.SharePickerScreen
+import io.github.trevarj.motd.ui.share.incomingContentNavigation
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import kotlinx.coroutines.launch
 import kotlin.reflect.typeOf
@@ -174,7 +174,7 @@ fun MotdNavGraph(
     }
     val directShareReview =
         if (incomingIntake != null && pendingShareStore != null) {
-            IncomingContentNavigation(incomingIntake, navController, pendingShareStore, onIncomingConsumed, shareDestinations)
+            incomingContentNavigation(incomingIntake, navController, pendingShareStore, onIncomingConsumed, shareDestinations)
         } else {
             null
         }

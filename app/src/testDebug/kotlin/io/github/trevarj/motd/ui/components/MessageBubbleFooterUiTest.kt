@@ -2595,7 +2595,9 @@ class MessageBubbleFooterUiTest {
                     val wallpaper = subduedImage.toPixelMap()
                     val sampleBounds = sample.fetchSemanticsNode().boundsInRoot
                     val row = compose.onNodeWithTag("contrast_message", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                    for (x in (row.left - sampleBounds.left + 8).toInt() until (row.right - sampleBounds.left - 8).toInt()) {
+                    val cornerRadius = if (messageKind == MessageKind.ACTION) 0.dp else 12.dp
+                    val inset = with(compose.density) { kotlin.math.ceil((4.dp + cornerRadius).toPx()).toInt() }
+                    for (x in (row.left - sampleBounds.left + inset).toInt() until (row.right - sampleBounds.left - inset).toInt()) {
                         for (y in (row.top - sampleBounds.top + 2).toInt() until (row.bottom - sampleBounds.top - 2).toInt()) {
                             assertEquals("$layout $messageKind Dimmed must keep its opaque canvas at $x,$y", noWallpaper[x, y], wallpaper[x, y])
                         }
