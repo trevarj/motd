@@ -57,14 +57,17 @@ import io.github.trevarj.motd.push.WebPushCrypto
 import io.github.trevarj.motd.push.launchUnifiedPushBroadcast
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -2134,6 +2137,74 @@ class EventProcessorTest {
             assertEquals("newMe", row.sender)
             assertEquals("bob-account", row.senderAccount)
             assertNull(db.bufferDao().byName(networkId, "oldme"))
+        }
+
+    @Test
+    fun liveMentionArrivalsOnlyPublishNewAlertingPeerRows() =
+        runTest {
+            val persistedSettings = DataStoreSettingsRepository(ApplicationProvider.getApplicationContext())
+            val rules =
+                object : SettingsRepository by persistedSettings {
+                    override val keywordHighlightRules =
+                        flowOf(listOf(KeywordHighlightRule("quiet", alerts = false), KeywordHighlightRule("urgent", alerts = true)))
+                }
+            val liveMentionArrivals = LiveMentionArrivals()
+            val processor =
+                EventProcessor(
+                    db,
+                    TypingTrackerImpl(),
+                    MessageNotifier.Noop,
+                    settingsRepository = rules,
+                    liveMentionArrivals = liveMentionArrivals,
+                )
+            processor.onRegistered(networkId, "me", mapOf("CASEMAPPING" to "rfc1459"))
+
+            val direct =
+                IrcEvent.ChatMessage(
+                    ctx = ctx(msgid = "direct", time = 2_000),
+                    kind = IrcEvent.ChatKind.PRIVMSG,
+                    source = Prefix("alice"),
+                    target = "#chan",
+                    text = "hello me",
+                    isSelf = false,
+                    replyToMsgid = null,
+                )
+            processor.process(networkId, direct.copy(ctx = ctx(msgid = "before-subscriber", time = 1_000)))
+
+            val observed = mutableListOf<LiveMentionArrivals.Arrival>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                liveMentionArrivals.arrivals.collect { observed += it }
+            }
+
+            processor.process(networkId, direct)
+            processor.process(networkId, direct)
+            val silent = direct.copy(ctx = ctx(msgid = "silent", time = 3_000), text = "quiet news")
+            processor.process(networkId, silent)
+            val alert = direct.copy(ctx = ctx(msgid = "alert", time = 4_000), text = "urgent news")
+            processor.process(networkId, alert)
+            val history = direct.copy(ctx = ctx(msgid = "history", time = 500))
+            processor.process(networkId, IrcEvent.HistoryBatch("#chan", listOf(history)))
+            processor.process(networkId, history)
+            val push = direct.copy(ctx = ctx(msgid = "push", time = 5_000))
+            processor.processPush(networkId, push)
+            processor.process(networkId, push)
+            processor.process(networkId, direct.copy(ctx = ctx(msgid = "self", time = 6_000), source = Prefix("me"), isSelf = true))
+
+            val room = db.bufferDao().byName(networkId, "#chan")!!
+            val rows = pagingList(room.id).associateBy { it.msgid }
+            assertEquals(KeywordMatch.SILENT, rows.getValue("silent").keywordMatch)
+            assertTrue(rows.getValue("silent").hasMention)
+            assertEquals(KeywordMatch.ALERT, rows.getValue("alert").keywordMatch)
+            assertTrue(rows.getValue("history").hasMention)
+            assertTrue(rows.getValue("push").hasMention)
+            testScheduler.runCurrent()
+            assertEquals(
+                listOf(
+                    LiveMentionArrivals.Arrival(room.id, rows.getValue("direct").id),
+                    LiveMentionArrivals.Arrival(room.id, rows.getValue("alert").id),
+                ),
+                observed,
+            )
         }
 
     @Test

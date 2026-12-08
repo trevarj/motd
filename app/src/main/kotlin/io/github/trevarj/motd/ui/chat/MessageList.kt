@@ -125,6 +125,7 @@ import io.github.trevarj.motd.data.db.InviteState
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.TimelineAnchor
+import io.github.trevarj.motd.data.db.alertsAsMention
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.PaletteDocument
@@ -154,6 +155,7 @@ import io.github.trevarj.motd.ui.components.LocalLinkMediaConsent
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewAwaiting
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewFailed
+import io.github.trevarj.motd.ui.components.LocalTwoLineMentionShimmer
 import io.github.trevarj.motd.ui.components.MessageBubble
 import io.github.trevarj.motd.ui.components.MessagePaintedContent
 import io.github.trevarj.motd.ui.components.NewMessagesDivider
@@ -468,6 +470,7 @@ fun MessageList(
     onVoiceTranscribe: (AudioPlaybackRequest, Boolean) -> Unit = { _, _ -> },
     onVoiceTranscriptionCancel: (String) -> Unit = {},
     liveEntryIds: Set<Long> = emptySet(),
+    mentionShimmers: Map<Long, () -> Float> = emptyMap(),
     suppressOutgoingPlacement: Boolean = false,
     onLiveEntryConsumed: (Long) -> Unit = {},
     reactionChips: (String) -> List<ReactionChip> = { emptyList() },
@@ -891,6 +894,7 @@ fun MessageList(
                         directMessage = directMessage,
                         dimmed = foolMode == FoolsMode.DIMMED && !renderExpanded,
                         mentionAttention = mentionAttention,
+                        mentionShimmer = if (twoLine && mentionAttention && msg.alertsAsMention) mentionShimmers[msg.id] else null,
                         fallbackSender = conversationName.takeUnless { collapseSystemEvents },
                         dickordEnabled = dickordEnabled,
                         older = older,
@@ -1884,6 +1888,7 @@ private fun MessageRow(
     directMessage: Boolean,
     dimmed: Boolean,
     mentionAttention: Boolean,
+    mentionShimmer: (() -> Float)?,
     fallbackSender: String?,
     dickordEnabled: Boolean,
     older: MessageEntity?,
@@ -2280,6 +2285,7 @@ private fun MessageRow(
                     LocalLinkPreviewActions provides linkUrl?.let { LinkPreviewActions(it, onReadClick) },
                     LocalLinkPreviewAwaiting provides previewAwaiting,
                     LocalLinkPreviewFailed provides previewFailed,
+                    LocalTwoLineMentionShimmer provides mentionShimmer,
                     io.github.trevarj.motd.ui.components.LocalMessageSelection provides onSelectionDismiss.takeIf { selecting },
                     io.github.trevarj.motd.ui.components.LocalMessageActionsEnabled provides !selecting,
                     io.github.trevarj.motd.ui.components.LocalMessageSelectionBounds provides onSelectionBounds,

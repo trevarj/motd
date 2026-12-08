@@ -442,17 +442,19 @@ flowchart TD
   Appearance → Transparency and blur owns continuous 0–100 controls for ordinary PRIVMSG, NOTICE, and ACTION
   backings in every layout, with or without nickname tint: opacity defaults to 100%, and independent
   wallpaper blur defaults to Off (0), mapping linearly to 32dp at 100. Zero opacity removes tint,
-  not blur; content, child surfaces, incoming mention fills, and attention markers remain sharp.
+  not blur; content, child surfaces, and attention markers remain sharp.
   Dimming precedes tint alpha, and contrast uses the fill composited over the known theme canvas,
   not arbitrary wallpaper pixels. Two-line tinted/ACTION fills retain their existing 90%/opaque
   baseline before multiplying opacity; zero tint keeps the existing no-elevation rule.
-  Ordinary incoming mentions keep their existing fill/alpha and do not sample backdrop blur;
-  ACTION mentions retain their layout's ordinary opacity/blur controls. The existing UI
-  `mentionAttention` decision adds a persistent marker to PRIVMSG, NOTICE, and ACTION
-  without moving content. Comfortable and Compact keep the RTL-aware primary rail.
-  Two-line uses a contrast-fitted primary outline on the exact message, not the sender turn;
-  adjacent mentions in a flush join share one outline stroke. ACTION keeps its square backing
-  inside the same 4dp inset as the outline. Nonmention ACTION rails retain tertiary.
+  Comfortable and Compact keep their incoming mention fills and RTL-aware primary rail.
+  Two-line uses the ordinary fill, opacity, and backdrop behavior and replaces its mention
+  outline with a contrast-fitted RTL-aware rail inside the existing backing inset.
+  The rail marks the exact message for PRIVMSG, NOTICE, and ACTION; flush adjacent mentions
+  share it without marking nonmention neighbors. Nonmention ACTION rails retain tertiary.
+  Direct mentions (including replies to self) and alert keywords can sweep the backing once,
+  only after a new live canonical insert reaches the visible, followed Two-line timeline.
+  History, push, duplicate observations, silent keywords, and reduced motion stay static.
+  The transient signal neither replays on scrolling nor changes highlight or notification policy.
   Timestamp ink is subdued independently of delivery status and contrast-fitted to 4.5:1
   against the resolved backing in all layouts.
   No arrival pulse is implemented: `EventOrigin.LIVE` identifies socket delivery, not

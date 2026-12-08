@@ -71,6 +71,7 @@ import io.github.trevarj.motd.data.repo.ViewportRefreshAnchor
 import io.github.trevarj.motd.data.repo.entryAnchorPagingKey
 import io.github.trevarj.motd.data.sync.HistoryGapFiller
 import io.github.trevarj.motd.data.sync.HistoryPageLoader
+import io.github.trevarj.motd.data.sync.LiveMentionArrivals
 import io.github.trevarj.motd.data.sync.NoopHistoryGapFiller
 import io.github.trevarj.motd.data.sync.historySource
 import io.github.trevarj.motd.data.visibility.CONVERSATION_KINDS
@@ -369,6 +370,7 @@ class ChatViewModel
         contentPreviewPrefs: ContentPreviewPrefs,
         private val readAloudController: ReadAloudController,
         internal val receiveSoundPresentation: ChatReceiveSoundPresentation = ChatReceiveSoundPresentation(),
+        internal val liveMentionArrivals: LiveMentionArrivals = LiveMentionArrivals(),
     ) : ViewModel() {
         private val foolPreferencesEditor = FoolPreferencesEditor(settingsRepository)
 

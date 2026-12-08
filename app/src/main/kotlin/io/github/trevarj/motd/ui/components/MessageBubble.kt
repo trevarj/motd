@@ -35,6 +35,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -50,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -58,8 +60,13 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.FirstBaseline
@@ -89,6 +96,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.airbnb.lottie.compose.LottieAnimation
@@ -314,6 +322,9 @@ private fun Modifier.chatBubbleWidth(leadingGutter: Dp = 0.dp): Modifier =
 
 /** Display-only samples keep their text semantics without offering timeline actions. */
 internal val LocalMessageActionsEnabled = staticCompositionLocalOf { true }
+
+/** Present only on the arriving Two-line row; sample animation state in draw, not composition. */
+internal val LocalTwoLineMentionShimmer = compositionLocalOf<(() -> Float)?> { null }
 
 /**
  * Tap + long-press shared by every message density. A feed jump or active-reader selection ripples;
@@ -1418,15 +1429,16 @@ private fun ActionMessageRow(
     val actionDescription = stringResource(R.string.chat_action_message)
     val actionLabel = if (LocalFoolBodyConcealment.current.concealed) actionAccessibilityLabel(displaySender, "") else actionAccessibilityLabel(displaySender, text)
     val spacing = LocalSpacing.current
+    val showWarningFill = hasMention && !spacing.twoLine
     val semanticColors = LocalMotdSemanticColors.current
     val accent =
-        if (hasMention) {
+        if (showWarningFill) {
             semanticColors.warning
         } else {
             MaterialTheme.colorScheme.tertiary
         }
     val rowColor =
-        if (hasMention) {
+        if (showWarningFill) {
             semanticColors.warningContainer.copy(alpha = MENTION_ROW_TINT_ALPHA)
         } else {
             MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = ACTION_ROW_TINT_ALPHA)
@@ -1525,7 +1537,9 @@ private fun ActionMessageRow(
                     .messageBacking(drawFill, horizontalInset = backingInset)
                     .then(
                         if (spacing.twoLine) {
-                            Modifier.twoLineMessageBorder(RectangleShape, contrastRow, hasMention)
+                            Modifier
+                                .twoLineMentionTreatment(RectangleShape, hasMention, contrastRow, bodyColor, dimmed, drawFill.alpha < 1f)
+                                .twoLineMessageBorder(RectangleShape)
                         } else {
                             Modifier
                         },
@@ -1803,27 +1817,17 @@ private val TwoLineBackingInset = 4.dp
 @Composable
 private fun Modifier.twoLineMessageBorder(
     shape: Shape,
-    contrastFill: Color,
-    hasMention: Boolean,
     joinAbove: Boolean = false,
     joinBelow: Boolean = false,
-    joinMentionAbove: Boolean = false,
-    joinMentionBelow: Boolean = false,
 ): Modifier {
-    if (!hasMention && !LocalTwoLineMessageBorders.current) return this
-    val scheme = MaterialTheme.colorScheme
-    val color =
-        if (hasMention) {
-            remember(scheme.primary, contrastFill) { ensureContrast(scheme.primary, listOf(contrastFill), 3.0) }
-        } else {
-            scheme.onSurface.copy(alpha = 0.08f)
-        }
+    if (!LocalTwoLineMessageBorders.current) return this
+    val color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     return drawWithCache {
         val inset = TwoLineBackingInset.toPx().coerceAtMost(size.width / 2f)
         val extent = Size(size.width - 2 * inset, size.height)
-        val width = (if (hasMention) 1.5.dp else 1.dp).toPx()
-        val top = if (joinAbove && (!hasMention || joinMentionAbove)) 0f else width
-        val bottom = if (joinBelow && (!hasMention || joinMentionBelow)) 0f else width
+        val width = 1.dp.toPx()
+        val top = if (joinAbove) 0f else width
+        val bottom = if (joinBelow) 0f else width
         val outline = shape.createOutline(extent, layoutDirection, this)
         val border =
             Path().apply {
@@ -1864,6 +1868,104 @@ private fun Modifier.twoLineMessageBorder(
         onDrawWithContent {
             drawContent()
             translate(inset, 0f) { drawPath(border, color) }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.twoLineMentionTreatment(
+    shape: Shape,
+    hasMention: Boolean,
+    contrastFill: Color,
+    bodyInk: Color,
+    dimmed: Boolean,
+    wallpaperVisible: Boolean,
+    joinAbove: Boolean = false,
+    joinBelow: Boolean = false,
+): Modifier {
+    if (!hasMention) return this
+    val primary = MaterialTheme.colorScheme.primary
+    val railColor = remember(primary, contrastFill) { ensureContrast(primary, listOf(contrastFill), 3.0) }
+    // Keep an inner keyline when wallpaper can match the primary rail.
+    val edgeColor =
+        if (wallpaperVisible) {
+            remember(contrastFill, railColor) { ensureContrast(contrastFill, listOf(railColor), 3.0) }
+        } else {
+            Color.Unspecified
+        }
+    val progress = LocalTwoLineMentionShimmer.current
+    val sweepColor =
+        if (progress == null) {
+            Color.Unspecified
+        } else {
+            remember(railColor, contrastFill, bodyInk, dimmed) {
+                val minimum = minOf(contrastRatio(bodyInk, contrastFill), if (dimmed) DIMMED_MESSAGE_TEXT_CONTRAST else MESSAGE_TEXT_CONTRAST)
+                val tint = railColor.copy(alpha = 0.12f)
+                // Fit the peak over the effective backing, not the uncomposited row tint.
+                if (contrastRatio(bodyInk, tint.compositeOver(contrastFill)) >= minimum) {
+                    tint
+                } else {
+                    (if (bodyInk.luminance() > contrastFill.luminance()) Color.Black else Color.White).copy(alpha = tint.alpha)
+                }
+            }
+        }
+    return drawWithCache {
+        val inset = TwoLineBackingInset.toPx().coerceAtMost(size.width / 2f)
+        val extent = Size(size.width - 2 * inset, size.height)
+        val mask = if (shape == RectangleShape) null else Path().apply { addOutline(shape.createOutline(extent, layoutDirection, this@drawWithCache)) }
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        val railWidth = 3.dp.toPx().coerceAtMost(extent.width)
+        val railX = if (rtl) extent.width - railWidth else 0f
+        val capInset = 2.dp.toPx()
+        val railTop = if (joinAbove) 0f else capInset
+        val railBottom = if (joinBelow) extent.height else extent.height - capInset
+        val cap = CornerRadius(railWidth / 2f)
+        val topCap = if (joinAbove) CornerRadius.Zero else cap
+        val bottomCap = if (joinBelow) CornerRadius.Zero else cap
+        val rail =
+            Path().apply {
+                if (railWidth > 0f && railBottom > railTop) {
+                    addRoundRect(RoundRect(railX, railTop, railX + railWidth, railBottom, topCap, topCap, bottomCap, bottomCap))
+                }
+            }
+        val edgeWidth = if (wallpaperVisible) minOf(1.dp.toPx(), railWidth / 3f) else 0f
+        val edgeX = if (rtl) railX else railX + railWidth - edgeWidth
+
+        fun DrawScope.drawRail() {
+            drawPath(rail, railColor)
+            if (edgeWidth > 0f) {
+                clipRect(left = edgeX, right = edgeX + edgeWidth) { drawPath(rail, edgeColor) }
+            }
+        }
+
+        val bandWidth = if (progress != null) extent.width * 0.60f else 0f
+        val band =
+            if (bandWidth > 0f) {
+                val edge = sweepColor.copy(alpha = 0f)
+                val shoulder = sweepColor.copy(alpha = sweepColor.alpha * 0.45f)
+                Brush.horizontalGradient(0f to edge, 0.25f to shoulder, 0.5f to sweepColor, 0.75f to shoulder, 1f to edge, endX = bandWidth)
+            } else {
+                null
+            }
+        onDrawWithContent {
+            if (band != null) {
+                val fraction = progress?.invoke() ?: 0f
+                if (fraction > 0f && fraction < 1f) {
+                    val position = if (rtl) 1f - fraction else fraction
+                    val x = (extent.width + bandWidth) * position - bandWidth
+                    withTransform({
+                        translate(inset, 0f)
+                        if (mask == null) clipRect(0f, 0f, extent.width, extent.height) else clipPath(mask)
+                        translate(x, 0f)
+                    }) {
+                        drawRect(band, size = Size(bandWidth, extent.height))
+                    }
+                }
+            }
+            drawContent()
+            translate(inset, 0f) {
+                if (mask == null) drawRail() else clipPath(mask) { drawRail() }
+            }
         }
     }
 }
@@ -1940,10 +2042,9 @@ private fun TwoLineMessageRow(
     val codeColor = readingInk(MaterialTheme.colorScheme)
     // Per-nick row wash (same treatment as COMPACT): a faint tint of the sender's own nick color
     // behind the whole row so runs of a nick's messages are trackable by speaker.
+    val tintNickname = LocalNicknameBackgroundsEnabled.current
     val rowTint =
-        if (hasMention) {
-            LocalMotdSemanticColors.current.warningContainer.copy(alpha = MENTION_ROW_TINT_ALPHA)
-        } else if (LocalNicknameBackgroundsEnabled.current) {
+        if (tintNickname) {
             nameInk.copy(alpha = TWO_LINE_ROW_TINT_ALPHA)
         } else {
             Color.Transparent
@@ -1951,13 +2052,8 @@ private fun TwoLineMessageRow(
     val canvas = MaterialTheme.colorScheme.background
     val normalPaintedRow = rowTint.compositeOver(canvas)
     val paintedRow = messageContainerColor(normalPaintedRow, canvas, dimmed)
-    val baselineFill =
-        if (LocalNicknameBackgroundsEnabled.current || hasMention) {
-            if (dimmed) paintedRow else twoLineContrastFill(paintedRow)
-        } else {
-            paintedRow
-        }
-    val backgroundAlpha = if (hasMention) 1f else LocalMessageBackgroundOpacityPercent.current / 100f
+    val baselineFill = if (tintNickname && !dimmed) twoLineContrastFill(paintedRow) else paintedRow
+    val backgroundAlpha = LocalMessageBackgroundOpacityPercent.current / 100f
     val drawFill = messageBackingFill(baselineFill, backgroundAlpha)
     val contrastRow = drawFill.compositeOver(canvas)
     val bodyInk = codeColor
@@ -1985,8 +2081,17 @@ private fun TwoLineMessageRow(
             modifier
                 .fillMaxWidth()
                 .then(containerModifier)
-                .messageBacking(drawFill, blurEnabled = !hasMention, shape = shape, horizontalInset = TwoLineBackingInset)
-                .twoLineMessageBorder(shape, contrastRow, hasMention, joinAbove, joinBelow, joinMentionAbove, joinMentionBelow),
+                .messageBacking(drawFill, shape = shape, horizontalInset = TwoLineBackingInset)
+                .twoLineMentionTreatment(
+                    shape,
+                    hasMention,
+                    contrastRow,
+                    bodyColor,
+                    dimmed,
+                    wallpaperVisible = drawFill.alpha < 1f,
+                    joinAbove = joinAbove && joinMentionAbove,
+                    joinBelow = joinBelow && joinMentionBelow,
+                ).twoLineMessageBorder(shape, joinAbove, joinBelow),
         sourceModifier =
             Modifier.messageRowClicks(
                 onClick = onClick,

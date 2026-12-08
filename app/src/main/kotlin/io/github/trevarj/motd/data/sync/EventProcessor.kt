@@ -152,6 +152,7 @@ class EventProcessor
         private val notificationSettings: NotificationSettings = NotificationSettings.Noop,
         private val incomingMessageReader: IncomingMessageReader = IncomingMessageReader.Noop,
         private val settingsRepository: SettingsRepository? = null,
+        private val liveMentionArrivals: LiveMentionArrivals = LiveMentionArrivals(),
     ) : IrcEventSink {
         private val networkDao get() = db.networkDao()
         private val networkIdentityDao get() = db.networkIdentityDao()
@@ -1086,6 +1087,12 @@ class EventProcessor
                 )
                 if (canonical.kind == MessageKind.REDACTED) {
                     return if (result.redactionMerged) canonical.bufferId to canonical.id else null
+                }
+                if (origin == EventOrigin.LIVE && result is IngestResult.Inserted &&
+                    !canonical.isSelf && type != BufferType.SERVER && !isServerSource(canonical.sender) &&
+                    canonical.hasMention && canonical.alertsAsMention
+                ) {
+                    liveMentionArrivals.publish(canonical.bufferId, canonical.id)
                 }
                 if (origin == EventOrigin.LIVE &&
                     !canonical.isSelf && !canonical.suppressesNotifications &&

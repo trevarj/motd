@@ -208,6 +208,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.paging.ItemSnapshotList
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -260,6 +261,7 @@ import io.github.trevarj.motd.data.prefs.decodeWallpaperChatChoice
 import io.github.trevarj.motd.data.prefs.matchesConfiguredNick
 import io.github.trevarj.motd.data.prefs.resolveWallpaper
 import io.github.trevarj.motd.data.repo.ViewportRefreshAnchor
+import io.github.trevarj.motd.data.sync.LiveMentionArrivals
 import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.dcc.EbooksResultCache
@@ -364,6 +366,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -750,6 +753,7 @@ internal fun ChatScreen(
         presentation = presentation,
         presentationLease = presentationLease,
         reportReceiveSoundViewport = reportReceiveSoundViewport,
+        liveMentionArrivals = viewModel.liveMentionArrivals.arrivals,
         presentationRevision = presentationRevision,
         entryFallback = pagingGeneration?.fallback,
         entryPreparationReady = entryPreparationReady,
@@ -1652,6 +1656,7 @@ internal fun ChatContent(
     composerCaretTrailStyle: ComposerCaretTrailStyle? = null,
     scheduledComposer: ScheduledComposerActions? = null,
     reportReceiveSoundViewport: ((Boolean, Set<Long>?) -> Unit)? = null,
+    liveMentionArrivals: Flow<LiveMentionArrivals.Arrival>? = null,
 ) {
     val globalCompactNickBrackets = LocalCompactNickBrackets.current
     val wallpaperSource = rememberSurfaceBackdropSource()
@@ -3725,6 +3730,28 @@ internal fun ChatContent(
 
         fun liveViewportAvailable(): Boolean = !listState.isScrollInProgress && programmaticScrolls == 0 && !explicitJumpPending && !latestHasPendingJump()
 
+        val mentionShimmers =
+            if (liveMentionArrivals != null && buffer != null && conversationLayout.effective == LayoutDensity.TWO_LINE) {
+                rememberLiveMentionShimmers(
+                    arrivals = liveMentionArrivals,
+                    bufferId = buffer.id,
+                    timeline = items,
+                    canPresent = {
+                        timelineVisible && initialPositionSettled && payloadAllowed && !suppressNextAutoFollow &&
+                            autoFollow.following && liveViewportAvailable() && presentationLease?.ownsSlot() != false
+                    },
+                    isVisible = { id ->
+                        val layout = listState.layoutInfo
+                        layout.visibleItemsInfo.any { item ->
+                            item.key == id &&
+                                timelineItemIsVisible(item, layout, readBottomHostHeightPx(), rowContentMetrics, readTopHostHeightPx())
+                        }
+                    },
+                )
+            } else {
+                emptyMap()
+            }
+
         LaunchedEffect(items, initialPositionSettled, visibilityPolicy, payloadAllowed) {
             if (!initialPositionSettled) return@LaunchedEffect
             snapshotFlow {
@@ -5151,6 +5178,7 @@ internal fun ChatContent(
                                                 externalTranslations = externalTranslations,
                                                 onDismissExternalTranslation = onDismissExternalTranslation,
                                                 liveEntryIds = entries,
+                                                mentionShimmers = mentionShimmers,
                                                 suppressOutgoingPlacement = suppressOutgoingPlacement,
                                                 onLiveEntryConsumed = onLiveEntryConsumed,
                                                 networkId = state.buffer?.networkId,
@@ -5913,6 +5941,54 @@ internal fun ChatContent(
             )
         }
     }
+}
+
+@Composable
+internal fun rememberLiveMentionShimmers(
+    arrivals: Flow<LiveMentionArrivals.Arrival>,
+    bufferId: Long,
+    timeline: Any,
+    canPresent: () -> Boolean,
+    isVisible: (Long) -> Boolean,
+): Map<Long, () -> Float> {
+    val shimmers = remember(arrivals, bufferId, timeline) { mutableStateMapOf<Long, () -> Float>() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val allowed by rememberUpdatedState(canPresent)
+    val visible by rememberUpdatedState(isVisible)
+    LaunchedEffect(arrivals, bufferId, timeline, lifecycle) {
+        val motionScale = coroutineContext[MotionDurationScale]
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var running = 0
+            arrivals.collect { arrival ->
+                if (arrival.bufferId != bufferId || motionScale?.scaleFactor == 0f || !allowed() || running == MAX_LIVE_ENTRANCE_BATCH) return@collect
+                val id = arrival.messageId
+                running++
+                launch {
+                    try {
+                        val visibility = snapshotFlow { if (allowed()) visible(id) else null }
+                        if (withTimeoutOrNull(1_000L) { visibility.first { it != false } } != true) return@launch
+                        val progress = Animatable(0f)
+                        shimmers[id] = { progress.value }
+                        val animation = coroutineContext.job
+                        val viewport =
+                            launch {
+                                visibility.first { it != true }
+                                animation.cancel()
+                            }
+                        try {
+                            progress.animateTo(1f, tween(durationMillis = 450, easing = LinearEasing))
+                        } finally {
+                            viewport.cancel()
+                        }
+                    } finally {
+                        shimmers.remove(id)
+                        running--
+                    }
+                }
+            }
+        }
+    }
+    return shimmers
 }
 
 private class NewestRefreshMeasurement(
