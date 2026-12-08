@@ -933,7 +933,7 @@ class MessageBubbleFooterUiTest {
 
     @Test
     @Config(sdk = [35])
-    fun twoLineBordersShareFlushSeamsAndNeverHideMentionOutlines() {
+    fun twoLineBordersOutlineGroupsWithoutInternalSeams() {
         val backing = Color(0xFF202020)
         val tertiary = Color.Cyan
         val borders = mutableStateOf(true)
@@ -1006,9 +1006,12 @@ class MessageBubbleFooterUiTest {
 
         assertEquals(bottom(0), top(1))
         for (y in top(1) - 2..top(1) + 1) {
-            val expected = if (y == top(1) - 1 || y == top(1)) faint else backing
-            assertEquals("one 2px seam, shared equally by the two rows at 2x density", expected, on[center, y])
-            assertEquals("disabling borders removes the seam", backing, off[center, y])
+            assertEquals("no horizontal seam inside an ordinary turn", backing, on[center, y])
+            assertEquals("the ordinary side border is continuous at the join", faint, on[8, y])
+        }
+        for (y in listOf(top(0), bottom(4) - 1)) {
+            assertEquals("the ordinary turn keeps its outer caps", faint, on[center, y])
+            assertEquals("disabling borders removes the ordinary caps", backing, off[center, y])
         }
         for (row in listOf(0, 1, 4, 5)) {
             val y = middle(row)
@@ -1028,9 +1031,9 @@ class MessageBubbleFooterUiTest {
             val highlight = on[8, bodyY]
             val interior = on[11, bodyY]
             assertTrue("the mention outline contrasts with its own backing", contrastRatio(highlight, interior) >= 2.95)
-            for ((x, y) in listOf(8 to middle(row), on.width - 9 to middle(row), center to top(row), center to bottom(row) - 1)) {
-                assertEquals("each edge belongs to mentioned row $row", highlight, on[x, y])
-                assertEquals("mention outlines ignore the toggle", highlight, off[x, y])
+            for (x in listOf(8, on.width - 9)) {
+                assertEquals("each side belongs to mentioned row $row", highlight, on[x, bodyY])
+                assertEquals("mention outlines ignore the toggle", highlight, off[x, bodyY])
             }
             for (x in 8..10) assertEquals("the mention outline is 1.5dp", highlight, on[x, middle(row)])
             assertEquals(interior, off[11, bodyY])
@@ -1041,14 +1044,16 @@ class MessageBubbleFooterUiTest {
         val seam = top(3)
         assertEquals(bottom(2), seam)
         for (pixels in listOf(on, off)) {
-            for ((row, edge, step) in listOf(Triple(2, seam - 1, -1), Triple(3, seam, 1))) {
-                val fill = pixels[11, middle(row)]
-                val highlight = pixels[8, middle(row)]
-                assertEquals("each row contributes one solid pixel at 2x density", highlight, pixels[center, edge])
-                val partial = contrastRatio(pixels[center, edge + step], fill)
-                assertTrue("each row contributes an antialiased half pixel", partial > 1.0 && partial < contrastRatio(highlight, fill))
-                assertEquals("one 3px seam leaves the next full pixel clear", fill, pixels[center, edge + 2 * step])
+            val highlight = pixels[8, middle(2)]
+            for (y in seam - 2..seam + 1) {
+                val fill = pixels[11, middle(if (y < seam) 2 else 3)]
+                assertEquals("no horizontal seam inside a mention run", fill, pixels[center, y])
+                assertEquals("the mention side border is continuous at the join", highlight, pixels[8, y])
             }
+            assertEquals("the mention run keeps its top cap", highlight, pixels[center, top(2)])
+            assertEquals("the mention run keeps its bottom cap", highlight, pixels[center, bottom(3) - 1])
+            assertEquals("an isolated mentioned /me keeps its top cap", pixels[8, middle(6)], pixels[center, top(6)])
+            assertEquals("an isolated mentioned /me keeps its bottom cap", pixels[8, middle(6)], pixels[center, bottom(6) - 1])
         }
         compose.onNodeWithText("Highlighted notice", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("* alice Highlighted action", useUnmergedTree = true).assertIsDisplayed()

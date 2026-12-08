@@ -1238,7 +1238,7 @@
          WP-U4 strips the markers once the usages exist. -->
     <string name="settings_density">Message layout</string>
     <string name="settings_two_line_message_borders">Message borders</string>
-    <string name="settings_two_line_message_borders_desc">Add a faint border to each Two-line message.</string>
+    <string name="settings_two_line_message_borders_desc">Add a faint outline around each Two-line message group.</string>
     <string name="chat_layout_message_borders_global_on">Use global setting (on)</string>
     <string name="chat_layout_message_borders_global_off">Use global setting (off)</string>
     <string name="chat_layout_message_borders_on">Show borders</string>

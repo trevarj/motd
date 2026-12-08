@@ -1800,7 +1800,6 @@ private val TwoLineStartBacking = RoundedCornerShape(topStart = 12.dp, topEnd = 
 private val TwoLineEndBacking = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
 private val TwoLineBackingInset = 4.dp
 
-/** An inward ring follows the existing turn corners and shares the weight of flush seams. */
 @Composable
 private fun Modifier.twoLineMessageBorder(
     shape: Shape,
@@ -1823,8 +1822,8 @@ private fun Modifier.twoLineMessageBorder(
         val inset = TwoLineBackingInset.toPx().coerceAtMost(size.width / 2f)
         val extent = Size(size.width - 2 * inset, size.height)
         val width = (if (hasMention) 1.5.dp else 1.dp).toPx()
-        val top = if (joinAbove && (!hasMention || joinMentionAbove)) width / 2 else width
-        val bottom = if (joinBelow && (!hasMention || joinMentionBelow)) width / 2 else width
+        val top = if (joinAbove && (!hasMention || joinMentionAbove)) 0f else width
+        val bottom = if (joinBelow && (!hasMention || joinMentionBelow)) 0f else width
         val outline = shape.createOutline(extent, layoutDirection, this)
         val border =
             Path().apply {
@@ -1833,8 +1832,8 @@ private fun Modifier.twoLineMessageBorder(
                 } else if (outline is Outline.Rectangle) {
                     val right = extent.width - width
                     val lower = extent.height - bottom
-                    addRect(Rect(0f, 0f, extent.width, top))
-                    addRect(Rect(0f, lower, extent.width, extent.height))
+                    if (top > 0f) addRect(Rect(0f, 0f, extent.width, top))
+                    if (bottom > 0f) addRect(Rect(0f, lower, extent.width, extent.height))
                     addRect(Rect(0f, top, width, lower))
                     addRect(Rect(right, top, extent.width, lower))
                 } else {
