@@ -732,10 +732,6 @@ class IrcProfileRepository
                     }
                 }
 
-                is IrcEvent.NetworkBatch -> {
-                    if (event.historyMetadata?.isContext != true) event.events.forEach { lifecycle(session, it) }
-                }
-
                 else -> {}
             }
         }

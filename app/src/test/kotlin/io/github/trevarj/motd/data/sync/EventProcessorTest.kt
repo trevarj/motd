@@ -43,8 +43,10 @@ import io.github.trevarj.motd.irc.client.ChatHistoryReference
 import io.github.trevarj.motd.irc.client.ChatHistoryRequest
 import io.github.trevarj.motd.irc.client.ChatHistoryResponse
 import io.github.trevarj.motd.irc.client.EventMapper
+import io.github.trevarj.motd.irc.event.HistoryEventMetadata
 import io.github.trevarj.motd.irc.event.IrcEvent
 import io.github.trevarj.motd.irc.event.MessageContext
+import io.github.trevarj.motd.irc.event.NetworkBatchMember
 import io.github.trevarj.motd.irc.event.ServerTimeSource
 import io.github.trevarj.motd.irc.ext.ChatHistorySelectors
 import io.github.trevarj.motd.irc.proto.IrcMessage
@@ -6407,8 +6409,9 @@ class EventProcessorTest {
         }
 
     @Test
-    fun networkBatches_fanOutMembershipAndOneOrderedPillPerChannelIdempotently() =
+    fun networkBatches_applyWireOrderAndPersistOneSummaryPerAffectedRoom() =
         runTest {
+            processor.onRegistered(networkId, "me", mapOf("PREFIX" to "(ov)@+"))
             processor.process(
                 networkId,
                 IrcEvent.Names(
@@ -6432,16 +6435,52 @@ class EventProcessorTest {
                     "a.example",
                     "b.example",
                     listOf(
-                        IrcEvent.Quit(ctx("q1", 10_000).copy(batchId = "split"), "Alice", "split"),
-                        IrcEvent.Quit(ctx("q2", 10_001).copy(batchId = "split"), "Bob", "split"),
+                        IrcEvent.Quit(ctx("q1", 10_000).copy(networkBatchMember = NetworkBatchMember()), "Alice", "split"),
+                        IrcEvent.Quit(ctx("q2", 10_001).copy(networkBatchMember = NetworkBatchMember()), "Bob", "split"),
                     ),
                 )
-            processor.process(networkId, split)
-            processor.process(networkId, split)
-
             val one = db.bufferDao().byName(networkId, "#one")!!
             val two = db.bufferDao().byName(networkId, "#two")!!
+            split.events.forEach { processor.process(networkId, it) }
             assertTrue(db.memberDao().allNow(one.id).isEmpty())
+            assertTrue(db.memberDao().allNow(two.id).isEmpty())
+            assertTrue(pagingList(one.id).none { it.kind == MessageKind.NETSPLIT || it.kind == MessageKind.QUIT })
+            val join =
+                IrcEvent.NetworkBatch(
+                    IrcEvent.NetworkBatchKind.NETJOIN,
+                    "a.example",
+                    "b.example",
+                    listOf(
+                        IrcEvent.Joined(
+                            ctx("j1", 20_000).copy(networkBatchMember = NetworkBatchMember()),
+                            "Alice",
+                            "#one",
+                            null,
+                            null,
+                            false,
+                        ),
+                        IrcEvent.Joined(
+                            ctx("j2", 20_001).copy(networkBatchMember = NetworkBatchMember()),
+                            "Bob",
+                            "#one",
+                            null,
+                            null,
+                            false,
+                        ),
+                    ),
+                )
+            processor.process(networkId, join.events[0])
+            processor.process(networkId, IrcEvent.ModeChanged(ctx(), "#one", "+o", listOf("Alice")))
+            processor.process(networkId, join.events[1])
+            processor.process(networkId, IrcEvent.ModeChanged(ctx(), "#one", "+v", listOf("Bob")))
+            val rejoined = mapOf("Alice" to "@", "Bob" to "+")
+            assertEquals(rejoined, db.memberDao().allNow(one.id).associate { it.nick to it.prefixes })
+            assertTrue(pagingList(one.id).none { it.kind == MessageKind.NETJOIN || it.kind == MessageKind.JOIN })
+
+            processor.process(networkId, split)
+            processor.process(networkId, split)
+            processor.process(networkId, join)
+            assertEquals(rejoined, db.memberDao().allNow(one.id).associate { it.nick to it.prefixes })
             assertTrue(db.memberDao().allNow(two.id).isEmpty())
             val oneRows = pagingList(one.id)
             val twoRows = pagingList(two.id)
@@ -6452,39 +6491,9 @@ class EventProcessorTest {
                 listOf("Alice", "Bob"),
                 NetworkBatchPayloadV1.decode(oneRows.single { it.kind == MessageKind.NETSPLIT }.eventPayload)?.nicks,
             )
-
-            val join =
-                IrcEvent.NetworkBatch(
-                    IrcEvent.NetworkBatchKind.NETJOIN,
-                    "a.example",
-                    "b.example",
-                    listOf(
-                        IrcEvent.Joined(
-                            ctx("j1", 20_000).copy(batchId = "join"),
-                            "Alice",
-                            "#one",
-                            null,
-                            null,
-                            false,
-                        ),
-                        IrcEvent.Joined(
-                            ctx("j2", 20_001).copy(batchId = "join"),
-                            "Bob",
-                            "#one",
-                            null,
-                            null,
-                            false,
-                        ),
-                    ),
-                )
-            processor.process(networkId, join)
             assertEquals(
-                setOf("Alice", "Bob"),
-                db
-                    .memberDao()
-                    .allNow(one.id)
-                    .map { it.nick }
-                    .toSet(),
+                listOf("Alice"),
+                NetworkBatchPayloadV1.decode(twoRows.single { it.kind == MessageKind.NETSPLIT }.eventPayload)?.nicks,
             )
             assertEquals(1, pagingList(one.id).count { it.kind == MessageKind.NETJOIN })
             assertEquals(0, pagingList(one.id).count { it.kind == MessageKind.JOIN })
@@ -6524,12 +6533,38 @@ class EventProcessorTest {
         }
 
     @Test
-    fun networkBatch_insertFailureRollsBackEveryMembershipMutation() =
+    fun historicalNetworkBatches_doNotMutateDurableRoster() =
+        runTest {
+            processor.process(networkId, IrcEvent.Names("#room", listOf(IrcEvent.Names.Member("Alice", "@", null, null))))
+            val room = db.bufferDao().byName(networkId, "#room")!!
+            val quit = IrcEvent.Quit(ctx("history-quit"), "Alice", "split")
+            val split = IrcEvent.NetworkBatch(IrcEvent.NetworkBatchKind.NETSPLIT, "a", "b", listOf(quit))
+            val join = IrcEvent.Joined(ctx("history-join"), "Bob", "#room", null, null, false)
+            val rejoin = IrcEvent.NetworkBatch(IrcEvent.NetworkBatchKind.NETJOIN, "a", "b", listOf(join))
+            val mode = IrcEvent.ModeChanged(ctx("history-mode"), "#room", "-o", listOf("Alice"))
+            for (source in IrcEvent.PlaybackSource.entries) {
+                processor.process(
+                    networkId,
+                    IrcEvent.PlaybackBatch(
+                        source,
+                        "#room",
+                        listOf(split, rejoin, mode, quit, join).mapIndexed { i, event -> IrcEvent.PlaybackItem.from(event, i) },
+                    ),
+                )
+            }
+            processor.process(networkId, split.copy(historyMetadata = HistoryEventMetadata(true, null, null)))
+            assertEquals(mapOf("Alice" to "@"), db.memberDao().allNow(room.id).associate { it.nick to it.prefixes })
+        }
+
+    @Test
+    fun networkBatch_summaryFailureDoesNotRollBackEarlierQuit() =
         runTest {
             processor.process(
                 networkId,
                 IrcEvent.Names("#room", listOf(IrcEvent.Names.Member("Alice", "", null, null))),
             )
+            val quit = IrcEvent.Quit(ctx("rollback").copy(networkBatchMember = NetworkBatchMember()), "Alice", "split")
+            processor.process(networkId, quit)
             db.openHelper.writableDatabase.execSQL(
                 """CREATE TRIGGER reject_network_batch BEFORE INSERT ON messages
                WHEN NEW.kind = 'NETSPLIT'
@@ -6544,38 +6579,30 @@ class EventProcessorTest {
                             IrcEvent.NetworkBatchKind.NETSPLIT,
                             "a",
                             "b",
-                            listOf(IrcEvent.Quit(ctx("rollback"), "Alice", "split")),
+                            listOf(quit),
                         ),
                     )
                 }
 
             assertTrue(result.isFailure)
             val room = db.bufferDao().byName(networkId, "#room")!!
-            assertEquals(listOf("Alice"), db.memberDao().allNow(room.id).map { it.nick })
+            assertTrue(db.memberDao().allNow(room.id).isEmpty())
             assertTrue(pagingList(room.id).none { it.kind == MessageKind.NETSPLIT })
         }
 
     @Test
     fun networkBatch_withoutMsgidsPreservesDistinctTaggedOccurrences() =
         runTest {
-            processor.process(
-                networkId,
-                IrcEvent.Names("#room", listOf(IrcEvent.Names.Member("Alice", "", null, null))),
-            )
-
-            fun split(time: Long) =
-                IrcEvent.NetworkBatch(
-                    IrcEvent.NetworkBatchKind.NETSPLIT,
-                    "a.example",
-                    "b.example",
-                    listOf(IrcEvent.Quit(ctx(msgid = null, time = time).copy(batchId = "split"), "Alice", "split")),
-                    target = "#room",
+            for (time in listOf(31_000L, 32_000L, 61_000L)) {
+                val join = IrcEvent.Joined(ctx(time = time - 1), "Alice", "#room", null, null, false)
+                val quit = IrcEvent.Quit(ctx(time = time).copy(networkBatchMember = NetworkBatchMember()), "Alice", "split")
+                processor.process(networkId, join)
+                processor.process(networkId, quit)
+                processor.process(
+                    networkId,
+                    IrcEvent.NetworkBatch(IrcEvent.NetworkBatchKind.NETSPLIT, "a.example", "b.example", listOf(quit)),
                 )
-
-            processor.process(networkId, split(31_000))
-            processor.process(networkId, split(32_000))
-            processor.process(networkId, split(61_000))
-
+            }
             val room = db.bufferDao().byName(networkId, "#room")!!
             assertEquals(3, pagingList(room.id).count { it.kind == MessageKind.NETSPLIT })
         }
@@ -6588,19 +6615,18 @@ class EventProcessorTest {
                 networkId,
                 IrcEvent.Names("#large", nicks.map { IrcEvent.Names.Member(it, "", null, null) }),
             )
+            val quits =
+                nicks.mapIndexed { index, nick ->
+                    IrcEvent.Quit(ctx("q$index", 30_000L + index).copy(networkBatchMember = NetworkBatchMember()), nick, "split")
+                }
+            quits.forEach { processor.process(networkId, it) }
             processor.process(
                 networkId,
                 IrcEvent.NetworkBatch(
                     IrcEvent.NetworkBatchKind.NETSPLIT,
                     "a",
                     "b",
-                    nicks.mapIndexed { index, nick ->
-                        IrcEvent.Quit(
-                            ctx("q$index", 30_000L + index).copy(batchId = "split"),
-                            nick,
-                            "split",
-                        )
-                    },
+                    quits,
                 ),
             )
 
@@ -6613,6 +6639,38 @@ class EventProcessorTest {
                 nicks,
                 NetworkBatchPayloadV1.decode(rows.single { it.kind == MessageKind.NETSPLIT }.eventPayload)?.nicks,
             )
+        }
+
+    @Test
+    fun networkBatch_namesSnapshotDiscoversSplitMembersWithoutLosingOrDuplicatingTheSummary() =
+        runTest {
+            processor.onRegistered(networkId, "me", mapOf("PREFIX" to "(ov)@+"))
+            for (closeFirst in listOf(false, true)) {
+                val channel = if (closeFirst) "#late-names" else "#early-names"
+                val bob = IrcEvent.Names.Member("Bob", "", null, null)
+                val alice = IrcEvent.Names.Member("Alice", "", null, null)
+                processor.process(networkId, IrcEvent.Names(channel, listOf(bob)))
+                processor.process(networkId, IrcEvent.NamesStarted(channel))
+                val room = db.bufferDao().byName(networkId, channel)!!
+                val quits =
+                    listOf("Alice", "Bob").map { nick ->
+                        IrcEvent.Quit(ctx("$channel-$nick").copy(networkBatchMember = NetworkBatchMember()), nick, "split")
+                    }
+                val split = IrcEvent.NetworkBatch(IrcEvent.NetworkBatchKind.NETSPLIT, "a", "b", quits)
+                quits.forEach { processor.process(networkId, it) }
+                processor.process(networkId, IrcEvent.Joined(ctx(), "Alice", channel, null, null, false))
+                processor.process(networkId, IrcEvent.ModeChanged(ctx(), channel, "+o", listOf("Alice")))
+                if (closeFirst) processor.process(networkId, split)
+                assertTrue(pagingList(room.id).none { it.kind == MessageKind.NETSPLIT || it.kind == MessageKind.QUIT })
+                processor.process(networkId, IrcEvent.Names(channel, listOf(alice, bob)))
+                if (!closeFirst) processor.process(networkId, split)
+
+                assertEquals(mapOf("Alice" to "@"), db.memberDao().allNow(room.id).associate { it.nick to it.prefixes })
+                val rows = pagingList(room.id)
+                assertTrue(rows.none { it.kind == MessageKind.QUIT })
+                val summary = rows.single { it.kind == MessageKind.NETSPLIT }
+                assertEquals(listOf("Alice", "Bob"), NetworkBatchPayloadV1.decode(summary.eventPayload)?.nicks)
+            }
         }
 
     // --- invitations ------------------------------------------------------

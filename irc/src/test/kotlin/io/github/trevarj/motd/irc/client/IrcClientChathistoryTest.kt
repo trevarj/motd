@@ -99,7 +99,7 @@ class IrcClientChathistoryTest {
         }
 
     @Test
-    fun `unlabeled chathistory reconstructs nested multiline message`() =
+    fun `unlabeled chathistory reconstructs only same source multiline messages`() =
         runTest {
             val transport = FakeTransport()
             val client =
@@ -117,20 +117,34 @@ class IrcClientChathistoryTest {
 
             transport.feed("BATCH +history chathistory #room")
             transport.feed(
-                "@batch=history;msgid=multi-1;time=2026-07-28T20:17:04.564Z " +
-                    ":motd!u@h BATCH +multi draft/multiline #room",
+                "@batch=history;msgid=multi-1;time=2026-07-28T20:17:04.564Z BATCH +multi draft/multiline #room",
             )
             transport.feed("@batch=multi :motd!u@h PRIVMSG #room :first line")
             transport.feed("@batch=multi :motd!u@h PRIVMSG #room :second line")
             transport.feed("@batch=history BATCH -multi")
+            transport.feed("@batch=history;msgid=inherited :motd!u@h BATCH +inherited draft/multiline #room")
+            transport.feed("@batch=inherited PRIVMSG #room first")
+            transport.feed("@batch=inherited PRIVMSG #room second")
+            transport.feed("@batch=history BATCH -inherited")
+            transport.feed("@batch=history BATCH +mixed draft/multiline #room")
+            transport.feed("@batch=mixed;msgid=mixed-1 :alice!u@h PRIVMSG #room first")
+            transport.feed("@batch=mixed;msgid=mixed-2;draft/multiline-concat :bob!u@h PRIVMSG #room second")
+            transport.feed("@batch=history BATCH -mixed")
+            transport.feed("@batch=history :else!u@h BATCH +mismatch draft/multiline #room")
+            transport.feed("@batch=mismatch;msgid=mismatch-1 :alice!u@h PRIVMSG #room third")
+            transport.feed("@batch=mismatch;msgid=mismatch-2 :alice!u@h PRIVMSG #room fourth")
+            transport.feed("@batch=history BATCH -mismatch")
             transport.feed("BATCH -history")
             runCurrent()
 
             val response = request.await() as ChatHistoryResponse.Messages
-            assertEquals(1, response.primaryMessageCount)
-            val message = response.events.single() as IrcEvent.ChatMessage
-            assertEquals("first line\nsecond line", message.text)
-            assertEquals("multi-1", message.ctx.msgid)
+            assertEquals(6, response.primaryMessageCount)
+            assertEquals("multi-1", response.oldest?.msgid)
+            assertEquals("mismatch-2", response.newest?.msgid)
+            val chat = response.events.map { it as IrcEvent.ChatMessage }
+            assertEquals(listOf("first line\nsecond line", "first\nsecond", "first", "second", "third", "fourth"), chat.map { it.text })
+            assertEquals(listOf("motd", "motd", "alice", "bob", "alice", "alice"), chat.map { it.source.nick })
+            assertEquals(listOf("multi-1", "inherited", "mixed-1", "mixed-2", "mismatch-1", "mismatch-2"), chat.map { it.ctx.msgid })
         }
 
     @Test

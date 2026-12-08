@@ -871,17 +871,37 @@ class IrcClientTest {
             runCurrent()
             assertEquals(emptySet<String>(), client.joinedChannels.value)
 
-            ft.feed("BATCH +live netjoin server.a server.b")
+            ft.feed("@label=network-order :srv BATCH +response labeled-response")
+            ft.feed("@batch=response BATCH +live netjoin server.a server.b")
             ft.feed("@batch=live :motd!u@h JOIN #Live")
+            ft.feed("@batch=live :srv MODE #Live +o motd")
+            ft.feed(":srv MODE #Live +v motd")
             ft.feed("@batch=live :alice!u@h JOIN #Peer")
+            ft.feed("@batch=live :alice!u@h PRIVMSG #Live :not a membership event")
+            ft.feed("@batch=live;draft/chathistory-context :motd!u@h JOIN #ContextLeaf")
             runCurrent()
-            assertEquals(emptySet<String>(), client.joinedChannels.value)
-            ft.feed("BATCH -live")
+            assertEquals(setOf("#Live"), client.joinedChannels.value)
+            assertEquals(setOf('o', 'v'), client.selfChannelModes.value["#live"])
+            val beforeClose = observed.takeLast(5)
+            val selfJoin = beforeClose.first().first as IrcEvent.Joined
+            assertTrue(selfJoin.isSelf)
+            assertEquals("network-order", selfJoin.ctx.label)
+            assertEquals(setOf("#Live"), beforeClose.first().second)
+            assertEquals(listOf("+o", "+v"), beforeClose.mapNotNull { (it.first as? IrcEvent.ModeChanged)?.modes })
+            assertEquals("not a membership event", (beforeClose.last().first as IrcEvent.ChatMessage).text)
+            assertEquals(1, observed.count { it.first is IrcEvent.NetworkBatch })
+            ft.feed("@batch=response BATCH -live")
             runCurrent()
             assertEquals(setOf("#Live"), client.joinedChannels.value)
             val live = observed.last()
             val liveBatch = live.first as IrcEvent.NetworkBatch
             assertEquals(false, liveBatch.historyMetadata?.isContext)
+            assertEquals(listOf("motd", "alice"), liveBatch.events.map { (it as IrcEvent.Joined).nick })
+            assertTrue(client.latestSelfMembershipEvent === selfJoin)
+            assertEquals(setOf('o', 'v'), client.selfChannelModes.value["#live"])
+            ft.feed("BATCH -response")
+            runCurrent()
+            assertEquals(2, observed.count { it.first is IrcEvent.NetworkBatch })
             assertEquals(setOf("#Live"), live.second)
 
             ft.feed("@draft/chathistory-context BATCH +context netjoin server.a server.b")
@@ -901,18 +921,84 @@ class IrcClientTest {
                 ft.feed("@batch=history BATCH +nested netjoin server.a server.b")
                 ft.feed("@batch=nested :motd!u@h JOIN $channel")
                 ft.feed("@batch=history BATCH -nested")
+                ft.feed("@batch=history :srv MODE #Live -o motd")
                 ft.feed("BATCH -history")
                 runCurrent()
                 assertEquals(setOf("#Live"), client.joinedChannels.value)
                 val playback = observed.last().first as IrcEvent.PlaybackBatch
                 assertEquals(source, playback.source)
-                val nested = playback.events.single() as IrcEvent.NetworkBatch
+                val nested = playback.events.filterIsInstance<IrcEvent.NetworkBatch>().single()
                 assertEquals(false, nested.historyMetadata?.isContext)
                 assertTrue((nested.events.single() as IrcEvent.Joined).isSelf)
                 assertEquals(channel, (nested.events.single() as IrcEvent.Joined).channel)
                 assertEquals(setOf("#Live"), observed.last().second)
+                assertEquals(setOf('o', 'v'), client.selfChannelModes.value["#live"])
             }
             job.cancelAndJoin()
+        }
+
+    @Test
+    fun `live split publishes quit and rejoin before close and discarded batches do not publish summaries`() =
+        runTest {
+            val ft = FakeTransport()
+            val next = FakeTransport()
+            var socket = ft
+            val client = registered(ft, factory = TransportFactory { _, _, _, _, _ -> socket })
+            val events = mutableListOf<IrcEvent>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { client.broadcastEvents.toList(events) }
+
+            ft.feed("@label=order BATCH +wrapper labeled-response")
+            ft.feed("@batch=wrapper :alice!u@h JOIN #room")
+            ft.feed("@batch=wrapper BATCH +split netsplit server.a server.b")
+            ft.feed("@batch=split :alice!u@h QUIT :server.a server.b")
+            ft.feed("@batch=wrapper :alice!u@h JOIN #room")
+            ft.feed("@batch=wrapper :srv MODE #room +o alice")
+            runCurrent()
+            assertEquals(
+                listOf(IrcEvent.Joined::class, IrcEvent.Quit::class, IrcEvent.Joined::class, IrcEvent.ModeChanged::class),
+                events.map { it::class },
+            )
+            assertEquals(List(4) { "order" }, events.map { it.messageContextOrNull()?.label })
+            ft.feed("@batch=wrapper BATCH -split")
+            ft.feed("BATCH -wrapper")
+            runCurrent()
+            val summary = events.filterIsInstance<IrcEvent.NetworkBatch>().single()
+            assertTrue(summary.events.single() === events[1])
+            assertEquals(2, events.count { it is IrcEvent.Joined })
+            assertEquals(1, events.count { it is IrcEvent.ModeChanged })
+
+            ft.feed("BATCH +parent vendor/unknown")
+            ft.feed("@batch=parent BATCH +incomplete netjoin server.a server.b")
+            ft.feed("@batch=incomplete :motd!u@h NICK :newnick")
+            ft.feed("@batch=incomplete :newnick!u@h JOIN #Unclosed")
+            ft.feed("BATCH -parent")
+            ft.feed("@batch=parent BATCH -incomplete")
+            runCurrent()
+            assertEquals(setOf("#Unclosed"), client.joinedChannels.value)
+            assertEquals("newnick", (client.state.value as IrcClientState.Ready).nick)
+            assertEquals(listOf(summary), events.filterIsInstance<IrcEvent.NetworkBatch>())
+
+            ft.feed("BATCH +eof netjoin server.a server.b")
+            ft.feed("@batch=eof :newnick!u@h JOIN #AtEof")
+            runCurrent()
+            assertEquals(setOf("#Unclosed", "#AtEof"), client.joinedChannels.value)
+            ft.eof()
+            runCurrent()
+            client.awaitTermination()
+            assertTrue(client.joinedChannels.value.isEmpty())
+
+            socket = next
+            client.start()
+            runCurrent()
+            next.feed(":srv CAP * LS :$fullLs")
+            next.feed(":srv CAP motd ACK :$fullLs")
+            next.feed(":srv 001 motd :Welcome")
+            next.feed("BATCH -eof")
+            runCurrent()
+            assertTrue(client.state.value is IrcClientState.Ready)
+            assertTrue(client.joinedChannels.value.isEmpty())
+            assertEquals(1, events.filterIsInstance<IrcEvent.Joined>().count { it.channel == "#AtEof" })
+            assertEquals(listOf(summary), events.filterIsInstance<IrcEvent.NetworkBatch>())
         }
 
     @Test
@@ -1937,6 +2023,42 @@ class IrcClientTest {
         }
 
     @Test
+    fun `CAP NEW replaces enabled multiline limits before the next send`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft, multilineLs)
+            assertTrue(client.sendMessage("#chan", "alpha\nbeta", null, "before"))
+            assertEquals("BATCH -before", ft.sent.last())
+            val before = ft.sent.toList()
+
+            ft.feed(":srv CAP motd NEW :draft/multiline=max-bytes=8,max-lines=2")
+            runCurrent()
+
+            assertFalse(client.sendMessage("#chan", "alpha\nbeta", null, "too-many-bytes"))
+            assertFalse(client.sendMessage("#chan", "a\nb\nc", null, "too-many-lines"))
+            assertEquals(before, ft.sent)
+            assertTrue(client.sendMessage("#chan", "a\nb", null, "fits"))
+            assertEquals("BATCH -fits", ft.sent.last())
+        }
+
+    @Test
+    fun `live CLIENTTAGDENY blocks typing without consuming throttle`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft)
+            ft.feed(":srv 005 motd CLIENTTAGDENY=typing :are supported")
+            runCurrent()
+            client.sendTyping("#chan", "active")
+            assertFalse(ft.sent.any { "TAGMSG" in it })
+
+            ft.feed(":srv 005 motd CLIENTTAGDENY=*,-typing :are supported")
+            runCurrent()
+            client.sendTyping("#chan", "active")
+            client.sendTyping("#chan", "active")
+            assertEquals(listOf("@+typing=active TAGMSG #chan"), ft.sent.filter { "TAGMSG" in it })
+        }
+
+    @Test
     fun `minimal multiline capabilities send an unlabeled batch`() =
         runTest {
             val ft = FakeTransport()
@@ -2001,18 +2123,77 @@ class IrcClientTest {
             runCurrent()
 
             ft.feed("@label=motd-multi;msgid=abc;+reply=parent BATCH +srv1 draft/multiline #chan")
-            ft.feed("@batch=srv1 :alice!u@h PRIVMSG #chan alpha")
+            ft.feed("@batch=srv1;msgid=fragment :alice!u@h PRIVMSG #chan al")
+            ft.feed("@batch=srv1;draft/multiline-concat :alice!u@h PRIVMSG #chan pha")
             ft.feed("@batch=srv1 :alice!u@h PRIVMSG #chan :")
             ft.feed("@batch=srv1 :alice!u@h PRIVMSG #chan beta")
             ft.feed("BATCH -srv1")
+            ft.feed("@msgid=opener :bob!u@h BATCH +srv2 draft/multiline #chan")
+            ft.feed("@batch=srv2 PRIVMSG #chan first")
+            ft.feed("@batch=srv2 PRIVMSG #chan second")
+            ft.feed("BATCH -srv2")
             runCurrent()
             job.cancel()
 
-            val chat = collected.filterIsInstance<IrcEvent.ChatMessage>().single()
+            val (chat, inherited) = collected.filterIsInstance<IrcEvent.ChatMessage>().also { assertEquals(2, it.size) }
             assertEquals("alpha\n\nbeta", chat.text)
             assertEquals("abc", chat.ctx.msgid)
             assertEquals("motd-multi", chat.ctx.label)
             assertEquals("parent", chat.replyToMsgid)
+            assertEquals("alice", chat.source.nick)
+            assertEquals("bob", inherited.source.nick)
+            assertEquals("opener", inherited.ctx.msgid)
+            assertEquals("first\nsecond", inherited.text)
+        }
+
+    @Test
+    fun `incoming multiline completed inside a response precedes later direct chat`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft, multilineLs)
+            val chat = mutableListOf<IrcEvent.ChatMessage>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                client.broadcastEvents.filterIsInstance<IrcEvent.ChatMessage>().toList(chat)
+            }
+
+            ft.feed("@label=chat-order BATCH +response labeled-response")
+            ft.feed("@batch=response;msgid=multiline BATCH +multi draft/multiline #chan")
+            ft.feed("@batch=multi :alice!u@h PRIVMSG #chan first")
+            ft.feed("@batch=multi :alice!u@h PRIVMSG #chan second")
+            ft.feed("@batch=response BATCH -multi")
+            ft.feed("@batch=response;msgid=direct :alice!u@h PRIVMSG #chan later")
+            runCurrent()
+
+            assertEquals(listOf("first\nsecond", "later"), chat.map { it.text })
+            assertEquals(listOf("multiline", "direct"), chat.map { it.ctx.msgid })
+            assertEquals(listOf("chat-order", "chat-order"), chat.map { it.ctx.label })
+            ft.feed("BATCH -response")
+            runCurrent()
+            assertEquals(2, chat.size)
+        }
+
+    @Test
+    fun `incoming multiline keeps mixed sources and disagreeing opener components separate`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft, multilineLs)
+            val chat = mutableListOf<IrcEvent.ChatMessage>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                client.broadcastEvents.filterIsInstance<IrcEvent.ChatMessage>().toList(chat)
+            }
+
+            ft.feed("BATCH +mixed draft/multiline #chan")
+            ft.feed("@batch=mixed :alice!u@h PRIVMSG #chan one")
+            ft.feed("@batch=mixed;draft/multiline-concat :bob!u@h PRIVMSG #chan two")
+            ft.feed("BATCH -mixed")
+            ft.feed(":alice!u@other BATCH +mismatch draft/multiline #chan")
+            ft.feed("@batch=mismatch :alice!u@h PRIVMSG #chan three")
+            ft.feed("@batch=mismatch :alice!u@h PRIVMSG #chan four")
+            ft.feed("BATCH -mismatch")
+            runCurrent()
+
+            assertEquals(listOf("alice", "bob", "alice", "alice"), chat.map { it.source.nick })
+            assertEquals(listOf("one", "two", "three", "four"), chat.map { it.text })
         }
 
     @Test

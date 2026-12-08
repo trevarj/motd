@@ -36,6 +36,9 @@ enum class ServerTimeSource {
     UNKNOWN,
 }
 
+/** Identifies one live JOIN or QUIT that will be presented by a network-batch summary. */
+class NetworkBatchMember
+
 /** Context shared by chat-ish events. serverTime = epoch millis (from server-time tag or local clock). */
 data class MessageContext(
     val msgid: String?,
@@ -48,6 +51,7 @@ data class MessageContext(
     /** Client-only IRCv3 tags, retained for feature-local protocol consumers. */
     val clientTags: Map<String, String> = emptyMap(),
     val wireSequence: Long = 0L,
+    val networkBatchMember: NetworkBatchMember? = null,
 )
 
 sealed interface IrcEvent {
@@ -159,6 +163,7 @@ sealed interface IrcEvent {
 
     enum class NetworkBatchKind { NETSPLIT, NETJOIN }
 
+    /** A presentation aggregate; live membership has already been delivered as individual events. */
     data class NetworkBatch(
         val kind: NetworkBatchKind,
         val serverA: String,

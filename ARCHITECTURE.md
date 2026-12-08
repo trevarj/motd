@@ -54,6 +54,12 @@ flowchart TD
   a separate timeline event, not an echo that can replace the original message.
   `labeled-response` is usable only while `batch` is negotiated. Losing `batch`
   makes new requests use their unlabeled fallback until the dependency returns.
+- Live netjoin and netsplit membership changes apply in wire order, including before
+  an intervening MODE and before the batch closes. The condensed timeline entry does
+  not replay those changes. Historical batches cannot mutate the live roster.
+- CAP NEW replaces the current multiline limits. A multiline batch cannot merge
+  content from different sources into one attributed message. Outbound typing
+  obeys the current `CLIENTTAGDENY` policy.
 - History and reconnect playback consume each precomputed chat route even when
   a network ignore drops its message, keeping subsequent authors, bodies and
   self-attribution aligned.
@@ -71,6 +77,9 @@ flowchart TD
   Names containing Soju's authcid separators bind by ID instead.
   Root discovery refreshes the selector by stable bouncer network ID; a rename reconnects
   the existing child without replacing its rooms or history.
+  Deleting a network from the bouncer removes its local child only after the
+  bouncer confirms deletion of that stable ID. A service reply or stale
+  discovery snapshot is not confirmation.
 - A `+channel-context` hint can redirect a private user message only into an
   existing channel on the owning network. Status-targeted channel traffic keeps
   its original destination.

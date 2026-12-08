@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.irc.ext
 
+import io.github.trevarj.motd.irc.event.IrcEvent
 import io.github.trevarj.motd.irc.proto.IrcMessage
 
 internal data class BatchTree(
@@ -14,6 +15,7 @@ internal data class BatchTree(
 internal sealed interface BatchChild {
     data class Message(
         val message: IrcMessage,
+        val streamed: Boolean = false,
     ) : BatchChild
 
     data class Nested(
@@ -25,6 +27,7 @@ internal sealed interface BatchChild {
 internal class BatchAssembler(
     private val maxOpenBatches: Int = MAX_OPEN_BATCHES,
     private val maxBufferedMessages: Int = MAX_BUFFERED_MESSAGES,
+    private val streamNetworkBatches: Boolean = false,
 ) {
     init {
         require(maxOpenBatches > 0)
@@ -34,6 +37,7 @@ internal class BatchAssembler(
     private sealed interface MutableChild {
         data class Message(
             val message: IrcMessage,
+            val streamed: Boolean = false,
         ) : MutableChild
 
         data class Pending(
@@ -50,10 +54,23 @@ internal class BatchAssembler(
         val type: String,
         val params: List<String>,
         val opening: IrcMessage,
-        val parent: String?,
+        val parent: OpenBatch?,
         val openedAtNanos: Long,
+        streamNetworkBatches: Boolean,
     ) {
         val children = mutableListOf<MutableChild>()
+        val responseLabel: String? = opening.tags["label"] ?: parent?.responseLabel
+        val canStream: Boolean =
+            streamNetworkBatches && (parent?.canStream ?: true) &&
+                "draft/chathistory-context" !in opening.tags &&
+                when (type) {
+                    "chathistory", "znc.in/playback", "draft/multiline", "metadata" -> false
+                    else -> true
+                }
+        val transparent = canStream && type.equals("labeled-response", ignoreCase = true)
+        val liveNetworkEvents = if (canStream && (type == "netjoin" || type == "netsplit")) mutableListOf<IrcEvent>() else null
+        val streamOwner: OpenBatch? = if (liveNetworkEvents != null) this else parent?.streamOwner.takeIf { canStream }
+        var streamedMessages = 0
     }
 
     private val open = HashMap<String, OpenBatch>()
@@ -64,6 +81,14 @@ internal class BatchAssembler(
 
         data class Closed(
             val tree: BatchTree,
+            val liveNetworkEvents: List<IrcEvent>? = null,
+            val responseLabel: String? = null,
+        ) : Outcome
+
+        data class LiveMessage(
+            val networkRef: String?,
+            val label: String?,
+            val summarize: Boolean,
         ) : Outcome
 
         data object PassThrough : Outcome
@@ -80,32 +105,47 @@ internal class BatchAssembler(
         bufferedMessages = 0
     }
 
+    fun recordNetworkEvent(
+        ref: String,
+        event: IrcEvent,
+    ) {
+        open.getValue(ref).liveNetworkEvents!!.add(event)
+    }
+
     fun route(msg: IrcMessage): Outcome {
         if (msg.command == "BATCH" && msg.params.firstOrNull()?.startsWith("+") == true) {
             val ref = msg.params[0].substring(1)
             if (ref.isEmpty() || ref in open) return Outcome.PassThrough
             if (open.size >= maxOpenBatches) return overflow("more than $maxOpenBatches batches are open")
-            val parent = msg.tags["batch"]?.takeIf { it in open }
+            val parent = msg.tags["batch"]?.let(open::get)
             val type = msg.params.getOrNull(1).orEmpty()
             val openedAtNanos = if (type == "metadata") System.nanoTime() else 0L
-            open[ref] = OpenBatch(ref, type, msg.params.drop(2), msg, parent, openedAtNanos)
-            parent?.let { open[it]?.children?.add(MutableChild.Pending(ref)) }
+            open[ref] = OpenBatch(ref, type, msg.params.drop(2), msg, parent, openedAtNanos, streamNetworkBatches)
+            parent?.children?.add(MutableChild.Pending(ref))
             return Outcome.Buffered
         }
 
         if (msg.command == "BATCH" && msg.params.firstOrNull()?.startsWith("-") == true) {
             val ref = msg.params[0].substring(1)
             val closed = open.remove(ref) ?: return Outcome.PassThrough
+            val complete =
+                msg.params.size == 1 &&
+                    (msg.tags["batch"] == null || msg.tags["batch"] == closed.parent?.ref) &&
+                    closed.children.none { it is MutableChild.Pending }
             discardOpenDescendants(closed)
             val tree = closed.freeze()
-            val parent = closed.parent?.let(open::get)
+            val parent = closed.parent
             if (parent != null) {
                 val index = parent.children.indexOfFirst { it is MutableChild.Pending && it.ref == ref }
-                if (index >= 0) parent.children[index] = MutableChild.Nested(tree)
-                return Outcome.Buffered
+                val independent = parent.transparent && complete && !tree.containsMetadata()
+                if (closed.liveNetworkEvents == null && !independent) {
+                    if (index >= 0) parent.children[index] = MutableChild.Nested(tree)
+                    return Outcome.Buffered
+                }
+                if (index >= 0) parent.children.removeAt(index)
             }
-            bufferedMessages -= tree.messageCount()
-            return Outcome.Closed(tree)
+            bufferedMessages -= closed.streamedMessages + tree.messageCount()
+            return Outcome.Closed(tree, closed.liveNetworkEvents?.let { if (complete) it else emptyList() }, closed.responseLabel)
         }
 
         msg.tags["batch"]?.let { ref ->
@@ -113,9 +153,22 @@ internal class BatchAssembler(
                 if (bufferedMessages >= maxBufferedMessages) {
                     return overflow("more than $maxBufferedMessages messages are buffered")
                 }
-                batch.children += MutableChild.Message(msg)
                 bufferedMessages++
-                return Outcome.Buffered
+                val owner = batch.streamOwner
+                val live = batch.canStream && "draft/chathistory-context" !in msg.tags
+                // Keep wrapper leaves in the tree for nested metadata correlation, not for redispatch.
+                val transparent = live && batch.transparent
+                if (owner != null && live) {
+                    if (transparent) {
+                        batch.children += MutableChild.Message(msg, streamed = true)
+                    } else {
+                        owner.streamedMessages++
+                    }
+                    val expected = if (owner.type == "netjoin") "JOIN" else "QUIT"
+                    return Outcome.LiveMessage(owner.ref, batch.responseLabel, owner.params.size == 2 && msg.command == expected)
+                }
+                batch.children += MutableChild.Message(msg, streamed = transparent)
+                return if (transparent) Outcome.LiveMessage(null, batch.responseLabel, summarize = false) else Outcome.Buffered
             }
         }
         return Outcome.PassThrough
@@ -131,7 +184,7 @@ internal class BatchAssembler(
             children =
                 children.mapNotNull { child ->
                     when (child) {
-                        is MutableChild.Message -> BatchChild.Message(child.message)
+                        is MutableChild.Message -> BatchChild.Message(child.message, child.streamed)
                         is MutableChild.Nested -> BatchChild.Nested(child.batch)
                         is MutableChild.Pending -> null
                     }
@@ -147,14 +200,17 @@ internal class BatchAssembler(
         }
     }
 
-    private fun OpenBatch.retainedMessageCount(): Int =
-        children.sumOf { child ->
-            when (child) {
-                is MutableChild.Message -> 1
-                is MutableChild.Nested -> child.batch.messageCount()
-                is MutableChild.Pending -> 0
+    private fun OpenBatch.retainedMessageCount(): Int {
+        val retained =
+            children.sumOf { child ->
+                when (child) {
+                    is MutableChild.Message -> 1
+                    is MutableChild.Nested -> child.batch.messageCount()
+                    is MutableChild.Pending -> 0
+                }
             }
-        }
+        return streamedMessages + retained
+    }
 
     private fun BatchTree.messageCount(): Int =
         children.sumOf { child ->
@@ -163,6 +219,11 @@ internal class BatchAssembler(
                 is BatchChild.Nested -> child.batch.messageCount()
             }
         }
+
+    private fun BatchTree.containsMetadata(): Boolean {
+        if (type == "metadata") return true
+        return children.any { it is BatchChild.Nested && it.batch.containsMetadata() }
+    }
 
     private fun overflow(detail: String): Outcome.Overflow {
         reset()

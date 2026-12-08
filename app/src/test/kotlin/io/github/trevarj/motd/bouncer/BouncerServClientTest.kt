@@ -35,6 +35,29 @@ class BouncerServClientTest {
             )
         }
 
+    @Test fun queued_delete_rechecks_the_expected_session_and_requires_a_positive_canonical_id() =
+        runTest {
+            val events = MutableSharedFlow<IrcEvent>(extraBufferCapacity = 2)
+            val sessions = FakeSessions(events) { }
+            val client = BouncerServClientImpl(sessions)
+            val expected = sessions.token
+            for (id in listOf("0", "-1", "+1", "01", "9223372036854775808")) {
+                val result = client.deleteNetwork(1, id, expected) { true }
+                assertEquals(BouncerServResult.Failed("Delete soju network", "Invalid soju network ID"), result)
+            }
+
+            val first = async { client.execute(1, BouncerServCommand("network status")) }
+            runCurrent()
+            val queued = async { client.deleteNetwork(1, "42", expected) { true } }
+            runCurrent()
+            sessions.token = Any()
+            events.emit(chat(IrcEvent.ChatKind.PRIVMSG, "status reply"))
+            runCurrent()
+            advanceTimeBy(401)
+            first.await()
+            assertTrue(queued.await() is BouncerServResult.Disconnected)
+        }
+
     @Test fun first_reply_timeout_is_retryable_and_stale_session_replies_are_discarded() =
         runTest {
             val events = MutableSharedFlow<IrcEvent>(extraBufferCapacity = 2)
@@ -175,14 +198,17 @@ class BouncerServClientTest {
                 .Accepted(emptyList()),
         private val sender: suspend (String) -> Unit,
     ) : BouncerServSessionProvider {
+        var token: Any = this
+
         override suspend fun session(rootNetworkId: Long) =
             BouncerServSession(
-                token = this,
+                token = token,
                 events = events,
                 send = {
                     sender(it)
                     acceptance
                 },
+                sendCommand = { _, _ -> error("unused") },
                 isCurrent = isCurrent,
             )
     }

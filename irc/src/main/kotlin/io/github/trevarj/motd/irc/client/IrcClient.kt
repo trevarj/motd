@@ -367,7 +367,7 @@ class IrcClient(
     private var nextRegainOpportunity = 0L
 
     @Volatile private var regainWatchRevision = 0L
-    private val batches = BatchAssembler()
+    private val batches = BatchAssembler(streamNetworkBatches = true)
     private val typingOutbox = TypingOutbox()
     private val eventMapper =
         EventMapper(
@@ -964,24 +964,54 @@ class IrcClient(
                 emitBatch(outcome, t, criticalEvents)
             }
 
+            is BatchAssembler.Outcome.LiveMessage -> {
+                var tags = msg.tags - "batch"
+                if (outcome.label != null && "label" !in tags) tags = tags + ("label" to outcome.label)
+                emitMappedMessage(msg.copy(tags = tags), t, criticalEvents, outcome)
+            }
+
             is BatchAssembler.Outcome.Overflow -> {
                 throw IrcProtocolException("BATCH", outcome.detail)
             }
 
             BatchAssembler.Outcome.PassThrough -> {
-                val ev =
-                    eventMapper.map(msg, batchId = null) { reply ->
-                        // CTCP auto-reply (e.g. VERSION) — fire and forget on the client scope.
-                        scope.launch { runCatching { sendSerialized(t, reply) } }
-                    }
-                if (ev != null) {
-                    val live = "batch" !in msg.tags && "draft/chathistory-context" !in msg.tags
-                    if (live) applySelfNickChange(ev, t)
-                    val event = observeRegainReply(msg, ev, t)
-                    emitEvent(if ("batch" in msg.tags) event else correlateJoinRejection(t, event), criticalEvents)
-                }
+                emitMappedMessage(msg, t, criticalEvents)
             }
         }
+    }
+
+    private suspend fun emitMappedMessage(
+        msg: IrcMessage,
+        t: IrcTransport,
+        criticalEvents: Channel<IrcEvent>,
+        networkLeaf: BatchAssembler.Outcome.LiveMessage? = null,
+    ) {
+        val contextOnly = "draft/chathistory-context" in msg.tags
+        var event =
+            eventMapper.map(msg, batchId = null, historical = contextOnly) { reply ->
+                // CTCP auto-reply (e.g. VERSION) — fire and forget on the client scope.
+                if (!contextOnly) scope.launch { runCatching { sendSerialized(t, reply) } }
+            } ?: return
+        if (contextOnly) {
+            _events.emit(event)
+            return
+        }
+        if (networkLeaf != null && networkLeaf.summarize && networkLeaf.networkRef != null) {
+            val member =
+                when (event) {
+                    is IrcEvent.Joined -> event.copy(ctx = event.ctx.copy(networkBatchMember = NetworkBatchMember()))
+                    is IrcEvent.Quit -> event.copy(ctx = event.ctx.copy(networkBatchMember = NetworkBatchMember()))
+                    else -> null
+                }
+            if (member != null) {
+                batches.recordNetworkEvent(networkLeaf.networkRef, member)
+                event = member
+            }
+        }
+        val live = "batch" !in msg.tags
+        if (live) applySelfNickChange(event, t)
+        event = observeRegainReply(msg, event, t)
+        emitEvent(if (live) correlateJoinRejection(t, event) else event, criticalEvents)
     }
 
     /** Confirm self identity before mapping later traffic, then make at most one recovery attempt. */
@@ -1062,9 +1092,7 @@ class IrcClient(
                     if (msg.params.getOrNull(1)?.let(::matches) == true) regainPending = false
                 }
 
-                else -> {
-                    Unit
-                }
+                else -> {}
             }
             event
         }
@@ -1088,7 +1116,6 @@ class IrcClient(
 
     private fun updateJoinedChannels(
         event: IrcEvent,
-        publishedEvent: IrcEvent = event,
     ) {
         val channel =
             when (event) {
@@ -1116,18 +1143,11 @@ class IrcClient(
                     return
                 }
 
-                is IrcEvent.NetworkBatch -> {
-                    if (event.historyMetadata?.isContext != true) {
-                        event.events.forEach { updateJoinedChannels(it, publishedEvent) }
-                    }
-                    return
-                }
-
                 else -> {
                     return
                 }
             } ?: return
-        latestSelfMembershipEvent = publishedEvent
+        latestSelfMembershipEvent = event
         val normalized = isupport.normalize(channel)
         _joinedChannels.update { joined ->
             val containsChannel = joined.any { isupport.normalize(it) == normalized }
@@ -1152,10 +1172,19 @@ class IrcClient(
         t: IrcTransport,
         criticalEvents: Channel<IrcEvent>,
     ) {
-        for (event in mapBatchTree(closed.tree)) {
+        val liveEvents = closed.liveNetworkEvents
+        val events =
+            mapBatchTree(
+                closed.tree,
+                historical = closed.tree.type == "chathistory" || closed.tree.type == "znc.in/playback",
+                inheritedLabel = closed.responseLabel,
+                liveNetworkBatch = liveEvents != null,
+            )
+        for (event in events) {
             // Batch mapping carries an outer response label down to its replies.
             emitEvent(if (event.messageContextOrNull()?.label == null) event else correlateJoinRejection(t, event), criticalEvents)
         }
+        if (!liveEvents.isNullOrEmpty()) publish(criticalEvents, networkBatch(closed.tree, liveEvents))
     }
 
     internal fun mapBatchTree(
@@ -1168,9 +1197,11 @@ class IrcClient(
         historical: Boolean,
         inheritedLabel: String?,
         joinedChannels: Set<String> = emptySet(),
+        liveNetworkBatch: Boolean = false,
     ): List<IrcEvent> {
         val responseLabel = tree.opening.tags["label"] ?: inheritedLabel
-        if (tree.type == "metadata" && !historical && hasCap(METADATA_V3_CAP) && hasCap("batch")) {
+        val contextOnly = !historical && "draft/chathistory-context" in tree.opening.tags
+        if (tree.type == "metadata" && !historical && !contextOnly && hasCap(METADATA_V3_CAP) && hasCap("batch")) {
             val target = tree.params.firstOrNull() ?: return emptyList()
             if (responseLabel == null || (responseLabel == inheritedLabel && isupport.normalize(target) in joinedChannels)) {
                 val messages = tree.children.mapNotNull { (it as? BatchChild.Message)?.message }
@@ -1211,51 +1242,36 @@ class IrcClient(
             if (responseLabel != null && "label" !in tags) tags = tags + ("label" to responseLabel)
             return if (tags === message.tags) message else message.copy(tags = tags)
         }
+        if (contextOnly && tree.type != "netsplit" && tree.type != "netjoin") return emptyList()
         if (tree.type == MULTILINE_CAP) {
             mapMultilineBatch(tree, historical, responseLabel)?.let { return listOf(it) }
             return mapMalformedMultiline(tree, historical, responseLabel)
         }
 
-        if (tree.type == "netsplit" || tree.type == "netjoin") {
-            val leaves = tree.leafMessages()
+        if (!liveNetworkBatch && (tree.type == "netsplit" || tree.type == "netjoin")) {
             val expected = if (tree.type == "netsplit") "QUIT" else "JOIN"
-            if (tree.params.size == 2 && leaves.isNotEmpty() && leaves.all { it.first.command == expected }) {
+            val leaves = mutableListOf<Pair<IrcMessage, String>>()
+            if (tree.params.size == 2 && tree.collectNetworkLeaves(expected, leaves) && leaves.isNotEmpty()) {
                 val events =
-                    leaves.mapNotNull { (message, batchRef) ->
-                        eventMapper.map(labeled(message), batchId = batchRef, historical = historical)
+                    leaves.mapNotNull { (message, ref) ->
+                        eventMapper
+                            .map(labeled(message), batchId = ref, historical = historical || contextOnly)
+                            ?.takeIf { it is IrcEvent.Joined || it is IrcEvent.Quit }
                     }
-                if (events.size == leaves.size) {
-                    val historyReference = historyReference(tree.opening)
-                    return listOf(
-                        IrcEvent.NetworkBatch(
-                            kind =
-                                if (tree.type == "netsplit") {
-                                    IrcEvent.NetworkBatchKind.NETSPLIT
-                                } else {
-                                    IrcEvent.NetworkBatchKind.NETJOIN
-                                },
-                            serverA = tree.params[0],
-                            serverB = tree.params[1],
-                            events = events,
-                            historyMetadata =
-                                HistoryEventMetadata(
-                                    isContext = "draft/chathistory-context" in tree.opening.tags,
-                                    msgid = historyReference?.msgid,
-                                    serverTime = historyReference?.serverTime,
-                                ),
-                        ),
-                    )
-                }
+                if (events.size == leaves.size) return listOf(networkBatch(tree, events))
             }
         }
+        if (contextOnly) return emptyList()
 
         val flattened =
             tree.children.flatMap { child ->
                 when (child) {
                     is BatchChild.Message -> {
-                        listOfNotNull(
-                            eventMapper.map(labeled(child.message), batchId = eventBatchId, historical = historical),
-                        )
+                        if (child.streamed || (!historical && "draft/chathistory-context" in child.message.tags)) {
+                            emptyList()
+                        } else {
+                            listOfNotNull(eventMapper.map(labeled(child.message), batchId = eventBatchId, historical = historical))
+                        }
                     }
 
                     is BatchChild.Nested -> {
@@ -1319,6 +1335,48 @@ class IrcClient(
         }
     }
 
+    private fun BatchTree.collectNetworkLeaves(
+        expected: String,
+        leaves: MutableList<Pair<IrcMessage, String>>,
+    ): Boolean {
+        for (child in children) {
+            when (child) {
+                is BatchChild.Message -> {
+                    if (child.message.command != expected || "draft/chathistory-context" in child.message.tags) return false
+                    leaves += child.message to ref
+                }
+
+                is BatchChild.Nested -> {
+                    val batch = child.batch
+                    when (batch.type) {
+                        "chathistory", "znc.in/playback", "netjoin", "netsplit", MULTILINE_CAP, "metadata" -> return false
+                    }
+                    if ("draft/chathistory-context" in batch.opening.tags || !batch.collectNetworkLeaves(expected, leaves)) return false
+                }
+            }
+        }
+        return true
+    }
+
+    private fun networkBatch(
+        tree: BatchTree,
+        events: List<IrcEvent>,
+    ): IrcEvent.NetworkBatch {
+        val historyReference = historyReference(tree.opening)
+        return IrcEvent.NetworkBatch(
+            kind = if (tree.type == "netsplit") IrcEvent.NetworkBatchKind.NETSPLIT else IrcEvent.NetworkBatchKind.NETJOIN,
+            serverA = tree.params[0],
+            serverB = tree.params[1],
+            events = events,
+            historyMetadata =
+                HistoryEventMetadata(
+                    isContext = "draft/chathistory-context" in tree.opening.tags,
+                    msgid = historyReference?.msgid,
+                    serverTime = historyReference?.serverTime,
+                ),
+        )
+    }
+
     private fun mapMultilineBatch(
         tree: BatchTree,
         historical: Boolean = false,
@@ -1330,9 +1388,11 @@ class IrcClient(
                 (it as? BatchChild.Message)?.message ?: return null
             }
         if (messages.isEmpty()) return null
-        val command = messages.first().command
+        val first = messages.first()
+        val command = first.command
         if (command != "PRIVMSG" && command != "NOTICE") return null
-        if (messages.any { it.command != command || it.params.getOrNull(0) != target }) return null
+        if (tree.opening.source != null && first.source != null && tree.opening.source != first.source) return null
+        if (messages.any { it.source != first.source || it.command != command || it.params.getOrNull(0) != target }) return null
         if (messages.any {
                 MULTILINE_CONCAT_TAG in it.tags &&
                     it.params
@@ -1356,7 +1416,6 @@ class IrcClient(
         }
         if (!sawNonBlank) return null
 
-        val first = messages.first()
         val synthetic =
             IrcMessage(
                 tags = tree.opening.tags + listOfNotNull(responseLabel?.let { "label" to it }),
@@ -1401,14 +1460,6 @@ class IrcClient(
                 is BatchChild.Nested -> {
                     mapBatchTree(child.batch, historical, responseLabel)
                 }
-            }
-        }
-
-    private fun BatchTree.leafMessages(): List<Pair<IrcMessage, String>> =
-        children.flatMap { child ->
-            when (child) {
-                is BatchChild.Message -> listOf(child.message to ref)
-                is BatchChild.Nested -> child.batch.leafMessages()
             }
         }
 
@@ -1527,7 +1578,11 @@ class IrcClient(
             "NEW" -> {
                 // CAP NEW can change the value of an already-enabled capability.
                 for (name in caps) {
-                    if ((name != "sasl" && name != ACCOUNT_REGISTRATION_CAP && name !in METADATA_CAP_ALIASES) || !hasCap(name)) continue
+                    if (!hasCap(name) ||
+                        (name != "sasl" && name != ACCOUNT_REGISTRATION_CAP && name != MULTILINE_CAP && name !in METADATA_CAP_ALIASES)
+                    ) {
+                        continue
+                    }
                     val value = runtimeAdvertisedCaps[name].orEmpty()
                     val token = if (value.isEmpty()) name else "$name=$value"
                     if (token !in negotiatedCaps) {
@@ -2137,11 +2192,12 @@ class IrcClient(
         target: String,
         state: String,
     ) {
-        if (!hasCap("message-tags")) return
         val t = transport ?: return
-        if (!typingOutbox.shouldSend(target, state)) return
-        val msg = IrcMessage(tags = mapOf("+typing" to state), command = "TAGMSG", params = listOf(target))
-        sendSerialized(t, msg)
+        outboundLock.withLock {
+            if (transport !== t || !canSendClientTag(ackedCaps.get(), isupportToMap(_isupport.get()), "+typing")) return
+            if (!typingOutbox.shouldSend(target, state)) return
+            t.send(IrcMessage(tags = mapOf("+typing" to state), command = "TAGMSG", params = listOf(target)).serialize())
+        }
     }
 
     suspend fun sendReact(

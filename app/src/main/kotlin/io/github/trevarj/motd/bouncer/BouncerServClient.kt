@@ -5,15 +5,20 @@ import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.NetworkDao
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.ircTarget
+import io.github.trevarj.motd.irc.client.IrcDisconnectedException
+import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.event.IrcEvent
+import io.github.trevarj.motd.irc.proto.IrcMessage
 import io.github.trevarj.motd.service.ImmediateWireAcceptance
 import io.github.trevarj.motd.service.SendAcceptance
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -84,6 +89,13 @@ interface BouncerServClient {
         command: BouncerServCommand,
     ): BouncerServResult
 
+    suspend fun deleteNetwork(
+        rootNetworkId: Long,
+        netId: String,
+        expectedSession: Any,
+        listingIsCurrent: () -> Boolean,
+    ): BouncerServResult
+
     suspend fun probe(rootNetworkId: Long): BouncerServCapabilities
 }
 
@@ -91,6 +103,7 @@ data class BouncerServSession(
     val token: Any,
     val events: Flow<IrcEvent>,
     val send: suspend (String) -> SendAcceptance,
+    val sendCommand: suspend (IrcMessage, () -> Unit) -> Boolean,
     val isCurrent: () -> Boolean,
 )
 
@@ -106,6 +119,9 @@ class ConnectionBouncerServSessionProvider
     ) : BouncerServSessionProvider {
         override suspend fun session(rootNetworkId: Long): BouncerServSession? {
             val client = connections.clientFor(rootNetworkId) ?: return null
+            val isCurrent = {
+                connections.clientFor(rootNetworkId) === client && client.state.value is IrcClientState.Ready
+            }
             return BouncerServSession(
                 token = client,
                 events = client.broadcastEvents,
@@ -113,7 +129,9 @@ class ConnectionBouncerServSessionProvider
                     val bufferId = connections.ensureQueryBuffer(rootNetworkId, BOUNCER_SERV_NICK)
                     connections.sendMessage(bufferId, wire)
                 },
-                isCurrent = { connections.clientFor(rootNetworkId) === client },
+                // Keep the delete acknowledgement and NETWORK notification on the live event stream.
+                sendCommand = { message, beforeWrite -> client.sendIfConnected(message, onWrite = beforeWrite) },
+                isCurrent = isCurrent,
             )
         }
     }
@@ -209,6 +227,81 @@ class BouncerServClientImpl
                     throw cancelled
                 } catch (error: Exception) {
                     BouncerServResult.Failed(command.display, error.message ?: "BouncerServ command failed")
+                }
+            }
+
+        override suspend fun deleteNetwork(
+            rootNetworkId: Long,
+            netId: String,
+            expectedSession: Any,
+            listingIsCurrent: () -> Boolean,
+        ): BouncerServResult =
+            locks.getOrPut(rootNetworkId) { Mutex() }.withLock {
+                val display = "Delete soju network"
+                val id = netId.toLongOrNull()
+                if (id == null || id <= 0 || id.toString() != netId) {
+                    return@withLock BouncerServResult.Failed(display, "Invalid soju network ID")
+                }
+                val session = sessions.session(rootNetworkId)
+                if (session == null || session.token !== expectedSession || !session.isCurrent() || !listingIsCurrent()) {
+                    return@withLock BouncerServResult.Disconnected(display)
+                }
+                val request = IrcMessage(command = "BOUNCER", params = listOf("DELNETWORK", netId))
+                try {
+                    withTimeoutOrNull(FIRST_REPLY_MS) {
+                        val reply =
+                            async(start = CoroutineStart.UNDISPATCHED) {
+                                session.events.first { event ->
+                                    when (event) {
+                                        is IrcEvent.Disconnected -> {
+                                            true
+                                        }
+
+                                        is IrcEvent.Raw -> {
+                                            event.message.command == request.command && event.message.params == request.params &&
+                                                "batch" !in event.message.tags && "draft/chathistory-context" !in event.message.tags
+                                        }
+
+                                        is IrcEvent.StandardReply -> {
+                                            event.severity == IrcEvent.StandardReplySeverity.FAIL &&
+                                                event.commandName == request.command && event.context == request.params &&
+                                                event.ctx.batchId == null && !event.ctx.isHistoryContext
+                                        }
+
+                                        else -> {
+                                            false
+                                        }
+                                    }
+                                }
+                            }
+                        try {
+                            val written =
+                                session.sendCommand(request) {
+                                    if (!session.isCurrent() || !listingIsCurrent()) {
+                                        throw IrcDisconnectedException(request.command, null)
+                                    }
+                                }
+                            if (!written) return@withTimeoutOrNull BouncerServResult.Disconnected(display)
+                            val outcome = reply.await()
+                            when {
+                                outcome is IrcEvent.Disconnected || !session.isCurrent() -> BouncerServResult.Disconnected(display)
+                                outcome is IrcEvent.StandardReply -> BouncerServResult.Failed(display, "Soju rejected network deletion")
+                                else -> BouncerServResult.Success(display, emptyList())
+                            }
+                        } finally {
+                            reply.cancel()
+                        }
+                    } ?: if (session.isCurrent()) {
+                        BouncerServResult.Timeout(display, emptyList())
+                    } else {
+                        BouncerServResult.Disconnected(display)
+                    }
+                } catch (_: IrcDisconnectedException) {
+                    BouncerServResult.Disconnected(display)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    BouncerServResult.Failed(display, "Could not send network deletion")
                 }
             }
 

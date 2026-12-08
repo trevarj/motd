@@ -54,6 +54,7 @@ import io.github.trevarj.motd.irc.client.validChannelContext
 import io.github.trevarj.motd.irc.client.whoxFlagsIndicateBot
 import io.github.trevarj.motd.irc.event.IrcEvent
 import io.github.trevarj.motd.irc.event.MessageContext
+import io.github.trevarj.motd.irc.event.NetworkBatchMember
 import io.github.trevarj.motd.irc.event.ServerTimeSource
 import io.github.trevarj.motd.irc.event.historyEventMetadataOrNull
 import io.github.trevarj.motd.irc.event.messageContextOrNull
@@ -71,7 +72,9 @@ import io.github.trevarj.motd.service.NotificationSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.io.IOException
+import java.util.Collections
 import java.util.UUID
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -162,6 +165,9 @@ class EventProcessor
 
         private val states = ConcurrentHashMap<Long, NetworkState>()
         private val rosterSnapshots = ConcurrentHashMap<RosterKey, MutableList<RosterDelta>>()
+
+        // A missing close discards its member tokens, so it cannot leave summary bookkeeping behind.
+        private val networkBatchRooms = Collections.synchronizedMap(WeakHashMap<NetworkBatchMember, List<Long>>())
         private val connectionGenerations = ConcurrentHashMap<Long, Long>()
         private val activeHistoryMultiplicities =
             ConcurrentHashMap<Long, Map<CanonicalBatchKey, CanonicalBatchMultiplicity>>()
@@ -299,6 +305,11 @@ class EventProcessor
                 val event: IrcEvent.Quit,
             ) : RosterDelta
 
+            data class NetworkBatchSummary(
+                val batch: IrcEvent.NetworkBatch,
+                val known: List<Pair<String, MessageContext>>,
+            ) : RosterDelta
+
             data class DeferredNick(
                 val event: IrcEvent.NickChanged,
             ) : RosterDelta
@@ -320,6 +331,8 @@ class EventProcessor
         private data class RosterReplay(
             val members: List<MemberEntity>,
             val presentations: List<DeferredRosterPresentation>,
+            val discoveredSplits: Set<NetworkBatchMember>,
+            val summaries: List<RosterDelta.NetworkBatchSummary>,
         )
 
         /** Per-network state for self-nick tracking and the server's exact identity rules. */
@@ -2723,47 +2736,48 @@ class EventProcessor
             batch: IrcEvent.NetworkBatch,
             origin: EventOrigin,
         ) {
-            if (batch.events.isEmpty()) return
+            if (!origin.mutatesSessionState || batch.historyMetadata?.isContext == true) return
             if (batch.kind == IrcEvent.NetworkBatchKind.NETSPLIT && batch.events.any { it !is IrcEvent.Quit }) return
             if (batch.kind == IrcEvent.NetworkBatchKind.NETJOIN && batch.events.any { it !is IrcEvent.Joined }) return
-            if (origin.isHistorical) return
-            if (!origin.mutatesSessionState) return
-            val st = stateFor(networkId)
-            val affected = LinkedHashMap<Long, MutableList<Pair<String, MessageContext>>>()
-            db.withTransaction {
-                when (batch.kind) {
-                    IrcEvent.NetworkBatchKind.NETSPLIT -> {
-                        batch.events.forEach { child ->
-                            val quit = child as IrcEvent.Quit
-                            userDao.clearBot(networkId, st.normalize(quit.nick))
-                            val targetBufferId =
-                                batch.target?.let { target ->
-                                    existingChannelBuffer(networkId, target, st)?.id
-                                }
-                            (buffersOfNick(networkId, quit.nick) + listOfNotNull(targetBufferId)).distinct().forEach { bufferId ->
-                                memberDao.remove(bufferId, quit.nick)
-                                journal(networkId, bufferId, RosterDelta.Remove(quit.nick))
-                                affected.getOrPut(bufferId) { mutableListOf() } += quit.nick to quit.ctx
-                            }
-                        }
+            val affected = linkedMapOf<Long, MutableList<Pair<String, MessageContext>>>()
+            val members = mutableSetOf<NetworkBatchMember>()
+            for (event in batch.events) {
+                val (nick, ctx) =
+                    when (event) {
+                        is IrcEvent.Quit -> event.nick to event.ctx
+                        is IrcEvent.Joined -> event.nick to event.ctx
+                        else -> continue
                     }
-
-                    IrcEvent.NetworkBatchKind.NETJOIN -> {
-                        batch.events.forEach { child ->
-                            val join = child as IrcEvent.Joined
-                            val buffer =
-                                existingChannelBuffer(networkId, join.channel, st)
-                                    ?: return@forEach
-                            upsertJoinedMember(networkId, buffer.id, join)
-                            journal(networkId, buffer.id, RosterDelta.Upsert(join.nick))
-                            affected.getOrPut(buffer.id) { mutableListOf() } += join.nick to join.ctx
+                val member = ctx.networkBatchMember ?: continue
+                val rooms = networkBatchRooms[member] ?: continue
+                members += member
+                for (bufferId in rooms) {
+                    affected.getOrPut(bufferId) { mutableListOf() } += nick to ctx
+                }
+            }
+            if (members.isEmpty()) return
+            val deferred = mutableListOf<Pair<MutableList<RosterDelta>, RosterDelta.NetworkBatchSummary>>()
+            if (batch.kind == IrcEvent.NetworkBatchKind.NETSPLIT) {
+                for ((key, journal) in rosterSnapshots) {
+                    if (key.networkId != networkId) continue
+                    val awaitingNames =
+                        journal.any { delta ->
+                            val member = (delta as? RosterDelta.DeferredQuit)?.event?.ctx?.networkBatchMember
+                            member != null && member in members
                         }
+                    if (awaitingNames) {
+                        deferred += journal to RosterDelta.NetworkBatchSummary(batch, affected.remove(key.bufferId).orEmpty())
                     }
                 }
+            }
+            val st = stateFor(networkId)
+            db.withTransaction {
                 affected.forEach { (bufferId, children) ->
                     insertNetworkBatch(bufferId, batch, children, st)
                 }
             }
+            deferred.forEach { (journal, summary) -> journal += summary }
+            members.forEach { networkBatchRooms.remove(it) }
         }
 
         private suspend fun insertNetworkBatch(
@@ -2811,15 +2825,14 @@ class EventProcessor
                             it.second.serverTimeSource == ServerTimeSource.TAG
                         },
                 )
-            val fromHistory = !children.any { it.second.batchId == null }
             val result =
                 canonicalTimeline.ingest(
                     TimelineObservation(
                         networkId = buffer.networkId,
                         event = row,
-                        origin = if (fromHistory) ObservationOrigin.HISTORY else ObservationOrigin.LIVE,
+                        origin = ObservationOrigin.LIVE,
                         connectionGeneration = connectionGenerations[buffer.networkId],
-                        batchId = children.firstNotNullOfOrNull { it.second.batchId },
+                        batchId = null,
                         timeProvenance =
                             if (row.serverTimeAuthoritative) {
                                 TimeProvenance.SERVER_TAG
@@ -2830,7 +2843,7 @@ class EventProcessor
                     ),
                 )
             recordPlaybackResult(buffer.networkId, result)
-            traceMessageWrite("canonical_network_batch", result.event, fromHistory)
+            traceMessageWrite("canonical_network_batch", result.event, fromHistory = false)
         }
 
         // -- invitations --------------------------------------------------------
@@ -3236,32 +3249,37 @@ class EventProcessor
             e: IrcEvent.Joined,
         ) {
             var resolvedInviteIds = emptyList<Long>()
-            db.withTransaction {
-                val st = stateFor(networkId)
-                val bufferId = ensureBuffer(networkId, e.channel, BufferType.CHANNEL, st)
-                if (e.isSelf) markJoined(bufferId, true)
-                val isBot = upsertJoinedMember(networkId, bufferId, e)
-                if (e.ctx.batchId == null) journal(networkId, bufferId, RosterDelta.Upsert(e.nick))
-                if (e.isSelf) {
-                    if (e.ctx.batchId == null) {
-                        resolvedInviteIds = messageDao.actionableInviteIds(bufferId)
-                        if (resolvedInviteIds.isNotEmpty()) messageDao.markInvitesJoined(bufferId)
+            val affectedBufferId =
+                db.withTransaction {
+                    val st = stateFor(networkId)
+                    val bufferId = ensureBuffer(networkId, e.channel, BufferType.CHANNEL, st)
+                    if (e.isSelf) markJoined(bufferId, true)
+                    val isBot = upsertJoinedMember(networkId, bufferId, e)
+                    if (e.ctx.batchId == null) journal(networkId, bufferId, RosterDelta.Upsert(e.nick))
+                    if (e.isSelf) {
+                        if (e.ctx.batchId == null) {
+                            resolvedInviteIds = messageDao.actionableInviteIds(bufferId)
+                            if (resolvedInviteIds.isNotEmpty()) messageDao.markInvitesJoined(bufferId)
+                        }
+                        if (e.ctx.networkBatchMember == null) {
+                            val cycle = db.bufferDao().observeById(bufferId)?.membershipCycle ?: 0
+                            insertSystem(
+                                bufferId,
+                                e.ctx,
+                                MessageKind.JOIN,
+                                e.nick,
+                                "${e.nick} joined",
+                                dedupKey = "selfjoin:$bufferId:$cycle",
+                                isSelf = true,
+                                isBot = isBot,
+                            )
+                        }
+                    } else if (e.ctx.networkBatchMember == null) {
+                        insertSystem(bufferId, e.ctx, MessageKind.JOIN, e.nick, "${e.nick} joined", isBot = isBot)
                     }
-                    val cycle = db.bufferDao().observeById(bufferId)?.membershipCycle ?: 0
-                    insertSystem(
-                        bufferId,
-                        e.ctx,
-                        MessageKind.JOIN,
-                        e.nick,
-                        "${e.nick} joined",
-                        dedupKey = "selfjoin:$bufferId:$cycle",
-                        isSelf = true,
-                        isBot = isBot,
-                    )
-                } else {
-                    insertSystem(bufferId, e.ctx, MessageKind.JOIN, e.nick, "${e.nick} joined", isBot = isBot)
+                    bufferId
                 }
-            }
+            e.ctx.networkBatchMember?.let { networkBatchRooms[it] = listOf(affectedBufferId) }
             // Announced only after the commit: the notifier is an app-level side effect, and firing it
             // from inside the transaction would resolve an invitation a rollback could still restore.
             resolvedInviteIds.forEach { notifier.onInvitationResolved(it) }
@@ -3338,7 +3356,7 @@ class EventProcessor
             bufferId: Long,
             st: NetworkState,
         ) {
-            rosterSnapshots.remove(RosterKey(networkId, bufferId))
+            discardRosterSnapshot(networkId, bufferId, st)
             val bots = memberDao.botNicks(bufferId)
             memberDao.clear(bufferId)
             for (bot in bots) userDao.clearBotIfUnshared(networkId, st.normalize(bot), st.identityRules.caseMapping.rawName)
@@ -3357,9 +3375,12 @@ class EventProcessor
                 for (bufferId in buffers) {
                     memberDao.remove(bufferId, e.nick)
                     if (e.ctx.batchId == null) journal(networkId, bufferId, RosterDelta.Remove(e.nick))
-                    insertSystem(bufferId, e.ctx, MessageKind.QUIT, e.nick, "${e.nick} quit" + (e.reason?.let { " ($it)" } ?: ""))
+                    if (e.ctx.networkBatchMember == null) {
+                        insertSystem(bufferId, e.ctx, MessageKind.QUIT, e.nick, "${e.nick} quit" + (e.reason?.let { " ($it)" } ?: ""))
+                    }
                 }
             }
+            e.ctx.networkBatchMember?.let { networkBatchRooms[it] = buffers }
             if (e.ctx.batchId == null) {
                 journalAcrossActiveSnapshots(networkId, buffers.toSet(), RosterDelta.DeferredQuit(e))
             }
@@ -3527,6 +3548,14 @@ class EventProcessor
                     )
                 }
             }
+            replay.discoveredSplits.forEach { member ->
+                networkBatchRooms.computeIfPresent(member) { _, rooms -> rooms + bufferId }
+            }
+            if (replay.summaries.isNotEmpty()) {
+                db.withTransaction {
+                    replay.summaries.forEach { summary -> insertNetworkBatch(bufferId, summary.batch, summary.known, st) }
+                }
+            }
         }
 
         private suspend fun onWhoxRow(
@@ -3665,8 +3694,8 @@ class EventProcessor
                         newDisplayName = e.newName,
                     )
                 } ?: return
-            oldRoomId?.let { rosterSnapshots.remove(RosterKey(networkId, it)) }
-            rosterSnapshots.remove(RosterKey(networkId, renamed.id))
+            oldRoomId?.let { discardRosterSnapshot(networkId, it, st, summaryBufferId = renamed.id) }
+            discardRosterSnapshot(networkId, renamed.id, st)
             insertSystem(
                 renamed.id,
                 e.ctx,
@@ -3725,7 +3754,19 @@ class EventProcessor
             bufferId: Long,
         ) {
             sequencer.withNetwork(networkId) {
-                rosterSnapshots.remove(RosterKey(networkId, bufferId))
+                discardRosterSnapshot(networkId, bufferId, stateFor(networkId))
+            }
+        }
+
+        private suspend fun discardRosterSnapshot(
+            networkId: Long,
+            bufferId: Long,
+            st: NetworkState,
+            summaryBufferId: Long = bufferId,
+        ) {
+            val journal = rosterSnapshots.remove(RosterKey(networkId, bufferId)) ?: return
+            for (delta in journal) {
+                if (delta is RosterDelta.NetworkBatchSummary) insertNetworkBatch(summaryBufferId, delta.batch, delta.known, st)
             }
         }
 
@@ -3737,6 +3778,8 @@ class EventProcessor
         ): RosterReplay {
             val members = LinkedHashMap<String, MemberEntity>()
             val presentations = mutableListOf<DeferredRosterPresentation>()
+            var discoveredSplits: MutableSet<NetworkBatchMember>? = null
+            var summaries: MutableList<RosterDelta.NetworkBatchSummary>? = null
             snapshot.forEach { members[st.normalize(it.nick)] = it }
             deltas.forEach { delta ->
                 when (delta) {
@@ -3758,7 +3801,12 @@ class EventProcessor
 
                     is RosterDelta.DeferredQuit -> {
                         val event = delta.event
-                        if (members.remove(st.normalize(event.nick)) != null) {
+                        if (members.remove(st.normalize(event.nick)) == null) return@forEach
+                        val member = event.ctx.networkBatchMember
+                        if (member != null) {
+                            val discovered = discoveredSplits ?: mutableSetOf<NetworkBatchMember>().also { discoveredSplits = it }
+                            discovered += member
+                        } else {
                             presentations +=
                                 DeferredRosterPresentation(
                                     event.ctx,
@@ -3767,6 +3815,27 @@ class EventProcessor
                                     "${event.nick} quit" + (event.reason?.let { " ($it)" } ?: ""),
                                 )
                         }
+                    }
+
+                    is RosterDelta.NetworkBatchSummary -> {
+                        val confirmed = discoveredSplits
+                        val known =
+                            if (confirmed.isNullOrEmpty()) {
+                                delta.known
+                            } else {
+                                val knownMembers = delta.known.mapNotNullTo(mutableSetOf()) { it.second.networkBatchMember }
+                                delta.batch.events.mapNotNull { event ->
+                                    val quit = event as IrcEvent.Quit
+                                    val member = quit.ctx.networkBatchMember ?: return@mapNotNull null
+                                    if (confirmed.remove(member) || member in knownMembers) {
+                                        quit.nick to quit.ctx
+                                    } else {
+                                        null
+                                    }
+                                }
+                            }
+                        val batches = summaries ?: mutableListOf<RosterDelta.NetworkBatchSummary>().also { summaries = it }
+                        batches += delta.copy(known = known)
                     }
 
                     is RosterDelta.DeferredNick -> {
@@ -3794,7 +3863,7 @@ class EventProcessor
                     }
                 }
             }
-            return RosterReplay(members.values.toList(), presentations)
+            return RosterReplay(members.values.toList(), presentations, discoveredSplits.orEmpty(), summaries.orEmpty())
         }
 
         private suspend fun applyPrefixModes(
@@ -4307,9 +4376,11 @@ class EventProcessor
             networkId: Long,
             e: IrcEvent.Disconnected,
         ) {
-            rosterSnapshots.keys.removeAll { it.networkId == networkId }
             messageDao.failJoiningInvitesForNetwork(networkId, e.reason ?: "disconnected")
             val st = stateFor(networkId)
+            for (key in rosterSnapshots.keys) {
+                if (key.networkId == networkId) discardRosterSnapshot(networkId, key.bufferId, st)
+            }
             val bufferId = ensureServerBuffer(networkId, st)
             val text = "disconnected" + (e.reason?.let { ": $it" } ?: "")
             insertSystem(bufferId, serverCtx(), MessageKind.SERVER_INFO, "", text)

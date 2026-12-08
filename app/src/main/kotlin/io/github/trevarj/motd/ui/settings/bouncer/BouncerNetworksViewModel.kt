@@ -13,9 +13,11 @@ import io.github.trevarj.motd.bouncer.NetworkCommandFields
 import io.github.trevarj.motd.bouncer.UserCommandFields
 import io.github.trevarj.motd.data.db.MessageDao
 import io.github.trevarj.motd.data.db.NetworkEntity
+import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.repo.NetworkRepository
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.ConnectionManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,6 +64,7 @@ class BouncerNetworksViewModel
         private var rootNetworkId: Long = 0
         private var initialized = false
         private var autoImportPending = false
+        private var listingGeneration = 0L
 
         fun init(
             rootNetworkId: Long,
@@ -157,9 +160,55 @@ class BouncerNetworksViewModel
         }
 
         fun deleteFromBouncer(row: BouncerNetRow) {
-            execute(BouncerServCommands.networkDelete(row.name), refreshNetworks = true) {
-                row.childNetworkId?.let { networkRepository.deleteNetwork(it) }
+            if (_state.value.commandBusy) return
+            viewModelScope.launch {
+                _state.update { it.copy(commandBusy = true, notice = null, error = null) }
+                val root = networkRepository.networkById(rootNetworkId)
+                val listed = _state.value.rows.firstOrNull { it == row }
+                val session = listed?.listingToken
+                val result =
+                    if (root?.role == NetworkRole.BOUNCER_ROOT && listed != null && session != null && listingIsCurrent(listed)) {
+                        bouncerServ.deleteNetwork(root.id, listed.netId, session) { listingIsCurrent(listed) }
+                    } else {
+                        BouncerServResult.Disconnected("Delete soju network")
+                    }
+                if (result is BouncerServResult.Success && listed != null) {
+                    val child = networkRepository.childrenOf(rootNetworkId).firstOrNull { it.bouncerNetId == listed.netId }
+                    if (child != null && connectionManager.clientFor(rootNetworkId) === session) {
+                        networkRepository.deleteNetwork(child.id)
+                    }
+                }
+                _state.update {
+                    when (result) {
+                        is BouncerServResult.Success -> {
+                            it.copy(
+                                commandBusy = false,
+                                rows = it.rows.filterNot { network -> network.netId == row.netId && network.listingToken === session },
+                                notice = "Network deleted from soju",
+                            )
+                        }
+
+                        is BouncerServResult.Timeout -> {
+                            it.copy(commandBusy = false, error = "Soju did not confirm deletion. Refresh before retrying.")
+                        }
+
+                        is BouncerServResult.Disconnected -> {
+                            it.copy(commandBusy = false, error = "Reconnect to soju and refresh before retrying deletion.")
+                        }
+
+                        is BouncerServResult.Failed -> {
+                            it.copy(commandBusy = false, error = "${result.message}. Refresh before retrying.")
+                        }
+                    }
+                }
             }
+        }
+
+        private fun listingIsCurrent(row: BouncerNetRow): Boolean {
+            val current = _state.value
+            return current.rootState is IrcClientState.Ready &&
+                current.listingLoaded && !current.listingFailed && row in current.rows &&
+                connectionManager.clientFor(rootNetworkId) === row.listingToken
         }
 
         fun channelStatus(network: String) =
@@ -275,10 +324,7 @@ class BouncerNetworksViewModel
         private fun execute(
             command: BouncerServCommand,
             refreshNetworks: Boolean = false,
-            onSuccess: suspend () -> Unit = {},
-        ) = executeWithResult(command, refreshNetworks) { result ->
-            if (result is BouncerServResult.Success) onSuccess()
-        }
+        ) = executeWithResult(command, refreshNetworks) {}
 
         private fun buildAndExecute(
             refreshNetworks: Boolean = false,
@@ -334,31 +380,45 @@ class BouncerNetworksViewModel
         }
 
         private suspend fun refreshInline(showLoading: Boolean = false) {
-            if (showLoading) _state.value = _state.value.copy(loading = true, error = null)
+            val generation = ++listingGeneration
+            _state.update {
+                if (showLoading) it.copy(loading = true, listingLoaded = false, error = null) else it.copy(listingLoaded = false)
+            }
             val client = connectionManager.clientFor(rootNetworkId)
             val listing =
                 if (client == null) {
                     emptyList()
                 } else {
-                    runCatching { client.bouncerListNetworks() }.getOrElse {
-                        _state.value = _state.value.copy(loading = false, listingFailed = true, error = it.message)
+                    try {
+                        client.bouncerListNetworks()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        if (listingGeneration == generation) {
+                            _state.update { it.copy(loading = false, listingFailed = true, error = error.message) }
+                        }
                         return
                     }
                 }
-            var children = networkRepository.childrenOf(rootNetworkId)
-            val rows = mergeBouncerRows(listing, children)
+            val children = networkRepository.childrenOf(rootNetworkId)
+            var rows = mergeBouncerRows(listing, children, listingToken = client)
             val root = _state.value.root
             if (autoImportPending && rows.isNotEmpty() && root != null) {
                 autoImportPending = false
                 missingBouncerChildren(root, rows, children).forEach { networkRepository.addNetwork(it) }
-                children = networkRepository.childrenOf(rootNetworkId)
+                rows = mergeBouncerRows(listing, networkRepository.childrenOf(rootNetworkId), listingToken = client)
+            }
+            if (listingGeneration != generation) return
+            if (client != null && (connectionManager.clientFor(rootNetworkId) !== client || client.state.value !is IrcClientState.Ready)) {
+                _state.update { it.copy(loading = false, listingFailed = true, error = "Soju connection changed. Refresh to continue.") }
+                return
             }
             _state.value =
                 _state.value.copy(
                     loading = false,
                     listingLoaded = client != null,
                     listingFailed = false,
-                    rows = mergeBouncerRows(listing, children),
+                    rows = rows,
                 )
         }
     }

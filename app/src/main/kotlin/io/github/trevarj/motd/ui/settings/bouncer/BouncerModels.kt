@@ -11,6 +11,7 @@ data class BouncerNetRow(
     val host: String?, // attrs["host"]
     val bouncerState: String?, // attrs["state"]: "connected"/"connecting"/"disconnected"
     val childNetworkId: Long?, // local BOUNCER_CHILD row id; null = not imported
+    internal val listingToken: Any? = null,
 )
 
 /**
@@ -21,6 +22,7 @@ data class BouncerNetRow(
 fun mergeBouncerRows(
     listing: List<BouncerNetwork>,
     children: List<NetworkEntity>,
+    listingToken: Any? = null,
 ): List<BouncerNetRow> =
     listing.map { bn ->
         val child = children.firstOrNull { it.bouncerNetId == bn.netId }
@@ -30,6 +32,7 @@ fun mergeBouncerRows(
             host = bn.attrs["host"],
             bouncerState = bn.attrs["state"],
             childNetworkId = child?.id,
+            listingToken = listingToken,
         )
     }
 

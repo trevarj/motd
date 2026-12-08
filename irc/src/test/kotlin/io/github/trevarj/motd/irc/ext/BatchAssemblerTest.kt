@@ -67,5 +67,16 @@ class BatchAssemblerTest {
         assertFalse(assembler.hasOpenBatch)
     }
 
+    @Test fun `wire order leaves still count against open batch budget and release on close`() {
+        val assembler = BatchAssembler(maxBufferedMessages = 2, streamNetworkBatches = true)
+        assembler.route(msg("BATCH +netjoin netjoin a b"))
+        repeat(2) { assertTrue(assembler.route(msg("@batch=netjoin :alice JOIN #room")) is BatchAssembler.Outcome.LiveMessage) }
+        assertTrue(assembler.route(msg("BATCH -netjoin")) is BatchAssembler.Outcome.Closed)
+        assembler.route(msg("BATCH +split netsplit a b"))
+        repeat(2) { assertTrue(assembler.route(msg("@batch=split :alice QUIT :a b")) is BatchAssembler.Outcome.LiveMessage) }
+        assertTrue(assembler.route(msg("@batch=split :srv MODE #room +o alice")) is BatchAssembler.Outcome.Overflow)
+        assertFalse(assembler.hasOpenBatch)
+    }
+
     private fun msg(line: String) = IrcMessage.parse(line)
 }

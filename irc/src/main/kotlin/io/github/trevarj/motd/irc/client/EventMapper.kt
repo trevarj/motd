@@ -266,6 +266,7 @@ class EventMapper(
 
             // NAMES accumulation.
             "353" -> {
+                if (historical) return IrcEvent.Raw(msg)
                 if (accumulateNames(msg)) {
                     val channel = msg.params.getOrNull(2) ?: msg.params.getOrNull(1).orEmpty()
                     IrcEvent.NamesStarted(channel)
@@ -275,7 +276,7 @@ class EventMapper(
             }
 
             "366" -> {
-                finishNames(msg)
+                if (historical) IrcEvent.Raw(msg) else finishNames(msg)
             }
 
             "352" -> {
@@ -508,13 +509,13 @@ class EventMapper(
 
     private fun mapBouncer(msg: IrcMessage): IrcEvent {
         // BOUNCER NETWORK <netid> <attrs|*>
-        if (msg.params.getOrNull(0) == "NETWORK") {
-            val netId = msg.params.getOrNull(1) ?: return IrcEvent.Raw(msg)
-            val attrsRaw = msg.params.getOrNull(2).orEmpty()
-            val attrs = if (attrsRaw == "*") emptyMap() else parseAttrs(attrsRaw)
-            return IrcEvent.BouncerNetworkState(netId, attrs)
-        }
-        return IrcEvent.Raw(msg)
+        if (msg.params.size != 3 || msg.params[0] != "NETWORK") return IrcEvent.Raw(msg)
+        val netId = msg.params[1]
+        if (netId.isBlank()) return IrcEvent.Raw(msg)
+        val rawAttrs = msg.params[2]
+        if (rawAttrs == "*") return IrcEvent.BouncerNetworkState(netId, emptyMap())
+        val attrs = parseBouncerAttrs(rawAttrs) ?: return IrcEvent.Raw(msg)
+        return IrcEvent.BouncerNetworkState(netId, attrs)
     }
 
     private fun accumulateNames(msg: IrcMessage): Boolean {
@@ -623,18 +624,14 @@ class EventMapper(
             .orEmpty()
             .split(',')
             .filter(String::isNotBlank)
-
-    /** Parse tag-escaped `k=v;k2=v2` attribute strings (bouncer / webpush). */
-    private fun parseAttrs(raw: String): Map<String, String> = parseAttrString(raw)
 }
 
-/** Shared `k=v;k2=v2` parser with IRCv3 tag-value unescaping. */
-internal fun parseAttrString(raw: String): Map<String, String> {
-    if (raw.isEmpty() || raw == "*") return emptyMap()
+private fun parseBouncerAttrs(raw: String): Map<String, String>? {
+    if (raw.isEmpty()) return null
     val out = LinkedHashMap<String, String>()
-    for (part in raw.split(';')) {
-        if (part.isEmpty()) continue
+    for (part in raw.splitToSequence(';')) {
         val eq = part.indexOf('=')
+        if (part.isEmpty() || eq == 0 || part.any(Char::isWhitespace)) return null
         if (eq < 0) {
             out[part] = ""
         } else {

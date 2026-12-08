@@ -71,8 +71,6 @@ object BouncerServCommands {
             }.joinToString(" "),
         )
 
-    fun networkDelete(name: String) = command("network delete", name)
-
     fun channelStatus(network: String) =
         BouncerServCommand(
             "channel status -network ${quoteBouncerArg(network)}",

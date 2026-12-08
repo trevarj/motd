@@ -525,7 +525,7 @@ private fun BouncerRow(
     onDeleteFromBouncer: (BouncerNetRow) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember(row) { mutableStateOf(false) }
     val showInMotdLabel = stringResource(R.string.bouncer_show_in_motd)
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         ListItem(
