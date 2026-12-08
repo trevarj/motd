@@ -1,6 +1,6 @@
 ---
 name: motd-chat-wallpapers
-description: "Generate, prompt, review, or integrate MOTD Android chat wallpapers with imagegen: compatible transparent motif atlases, deterministic seamless builtin tiles, and saved wallpaper prompts. Use for MOTD chat wallpaper/imagegen requests, not MOTD logos, IRC avatars, or unrelated desktop wallpapers."
+description: "Generate, prompt, or review MOTD chat wallpaper artwork: Wallpaper Workshop patterns, matching day/night scenic art, and historical motif-atlas studies. Not for logos, IRC avatars, or unrelated desktop wallpapers."
 license: MIT
 compatibility: "Requires a MOTD checkout; composition uses its pinned Nix sprite-studies shell (Node 22 and ImageMagick). Image generation requires an actually available imagegen tool."
 ---
@@ -9,10 +9,31 @@ compatibility: "Requires a MOTD checkout; composition uses its pinned Nix sprite
 
 ## Locate the contract
 
-Discover the MOTD checkout; the canonical local copy is `/home/trev/Workspace/motd`.
-Set `MOTD_ROOT` to that verified checkout, read its project guidance, and run the
-commands below from that root, not an assumed initial working directory.
-Paths below are relative to it. Re-read current sources before changing artwork.
+Set `MOTD_ROOT` to the verified MOTD repository root and run commands there.
+Read its project guidance before changing artwork. Choose the right path:
+
+- **Current patterned wallpaper:** [Wallpaper Workshop](../../../docs/assets/chat-wallpapers/README.md)
+  renders patterns from SVG motifs and saved designs, not finished PNG tiles.
+  Start with `app/src/main/assets/wallpaper-icons/` and `WallpaperPatternTile.kt`.
+  Wrap complete motifs across both axes and corners; prove every join with a
+  repeated tile at phone size. Padding or cropping cannot repair a seam.
+  Preserve the approved dense mix of medium doodles, small motifs and tiny accents.
+- **Scenic wallpaper:** use the [scenic design plan](../../../tools/wallpapers/scenic/revision-02/design-plan.json).
+  Plan the animation surfaces before generating a full scene. Keep day/night
+  geometry identical. Animate named light, water and star elements with authored
+  pixel frames and palette states. Do not warp, displace, roll or crossfade raster
+  patches, add scanlines, or simulate motion with synthetic overlays.
+  Keep normal playback subtle and very rare: long still intervals, one localized
+  event at a time. Provide a labeled event-preview trigger; inspect each triggered
+  event at phone size. Pixel differences alone do not prove convincing motion.
+  Do not accelerate production playback for review.
+- **Custom photo:** preserve the private validated copy, full-color crop and
+  intensity control; exclude local images and filenames from backups. Do not tile
+  or tint the photo. Failed import or cancellation must preserve the current image.
+- **Historical PNG atlas study:** use the process below. It produces study
+  exports for the gallery; it does not register a new pattern in the app.
+
+## Historical atlas sources
 
 - `tools/wallpapers/production-prompts.json`: use `periodicAtlasGeneration.themes`
   and `.details` for current prompts; top-level `themes` preserves historical full-tile prompts.
@@ -48,24 +69,24 @@ inspect real alpha and all 16 cells, not a checkerboard-looking proof. Record na
 Reject opaque/checkerboard backgrounds, white-filled interiors, cut motifs, or missing cells;
 do not ship a superficially repaired full-tile image in place of an atlas.
 
-Reuse `atlases/details.png` and its saved prompt for tiny accents. The compositor
-extracts actual transparent gutters, scales/rotates motifs, and packs a seeded
+Reuse `atlases/details.png` and its saved prompt for tiny accents unless the
+theme supplies its own (System Crafters does). The compositor packs a seeded,
 irregular mix: all 16 unique motifs, at least 130 major and 100 tiny placements,
 with three-pixel toroidal ink clearance. Imagegen must not create a sparse final
 layout, giant centerpiece, or grid; shared details plus composition supply density.
 
 ## Pinned export and proof commands
 
-Set `THEME` to a registered hyphenated ID (e.g. `deep-space`); a new ID must first
-be added to the generator's `names`. Only `--check` and `--preview` are supported.
+Set `THEME` to a registered hyphenated ID (e.g. `deep-space`); new study IDs
+belong in `builtinNames`. Only `--check` and `--preview` are supported.
 
 ```sh
 cd "$MOTD_ROOT"
-# Existing, unchanged exports: byte-check and write proofs without replacing assets.
+# Existing, unchanged study: byte-check and write proofs without replacing the export.
 nix develop .#sprite-studies -c env WALLPAPER_THEME="$THEME" node tools/wallpapers/generate-wallpapers.mjs --check --preview
-# Changed/new atlas: EXPORTS THE ASSET and writes proofs; not read-only preview.
+# Changed/new atlas: replace the study export and write proofs; not read-only.
 nix develop .#sprite-studies -c env WALLPAPER_THEME="$THEME" node tools/wallpapers/generate-wallpapers.mjs --preview
-# After inspecting those proofs: recompute and byte-check the shipped lossless indexed PNG.
+# After inspecting those proofs: recompute and byte-check the study PNG.
 nix develop .#sprite-studies -c env WALLPAPER_THEME="$THEME" node tools/wallpapers/generate-wallpapers.mjs --check
 # Export without proofs, when requested.
 nix develop .#sprite-studies -c env WALLPAPER_THEME="$THEME" node tools/wallpapers/generate-wallpapers.mjs
@@ -82,34 +103,19 @@ touching ink, or giant motifs. Check legibility and dense varied scale at phone 
 The script independently compares every 3×3 pixel and verifies decoded PNG alpha;
 this complements, not replaces, visual review. Do not copy opaque proof PNGs into assets.
 
-## Runtime and integration
+## Study export and handoff
 
-Export is lossless 2048×2048 black/8-bit-alpha indexed PNG, RGBA when decoded, with
+The study export is a lossless 2048×2048 black/8-bit-alpha indexed PNG, RGBA when decoded, with
 the approved alpha unchanged. The pinned Node encoder uses alpha as the 8-bit
 palette index, 256 black RGB entries, exact tRNS values 0..255, filter-zero scanlines,
 level-9 deflate and standard CRC32 from `node:zlib`. Do not quantize the palette.
-Keep PNG: Android's sampled WebP decoding changes rendered alpha even when the
-full-resolution source alpha is exact. Atlas inputs, historical masters and opaque
-inspection proofs remain PNG, with a separate ImageMagick PNG proof encoder.
-`ChatWallpaperBackground.kt` extracts `ALPHA_8`, repeats at 512dp (128dp thumbnails),
-tints ink with theme `onSurfaceVariant`, and applies intensity as direct opacity
-over a theme gradient (AMOLED stays black). Never bake tint, white fills, or a backdrop.
-Keep the wallpaper's outer unpadded Scaffold origin stable through header/IME changes.
-
-Existing builtin: replace its atlas/export and prompt record; preserve its ID/mappings.
-New builtin: update every registration below, not just add a PNG:
-- `tools/wallpapers/generate-wallpapers.mjs`: `names`; atlas and shipped `app/src/main/assets/chat-wallpapers/<id>.png`.
-- `app/src/main/kotlin/io/github/trevarj/motd/data/prefs/AppearancePrefs.kt`: `ChatWallpaperPreset` and `chatWallpaperPresetFromStored`; serializer writes enum names, so decoding must recognize the new name; preserve existing stored names.
-- `app/src/main/kotlin/io/github/trevarj/motd/ui/chat/ChatWallpaperBackground.kt`: `assetName` and exhaustive `gradientColors`.
-- Same `ui/chat/ChatWallpaperPicker.kt`: exhaustive `wallpaperLabel`/`wallpaperDescription`; entries drive cards automatically. Add label/description resources in `app/src/main/res/values/strings.xml`.
-- `tools/wallpapers/gallery/server.mjs`: `themes` registry for gallery coverage; final assets auto-discover by registered filename. Drafts require `build/wallpaper-previews/manifest.json` entries (`id`, registered `theme`, basename `file`); export-qa proofs are not automatically draft entries.
-- Update affected preference/serialization tests and docs; retain enum-driven `app/src/test/kotlin/io/github/trevarj/motd/ui/chat/WallpaperAssetTest.kt` coverage for alpha, dimensions, tint, and fractional-density repeats; follow project verification rules when authorized.
-
-Custom full-color wallpaper is a different path: Appearance's native picker →
-`data/prefs/CustomWallpaperStore.kt` private validated copy → `ContentScale.Crop`
-with intensity opacity, not tiled/tinted builtin registration. Local image names
-are transient and excluded from backups; keep the builtin fallback. Do not force
-photos through monochrome atlas composition.
+The default target is `build/wallpaper-previews/legacy-finals/<theme>.png`;
+`WALLPAPER_OUTPUT_DIR` overrides it. Leave it unset for the historical gallery.
+Register a new study in `tools/wallpapers/gallery/server.mjs` as well as the
+generator. The gallery reads finals by registered filename; drafts need an
+entry in `build/wallpaper-previews/manifest.json`, not an export-qa proof.
+Do not copy study exports into app assets or add a `ChatWallpaperPreset` for
+an atlas. For app changes follow the Workshop, scenic or photo path above.
 
 Record exact used prompts, tool, references, atlas path, and actual native size in
 `production-prompts.json` under `periodicAtlasGeneration`; preserve historical prompts,

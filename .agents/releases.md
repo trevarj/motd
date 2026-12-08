@@ -1,7 +1,7 @@
 # Release runbook
 
 Only cut or alter a release when the user explicitly requests it. The current
-automation in `.github/workflows/release.yml` is authoritative.
+automation in [release.yml](../.github/workflows/release.yml) is authoritative.
 
 ## Preflight
 
@@ -9,67 +9,57 @@ automation in `.github/workflows/release.yml` is authoritative.
    unrelated work or assume uncommitted user changes should be released.
    When releasing the latest feature work, reconcile its pending changes with the
    candidate before tagging; never silently publish an older committed implementation.
-2. Run the nearest local checks from [`testing.md`](testing.md). Only when
+2. Confirm the approved `v<semver>` tag is unused locally and remotely. Check
+   that the four GitHub signing secrets are configured **by name only**:
+   `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+3. Set `motdVersionName` and `motdVersionCode` in [gradle.properties](../gradle.properties).
+   Include a nonempty `fastlane/metadata/android/en-US/changelogs/<motdVersionCode>.txt`
+   with the bump in the candidate commit: the same user-facing text (under 500
+   characters) appears in the GitHub release and on F-Droid.
+4. Run the nearest local checks from [testing.md](testing.md). Only when
    cutting a release, also perform focused actual-emulator visual verification:
    inspect fresh screenshots of changed surfaces, exercise changed UI
    interactions, and capture/inspect a short MP4 for interaction/navigation
    transitions. Inspect the rendered states and both sides of transitions, not
    just capture-file existence. Reuse an owned warm emulator and its app data
-   via [`../test/e2e/README.md`](../test/e2e/README.md); report concrete blockers
-   and unverified behavior. Routine feature/fix work does not run these checks.
+   via the [visual warm loop](../test/e2e/README.md#focused-visual-warm-loop).
+   Keep captures private and out of tracked screenshots; report concrete
+   blockers and unverified behavior. Routine fixes do not run the release loop.
    Do not duplicate hosted release parity or run full local emulator E2E suites.
-3. Push the candidate commit and require the complete `Required CI` workflow—including
-   its `headless` E2E job and final `gate` job—to pass before tagging. Confirm the
-   Android job's **Build and verify signed release APK** step succeeded; a green
-   test/lint-only run or skipped packaging step is not release-build evidence.
-   If a test-only follow-up skips Android, dispatch full Required CI with
-   `nix develop -c gh workflow run ci.yml --ref main`. Require that run's matching
-   candidate SHA, successful gate, and signed-packaging step; `workflow_dispatch`
-   deliberately selects every tier.
-4. Confirm the requested semantic version and that the `v<semver>` tag does not
-   already exist locally or remotely.
-5. Confirm the four signing secrets exist in GitHub: `KEYSTORE_BASE64`,
-   `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.
-6. Write `fastlane/metadata/android/en-US/changelogs/<motdVersionCode>.txt` for
-   the new version code. The release workflow uses this as the GitHub release's
-   detailed "What's new" section, and F-Droid reads the same file straight from
-   this repository. A missing or empty file fails the release job. Keep it
-   user-facing and under 500 characters.
+5. Push the prepared candidate with the required local hook. Before tagging,
+   verify that the exact SHA passed **all** Required CI tiers, including `headless`,
+   `gate`, and the Android job's **Build and verify signed release APK** step.
+   A path-filtered green gate with a skipped tier is insufficient. If needed,
+   dispatch [full Required CI](../.github/workflows/ci.yml) for the branch holding
+   the candidate (on main: `nix develop -c gh workflow run ci.yml --ref main`).
+   Check the run's actual SHA and results; a later commit on main is not evidence.
 
 ## Cut the release
 
+From a clean checkout at the verified candidate, set `TAG` to the approved
+`v<semver>` and `CANDIDATE_SHA` to that exact CI-verified commit. Create and
+push only its GPG-signed tag:
+
 ```sh
-git tag -s v0.1.0 -m "v0.1.0"
-git push origin v0.1.0
+git tag -s "$TAG" "$CANDIDATE_SHA" -m "$TAG"
+git push origin "refs/tags/$TAG"
 ```
 
-Replace the example version with the approved tag. The workflow requires the
-tag to match `v<versionName>` from `gradle.properties`, uses the matching
-`motdVersionCode`, and embeds the tagged commit SHA as source provenance. It
-then builds and signs the FOSS APK and publishes:
+The workflow requires the tag to match `v<motdVersionName>` from
+`gradle.properties`, uses `motdVersionCode`, and embeds the tagged commit SHA
+as source provenance. It builds and signs the FOSS APK and publishes:
 
 - the renamed FOSS APK;
-- complete corresponding libbox source;
+- complete corresponding libbox and AI source archives;
 - GPL and Roboto license files;
 - release-specific third-party notices; and
 - `SHA256SUMS`.
 
-Required CI keeps four connected real-stack journeys in its stable gate;
-exhaustive host-driven E2E is manual-only. The release workflow verifies that
-the exact tagged SHA's latest `Required CI / gate` check succeeded, then builds,
-signs, verifies, and publishes the FOSS release without rerunning that SHA's
-tests, formatting, or lint.
-
-CI and publication both use `tools/build-signed-release.sh`. CI explicitly passes
-`--ci-key` to generate a disposable signing key; publication requires all four
-`MOTD_KEYSTORE_PATH`, `MOTD_KEYSTORE_PASSWORD`, `MOTD_KEY_ALIAS`, and
-`MOTD_KEY_PASSWORD` variables and never falls back to a disposable key. Both paths
-cryptographically verify the APK signature and check the signing-block policy.
-The release-only `:app:verifyReleaseAiNativeArtifacts` task checks the actual AGP
-release APK without pulling debug/E2E builds into the same heap. Packaging uses a
-fresh daemon, no parallel project execution, and at most two workers. The existing
-debug AAR/debug APK/E2E `:app:verifyAiNativeArtifacts` check remains a separate CI
-invocation and retains its F-Droid preassemble contract.
+Publication checks the tagged SHA's latest `Required CI / gate`; it does not
+repeat tests, formatting or lint. It runs the same [signed build helper](../tools/build-signed-release.sh)
+as CI but with production signing credentials, never the disposable `--ci-key`.
+For native artifact, signature and signing-block diagnostics, see
+[signed release packaging](testing.md#signed-release-packaging).
 
 The release description starts with the same detailed, user-facing changelog
 shown on F-Droid, followed by source/license details and GitHub's generated full

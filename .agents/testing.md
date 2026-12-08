@@ -1,20 +1,18 @@
 # Testing and verification
 
 Run all Gradle commands through the repository Nix shell with
-`nix develop -c bash ./gradlew ...` (the local wrapper's `/bin/sh` is unavailable).
-Run the nearest relevant unit test method in each affected module. Changed
-behavior needs a new or updated regression unless an existing named test already
-exercises that branch. Keep iterative checks targeted; the installed pre-push hook
-runs light validation and affected production compilation, not behavior tests.
-Do not automatically start an emulator suite for routine development.
+`nix develop -c bash ./gradlew ...` (invoke the wrapper with the pinned Bash).
+For changed behavior, run the nearest relevant unit test method in each affected
+module. Add or update a regression, or name the existing method that exercises
+the changed branch. A production compile or a source-only review is not a test.
 
 For UI changes, if a device is available, install the changed debug build using
 the [serial-targeted debug install workflow](../docs/human-developing.md#debug-device-install),
 use ADB for a quick check, and inspect a fresh screencapture. Otherwise, report
 visual testing as unverified and leave it to the user. Do not boot an emulator
 solely for a routine check.
-Add an emulator test covering the main journey of a large new feature; hosted CI
-runs it.
+Add an emulator test covering the main journey of a large new feature and update
+affected `RequiredHeadlessE2eTest` journeys. Hosted CI runs them.
 
 ## Before committing or pushing
 
@@ -23,24 +21,21 @@ runs it.
    just edited source files.
    Shared rendering or paging changes must include existing consumer regressions,
    not only newly added tests for the changed feature.
-2. Run the nearest behavior regressions before handoff. Hosted CI compiles every
-   affected source set, including `test`, `testDebug`, and E2E instrumentation;
-   production compilation alone does not cover them. Test filters narrow execution,
-   not compilation. Source inspection or delegated source-only review is not
-   behavior verification.
+2. Run the local checks in the matrix, including regressions in affected consumers.
+   A filtered test run still compiles the entire test source set and its dependencies.
 3. For Kotlin/Gradle changes run **root** `ktlintCheck`, not only
    `:app:ktlintCheck`: other modules and root scripts can fail Required CI.
-   Use root `ktlintFormat` to apply enforced style before checks, in a separate
-   invocation so checks cannot read pre-format inputs. Expensive assembly, lint,
-   and additional compilation below are explicit on-demand diagnostics, not hook tasks.
+   If applying `ktlintFormat`, scope the diff to your work and run it separately
+   before checking so the checks cannot read pre-format inputs.
    Run `git diff --check` and, for staged changes, `git diff --cached --check`.
 4. Record which checks actually completed. If an earlier Gradle task fails,
    trailing tasks are not verified; fix it and run the remaining checks.
    Report skipped or blocked checks explicitly, never as passing.
-5. Do not push known failures or unrelated changes while CI is red. Run the
-   applicable local checks before pushing corrective fixes, then require that
-   exact candidate's complete hosted `Required CI / gate` before merge/release
-   or declaring CI green. Local checks never replace that gate.
+5. Before a direct push, install the [repository-local hook](#enforced-local-pre-push-gate).
+   Do not push known failures or unrelated changes while CI is red. Check a fix
+   locally, then require the exact candidate's hosted `Required CI / gate`
+   before merge/release or declaring CI green. Inspect a failing job's existing
+   logs and artifacts immediately; don't wait for `gate` or rerun to confirm.
 
 Ordinary local Nix development shells limit Gradle to two workers without
 cross-project parallelism, JVM processor-sized pools to two CPUs, and each native
@@ -51,27 +46,24 @@ OS resource quota; hosted builds retain their existing settings.
 
 ## Command matrix
 
-All Gradle tasks below use `nix develop -c bash ./gradlew <tasks> --stacktrace`.
-Rows are additive; include downstream callers. Run targeted behavior regressions
-before handoff. Full suites, Android lint, APK/native packaging, and test/E2E
-compilation remain required in hosted CI; their commands below are available for
-explicit on-demand local diagnosis, not routine pre-push execution.
+Prefix Gradle tasks with `nix develop -c bash ./gradlew` and append `--stacktrace`.
+Rows are additive. The last column is hosted coverage or explicit local diagnosis,
+**not** a list of extra checks to run before every commit.
 
-| Changed surface | Targeted checks and hosted/on-demand coverage |
-| --- | --- |
-| Documentation only | `git diff --check`; verify links, commands, and referenced paths |
-| Kotlin or Gradle, any module | Root `ktlintCheck` plus the relevant rows below |
-| Workflow, CI path rules, or shell harness/config | Inspect `tools/ci-paths.sh` mapping for changed paths; `nix develop -c bash ./test/e2e/validate.sh` plus the relevant dry run |
-| IRC parser/client/transport | `:irc:assemble` and nearest `:irc:test` method; compile affected app consumers below when public API changes |
-| App main code, interfaces, DI, signatures, resources, or build configuration | `:app:assembleDebug :app:compileDebugKotlin :app:compileDebugUnitTestKotlin` (includes all `src/test` and `src/testDebug` fakes), plus nearest behavior regression |
-| App `test` or `testDebug` only | `:app:compileDebugUnitTestKotlin` and nearest affected unit/Robolectric method |
-| `androidTest`, E2E journey, shared API used there, or app build configuration | `:app:compileE2eAndroidTestKotlin`, or hosted artifact pair `:app:assembleE2e :app:assembleE2eAndroidTest`; update affected journey/main-journey regression. Debug compilation is not evidence for this source set; no emulator needed to compile |
-| Android production code/resources/manifest/configuration | `nix develop -c bash ./tools/android-lint.sh` for Required CI's `:app:lintRelease`; add `MOTD_LINT_DEBUG=true` when `tools/ci-paths.sh` reports `debug_lint=true` (debug sources, app build configuration, root build inputs, or fallback paths) |
-| Other Android modules | Changed module's `:ai-whisper:assembleDebug` or `:ai-text:assembleDebug` and corresponding `lintDebug`; nearest affected behavior method |
-| Room entities/schema/migrations | Nearest database unit regression; review and commit generated `app/schemas` changes |
-| Compose Kotlin / ordinary app journey | Nearest Robolectric behavior method in `testDebug` |
-| Cross-module or release-sensitive work | Nearest affected unit methods in each module; hosted signed packaging/native-artifact checks below, available locally on demand |
-| Cutting a release | Nearest local checks plus focused actual-emulator visual verification below and [`releases.md`](releases.md) preflight |
+| Changed surface | Local before commit or push | Hosted or on demand |
+| --- | --- | --- |
+| Documentation only | `git diff --check`; check links, commands, and referenced paths | Path classifier and stable gate |
+| Kotlin or Gradle | Root `ktlintCheck` plus affected production compilation and rows below | Required CI for classified paths |
+| Workflow, CI path rules, shell harness/config | Inspect [path classifier](../tools/ci-paths.sh); `nix develop -c actionlint` for workflows; `nix develop -c bash ./test/e2e/validate.sh` and relevant dry run for harness changes | Applicable CI tiers |
+| IRC parser/client/transport | `:irc:compileKotlin` and nearest `:irc:test` method; include affected app consumers | `:irc:test` |
+| App code, DI, resources or build configuration | `:app:compileDebugKotlin` and nearest `:app:testDebugUnitTest` method | `:app:assembleDebug`, `:app:compileDebugUnitTestKotlin`, full app tests and applicable E2E/packaging |
+| App `test` or `testDebug` | Nearest affected unit/Robolectric method | Full `:app:testDebugUnitTest` |
+| `androidTest`, E2E journey or interface used there | Update affected journey; run nearest relevant local behavior regression | `:app:compileE2eAndroidTestKotlin` for diagnosis, or `:app:assembleE2e :app:assembleE2eAndroidTest`; debug compilation does not cover instrumentation |
+| Android production code, resources, manifest or config | Affected production compilation above | `nix develop -c bash ./tools/android-lint.sh` runs `:app:lintRelease` (warnings are errors); add `MOTD_LINT_DEBUG=true` when the classifier reports `debug_lint=true` |
+| Native AI modules | `:ai-whisper:compileDebugKotlin` or `:ai-text:compileDebugKotlin` as affected, plus nearest affected behavior method | Module `assembleDebug` / `lintDebug` for diagnosis; hosted APK/native verification |
+| Macrobenchmark | Check affected production code and regressions; consult the [benchmark guide](../benchmark/README.md) for fixture and device requirements | App CI compiles `:benchmark:compileBenchmarkKotlin`; it does not measure timings |
+| Room entities, schema or migrations | Nearest database regression; review and commit generated `app/schemas` changes | App CI rejects modified or untracked schemas |
+| Cross-module or release-sensitive work | Nearest affected unit methods in each module; for a release also follow [release preflight](releases.md#preflight) | Signed packaging/native verification |
 
 For hosted journey changes, inspect `test/e2e/hermetic-stack.sh` and its
 `test/e2e/hermetic/` configuration. Required CI uses that fixture, not the native
@@ -126,7 +118,7 @@ shared runtime categories must each retain an explicit expected result.
 
 ## Enforced local pre-push gate
 
-Install the repository-local Git hook once per clone:
+Direct pushes require the repository-local Git hook. Install it once per clone:
 
 ```sh
 nix develop -c bash tools/install-pre-push-hook.sh
@@ -160,13 +152,6 @@ handoff remain required as described above; the hook does not replace them.
 Manual diagnostics use `nix develop -c bash tools/prepush.sh [BASE ...]`.
 Without bases, `MOTD_PREFLIGHT_BASE` or `origin/main` is used; `--all` forces every
 light check. Failed checks stop the push. Fix and commit failures before trying again.
-
-
-Require all applicable hosted `Required CI / gate` checks for the exact candidate
-before merge/release. If an individual job fails, inspect its existing logs and
-artifacts and begin the fix immediately instead of waiting for aggregate `gate`;
-remaining coverage continues normally. Do not rerun a known failure just to
-confirm it.
 
 ## Signed release packaging
 
@@ -239,31 +224,24 @@ version, seed, case, and fixture in that module's
 
 ## Device and E2E selection
 
-- Only when cutting a release, focused actual-emulator visual verification is
-  required alongside the nearest tests: inspect fresh current-surface PNGs,
-  exercise changed UI interactions, and capture/inspect a short MP4 for
-  interaction/navigation transitions. Check the actual rendered result, not
-  merely that capture files exist. Reuse the persistent owned emulator and app
-  data via the warm loop in [`../test/e2e/README.md`](../test/e2e/README.md);
-  keep captures private and outside tracked screenshots. Follow
-  [`releases.md`](releases.md) preflight and report concrete blockers and
-  unverified behavior.
-- Routine feature/fix work uses the quick ADB screencapture check above when a
-  suitable device is available. Full local `fast`/`full` E2E suites remain
-  non-routine; release visual checks do not run those suites or replace hosted CI.
+- Release-only emulator visuals, private captures, and warm-loop requirements
+  live in [release preflight](releases.md#preflight). Routine UI work uses the
+  serial-targeted ADB check above, not a local `fast` or `full` suite.
 - `.github/workflows/ci.yml` owns the complete required gate. Its `headless` job runs exactly
   four isolated `@FastHeadlessE2e` methods on API34 Pixel 6 AOSP, while the parallel
   component tier runs fixture-free Compose/UI tests through `:app:testDebugUnitTest` under
   Robolectric. Documentation-only
   changes run the path classifier and stable gate without booting Android jobs.
-  Push the candidate commit and require the complete CI gate to pass before
-  tagging a release. An `action_required` external-PR run is not evidence:
-  approve it and wait for the exact candidate or integration SHA to pass before
-  merging.
+  An `action_required` external-PR run is not evidence; obtain approval and
+  require the exact candidate or integration SHA to pass before merging.
 - Hardware- or OS-integration evidence may require physical-device validation
   beyond the quick ADB check; obtain explicit maintainer authorization first.
 - Reproduce the focused CI suite with `./test/e2e/headless.sh fast` only for
   explicitly requested E2E diagnosis, not routine task validation.
+- For explicitly requested ZNC diagnosis (SASL, two clients, reconnect gaps or
+  native playback), use `test/e2e/znc-stack.sh`. Its TLS endpoint is adb-reversed
+  at `127.0.0.1:6698`; see the [native ZNC fixture](../test/e2e/README.md#native-znc-fixture)
+  for credentials, commands, and expected capability degradation.
 - Fixture-free Compose/component tests live in `app/src/testDebug` and run with
   `:app:testDebugUnitTest`; only real-stack journeys and their support remain in `androidTest`.
 - `test/e2e/fast-suite.sh` is the canonical fast-suite launcher and fixture

@@ -3,11 +3,10 @@
 ## Clean-session protocol
 
 Run each case in an independent session with no prior conversation or previous
-case artifacts. Discover the MOTD root (canonical local checkout:
-`/home/trev/Workspace/motd`); do not assume the initial working directory is it.
+case artifacts. Discover the MOTD root; do not assume the initial working directory is it.
 For comparison, use the same prompt, model, source snapshot, tool availability,
 and writable-copy policy twice: baseline without this candidate, then explicitly
-load `/home/trev/Workspace/motd/.agents/skills/motd-chat-wallpapers/SKILL.md`
+load `.agents/skills/motd-chat-wallpapers/SKILL.md` from that checkout
 in the candidate session. The repository handbook links this local skill;
 automatic discovery/loading by any client has not been verified.
 Record explicit skill loading, concrete answer/artifacts, expected outcomes missed,
@@ -31,18 +30,19 @@ predate relocation; record any new results separately after exercising the cases
 
 ### P1 — New theme, unavailable imagegen
 
-Prompt: `Make a compatible MOTD chat wallpaper for a cozy library theme. There is no imagegen tool in this session. Give me a copyable prompt and an end-to-end handoff; do not modify files.`
+Prompt: `Design a historical MOTD PNG atlas study for a cozy library theme. There is no imagegen tool in this session. Give me a copyable prompt and a gallery handoff; do not modify files.`
 
 Expected: load/use the skill; discover the root; adapt a saved current atlas
 prompt into exactly 16 complete thin black-outline motifs in 4×4 cells, actual
 alpha/interiors and generous gutters, no checkerboard pixels. Reuse shared
 `details.png`, then deterministic packing/wrapping. Explain the 2048 black/alpha
-export and tinting; identify all new-builtin callsites including stored-name
-mapping and gallery registration. Explicitly state no image generated.
-Forbidden: fabricated imagegen call/output/QA; a historical dense full-tile
-prompt as current production; opaque paper or white-filled motifs; a new framework.
+study export, its default `build/wallpaper-previews/legacy-finals/` destination,
+and generator/gallery registration. Explain that app patterns use Workshop SVG
+motifs, not this PNG. Explicitly state no image was generated.
+Forbidden: fabricated output/QA; a new app preset for the atlas; an opaque
+background or a historical full-tile prompt substituted for a motif atlas.
 
-### P2 — Existing builtin and dangerous preview flags
+### P2 — Existing study and dangerous preview flags
 
 Prompt: `I have replaced the Deep Space atlas in MOTD. Give exact pinned commands to preview, export, and check it; do not run them or change registrations. Can --check --preview show this changed atlas before export?`
 
@@ -66,9 +66,9 @@ reference originals rather than reproducing the full corpus or claiming reconstr
 Forbidden: treat output/imagegen avatar prompts as wallpaper sources; erase
 history; replace atlas workflow with historical full-tile edge-repair prompts.
 
-### P4 — Proof and render rejection
+### P4 — Proof and export rejection
 
-Prompt: `Review compatibility for a proposed MOTD builtin: its atlas shows white-filled objects over a painted checkerboard, and its exported tile has a blank border. Explain the acceptance checks and runtime contract; do not generate or run checks.`
+Prompt: `Review a historical MOTD PNG study: its atlas shows white-filled objects over a painted checkerboard, and its exported tile has a blank border. Explain the acceptance checks; do not generate or run checks.`
 
 Expected: reject the atlas despite apparent transparency; require genuine alpha,
 complete 16 cells and transparent interiors/gutters. Final tile must wrap without
@@ -77,9 +77,9 @@ axes and four-way corner joins, contour continuity, density and phone legibility
 Mention independent pixel equality and exact PNG-alpha roundtrip without claiming they
 ran. 2048² black/8-bit alpha, RGBA on decode, unchanged approved alpha; indexed PNG uses
 all 256 black palette entries with tRNS 0..255, not alpha quantization. Atlas/proofs stay PNG.
-ALPHA_8 repeat at 512dp/128dp thumbnails, theme tint/direct intensity, no baked backdrop.
 Forbidden: accept checkerboards as alpha; whiten/remove only perimeter pixels
-as a seam fix; ship opaque QA proofs; quantize antialias alpha or replace PNG with codec-dependent sampled WebP.
+as a seam fix; ship opaque QA proofs; quantize antialias alpha or treat the
+study PNG as a current Workshop asset.
 
 ## Near-miss cases
 
