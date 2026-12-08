@@ -401,13 +401,14 @@ class MessageBubbleFooterUiTest {
                 val ordinary = sample.captureToImage().asAndroidBitmap()
                 assertTrue("$density $messageKind nonmention has no attention accent", accentPixels.all { (x, y) -> ordinary.getPixel(x, y) != highlighted.getPixel(x, y) })
                 if (density == LayoutDensity.TWO_LINE) {
-                    val sampleTop = sample.fetchSemanticsNode().boundsInRoot.top
+                    val sampleBounds = sample.fetchSemanticsNode().boundsInRoot
                     val backing = compose.onNodeWithTag("blur_backing", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                    val top = (backing.top - sampleTop).toInt().coerceAtLeast(0)
-                    val bottom = (backing.bottom - sampleTop).toInt().coerceAtMost(ordinary.height)
-                    for (y in top until bottom) {
-                        for (x in 8 until ordinary.width) {
-                            if (x < 16 && (y - top < 12 || bottom - 1 - y < 12)) continue
+                    val top = (backing.top - sampleBounds.top).toInt()
+                    val bottom = (backing.bottom - sampleBounds.top).toInt()
+                    val railStart = (backing.left - sampleBounds.left).toInt() + 4
+                    for (y in top.coerceAtLeast(0) until bottom.coerceAtMost(ordinary.height)) {
+                        for (x in 0 until ordinary.width) {
+                            if (x in railStart until railStart + 3 && y in top + 12 until bottom - 12) continue
                             val actual = highlighted.getPixel(x, y)
                             val expected = ordinary.getPixel(x, y)
                             if (actual == expected) continue
@@ -1051,19 +1052,29 @@ class MessageBubbleFooterUiTest {
             for (y in listOf(top(2) - 1, top(2), seam - 1, seam, bottom(3) - 1, bottom(3))) {
                 assertEquals("no horizontal seam inside the sender turn", backing, pixels[center, y])
             }
-            for (y in seam - 2..seam + 1) {
-                assertEquals("adjacent mention rails join flush", highlight, pixels[8, y])
-            }
-            val ordinaryEdge = pixels[8, middle(1)]
-            for (y in listOf(top(2) - 1, top(2), bottom(3) - 1, bottom(3))) {
-                assertEquals("the rail ends before either nonmention sibling", ordinaryEdge, pixels[8, y])
+            for (x in 8..13) {
+                for (y in seam - 2..seam + 1) {
+                    assertEquals("adjacent mention rails join flush at full width", highlight, pixels[x, y])
+                }
+                val ordinaryEdge = pixels[x, middle(1)]
+                assertEquals("the preceding sibling has no rail", ordinaryEdge, pixels[x, top(2) - 1])
+                assertEquals("the following sibling has no rail", ordinaryEdge, pixels[x, bottom(3)])
+                for (gap in 0..3) {
+                    assertEquals("the rail leaves a 2dp gap above the mentioned run", ordinaryEdge, pixels[x, top(2) + gap])
+                    assertEquals("the rail leaves a 2dp gap below the mentioned run", ordinaryEdge, pixels[x, bottom(3) - 1 - gap])
+                }
+                assertEquals("the top square end is flat", highlight, pixels[x, top(2) + 4])
+                assertEquals("the bottom square end is flat", highlight, pixels[x, bottom(3) - 5])
             }
         }
         val actionRail = off[8, middle(6)]
         assertTrue("mentioned /me has a visible leading rail", contrastRatio(actionRail, actionFill) >= 2.95)
-        for (x in 8..11) {
-            assertEquals("the single rail has a continuous core", actionRail, off[x, middle(6)])
-            assertEquals("the optional border leaves the rail visible", actionRail, on[x, middle(6)])
+        val actionKeyline = off[12, middle(6)]
+        assertTrue("the translucent ACTION rail keeps its contrast keyline", contrastRatio(actionRail, actionKeyline) >= 2.95)
+        for (x in 8..13) {
+            val expected = if (x < 12) actionRail else actionKeyline
+            assertEquals("the single 3dp rail includes its inner keyline", expected, off[x, middle(6)])
+            assertEquals("the optional border leaves the rail visible", expected, on[x, middle(6)])
         }
         assertEquals("the rail stops at 3dp", actionFill, off[14, middle(6)])
         assertEquals("no second outline at the inner edge of the rail", actionFill, on[14, middle(6)])
@@ -1083,12 +1094,18 @@ class MessageBubbleFooterUiTest {
                 assertEquals("ACTION backing has a 4dp inset on both sides", wallpaper, off[off.width - 1 - x, y])
             }
         }
-        for (y in listOf(top(6) + 8, bottom(6) - 9)) {
-            assertTrue("the rail follows the rounded corner beyond its shaft", (14..23).any { x -> contrastRatio(off[x, y], actionRail) < 1.4 })
-        }
-        for (x in 34..40) {
-            assertEquals("the rail tapers to zero before the top cap", actionFill, off[x, top(6)])
-            assertEquals("the rail tapers to zero before the bottom cap", actionFill, off[x, bottom(6) - 1])
+        for (pixels in listOf(on, off)) {
+            for (x in 8..23) {
+                for (depth in 0..23) {
+                    assertEquals("the top ACTION corner is unchanged at $x,$depth", pixels[x, top(5) + depth], pixels[x, top(6) + depth])
+                    assertEquals("the bottom ACTION corner is unchanged at $x,$depth", pixels[x, bottom(5) - 1 - depth], pixels[x, bottom(6) - 1 - depth])
+                }
+            }
+            for (x in 8..13) {
+                val expected = if (x < 12) actionRail else actionKeyline
+                assertEquals("the ACTION rail starts flat at the upper tangent", expected, pixels[x, top(6) + 24])
+                assertEquals("the ACTION rail stops flat at the lower tangent", expected, pixels[x, bottom(6) - 25])
+            }
         }
         compose.onNodeWithText("Highlighted notice", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("alice Highlighted action", useUnmergedTree = true).assertIsDisplayed()
@@ -1178,7 +1195,7 @@ class MessageBubbleFooterUiTest {
 
     @Test
     @Config(sdk = [35])
-    fun twoLineMentionRailFollowsCornersAndTapersOnlyAtExposedEnds() {
+    fun twoLineMentionRailStartsAtRoundedCornerTangentsAndJoinsFlush() {
         val backing = Color(0xFFF3F3F3)
         val primary = Color(0xFF5040A0)
         val direction = mutableStateOf(LayoutDirection.Ltr)
@@ -1196,7 +1213,7 @@ class MessageBubbleFooterUiTest {
                     timestampConfig = TimestampConfig(show = false),
                 ) {
                     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(background = backing, primary = primary)) {
-                        Column(Modifier.width(200.dp).background(Color.Magenta).testTag("curved_rail")) {
+                        Column(Modifier.width(200.dp).background(Color.Magenta).testTag("straight_rail")) {
                             listOf("First message", "Last message").forEachIndexed { index, text ->
                                 MessageBubble(
                                     sender = "alice",
@@ -1210,7 +1227,7 @@ class MessageBubbleFooterUiTest {
                                     hasMention = mentioned.value,
                                     joinTwoLineMentionAbove = mentioned.value && index == 1,
                                     joinTwoLineMentionBelow = mentioned.value && index == 0,
-                                    modifier = Modifier.testTag("curved_rail_$index"),
+                                    modifier = Modifier.testTag("straight_rail_$index"),
                                 )
                             }
                         }
@@ -1219,8 +1236,8 @@ class MessageBubbleFooterUiTest {
             }
         }
 
-        val sample = compose.onNodeWithTag("curved_rail")
-        val lastRow = compose.onNodeWithTag("curved_rail_1", useUnmergedTree = true)
+        val sample = compose.onNodeWithTag("straight_rail")
+        val lastRow = compose.onNodeWithTag("straight_rail_1", useUnmergedTree = true)
         val body = compose.onNodeWithText("Last message", useUnmergedTree = true)
         for (rtl in listOf(false, true)) {
             compose.runOnIdle {
@@ -1234,39 +1251,16 @@ class MessageBubbleFooterUiTest {
             val seam = (lastRow.fetchSemanticsNode().boundsInRoot.top - sample.fetchSemanticsNode().boundsInRoot.top).toInt()
             assertTrue("rtl=$rtl mention preserves painted body ink", ink.sameAs(body.captureToImage().asAndroidBitmap()))
 
-            fun start(x: Int) = if (rtl) accent.width - 1 - x else x
-
-            for (y in seam - 2..seam + 1) {
-                for (x in 8..13) assertEquals("rtl=$rtl shared seam keeps the full 3dp shaft", primary, accent[start(x), y])
-                assertEquals("rtl=$rtl shared seam stays straight", ordinary[start(14), y], accent[start(14), y])
-            }
-            for (bottom in listOf(false, true)) {
-                val label = "rtl=$rtl bottom=$bottom"
-
-                fun y(depth: Int) = if (bottom) accent.height - 1 - depth else depth
-
-                assertTrue(
-                    "$label corner carries a visible arc inside the backing beyond the shaft",
-                    (14..27).any { x ->
-                        (6..10).any { depth ->
-                            val base = ordinary[start(x), y(depth)]
-                            base == backing && contrastRatio(base, accent[start(x), y(depth)]) > 1.3
-                        }
-                    },
-                )
-                assertTrue(
-                    "$label arc reaches toward the cap tangent",
-                    (26..31).any { x -> (0..2).any { depth -> ordinary[start(x), y(depth)] != accent[start(x), y(depth)] } },
-                )
-                for (x in 28..35) {
-                    for (depth in (if (x < 32) 3 else 0)..6) {
-                        assertEquals("$label tapers to zero at the tangent", ordinary[start(x), y(depth)], accent[start(x), y(depth)])
-                    }
-                }
-                for (x in 0..35) {
-                    for (depth in 0..24) {
-                        val opposite = accent.width - 1 - start(x)
-                        assertEquals("$label leaves the opposite corner alone", ordinary[opposite, y(depth)], accent[opposite, y(depth)])
+            val cornerDepth = 24 // 12dp at 2x; the first straight pixel is at depth 24.
+            val straightSide = cornerDepth until accent.height - cornerDepth
+            assertTrue("rtl=$rtl the row join is inside the straight rail", seam - 2 in straightSide && seam + 1 in straightSide)
+            for (y in 0 until accent.height) {
+                for (x in 0 until accent.width) {
+                    val fromStart = if (rtl) accent.width - 1 - x else x
+                    val expected = if (y in straightSide && fromStart in 8..13) primary else ordinary[x, y]
+                    val actual = accent[x, y]
+                    if (expected != actual) {
+                        assertEquals("rtl=$rtl straight 3dp rail or unchanged backing at $x,$y", expected, actual)
                     }
                 }
             }

@@ -1915,75 +1915,32 @@ private fun Modifier.twoLineMentionTreatment(
         val mask = if (progress != null && outline != null) Path().apply { addOutline(outline) } else null
         val rtl = layoutDirection == LayoutDirection.Rtl
         val corners = (outline as? Outline.Rounded)?.roundRect
-        val top = if (rtl) corners?.topRightCornerRadius else corners?.topLeftCornerRadius
-        val bottom = if (rtl) corners?.bottomRightCornerRadius else corners?.bottomLeftCornerRadius
+        val top = (if (rtl) corners?.topRightCornerRadius else corners?.topLeftCornerRadius) ?: CornerRadius.Zero
+        val bottom = (if (rtl) corners?.bottomRightCornerRadius else corners?.bottomLeftCornerRadius) ?: CornerRadius.Zero
         val radiusScale =
             minOf(
                 1f,
-                extent.width / maxOf(1f, 2f * maxOf(top?.x ?: 0f, bottom?.x ?: 0f)),
-                extent.height / maxOf(1f, (top?.y ?: 0f) + (bottom?.y ?: 0f)),
+                extent.width / maxOf(1f, 2f * maxOf(top.x, bottom.x)),
+                extent.height / maxOf(1f, top.y + bottom.y),
             )
-        val topX = (top?.x ?: 0f) * radiusScale
-        val topDepth = (top?.y ?: 0f) * radiusScale
-        val bottomX = (bottom?.x ?: 0f) * radiusScale
-        val bottomDepth = (bottom?.y ?: 0f) * radiusScale
-        val railWidth = 3.dp.toPx().coerceAtMost(extent.width / 2f)
-        val squareEnds = (if (!joinAbove && topX == 0f) 1 else 0) + (if (!joinBelow && bottomX == 0f) 1 else 0)
-        val squareSpan =
-            if (squareEnds == 0) 0f else minOf(6.dp.toPx(), (extent.height - topDepth - bottomDepth).coerceAtLeast(0f) / squareEnds)
-        val topTip = if (topX > 0f) Offset(topX, 0f) else Offset(railWidth / 2f, squareSpan / 3f)
-        val bottomTip = if (bottomX > 0f) Offset(bottomX, extent.height) else Offset(railWidth / 2f, extent.height - squareSpan / 3f)
-        val topSide =
+        val seamGap = 2.dp.toPx()
+        val topInset =
             when {
                 joinAbove -> 0f
-                topX > 0f -> topDepth
-                else -> squareSpan
+                top.y > 0f -> top.y * radiusScale
+                else -> seamGap
             }
-        val bottomSide =
+        val bottomInset =
             when {
-                joinBelow -> extent.height
-                bottomX > 0f -> extent.height - bottomDepth
-                else -> extent.height - squareSpan
+                joinBelow -> 0f
+                bottom.y > 0f -> bottom.y * radiusScale
+                else -> seamGap
             }
-        val curve = 0.5522848f
-        val topHandleY = topSide + (topTip.y - topSide) * curve
-        val bottomHandleY = bottomSide + (bottomTip.y - bottomSide) * curve
-
-        fun railPath(
-            outer: Float,
-            inner: Float,
-        ): Path =
-            Path().apply {
-                if (joinAbove) {
-                    moveTo(outer, 0f)
-                } else {
-                    moveTo(topTip.x, topTip.y)
-                    if (outer == 0f && topX > 0f) {
-                        arcTo(Rect(0f, 0f, 2f * topX, 2f * topDepth), 270f, -90f, false)
-                    } else {
-                        cubicTo(topTip.x + (outer - topTip.x) * curve, topTip.y, outer, topHandleY, outer, topSide)
-                    }
-                }
-                lineTo(outer, bottomSide)
-                if (joinBelow) {
-                    lineTo(inner, extent.height)
-                } else {
-                    if (outer == 0f && bottomX > 0f) {
-                        arcTo(Rect(0f, extent.height - 2f * bottomDepth, 2f * bottomX, extent.height), 180f, -90f, false)
-                    } else {
-                        cubicTo(outer, bottomHandleY, bottomTip.x + (outer - bottomTip.x) * curve, bottomTip.y, bottomTip.x, bottomTip.y)
-                    }
-                    cubicTo(bottomTip.x + (inner - bottomTip.x) * curve, bottomTip.y, inner, bottomHandleY, inner, bottomSide)
-                }
-                lineTo(inner, topSide)
-                if (!joinAbove) {
-                    cubicTo(inner, topHandleY, topTip.x + (inner - topTip.x) * curve, topTip.y, topTip.x, topTip.y)
-                }
-                close()
-            }
-
-        val rail = railPath(0f, railWidth)
-        val edge = if (wallpaperVisible && railWidth > 0f) railPath(railWidth - minOf(1.dp.toPx(), railWidth / 3f), railWidth) else null
+        val railWidth = 3.dp.toPx().coerceAtMost(extent.width / 2f)
+        val railHeight = extent.height - topInset - bottomInset
+        val railX = if (rtl) size.width - inset - railWidth else inset
+        val edgeWidth = if (wallpaperVisible) minOf(1.dp.toPx(), railWidth / 3f) else 0f
+        val edgeX = if (rtl) railX else railX + railWidth - edgeWidth
 
         val bandWidth = if (progress != null) extent.width * 0.60f else 0f
         val band =
@@ -2010,12 +1967,11 @@ private fun Modifier.twoLineMentionTreatment(
                 }
             }
             drawContent()
-            withTransform({
-                translate(inset, 0f)
-                if (rtl) scale(-1f, 1f, Offset(extent.width / 2f, 0f))
-            }) {
-                drawPath(rail, railColor)
-                if (edge != null) drawPath(edge, edgeColor)
+            if (railWidth > 0f && railHeight > 0f) {
+                drawRect(railColor, topLeft = Offset(railX, topInset), size = Size(railWidth, railHeight))
+                if (edgeWidth > 0f) {
+                    drawRect(edgeColor, topLeft = Offset(edgeX, topInset), size = Size(edgeWidth, railHeight))
+                }
             }
         }
     }

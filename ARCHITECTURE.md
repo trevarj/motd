@@ -456,9 +456,11 @@ flowchart TD
   Ordinary ACTION keeps its tertiary backing without a rail. Comfortable and Compact
   keep their existing incoming-mention fill and RTL-aware leading rail. Two-line keeps the
   ordinary fill, opacity, and backdrop behavior; ACTION uses the standalone 12dp rounded
-  backing at the usual 4dp inset. The contrast-fitted RTL-aware mention rail follows the leading
-  corners and tapers at exposed ends. It marks the exact message for PRIVMSG, NOTICE, and ACTION;
-  flush adjacent mentions share it without marking nonmention neighbors.
+  backing at the usual 4dp inset. PRIVMSG, NOTICE, and ACTION share a contrast-fitted 3dp rail
+  on the logical leading edge. It has flat ends at the rounded backing's tangent points, and
+  the contrast keyline follows the same straight span on translucent backings. Adjacent mentions
+  in the same sender turn join flush; the rail stops 2dp short of a square join with an
+  unmentioned row.
   Direct mentions (including replies to self) and alert keywords can sweep the backing either
   on live arrival in a followed Two-line chat or on first settled visibility while unread.
   The first-view path checks the canonical read boundary and preserves visible candidates
