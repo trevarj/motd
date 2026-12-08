@@ -65,8 +65,8 @@ class LiveMentionShimmerUiTest {
             }
         compose.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-                val shimmers = rememberLiveMentionShimmers(arrivals, 1, arrivals, { following }, { visible })
-                val progress = shimmers[7L]
+                val shimmers = rememberMentionShimmers(arrivals, 1, arrivals, { following }, { visible })
+                val progress = shimmers.values.singleOrNull()
                 SideEffect { drawnProgress = progress }
                 MotdTheme(layoutDensity = LayoutDensity.TWO_LINE, dynamicColor = false, syncSystemBars = false) {
                     Box(Modifier.width(280.dp).testTag("mention")) {
@@ -92,8 +92,11 @@ class LiveMentionShimmerUiTest {
         val row = compose.onNodeWithTag("mention")
         val resting = row.captureToImage().asAndroidBitmap()
 
-        fun arrive(bufferId: Long = 1) {
-            compose.runOnIdle { check(arrivals.tryEmit(LiveMentionArrivals.Arrival(bufferId, 7))) }
+        fun arrive(
+            id: Long,
+            bufferId: Long = 1,
+        ) {
+            compose.runOnIdle { check(arrivals.tryEmit(LiveMentionArrivals.Arrival(bufferId, id))) }
         }
 
         fun assertResting() {
@@ -112,7 +115,7 @@ class LiveMentionShimmerUiTest {
             fail("the live mention never reached the middle of its sweep")
         }
 
-        arrive()
+        arrive(7)
         compose.mainClock.advanceTimeBy(64)
         assertResting()
         compose.runOnIdle { visible = true }
@@ -120,12 +123,16 @@ class LiveMentionShimmerUiTest {
         compose.mainClock.advanceTimeBy(480)
         assertResting()
 
-        arrive(bufferId = 2)
+        arrive(7)
+        compose.mainClock.advanceTimeBy(240)
+        assertResting()
+
+        arrive(8, bufferId = 2)
         compose.mainClock.advanceTimeBy(240)
         assertResting()
 
         compose.runOnIdle { visible = false }
-        arrive()
+        arrive(9)
         compose.mainClock.advanceTimeBy(64)
         compose.runOnIdle { following = false }
         compose.mainClock.advanceTimeBy(64)
@@ -136,18 +143,18 @@ class LiveMentionShimmerUiTest {
         compose.mainClock.advanceTimeBy(240)
         assertResting()
 
-        arrive()
+        arrive(10)
         assertSweeping()
         compose.runOnIdle {
             owner.lifecycle.currentState = Lifecycle.State.STARTED
-            check(arrivals.tryEmit(LiveMentionArrivals.Arrival(1, 7)))
+            check(arrivals.tryEmit(LiveMentionArrivals.Arrival(1, 11)))
             owner.lifecycle.currentState = Lifecycle.State.RESUMED
         }
         compose.mainClock.advanceTimeBy(144)
         assertResting()
 
         compose.runOnIdle { motionScale.scaleFactor = 0f }
-        arrive()
+        arrive(12)
         compose.mainClock.advanceTimeBy(240)
         assertResting()
     }

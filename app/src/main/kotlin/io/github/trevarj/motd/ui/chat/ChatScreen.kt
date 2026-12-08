@@ -242,6 +242,7 @@ import io.github.trevarj.motd.data.db.JoinedChannelRow
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.TimelineAnchor
+import io.github.trevarj.motd.data.db.alertsAsMention
 import io.github.trevarj.motd.data.db.ircTarget
 import io.github.trevarj.motd.data.db.isSchedulableMessage
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
@@ -754,6 +755,7 @@ internal fun ChatScreen(
         presentationLease = presentationLease,
         reportReceiveSoundViewport = reportReceiveSoundViewport,
         liveMentionArrivals = viewModel.liveMentionArrivals.arrivals,
+        shownMentionShimmers = viewModel.shownMentionShimmers,
         presentationRevision = presentationRevision,
         entryFallback = pagingGeneration?.fallback,
         entryPreparationReady = entryPreparationReady,
@@ -803,6 +805,7 @@ internal fun ChatScreen(
         identityRules = identityRules,
         unreadEntrySnapshot = unreadEntrySnapshot,
         readMarkerLive = localReadAnchor,
+        preparedReadMarker = viewModel::preparedReadMarker,
         rawNewestAnchor = rawNewestAnchor,
         onMarkRead = viewModel::markRead,
         viewportReadEnabled = destinationResumed && entryPreparationReady && !viewportReadHold,
@@ -1523,6 +1526,7 @@ internal fun ChatContent(
     unreadEntrySnapshot: UnreadEntrySnapshot? = null,
     // Live buffer read marker (advances with markRead); drives the FAB unread badge count.
     readMarkerLive: io.github.trevarj.motd.data.db.TimelineAnchor? = null,
+    preparedReadMarker: (Long) -> TimelineAnchor? = { null },
     rawNewestAnchor: io.github.trevarj.motd.data.db.TimelineAnchor? = null,
     onMarkRead: (io.github.trevarj.motd.data.db.TimelineAnchor) -> Unit = {},
     viewportReadEnabled: Boolean = true,
@@ -1657,6 +1661,7 @@ internal fun ChatContent(
     scheduledComposer: ScheduledComposerActions? = null,
     reportReceiveSoundViewport: ((Boolean, Set<Long>?) -> Unit)? = null,
     liveMentionArrivals: Flow<LiveMentionArrivals.Arrival>? = null,
+    shownMentionShimmers: MutableSet<Long>? = null,
 ) {
     val globalCompactNickBrackets = LocalCompactNickBrackets.current
     val wallpaperSource = rememberSurfaceBackdropSource()
@@ -3730,9 +3735,57 @@ internal fun ChatContent(
 
         fun liveViewportAvailable(): Boolean = !listState.isScrollInProgress && programmaticScrolls == 0 && !explicitJumpPending && !latestHasPendingJump()
 
+        val mentionVisit = remember(buffer?.id, presentationVisit) { MentionShimmerVisit(shownMentionShimmers ?: mutableSetOf()) }
+        val twoLineMentions = buffer != null && !isServerBuffer && conversationLayout.effective == LayoutDensity.TWO_LINE
+
+        fun unreadMentionViewportReady(): Boolean =
+            twoLineMentions && initialPositionSettled && entryPreparationReady && payloadAllowed &&
+                !explicitJumpPending && !latestHasPendingJump() && presentationLease?.ownsSlot() != false
+
+        fun isMentionVisible(
+            item: LazyListItemInfo,
+            layout: LazyListLayoutInfo,
+        ): Boolean {
+            val id = item.key as? Long ?: return false
+            val metrics = rowContentMetrics[id] ?: return false
+            return timelineMessageBodyVisible(
+                item,
+                metrics,
+                layout.viewportStartOffset + readBottomHostHeightPx(),
+                layout.viewportEndOffset - readTopHostHeightPx(),
+                minimumVisibleTenths = 0,
+            )
+        }
+
+        fun visibleUnreadMentions(): List<Long> {
+            if (!unreadMentionViewportReady() || buffer == null) return emptyList()
+            val localTime = buffer.localReadAnchorTime
+            val localId = buffer.localReadAnchorEventId
+            val muteFloor = buffer.localUnreadFloorTime
+            val durableRead =
+                unreadMentionReadBoundary(localTime, localId, muteFloor, readMarkerLive)
+                    ?: unreadMentionReadBoundary(localTime, localId, muteFloor, preparedReadMarker(buffer.id))
+                    ?: return emptyList()
+            val knownRead = maxOf(durableRead, mentionVisit.acknowledgedThrough ?: durableRead)
+            val layout = listState.layoutInfo
+            return buildList {
+                for (item in layout.visibleItemsInfo) {
+                    if (item.index !in 0 until items.itemCount) continue
+                    val row = items.peek(item.index) ?: continue
+                    if (item.key != row.id || row.bufferId != buffer.id || row.id in mentionVisit.shown ||
+                        !row.alertsAsMention || row.timelineAnchor() <= knownRead || !visibilityPolicy.visibleUnread(row) ||
+                        !visibilityPolicy.mentionAttention(row, buffer.type == BufferType.QUERY) || !isMentionVisible(item, layout)
+                    ) {
+                        continue
+                    }
+                    add(row.id)
+                }
+            }
+        }
+
         val mentionShimmers =
-            if (liveMentionArrivals != null && buffer != null && conversationLayout.effective == LayoutDensity.TWO_LINE) {
-                rememberLiveMentionShimmers(
+            if (twoLineMentions && buffer != null) {
+                rememberMentionShimmers(
                     arrivals = liveMentionArrivals,
                     bufferId = buffer.id,
                     timeline = items,
@@ -3742,11 +3795,11 @@ internal fun ChatContent(
                     },
                     isVisible = { id ->
                         val layout = listState.layoutInfo
-                        layout.visibleItemsInfo.any { item ->
-                            item.key == id &&
-                                timelineItemIsVisible(item, layout, readBottomHostHeightPx(), rowContentMetrics, readTopHostHeightPx())
-                        }
+                        layout.visibleItemsInfo.any { it.key == id && isMentionVisible(it, layout) }
                     },
+                    visit = mentionVisit,
+                    canPresentUnread = { timelineVisible && unreadMentionViewportReady() && liveViewportAvailable() },
+                    visibleUnread = { visibleUnreadMentions() },
                 )
             } else {
                 emptyMap()
@@ -3819,7 +3872,7 @@ internal fun ChatContent(
                                 val row = items.peek(item.index) ?: continue
                                 if (row.id != id || row.bufferId != buffer.id) continue
                                 val metrics = rowContentMetrics[id] ?: continue
-                                if (receiveSoundRowIsReadable(item, metrics, start, end)) add(id)
+                                if (timelineMessageBodyVisible(item, metrics, start, end, minimumVisibleTenths = 9)) add(id)
                             }
                         }
                     (atBottom && autoFollow.following) to readableRows
@@ -4003,6 +4056,10 @@ internal fun ChatContent(
                 AutoFollowTrace.record("viewport_markread", traceBufferId, traceSessionId) {
                     "marker=${newest.serverTime}:${newest.eventId} item_count=${items.itemCount}"
                 }
+                val visibleUnread = visibleUnreadMentions()
+                if (visibleUnread.isNotEmpty()) mentionVisit.beforeRead += visibleUnread
+                val submitted = mentionVisit.acknowledgedThrough
+                if (submitted == null || newest > submitted) mentionVisit.acknowledgedThrough = newest
                 onMarkRead(newest)
             }
         }
@@ -5943,36 +6000,61 @@ internal fun ChatContent(
     }
 }
 
+private fun unreadMentionReadBoundary(
+    localTime: Long?,
+    localId: Long?,
+    muteFloor: Long?,
+    resolved: TimelineAnchor?,
+): TimelineAnchor? =
+    when {
+        muteFloor != null && (localTime == null || muteFloor >= localTime) -> TimelineAnchor(muteFloor, Long.MAX_VALUE, Long.MAX_VALUE)
+        localTime == null -> resolved ?: TimelineAnchor(0L, 0L, Long.MIN_VALUE)
+        resolved?.serverTime == localTime && resolved.eventId == (localId ?: 0L) -> resolved
+        else -> null
+    }
+
+internal class MentionShimmerVisit(
+    val shown: MutableSet<Long> = mutableSetOf(),
+) {
+    var beforeRead by mutableStateOf(emptyList<Long>())
+    var acknowledgedThrough by mutableStateOf<TimelineAnchor?>(null)
+}
+
 @Composable
-internal fun rememberLiveMentionShimmers(
-    arrivals: Flow<LiveMentionArrivals.Arrival>,
+internal fun rememberMentionShimmers(
+    arrivals: Flow<LiveMentionArrivals.Arrival>?,
     bufferId: Long,
     timeline: Any,
     canPresent: () -> Boolean,
     isVisible: (Long) -> Boolean,
+    visit: MentionShimmerVisit = remember(bufferId) { MentionShimmerVisit() },
+    canPresentUnread: () -> Boolean = { false },
+    visibleUnread: () -> List<Long> = { emptyList() },
 ): Map<Long, () -> Float> {
-    val shimmers = remember(arrivals, bufferId, timeline) { mutableStateMapOf<Long, () -> Float>() }
+    val shimmers = remember(arrivals, bufferId, timeline, visit) { mutableStateMapOf<Long, () -> Float>() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val allowed by rememberUpdatedState(canPresent)
     val visible by rememberUpdatedState(isVisible)
-    LaunchedEffect(arrivals, bufferId, timeline, lifecycle) {
+    val unreadAllowed by rememberUpdatedState(canPresentUnread)
+    val unreadRows by rememberUpdatedState(visibleUnread)
+    LaunchedEffect(arrivals, bufferId, timeline, lifecycle, visit) {
         val motionScale = coroutineContext[MotionDurationScale]
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            var running = 0
-            arrivals.collect { arrival ->
-                if (arrival.bufferId != bufferId || motionScale?.scaleFactor == 0f || !allowed() || running == MAX_LIVE_ENTRANCE_BATCH) return@collect
-                val id = arrival.messageId
-                running++
+            var waiting = 0
+
+            fun sweep(
+                id: Long,
+                allowedNow: () -> Boolean,
+            ) {
+                if (!visit.shown.add(id) || motionScale?.scaleFactor == 0f) return
+                val progress = Animatable(0f)
+                shimmers[id] = { progress.value }
                 launch {
                     try {
-                        val visibility = snapshotFlow { if (allowed()) visible(id) else null }
-                        if (withTimeoutOrNull(1_000L) { visibility.first { it != false } } != true) return@launch
-                        val progress = Animatable(0f)
-                        shimmers[id] = { progress.value }
                         val animation = coroutineContext.job
                         val viewport =
                             launch {
-                                visibility.first { it != true }
+                                snapshotFlow { allowedNow() && visible(id) }.first { !it }
                                 animation.cancel()
                             }
                         try {
@@ -5982,9 +6064,45 @@ internal fun rememberLiveMentionShimmers(
                         }
                     } finally {
                         shimmers.remove(id)
-                        running--
                     }
                 }
+            }
+
+            try {
+                launch {
+                    arrivals?.collect { arrival ->
+                        val id = arrival.messageId
+                        if (arrival.bufferId != bufferId || id in visit.shown || !allowed() ||
+                            waiting + shimmers.size >= MAX_LIVE_ENTRANCE_BATCH
+                        ) {
+                            return@collect
+                        }
+                        waiting++
+                        launch {
+                            try {
+                                val viewport = snapshotFlow { if (allowed()) visible(id) else null }
+                                if (withTimeoutOrNull(1_000L) { viewport.first { it != false } } == true) {
+                                    sweep(id) { allowed() }
+                                }
+                            } finally {
+                                waiting--
+                            }
+                        }
+                    }
+                }
+                snapshotFlow {
+                    if (!unreadAllowed()) return@snapshotFlow emptyList()
+                    val unread = unreadRows()
+                    val beforeRead = visit.beforeRead
+                    if (beforeRead.isEmpty()) unread else beforeRead + unread
+                }.collect { ids ->
+                    if (!unreadAllowed()) return@collect
+                    visit.beforeRead = emptyList()
+                    for (id in ids) if (visible(id)) sweep(id) { unreadAllowed() }
+                }
+            } finally {
+                visit.beforeRead = emptyList()
+                shimmers.clear()
             }
         }
     }
@@ -6113,11 +6231,12 @@ private fun timelineItemIsVisible(
     )
 }
 
-private fun receiveSoundRowIsReadable(
+private fun timelineMessageBodyVisible(
     item: LazyListItemInfo,
     metrics: TimelineRowContentMetrics,
     viewportStart: Int,
     viewportEnd: Int,
+    minimumVisibleTenths: Int,
 ): Boolean {
     val fullHeight = metrics.fullHeightPx
     val body = metrics.senderBody ?: return false
@@ -6126,7 +6245,7 @@ private fun receiveSoundRowIsReadable(
     val bodyStart = item.offset + fullHeight - body.last
     val bodyEnd = item.offset + fullHeight - body.first
     val visibleBody = minOf(bodyEnd, item.offset + item.size, viewportEnd) - maxOf(bodyStart, item.offset, viewportStart)
-    return visibleBody * 10 >= bodyHeight * 9
+    return visibleBody > 0 && visibleBody * 10 >= bodyHeight * minimumVisibleTenths
 }
 
 // Reverse-layout offsets start at the padded bottom. Rows may draw under the host, not count as read there.

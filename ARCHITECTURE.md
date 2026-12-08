@@ -451,15 +451,16 @@ flowchart TD
   outline with a contrast-fitted RTL-aware rail inside the existing backing inset.
   The rail marks the exact message for PRIVMSG, NOTICE, and ACTION; flush adjacent mentions
   share it without marking nonmention neighbors. Nonmention ACTION rails retain tertiary.
-  Direct mentions (including replies to self) and alert keywords can sweep the backing once,
-  only after a new live canonical insert reaches the visible, followed Two-line timeline.
-  History, push, duplicate observations, silent keywords, and reduced motion stay static.
-  The transient signal neither replays on scrolling nor changes highlight or notification policy.
+  Direct mentions (including replies to self) and alert keywords can sweep the backing either
+  on live arrival in a followed Two-line chat or on first settled visibility while unread.
+  The first-view path checks the canonical read boundary and preserves visible candidates
+  before issuing the viewport's own acknowledgement. Both paths share a per-visit one-shot
+  set. Read history, silent keywords, and reduced motion keep the static rail.
   Timestamp ink is subdued independently of delivery status and contrast-fitted to 4.5:1
   against the resolved backing in all layouts.
-  No arrival pulse is implemented: `EventOrigin.LIVE` identifies socket delivery, not
-  genuinely live traffic when a bouncer sends unmarked reconnect backlog. A strict
-  never-history/catch-up pulse needs an authoritative provenance boundary absent today.
+  Live arrival requires a new canonical socket insert, not a push, labelled history batch,
+  or duplicate observation. A bouncer that sends unmarked reconnect backlog as ordinary socket
+  traffic does not supply enough provenance to distinguish it from live delivery.
   Android 12+ records only the rendered wallpaper and its actual canvas into one raw GPU layer
   and one full-screen blurred layer per chat/preview intensity, shared by message backings.
   Backings sample that layer in live draw coordinates and retain their grouped outlines;

@@ -373,6 +373,7 @@ class ChatViewModel
         internal val liveMentionArrivals: LiveMentionArrivals = LiveMentionArrivals(),
     ) : ViewModel() {
         private val foolPreferencesEditor = FoolPreferencesEditor(settingsRepository)
+        internal val shownMentionShimmers = mutableSetOf<Long>()
 
         val contentPreviews: StateFlow<ContentPreviewConfig> =
             contentPreviewPrefs.config
@@ -842,6 +843,7 @@ class ChatViewModel
          */
         private data class EntryAnchors(
             val room: BufferEntity?,
+            val readMarker: TimelineAnchor?,
             val firstUnread: TimelineAnchor?,
             val target: ChatPositionTarget,
             val pagingKey: Int?,
@@ -961,6 +963,7 @@ class ChatViewModel
                     }
                 EntryAnchors(
                     room = room,
+                    readMarker = marker,
                     firstUnread = firstUnread,
                     target = target,
                     // The key must name the anchor entry LANDS on, which is why it runs the same rule over
@@ -2392,6 +2395,10 @@ class ChatViewModel
                 ),
             )
         val unreadEntrySnapshot: StateFlow<UnreadEntrySnapshot?> = _unreadEntrySnapshot.asStateFlow()
+
+        private var entryReadBoundary: Pair<Long, TimelineAnchor>? = null
+
+        internal fun preparedReadMarker(roomId: Long): TimelineAnchor? = entryReadBoundary?.takeIf { it.first == roomId }?.second
 
         /**
          * Write the frozen boundary through to SavedState, absence included: the computed flag is what
@@ -3999,6 +4006,9 @@ class ChatViewModel
                     }
                     anchors = resolveEntryAnchors(entrySpec, discardUnresolvedSaved = true)
                 }
+                val readRoom = anchors.room
+                val readMarker = anchors.readMarker
+                entryReadBoundary = if (readRoom != null && readMarker != null) readRoom.id to readMarker else null
                 freezeUnreadEntrySnapshot(readUnreadEntrySnapshot(anchors, entrySpec))
                 if (!hasDeepJump && !_entryFallbackLatched.value && !retainedLinkOwnsPosition &&
                     initialIntent == _entryPositionIntent.value && _entryState.value !is EntryPositionState.Settled
