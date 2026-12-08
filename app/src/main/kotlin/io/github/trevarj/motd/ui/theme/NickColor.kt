@@ -294,6 +294,16 @@ class NickColorScheme(
         fallback: Color,
     ): Color = if (!enabled) fallback else text(nick)
 
+    internal fun profileNick(
+        nick: String,
+        rgb: Color,
+    ): Color =
+        when {
+            !enabled || rgb == Color.Unspecified -> Color.Unspecified
+            overrides[normalizeNick(nick)] != null -> text(nick)
+            else -> rgb
+        }
+
     fun preservesAuthoredIdentity(
         nick: String,
         fallbackIsAuthored: Boolean = false,

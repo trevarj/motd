@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -102,17 +103,21 @@ import io.github.trevarj.motd.data.prefs.AvatarShape
 import io.github.trevarj.motd.data.prefs.NickMentionStyle
 import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.data.repo.LinkPreview
+import io.github.trevarj.motd.dickord.isDickordRelayNick
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
 import io.github.trevarj.motd.irc.proto.IrcCaseMapping
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
+import io.github.trevarj.motd.profile.ProfileKey
 import io.github.trevarj.motd.ui.chat.ChatLinkKind
 import io.github.trevarj.motd.ui.chat.InlineTextSegment
 import io.github.trevarj.motd.ui.chat.LocalWallpaperNeedsReadableBacking
 import io.github.trevarj.motd.ui.chat.chatLinkKind
 import io.github.trevarj.motd.ui.chat.isHttpLink
+import io.github.trevarj.motd.ui.chat.parseColorHex
 import io.github.trevarj.motd.ui.chat.parseInlineCode
 import io.github.trevarj.motd.ui.chat.trimUrl
 import io.github.trevarj.motd.ui.chat.uriTokens
+import io.github.trevarj.motd.ui.profile.rememberIrcProfile
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
 import io.github.trevarj.motd.ui.theme.LocalAvatarShape
 import io.github.trevarj.motd.ui.theme.LocalChatShadowsEnabled
@@ -480,6 +485,15 @@ fun MessageBubble(
     // Density tokens + nick-color scheme flow through CompositionLocals; no signature churn.
     val spacing = LocalSpacing.current
     val nickColors = LocalNickColors.current
+    val profileNickInk =
+        if (nickColors.enabled && (showSender || kind == MessageKind.ACTION) && networkId != null && !isDickordRelayNick(sender)) {
+            val rgb = rememberIrcProfile(networkId, sender)[ProfileKey.COLOR]
+            remember(nickColors, sender, rgb) {
+                nickColors.profileNick(sender, rgb?.let(::parseColorHex)?.let { Color(it) } ?: Color.Unspecified)
+            }
+        } else {
+            Color.Unspecified
+        }
     // EventProcessor never marks self messages as mentions. Keep the UI defensive so a malformed
     // or legacy row cannot style an own message as an incoming highlight.
     val mentionHighlighted = hasMention && !isSelf
@@ -505,6 +519,7 @@ fun MessageBubble(
                 isSelf = isSelf,
                 isBot = isBot,
                 nickColors = nickColors,
+                profileNickInk = profileNickInk,
                 modifier = renderedModifier,
                 hasMention = mentionHighlighted,
                 highlightNick = triggerNick,
@@ -547,6 +562,7 @@ fun MessageBubble(
                 isSelf = isSelf,
                 isBot = isBot,
                 nickColors = nickColors,
+                profileNickInk = profileNickInk,
                 spacing = spacing,
                 networkId = networkId,
                 senderAccount = senderAccount,
@@ -602,6 +618,7 @@ fun MessageBubble(
             isBot = isBot,
             kind = kind,
             nickColors = nickColors,
+            profileNickInk = profileNickInk,
             modifier = renderedModifier,
             hasMention = mentionHighlighted,
             highlightNick = triggerNick,
@@ -653,6 +670,7 @@ fun MessageBubble(
             isBot = isBot,
             kind = kind,
             nickColors = nickColors,
+            profileNickInk = profileNickInk,
             spacing = spacing,
             modifier = modifier,
             hasMention = mentionHighlighted,
@@ -818,9 +836,17 @@ fun MessageBubble(
                     }
                 val normalNameBackground =
                     if (senderIsFriend) scheme.primary.copy(alpha = 0.12f).compositeOver(bubbleRoles.normalContainer) else bubbleRoles.normalContainer
-                val nameColor =
+                val baseNameColor =
                     remember(nameInk, nameBackground, normalNameBackground, dimmed, nickColors, sender, explicitFill) {
                         messageContentColor(nameInk, nameBackground, dimmed, normalNameBackground, explicitFill || !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true))
+                    }
+                val nameColor =
+                    remember(profileNickInk, baseNameColor, nameBackground, normalNameBackground, dimmed) {
+                        if (profileNickInk == Color.Unspecified) {
+                            baseNameColor
+                        } else {
+                            messageContentColor(profileNickInk, nameBackground, dimmed, normalNameBackground, adjustPaletteReadability = true)
+                        }
                     }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -843,7 +869,7 @@ fun MessageBubble(
                         Icon(
                             Icons.Filled.Star,
                             contentDescription = null,
-                            tint = nameColor,
+                            tint = baseNameColor,
                             modifier =
                                 Modifier
                                     .padding(start = 4.dp)
@@ -980,9 +1006,17 @@ fun MessageBubble(
                 val metadataInk = if (failed) MaterialTheme.colorScheme.error else textColor
                 val metadataColor = if (failed) messageContentColor(metadataInk, bubbleColor, dimmed, bubbleRoles.normalContainer, adjustPaletteReadability = true) else textColor
                 if (isSelf && showSender) {
+                    val selfNameColor =
+                        remember(profileNickInk, textColor, bubbleColor, bubbleRoles.normalContainer, dimmed) {
+                            if (profileNickInk == Color.Unspecified) {
+                                textColor
+                            } else {
+                                messageContentColor(profileNickInk, bubbleColor, dimmed, bubbleRoles.normalContainer, adjustPaletteReadability = true)
+                            }
+                        }
                     Text(
                         text = botDisplayName(displaySender, isBot),
-                        color = textColor,
+                        color = selfNameColor,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1036,6 +1070,7 @@ private fun ComfortableActionBubble(
     isSelf: Boolean,
     isBot: Boolean,
     nickColors: NickColorScheme,
+    profileNickInk: Color,
     spacing: io.github.trevarj.motd.ui.theme.MotdSpacing,
     networkId: Long?,
     senderAccount: String?,
@@ -1090,7 +1125,7 @@ private fun ComfortableActionBubble(
     val rowColor = rowFill.compositeOver(scheme.background)
     val bodyInk = readingInk(scheme)
     val bodyColor = remember(bodyInk, rowColor, roles, dimmed, adjustPaletteReadability) { messageContentColor(bodyInk, rowColor, dimmed, roles.normalContainer, adjustPaletteReadability) }
-    val nameColor = nickColors.nick(sender, MaterialTheme.colorScheme.onSurface)
+    val nameColor = profileNickInk.takeOrElse { nickColors.nick(sender, MaterialTheme.colorScheme.onSurface) }
     val linkColor = roles.normalContent
     val codeBackground = MaterialTheme.colorScheme.surfaceVariant
     val codeColor = bodyInk
@@ -1141,6 +1176,7 @@ private fun ComfortableActionBubble(
             mediaUrls,
             audioPreviewUrls,
             nameColor,
+            profileNickInk,
             bodyColor,
             linkColor,
             friendTint,
@@ -1179,7 +1215,7 @@ private fun ComfortableActionBubble(
                 mentionColorsEnabled = nickColors.enabled,
                 onMentionClick = onMentionClick.takeUnless { selecting },
                 adjustPaletteReadability = adjustPaletteReadability,
-                fitSenderColor = !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true),
+                fitSenderColor = profileNickInk != Color.Unspecified || !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true),
                 fitMentionColor = { !nickColors.preservesAuthoredIdentity(it) },
                 highlightNick = highlightNick,
                 highlightCaseMapping = highlightCaseMapping,
@@ -1343,6 +1379,7 @@ private fun ActionMessageRow(
     isSelf: Boolean,
     isBot: Boolean,
     nickColors: NickColorScheme,
+    profileNickInk: Color,
     modifier: Modifier = Modifier,
     hasMention: Boolean = false,
     highlightNick: String? = null,
@@ -1403,7 +1440,7 @@ private fun ActionMessageRow(
     val bodyInk = readingInk(MaterialTheme.colorScheme)
     val adjustPaletteReadability = LocalAdjustPaletteReadability.current
     val bodyColor = remember(bodyInk, contrastRow, normalPaintedRow, dimmed, adjustPaletteReadability) { messageContentColor(bodyInk, contrastRow, dimmed, normalPaintedRow, adjustPaletteReadability) }
-    val nameColor = nickColors.nick(sender, MaterialTheme.colorScheme.onSurface)
+    val nameColor = profileNickInk.takeOrElse { nickColors.nick(sender, MaterialTheme.colorScheme.onSurface) }
     val linkColor = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, contrastRow)
     val codeBackground = MaterialTheme.colorScheme.surfaceVariant
     val codeColor = bodyInk
@@ -1433,6 +1470,7 @@ private fun ActionMessageRow(
             audioPreviewUrls,
             accent,
             nameColor,
+            profileNickInk,
             bodyColor,
             linkColor,
             mentionsActive,
@@ -1467,7 +1505,7 @@ private fun ActionMessageRow(
                 mentionColorsEnabled = nickColors.enabled,
                 onMentionClick = onMentionClick.takeUnless { selecting },
                 adjustPaletteReadability = adjustPaletteReadability,
-                fitSenderColor = !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true),
+                fitSenderColor = profileNickInk != Color.Unspecified || !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true),
                 fitMentionColor = { !nickColors.preservesAuthoredIdentity(it) },
                 highlightNick = highlightNick,
                 highlightCaseMapping = highlightCaseMapping,
@@ -1854,6 +1892,7 @@ private fun TwoLineMessageRow(
     isBot: Boolean,
     kind: MessageKind,
     nickColors: NickColorScheme,
+    profileNickInk: Color,
     spacing: io.github.trevarj.motd.ui.theme.MotdSpacing,
     showSender: Boolean,
     joinAbove: Boolean,
@@ -1925,7 +1964,15 @@ private fun TwoLineMessageRow(
     val bodyInk = codeColor
     val adjustPaletteReadability = LocalAdjustPaletteReadability.current
     val bodyColor = remember(bodyInk, contrastRow, normalPaintedRow, dimmed, adjustPaletteReadability) { messageContentColor(bodyInk, contrastRow, dimmed, normalPaintedRow, adjustPaletteReadability) }
-    val nameColor = remember(nameInk, contrastRow, normalPaintedRow, dimmed, nickColors, sender) { messageContentColor(nameInk, contrastRow, dimmed, normalPaintedRow, !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true)) }
+    val baseNameColor = remember(nameInk, contrastRow, normalPaintedRow, dimmed, nickColors, sender) { messageContentColor(nameInk, contrastRow, dimmed, normalPaintedRow, !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true)) }
+    val nameColor =
+        remember(profileNickInk, baseNameColor, contrastRow, normalPaintedRow, dimmed) {
+            if (profileNickInk == Color.Unspecified) {
+                baseNameColor
+            } else {
+                messageContentColor(profileNickInk, contrastRow, dimmed, normalPaintedRow, adjustPaletteReadability = true)
+            }
+        }
     val shape =
         when {
             joinAbove && joinBelow -> RectangleShape
@@ -1997,7 +2044,7 @@ private fun TwoLineMessageRow(
                         Icon(
                             Icons.Filled.Star,
                             contentDescription = null,
-                            tint = nameColor,
+                            tint = baseNameColor,
                             modifier = Modifier.padding(start = 4.dp).size(12.dp).testTag("chat_sender_friend_star"),
                         )
                     }

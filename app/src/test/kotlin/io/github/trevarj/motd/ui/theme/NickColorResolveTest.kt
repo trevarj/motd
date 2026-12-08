@@ -158,6 +158,25 @@ class NickColorResolveTest {
         assertEquals(paletteNickFill("alice", true, NickColorPalette.CLASSIC), scheme.avatar("alice"))
     }
 
+    @Test
+    fun profileNick_respects_fallback_and_local_override_precedence() {
+        val palette = NickColorPalette.CLASSIC
+        val overrides = mapOf("alice" to 210)
+        val backgrounds = listOf(Color.White)
+        val enabled = NickColorScheme(true, palette, overrides, false, backgrounds)
+        val disabled = NickColorScheme(false, palette, overrides, false, backgrounds)
+
+        assertEquals(Color.Unspecified, enabled.profileNick("Alice", Color.Unspecified))
+        assertEquals(Color.Unspecified, disabled.profileNick("Alice", Color.White))
+        assertEquals(Color.White, enabled.profileNick("Bob", Color.White))
+        assertEquals(hueColor(210, false, palette, backgrounds = backgrounds), enabled.profileNick(" AlIcE ", Color.White))
+
+        val regularNick = paletteNickColor("Bob", false, palette, backgrounds = backgrounds)
+        assertEquals(regularNick, enabled.nick("Bob", fallback))
+        assertEquals(regularNick, enabled.mention("Bob"))
+        assertEquals(paletteNickFill("Bob", false, palette), enabled.avatar("Bob"))
+    }
+
     // --- identity colors must come from the theme's own published palette -------------------
 
     /** A 62-name crowd, the same one the palette study measured. */

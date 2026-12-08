@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.res.stringResource
@@ -83,6 +84,7 @@ internal fun CompactMessageRow(
     isBot: Boolean,
     kind: MessageKind,
     nickColors: NickColorScheme,
+    profileNickInk: Color,
     modifier: Modifier = Modifier,
     hasMention: Boolean = false,
     highlightNick: String? = null,
@@ -123,7 +125,8 @@ internal fun CompactMessageRow(
     val actionsLabel = stringResource(R.string.chat_bubble_actions)
     val selecting = LocalMessageSelection.current != null
     val spacing = LocalSpacing.current
-    val nameColor = nickColors.nick(sender, MaterialTheme.colorScheme.onSurfaceVariant)
+    val baseNameInk = nickColors.nick(sender, MaterialTheme.colorScheme.onSurfaceVariant)
+    val nameColor = profileNickInk.takeOrElse { baseNameInk }
     // Self text stays on the default body color; others too (IRC is uniform). The nick carries color.
     val codeBackground = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
     val codeColor = readingInk(MaterialTheme.colorScheme)
@@ -135,7 +138,7 @@ internal fun CompactMessageRow(
         if (hasMention) {
             MaterialTheme.colorScheme.secondaryContainer.copy(alpha = MENTION_ROW_TINT_ALPHA)
         } else if (LocalNicknameBackgroundsEnabled.current) {
-            nameColor.copy(alpha = COMPACT_ROW_TINT_ALPHA)
+            baseNameInk.copy(alpha = COMPACT_ROW_TINT_ALPHA)
         } else {
             Color.Transparent
         }
@@ -167,6 +170,7 @@ internal fun CompactMessageRow(
             kind,
             isBot,
             nameColor,
+            profileNickInk,
             bodyColor,
             linkColor,
             brackets,
@@ -206,7 +210,7 @@ internal fun CompactMessageRow(
                 onMentionClick = onMentionClick.takeUnless { selecting },
                 onSenderClick = onSenderClick.takeUnless { selecting },
                 adjustPaletteReadability = adjustPaletteReadability,
-                fitSenderColor = !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true),
+                fitSenderColor = profileNickInk != Color.Unspecified || !nickColors.preservesAuthoredIdentity(sender, fallbackIsAuthored = true),
                 fitMentionColor = { !nickColors.preservesAuthoredIdentity(it) },
                 highlightNick = highlightNick,
                 highlightCaseMapping = highlightCaseMapping,

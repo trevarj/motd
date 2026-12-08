@@ -868,6 +868,41 @@ class AvatarCoordinatorConversationTest {
             assertEquals(listOf(StoredAvatar(networkId, "me", null, live)), store.upserts)
         }
 
+    @Test fun cached_profile_observes_live_color_and_removal_by_network_and_casemapping() =
+        runTest {
+            useTestSchedulerForRoom()
+            val networkId = insertNetwork()
+            val otherNetworkId = insertNetwork()
+            val connections = FakeConnections()
+            val coordinator = coordinator(this, FakeStore(), connections = connections)
+            val profile = IrcProfileRepository(db, Lazy { connections }, coordinator)
+            val transport = FakeTransport()
+            val otherTransport = FakeTransport()
+            for ((id, wire) in listOf(networkId to transport, otherNetworkId to otherTransport)) {
+                val client = readyClient(wire, caps = "batch $METADATA_V3_CAP")
+                connections.clients[id] = client
+                profile.onReady(id, client)
+                collectAvatarEvents(id, coordinator, client, profile = profile)
+                wire.feed(":srv 005 me CASEMAPPING=rfc1459 :supported")
+            }
+            val colors = mutableListOf<String?>()
+            backgroundScope.launch { profile.observe(networkId, "alice{").collect { colors += it[ProfileKey.COLOR] } }
+            runCurrent()
+            assertEquals(listOf<String?>(null), colors)
+
+            transport.feed(":srv 761 me Alice[ color * :#123aBc")
+            otherTransport.feed(":srv 761 me Alice[ color * :#654321")
+            runCurrent()
+            assertEquals(listOf(null, "#123aBc"), colors)
+            assertEquals("#654321", profile.observe(otherNetworkId, "alice{").first()[ProfileKey.COLOR])
+
+            transport.feed(":srv 766 me ALICE{ color :Key not set")
+            runCurrent()
+            assertEquals(listOf(null, "#123aBc", null), colors)
+            assertEquals("#654321", profile.observe(otherNetworkId, "alice{").first()[ProfileKey.COLOR])
+            assertFalse(transport.sent.any { " GET " in it })
+        }
+
     @Test fun user_profile_requests_metadata_after_live_ack_and_clears_it_on_cap_del() =
         runTest {
             useTestSchedulerForRoom()
