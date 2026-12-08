@@ -405,6 +405,7 @@ class MessageBubbleFooterUiTest {
                     val bottom = (backing.bottom - sampleTop).toInt().coerceAtMost(ordinary.height)
                     for (y in top until bottom) {
                         for (x in 8 until ordinary.width) {
+                            if (messageKind != MessageKind.ACTION && x < 16 && (y - top < 12 || bottom - 1 - y < 12)) continue
                             val actual = highlighted.getPixel(x, y)
                             val expected = ordinary.getPixel(x, y)
                             if (actual == expected) continue
@@ -1140,6 +1141,103 @@ class MessageBubbleFooterUiTest {
                 for (x in listOf(3, 7, matched.width / 2, matched.width - 6)) {
                     assertEquals("no extra paint outside the rail", primary, matched[start(x), y])
                     assertEquals("the rail leaves the rest of the wallpaper untinted", Color.Magenta, different[start(x), y])
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun twoLineMentionRailFollowsCornersAndTapersOnlyAtExposedEnds() {
+        val backing = Color(0xFFF3F3F3)
+        val primary = Color(0xFF5040A0)
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        val mentioned = mutableStateOf(false)
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(2f), LocalLayoutDirection provides direction.value) {
+                MotdTheme(
+                    themePreset = ColorThemePreset.AYU_LIGHT,
+                    dynamicColor = false,
+                    layoutDensity = LayoutDensity.TWO_LINE,
+                    avatarStyle = AvatarStyle.NONE,
+                    nicknameBackgroundsEnabled = false,
+                    messageBackgroundOpacityPercent = 100,
+                    twoLineMessageBorders = false,
+                    timestampConfig = TimestampConfig(show = false),
+                ) {
+                    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(background = backing, primary = primary)) {
+                        Column(Modifier.width(200.dp).background(Color.Magenta).testTag("curved_rail")) {
+                            listOf("First message", "Last message").forEachIndexed { index, text ->
+                                MessageBubble(
+                                    sender = "alice",
+                                    text = text,
+                                    timeMs = 0,
+                                    isSelf = false,
+                                    kind = MessageKind.PRIVMSG,
+                                    showSender = index == 0,
+                                    joinTwoLineAbove = index == 1,
+                                    joinTwoLineBelow = index == 0,
+                                    hasMention = mentioned.value,
+                                    joinTwoLineMentionAbove = mentioned.value && index == 1,
+                                    joinTwoLineMentionBelow = mentioned.value && index == 0,
+                                    modifier = Modifier.testTag("curved_rail_$index"),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val sample = compose.onNodeWithTag("curved_rail")
+        val lastRow = compose.onNodeWithTag("curved_rail_1", useUnmergedTree = true)
+        val body = compose.onNodeWithText("Last message", useUnmergedTree = true)
+        for (rtl in listOf(false, true)) {
+            compose.runOnIdle {
+                direction.value = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                mentioned.value = false
+            }
+            val ordinary = sample.captureToImage().toPixelMap()
+            val ink = body.captureToImage().asAndroidBitmap()
+            compose.runOnIdle { mentioned.value = true }
+            val accent = sample.captureToImage().toPixelMap()
+            val seam = (lastRow.fetchSemanticsNode().boundsInRoot.top - sample.fetchSemanticsNode().boundsInRoot.top).toInt()
+            assertTrue("rtl=$rtl mention preserves painted body ink", ink.sameAs(body.captureToImage().asAndroidBitmap()))
+
+            fun start(x: Int) = if (rtl) accent.width - 1 - x else x
+
+            for (y in seam - 2..seam + 1) {
+                for (x in 8..13) assertEquals("rtl=$rtl shared seam keeps the full 3dp shaft", primary, accent[start(x), y])
+                assertEquals("rtl=$rtl shared seam stays straight", ordinary[start(14), y], accent[start(14), y])
+            }
+            for (bottom in listOf(false, true)) {
+                val label = "rtl=$rtl bottom=$bottom"
+
+                fun y(depth: Int) = if (bottom) accent.height - 1 - depth else depth
+
+                assertTrue(
+                    "$label corner carries a visible arc inside the backing beyond the shaft",
+                    (14..27).any { x ->
+                        (6..10).any { depth ->
+                            val base = ordinary[start(x), y(depth)]
+                            base == backing && contrastRatio(base, accent[start(x), y(depth)]) > 1.3
+                        }
+                    },
+                )
+                assertTrue(
+                    "$label arc reaches toward the cap tangent",
+                    (26..31).any { x -> (0..2).any { depth -> ordinary[start(x), y(depth)] != accent[start(x), y(depth)] } },
+                )
+                for (x in 28..35) {
+                    for (depth in (if (x < 32) 3 else 0)..6) {
+                        assertEquals("$label tapers to zero at the tangent", ordinary[start(x), y(depth)], accent[start(x), y(depth)])
+                    }
+                }
+                for (x in 0..35) {
+                    for (depth in 0..24) {
+                        val opposite = accent.width - 1 - start(x)
+                        assertEquals("$label leaves the opposite corner alone", ordinary[opposite, y(depth)], accent[opposite, y(depth)])
+                    }
                 }
             }
         }

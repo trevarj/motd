@@ -118,6 +118,8 @@ Sources: `@ARCHITECTURE.md`, `@app/src/main/kotlin/io/github/trevarj/motd/ui/the
 
 Use the shared radius vocabulary: compact tags, soft utility panels and chat cards, larger message bubbles, and a capsule for the composer. The sender-facing corner of a grouped Comfortable bubble tightens. Channels default to rounded-square avatars and queries to circles. Use the user's independent input, avatar, card, media, and bubble options rather than flattening them into one global radius. Keep the ceramic mark's shading, including monochrome exports; see the [brand asset guide](docs/assets/brand/README.md).
 
+Two-line mention rails follow the leading corners and taper to a point at exposed ends. Joined mentions stay flush; next to a nonmention, the rail ends inside the mentioned row. The contrast keyline follows the same taper on translucent backings.
+
 Source: `@app/src/main/kotlin/io/github/trevarj/motd/ui/theme/Shapes.kt`.
 
 ## Components
