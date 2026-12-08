@@ -645,6 +645,13 @@ internal class PaletteRobot(
                 .getInstrumentation()
         val context = instrumentation.targetContext
         val label = context.applicationInfo.loadLabel(context.packageManager).toString()
+        val soleReceiver =
+            context.packageManager
+                .queryIntentActivities(Intent(Intent.ACTION_SEND).setType("application/json"), PackageManager.MATCH_DEFAULT_ONLY)
+                .distinctBy { it.activityInfo.packageName to it.activityInfo.name }
+                .singleOrNull()
+                ?.activityInfo
+        val canAutoLaunch = soleReceiver != null && soleReceiver.packageName == context.packageName && soleReceiver.enabled && soleReceiver.exported
         var selected = false
         var targetLabelFound = false
         var targetClickableFound = false
@@ -677,12 +684,17 @@ internal class PaletteRobot(
                 flags = previousFlags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             }
         try {
+            val preview = compose.onAllNodes(hasTestTag("palette_preview_apply"), useUnmergedTree = true)
             scrollToAndClick("palette_share")
             val deadline = android.os.SystemClock.uptimeMillis() + 15_000
             while (android.os.SystemClock.uptimeMillis() < deadline) {
                 compose.mainClock.advanceTimeByFrame()
                 val active = chooser.rootInActiveWindow
-                if (selected && active?.packageName?.toString() == context.packageName && isPresent("palette_preview_apply")) return
+                if ((selected || canAutoLaunch) && active?.packageName?.toString() == context.packageName &&
+                    preview.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                ) {
+                    return
+                }
                 val clicked =
                     (sequenceOf(active) + chooser.windows.asSequence().map { it.root }).any { root ->
                         val owner = root?.packageName?.toString()
@@ -692,8 +704,10 @@ internal class PaletteRobot(
                 if (clicked) selected = true
                 android.os.SystemClock.sleep(100)
             }
-            check(selected) { "Android chooser did not select the installed palette receiver" }
-            awaitTag("palette_preview_apply")
+            check(selected || canAutoLaunch) { "Android chooser did not select the installed palette receiver" }
+            compose.waitUntil("imported palette preview", 30_000) {
+                preview.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
         } catch (failure: Throwable) {
             runCatching { captureChooserFailure(artifactPrefix, label, targetLabelFound, targetClickableFound) }
             throw failure
