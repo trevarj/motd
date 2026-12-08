@@ -791,6 +791,8 @@ flowchart TD
 - Hosted upload confirmation checks the known size against the selected destination and
   requires new consent if the endpoint or storage policy changes before a request or retry.
   Authenticated Soju uploads also recheck the disclosed endpoint on the live IRC route.
+  An unstarted shared batch can disclose a previously unavailable Soju endpoint
+  when the owning chat receives FILEHOST; disclosure never starts an upload.
   The thumbnail, full-image review, and upload staging read the same private image snapshot.
   Backup-excluded Recent uploads saves the hosting receipt before generating bounded local previews:
   thumbnails, text excerpts, and media duration. History retention owns those previews.

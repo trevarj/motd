@@ -110,6 +110,22 @@ class AttachmentViewModel
         ) {
             if (_batchRequest.value?.id != id || batchTarget == target) return
             batchTarget = target
+            updateBatch(id) { review ->
+                val destination = review.destination
+                val settings = review.settings
+                if (destination?.config?.backend != AttachmentBackend.SOJU_FILEHOST || destination.endpoint != null ||
+                    settings == null || review.started || review.destinationChanged || review.hasUploads || review.hasCompression ||
+                    (review.target.networkId != null && review.target.networkId != target.networkId)
+                ) {
+                    return@updateBatch review
+                }
+                val available = target.destination(review.request, settings, review.selected)
+                if (available.config == destination.config && available.endpoint != null) {
+                    review.copy(target = target, destination = available)
+                } else {
+                    review
+                }
+            }
             invalidateBatchCompression()
         }
 

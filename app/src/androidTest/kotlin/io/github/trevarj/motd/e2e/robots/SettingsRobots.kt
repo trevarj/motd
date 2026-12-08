@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.e2e.robots
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -639,13 +640,11 @@ internal class PaletteRobot(
         scrollToAndClick("settings_palette_hub")
         compose.onNodeWithText("Yours").performClick()
         replace("palette_search", name)
-        scrollToAndClick("palette_share")
         val instrumentation =
             androidx.test.platform.app.InstrumentationRegistry
                 .getInstrumentation()
         val context = instrumentation.targetContext
         val label = context.applicationInfo.loadLabel(context.packageManager).toString()
-        val deadline = android.os.SystemClock.uptimeMillis() + 15_000
         var selected = false
         var targetLabelFound = false
         var targetClickableFound = false
@@ -655,7 +654,7 @@ internal class PaletteRobot(
             text: String,
         ): android.view.accessibility.AccessibilityNodeInfo? {
             if (node == null) return null
-            if (node.text?.toString().equals(text, ignoreCase = true)) return node
+            if (node.text?.toString().equals(text, ignoreCase = true) || node.contentDescription?.toString().equals(text, ignoreCase = true)) return node
             for (index in 0 until node.childCount) findText(node.getChild(index), text)?.let { return it }
             return null
         }
@@ -671,19 +670,36 @@ internal class PaletteRobot(
             return node?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) == true
         }
         // Drive the real Android chooser; the receiver reads the production FileProvider grant.
-        while (android.os.SystemClock.uptimeMillis() < deadline) {
-            compose.mainClock.advanceTimeByFrame()
-            val root = instrumentation.uiAutomation.rootInActiveWindow
-            if (selected && root?.packageName?.toString() == context.packageName) break
-            if (!selected) {
-                selected = clickText(root, label)
-            } else {
-                clickText(root, "Just once")
+        val chooser = instrumentation.uiAutomation
+        val previousFlags = chooser.serviceInfo.flags
+        chooser.serviceInfo =
+            chooser.serviceInfo.apply {
+                flags = previousFlags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             }
-            android.os.SystemClock.sleep(100)
+        try {
+            scrollToAndClick("palette_share")
+            val deadline = android.os.SystemClock.uptimeMillis() + 15_000
+            while (android.os.SystemClock.uptimeMillis() < deadline) {
+                compose.mainClock.advanceTimeByFrame()
+                val active = chooser.rootInActiveWindow
+                if (selected && active?.packageName?.toString() == context.packageName && isPresent("palette_preview_apply")) return
+                val clicked =
+                    (sequenceOf(active) + chooser.windows.asSequence().map { it.root }).any { root ->
+                        val owner = root?.packageName?.toString()
+                        if (owner != "android" && owner != "com.android.intentresolver") return@any false
+                        clickText(root, if (selected) "Just once" else label)
+                    }
+                if (clicked) selected = true
+                android.os.SystemClock.sleep(100)
+            }
+            check(selected) { "Android chooser did not select the installed palette receiver" }
+            awaitTag("palette_preview_apply")
+        } catch (failure: Throwable) {
+            runCatching { captureChooserFailure(artifactPrefix, label, targetLabelFound, targetClickableFound) }
+            throw failure
+        } finally {
+            chooser.serviceInfo = chooser.serviceInfo.apply { flags = previousFlags }
         }
-        if (!selected) runCatching { captureChooserFailure(artifactPrefix, label, targetLabelFound, targetClickableFound) }
-        awaitTag("palette_preview_apply")
     }
 
     private fun captureChooserFailure(

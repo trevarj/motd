@@ -1518,6 +1518,54 @@ class AttachmentConfirmationSheetUiTest {
     }
 
     @Test
+    fun sharedBatchDisclosesLateSojuFileHostAndWaitsForUploadConsent() {
+        val file = batchFixture("late-filehost.txt")
+        val endpoint = "https://irc.example/filehost/"
+        var advertised by mutableStateOf<String?>(null)
+        val attempts = mutableListOf<String?>()
+        val prefs = AttachmentPrefsImpl(context)
+        runBlocking { prefs.setConfig(PasteBackendConfig(backend = AttachmentBackend.SOJU_FILEHOST, stripMetadata = false)) }
+        val viewModel =
+            AttachmentViewModel(
+                prefs,
+                batchUploader { source, config, uploadContext ->
+                    attempts.add(uploadContext.expectedSojuFileHostUrl)
+                    assertEquals(12L, uploadContext.networkId)
+                    assertEquals(AttachmentBackend.SOJU_FILEHOST, config.backend)
+                    UploadRecord("$endpoint${source.name}", config.backend, source.name)
+                },
+            )
+        try {
+            viewModel.queueBatch(42, listOf(PendingShare.File(Uri.fromFile(file), "text/plain")))
+            val request = checkNotNull(viewModel.batchRequest.value)
+            compose.setContent {
+                MotdTheme {
+                    AttachmentBatchSheets(
+                        request = request,
+                        networkId = 12L,
+                        sojuFileHostUrl = advertised,
+                        onFinished = { false },
+                        viewModel = viewModel,
+                    )
+                }
+            }
+            awaitBatch(viewModel)
+            val upload = compose.onNodeWithTag("attachment-batch-upload")
+            upload.assertIsNotEnabled()
+            compose.runOnIdle { advertised = endpoint }
+            compose.onNodeWithText(endpoint).assertExists()
+            upload.assertIsEnabled()
+            compose.runOnIdle { assertTrue(attempts.isEmpty()) }
+            upload.performClick()
+            awaitBatch(viewModel)
+            assertEquals(listOf(endpoint), attempts)
+        } finally {
+            viewModel.viewModelScope.cancel()
+            file.delete()
+        }
+    }
+
+    @Test
     fun sharedBatchRevalidatesSojuAndSettingsBetweenFilesAndGuardsRapidRetry() {
         val first = batchFixture("first.txt")
         val second = batchFixture("second.txt")
