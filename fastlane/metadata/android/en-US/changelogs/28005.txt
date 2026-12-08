@@ -1,0 +1,4 @@
+- Two-line mentions use a straight edge rail. Alerting mentions shimmer once on live arrival or when first viewed unread.
+- /me actions use a four-point star in all chat layouts.
+- Improved Soju network removal, certificate sign-in, backlog recovery, and file hosting discovery.
+- Better handling of IRC typing restrictions and multiline limits.
