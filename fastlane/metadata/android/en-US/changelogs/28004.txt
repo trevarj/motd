@@ -1,0 +1,2 @@
+- Chat uses nickname colors published in IRC profiles. Your own color overrides still take precedence.
+- Two-line message borders outline each group without adding dividers between messages from the same sender.
