@@ -41,7 +41,7 @@ filehost_check() {
   fixture="$(mktemp /tmp/motd-filehost-empty.XXXXXX.ogg)"
   trap 'rm -f "$fixture"' RETURN
   python3 "$E2E_DIR/fixtures/filehost-probe.py" \
-    --irc-port 6697 --http-port 6696 --file "$fixture"
+    --irc-port 6697 --http-port 6696 --advertised-http-host 10.0.2.2 --file "$fixture"
 }
 
 stop_soju() {

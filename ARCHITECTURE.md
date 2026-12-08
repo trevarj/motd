@@ -72,9 +72,11 @@ flowchart TD
   ISUPPORT tracks explicit `-KEY` removals separately and carries immutable removal snapshots on
   Ready/Registered until re-advertisement. Removing CASEMAPPING/CHANTYPES clears their persisted
   fallback and restores protocol defaults; the ViewModel resolves the same immutable Ready snapshot.
-- Soju child sockets inherit the root's endpoint and account credentials. Their SASL
-  network selector is the server-advertised name, independent of the local display name.
-  Names containing Soju's authcid separators bind by ID instead.
+- Soju child sockets inherit the root's endpoint and account credentials. For
+  username-based SASL the network selector is the server-advertised name, independent
+  of the local display name. Names containing Soju's authcid separators bind by ID.
+  EXTERNAL has no username selector, so those children bind by stable ID after SASL
+  and require a matching `BOUNCER_NETID` before becoming Ready.
   Root discovery refreshes the selector by stable bouncer network ID; a rename reconnects
   the existing child without replacing its rooms or history.
   Deleting a network from the bouncer removes its local child only after the
@@ -326,8 +328,10 @@ flowchart TD
   observers can attach another owner without invalidating the current iteration.
 - A room's `CHATHISTORY MESSAGE_ERROR` is a retryable room failure, not a reason to
   restart reconnect catch-up for the network. The room keeps its stored messages, cursor,
-  gaps and advertised activity. Healthy rooms continue; discovery keeps its own watermark
-  policy. A failed historical backfill seed still leaves its page uncheckpointed.
+  gaps and advertised activity. Healthy rooms continue. Reconnect discovery searches
+  beyond device time so a skewed latest message cannot hide an entire target. Only
+  discovery, never a room's `LATEST` response, can advance the network checkpoint.
+  A failed historical backfill seed still leaves its page uncheckpointed.
 - Startup splash plays the active spark cut without opening or final still holds.
   Once the root local settings/database snapshot resolves, remaining motion is capped
   at a nominal 200 ms without restarting the cut. Handoff and animation share a

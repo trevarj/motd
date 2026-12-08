@@ -76,6 +76,7 @@ import io.github.trevarj.motd.irc.format.plainIrcText
 import io.github.trevarj.motd.irc.format.splitIrcFormattedLinesUtf8
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.irc.proto.IrcMessage
+import io.github.trevarj.motd.irc.transport.TransportConfigurationException
 import io.github.trevarj.motd.irc.transport.TransportFactory
 import io.github.trevarj.motd.obfs.VlessLink
 import io.github.trevarj.motd.profile.IrcProfileRepository
@@ -1682,7 +1683,7 @@ class ConnectionManagerImpl
                 )
                 stsUpgrades.entries.removeIf { (id, upgrade) ->
                     val row = networksById[id]
-                    row == null || upgrade.route != (bouncerRoot(row) ?: row).stsRoute()
+                    row == null || upgrade.route != row.connectionEndpoint(bouncerRoot(row))?.stsRoute()
                 }
                 scopedActorIds.retainAll(wantedIds)
                 // Reconcile is the only teardown path a deleted row or the Doze push hand-off takes, and
@@ -2217,7 +2218,7 @@ class ConnectionManagerImpl
             }
         }
 
-        private fun bouncerRoot(row: NetworkEntity): NetworkEntity? = if (row.role == NetworkRole.BOUNCER_CHILD) row.parentId?.let { networksById[it] } else null
+        private fun bouncerRoot(row: NetworkEntity): NetworkEntity? = row.bouncerParent(row.parentId?.let { networksById[it] })
 
         private fun fingerprint(row: NetworkEntity): String = networkFingerprint(row, bouncerRoot(row))
 
@@ -2338,15 +2339,14 @@ class ConnectionManagerImpl
             // upstream network. Its own host/port/tls/SASL may carry the upstream server's details
             // (soju's BOUNCER NETWORK attrs report the upstream host), so connecting on them would
             // SASL the bouncer account against the upstream server and fail (SASL 904, #40). Resolve
-            // the root row and build the config from the bouncer endpoint + account SASL, binding the
-            // network via bouncerNetId.
+            // the root row and build the config from the bouncer endpoint + account SASL.
             val root = bouncerRoot(row)
+            val endpoint = row.connectionEndpoint(root) ?: throw TransportConfigurationException(MISSING_BOUNCER_ROOT)
             val config = buildChildConfig(row, root).let { if (nickOverride == null) it else it.copy(nick = nickOverride) }
             // Obfuscation/proxy follows the transport endpoint too: a bound child dials the same
             // bouncer endpoint on its OWN socket (and, for EMBEDDED_REALITY, its own libbox core — see
             // resolveTransportProxy), so it inherits the root's proxy CONFIGURATION, never its
             // connection.
-            val endpoint = root ?: row
             val route = endpoint.stsRoute()
             val upgrade =
                 stsUpgrades.compute(row.id) { _, prior ->
@@ -4552,11 +4552,10 @@ internal suspend fun awaitReadMarkerResponse(
  * Build the [IrcClientConfig] for one network row (§soju bouncer-networks). For a
  * BOUNCER_CHILD the physical socket is the *bouncer's*, not the upstream network's: the transport
  * endpoint (host/port/tls) and the account SASL credentials are taken from the resolved [root].
- * soju's pre-welcome BOUNCER BIND path mutates capabilities in a way that can stall on Android's
- * embedded transport, so children select their upstream with the stable account/network SASL authcid
- * form that soju also supports for bouncer networks.
- * Falls back to the child's own fields when the root cannot be resolved (orphan rows are excluded
- * from the wanted set upstream, so this is defensive only). Extracted for tests.
+ * PLAIN children normally select their upstream via the account/network authcid, avoiding Soju's
+ * pre-welcome BIND capability mutation that can stall on Android's embedded transport. EXTERNAL
+ * authenticates with the root's client certificate, so it must select the upstream by stable ID.
+ * A child requires a resolved bouncer root; it never dials using its own upstream endpoint.
  *
  * The server-advertised name is the wire selector; local aliases are display-only.
  * A name containing a Soju username separator must instead bind by network ID.
@@ -4565,20 +4564,20 @@ internal fun buildChildConfig(
     row: NetworkEntity,
     root: NetworkEntity?,
 ): IrcClientConfig {
-    // The endpoint + account identity a bound child inherits from its bouncer root.
-    val endpoint = if (row.role == NetworkRole.BOUNCER_CHILD) (root ?: row) else row
+    val endpoint = requireNotNull(row.connectionEndpoint(root)) { MISSING_BOUNCER_ROOT }
+    val sasl =
+        runCatching {
+            SaslMechanism.valueOf(endpoint.saslMechanism)
+        }.getOrDefault(SaslMechanism.NONE)
     val childNetworkSelector = row.bouncerNetworkSelector(root)
-    val bindById = childNetworkSelector?.any { it == '/' || it == '@' || it == '\u0000' } == true
+    val externalChild = row.role == NetworkRole.BOUNCER_CHILD && sasl == SaslMechanism.EXTERNAL
+    val bindById = externalChild || childNetworkSelector?.any { it == '/' || it == '@' || it == '\u0000' } == true
     val saslUser =
         if (childNetworkSelector != null && !bindById && !endpoint.saslUser.isNullOrBlank()) {
             "${endpoint.saslUser}/$childNetworkSelector"
         } else {
             endpoint.saslUser
         }
-    val sasl =
-        runCatching {
-            SaslMechanism.valueOf(endpoint.saslMechanism)
-        }.getOrDefault(SaslMechanism.NONE)
     val useNickServ = row.role == NetworkRole.DIRECT && sasl == SaslMechanism.NONE
     return IrcClientConfig(
         host = endpoint.host,
@@ -4604,6 +4603,7 @@ internal fun buildChildConfig(
             } else {
                 emptyList()
             },
+        // Keep a missing ID non-null so registration rejects the child instead of dialing unbound.
         bouncerNetId = row.bouncerNetId.orEmpty().takeIf { bindById },
         // WSS transport follows the physical endpoint: the bouncer's wsUrl for a bound child.
         wsUrl = endpoint.wsUrl,
@@ -4674,6 +4674,13 @@ internal fun resolveTransportProxy(
     )
 }
 
+private fun NetworkEntity.bouncerParent(root: NetworkEntity?): NetworkEntity? =
+    root?.takeIf {
+        role == NetworkRole.BOUNCER_CHILD && it.role == NetworkRole.BOUNCER_ROOT && it.id == parentId
+    }
+
+internal fun NetworkEntity.connectionEndpoint(root: NetworkEntity?): NetworkEntity? = if (role == NetworkRole.BOUNCER_CHILD) bouncerParent(root) else this
+
 private fun NetworkEntity.bouncerNetworkSelector(root: NetworkEntity?): String? = if (role == NetworkRole.BOUNCER_CHILD && root != null) bouncerNetworkName ?: name else null
 
 private class RoutedStsUpgrade(
@@ -4719,21 +4726,24 @@ internal fun networkFingerprint(
     row: NetworkEntity,
     root: NetworkEntity? = null,
 ): String {
-    val endpoint = if (row.role == NetworkRole.BOUNCER_CHILD) root ?: row else row
+    val endpoint = row.connectionEndpoint(root) ?: return "missing-bouncer-root"
     return "${endpoint.host}:${endpoint.port}:${endpoint.tls}:${row.nick}:${row.username}:${row.realname}:" +
         "${endpoint.saslMechanism}:${endpoint.saslUser}:${endpoint.saslPassword}:${endpoint.serverPassword}:" +
         "${row.nickServPassword}:${row.nickServIdentifySyntax}:${row.nickServRecoveryEnabled}:" +
         "${row.nickServRecoverySequence}:${row.initialAwayMessage}:" +
-        "${row.bouncerNetId}:${row.bouncerNetworkSelector(root)}:" +
+        "${row.parentId}:${row.bouncerNetId}:${row.bouncerNetworkSelector(root)}:" +
         "${endpoint.clientCertAlias}:${endpoint.wsUrl}:${endpoint.obfsMode}:${endpoint.proxyHost}:${endpoint.proxyPort}:${endpoint.obfsLink}"
 }
+
+private const val MISSING_BOUNCER_ROOT = "bouncer child requires its bouncer root"
 
 /** Configuration failures cannot become healthy through reconnect/backoff; only an effective
  * fingerprint change can release their actor park. [IrcClient] prefixes thrown transport errors. */
 internal fun isConfigurationFailure(reason: String): Boolean =
     reason.startsWith("connect failed: SOCKS5 proxy ") ||
         reason.startsWith("connect failed: WebSocket transport cannot ") ||
-        reason.startsWith("connect failed: Embedded VLESS configuration")
+        reason.startsWith("connect failed: Embedded VLESS configuration") ||
+        reason == "connect failed: $MISSING_BOUNCER_ROOT"
 
 /**
  * Network ids parked on the given `host:port` cert endpoint (#48). When a TOFU cert is
@@ -4800,8 +4810,7 @@ internal fun wantedNetworkIds(
         .filter { userIntents[it.id] ?: it.autoConnect }
         // A BOUNCER_CHILD deliberately does NOT wait for its root's connection state (startup
         // step 3B): a child is its own socket to the bouncer endpoint, selecting its upstream with
-        // the persisted account/network SASL authcid (buildChildConfig sets bouncerNetId = null),
-        // so everything it needs — endpoint, credentials, network name — lives in the DB rows.
+        // a persisted SASL network name or BIND ID, so everything it needs lives in the DB rows.
         // Children therefore dial in parallel with their roots on cold start instead of paying the
         // root's full tunnel + registration serially first. When the shared endpoint is down they
         // all fail together and each actor's exponential backoff bounds the probing; a child whose

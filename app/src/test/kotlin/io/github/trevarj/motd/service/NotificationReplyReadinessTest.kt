@@ -67,8 +67,10 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -759,6 +761,43 @@ class NotificationReplyReadinessTest {
                 )
                 replacement.awaitLine { it == "PRIVMSG alice :wait for registration" }
                 assertEquals(listOf("PRIVMSG alice :wait for registration"), replacement.messages())
+            } finally {
+                fixture.close()
+            }
+        }
+
+    @Test
+    fun unresolvedBouncerRootsFailBeforeDial() =
+        runBlocking {
+            val fixture = managerFixture()
+            try {
+                val dao = fixture.db.networkDao()
+                val direct = checkNotNull(dao.byId(fixture.networkId))
+                dao.update(direct.copy(autoConnect = false))
+                val child =
+                    direct.copy(
+                        id = 0,
+                        name = "dangling-root child",
+                        role = NetworkRole.BOUNCER_CHILD,
+                        parentId = 99L,
+                        bouncerNetId = "1",
+                        clientCertAlias = "must-not-use-child-alias",
+                    )
+                // Cover auto-start and deliberate connect, with both a dangling ID and a real
+                // parent row whose role does not identify it as a bouncer root.
+                val dangling = dao.insert(child)
+                val wrongRole = dao.insert(child.copy(name = "wrong-role child", parentId = direct.id, autoConnect = false))
+                fixture.manager.startAll()
+                fixture.manager.connect(wrongRole)
+                val failures =
+                    withTimeout(10_000) {
+                        fixture.manager.connectionStates.first { it[dangling] is IrcClientState.Failed && it[wrongRole] is IrcClientState.Failed }
+                    }
+                for (id in listOf(dangling, wrongRole)) {
+                    assertEquals(IrcClientState.Failed("connect failed: bouncer child requires its bouncer root", fatal = true), failures[id])
+                    assertNull(fixture.manager.clientFor(id))
+                }
+                assertNull(withTimeoutOrNull(250) { fixture.peer.accept() })
             } finally {
                 fixture.close()
             }

@@ -6,11 +6,11 @@
 #
 # Pinned versions (bump deliberately):
 #   - Go builder:  golang:1.24-alpine3.21
-#   - soju:        v0.10.1 / ca81b9905e24aadd6a346a5ae72ae7e9d14db568
+#   - soju:        v0.11.1 / 7690ac91c9da6874796b822a47160dba3fc39dcb
 
 FROM golang:1.24-alpine3.21 AS build
-ARG SOJU_VERSION=v0.10.1
-ARG SOJU_COMMIT=ca81b9905e24aadd6a346a5ae72ae7e9d14db568
+ARG SOJU_VERSION=v0.11.1
+ARG SOJU_COMMIT=7690ac91c9da6874796b822a47160dba3fc39dcb
 RUN apk add --no-cache git make build-base
 WORKDIR /src
 # Prefer upstream and fall back to its official mirror when Codeberg is unavailable.

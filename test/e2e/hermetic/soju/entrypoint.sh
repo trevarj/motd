@@ -78,7 +78,7 @@ ctl() { sojuctl -config "$CONFIG" "$@"; }
 # Provision the app's soju user (idempotent: ignore "already exists"). The admin
 # socket runs as an implicit admin, so `user create` is permitted. NOTE: soju's
 # boolean flags take the ATTACHED form (`-admin`, `-enabled=true`); the detached
-# `-admin true` is rejected as an unexpected argument (validated against 0.10.1).
+# `-admin true` is rejected as an unexpected argument.
 log "provisioning user $SOJU_USER"
 ctl user create -username "$SOJU_USER" -password "$SOJU_PASS" -realname "motd e2e" -admin 2>/dev/null \
   || log "user $SOJU_USER already exists (ok)"

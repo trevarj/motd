@@ -515,6 +515,61 @@ class RegistrationStateMachineTest {
     }
 
     @Test
+    fun `EXTERNAL bind rejects unknown wrong and unconfirmed network IDs`() {
+        val replies =
+            listOf(
+                ":soju FAIL BOUNCER INVALID_NETID 2 :Unknown network ID",
+                ":soju 005 upstream BOUNCER_NETID=1 :are supported",
+                ":soju 422 upstream :No MOTD",
+            )
+        for (line in replies) {
+            val machine = externalBindRegistration()
+            val afterSasl = machine.onMessage(IrcMessage.parse(":soju 903 motd :SASL successful"))
+            assertEquals(listOf("BOUNCER BIND 2", "CAP END"), afterSasl.sentLines())
+            assertTrue(machine.onMessage(cap("DEL", "sasl")).isEmpty())
+            assertTrue(machine.onMessage(IrcMessage.parse(":soju 001 upstream :Welcome")).isEmpty())
+            assertTrue(machine.onMessage(IrcMessage.parse(":soju 005 upstream CHANTYPES=# :are supported")).isEmpty())
+            val failure = machine.onMessage(IrcMessage.parse(line)).single() as RegistrationStateMachine.Action.Fail
+            assertTrue(failure.fatal)
+        }
+    }
+
+    @Test
+    fun `EXTERNAL bind trusts only live unlabeled ISUPPORT from the welcome server`() {
+        val machine = externalBindRegistration()
+        machine.onMessage(IrcMessage.parse(":soju 903 motd :SASL successful"))
+        val unrelated =
+            listOf(
+                ":soju 005 motd BOUNCER_NETID=2 :premature",
+                ":soju 001 upstream :Welcome",
+                "005 upstream BOUNCER_NETID=2 :no server prefix",
+                ":other 005 upstream BOUNCER_NETID=2 :wrong server",
+                ":soju 005 motd BOUNCER_NETID=2 :wrong recipient",
+                "@label=old :soju 005 upstream BOUNCER_NETID=2 :labeled response",
+                "@batch=replay :soju 005 upstream BOUNCER_NETID=2 :replay",
+                "@draft/chathistory-context=old :soju 005 upstream BOUNCER_NETID=2 :history context",
+            )
+        for (line in unrelated) {
+            assertTrue(line, machine.onMessage(IrcMessage.parse(line)).isEmpty())
+        }
+        val actions = machine.onMessage(IrcMessage.parse(":soju 005 * BOUNCER_NETID=2 CHANTYPES=# :supported"))
+        val ready = actions.filterIsInstance<RegistrationStateMachine.Action.Complete>().single()
+        assertEquals("upstream", ready.nick)
+        assertEquals("2", ready.isupport["BOUNCER_NETID"])
+    }
+
+    @Test
+    fun `EXTERNAL bind cannot finish after SASL rejection or without the bind capability`() {
+        val rejected = externalBindRegistration()
+        val rejectActions = rejected.onMessage(IrcMessage.parse(":soju 904 motd :SASL failed"))
+        assertTrue((rejectActions.single() as RegistrationStateMachine.Action.Fail).fatal)
+
+        val noBind = externalBindRegistration(caps = "sasl")
+        val unboundActions = noBind.onMessage(IrcMessage.parse(":soju 903 motd :SASL successful"))
+        assertTrue((unboundActions.single() as RegistrationStateMachine.Action.Fail).fatal)
+    }
+
+    @Test
     fun `pre-away sends AWAY before CAP END when capability is acked`() {
         val machine =
             RegistrationStateMachine(
@@ -717,6 +772,26 @@ class RegistrationStateMachineTest {
         val ready = actions.filterIsInstance<RegistrationStateMachine.Action.Complete>().single()
         assertTrue(ready.caps.none { it.startsWith("draft/metadata-2") })
         assertTrue("draft/metadata-2" in ready.deferredCaps)
+    }
+
+    private fun externalBindRegistration(caps: String = "sasl soju.im/bouncer-networks"): RegistrationStateMachine {
+        val config =
+            IrcClientConfig(
+                "soju",
+                6697,
+                true,
+                "motd",
+                "motd",
+                "motd",
+                sasl = SaslMechanism.EXTERNAL,
+                bouncerNetId = "2",
+            )
+        return RegistrationStateMachine(config).apply {
+            start()
+            onMessage(cap("LS", caps))
+            assertEquals(listOf("AUTHENTICATE EXTERNAL"), onMessage(cap("ACK", caps)).sentLines())
+            onMessage(IrcMessage.parse("AUTHENTICATE +"))
+        }
     }
 
     private fun cap(

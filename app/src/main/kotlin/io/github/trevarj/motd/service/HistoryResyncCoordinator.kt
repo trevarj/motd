@@ -337,7 +337,6 @@ class HistoryResyncCoordinator
         private data class TargetPass(
             val inserted: Int,
             val status: WorkStatus,
-            val highWater: Long?,
             val retryRecommended: Boolean,
             val policyDeferred: Boolean = false,
         )
@@ -346,7 +345,6 @@ class HistoryResyncCoordinator
         private data class TargetOutcome(
             val inserted: Int = 0,
             val status: WorkStatus = WorkStatus.Complete,
-            val highWater: Long? = null,
             val retryRecommended: Boolean = false,
             val policyDeferred: Boolean = false,
         )
@@ -354,7 +352,7 @@ class HistoryResyncCoordinator
         private data class TargetDiscovery(
             val targets: List<ChatHistoryTarget>,
             val status: WorkStatus,
-            val highWater: Long?,
+            val checkpoint: Long?,
         )
 
         // Cancellation is non-suspending, so registration and removal share a synchronous monitor.
@@ -1183,6 +1181,7 @@ class HistoryResyncCoordinator
                         source = guardedSource,
                         upper = cursor.upperBound,
                         lower = Instant.EPOCH.toEpochMilli(),
+                        isCurrent = isCurrent,
                         onPageEnd = { page, nextUpper ->
                             // Seed before persisting the boundary: a killed process may re-enumerate a
                             // page (target dedup absorbs that) but can never skip one unseeded.
@@ -1191,7 +1190,6 @@ class HistoryResyncCoordinator
                             if (checkpointAllowed) cursorDao.advance(networkId, nextUpper)
                         },
                         betweenPages = {
-                            if (!isCurrent()) throw StaleConnectionException()
                             delay(BACKFILL_TARGETS_PACE_MS)
                         },
                         allowConcurrent = ready.supportsConcurrentRequests,
@@ -1330,42 +1328,38 @@ class HistoryResyncCoordinator
                 // Queued is already published over the optimistic waiting state; only buffers that closed
                 // between the foreground mark and this pass still need clearing.
                 adoptAwaiting(networkId, openBuffers.mapTo(mutableSetOf()) { it.id })
-                // A room row's newest message is not a reliable reconnect cursor: a newer push-delivered
-                // message in one buffer can otherwise hide an older missed message in another. The wall
-                // clock bounds discovery but is never persisted; only completed server response metadata
-                // can advance the dedicated whole-network cursor.
-                val previousSync = syncPrefs.lastSuccessfulSync(networkId)
-                // First sync: bound discovery to the user's chosen window instead of epoch. A large bouncer
-                // account advertises years of targets, and eagerly enumerating and seeding all of them froze
-                // onboarding. Everything older trickles in behind the durable backfill cursor instead. A
-                // null lookback is the explicit "everything" choice: enumerate from epoch in this one pass.
-                val firstSyncLower =
-                    initialLookbackMs
-                        ?.let { Instant.now().toEpochMilli() - it }
-                        ?: Instant.EPOCH.toEpochMilli()
-                // A manual re-sync names its own window; the watermark still advances afterwards.
-                val lower =
-                    (discoveryLowerMs ?: previousSync ?: firstSyncLower)
-                        .minus(TARGETS_FUZZ_MS)
-                        .coerceAtLeast(Instant.EPOCH.toEpochMilli())
-                val upper = Instant.now().toEpochMilli() + TARGETS_FUZZ_MS
-                if (previousSync == null && initialLookbackMs != null) {
-                    // +1 because TARGETS BETWEEN excludes both selectors: the backfill interval must
-                    // include a target advertised exactly at this pass's lower boundary. An unbounded first
-                    // pass reaches epoch itself, so there is nothing older left to seed a cursor for.
-                    db.historyBackfillCursorDao().seed(
-                        HistoryBackfillCursorEntity(networkId = networkId, upperBound = lower + 1),
-                    )
+                val now = Instant.now().toEpochMilli()
+                val epoch = Instant.EPOCH.toEpochMilli()
+                val storedSync = syncPrefs.lastSuccessfulSync(networkId)
+                // Older builds also checkpointed room LATEST responses. Never trust a value still
+                // ahead of the device, even within the request's timestamp overlap.
+                val previousSync = storedSync?.takeIf { it <= now }
+                val backfillDao = db.historyBackfillCursorDao()
+                val backfill = if (previousSync == null) backfillDao.byNetwork(networkId) else null
+                val reconnectFrom = previousSync ?: initialLookbackMs?.let { now - it } ?: epoch
+                val reconnectLower = (reconnectFrom - TARGETS_FUZZ_MS).coerceAtLeast(epoch)
+                // With no trusted checkpoint, the fast pass must still meet the older pass's
+                // exclusive boundary. Otherwise a moving lookback can strand an entire interval.
+                val automaticLower = minOf(reconnectLower, backfill?.upperBound?.minus(1) ?: reconnectLower).coerceAtLeast(epoch)
+                val lower = discoveryLowerMs?.let { (it - TARGETS_FUZZ_MS).coerceAtLeast(epoch) } ?: automaticLower
+                if (previousSync == null && backfill == null && initialLookbackMs != null) {
+                    // Both selectors are exclusive. Include the fast pass's boundary in backfill.
+                    backfillDao.seed(HistoryBackfillCursorEntity(networkId = networkId, upperBound = lower + 1))
                 }
                 val result =
                     try {
                         val discovery =
                             if (source.canClassifyTargets()) {
                                 discoverTargets(
-                                    networkId,
-                                    source,
-                                    upper,
-                                    lower,
+                                    networkId = networkId,
+                                    source = source,
+                                    // TARGETS filters each room's global latest, not the latest within
+                                    // the interval. Use a valid wire timestamp above skewed tails; "*"
+                                    // is only legal for LATEST, not TARGETS.
+                                    upper = MAX_TARGETS_TIMESTAMP_MS,
+                                    lower = lower,
+                                    isCurrent = isCurrent,
+                                    checkpointCeiling = now,
                                     // Badge and re-sort from discovery itself, page by page. The whole reason the
                                     // list used to feel slow on reconnect is that this information — which rooms
                                     // moved — arrives in the FIRST response, while the rows behind it arrive one
@@ -1394,7 +1388,7 @@ class HistoryResyncCoordinator
                                             "CHATHISTORY TARGETS deferred until CHANTYPES negotiation settles",
                                             awaitsTargetClassification = true,
                                         ),
-                                    highWater = null,
+                                    checkpoint = null,
                                 )
                             }
                         val mergedTargets = mergeSyncTargets(openBuffers, discovery.targets, source)
@@ -1427,12 +1421,6 @@ class HistoryResyncCoordinator
                                 session = session,
                             )
                         val status = discovery.status.merge(targetPass.status)
-                        val highWater =
-                            maxHighWater(
-                                previousSync,
-                                discovery.highWater,
-                                targetPass.highWater,
-                            )
                         // The watermark bounds the next pass's TARGETS window, so only DISCOVERY decides it:
                         // per-target message gaps are owned by room cursors and durable gaps, and on an active
                         // account some target is always mid-catch-up — gating on targetPass starved the
@@ -1440,13 +1428,23 @@ class HistoryResyncCoordinator
                         // unproven-tie incompleteness still enumerated the whole window (only the proof is
                         // missing) and TARGETS_FUZZ_MS absorbs same-timestamp stragglers, so it advances too;
                         // hard discovery failures (unusable boundary, saturated tie) still preserve.
-                        val advanceWatermark =
+                        // A narrower manual window proves nothing about the time it skipped.
+                        val discoveryComplete =
                             discovery.status == WorkStatus.Complete ||
                                 (discovery.status as? WorkStatus.Incomplete)?.unprovenTieOnly == true
-                        if (advanceWatermark && isCurrent() && highWater != null) {
-                            syncPrefs.setLastSuccessfulSync(networkId, highWater)
-                            pruner.schedule(networkId)
+                        val covered = lower <= automaticLower && discoveryComplete
+                        if (!isCurrent()) throw StaleConnectionException()
+                        val checkpoint = discovery.checkpoint?.coerceAtLeast(previousSync ?: Long.MIN_VALUE) ?: previousSync
+                        // Null drops an invalid legacy value once covered discovery finds no eligible
+                        // timestamp. Compare against what this pass read, not a successor's write.
+                        if (
+                            covered && checkpoint != storedSync &&
+                            !syncPrefs.compareAndSetLastSuccessfulSync(networkId, storedSync, checkpoint)
+                        ) {
+                            throw StaleConnectionException()
                         }
+                        currentCoroutineContext().ensureActive()
+                        if (!isCurrent()) throw StaleConnectionException()
                         // Strictly after the watermark, and deliberately: wave two is a paced sweep that can run
                         // for as long as the account has rooms, and the next reconnect's discovery window must
                         // not be held open behind it. The caller's entry gate is handed back on the same
@@ -1469,6 +1467,10 @@ class HistoryResyncCoordinator
                             } else {
                                 0
                             }
+                        if (!isCurrent()) throw StaleConnectionException()
+                        if (covered && (checkpoint != null || targetPass.inserted + overflow > 0)) {
+                            pruner.schedule(networkId)
+                        }
                         // Wave two contributes what it inserted and nothing else. Its status must not reach
                         // `retryRecommended`: a silent background sweep that reports "retry the whole pass"
                         // would re-run full discovery for work the user never saw.
@@ -1552,6 +1554,8 @@ class HistoryResyncCoordinator
             source: HistorySource,
             upper: Long,
             lower: Long,
+            isCurrent: () -> Boolean,
+            checkpointCeiling: Long = upper,
             // Backfill hooks: [onPageEnd] runs after a page's boundary advances (seed-then-persist so a
             // killed process never skips enumerated targets), [betweenPages] paces the next request.
             onPageEnd: (suspend (page: List<ChatHistoryTarget>, nextUpper: Long) -> Unit)? = null,
@@ -1561,12 +1565,13 @@ class HistoryResyncCoordinator
             val limit = source.pageLimit().coerceAtLeast(1)
             val targets = LinkedHashMap<String, ChatHistoryTarget>()
             var pageUpper = upper
-            var highWater: Long? = null
+            var checkpoint: Long? = null
             var previousTie: Pair<Long, Set<String>>? = null
             var requestsInChunk = 0
             var status: WorkStatus = WorkStatus.Complete
             val chunkLimit = targetsRequestLimit.coerceAtLeast(1)
             while (true) {
+                if (!isCurrent()) throw StaleConnectionException()
                 val response =
                     loader.fetchTargets(
                         networkId,
@@ -1581,18 +1586,24 @@ class HistoryResyncCoordinator
                         requestTimeoutMs,
                         allowConcurrent = allowConcurrent,
                     )
+                if (!isCurrent()) throw StaleConnectionException()
                 requestsInChunk++
                 val page = response.targets
                 page.forEach { target ->
+                    val latest = target.latestMessageTime
                     val key = source.normalizeTarget(target.name)
                     val existing = targets[key]
-                    if (existing == null || target.latestMessageTime > existing.latestMessageTime) {
+                    if (existing == null || latest > existing.latestMessageTime) {
                         targets[key] = target
                     }
-                    highWater = maxHighWater(highWater, target.latestMessageTime)
+                    // Outlying ads still identify rooms to fetch; they just cannot close the
+                    // discovery window on normal-clock targets after this pass.
+                    if (latest <= checkpointCeiling && latest > (checkpoint ?: Long.MIN_VALUE)) {
+                        checkpoint = latest
+                    }
                 }
                 if (response.endOfHistory || page.isEmpty()) {
-                    return TargetDiscovery(targets.values.toList(), status, highWater)
+                    return TargetDiscovery(targets.values.toList(), status, checkpoint)
                 }
 
                 val oldest = page.minOf { it.latestMessageTime }
@@ -1630,7 +1641,7 @@ class HistoryResyncCoordinator
                         WorkStatus.Incomplete(
                             "CHATHISTORY TARGETS saturated a timestamp tie and could not advance",
                         ),
-                        highWater,
+                        checkpoint,
                     )
                 }
                 previousTie = oldest to tiedKeys
@@ -1648,14 +1659,14 @@ class HistoryResyncCoordinator
                     return TargetDiscovery(
                         targets.values.toList(),
                         WorkStatus.Incomplete(reason),
-                        highWater,
+                        checkpoint,
                     )
                 }
                 pageUpper = nextUpper
                 onPageEnd?.invoke(page, pageUpper)
                 if (requestsInChunk >= chunkLimit) {
                     diagnostics.record("history", "targets_sync_continued") {
-                        mapOf("targets" to targets.size, "high_water" to highWater)
+                        mapOf("targets" to targets.size, "checkpoint" to checkpoint)
                     }
                     requestsInChunk = 0
                     yield()
@@ -1973,7 +1984,6 @@ class HistoryResyncCoordinator
                     outcomes.fold(WorkStatus.Complete as WorkStatus) { acc, outcome ->
                         acc.merge(outcome.status)
                     },
-                highWater = maxHighWater(*outcomes.map { it.highWater }.toTypedArray()),
                 retryRecommended = outcomes.any { it.retryRecommended },
                 policyDeferred = outcomes.any { it.policyDeferred },
             )
@@ -2133,7 +2143,7 @@ class HistoryResyncCoordinator
                 // cannot clear (mark-read anchors on the newest LOCAL row, which is below it).
                 processor.clampAdvertisedActivity(networkId, canonicalRoomId, advertisedLatest)
                 session?.settle(canonicalRoomId, HistorySyncStatus.Idle)
-                return TargetOutcome(highWater = targetResult.highWater)
+                return TargetOutcome()
             }
             val effectiveStatus =
                 if (
@@ -2163,7 +2173,6 @@ class HistoryResyncCoordinator
             return TargetOutcome(
                 inserted = targetResult.inserted,
                 status = effectiveStatus,
-                highWater = targetResult.highWater,
                 retryRecommended = reachedAdvertisedLatest == false,
             )
         }
@@ -2669,6 +2678,9 @@ class HistoryResyncCoordinator
             const val REQUEST_TIMEOUT_MS = 35_000L
             const val PENDING_MESSAGE_TIMEOUT_MS = 65_000L
             const val TARGETS_FUZZ_MS = 10_000L
+
+            // 9999-12-31T23:59:59.999Z: the largest four-digit IRCv3 timestamp selector.
+            private const val MAX_TARGETS_TIMESTAMP_MS = 253_402_300_799_999L
             const val TARGET_CLASSIFICATION_WAIT_TIMEOUT_MS = 10_000L
             const val TARGETS_REQUEST_LIMIT = 100
 

@@ -454,7 +454,8 @@ filehost_check() {
   local fixture="$RUN/empty-audio.ogg"
   : >"$fixture"
   python3 "$REPO/test/e2e/fixtures/filehost-probe.py" \
-    --irc-port "$SOJU_PORT" --http-port "$SOJU_HTTP_PORT" --file "$fixture"
+    --irc-port "$SOJU_PORT" --http-port "$SOJU_HTTP_PORT" \
+    --advertised-http-host "$SOJU_HTTP_INGRESS_HOST" --file "$fixture"
 }
 
 tls_fingerprint() {

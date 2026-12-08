@@ -2,6 +2,8 @@ package io.github.trevarj.motd.irc.client
 
 import io.github.trevarj.motd.irc.event.IrcEvent
 import io.github.trevarj.motd.irc.event.ServerTimeSource
+import io.github.trevarj.motd.irc.ext.SearchRequest
+import io.github.trevarj.motd.irc.proto.IrcMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -10,6 +12,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -96,6 +99,62 @@ class IrcClientChathistoryTest {
             val event = response.events.single() as IrcEvent.ChatMessage
             assertEquals("retained history", event.text)
             assertEquals("seed", event.ctx.msgid)
+        }
+
+    @Test
+    fun `soju child history and search retain the same result with and without labels`() =
+        runTest {
+            val target = "##motdtest"
+            val text = "retained seed"
+            for (labeled in listOf(false, true)) {
+                val transport = FakeTransport()
+                val caps = if (labeled) "soju.im/search labeled-response" else "soju.im/search"
+                val client = registeredWithCaps(transport, caps)
+                transport.feed(":srv 005 motd BOUNCER_NETID=1 :supported")
+                runCurrent()
+                assertEquals(labeled, client.hasCap("labeled-response"))
+
+                suspend fun reply(
+                    command: String,
+                    id: String,
+                    type: String,
+                ) {
+                    val request = IrcMessage.parse(transport.sent.last())
+                    assertEquals(command, request.copy(tags = emptyMap()).serialize())
+                    val label = request.tags["label"]
+                    if (labeled) assertFalse(label.isNullOrBlank()) else assertNull(label)
+                    val parent = if (label == null) "" else "@batch=$id-reply "
+                    // 0.10.1 sends a bare batch; 0.11.1 nests it under labeled-response.
+                    if (label != null) transport.feed("@label=$label BATCH +$id-reply labeled-response")
+                    transport.feed("${parent}BATCH +$id $type")
+                    transport.feed("@batch=$id;msgid=seed;time=2026-07-14T19:00:00.000Z :alice!u@h PRIVMSG $target :$text")
+                    transport.feed("${parent}BATCH -$id")
+                    if (label != null) transport.feed("BATCH -$id-reply")
+                }
+
+                val history =
+                    async {
+                        client.chathistory(ChatHistoryRequest(ChatHistoryRequest.Subcommand.LATEST, target, limit = 100))
+                    }
+                runCurrent()
+                reply("CHATHISTORY LATEST $target * 100", "history", "chathistory $target")
+                runCurrent()
+                val response = history.await() as ChatHistoryResponse.Messages
+                assertFalse(response.endOfHistory)
+                val event = response.events.single() as IrcEvent.ChatMessage
+                assertEquals(target, event.target)
+                assertEquals(text, event.text)
+                assertEquals("seed", event.ctx.msgid)
+
+                val search = async { client.search(SearchRequest(target = target, text = "seed")) }
+                runCurrent()
+                reply("SEARCH in=$target;text=seed;limit=100", "search", "soju.im/search")
+                runCurrent()
+                val hit = search.await().single()
+                assertEquals(target, hit.target)
+                assertEquals(text, hit.text)
+                assertEquals("seed", hit.msgid)
+            }
         }
 
     @Test
@@ -466,6 +525,11 @@ class IrcClientChathistoryTest {
     private suspend fun TestScope.registeredWithoutLabeledResponse(
         transport: FakeTransport,
         extraCaps: String = "",
+    ): IrcClient = registeredWithCaps(transport, extraCaps).also { assertFalse(it.hasCap("labeled-response")) }
+
+    private suspend fun TestScope.registeredWithCaps(
+        transport: FakeTransport,
+        extraCaps: String,
     ): IrcClient {
         val caps =
             listOf(
@@ -486,7 +550,7 @@ class IrcClientChathistoryTest {
         transport.feed(":srv 005 motd CHATHISTORY=100 CASEMAPPING=rfc1459 :supported")
         transport.feed(":srv 001 motd :Welcome")
         runCurrent()
-        assertTrue(!client.hasCap("labeled-response"))
+        assertTrue(client.hasCap("batch"))
         assertTrue(client.hasCap("draft/chathistory"))
         return client
     }

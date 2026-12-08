@@ -44,29 +44,49 @@
 
 ## Verify compatibility
 
-- [ ] S1 · Run the hermetic contract against soju 0.11.1.
+- [x] S1 · Run the hermetic contract against soju 0.11.1.
 
-  The [0.11.0 highlights](https://codeberg.org/emersion/soju/releases/tag/v0.11.0) add downstream `labeled-response`, `CHATHISTORY AROUND`, and pre-auth ISUPPORT; [0.11.1](https://codeberg.org/emersion/soju/releases/tag/v0.11.1) fixes partial upload files. Hosted Compose still pins 0.10.1. Smoke-test onboarding/import, child bind, history/search and one upload on 0.11.1 before changing the pin.
+  The [0.11.0 highlights](https://codeberg.org/emersion/soju/releases/tag/v0.11.0) add downstream `labeled-response`, `CHATHISTORY AROUND`, and pre-auth ISUPPORT; [0.11.1](https://codeberg.org/emersion/soju/releases/tag/v0.11.1) fixes partial upload files. The compatibility pass compared the old hosted 0.10.1 pin with 0.11.1 before bumping it.
 
   **Astra: retain one two-version history check.** The same child request must return the correct target/content without labels on 0.10.1 and with labels when advertised on 0.11.1. Keep old no-end-tag regressions and cover both response shapes; [soju #80](https://codeberg.org/emersion/soju/pulls/80) proposes changing response-batch nesting.
 
-- [ ] S2 · Exercise a FILEHOST served under a reverse-proxy subpath.
+  **Baseline:** The pinned 0.10.1 passed native fixture history, FILEHOST and two-client read-marker probes. On the local Android emulator, TLS onboarding/import and the send/reconnect journey with a nonempty Opus upload passed.
+
+  **Result:** With the same seeded Ergo/SQLite fixture and stock soju v0.11.1, both Android journeys passed. The same MOTD client got the same child target and retained text from `CHATHISTORY LATEST` and `SEARCH`: no labels on 0.10.1, matching request/response labels on 0.11.1 after CAP ACK. The uploaded Opus share returned HTTP 200 and all 2,402 stored bytes. Native fixtures were used because containers were unavailable. Before the follow-up, the FILEHOST probe stopped at the first `005`; a probe that waited for the token passed on both versions (row 1 versus row 3).
+
+- [x] S2 · Exercise a FILEHOST served under a reverse-proxy subpath.
 
   [soju PR #440](https://codeberg.org/emersion/soju/pulls/440) changes success `Location` from `/uploads/image.png` to `uploads/image.png`. `AttachmentUploaderImpl.resolveSojuLocation` already calls `URI.resolve`, and `AttachmentModelsTest` covers other relative URLs.
 
   **Astra: test only.** POST to `https://host/foobar/uploads` (the advertised endpoint has no trailing slash) and verify that `Location: uploads/id.png` yields a working `https://host/foobar/uploads/id.png` share. No URI rewrite, inferred ingress prefix, or change to credential or redirect policy.
 
-- [ ] S4 · Check catch-up and read markers against skewed soju history.
+  **Result:** A localhost TLS fixture returned `201 Location: uploads/id.png` to `POST /foobar/uploads`. MOTD's compiled resolver produced `/foobar/uploads/id.png`; GET returned 200 and all 69 uploaded bytes. No resolver or credential-policy change was needed.
 
-  [IRCv3 #604](https://github.com/ircv3/ircv3-specifications/issues/604) and [#540](https://github.com/ircv3/ircv3-specifications/issues/540) explain why TARGETS ties and cross-server cursors cannot prove completeness. MOTD already tests saturated ties and consumes the merged [end](https://github.com/ircv3/ircv3-specifications/pull/598) and [context](https://github.com/ircv3/ircv3-specifications/pull/526) tags. `HistoryResyncCoordinator` bounds TARGETS at device time plus ten seconds; [#565](https://github.com/ircv3/ircv3-specifications/pull/565) selects a target by its latest message, so a newer out-of-window message can hide an otherwise relevant target.
+- [x] S4 · Check catch-up and read markers against skewed soju history.
+
+  [IRCv3 #604](https://github.com/ircv3/ircv3-specifications/issues/604) and [#540](https://github.com/ircv3/ircv3-specifications/issues/540) explain why TARGETS ties and cross-server cursors cannot prove completeness. MOTD tests saturated ties and consumes the merged [end](https://github.com/ircv3/ircv3-specifications/pull/598) and [context](https://github.com/ircv3/ircv3-specifications/pull/526) tags. The prior device-time-plus-ten-seconds upper bound could hide an otherwise relevant target: [#565](https://github.com/ircv3/ircv3-specifications/pull/565) selects a target by its latest message.
 
   **Astra: add a bounded regression, not a paging rewrite.** Simulate timestamp-only history with a clock ahead by more than ten seconds; reconnect, catch up and MARKREAD. Check ordering, deduplication and that no cursor or “complete” state advances beyond proven work. [soju #370](https://codeberg.org/emersion/soju/issues/370), [#430](https://codeberg.org/emersion/soju/pulls/430), and [#431](https://codeberg.org/emersion/soju/pulls/431) track server behavior; [#382](https://codeberg.org/emersion/soju/issues/382) still tracks msgid criteria and [#381](https://codeberg.org/emersion/soju/pulls/381) the end tag. Released [AROUND #85](https://codeberg.org/emersion/soju/pulls/85) does not establish msgid support.
 
-- [ ] S11 · Check whether soju EXTERNAL can bind ordinary child networks.
+  **App regression result:** With timestamp-only history, a DM with an in-window message and a latest message at device time +120 s went undiscovered, and reconnect reported `UpToDate`. A separate room's `LATEST` response advanced the network watermark to +300 s without proving `TARGETS` coverage. Direct room catch-up preserved order, deduplicated replay, and selected the newest stored server timestamp for MARKREAD; an older inbound marker did not rewind it. This reproduces false convergence, not permanent loss.
 
-  [soju #84](https://codeberg.org/emersion/soju/pulls/84) and [#365](https://codeberg.org/emersion/soju/pulls/365) shipped downstream TLS client auth. MOTD has Android certificate aliases and SASL EXTERNAL, but soju onboarding is password-only. `buildChildConfig` usually puts network selection in the SASL username, which `SaslAuthenticator` doesn't send for EXTERNAL; tagged soju derives the user from the certificate.
+  **Wire result:** soju 0.10.1 with the SQLite message store omitted `##motdtest` when its latest message was beyond `TARGETS`' upper bound, even though a retained message was inside the interval. Widening only the upper bound returned the target. A separate two-client MARKREAD smoke verified broadcast and persistence across reconnect with an unskewed clock.
+
+- [x] S11 · Check whether soju EXTERNAL can bind ordinary child networks.
+
+  [soju #84](https://codeberg.org/emersion/soju/pulls/84) and [#365](https://codeberg.org/emersion/soju/pulls/365) shipped downstream TLS client auth. MOTD has Android certificate aliases and SASL EXTERNAL, but guided soju onboarding is password-only. Before the follow-up, ordinary children tried to select a network in the SASL username, which EXTERNAL doesn't send; soju derives the user from the certificate.
 
   **Astra: root sign-in is not child-binding proof.** With an enrolled device certificate on 0.11.1, verify discovery and reconnect of two ordinarily named children to distinct stable IDs, without PLAIN fallback. If this path is needed, fix binding first; defer certificate management ([IRCv3 #584](https://github.com/ircv3/ircv3-specifications/pull/584)) and never send private keys over IRC.
+
+  **Result:** With an enrolled certificate, stock soju v0.11.1 authenticated and discovered `libera=1` and `oftc=2`. Both original MOTD child wire sequences authenticated but had no `BOUNCER_NETID`, including on reconnect. Explicit `BOUNCER BIND <id>` after EXTERNAL and before `CAP END` returned the matching ID for each child and reconnect without PLAIN fallback. This was a wire probe, not Android onboarding.
+
+## Follow-up from compatibility checks
+
+- [x] S1 follow-up · Consume split registration `005` in the FILEHOST probe and bump the hosted soju pin to v0.11.1. Both stock versions and the hosted advertised-host topology passed the native upload probe. The client regression covers unlabeled and labeled history/search; no-end-tag coverage is retained.
+
+- [x] S4 follow-up · Reconnect discovers latest targets beyond device time. Only covered discovery can advance the network checkpoint, never per-room `LATEST`; future, partial, and superseded results cannot advance it. The timestamp-only catch-up and monotonic MARKREAD regressions passed, and the wider selector returned the hidden target on both stock soju versions.
+
+- [x] S11 follow-up · Bind EXTERNAL children by stable ID before `CAP END` and require server confirmation before Ready. Android connection tests cover two ordinary children and reject unresolved parents before dialing; the production IRC client bound `libera=1` and `oftc=2` on stock v0.11.1, including reconnect without PLAIN fallback. Guided onboarding remains password-only.
 
 ## Watch upstream
 

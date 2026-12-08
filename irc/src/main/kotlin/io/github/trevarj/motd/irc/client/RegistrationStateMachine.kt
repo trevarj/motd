@@ -101,6 +101,8 @@ internal class RegistrationStateMachine(
     private var metadataNew = false
 
     private val isupport = Isupport()
+    private val externalBindId = config.bouncerNetId?.takeIf { config.sasl == SaslMechanism.EXTERNAL }
+    private var externalBindWelcome: IrcMessage? = null
     private var sasl: SaslAuthenticator? = null
     var saslLoggedIn = false
         private set
@@ -194,7 +196,6 @@ internal class RegistrationStateMachine(
 
             "005" -> {
                 onIsupport(msg)
-                emptyList()
             }
 
             "FAIL" -> {
@@ -202,10 +203,14 @@ internal class RegistrationStateMachine(
             }
 
             "376", "422" -> {
-                emptyList()
+                val welcome = externalBindWelcome
+                if (welcome != null && msg.isFromExternalBindWelcome(welcome)) {
+                    fail("server did not confirm bouncer network binding", fatal = true)
+                } else {
+                    emptyList()
+                }
             }
 
-            // end of motd; 001 already completed us
             "PING" -> {
                 listOf(Action.Send("PONG ${msg.params.firstOrNull().orEmpty()}"))
             }
@@ -424,6 +429,20 @@ internal class RegistrationStateMachine(
         if (config.sasl != SaslMechanism.NONE && phase != Phase.WELCOME) {
             return fail("SASL required but server completed registration before authentication", fatal = true)
         }
+        if (externalBindId != null) {
+            // Only a live, server-prefixed welcome can open the binding confirmation window.
+            if (externalBindWelcome == null && msg.source != null && "label" !in msg.tags &&
+                !msg.params.firstOrNull().isNullOrBlank() && msg.params.first() != "*"
+            ) {
+                externalBindWelcome = msg
+            }
+            return emptyList()
+        }
+        return completeWelcome(msg)
+    }
+
+    private fun completeWelcome(msg: IrcMessage): List<Action> {
+        externalBindWelcome = null
         // 001 <nick> :Welcome — server's canonical nick wins.
         val fallback =
             msg.params.firstOrNull()?.takeIf {
@@ -517,6 +536,7 @@ internal class RegistrationStateMachine(
      * has completed registration server-side. For bouncer children only, the mutation after CAP END
      * is sufficient proof that SASL and network selection succeeded; mark the child Ready so the
      * app can use the live socket. Ordinary IRC connections still require 001.
+     * EXTERNAL children instead require the network ID in the welcome's ISUPPORT.
      */
     private fun onCapChangedBeforeWelcome(msg: IrcMessage): List<Action> {
         val subcommand = msg.params.getOrNull(1)
@@ -577,7 +597,7 @@ internal class RegistrationStateMachine(
                 if (phase == Phase.ACCOUNT && !accountRegistrationEnabled) return endRegistration()
             }
         }
-        if (phase != Phase.WELCOME || !isBouncerChildRegistration()) return emptyList()
+        if (phase != Phase.WELCOME || !isBouncerChildRegistration() || externalBindId != null) return emptyList()
 
         phase = Phase.DONE
         val deferredCaps = deferredCaps()
@@ -601,11 +621,30 @@ internal class RegistrationStateMachine(
         return actions
     }
 
-    private fun onIsupport(msg: IrcMessage) {
-        if (!msg.isLiveNickReply() || !msg.addressesNick(nick, isupport)) return
+    private fun IrcMessage.isFromExternalBindWelcome(welcome: IrcMessage): Boolean =
+        source == welcome.source &&
+            "label" !in tags &&
+            isLiveNickReply() &&
+            addressesNick(welcome.params.first(), isupport)
+
+    private fun onIsupport(msg: IrcMessage): List<Action> {
+        val welcome = externalBindWelcome
+        if (externalBindId != null) {
+            if (welcome == null || !msg.isFromExternalBindWelcome(welcome)) return emptyList()
+        } else if (!msg.isLiveNickReply() || !msg.addressesNick(nick, isupport)) {
+            return emptyList()
+        }
         // params: <nick> <token...> :are supported... — drop first (nick) and last (text).
         val tokens = msg.params.drop(1).dropLast(1)
         isupport.update(tokens)
+        if (welcome != null) {
+            val confirmedId = isupport["BOUNCER_NETID"] ?: return emptyList()
+            if (confirmedId.toLongOrNull() != externalBindId?.toLongOrNull()) {
+                return fail("server confirmed the wrong bouncer network ID", fatal = true)
+            }
+            return completeWelcome(welcome)
+        }
+        return emptyList()
     }
 
     private fun fail(
@@ -615,6 +654,7 @@ internal class RegistrationStateMachine(
     ): List<Action> {
         phase = Phase.FAILED
         sasl = null
+        externalBindWelcome = null
         accountOffer = null
         return listOf(Action.Fail(reason, fatal, canRegisterAccount))
     }

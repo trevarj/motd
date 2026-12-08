@@ -3,6 +3,7 @@ package io.github.trevarj.motd.service
 import io.github.trevarj.motd.irc.client.IrcClient
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.event.IrcEvent
+import io.github.trevarj.motd.irc.transport.TransportConfigurationException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -240,7 +241,13 @@ class ConnectionActor(
     private suspend fun loop() {
         var attempt = 0
         while (currentCoroutineContext().isActive) {
-            val conn = connectionFactory()
+            val conn =
+                try {
+                    connectionFactory()
+                } catch (error: TransportConfigurationException) {
+                    onState(networkId, IrcClientState.Failed("connect failed: ${error.message}", fatal = true))
+                    return
+                }
             connection = conn
             onConnectionChanged(networkId, conn)
             onState(networkId, IrcClientState.Connecting)

@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.data.prefs
 
+import androidx.room.withTransaction
 import io.github.trevarj.motd.data.db.MotdDatabase
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -11,43 +12,46 @@ import javax.inject.Singleton
 interface HistorySyncPrefs {
     suspend fun lastSuccessfulSync(networkId: Long): Long?
 
-    suspend fun setLastSuccessfulSync(
+    /** A retired connection can never replace a checkpoint its successor wrote. */
+    suspend fun compareAndSetLastSuccessfulSync(
         networkId: Long,
-        timestamp: Long,
-    )
-
-    suspend fun clear(networkId: Long)
+        expected: Long?,
+        timestamp: Long?,
+    ): Boolean
 }
 
 object NoopHistorySyncPrefs : HistorySyncPrefs {
     override suspend fun lastSuccessfulSync(networkId: Long): Long? = null
 
-    override suspend fun setLastSuccessfulSync(
+    override suspend fun compareAndSetLastSuccessfulSync(
         networkId: Long,
-        timestamp: Long,
-    ) = Unit
-
-    override suspend fun clear(networkId: Long) = Unit
+        expected: Long?,
+        timestamp: Long?,
+    ): Boolean = true
 }
 
 @Singleton
 class HistorySyncPrefsImpl
     @Inject
     constructor(
-        db: MotdDatabase,
+        private val db: MotdDatabase,
     ) : HistorySyncPrefs {
         private val cursors = db.historyCursorDao()
 
         override suspend fun lastSuccessfulSync(networkId: Long): Long? = cursors.networkLastSuccessfulSync(networkId)
 
-        override suspend fun setLastSuccessfulSync(
+        override suspend fun compareAndSetLastSuccessfulSync(
             networkId: Long,
-            timestamp: Long,
-        ) {
-            cursors.setNetworkLastSuccessfulSync(networkId, timestamp)
-        }
-
-        override suspend fun clear(networkId: Long) {
-            cursors.clearNetwork(networkId)
-        }
+            expected: Long?,
+            timestamp: Long?,
+        ): Boolean =
+            db.withTransaction {
+                if (cursors.networkLastSuccessfulSync(networkId) != expected) return@withTransaction false
+                if (timestamp == null) {
+                    cursors.clearNetwork(networkId)
+                } else {
+                    cursors.setNetworkLastSuccessfulSync(networkId, timestamp)
+                }
+                true
+            }
     }

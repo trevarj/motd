@@ -19,11 +19,13 @@ import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
 import io.github.trevarj.motd.data.prefs.HistorySyncPrefs
+import io.github.trevarj.motd.data.prefs.HistorySyncPrefsImpl
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.sync.BufferStore
 import io.github.trevarj.motd.data.sync.EventProcessor
 import io.github.trevarj.motd.data.sync.HistoryPageLoader
+import io.github.trevarj.motd.data.sync.HistoryPruner
 import io.github.trevarj.motd.data.sync.MessageNotifier
 import io.github.trevarj.motd.data.sync.TypingTrackerImpl
 import io.github.trevarj.motd.dickord.DICKORD_AVATAR_TAG
@@ -83,6 +85,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.IOException
+import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -150,18 +153,27 @@ class HistoryResyncCoordinatorTest {
         object : HistorySyncPrefs {
             private val values = mutableMapOf<Long, Long>()
 
-            override suspend fun lastSuccessfulSync(networkId: Long): Long? = values[networkId]
+            override suspend fun lastSuccessfulSync(networkId: Long): Long? = synchronized(values) { values[networkId] }
 
-            override suspend fun setLastSuccessfulSync(
+            fun setLastSuccessfulSync(
                 networkId: Long,
                 timestamp: Long,
-            ) {
-                values[networkId] = timestamp
-            }
+            ) = synchronized(values) { values[networkId] = timestamp }
 
-            override suspend fun clear(networkId: Long) {
-                values.remove(networkId)
-            }
+            override suspend fun compareAndSetLastSuccessfulSync(
+                networkId: Long,
+                expected: Long?,
+                timestamp: Long?,
+            ): Boolean =
+                synchronized(values) {
+                    if (values[networkId] != expected) return@synchronized false
+                    if (timestamp == null) {
+                        values.remove(networkId)
+                    } else {
+                        values[networkId] = timestamp
+                    }
+                    true
+                }
         }
 
     private fun openTargets(vararg targets: Pair<Long, String>): List<OpenBufferTarget> = openTargets(targets.toList())
@@ -2059,7 +2071,7 @@ class HistoryResyncCoordinatorTest {
         }
 
     @Test
-    fun completeNetworkPassPersistsNewestServerPageBoundary() =
+    fun completeNetworkPassPersistsOnlyTheAdvertisedTargetBoundary() =
         runTest {
             val source =
                 FakeSource { request ->
@@ -2085,7 +2097,268 @@ class HistoryResyncCoordinatorTest {
                 HistoryResyncState.Updated(1),
                 coordinator.resyncNetwork(networkId, openTargets(bufferId to "#chan"), source),
             )
-            assertEquals(700L, syncPrefs.lastSuccessfulSync(networkId))
+            assertEquals(500L, syncPrefs.lastSuccessfulSync(networkId))
+        }
+
+    @Test
+    fun skewedTimestampOnlyTargetsDiscoverHiddenDmAndPreserveMarkread() =
+        runTest {
+            val now = Instant.now().toEpochMilli()
+            val previous = now - 60_000
+            val inWindow = now - 30_000
+            val future = now + 120_000
+            syncPrefs.setLastSuccessfulSync(networkId, previous)
+            // The peer filters on each conversation's global latest, even though Bob has an older
+            // message inside the old bracket. Replay is timestamp-only, with no wire msgids.
+            val bobHistory =
+                listOf(
+                    directMessage("in-window", inWindow).copy(ctx = MessageContext(null, inWindow, null, "batch", null)),
+                    directMessage("future", future).copy(ctx = MessageContext(null, future, null, "batch", null)),
+                )
+            var ordinaryDmAvailable = false
+            val source =
+                FakeSource(msgidRefs = false) { request ->
+                    when (request.subcommand) {
+                        ChatHistoryRequest.Subcommand.TARGETS -> {
+                            val lower = requireNotNull(request.bound2).timestampBoundMillis()
+                            val upper = requireNotNull(request.bound1).timestampBoundMillis()
+                            val latest =
+                                if (ordinaryDmAvailable) listOf("bob" to future, "carol" to now) else listOf("bob" to future)
+                            FakeResponse(
+                                targets = latest.filter { (_, time) -> time > lower && time < upper },
+                                endOfHistory = true,
+                            )
+                        }
+
+                        ChatHistoryRequest.Subcommand.LATEST -> {
+                            val events =
+                                when (request.target) {
+                                    "bob" -> bobHistory
+                                    "carol" -> listOf(directMessage("ordinary", now, "carol"))
+                                    else -> error("unexpected target ${request.target}")
+                                }
+                            FakeResponse(events = events, endOfHistory = true)
+                        }
+
+                        else -> {
+                            error("unexpected ${request.subcommand}")
+                        }
+                    }
+                }
+
+            assertEquals(HistoryResyncState.Updated(2), coordinator.resyncNetwork(networkId, emptyList(), source))
+            val bob = requireNotNull(db.bufferDao().byName(networkId, "bob"))
+            assertEquals(previous, syncPrefs.lastSuccessfulSync(networkId))
+            assertEquals(HistoryResyncState.UpToDate, coordinator.reconcileBuffer(networkId, bob.id, "bob", source))
+            val replayed = rows(bob.id)
+            assertEquals(listOf("future", "in-window"), replayed.map { it.text })
+            assertEquals(future, db.historyCursorDao().byRoom(bob.id)?.newestServerTime)
+
+            val tail = replayed.first()
+            val markRead =
+                resolveAndAdvanceCurrentReadTarget(db, bob.id, TimelineAnchor(tail.serverTime, tail.id, tail.timelineOrder))
+            assertEquals(future, markRead?.authoritative?.timestamp)
+            processor.process(networkId, IrcEvent.ReadMarker("bob", future))
+            processor.process(networkId, IrcEvent.ReadMarker("bob", inWindow))
+            val marked = requireNotNull(db.bufferDao().observeById(bob.id))
+            assertEquals(future, marked.readMarkerTime)
+            assertEquals(future, marked.localReadAnchorTime)
+
+            // A second reconnect must still find a newly advertised ordinary-clock room.
+            ordinaryDmAvailable = true
+            assertEquals(HistoryResyncState.Updated(1), coordinator.resyncNetwork(networkId, openTargets(bob.id to "bob"), source))
+            assertEquals(now, syncPrefs.lastSuccessfulSync(networkId))
+            assertEquals(listOf("future", "in-window"), rows(bob.id).map { it.text })
+            val carol = requireNotNull(db.bufferDao().byName(networkId, "carol"))
+            assertEquals(listOf("ordinary"), rows(carol.id).map { it.text })
+        }
+
+    @Test
+    fun reconnectReplacesLegacyFutureWatermarkWithoutRewindingBackfill() =
+        runTest {
+            val now = Instant.now().toEpochMilli()
+            val recent = now - 60_000L
+            val ahead = now + HistoryResyncCoordinator.TARGETS_FUZZ_MS
+            val prefs = HistorySyncPrefsImpl(db)
+            db.historyCursorDao().setNetworkLastSuccessfulSync(networkId, ahead)
+            val backfillDao = db.historyBackfillCursorDao()
+            backfillDao.seed(HistoryBackfillCursorEntity(networkId = networkId, upperBound = recent - 100_000, complete = true))
+            val existingBackfill = backfillDao.byNetwork(networkId)
+            val coordinator = HistoryResyncCoordinator(db, processor, prefs, backgroundScope, settingsRepository = settingsRepository)
+            val source =
+                FakeSource(msgidRefs = false) { request ->
+                    when (request.subcommand) {
+                        ChatHistoryRequest.Subcommand.TARGETS -> {
+                            val lower = requireNotNull(request.bound2).timestampBoundMillis()
+                            FakeResponse(targets = listOf("bob" to recent).filter { it.second > lower }, endOfHistory = true)
+                        }
+
+                        ChatHistoryRequest.Subcommand.LATEST -> {
+                            FakeResponse(events = listOf(directMessage("recovered", recent)), endOfHistory = true)
+                        }
+
+                        else -> {
+                            error("unexpected ${request.subcommand}")
+                        }
+                    }
+                }
+
+            assertEquals(HistoryResyncState.Updated(1), coordinator.resyncNetwork(networkId, emptyList(), source))
+            assertEquals(recent, prefs.lastSuccessfulSync(networkId))
+            assertEquals(existingBackfill, backfillDao.byNetwork(networkId))
+        }
+
+    @Test
+    fun emptyDiscoveryRetiresLegacyFutureWatermarkOnlyAfterCoverage() =
+        runTest {
+            val ahead = Instant.now().toEpochMilli() + 300_000
+            syncPrefs.setLastSuccessfulSync(networkId, ahead)
+            val source = FakeSource(targetClassificationReady = false) { FakeResponse(endOfHistory = true) }
+
+            assertTrue(coordinator.resyncNetwork(networkId, emptyList(), source) is HistoryResyncState.Incomplete)
+            assertEquals(ahead, syncPrefs.lastSuccessfulSync(networkId))
+
+            source.targetClassificationReady = true
+            assertEquals(HistoryResyncState.UpToDate, coordinator.resyncNetwork(networkId, emptyList(), source))
+            assertNull(syncPrefs.lastSuccessfulSync(networkId))
+        }
+
+    @Test
+    fun absentCheckpointReconnectStillMeetsTheExistingBackfillBoundary() =
+        runTest {
+            val boundary = Instant.now().toEpochMilli() - HistoryResyncCoordinator.INITIAL_SYNC_LOOKBACK_MS - 86_400_000
+            db.historyBackfillCursorDao().seed(HistoryBackfillCursorEntity(networkId = networkId, upperBound = boundary, complete = true))
+            val source =
+                FakeSource { request ->
+                    when (request.subcommand) {
+                        ChatHistoryRequest.Subcommand.TARGETS -> {
+                            val lower = requireNotNull(request.bound2).timestampBoundMillis()
+                            assertEquals(boundary - 1, lower)
+                            FakeResponse(targets = listOf("bob" to boundary).filter { it.second > lower }, endOfHistory = true)
+                        }
+
+                        ChatHistoryRequest.Subcommand.LATEST -> {
+                            FakeResponse(events = listOf(directMessage("in-between", boundary)), endOfHistory = true)
+                        }
+
+                        else -> {
+                            error("unexpected ${request.subcommand}")
+                        }
+                    }
+                }
+
+            assertNull(syncPrefs.lastSuccessfulSync(networkId))
+            assertEquals(HistoryResyncState.Updated(1), coordinator.resyncNetwork(networkId, emptyList(), source))
+            assertEquals(boundary, syncPrefs.lastSuccessfulSync(networkId))
+        }
+
+    @Test
+    fun supersededRepairCannotDeleteSuccessorCheckpoint() =
+        runTest {
+            val now = Instant.now().toEpochMilli()
+            val successorBoundary = now - 60_000
+            val saved = HistorySyncPrefsImpl(db)
+            db.historyCursorDao().setNetworkLastSuccessfulSync(networkId, now + 300_000)
+            val aboutToClear = CompletableDeferred<Unit>()
+            val releaseClear = CompletableDeferred<Unit>()
+            val blocked =
+                object : HistorySyncPrefs by saved {
+                    override suspend fun compareAndSetLastSuccessfulSync(
+                        networkId: Long,
+                        expected: Long?,
+                        timestamp: Long?,
+                    ): Boolean {
+                        if (timestamp == null) {
+                            aboutToClear.complete(Unit)
+                            releaseClear.await()
+                        }
+                        return saved.compareAndSetLastSuccessfulSync(networkId, expected, timestamp)
+                    }
+                }
+            val coordinator = HistoryResyncCoordinator(db, processor, blocked, backgroundScope, settingsRepository = settingsRepository)
+            var oldCurrent = true
+            var oldConverged = false
+            val old =
+                async {
+                    coordinator.resyncNetwork(
+                        networkId,
+                        emptyList(),
+                        FakeSource { FakeResponse(endOfHistory = true) },
+                        isCurrent = { oldCurrent },
+                        onCatchUpConverged = { oldConverged = true },
+                    )
+                }
+            aboutToClear.await()
+            oldCurrent = false
+            // An unjoined channel still proves discovery coverage without any LATEST work.
+            val successor = FakeSource { FakeResponse(targets = listOf("#departed" to successorBoundary), endOfHistory = true) }
+            val successorResult = coordinator.resyncNetwork(networkId, emptyList(), successor)
+            releaseClear.complete(Unit)
+
+            assertEquals(HistoryResyncState.UpToDate, successorResult)
+            assertTrue(old.await() is HistoryResyncState.Failed)
+            assertFalse(oldConverged)
+            assertEquals(successorBoundary, saved.lastSuccessfulSync(networkId))
+        }
+
+    @Test
+    fun ownershipLostDuringSuccessfulCheckpointWriteDoesNotSignalConvergence() =
+        runTest {
+            val now = Instant.now().toEpochMilli()
+            var current = true
+            var converged = false
+            val prefs =
+                object : HistorySyncPrefs by syncPrefs {
+                    override suspend fun compareAndSetLastSuccessfulSync(
+                        networkId: Long,
+                        expected: Long?,
+                        timestamp: Long?,
+                    ): Boolean {
+                        val updated = syncPrefs.compareAndSetLastSuccessfulSync(networkId, expected, timestamp)
+                        current = false
+                        return updated
+                    }
+                }
+            val coordinator = HistoryResyncCoordinator(db, processor, prefs, backgroundScope, settingsRepository = settingsRepository)
+            val source = FakeSource { FakeResponse(targets = listOf("#departed" to now), endOfHistory = true) }
+
+            val result =
+                coordinator.resyncNetwork(
+                    networkId,
+                    emptyList(),
+                    source,
+                    isCurrent = { current },
+                    onCatchUpConverged = { converged = true },
+                )
+
+            assertTrue(result is HistoryResyncState.Failed)
+            assertFalse(converged)
+            assertEquals(now, prefs.lastSuccessfulSync(networkId))
+        }
+
+    @Test
+    fun supersededDiscoveryDoesNotPublishCoverageOrContinuePaging() =
+        runTest {
+            syncPrefs.setLastSuccessfulSync(networkId, 100_000L)
+            var current = true
+            val source =
+                FakeSource {
+                    current = false
+                    FakeResponse(targets = listOf("#chan" to 110_000L))
+                }
+
+            val result =
+                coordinator.resyncNetwork(
+                    networkId,
+                    openTargets(bufferId to "#chan"),
+                    source,
+                    isCurrent = { current },
+                )
+
+            assertTrue(result is HistoryResyncState.Failed)
+            assertEquals(listOf(ChatHistoryRequest.Subcommand.TARGETS), source.requests.map { it.subcommand })
+            assertEquals(100_000L, syncPrefs.lastSuccessfulSync(networkId))
+            assertTrue(coordinator.passProgress.value.isEmpty())
         }
 
     @Test
@@ -3304,14 +3577,26 @@ class HistoryResyncCoordinatorTest {
                 HistoryResyncState.Incomplete(2, "CHATHISTORY LATEST returned no usable oldest boundary"),
                 result,
             )
-            // Discovery completed, so the watermark still advances to the clean target's high water.
-            assertEquals(200L, syncPrefs.lastSuccessfulSync(networkId))
+            // Room-only pages cannot invent a discovery checkpoint.
+            assertNull(syncPrefs.lastSuccessfulSync(networkId))
         }
 
     @Test
-    fun cleanParallelPassAdvancesTheWatermarkToTheMaxHighWater() =
+    fun cleanParallelPassDoesNotCheckpointCursorlessFutureTails() =
         runTest {
             val (aId, bId) = insertChannels(listOf("#a", "#b"))
+            val now = Instant.now().toEpochMilli()
+            val futureA = now + 120_000
+            val futureB = now + 300_000
+            val pruned = mutableListOf<Long?>()
+            val pruner =
+                object : HistoryPruner by HistoryPruner.Noop {
+                    override fun schedule(networkId: Long?) {
+                        pruned += networkId
+                    }
+                }
+            val coordinator =
+                HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, pruner = pruner, settingsRepository = settingsRepository)
             val source =
                 FakeSource(supportsConcurrent = true) { request ->
                     when {
@@ -3320,11 +3605,11 @@ class HistoryResyncCoordinatorTest {
                         }
 
                         request.target == "#a" -> {
-                            FakeResponse(listOf(message("a1", 150, target = "#a")), endOfHistory = true)
+                            FakeResponse(listOf(message("a1", futureA, target = "#a")), endOfHistory = true)
                         }
 
                         else -> {
-                            FakeResponse(listOf(message("b1", 250, target = "#b")), endOfHistory = true)
+                            FakeResponse(listOf(message("b1", futureB, target = "#b")), endOfHistory = true)
                         }
                     }
                 }
@@ -3333,7 +3618,10 @@ class HistoryResyncCoordinatorTest {
                 HistoryResyncState.Updated(2),
                 coordinator.resyncNetwork(networkId, openTargets(aId to "#a", bId to "#b"), source),
             )
-            assertEquals(250L, syncPrefs.lastSuccessfulSync(networkId))
+            assertEquals(futureA, db.historyCursorDao().byRoom(aId)?.newestServerTime)
+            assertEquals(futureB, db.historyCursorDao().byRoom(bId)?.newestServerTime)
+            assertNull(syncPrefs.lastSuccessfulSync(networkId))
+            assertEquals(listOf(networkId), pruned)
         }
 
     @Test
@@ -3666,6 +3954,14 @@ class HistoryResyncCoordinatorTest {
             val requested = System.currentTimeMillis() - 90L * 24 * 60 * 60 * 1_000
             coordinator.resyncNetwork(networkId, emptyList(), source, discoveryLowerMs = requested)
             assertTrue(kotlin.math.abs(targetsLower() - requested) < 60_000)
+
+            val recent = watermark + 50_000
+            val narrower = FakeSource { FakeResponse(targets = listOf("#departed" to recent), endOfHistory = true) }
+            assertEquals(
+                HistoryResyncState.UpToDate,
+                coordinator.resyncNetwork(networkId, emptyList(), narrower, discoveryLowerMs = recent),
+            )
+            assertEquals(watermark, syncPrefs.lastSuccessfulSync(networkId))
         }
 
     @Test
@@ -3738,7 +4034,7 @@ class HistoryResyncCoordinatorTest {
 
             // Clear the watermark: the stored room cursor alone must suppress the refetch, exactly the
             // first-run retry and backfill situation.
-            syncPrefs.clear(networkId)
+            assertTrue(syncPrefs.compareAndSetLastSuccessfulSync(networkId, expected = 400L, timestamp = null))
             source.requests.clear()
             coordinator.resyncNetwork(networkId, openTargets(bufferId to "#chan"), source)
             assertTrue(source.requests.none { it.subcommand == ChatHistoryRequest.Subcommand.LATEST })
