@@ -439,6 +439,13 @@ flowchart TD
   an exact saved host, port and TLS match and waits for current-session membership
   and its canonical row. Unmatched endpoints can prefill network setup without connecting.
   Sender prefixes and composer styling remain separate.
+  Comfortable, Compact, and Two-line ACTION rows share one static four-point vector mark,
+  separate from the rich-text layout and absent from selection and accessibility labels.
+  The bold upright nick and italic rich body flow as `nick action` with no colon. Two-line
+  has no separate sender header; short actions fit with trailing metadata and longer actions wrap.
+  Comfortable retains its optional inline avatar; Compact and Two-line keep their existing grid
+  without an ACTION avatar. Row semantics expose the sender and readable body and a localized
+  “Action message” state description. The mark does not change the stored or copied payload.
   Appearance → Transparency and blur owns continuous 0–100 controls for ordinary PRIVMSG, NOTICE, and ACTION
   backings in every layout, with or without nickname tint: opacity defaults to 100%, and independent
   wallpaper blur defaults to Off (0), mapping linearly to 32dp at 100. Zero opacity removes tint,
@@ -446,11 +453,12 @@ flowchart TD
   Dimming precedes tint alpha, and contrast uses the fill composited over the known theme canvas,
   not arbitrary wallpaper pixels. Two-line tinted/ACTION fills retain their existing 90%/opaque
   baseline before multiplying opacity; zero tint keeps the existing no-elevation rule.
-  Comfortable and Compact keep their incoming mention fills and RTL-aware primary rail.
-  Two-line uses the ordinary fill, opacity, and backdrop behavior and replaces its mention
-  outline with a contrast-fitted RTL-aware rail inside the existing backing inset.
-  The rail marks the exact message for PRIVMSG, NOTICE, and ACTION; flush adjacent mentions
-  share it without marking nonmention neighbors. Nonmention ACTION rails retain tertiary.
+  Ordinary ACTION keeps its tertiary backing without a rail. Comfortable and Compact
+  keep their existing incoming-mention fill and RTL-aware leading rail. Two-line keeps the
+  ordinary fill, opacity, and backdrop behavior; ACTION uses the standalone 12dp rounded
+  backing at the usual 4dp inset. The contrast-fitted RTL-aware mention rail follows the leading
+  corners and tapers at exposed ends. It marks the exact message for PRIVMSG, NOTICE, and ACTION;
+  flush adjacent mentions share it without marking nonmention neighbors.
   Direct mentions (including replies to self) and alert keywords can sweep the backing either
   on live arrival in a followed Two-line chat or on first settled visibility while unread.
   The first-view path checks the canonical read boundary and preserves visible candidates
@@ -585,8 +593,8 @@ flowchart TD
   chat overrides and deferred portable identities are independent from placement in Room 53.
   Only validated outlines enter the renderer. Low pattern contrast uses the existing
   opaque message role backings without recoloring the artwork.
-  Normal Two-line message and action fills admit subtle wallpaper while retaining their
-  speaker/mention tint. Opaque ink is contrast-normalized for wallpaper extremes;
+  Normal Two-line message and ACTION fills admit subtle wallpaper while retaining their
+  backing tint. Opaque ink is contrast-normalized for wallpaper extremes;
   Dimmed and contrast-limited fills remain opaque.
   Two-line sender turns round only the painted outer corners; each message keeps its own
   full-width layout and hit target. The same outline bounds tint and wallpaper blur.

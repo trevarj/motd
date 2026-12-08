@@ -143,7 +143,7 @@ class MessageBubbleLayoutTest {
             listOf(
                 linkifiedBody(raw, Color.Blue, true, { Color.Magenta }, Color.LightGray, Color.Black, fill, body, DIMMED_MESSAGE_TEXT_CONTRAST),
                 buildCompactLine("alice", raw, MessageKind.NOTICE, Color.Red, body, Color.Blue, mentionColor = { Color.Magenta }, codeBackground = Color.LightGray, codeColor = Color.Black, containerColor = fill, minimumContrast = DIMMED_MESSAGE_TEXT_CONTRAST),
-                buildActionLine("alice", raw, Color.Red, Color.Red, body, Color.Blue, mentionColor = { Color.Magenta }, codeBackground = Color.LightGray, codeColor = Color.Black, containerColor = fill, minimumContrast = DIMMED_MESSAGE_TEXT_CONTRAST),
+                buildActionLine("alice", raw, Color.Red, body, Color.Blue, mentionColor = { Color.Magenta }, codeBackground = Color.LightGray, codeColor = Color.Black, containerColor = fill, minimumContrast = DIMMED_MESSAGE_TEXT_CONTRAST),
             )
         for (text in bodies) {
             text.spanStyles.filter { it.item.color != Color.Unspecified }.forEach { span ->
@@ -164,7 +164,7 @@ class MessageBubbleLayoutTest {
                     listOf(
                         linkifiedBody("@bob", Color.Blue, mentionColor = { rawNick }, containerColor = fill, contentColor = ink, minimumContrast = minimum, nickMentionStyle = NickMentionStyle.CHIP, mentionColorsEnabled = colored),
                         buildCompactLine("alice", "@bob", MessageKind.PRIVMSG, Color.Red, ink, Color.Blue, mentionColor = { rawNick }, containerColor = fill, minimumContrast = minimum, nickMentionStyle = NickMentionStyle.CHIP, mentionColorsEnabled = colored),
-                        buildActionLine("alice", "@bob", Color.Red, Color.Red, ink, Color.Blue, mentionColor = { rawNick }, containerColor = fill, minimumContrast = minimum, nickMentionStyle = NickMentionStyle.CHIP, mentionColorsEnabled = colored),
+                        buildActionLine("alice", "@bob", Color.Red, ink, Color.Blue, mentionColor = { rawNick }, containerColor = fill, minimumContrast = minimum, nickMentionStyle = NickMentionStyle.CHIP, mentionColorsEnabled = colored),
                         buildActionBody("@bob", ink, Color.Blue, mentionColor = { rawNick }, containerColor = fill, minimumContrast = minimum, nickMentionStyle = NickMentionStyle.CHIP, mentionColorsEnabled = colored),
                         buildAnnotatedString {
                             appendRichText("@bob", SpanStyle(color = ink), SpanStyle(color = Color.Blue), SpanStyle(), mentionColor = { rawNick }, containerColor = fill, contentColor = ink, minimumContrast = minimum, nickMentionStyle = NickMentionStyle.CHIP, mentionColorsEnabled = colored)

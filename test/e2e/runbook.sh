@@ -630,8 +630,8 @@ phase_c() {
   input_tag chat_composer_field "/me waves"
   redump
   tap_desc "Send"
-  # ACTION exposes the classic sender-prefixed line for automation in every layout density.
-  if wait_for_desc "* ${MOTD_NICK} waves" 8; then
+  # ACTION exposes the sender and body without the decorative marker.
+  if wait_for_desc "${MOTD_NICK} waves" 8; then
     ok "/me action rendered"
   else
     fail "/me action did not render with its sender prefix"

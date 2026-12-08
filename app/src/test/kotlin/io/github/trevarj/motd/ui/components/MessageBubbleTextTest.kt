@@ -83,7 +83,6 @@ class MessageBubbleTextTest {
             buildActionLine(
                 "bob",
                 text,
-                Color.Blue,
                 Color.Magenta,
                 Color.Black,
                 Color.Blue,
@@ -202,7 +201,6 @@ class MessageBubbleTextTest {
                     buildActionLine(
                         "alice",
                         "Reading @bob https://example.org `code`",
-                        Color.Blue,
                         nicks.nick("alice", authored),
                         bodyInk,
                         authored,
@@ -246,10 +244,10 @@ class MessageBubbleTextTest {
                             .item.color
                     if (adjust) assertReadingContrast(word, ink, fill) else assertEquals(word, authored, ink)
                 }
-                if (body.text.startsWith("* alice")) {
+                if (body.text.startsWith("alice ")) {
                     val senderInk =
                         body.spanStyles
-                            .first { it.start == 2 }
+                            .first { it.start == 0 && it.end == "alice".length }
                             .item.color
                     if (adjust) assertReadingContrast("sender", senderInk, fill) else assertEquals(authored, senderInk)
                 }
@@ -264,7 +262,6 @@ class MessageBubbleTextTest {
             buildActionLine(
                 sender = "alice",
                 text = "@BoB unknown `bob`",
-                accentColor = Color.Blue,
                 nameColor = Color.Red,
                 bodyColor = Color.Black,
                 linkColor = Color.Blue,
@@ -276,6 +273,7 @@ class MessageBubbleTextTest {
                 mentionColorsEnabled = false,
                 onMentionClick = { clicked.add(it) },
             )
+        assertEquals("alice @BoB unknown bob", line.text)
         val mention = line.getLinkAnnotations(0, line.length).single()
         assertEquals("@BoB", line.text.substring(mention.start, mention.end))
         mention.item.linkInteractionListener!!.onClick(mention.item)
@@ -513,7 +511,6 @@ class MessageBubbleTextTest {
                 buildActionLine(
                     "alice",
                     "greets @bob",
-                    Color.Magenta,
                     Color.Green,
                     Color.Gray,
                     Color.Blue,
@@ -522,8 +519,8 @@ class MessageBubbleTextTest {
                     mentionColorsEnabled = false,
                 )
             assertEquals("greets @bob", body.text)
-            assertEquals("* alice greets @bob", line.text)
-            val sender = line.spanStyles.first { it.start == 2 && it.end == 7 }.item
+            assertEquals("alice greets @bob", line.text)
+            val sender = line.spanStyles.first { it.start == 0 && it.end == 5 }.item
             assertEquals(Color.Green, sender.color)
             assertEquals(FontWeight.Bold, sender.fontWeight)
             assertEquals(Color.Unspecified, sender.background)
@@ -682,7 +679,6 @@ class MessageBubbleTextTest {
                 buildActionLine(
                     "bob",
                     raw,
-                    scheme.tertiary,
                     scheme.secondary,
                     actionColor,
                     scheme.primary,
@@ -792,51 +788,20 @@ class MessageBubbleTextTest {
     }
 
     @Test
-    fun action_line_keeps_star_sender_and_body_visually_distinct() {
-        val line =
-            buildActionLine(
-                sender = "alice",
-                text = "waves hello",
-                accentColor = Color.Magenta,
-                nameColor = Color.Green,
-                bodyColor = Color.Gray,
-                linkColor = Color.Blue,
-                mentionsActive = false,
-            )
-
-        assertEquals("* alice waves hello", line.text)
-        val star = line.spanStyles.first { it.start == 0 && it.end == 2 }.item
-        val sender = line.spanStyles.first { it.start == 2 && it.end == 7 }.item
-        val body = line.spanStyles.first { it.start == 8 && it.end == line.length }.item
-        assertEquals(Color.Magenta, star.color)
-        assertEquals(FontStyle.Normal, star.fontStyle)
-        assertEquals(Color.Green, sender.color)
-        assertEquals(FontWeight.Bold, sender.fontWeight)
-        assertEquals(FontStyle.Normal, sender.fontStyle)
-        assertEquals(Color.Unspecified, sender.background)
-        assertEquals(Color.Gray, body.color)
-        assertEquals(FontStyle.Italic, body.fontStyle)
-    }
-
-    @Test
-    fun action_line_without_star_starts_with_sender_and_keeps_link() {
+    fun action_line_keeps_sender_and_body_visually_distinct_and_keeps_sender_link() {
         val senderLink = LinkAnnotation.Clickable(tag = "action-sender", linkInteractionListener = {})
         val line =
             buildActionLine(
                 sender = "alice",
                 text = "waves hello",
-                accentColor = Color.Unspecified,
                 nameColor = Color.Green,
                 bodyColor = Color.Gray,
                 linkColor = Color.Blue,
                 friendTint = Color.Yellow,
                 mentionsActive = false,
                 senderLink = senderLink,
-                includeStar = false,
             )
 
-        // The comfortable emote bubble drops the `* ` marker (the inline avatar plays that role);
-        // the line opens directly with the nick.
         assertEquals("alice waves hello", line.text)
         val sender = line.spanStyles.first { it.start == 0 && it.end == 5 }.item
         val body = line.spanStyles.first { it.start == 6 && it.end == line.length }.item
@@ -846,15 +811,14 @@ class MessageBubbleTextTest {
         assertEquals(Color.Yellow, sender.background)
         assertEquals(Color.Gray, body.color)
         assertEquals(FontStyle.Italic, body.fontStyle)
-        // Tappable nick survives the merge.
         assertTrue(line.hasLinkAnnotations(0, 5))
         assertTrue(!line.hasLinkAnnotations(6, line.length))
     }
 
     @Test
-    fun action_accessibility_label_matches_classic_me_prefix() {
-        assertEquals("* alice waves hello", actionAccessibilityLabel("alice", "waves hello"))
-        assertEquals("* alice", actionAccessibilityLabel("alice", ""))
+    fun action_accessibility_label_contains_only_sender_and_body() {
+        assertEquals("alice waves hello", actionAccessibilityLabel("alice", "waves hello"))
+        assertEquals("alice", actionAccessibilityLabel("alice", ""))
     }
 
     @Test
@@ -867,9 +831,6 @@ class MessageBubbleTextTest {
                 mentionsActive = false,
             )
 
-        // buildActionBody is the sender-less body primitive that buildActionLine composes; on its
-        // own it is the raw text only. (The comfortable bubble now renders the full line via
-        // buildActionLine(includeStar = false).)
         assertEquals("waves hello", body.text)
         assertTrue(body.spanStyles.isNotEmpty())
         // The whole run is italic; no bold sender span and no asterisk.

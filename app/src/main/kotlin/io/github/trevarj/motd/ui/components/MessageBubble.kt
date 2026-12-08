@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -58,9 +59,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
@@ -230,7 +233,7 @@ private fun comfortableElevation(elevation: Dp): Dp = if (LocalChatShadowsEnable
 internal fun actionAccessibilityLabel(
     sender: String,
     text: String,
-): String = if (text.isBlank()) "* $sender" else "* $sender $text"
+): String = if (text.isBlank()) sender else "$sender $text"
 
 internal fun bubbleMaxWidthPx(
     availableWidthPx: Int,
@@ -517,9 +520,6 @@ fun MessageBubble(
         }
 
     if (kind == MessageKind.ACTION) {
-        // COMFORTABLE renders emotes as a thin content-sized bubble: a small inline avatar stands
-        // in for the `* ` marker and the nick opens the flowing message text; COMPACT and TWO_LINE
-        // keep the classic full-width `* nick action` banner row.
         if (spacing.compact || spacing.twoLine) {
             ActionMessageRow(
                 sender = sender,
@@ -1171,9 +1171,6 @@ private fun ComfortableActionBubble(
             RoundedCornerShape(topStart = topCorner, topEnd = spacing.bubbleCorner, bottomEnd = spacing.bubbleCorner, bottomStart = groupedCorner)
         }
 
-    // One flowing `nick action` paragraph: bold upright tappable nick, italic rich-text body. No
-    // `* ` prefix — the inline avatar is the emote marker in this layout. When avatars are hidden
-    // the marker would vanish with them, so the classic `* ` prefix comes back instead.
     val hideAvatar = avatarsHidden()
     val actionLine =
         remember(
@@ -1202,13 +1199,11 @@ private fun ComfortableActionBubble(
             codeColor,
             senderLink,
             rowColor,
-            hideAvatar,
             dimmed,
         ) {
             buildActionLine(
                 sender = botDisplayName(displaySender, isBot),
                 text = text,
-                accentColor = roles.normalContent,
                 nameColor = nameColor,
                 bodyColor = bodyColor,
                 linkColor = linkColor,
@@ -1218,7 +1213,6 @@ private fun ComfortableActionBubble(
                 codeBackground = codeBackground,
                 codeColor = codeColor,
                 senderLink = senderLink,
-                includeStar = hideAvatar,
                 containerColor = rowColor,
                 minimumContrast = if (dimmed) DIMMED_MESSAGE_TEXT_CONTRAST else MESSAGE_TEXT_CONTRAST,
                 normalContainerColor = roles.normalContainer,
@@ -1288,6 +1282,7 @@ private fun ComfortableActionBubble(
                         account = senderAccount,
                     )
                 }
+                ActionMarker(rowColor, rowFill.alpha < 1f)
                 FoolBodyText(
                     text = actionLine,
                     concealment = LocalFoolBodyConcealment.current,
@@ -1375,11 +1370,6 @@ private fun ComfortableActionBubble(
     }
 }
 
-/**
- * COMPACT/TWO_LINE ACTION renderer. The accent band distinguishes emotes from ordinary chat without
- * turning them into another bubble type; the traditional `* nick action` shape remains intact and
- * the body keeps the same rich-text behavior as a normal message.
- */
 @Composable
 private fun ActionMessageRow(
     sender: String,
@@ -1430,31 +1420,25 @@ private fun ActionMessageRow(
     val actionLabel = if (LocalFoolBodyConcealment.current.concealed) actionAccessibilityLabel(displaySender, "") else actionAccessibilityLabel(displaySender, text)
     val spacing = LocalSpacing.current
     val showWarningFill = hasMention && !spacing.twoLine
-    val semanticColors = LocalMotdSemanticColors.current
-    val accent =
-        if (showWarningFill) {
-            semanticColors.warning
-        } else {
-            MaterialTheme.colorScheme.tertiary
-        }
+    val scheme = MaterialTheme.colorScheme
     val rowColor =
         if (showWarningFill) {
-            semanticColors.warningContainer.copy(alpha = MENTION_ROW_TINT_ALPHA)
+            LocalMotdSemanticColors.current.warningContainer.copy(alpha = MENTION_ROW_TINT_ALPHA)
         } else {
-            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = ACTION_ROW_TINT_ALPHA)
+            scheme.tertiaryContainer.copy(alpha = ACTION_ROW_TINT_ALPHA)
         }
-    val normalPaintedRow = rowColor.compositeOver(MaterialTheme.colorScheme.background)
-    val paintedRow = messageContainerColor(normalPaintedRow, MaterialTheme.colorScheme.background, dimmed)
+    val normalPaintedRow = rowColor.compositeOver(scheme.background)
+    val paintedRow = messageContainerColor(normalPaintedRow, scheme.background, dimmed)
     val baselineFill = if (spacing.twoLine && !dimmed) twoLineContrastFill(paintedRow) else paintedRow
     val backgroundAlpha = LocalMessageBackgroundOpacityPercent.current / 100f
     val drawFill = messageBackingFill(baselineFill, backgroundAlpha)
-    val contrastRow = drawFill.compositeOver(MaterialTheme.colorScheme.background)
-    val bodyInk = readingInk(MaterialTheme.colorScheme)
+    val contrastRow = drawFill.compositeOver(scheme.background)
+    val bodyInk = readingInk(scheme)
     val adjustPaletteReadability = LocalAdjustPaletteReadability.current
     val bodyColor = remember(bodyInk, contrastRow, normalPaintedRow, dimmed, adjustPaletteReadability) { messageContentColor(bodyInk, contrastRow, dimmed, normalPaintedRow, adjustPaletteReadability) }
-    val nameColor = profileNickInk.takeOrElse { nickColors.nick(sender, MaterialTheme.colorScheme.onSurface) }
-    val linkColor = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, contrastRow)
-    val codeBackground = MaterialTheme.colorScheme.surfaceVariant
+    val nameColor = profileNickInk.takeOrElse { nickColors.nick(sender, scheme.onSurface) }
+    val linkColor = scheme.readableForeground(scheme.primary, contrastRow)
+    val codeBackground = scheme.surfaceVariant
     val codeColor = bodyInk
     val nickMentionStyle = LocalNickMentionStyle.current.let { if (selecting && it == NickMentionStyle.CHIP) NickMentionStyle.NONE else it }
     val mentionColor = rememberMentionColor(knownNicks, nickColors, identityRules, nickMentionStyle, onMentionClick != null)
@@ -1480,7 +1464,6 @@ private fun ActionMessageRow(
             text,
             mediaUrls,
             audioPreviewUrls,
-            accent,
             nameColor,
             profileNickInk,
             bodyColor,
@@ -1501,7 +1484,6 @@ private fun ActionMessageRow(
             buildActionLine(
                 sender = botDisplayName(displaySender, isBot),
                 text = text,
-                accentColor = accent,
                 nameColor = nameColor,
                 bodyColor = bodyColor,
                 linkColor = linkColor,
@@ -1525,6 +1507,7 @@ private fun ActionMessageRow(
             ).let { if (selecting) it else it.withoutPreviewUrls(mediaUrls, audioPreviewUrls) }
         }
     val backingInset = if (spacing.twoLine) TwoLineBackingInset else 0.dp
+    val backingShape = if (spacing.twoLine) TwoLineSingleBacking else RectangleShape
 
     // The caller's modifier carries the stable per-message semantics. Keep the ACTION-specific
     // identity on a nested layout node so its test tag does not compete with that message tag.
@@ -1534,20 +1517,22 @@ private fun ActionMessageRow(
                 Modifier
                     .fillMaxWidth()
                     .then(containerModifier)
-                    .messageBacking(drawFill, horizontalInset = backingInset)
+                    .messageBacking(drawFill, shape = backingShape, horizontalInset = backingInset)
                     .then(
-                        if (spacing.twoLine) {
-                            Modifier
-                                .twoLineMentionTreatment(RectangleShape, hasMention, contrastRow, bodyColor, dimmed, drawFill.alpha < 1f)
-                                .twoLineMessageBorder(RectangleShape)
-                        } else {
-                            Modifier
-                        },
-                    ).then(
-                        if (!spacing.twoLine || !hasMention) {
-                            Modifier.actionAccentRail(if (hasMention) MaterialTheme.colorScheme.primary else accent, backingInset)
-                        } else {
-                            Modifier
+                        when {
+                            spacing.twoLine -> {
+                                Modifier
+                                    .twoLineMentionTreatment(backingShape, hasMention, contrastRow, bodyColor, dimmed, drawFill.alpha < 1f)
+                                    .twoLineMessageBorder(backingShape)
+                            }
+
+                            hasMention -> {
+                                Modifier.compactActionMentionRail(scheme.primary)
+                            }
+
+                            else -> {
+                                Modifier
+                            }
                         },
                     ),
             sourceModifier =
@@ -1572,6 +1557,7 @@ private fun ActionMessageRow(
             }
 
             Row(verticalAlignment = Alignment.Top) {
+                ActionMarker(contrastRow, drawFill.alpha < 1f)
                 FoolBodyText(
                     text = actionLine,
                     concealment = LocalFoolBodyConcealment.current,
@@ -1702,15 +1688,44 @@ internal fun buildActionBody(
         )
     }
 
-/**
- * Build the styled `* nick action` paragraph shared by every ACTION renderer. COMPACT/TWO_LINE keep
- * the classic `* ` prefix; the COMFORTABLE bubble passes [includeStar] = false because its inline
- * avatar already plays the emote-marker role.
- */
+@Composable
+private fun RowScope.ActionMarker(
+    fill: Color,
+    wallpaperVisible: Boolean,
+) {
+    val accent = MaterialTheme.colorScheme.tertiary
+    val ink = remember(accent, fill) { ensureContrast(accent, listOf(fill), 3.0) }
+    Box(
+        Modifier
+            .alignBy { it.measuredHeight * 6 / 7 }
+            .padding(end = 4.dp)
+            .size(14.dp)
+            .testTag("chat_action_marker")
+            .drawWithCache {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = size.minDimension * (4f / 9f)
+                val control = radius / 4f
+                val star =
+                    Path().apply {
+                        moveTo(center.x, center.y - radius)
+                        quadraticTo(center.x + control, center.y - control, center.x + radius, center.y)
+                        quadraticTo(center.x + control, center.y + control, center.x, center.y + radius)
+                        quadraticTo(center.x - control, center.y + control, center.x - radius, center.y)
+                        quadraticTo(center.x - control, center.y - control, center.x, center.y - radius)
+                        close()
+                    }
+                val keyline = if (wallpaperVisible) Stroke(width = 1.5.dp.toPx(), join = StrokeJoin.Round) else null
+                onDrawBehind {
+                    if (keyline != null) drawPath(star, fill, style = keyline)
+                    drawPath(star, ink)
+                }
+            },
+    )
+}
+
 internal fun buildActionLine(
     sender: String,
     text: String,
-    accentColor: Color,
     nameColor: Color,
     bodyColor: Color,
     linkColor: Color,
@@ -1720,7 +1735,6 @@ internal fun buildActionLine(
     codeBackground: Color = Color.Unspecified,
     codeColor: Color = Color.Unspecified,
     senderLink: LinkAnnotation? = null,
-    includeStar: Boolean = true,
     containerColor: Color = Color.Unspecified,
     minimumContrast: Double = MESSAGE_TEXT_CONTRAST,
     normalContainerColor: Color = containerColor,
@@ -1736,11 +1750,6 @@ internal fun buildActionLine(
     receiptNickColor: (String) -> Color = { linkColor },
 ): AnnotatedString =
     buildAnnotatedString {
-        if (includeStar) {
-            val starColor =
-                if (containerColor == Color.Unspecified) accentColor else messageContentColor(accentColor, containerColor, minimumContrast == DIMMED_MESSAGE_TEXT_CONTRAST, normalContainerColor, adjustPaletteReadability = true)
-            withStyle(SpanStyle(color = starColor, fontStyle = FontStyle.Normal)) { append("* ") }
-        }
         val nameBackground =
             if (friendTint == Color.Unspecified || containerColor == Color.Unspecified) containerColor else friendTint.compositeOver(containerColor)
         val normalNameBackground =
@@ -1785,22 +1794,12 @@ internal fun buildActionLine(
         pop()
     }
 
-/** Theme-aware leading rail for Compact ACTION rows and ordinary Two-line ACTION rows. */
-private fun Modifier.actionAccentRail(
-    accent: Color,
-    horizontalInset: Dp,
-): Modifier =
+private fun Modifier.compactActionMentionRail(accent: Color): Modifier =
     drawWithContent {
         drawContent()
-        val insetX = horizontalInset.toPx().coerceAtMost(size.width / 2f)
-        val railWidth = 3.dp.toPx().coerceAtMost(size.width - 2 * insetX)
+        val railWidth = 3.dp.toPx().coerceAtMost(size.width)
         val insetY = 2.dp.toPx()
-        val railX =
-            if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                insetX
-            } else {
-                size.width - insetX - railWidth
-            }
+        val railX = if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - railWidth
         drawRoundRect(
             color = accent,
             topLeft = Offset(railX, insetY),
@@ -2029,7 +2028,7 @@ private fun Modifier.twoLineMentionTreatment(
  *  - Line 2: the message body (linkified), plus the reply preview, inline image, link preview, and
  *    the now-compact reactions.
  *
- * NOTICE gets its label. ACTION is handled by the shared accent-row renderer before this function.
+ * NOTICE gets its label. ACTION uses its own inline renderer before this function.
  * Both directions stay start-aligned with the same sender-turn backing.
  */
 @OptIn(ExperimentalMaterial3Api::class)

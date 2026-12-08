@@ -172,7 +172,7 @@ class GlobalFeedScreenTest {
             MessageVisibilitySpec(fools = setOf("fool"), foolsMode = FoolsMode.BLUR, foolPreferences = mapOf("fool" to FoolPreferences(notifyMentions = true)))
         })
         compose.onNodeWithText("Secret mention", substring = true, useUnmergedTree = true).assertDoesNotExist()
-        compose.onNodeWithTag("chat_action_row", useUnmergedTree = true).assertContentDescriptionEquals("* fool")
+        compose.onNodeWithTag("chat_action_row", useUnmergedTree = true).assertContentDescriptionEquals("fool")
         compose
             .onNodeWithContentDescription(
                 org.robolectric.RuntimeEnvironment
