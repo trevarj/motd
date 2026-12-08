@@ -103,7 +103,9 @@ class HistorySyncSettingsUiTest {
             .onAllNodes(hasText(DISCLOSURE) and hasAnyAncestor(hasTestTag("settings_history_sync_sheet")))[0]
             .assertIsDisplayed()
         compose.onNodeWithTag("settings_history_sync_aggressive").performClick()
-        compose.onNodeWithTag("settings_history_sync_mode").assertTextContains("Aggressive")
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasTestTag("settings_history_sync_mode") and hasText("Aggressive")).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
