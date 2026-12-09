@@ -268,7 +268,7 @@ class FolderManagementTopBarUiTest {
             .assertExists()
         compose.runOnIdle { state.value = FolderManagementState(emptyList(), listOf(firstChat, updatedChat, unrelatedChat)) }
         dialog.assertDoesNotExist()
-        compose.onNodeWithText("This folder no longer exists").assertExists()
+        compose.onNodeWithText("This Folder No Longer Exists").assertExists()
         save.assertDoesNotExist()
         delete.assertDoesNotExist()
     }

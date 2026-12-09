@@ -331,7 +331,7 @@ class MessageActionSheetUiTest {
         render(onReact = { picked += it })
         compose
             .onNodeWithTag("message_more_reactions")
-            .assertContentDescriptionEquals("More reactions")
+            .assertContentDescriptionEquals("More Reactions")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assert(SemanticsMatcher("No false expansion state") { !it.config.contains(SemanticsProperties.StateDescription) })
             .performClick()

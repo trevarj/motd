@@ -17,7 +17,7 @@
     <string name="palette_empty_community">No community palettes are available yet. Create a palette with light and dark modes to contribute.</string>
     <string name="palette_contribution">Export a palette with both light and dark modes, then submit its file through the MOTD palettes repository. Nothing is uploaded automatically.</string>
     <string name="palette_contribute">Contribute</string>
-    <string name="palette_delete_title">Delete palette?</string>
+    <string name="palette_delete_title">Delete Palette?</string>
     <string name="palette_delete_active">This palette is selected. Deleting it resets only its assigned light or dark palettes to Device colors. Your color mode stays unchanged.</string>
     <string name="palette_delete">Delete</string>
     <string name="palette_cancel">Cancel</string>

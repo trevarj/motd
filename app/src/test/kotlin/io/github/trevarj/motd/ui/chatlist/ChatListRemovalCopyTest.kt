@@ -20,7 +20,7 @@ class ChatListRemovalCopyTest {
         val copy = chatRemovalCopy(BufferType.QUERY)
 
         assertEquals("Forget chat", context.getString(copy.actionLabel))
-        assertEquals("Forget chat?", context.getString(copy.confirmTitle))
+        assertEquals("Forget Chat?", context.getString(copy.confirmTitle))
         assertEquals(
             "Remove this chat and its downloaded messages from this device. " +
                 "Your bouncer may keep its own history. The chat will return only if you start " +

@@ -478,7 +478,7 @@ class ReadAloudPlayerUiTest {
             assertEquals(2, f.controller.state.value.total)
             compose.onNodeWithTag("audio_player_toggle", useUnmergedTree = true).performTouchInput { click() }
             compose.onNodeWithTag("audio_player_details", useUnmergedTree = true).performTouchInput { click() }
-            compose.onNode(hasAnyAncestor(isDialog()) and hasText("Voice message"), useUnmergedTree = true).assertIsDisplayed()
+            compose.onNode(hasAnyAncestor(isDialog()) and hasText("Voice Message"), useUnmergedTree = true).assertIsDisplayed()
             compose.runOnIdle {
                 assertEquals(listOf(audio, audio), requests.map { it.attachment.url })
                 assertEquals(listOf("trev says, hello how are you", "me says, voice message", "me says, voice message"), f.synth.utterances)

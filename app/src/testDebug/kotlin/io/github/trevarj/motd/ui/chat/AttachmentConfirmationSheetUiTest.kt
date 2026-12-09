@@ -387,8 +387,8 @@ class AttachmentConfirmationSheetUiTest {
         compose.onNodeWithText(newEndpoint).assertIsDisplayed()
         val newStorage = newHost.copy(expiry = "24", secretUrl = false)
         changeAndClickStaleAction(newStorage)
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Public link").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Public link").assertIsDisplayed()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Public Link").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Public Link").assertIsDisplayed()
         changeAndClickStaleAction(newStorage.copy(backend = AttachmentBackend.UGUU, endpoint = AttachmentBackend.UGUU.endpoint!!))
         compose.waitUntil(5_000) { compose.onAllNodesWithText(AttachmentBackend.UGUU.label).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(AttachmentBackend.UGUU.label).assertIsDisplayed()

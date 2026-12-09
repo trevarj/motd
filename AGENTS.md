@@ -28,6 +28,9 @@ tests, scripts, and GitHub workflows take precedence over descriptions of their 
 - Use coroutines and `Flow`, sealed state/event hierarchies, and constructor
   injection. Keep Compose screens stateless where practical; ViewModels own
   state and side effects. Add stable semantics or tags for automated interactions.
+- Use English title case for new page, section, sheet, and dialog headings
+  (for example, **Control Panel**). Follow the
+  [localization guide](docs/human-developing.md#localizing-the-app) for details.
 - Preserve database migrations and serialized preferences unless the user
   explicitly waives migration for the change.
 - Centralize dependency versions in `gradle/libs.versions.toml`; justify and

@@ -583,7 +583,7 @@ class DickordPortalUiTest {
                     offline = false,
                 )
         }
-        compose.onNodeWithText("No archived chats yet").assertIsDisplayed()
+        compose.onNodeWithText("No Archived Chats Yet").assertIsDisplayed()
     }
 
     @Test

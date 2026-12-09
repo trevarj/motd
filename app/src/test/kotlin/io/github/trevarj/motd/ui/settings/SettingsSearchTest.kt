@@ -73,7 +73,7 @@ class SettingsSearchTest {
     fun testAlertIsSearchableByItsVisibleTitle() {
         val entries = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle)
         val result = searchSettings("Test this alert", entries).first()
-        assertEquals("Test this alert", result.title)
+        assertEquals("Test This Alert", result.title)
         assertEquals(SettingsSearchDestination.Page(SettingsSearchPage.DELIVERY, SettingsTarget.TEST_ALERT), result.destination)
     }
 

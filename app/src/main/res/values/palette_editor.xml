@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="palette_editor_title">Edit palette</string>
+    <string name="palette_editor_title">Edit Palette</string>
     <string name="palette_editor_cancel">Cancel</string>
     <string name="palette_editor_save">Save</string>
     <string name="palette_editor_save_apply">Save &amp; apply</string>
@@ -13,10 +13,10 @@
     <string name="palette_editor_duplicate">Duplicate</string>
     <string name="palette_editor_name">Palette name</string>
     <string name="palette_editor_name_error">Enter a name of 1–64 characters without control characters.</string>
-    <string name="palette_editor_edit_mode">Editing mode</string>
+    <string name="palette_editor_edit_mode">Editing Mode</string>
     <string name="palette_editor_add_light">Add light mode</string>
     <string name="palette_editor_add_dark">Add dark mode</string>
-    <string name="palette_editor_remove_mode">Remove this mode</string>
+    <string name="palette_editor_remove_mode">Remove This Mode</string>
     <string name="palette_editor_mode_seed">Added modes start from MOTD brand colors as a starting point. At least one mode must remain.</string>
     <string name="palette_editor_neutral_mask">Use theme text colors is off: neutral text may mask your authored text colors. This setting is not changed when you save.</string>
     <string name="palette_editor_black_mask">True black masks dark background and surface colors in the applied preview, not in your palette file.</string>
@@ -33,7 +33,7 @@
     <string name="palette_editor_outline">Outline</string>
     <string name="palette_editor_advanced">Advanced colors</string>
     <string name="palette_editor_hide_advanced">Hide advanced colors</string>
-    <string name="palette_editor_nicknames">Nickname swatches</string>
+    <string name="palette_editor_nicknames">Nickname Swatches</string>
     <string name="palette_editor_automatic">Automatic: derive nickname colors from the theme accents.</string>
     <string name="palette_editor_nickname_number">Nickname %1$d</string>
     <string name="palette_editor_move_up">Move up</string>
@@ -41,7 +41,7 @@
     <string name="palette_editor_remove">Remove</string>
     <string name="palette_editor_nick_add">Add nickname color</string>
     <string name="palette_editor_loading">Loading draft…</string>
-    <string name="palette_editor_discard_title">Discard changes?</string>
+    <string name="palette_editor_discard_title">Discard Changes?</string>
     <string name="palette_editor_discard_message">Your unsaved palette changes will be lost.</string>
     <string name="palette_editor_discard">Discard</string>
     <string name="palette_editor_keep_editing">Keep editing</string>
@@ -49,7 +49,7 @@
     <string name="palette_editor_authored">Authored</string>
     <string name="palette_editor_applied">Applied</string>
     <string name="palette_editor_hex_error">Enter a six-digit hex color, such as #006C70.</string>
-    <string name="palette_editor_color">Edit color</string>
+    <string name="palette_editor_color">Edit Color</string>
     <string name="palette_editor_hex">Hex color</string>
     <string name="palette_editor_wheel">Color wheel</string>
     <string name="palette_editor_hue">Hue</string>

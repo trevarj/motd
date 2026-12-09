@@ -95,7 +95,7 @@ class NotificationSettingsUiTest {
     }
 
     @Test
-    @Config(qualifiers = "en-rUS-w411dp-h891dp")
+    @Config(qualifiers = "en-rGB-w411dp-h891dp")
     fun quietHoursFormatsAndEditsOnlyTheConfirmedEndpoint() {
         val resolver = RuntimeEnvironment.getApplication().contentResolver
         val original = Settings.System.getString(resolver, Settings.System.TIME_12_24)
@@ -114,7 +114,9 @@ class NotificationSettingsUiTest {
                 confirm: Boolean,
             ) {
                 row(tag).performClick()
+                compose.onNodeWithText("Select Time").assertIsDisplayed()
                 compose.onNodeWithTag("notification_time_mode").performClick()
+                compose.onNodeWithText("Enter Time").assertIsDisplayed()
                 compose.onNodeWithTag("notification_time_input").assertIsDisplayed()
                 val fields = compose.onAllNodes(hasSetTextAction())
                 fields[0].performTextReplacement(hour)

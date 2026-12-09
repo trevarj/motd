@@ -2038,7 +2038,7 @@ class ComposerSendClearUiTest {
             compose.runOnIdle {
                 val chooser = pickerLaunchedIntents.last()
                 assertEquals(Intent.ACTION_CHOOSER, chooser.action)
-                assertEquals("Translate message", chooser.getCharSequenceExtra(Intent.EXTRA_TITLE))
+                assertEquals("Translate Message", chooser.getCharSequenceExtra(Intent.EXTRA_TITLE))
                 val process = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
                 assertEquals(Intent.ACTION_PROCESS_TEXT, process.action)
                 assertNull(process.`package`)
@@ -2152,7 +2152,7 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("message_action_sheet").assertIsDisplayed()
         compose.onNodeWithTag("message_event_info").assertIsDisplayed()
         val inInfo = hasAnyAncestor(hasTestTag("message_event_info"))
-        compose.onNode(hasText("Message info") and inInfo, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNode(hasText("Message Info") and inInfo, useUnmergedTree = true).assertIsDisplayed()
         compose.onNode(hasText(event.text) and inInfo, useUnmergedTree = true).assertIsDisplayed()
         compose.onNode(hasText("Sender: ${event.sender}") and inInfo, useUnmergedTree = true).assertIsDisplayed()
         compose.onNode(hasText("Message ID: ${event.msgid}") and inInfo, useUnmergedTree = true).assertIsDisplayed()
@@ -4652,11 +4652,11 @@ class ComposerSendClearUiTest {
             )
 
             compose.onNodeWithTag("chat_ebooks_dcc_offers").assertIsDisplayed()
-            compose.onNodeWithText("DCC offers (0) · No offers yet").assertExists()
+            compose.onNodeWithText("DCC Offers (0) · No offers yet").assertExists()
             compose.onNodeWithTag("chat_ebooks_dcc_offers").performClick()
             compose.onNodeWithTag("chat_ebooks_dcc_empty").assertIsDisplayed()
             compose.runOnIdle { offers = listOf(incomingOffer()) }
-            compose.onNodeWithTag("chat_ebooks_dcc_offers").assertTextEquals("DCC offers (1)")
+            compose.onNodeWithTag("chat_ebooks_dcc_offers").assertTextEquals("DCC Offers (1)")
             compose.onNodeWithText("From books_bot").assertIsDisplayed()
             compose.onNodeWithTag("chat_dcc_accept_7").assertDoesNotExist()
             compose.onNodeWithTag("chat_ebooks_receive_results_7").assertIsDisplayed().performClick()

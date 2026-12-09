@@ -758,7 +758,7 @@ class GlobalFeedScreenTest {
 
         awaitTag("empty_state_ghost_rows")
         compose.onNodeWithTag("feed_list").assertDoesNotExist()
-        compose.onNodeWithText("Nothing here yet").assertIsDisplayed()
+        compose.onNodeWithText("Nothing Here Yet").assertIsDisplayed()
     }
 
     @Test
@@ -872,12 +872,12 @@ class GlobalFeedScreenTest {
 
         awaitText("Retry")
         compose.onNodeWithTag("feed_list").assertDoesNotExist()
-        compose.onNodeWithText("Couldn't load the global feed").assertIsDisplayed()
+        compose.onNodeWithText("Couldn't Load the Global Feed").assertIsDisplayed()
         compose.onNodeWithText("Retry").assertIsEnabled().performClick()
 
         // Proves the tap reached the pager: the second load is what clears the error state.
         awaitTag("feed_row_31")
-        compose.onNodeWithText("Couldn't load the global feed").assertDoesNotExist()
+        compose.onNodeWithText("Couldn't Load the Global Feed").assertDoesNotExist()
         assertEquals(2, loads.get())
     }
 
@@ -924,7 +924,7 @@ class GlobalFeedScreenTest {
         )
 
         awaitTag("feed_row_41")
-        compose.onNodeWithText("Couldn't load the global feed").assertDoesNotExist()
+        compose.onNodeWithText("Couldn't Load the Global Feed").assertDoesNotExist()
         compose.onNodeWithText("Retry").assertDoesNotExist()
     }
 }

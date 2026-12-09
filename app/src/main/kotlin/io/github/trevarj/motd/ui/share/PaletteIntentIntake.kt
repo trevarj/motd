@@ -528,7 +528,7 @@ internal fun incomingContentNavigation(
     error?.let { message ->
         AlertDialog(
             onDismissRequest = { error = null },
-            title = { Text(errorTitle?.let { stringResource(it) } ?: "Palette import") },
+            title = { Text(stringResource(errorTitle ?: R.string.palette_action_failed)) },
             text = { Text(message) },
             confirmButton = {
                 TextButton(colors = readableTextButtonColors(), onClick = { error = null }) { Text(stringResource(R.string.action_ok)) }

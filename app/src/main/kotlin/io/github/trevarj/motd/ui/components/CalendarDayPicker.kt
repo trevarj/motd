@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.ui.components
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -8,10 +10,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import java.time.Instant
@@ -44,5 +48,20 @@ internal fun CalendarDayPicker(
             }
             TextButton(onClick = onDismiss, colors = readableTextButtonColors()) { Text(stringResource(R.string.action_cancel)) }
         },
-    ) { DatePicker(state = state) }
+    ) {
+        if (LocalConfiguration.current.locales[0].language == "en") {
+            DatePicker(
+                state = state,
+                title = {
+                    Text(
+                        stringResource(R.string.picker_select_date),
+                        modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
+                        color = DatePickerDefaults.colors().titleContentColor,
+                    )
+                },
+            )
+        } else {
+            DatePicker(state = state)
+        }
+    }
 }

@@ -192,7 +192,7 @@ class PaletteImportUiTest {
         val first = view(source(fixture, "first.motd-palette.json"))
         receive(first)
         awaitPreview(firstDocument.name)
-        compose.onNodeWithText("Palette preview").assertIsDisplayed()
+        compose.onNodeWithText("Palette Preview").assertIsDisplayed()
         compose.onNodeWithText("Revision ${firstDocument.revision}").assertIsDisplayed()
         compose.onNodeWithText("Light and dark").assertIsDisplayed()
         assertEquals(baseline, current())
@@ -208,7 +208,7 @@ class PaletteImportUiTest {
         val newest = send(source(encodePalette(newestDocument), "replacement.motd-palette.json"))
         receive(newest)
         awaitPreview(newestDocument.name)
-        compose.onNodeWithText("Palette preview").assertIsDisplayed()
+        compose.onNodeWithText("Palette Preview").assertIsDisplayed()
         compose.onNodeWithText("Revision ${newestDocument.revision}").assertIsDisplayed()
         compose.onNodeWithText("Light only").assertIsDisplayed()
         compose.onNodeWithText(firstDocument.name).assertDoesNotExist()
@@ -230,7 +230,7 @@ class PaletteImportUiTest {
         await { nav.currentDestination?.hasRoute<ChatListRoute>() == true }
         assertSame(originalChat, nav.currentBackStackEntry)
         compose.onNodeWithText("Channels").assertIsDisplayed()
-        compose.onNodeWithText("Palette preview").assertDoesNotExist()
+        compose.onNodeWithText("Palette Preview").assertDoesNotExist()
         assertEquals(baseline, current())
         assertFalse(provider.openedOnMain)
     }
@@ -810,8 +810,8 @@ class PaletteImportUiTest {
                 "last-invalid.json",
             )
         receive(view(invalid))
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Palette import").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Palette import").assertIsDisplayed()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Palette Action Failed").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Palette Action Failed").assertIsDisplayed()
         compose.onNodeWithTag("palette_preview_apply").assertDoesNotExist()
         assertEquals(1, provider.entry(invalid).opens.get())
         assertEquals(baseline, current())

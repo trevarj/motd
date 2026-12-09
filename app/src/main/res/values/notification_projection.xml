@@ -24,7 +24,7 @@
     <string name="notification_projection_send_unsupported">This conversation can\'t receive messages</string>
     <string name="notification_projection_retry">Retry</string>
     <string name="notification_projection_shortcut_on_network">%1$s on %2$s</string>
-    <string name="direct_share_confirm_title">Add shared text to %1$s?</string>
+    <string name="direct_share_confirm_title">Add Shared Text to %1$s?</string>
     <string name="direct_share_add_to_draft">Add to draft</string>
     <string name="direct_share_temporary_label">Shared text</string>
 </resources>

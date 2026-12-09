@@ -325,7 +325,7 @@ class AudioPlayerUiTest {
         }
 
         compose.onNodeWithTag("audio_player_toggle").performClick()
-        compose.onNodeWithText("Play cleartext audio?").assertIsDisplayed()
+        compose.onNodeWithText("Play Cleartext Audio?").assertIsDisplayed()
         compose.runOnIdle { assertNull(played) }
         compose.onNodeWithText("Cancel").performClick()
         compose.runOnIdle { assertNull(played) }
@@ -815,7 +815,7 @@ class AudioPlayerUiTest {
         showDetails(attachment, transcriptionEnabled = false, playbackState = { playback })
 
         val inSheet = hasAnyAncestor(isDialog())
-        for (label in listOf("Voice message", "Copy", "Open", "Save")) {
+        for (label in listOf("Voice Message", "Copy", "Open", "Save")) {
             compose.onNode(inSheet and hasText(label)).assertIsDisplayed()
         }
         val link = compose.onNode(inSheet and hasText(base, substring = true), useUnmergedTree = true)

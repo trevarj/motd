@@ -1,7 +1,9 @@
 package io.github.trevarj.motd.ui.components
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -16,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -23,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import java.time.LocalTime
@@ -45,7 +49,17 @@ internal fun LocalTimeDialog(
     TimePickerDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("${tagPrefix}_dialog"),
-        title = { TimePickerDialogDefaults.Title(mode) },
+        title = {
+            if (LocalConfiguration.current.locales[0].language == "en") {
+                Text(
+                    stringResource(if (typed) R.string.picker_enter_time else R.string.picker_select_time),
+                    modifier = Modifier.padding(bottom = 20.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            } else {
+                TimePickerDialogDefaults.Title(mode)
+            }
+        },
         modeToggleButton =
             if (canShowDial) {
                 {

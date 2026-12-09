@@ -159,6 +159,7 @@ class SettingsOuterShellUiTest {
         }
 
         assertSharedShell()
+        compose.onNodeWithText("Add Network").assertIsDisplayed()
     }
 
     @Test

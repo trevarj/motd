@@ -3,11 +3,11 @@
     <string name="wallpaper_workshop_title">Wallpaper Workshop</string>
     <string name="wallpaper_workshop_global">All chats by default</string>
     <string name="wallpaper_workshop_conversation">This conversation only</string>
-    <string name="wallpaper_workshop_current">Current wallpaper</string>
+    <string name="wallpaper_workshop_current">Current Wallpaper</string>
     <string name="wallpaper_workshop_inherit_global">Inherits global wallpaper</string>
     <string name="wallpaper_workshop_inherit">Inherit</string>
     <string name="wallpaper_workshop_applied">Applied</string>
-    <string name="wallpaper_workshop_new">New design</string>
+    <string name="wallpaper_workshop_new">New Design</string>
     <string name="wallpaper_workshop_untitled">Untitled wallpaper</string>
     <string name="wallpaper_workshop_copy">%1$s copy</string>
     <string name="wallpaper_workshop_add_to_start">Add icons to start</string>
@@ -75,8 +75,8 @@
     <string name="wallpaper_workshop_texture_linen">Linen</string>
     <string name="wallpaper_workshop_texture_scanline">Scanline</string>
     <string name="wallpaper_workshop_texture_stars">Stars</string>
-    <string name="wallpaper_workshop_default_ink">Default ink</string>
-    <string name="wallpaper_workshop_icon_ink">%1$s ink</string>
+    <string name="wallpaper_workshop_default_ink">Default Ink</string>
+    <string name="wallpaper_workshop_icon_ink">%1$s Ink</string>
     <string name="wallpaper_workshop_theme">Theme</string>
     <string name="wallpaper_workshop_custom">Custom</string>
     <string name="wallpaper_workshop_use_design_ink">Use design ink</string>
@@ -94,7 +94,7 @@
         <item quantity="one">Used by %d chat</item>
         <item quantity="other">Used by %d chats</item>
     </plurals>
-    <string name="wallpaper_workshop_discard_title">Discard changes?</string>
+    <string name="wallpaper_workshop_discard_title">Discard Changes?</string>
     <string name="wallpaper_workshop_keep_editing">Keep editing</string>
     <string name="wallpaper_workshop_discard">Discard</string>
     <string name="wallpaper_workshop_delete_title">Delete %1$s?</string>

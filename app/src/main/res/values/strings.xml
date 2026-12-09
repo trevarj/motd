@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">motd</string>
     <string name="palette_pair_summary">Light: %1$s · Dark: %2$s</string>
     <string name="skip_splash_screen">Skip splash screen</string>
-    <string name="settings_surface_effects">Transparency and blur</string>
+    <string name="settings_surface_effects">Transparency and Blur</string>
     <string name="settings_surface_effects_desc">Independent surface opacity and blur. Off disables blur and makes nonzero backings opaque without changing saved values. Android 12+ blurs the live backdrop; older devices keep the tint.</string>
     <string name="settings_surface_effects_on">On</string>
     <string name="settings_surface_effects_off">Off</string>
@@ -34,7 +34,7 @@
         <item quantity="other">Scroll to top, %1$d unread messages above</item>
     </plurals>
     <string name="chatlist_pinned">Pinned</string>
-    <string name="anchored_chats">Anchored chats</string>
+    <string name="anchored_chats">Anchored Chats</string>
     <string name="anchor_chat">Anchor chat</string>
     <string name="unanchor_chat">Unanchor</string>
     <string name="move_anchor_up">Move up</string>
@@ -45,13 +45,13 @@
     <string name="chatlist_sync_waiting">Waiting for a connection to sync history</string>
     <string name="chatlist_sync_unavailable">History unavailable for this chat</string>
     <string name="chatlist_sync_error">History sync couldn\'t finish</string>
-    <string name="network_activity_title">Network activity</string>
+    <string name="network_activity_title">Network Activity</string>
     <string name="network_activity_new">New network activity</string>
     <string name="network_activity_history_sync_progress">History sync progress</string>
     <string name="network_activity_close">Close</string>
     <string name="network_activity_current">Networks</string>
-    <string name="network_activity_active">Current issues · %1$d</string>
-    <string name="network_activity_recent">Recent activity · %1$d</string>
+    <string name="network_activity_active">Current Issues · %1$d</string>
+    <string name="network_activity_recent">Recent Activity · %1$d</string>
     <string name="network_activity_no_issues">No unacknowledged issues</string>
     <string name="network_activity_session_note">Session only. Clear removes recent activity, not live issues.</string>
     <string name="network_activity_show">Show</string>
@@ -109,11 +109,11 @@
     <string name="network_activity_retry_target">Retry history for %1$s</string>
     <string name="network_activity_acknowledge">Acknowledge</string>
     <string name="network_activity_acknowledge_target">Acknowledge issue for %1$s</string>
-    <string name="chatlist_empty_title">No conversations yet</string>
+    <string name="chatlist_empty_title">No Conversations Yet</string>
     <string name="chatlist_empty_message">Connect to a network to start chatting.</string>
-    <string name="chatlist_no_networks_title">No networks configured</string>
+    <string name="chatlist_no_networks_title">No Networks Configured</string>
     <string name="chatlist_no_networks_message">Add a network, or import a backup from Settings.</string>
-    <string name="chatlist_archived_empty_title">No archived chats yet</string>
+    <string name="chatlist_archived_empty_title">No Archived Chats Yet</string>
     <string name="chat_send_rejected">Couldn\'t save this message</string>
     <string name="chat_send_dropped">Message not sent — try again</string>
     <string name="chat_not_in_channel">You\'re not in this channel</string>
@@ -121,7 +121,7 @@
     <string name="chat_parted_banner_text">You\'re not in %1$s</string>
 
     <!-- New-conversation bottom sheet (WP6) -->
-    <string name="new_sheet_title">New conversation</string>
+    <string name="new_sheet_title">New Conversation</string>
     <string name="new_sheet_join_channel">Join channel</string>
     <string name="new_sheet_message_user">Message user</string>
     <string name="new_sheet_network">Network</string>
@@ -151,8 +151,8 @@
     <string name="onboarding_next">Next</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_finish">Finish</string>
-    <string name="onboarding_choice_title">How do you connect?</string>
-    <string name="onboarding_choice_bouncer_title">I have a bouncer</string>
+    <string name="onboarding_choice_title">How Do You Connect?</string>
+    <string name="onboarding_choice_bouncer_title">I Have a Bouncer</string>
     <string name="onboarding_choice_bouncer_desc">Stay connected and catch up through soju or ZNC.</string>
     <string name="bouncer_kind_soju">soju</string>
     <string name="bouncer_kind_soju_desc">Multi-network sync and push</string>
@@ -164,16 +164,16 @@
     <string name="bouncer_znc_no_slash">Do not include “/”; /motd combines the username and network for ZNC.</string>
     <string name="bouncer_soju_login_guidance">Use your soju account credentials. You can add and manage upstream networks after connecting.</string>
     <string name="bouncer_znc_login_guidance">Use the ZNC username, network identifier, and password shown in your ZNC configuration.</string>
-    <string name="onboarding_choice_network_title">Connect to an IRC network</string>
+    <string name="onboarding_choice_network_title">Connect to an IRC Network</string>
     <string name="onboarding_choice_network_desc">Connect directly to a single IRC server.</string>
     <string name="onboarding_server_title">Server</string>
     <string name="onboarding_server_hint">Enter your server address and the nickname you want to use.</string>
     <string name="onboarding_auth_hint">Choose how to sign in. New accounts can usually connect with None first.</string>
     <string name="onboarding_identity_options">Optional identity details</string>
-    <string name="onboarding_login_help">Sign-in help</string>
-    <string name="onboarding_certificate_help">About certificate files</string>
+    <string name="onboarding_login_help">Sign-In Help</string>
+    <string name="onboarding_certificate_help">About Certificate Files</string>
     <string name="onboarding_nickserv_options">NickServ sign-in (optional)</string>
-    <string name="onboarding_connection_details">Connection details</string>
+    <string name="onboarding_connection_details">Connection Details</string>
     <string name="onboarding_disclosure_expanded">Expanded</string>
     <string name="onboarding_disclosure_collapsed">Collapsed</string>
     <string name="onboarding_field_host">Host</string>
@@ -207,7 +207,7 @@
     <string name="onboarding_auth_cert_import_guidance">Choose a PKCS#12 file (.p12 or .pfx) containing your private key and certificate. Android grants access to the selected file without a storage permission prompt, then asks you to authorize certificate use.</string>
     <string name="onboarding_auth_cert_unavailable">Android could not open certificate setup. Check your device’s credential settings, then try Use installed certificate.</string>
     <string name="onboarding_auth_cert_selected">Certificate: %1$s</string>
-    <string name="network_guidance_title">%1$s account setup</string>
+    <string name="network_guidance_title">%1$s Account Setup</string>
     <string name="network_guidance_libera">New account: connect with Authentication set to None, register, and verify your email; then return to Network settings. Existing account: select SASL PLAIN. SASL username is your account name (main registered nick); Password is your account password.</string>
     <string name="network_guidance_oftc">OFTC does not support SASL. Register with NickServ after connecting, then return here and use None, NickServ password, and Nickname, then password. CertFP is available as an advanced option in the official guide.</string>
     <string name="network_guidance_efnet">EFnet has no network account or nickname registration. Use an available nickname and leave Authentication set to None with credential fields blank.</string>
@@ -228,7 +228,7 @@
     <string name="password_hide">Hide password</string>
     <string name="onboarding_connect_title">Connecting</string>
     <string name="onboarding_connect_retry">Retry</string>
-    <string name="onboarding_connect_networks_title">Bouncer networks</string>
+    <string name="onboarding_connect_networks_title">Bouncer Networks</string>
     <string name="onboarding_connect_import_hint">Toggle networks to import.</string>
     <string name="onboarding_bouncer_discovery_loading">Discovering bouncer networks…</string>
     <string name="onboarding_bouncer_discovery_retry">Retry discovery</string>
@@ -237,10 +237,10 @@
     <string name="onboarding_bouncer_server_rejected">The bouncer rejected this request: %1$s</string>
     <string name="onboarding_bouncer_server_rejected_generic">The bouncer rejected this request.</string>
     <string name="onboarding_bouncer_request_failed">The bouncer request failed. Please retry.</string>
-    <string name="onboarding_connect_add_network">Add network</string>
+    <string name="onboarding_connect_add_network">Add Network</string>
     <string name="onboarding_connect_add_name">Network name</string>
     <string name="onboarding_connect_add_host">Host</string>
-    <string name="onboarding_history_depth_title">History to sync</string>
+    <string name="onboarding_history_depth_title">History to Sync</string>
     <string name="onboarding_history_depth_hint">Older messages load as you scroll.</string>
     <string name="onboarding_history_depth_week">Last 7 days</string>
     <string name="onboarding_history_depth_month">Last 30 days (recommended)</string>
@@ -267,11 +267,11 @@
     <string name="settings_adjust_palette_readability">Adjust palette for readability</string>
     <string name="settings_adjust_palette_readability_desc">Optionally correct palette colors for text and control contrast. Off keeps authored palette colors; built-in themes still use legible text and controls.</string>
     <string name="settings_theme_section">Theme</string>
-    <string name="settings_appearance_text_section">Text &amp; font</string>
-    <string name="settings_appearance_chat_list_section">Chat list</string>
-    <string name="settings_appearance_nicknames_section">Nicknames &amp; avatars</string>
-    <string name="settings_appearance_bubbles_section">Message bubbles</string>
-    <string name="settings_folder_layout">Chat list folders</string>
+    <string name="settings_appearance_text_section">Text &amp; Font</string>
+    <string name="settings_appearance_chat_list_section">Chat List</string>
+    <string name="settings_appearance_nicknames_section">Nicknames &amp; Avatars</string>
+    <string name="settings_appearance_bubbles_section">Message Bubbles</string>
+    <string name="settings_folder_layout">Chat List Folders</string>
     <string name="settings_folder_layout_desc">Choose how folders appear in the chat list.</string>
     <string name="settings_folder_layout_inline">Inline</string>
     <string name="settings_folder_layout_inline_desc">Show folders as expandable sections.</string>
@@ -282,18 +282,18 @@
     <string name="settings_show_folder_chats_in_all_disabled_explanation">Choose Tabs in Chat list folders to change this setting.</string>
     <string name="settings_seasonal_wordmarks">Seasonal Easter eggs</string>
     <string name="settings_seasonal_wordmarks_desc">Show tappable holiday artwork on the chat-list wordmark.</string>
-    <string name="settings_delivery">Message delivery</string>
+    <string name="settings_delivery">Message Delivery</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_notifications_summary">Alerts, watches, and message previews</string>
-    <string name="notification_global_default">Global notifications</string>
-    <string name="notification_quiet_group">When to mute alerts</string>
-    <string name="notification_quiet_hours">Quiet hours</string>
+    <string name="notification_global_default">Global Notifications</string>
+    <string name="notification_quiet_group">When to Mute Alerts</string>
+    <string name="notification_quiet_hours">Quiet Hours</string>
     <string name="notification_quiet_hours_summary">Mute message and mention alerts between these local times every day. Matching times mean no quiet period.</string>
     <string name="notification_quiet_start">Start time</string>
     <string name="notification_quiet_end">End time</string>
     <string name="notification_mute_while_away">Mute alerts while away</string>
     <string name="notification_mute_while_away_summary">Mute message and mention alerts from a network while its server confirms you are away.</string>
-    <string name="notification_server_default">Server notifications</string>
+    <string name="notification_server_default">Server Notifications</string>
     <string name="notification_mode_all">All messages</string>
     <string name="notification_mode_mentions">Mentions and direct messages</string>
     <string name="notification_mode_off">Off</string>
@@ -315,8 +315,8 @@
     </plurals>
     <string name="notification_no_channels">No known channels</string>
     <string name="notification_chat_muted">Chat muted</string>
-    <string name="notification_channel_policy">Channel policy</string>
-    <string name="notification_watch_override">Notify on all override</string>
+    <string name="notification_channel_policy">Channel Policy</string>
+    <string name="notification_watch_override">Notify on All Override</string>
     <string name="notification_watch_explanation">A watch overrides channel policy and chat mute until it expires or is stopped.</string>
     <string name="notification_watch_remaining">Notify on all: %1$d min left</string>
     <string name="notification_watch_forever">Notify on all: Forever</string>
@@ -327,8 +327,8 @@
     <string name="notification_settings_retry">Retry</string>
     <string name="notification_settings_save_failed">Could not save notification settings.</string>
     <string name="notification_unified_push_disclosure">UnifiedPush delivers direct messages and mentions while motd is asleep. All-message alerts for ordinary channel traffic work only while connected.</string>
-    <string name="settings_delivery_method">Delivery method</string>
-    <string name="settings_background_reliability">Background reliability</string>
+    <string name="settings_delivery_method">Delivery Method</string>
+    <string name="settings_background_reliability">Background Reliability</string>
     <string name="settings_delivery_socket">Persistent connection</string>
     <string name="settings_delivery_socket_desc">Keeps a foreground connection alive.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
@@ -336,13 +336,13 @@
     <string name="settings_delivery_push_unavailable">Requires a bouncer with Web Push (connect to your soju bouncer first).</string>
     <string name="settings_delivery_push_needs_distributor">No push distributor installed — install one like ntfy to receive push.</string>
     <string name="settings_delivery_push_install_distributor">Install distributor</string>
-    <string name="settings_delivery_push_choose">Choose distributor</string>
+    <string name="settings_delivery_push_choose">Choose Distributor</string>
     <string name="settings_delivery_push_change">Change distributor</string>
     <string name="settings_delivery_push_retry">Retry</string>
     <string name="settings_delivery_push_fix_notifications">Enable notifications</string>
     <string name="settings_delivery_notifications_blocked">Notifications are blocked</string>
     <string name="settings_delivery_notifications_blocked_desc">Synchronization may continue while message and status alerts are blocked. Enable notifications in Android settings to receive alerts.</string>
-    <string name="settings_test_alert">Test this alert</string>
+    <string name="settings_test_alert">Test This Alert</string>
     <string name="settings_test_alert_explanation">Post a local Android notification on this device. This does not check IRC, push delivery, or sound.</string>
     <string name="settings_test_alert_messages">Messages</string>
     <string name="settings_test_alert_sent">Test alert sent to Android. Check the notification shade; Android may not display it.</string>
@@ -376,15 +376,15 @@
     <string name="settings_battery_hybrid_desc">Some networks use push and others retain sockets; exempt both the distributor and motd.</string>
     <string name="settings_networks">Networks</string>
     <string name="settings_bouncers_section">Bouncers</string>
-    <string name="settings_direct_networks_section">Direct networks</string>
-    <string name="settings_managed_networks_section">Managed networks</string>
+    <string name="settings_direct_networks_section">Direct Networks</string>
+    <string name="settings_managed_networks_section">Managed Networks</string>
     <string name="settings_about">About</string>
     <!-- Settings category submenu summaries (top-level Settings list). -->
     <string name="settings_appearance_summary">Personalize themes, text size, chat layout, avatars, and wallpaper.</string>
     <string name="settings_chat_summary">Control message previews, composer options, sounds, friends, and fools.</string>
-    <string name="settings_security">Security &amp; privacy</string>
+    <string name="settings_security">Security &amp; Privacy</string>
     <string name="settings_security_summary">Control typing, remote content, transfers, and encryption.</string>
-    <string name="settings_device_privacy_section">Device privacy</string>
+    <string name="settings_device_privacy_section">Device Privacy</string>
     <string name="settings_hide_recents_previews">Hide previews in Recents</string>
     <string name="settings_hide_recents_previews_desc">Hide new previews in the Android task switcher. You can still take screenshots.</string>
     <string name="settings_typing_section">Typing</string>
@@ -392,15 +392,15 @@
     <string name="settings_send_typing_indicators_desc">Share when you are composing through IRCv3 typing</string>
     <string name="settings_show_typing_indicators">Show typing indicators</string>
     <string name="settings_show_typing_indicators_desc">Show when other people are composing through IRCv3 typing</string>
-    <string name="settings_remote_content_section">Remote content</string>
+    <string name="settings_remote_content_section">Remote Content</string>
     <string name="settings_transfers_section">Transfers</string>
-    <string name="settings_direct_connections">Direct connections</string>
+    <string name="settings_direct_connections">Direct Connections</string>
     <string name="settings_direct_connections_summary">DCC file transfers and safety policy.</string>
     <string name="settings_direct_connections_disclosure">DCC file transfers connect directly to peers.</string>
     <string name="settings_direct_connections_disclosure_desc">motd only supports DCC SEND and SSEND file transfer. DCC CHAT and SCHAT are intentionally unsupported. Plain SEND is not encrypted; SSEND is encrypted but peer identity is not verified.</string>
     <string name="settings_direct_connections_mode">Connection mode</string>
     <string name="settings_direct_connections_mode_desc">Auto uses active receive and direct active send. Private, local, and LAN offers require Allow once. Proxied networks never bypass the proxy; direct outgoing SEND is unavailable there until reverse mode is configured.</string>
-    <string name="settings_direct_connections_recent">Recent transfers</string>
+    <string name="settings_direct_connections_recent">Recent Transfers</string>
     <string name="settings_direct_connections_empty">No direct file transfers yet</string>
     <string name="settings_direct_connections_empty_desc">File offers will appear here after someone sends one, or after you send a direct file from a query chat.</string>
     <string name="dcc_direction_incoming">Incoming</string>
@@ -416,7 +416,7 @@
     <string name="settings_networks_summary">Add and manage IRC networks, bouncers, and connection details.</string>
     <string name="settings_uploads">Uploads</string>
     <string name="settings_uploads_summary">Choose where uploads go and set privacy, expiry, and size limits.</string>
-    <string name="settings_backup_restore">Backup and restore</string>
+    <string name="settings_backup_restore">Backup and Restore</string>
     <string name="settings_backup_restore_summary">Export networks and settings or import them on this device.</string>
     <string name="settings_about_summary">Version %1$s · Diagnostics, license, and project links.</string>
     <!-- Labs (experimental features) -->
@@ -451,7 +451,7 @@
     <string name="dickord_portal_no_dms">No bridged DMs</string>
     <string name="dickord_portal_offline">Bridge offline — showing saved chats</string>
     <string name="dickord_portal_list_hint">Discord conversations are in the Discord tab.</string>
-    <string name="dickord_portal_info">Conversation info</string>
+    <string name="dickord_portal_info">Conversation Info</string>
     <string name="labs_feed_section">Feed</string>
     <string name="labs_global_feed">Global Feed</string>
     <string name="labs_global_feed_desc">Merge every channel and DM into one stream, opened from the drawer or the chat list. Off by default.</string>
@@ -467,16 +467,16 @@
     </plurals>
     <string name="audio_download_and_play">Download and play audio</string>
     <string name="audio_cancel_loading">Cancel audio loading</string>
-    <string name="voice_message_title">Voice message</string>
+    <string name="voice_message_title">Voice Message</string>
     <string name="voice_message_details">Voice message details</string>
     <string name="voice_message_source">%1$s · %2$s</string>
     <string name="voice_message_self">You</string>
     <string name="voice_message_encrypted">Encrypted</string>
     <string name="voice_message_file_details">File details</string>
     <string name="voice_message_hide_file_details">Hide file details</string>
-    <string name="ai_transcription">Voice transcription</string>
+    <string name="ai_transcription">Voice Transcription</string>
     <string name="ai_transcription_summary">Transcribe voice messages locally when you request it.</string>
-    <string name="voice_transcription_title">Local transcription</string>
+    <string name="voice_transcription_title">Local Transcription</string>
     <string name="voice_transcription_setup">Choose a model in Labs &gt; AI to transcribe voice messages locally.</string>
     <string name="voice_transcription_start">Transcribe locally</string>
     <string name="voice_transcription_preparing">Preparing audio · %1$d%%</string>
@@ -486,7 +486,7 @@
     <string name="voice_transcription_no_speech">No speech detected.</string>
     <string name="voice_transcription_cached">Loaded from the local transcript cache.</string>
     <string name="voice_transcription_again">Transcribe again</string>
-    <string name="voice_transcription_http_title">Transcribe over HTTP?</string>
+    <string name="voice_transcription_http_title">Transcribe Over HTTP?</string>
     <string name="voice_transcription_http_message">This link uses HTTP. Traffic can be observed or modified on the network path.</string>
     <string name="voice_transcription_http_confirm">Transcribe</string>
     <string name="voice_transcription_error_unavailable">Local transcription is no longer available. Check Labs &gt; AI.</string>
@@ -519,14 +519,14 @@
     <string name="ai_no_model">Not selected</string>
     <string name="ai_model_setup_required">Choose and configure a compatible local model first.</string>
     <string name="ai_choose_model_first">Choose a model before editing its settings.</string>
-    <string name="ai_choose_active_model">Choose active model</string>
-    <string name="ai_advanced_settings">Advanced settings</string>
+    <string name="ai_choose_active_model">Choose Active Model</string>
+    <string name="ai_advanced_settings">Advanced Settings</string>
     <string name="ai_advanced_settings_summary">Voice recognition settings for this model.</string>
     <string name="ai_show">Show</string>
     <string name="ai_hide">Hide</string>
     <string name="ai_open_model_library">Open Model Library</string>
     <string name="ai_open_model_library_summary">Import a model or finish configuring an existing one.</string>
-    <string name="ai_storage_section">Transcript cache</string>
+    <string name="ai_storage_section">Transcript Cache</string>
     <string name="ai_clear_caches">Clear transcripts</string>
     <string name="ai_clearing_caches">Clearing transcripts…</string>
     <string name="ai_clear_caches_summary">Remove completed transcript caches. Imported models and transcription settings are kept.</string>
@@ -549,9 +549,9 @@
     <string name="ai_model_assigned_to">Assigned to: %1$s</string>
     <string name="ai_delete_model">Delete model</string>
     <string name="ai_delete_model_summary">Remove this model from local storage.</string>
-    <string name="ai_delete_model_title">Delete model?</string>
+    <string name="ai_delete_model_title">Delete Model?</string>
     <string name="ai_delete_model_message">Delete “%1$s”? Features using this model will be turned off. This cannot be undone.</string>
-    <string name="ai_transcription_settings">Transcription settings</string>
+    <string name="ai_transcription_settings">Transcription Settings</string>
     <string name="ai_transcription_settings_summary">Language %1$s · Threads %2$d</string>
     <string name="ai_cpu_threads">CPU threads</string>
     <string name="ai_transcription_language">Language</string>
@@ -567,14 +567,14 @@
     <string name="ai_metadata_cpu_threads">Maximum threads: %1$d</string>
     <string name="ai_metadata_multilingual">Multilingual</string>
     <string name="ai_metadata_single_language">Single-language model</string>
-    <string name="ai_recommended_transcription">Transcription model links</string>
+    <string name="ai_recommended_transcription">Transcription Model Links</string>
     <string name="ai_link_whisper_cpp">Whisper models on Hugging Face</string>
     <string name="ai_link_openai_whisper">OpenAI Whisper</string>
     <string name="ai_link_whisper_cpp_summary">MIT · Download whisper.cpp-compatible GGML models.</string>
     <string name="ai_link_openai_whisper_summary">MIT · Original Whisper project and model information.</string>
     <string name="ai_url_whisper_cpp_models" translatable="false">https://huggingface.co/ggerganov/whisper.cpp/tree/main</string>
     <string name="ai_url_openai_whisper" translatable="false">https://github.com/openai/whisper</string>
-    <string name="ai_text_model_information">Text model information</string>
+    <string name="ai_text_model_information">Text Model Information</string>
     <string name="ai_link_qwen"><xliff:g id="text_model_name">Qwen3.5-2B</xliff:g> model information</string>
     <string name="ai_link_qwen_summary">Apache-2.0 · Model card for the original Qwen text model.</string>
     <string name="ai_link_qwen_gguf">Packaged <xliff:g id="text_model_name">Qwen3.5-2B</xliff:g> GGUF information</string>
@@ -615,7 +615,7 @@
     <string name="upload_custom_unavailable">Configure the Custom HTTPS URL in Settings › Uploads before uploading.</string>
     <string name="settings_upload_custom_username">Username (optional)</string>
     <string name="settings_upload_custom_password">Password (optional)</string>
-    <string name="settings_upload_privacy">Privacy and retention</string>
+    <string name="settings_upload_privacy">Privacy and Retention</string>
     <string name="settings_upload_privacy_unavailable">This provider has no privacy or expiry controls. Choose another provider in Uploads.</string>
     <string name="settings_upload_secret">Secret URL</string>
     <string name="settings_upload_secret_desc">Ask the service not to list the upload publicly.</string>
@@ -659,7 +659,7 @@
     <string name="network_settings_obfs_reality_link">VLESS link</string>
     <string name="network_settings_obfs_dns_note">DNS is resolved remotely through the proxy (no leak; .onion works).</string>
     <string name="network_settings_delete">Delete network</string>
-    <string name="network_settings_delete_confirm_title">Delete network?</string>
+    <string name="network_settings_delete_confirm_title">Delete Network?</string>
     <string name="network_settings_delete_confirm_message">This removes the network and all of its buffers and history.</string>
     <string name="network_settings_delete_bouncer_confirm_message">This removes the bouncer and all locally imported networks, channels, buffers, and history. It does not delete networks from the bouncer.</string>
     <string name="network_settings_save">Save</string>
@@ -673,7 +673,7 @@
     <string name="network_settings_on_connect_commands_desc">One line at a time, after registration, on every connection. Raw IRC or slash commands; /delay uses seconds. Commands needing a chat are skipped. May contain secrets; encrypted backup only.</string>
     <string name="network_settings_on_connect_commands_root">Root bouncer session only</string>
     <string name="network_settings_on_connect_commands_child">This bouncer network only.</string>
-    <string name="network_settings_identity_section">Identity and authentication</string>
+    <string name="network_settings_identity_section">Identity and Authentication</string>
     <string name="network_auto_regain_preferred_nick">Switch back to preferred nickname</string>
     <string name="network_auto_regain_preferred_nick_desc">If you sign in with a fallback nickname, switch back when your preferred nickname becomes available. Requires IRC MONITOR; no polling.</string>
     <string name="network_route_private_notices_to_server">Show private notices in Server messages</string>
@@ -681,14 +681,14 @@
     <string name="network_settings_presence_section">Presence</string>
     <string name="network_settings_initial_away">Initial away message</string>
     <string name="network_settings_initial_away_desc">Optional. Set this away message whenever this network connects; leave blank to stay available.</string>
-    <string name="network_settings_tools_section">Network tools</string>
-    <string name="network_settings_danger_section">Danger zone</string>
+    <string name="network_settings_tools_section">Network Tools</string>
+    <string name="network_settings_danger_section">Danger Zone</string>
     <string name="network_settings_transport">Transport</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
     <string name="network_settings_transport_tcp_desc">Connect directly using the server and TLS settings above.</string>
     <string name="network_settings_transport_websocket">WebSocket</string>
     <string name="network_settings_transport_websocket_desc">Tunnel IRC through a WSS endpoint that looks like ordinary HTTPS.</string>
-    <string name="network_settings_routing">Routing and obfuscation</string>
+    <string name="network_settings_routing">Routing and Obfuscation</string>
     <string name="network_settings_current_value">Current: %1$s</string>
     <string name="network_settings_tap_configure">Tap to configure</string>
     <string name="network_settings_expand">Expand settings</string>
@@ -696,7 +696,7 @@
     <string name="system_event_expanded">Expanded</string>
     <string name="system_event_collapsed">Collapsed</string>
     <string name="system_event_expand">Expand event group</string>
-    <string name="network_settings_unsaved_title">Discard unsaved changes?</string>
+    <string name="network_settings_unsaved_title">Discard Unsaved Changes?</string>
     <string name="network_settings_unsaved_message">Your network edits have not been saved.</string>
     <string name="network_settings_keep_editing">Keep editing</string>
     <string name="network_settings_discard">Discard</string>
@@ -716,13 +716,13 @@
     <!-- Search (WP8) -->
     <string name="search_hint">Search messages</string>
     <string name="search_clear">Clear search</string>
-    <string name="search_filter_help">Search filter help</string>
+    <string name="search_filter_help">Search Filter Help</string>
     <string name="search_filter_help_examples"><xliff:g id="room_filter">in:#kotlin</xliff:g> — match a room.\n<xliff:g id="network_filter">on:\"Work IRC\"</xliff:g> — match a network. Quote names with spaces. Inside quotes, use <xliff:g id="escaped_quote">\\\"</xliff:g> for a quote and <xliff:g id="escaped_backslash">\\\\</xliff:g> for a backslash.\n<xliff:g id="sender_filters">from:alice from:bob</xliff:g> — match messages from either sender.</string>
     <string name="search_filter_help_usage">Use filters on their own or add words from the message: <xliff:g id="search_example">release in:#kotlin from:alice</xliff:g>.</string>
     <string name="search_filters_local">The server can’t apply these filters. Searching only messages saved on this device for this conversation.</string>
     <string name="search_chip_all">All buffers</string>
     <string name="search_chip_current">This buffer</string>
-    <string name="search_empty_title">No matches on this device</string>
+    <string name="search_empty_title">No Matches on This Device</string>
     <string name="search_empty_message_all">Only messages saved on this device are searched. Try a different query.</string>
     <string name="search_empty_message_buffer_complete">This conversation\'s full history is on this device. Try a different query.</string>
     <string name="search_empty_message_buffer_partial">Only the parts of this conversation saved on this device are searched. Try a different query.</string>
@@ -730,21 +730,21 @@
     <string name="search_coverage_partial">Parts of this conversation aren\'t saved on this device, so some messages can\'t be found.</string>
     <string name="search_truncated">Showing the 200 most recent matches. Refine the query to find older messages.</string>
     <string name="search_chip_server">On server</string>
-    <string name="search_server_prompt_title">Search the server</string>
+    <string name="search_server_prompt_title">Search the Server</string>
     <string name="search_server_prompt_message">Choose Search server or use the keyboard search key to search this conversation\'s full server history.</string>
     <string name="search_server_notice">Server matching may differ from device search. Partial words may not match.</string>
-    <string name="search_server_empty_title">No matches on the server</string>
+    <string name="search_server_empty_title">No Matches on the Server</string>
     <string name="search_server_empty_message">The server found nothing for this query in this conversation.</string>
-    <string name="search_server_error_title">Server search failed</string>
+    <string name="search_server_error_title">Server Search Failed</string>
     <string name="search_server_error_rejected">The server rejected this search.</string>
     <string name="search_server_error_unavailable">Server search failed. Check the connection and try again.</string>
     <string name="search_server_retry">Retry</string>
     <string name="search_server_truncated">The server limits results to 100 matches. Narrow the query to see the rest.</string>
-    <string name="search_prompt_title">Search your history</string>
+    <string name="search_prompt_title">Search Your History</string>
     <string name="search_prompt_message">Type to search or open Search filter help for examples.</string>
     <string name="search_section_buffers">Channels &amp; DMs</string>
     <string name="search_buffer_matches_see_all">See all matching chats</string>
-    <string name="search_buffer_matches_title">Matching chats</string>
+    <string name="search_buffer_matches_title">Matching Chats</string>
     <string name="search_buffer_matches_empty">No matching chats</string>
 
     <!-- Global feed: unified cross-buffer conversation stream -->
@@ -762,7 +762,7 @@
     <string name="activity_all_empty_message">Mentions, replies, keyword matches, and reactions to your messages appear here.</string>
     <string name="activity_reactions_empty">No reactions yet</string>
     <string name="activity_reactions_empty_message">New reactions from others on your messages appear here.</string>
-    <string name="activity_error_title">Couldn’t load Activity</string>
+    <string name="activity_error_title">Couldn’t Load Activity</string>
     <string name="activity_open_message">Open message in chat</string>
     <string name="activity_open_reacted_message">Open your message in chat</string>
     <string name="activity_reaction_summary">%1$s reacted with %2$s</string>
@@ -772,15 +772,15 @@
     <string name="mentions_scroll_up">Scroll up</string>
     <string name="mentions_scroll_down">Scroll down</string>
     <string name="activity_jump_to_top">Jump to newest activity</string>
-    <string name="feed_empty_title">Nothing here yet</string>
+    <string name="feed_empty_title">Nothing Here Yet</string>
     <string name="feed_empty_message">Conversation lines from every channel and DM appear here as they arrive.</string>
-    <string name="feed_error_title">Couldn\'t load the global feed</string>
+    <string name="feed_error_title">Couldn\'t Load the Global Feed</string>
     <string name="feed_error_message">The stream could not be read. Try again.</string>
     <string name="feed_retry">Retry</string>
     <string name="feed_open_message">Open in conversation</string>
 
     <!-- Channel info (WP8) -->
-    <string name="channelinfo_title">Channel info</string>
+    <string name="channelinfo_title">Channel Info</string>
     <plurals name="channelinfo_members">
         <item quantity="one">%1$d member</item>
         <item quantity="other">%1$d members</item>
@@ -797,10 +797,10 @@
     <string name="channelinfo_pin">Pin</string>
     <string name="channelinfo_unpin">Unpin</string>
     <string name="channelinfo_leave">Leave</string>
-    <string name="channelinfo_leave_confirm_title">Leave channel?</string>
+    <string name="channelinfo_leave_confirm_title">Leave Channel?</string>
     <string name="channelinfo_leave_confirm_message">You will stop receiving messages from this channel.</string>
     <string name="channelinfo_leave_failed">Couldn’t leave channel. Check your connection and try again.</string>
-    <string name="channelinfo_ban_list">Ban list</string>
+    <string name="channelinfo_ban_list">Ban List</string>
     <string name="channelinfo_ban_list_loading">Loading active bans…</string>
     <string name="channelinfo_ban_list_empty">No active bans</string>
     <string name="channelinfo_ban_list_denied">The server denied access to the ban list.</string>
@@ -810,7 +810,7 @@
     <string name="channelinfo_ban_list_time">Set on %1$s</string>
     <string name="channelinfo_ban_list_remove">Remove ban</string>
     <string name="channelinfo_ban_list_remove_mask">Remove ban: %1$s</string>
-    <string name="channelinfo_ban_list_remove_title">Remove this ban?</string>
+    <string name="channelinfo_ban_list_remove_title">Remove This Ban?</string>
     <string name="channelinfo_ban_list_removing">Removing ban…</string>
     <string name="channelinfo_ban_list_remove_failed">The ban is still active.</string>
     <string name="channelinfo_section_regular">Members</string>
@@ -820,8 +820,8 @@
     <string name="chat_jump_not_loaded">Message not loaded</string>
 
     <!-- TLS cert trust (TOFU, WP-S1) -->
-    <string name="cert_trust_title">Trust this certificate?</string>
-    <string name="cert_trust_changed_title">Certificate changed</string>
+    <string name="cert_trust_title">Trust This Certificate?</string>
+    <string name="cert_trust_changed_title">Certificate Changed</string>
     <string name="cert_trust_changed_warning">The certificate for this server has changed since you trusted it. This can mean the certificate was rotated — or that someone is intercepting the connection. Only trust it if you expected this change.</string>
     <string name="cert_trust_message">This server presented a certificate that is not verified by a trusted authority. Review the details before trusting it.</string>
     <string name="cert_trust_host">Server</string>
@@ -837,7 +837,7 @@
     <string name="about_title">About</string>
     <string name="about_license">License</string>
     <string name="about_license_gpl">GNU GPL v3 or later</string>
-    <string name="about_emoji_notices">Emoji credits and licenses</string>
+    <string name="about_emoji_notices">Emoji Credits and Licenses</string>
     <string name="about_emoji_notices_summary">Bundled attribution for emoji data and downloadable sets.</string>
     <string name="about_emoji_notices_loading">Loading emoji notices…</string>
     <string name="about_emoji_notices_error">Emoji notices could not be loaded.</string>
@@ -949,7 +949,7 @@
     <string name="voice_recording_cancel">Cancel recording</string>
     <string name="voice_recording_review">Stop and review recording</string>
     <string name="voice_recording_lock">Swipe up</string>
-    <string name="upload_add_title">Share something</string>
+    <string name="upload_add_title">Share Something</string>
     <string name="upload_add_subtitle">Choose what to add to your message</string>
     <string name="upload_photo">Photo</string>
     <string name="upload_photo_desc">From your gallery</string>
@@ -958,24 +958,24 @@
     <string name="dcc_send_file">Direct file</string>
     <string name="dcc_send_file_desc">Peer-to-peer DCC SEND</string>
     <string name="dcc_send_preparing">Preparing file for review…</string>
-    <string name="dcc_send_review_title">Review direct file transfer</string>
+    <string name="dcc_send_review_title">Review Direct File Transfer</string>
     <string name="dcc_send_review_file">File: %1$s</string>
     <string name="dcc_send_review_size">Size in bytes: %1$d</string>
     <string name="dcc_send_review_peer">Recipient: %1$s</string>
     <string name="dcc_send_review_network">Network: %1$s</string>
     <string name="dcc_send_review_disclosure">Direct file transfers use unencrypted TCP and expose your IP address to the recipient.</string>
     <string name="dcc_send_review_confirm">Send file</string>
-    <string name="dcc_send_original_title">Review the original file?</string>
+    <string name="dcc_send_original_title">Review the Original File?</string>
     <string name="dcc_send_original_body">Metadata cannot be removed from this file. The original may contain private information such as location or author details. Nothing will be sent until you review and confirm the transfer.</string>
     <string name="dcc_send_review_original">Review original</string>
-    <string name="dcc_send_failure_title">Could not send file</string>
+    <string name="dcc_send_failure_title">Could Not Send File</string>
     <string name="dcc_send_failure_body">The file could not be prepared or sent. Please try again.</string>
     <string name="upload_draft">Current draft</string>
     <string name="upload_draft_desc">Replace it with a link</string>
     <string name="upload_text">Text paste</string>
     <string name="upload_text_desc">Write a new paste</string>
     <string name="upload_recent">Recent uploads</string>
-    <string name="upload_library">Upload library</string>
+    <string name="upload_library">Upload Library</string>
     <string name="upload_library_search">Search by name or URL</string>
     <string name="upload_library_favorites">Favorites only</string>
     <string name="upload_library_favorite">Favorite %1$s</string>
@@ -983,7 +983,7 @@
     <string name="upload_library_empty">No uploads saved on this device yet.</string>
     <string name="upload_library_no_results">No matching uploads.</string>
     <string name="upload_clear_recents">Clear recents</string>
-    <string name="upload_clear_recents_title">Clear recent uploads?</string>
+    <string name="upload_clear_recents_title">Clear Recent Uploads?</string>
     <string name="upload_clear_recents_body">Remove all non-favorite upload links and their saved deletion tokens from this device. Favorites are kept. The files stay on their servers, but you will no longer be able to delete them from this library. Uploads in progress will continue.</string>
     <string name="upload_insert_link">Insert link</string>
     <string name="upload_copy_link">Copy link</string>
@@ -991,21 +991,21 @@
     <string name="upload_type_unknown">Unknown type</string>
     <string name="upload_type_photo">Photo</string>
     <string name="upload_metadata">%1$s • %2$s</string>
-    <string name="upload_text_title">New text paste</string>
+    <string name="upload_text_title">New Text Paste</string>
     <string name="upload_text_placeholder">Paste or type text</string>
     <plurals name="upload_character_count">
         <item quantity="one">%1$d character</item>
         <item quantity="other">%1$d characters</item>
     </plurals>
-    <string name="upload_confirm_title">Ready to upload</string>
-    <string name="voice_review_title">Review voice message</string>
+    <string name="upload_confirm_title">Ready to Upload</string>
+    <string name="voice_review_title">Review Voice Message</string>
     <string name="voice_review_time">%1$s / %2$s</string>
     <string name="voice_review_position">Voice preview position</string>
     <string name="voice_review_play">Play voice preview</string>
     <string name="voice_review_pause">Pause voice preview</string>
     <string name="voice_review_retry">Retry voice preview</string>
     <string name="voice_review_discard">Discard voice message</string>
-    <string name="voice_review_upload_options">Voice upload options</string>
+    <string name="voice_review_upload_options">Voice Upload Options</string>
     <string name="voice_review_encrypted">Encrypted upload</string>
     <string name="voice_review_standard">Standard audio link</string>
     <string name="voice_review_file_details">%1$s · %2$s</string>
@@ -1039,14 +1039,14 @@
     <string name="upload_compression_send_unstripped">Upload compressed copy without stripping</string>
     <string name="upload_compression_metadata_warning">Metadata removal is not supported for this compressed copy. It may include private information.</string>
     <string name="upload_action">Upload</string>
-    <string name="share_batch_error_title">Unable to share files</string>
+    <string name="share_batch_error_title">Unable to Share Files</string>
     <string name="share_batch_error_invalid">This share does not contain a valid list of files.</string>
     <string name="share_batch_error_limit">Too many files. Limit per share: %1$d.</string>
     <string name="share_batch_error_unsupported">This share contains a file with an unsupported address.</string>
     <string name="share_batch_error_permission">This share did not grant access to every file. Share the files again from the original app.</string>
     <string name="share_batch_error_expired">This share is no longer available. Share it again from the original app.</string>
     <string name="share_batch_error_review_active">Finish or cancel your current file review before sharing again.</string>
-    <string name="upload_batch_review">Review shared files</string>
+    <string name="upload_batch_review">Review Shared Files</string>
     <string name="upload_batch_consent">Files go to the destination below after their type is checked. Adding links updates the message draft without sending it.</string>
     <string name="upload_batch_upload">Upload files</string>
     <string name="upload_batch_upload_remaining">Upload remaining files</string>
@@ -1073,28 +1073,28 @@
     <string name="upload_batch_unknown_policy">Generic files and images whose type can’t be verified follow the stricter policy.</string>
     <string name="upload_batch_policy_strip">remove supported metadata</string>
     <string name="upload_batch_policy_original">keep original metadata</string>
-    <string name="upload_privacy_title">Secret link requested</string>
+    <string name="upload_privacy_title">Secret Link Requested</string>
     <string name="upload_privacy_secret">Anyone with the link can access it. Expires: %1$s.</string>
     <string name="upload_privacy_public">This is a public upload. Do not include sensitive information. Expires: %1$s.</string>
-    <string name="upload_termbin_unencrypted">Unencrypted public upload</string>
+    <string name="upload_termbin_unencrypted">Unencrypted Public Upload</string>
     <string name="upload_soju_unavailable">This chat is not connected to a Soju file host.</string>
-    <string name="upload_soju_private_title">Network file host</string>
+    <string name="upload_soju_private_title">Network File Host</string>
     <string name="upload_soju_private_desc">The upload uses this chat network\'s authenticated Soju file host. Retention follows the server policy.</string>
     <string name="upload_soju_off_host_override">If you trust the advertised host, add it as this network’s Trusted file host in Connection settings. This permits sending your network credentials to that host.</string>
     <string name="upload_soju_open_network_settings">Open this network’s Connection settings</string>
     <string name="upload_uploading">Uploading…</string>
     <string name="upload_progress_of">%1$s of %2$s</string>
-    <string name="upload_failed">Upload failed</string>
+    <string name="upload_failed">Upload Failed</string>
     <string name="upload_content_unavailable">Couldn\'t read the attachment. Paste or choose it again.</string>
     <string name="upload_retry">Retry</string>
-    <string name="upload_delete_title">Delete upload?</string>
+    <string name="upload_delete_title">Delete Upload?</string>
     <string name="upload_delete_body">This asks the server to permanently delete “%1$s”.</string>
     <string name="action_ok">OK</string>
     <string name="action_back">Back</string>
     <string name="action_continue">Continue</string>
     <string name="action_more">More actions</string>
     <string name="chat_message_actions">Message actions</string>
-    <string name="chat_message_info">Message info</string>
+    <string name="chat_message_info">Message Info</string>
     <string name="chat_message_info_sender">Sender: %1$s</string>
     <string name="chat_message_info_time">Time: %1$s</string>
     <string name="chat_message_info_id">Message ID: %1$s</string>
@@ -1108,7 +1108,7 @@
     <string name="chat_action_select_text">Select text</string>
     <string name="chat_action_quote">Quote</string>
     <string name="chat_action_forward">Forward</string>
-    <string name="chat_forward_title">Forward message</string>
+    <string name="chat_forward_title">Forward Message</string>
     <string name="chat_forward_include_sender">Include sender</string>
     <string name="chat_forward_change_destination">Change destination</string>
     <string name="chat_forward_empty">No available chats</string>
@@ -1116,9 +1116,9 @@
     <string name="chat_forward_target_unavailable">This chat is no longer available for forwarding. Choose another chat.</string>
     <string name="chat_forward_send_failed">Forwarding could not be confirmed. Check the destination before trying again.</string>
     <string name="chat_action_share">Share</string>
-    <string name="chat_action_share_chooser">Share message</string>
+    <string name="chat_action_share_chooser">Share Message</string>
     <string name="chat_action_translate">Translate</string>
-    <string name="chat_translation_picker_title">Translate message</string>
+    <string name="chat_translation_picker_title">Translate Message</string>
     <string name="chat_translation_local">On-device AI</string>
     <string name="chat_translation_other">Other…</string>
     <string name="chat_translation_external_only">Opens externally</string>
@@ -1130,7 +1130,7 @@
     <string name="chat_translation_busy">Finish the current translation first.</string>
     <string name="chat_translation_label">Translation</string>
     <string name="chat_translation_dismiss">Dismiss translation</string>
-    <string name="chat_action_more_reactions">More reactions</string>
+    <string name="chat_action_more_reactions">More Reactions</string>
     <string name="chat_action_tab_actions">Actions</string>
     <string name="chat_action_tab_reactions">Reactions</string>
     <string name="chat_reaction_reactors_description">%1$s reacted: %2$s</string>
@@ -1140,22 +1140,22 @@
     </plurals>
     <string name="chat_reaction_unavailable">This reaction cannot be sent on the current connection.</string>
     <string name="chat_action_delete_message">Delete message</string>
-    <string name="chat_redaction_confirm_title">Delete this message?</string>
+    <string name="chat_redaction_confirm_title">Delete This Message?</string>
     <string name="chat_redaction_confirm_body">This asks the server to delete it for everyone. The server may refuse, and other clients may retain copies.</string>
     <string name="chat_redaction_send_failed">Couldn\'t ask the server to delete this message.</string>
     <string name="chat_bubble_actions">Message actions</string>
     <string name="chat_action_message">Action message</string>
     <string name="chat_message_mentions_you">Mentions you</string>
     <!-- Inbound share target: pick the conversation that receives the shared payload. -->
-    <string name="share_picker_title">Share to…</string>
-    <string name="share_picker_empty">No conversations yet</string>
+    <string name="share_picker_title">Share To…</string>
+    <string name="share_picker_empty">No Conversations Yet</string>
     <string name="share_picker_search">Search</string>
     <!-- Chat screen / message list -->
     <string name="chat_back">Back</string>
     <string name="chat_open_channel_info">Open channel info</string>
     <string name="chat_open_nick_details">Open nick details</string>
     <string name="chat_search">Search</string>
-    <string name="chat_links_title">Media, files &amp; links</string>
+    <string name="chat_links_title">Media, Files &amp; Links</string>
     <string name="chat_links_device_only">From messages saved on this device.</string>
     <string name="gallery_media">Media</string>
     <string name="gallery_files">Files</string>
@@ -1184,11 +1184,11 @@
     <string name="chat_retry">Retry</string>
     <string name="chat_delete_failed">Delete</string>
     <string name="chat_not_sent">Not sent</string>
-    <string name="chat_delete_failed_title">Delete failed message?</string>
+    <string name="chat_delete_failed_title">Delete Failed Message?</string>
     <string name="chat_delete_failed_body">This removes the message from this device only. It does not delete anything from the server.</string>
     <string name="chat_sending">Sending…</string>
     <string name="chat_sent">Sent</string>
-    <string name="chat_empty_title">No messages yet</string>
+    <string name="chat_empty_title">No Messages Yet</string>
     <string name="chat_empty_message">Say hello to start the conversation.</string>
     <string name="chat_history_error">Couldn\'t load older messages</string>
     <string name="chat_history_load_older">Load older messages</string>
@@ -1223,7 +1223,7 @@
     <string name="image_viewer_copy">Copy image</string>
     <string name="image_viewer_copied">Image copied</string>
     <string name="image_viewer_copy_failed">Couldn\'t copy image</string>
-    <string name="image_viewer_share_chooser">Share image</string>
+    <string name="image_viewer_share_chooser">Share Image</string>
     <string name="image_viewer_saved">Saved to Pictures/motd</string>
     <string name="image_viewer_save_failed">Couldn\'t save image</string>
     <string name="image_viewer_load_failed">Couldn\'t load image</string>
@@ -1236,24 +1236,24 @@
     <!-- Round 4: customizable UI settings. Consumers land in WP-U1/U2/U3; each entry is
          tagged so lint (warningsAsErrors) stays green mid-wave.
          WP-U4 strips the markers once the usages exist. -->
-    <string name="settings_density">Message layout</string>
-    <string name="settings_two_line_message_borders">Message borders</string>
+    <string name="settings_density">Message Layout</string>
+    <string name="settings_two_line_message_borders">Message Borders</string>
     <string name="settings_two_line_message_borders_desc">Add a faint outline around each Two-line message group.</string>
     <string name="chat_layout_message_borders_global_on">Use global setting (on)</string>
     <string name="chat_layout_message_borders_global_off">Use global setting (off)</string>
     <string name="chat_layout_message_borders_on">Show borders</string>
     <string name="chat_layout_message_borders_off">Hide borders</string>
-    <string name="settings_compact_nick_brackets">Nickname brackets</string>
+    <string name="settings_compact_nick_brackets">Nickname Brackets</string>
     <string name="settings_compact_nick_brackets_none">None</string>
     <string name="chat_layout_global_brackets">Use global brackets</string>
-    <string name="settings_nickname_backgrounds">Nickname backgrounds</string>
+    <string name="settings_nickname_backgrounds">Nickname Backgrounds</string>
     <string name="settings_nickname_backgrounds_desc">Tint Compact and Two-line message backgrounds by sender. Nickname colors and mention highlights are unchanged.</string>
-    <string name="settings_nick_mention_style">Nick mention style</string>
+    <string name="settings_nick_mention_style">Nick Mention Style</string>
     <string name="settings_nick_mention_style_desc">Style nicknames in message bodies, including mentions of your own nickname. Chip uses the nickname color even when nickname colors are off.</string>
     <string name="settings_nick_mention_style_none">None</string>
     <string name="settings_nick_mention_style_bold">Bold</string>
     <string name="settings_nick_mention_style_chip">Chip</string>
-    <string name="settings_typing_indicator_placement">Typing indicator placement</string>
+    <string name="settings_typing_indicator_placement">Typing Indicator Placement</string>
     <string name="settings_typing_indicator_placement_desc">Choose where received typing indicators appear.</string>
     <string name="settings_typing_indicator_placement_header">Header</string>
     <string name="settings_typing_indicator_placement_above_composer">Above composer</string>
@@ -1267,7 +1267,7 @@
     <string name="settings_message_background_blur_off">Off</string>
     <string name="chat_layout_global_blur">Use global blur</string>
     <string name="chat_layout_global_blur_desc">Inherit wallpaper blur independently of message layout and opacity.</string>
-    <string name="settings_composer_style">Message input layout</string>
+    <string name="settings_composer_style">Message Input Layout</string>
     <string name="settings_composer_style_desc">Choose how the message input and its tools appear in chats.</string>
     <string name="settings_composer_style_comfortable">Floating</string>
     <string name="settings_composer_style_comfortable_desc">Floating input with familiar controls.</string>
@@ -1277,7 +1277,7 @@
     <string name="settings_composer_style_compact_desc">Small floating pill with your nickname and tools tucked away.</string>
     <string name="settings_composer_caret_trail">Typing trail</string>
     <string name="settings_composer_caret_trail_desc">Show a trail while typing, editing, or moving the cursor in the message field.</string>
-    <string name="settings_composer_caret_trail_style">Typing trail style</string>
+    <string name="settings_composer_caret_trail_style">Typing Trail Style</string>
     <string name="settings_composer_caret_trail_style_classic">Classic</string>
     <string name="settings_composer_caret_trail_style_motion_blur">Motion Blur</string>
     <string name="settings_composer_caret_trail_style_blaze">Blaze</string>
@@ -1287,11 +1287,11 @@
     <string name="settings_composer_caret_trail_style_pixiedust">Pixiedust</string>
     <string name="settings_input_shape">Input shape</string>
     <string name="settings_input_shape_desc">Corners for the message input.</string>
-    <string name="settings_avatar_shape">Avatar shape</string>
+    <string name="settings_avatar_shape">Avatar Shape</string>
     <string name="settings_avatar_shape_desc">Shape of people, channel, and network avatars.</string>
     <string name="settings_chat_card_shape">Chat card shape</string>
     <string name="settings_chat_card_shape_desc">Corners for chats and the archive card.</string>
-    <string name="settings_media_shape">Media preview shape</string>
+    <string name="settings_media_shape">Media Preview Shape</string>
     <string name="settings_media_shape_desc">Corners for images, videos, links, and audio messages.</string>
     <string name="settings_shape_radius">Rounded · %1$d dp</string>
     <string name="settings_input_shape_baseline_desc">Follows the input layout: 28 dp in Floating and Nickname; 16 dp in Large.</string>
@@ -1300,7 +1300,7 @@
     <string name="settings_chat_card_shape_baseline_desc">16 dp corners for chats and the archive card.</string>
     <string name="settings_media_shape_baseline">Mixed corners · 8–16 dp</string>
     <string name="settings_media_shape_baseline_desc">Images and videos: %1$d dp in this layout (actions: 10 dp). Links: 12 dp cards and 8 dp thumbnails. Audio: 16 dp.</string>
-    <string name="settings_icon_set">Icon set</string>
+    <string name="settings_icon_set">Icon Set</string>
     <string name="settings_icon_set_desc">Choose Material or Lucide for interface icons.</string>
     <string name="settings_icon_set_material">Material</string>
     <string name="settings_icon_set_lucide">Lucide</string>
@@ -1330,7 +1330,7 @@
     <string name="notification_watch_ended_title">Watch ended</string>
     <string name="channelinfo_notifications">Notifications</string>
     <string name="channelinfo_notify_mentions">Mentions only</string>
-    <string name="chat_layout_title">Conversation layout</string>
+    <string name="chat_layout_title">Conversation Layout</string>
     <string name="chat_layout_use_global">Use global setting</string>
     <string name="chat_layout_use_server_default">Server layout (Two-line)</string>
     <string name="chat_layout_source_global">Global setting: %1$s. Changes here are saved for this chat.</string>
@@ -1350,7 +1350,7 @@
     <string name="settings_palette_vivid">Vivid palette</string>
     <string name="settings_nick_color_overrides">Custom nickname colors</string>
     <string name="settings_nick_color_overrides_desc">Choose colors for individual nicknames and their avatars.</string>
-    <string name="settings_presence_title">Presence changes</string>
+    <string name="settings_presence_title">Presence Changes</string>
     <string name="settings_show_redacted_messages">Show deleted messages</string>
     <string name="settings_show_redacted_messages_desc">Keep accountability placeholders when messages are deleted</string>
     <string name="settings_chat_list_messages_only">Messages only in chat-list previews</string>
@@ -1371,7 +1371,7 @@
     <string name="settings_presence_kind_back">Back</string>
     <string name="settings_presence_kind_netsplit">Network splits</string>
     <string name="settings_presence_kind_netjoin">Network rejoins</string>
-    <string name="chat_presence_title">Presence changes</string>
+    <string name="chat_presence_title">Presence Changes</string>
     <string name="chat_presence_use_global">Use global setting</string>
     <string name="chat_presence_global_summary">Current global setting: %1$s</string>
     <string name="chat_presence_overflow_summary">Current: %1$s</string>
@@ -1379,12 +1379,12 @@
     <string name="settings_auto_away_section">Auto-away</string>
     <string name="settings_auto_away">Away when backgrounded</string>
     <string name="settings_auto_away_desc">Mark yourself away on every connected network after the app has been in the background for a while, and back when you return.</string>
-    <string name="settings_auto_away_delay">Delay before going away</string>
+    <string name="settings_auto_away_delay">Delay Before Going Away</string>
     <plurals name="settings_auto_away_minutes">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
-    <string name="settings_auto_away_message_title">Away message</string>
+    <string name="settings_auto_away_message_title">Away Message</string>
     <string name="settings_auto_away_message_hint">Leave blank to use the default</string>
     <string name="auto_away_default_message">Away (auto)</string>
     <string name="gesture_away_default_message">Away</string>
@@ -1393,11 +1393,11 @@
     <string name="gesture_orb_open">Gesture menu</string>
     <string name="gesture_menu_more">More…</string>
     <string name="gesture_away_leaf_back">Back</string>
-    <string name="gesture_menu_a11y_title">Gesture menu</string>
+    <string name="gesture_menu_a11y_title">Gesture Menu</string>
     <string name="gesture_menu_a11y_up">Up one level</string>
     <string name="gesture_menu_a11y_close">Close</string>
     <!-- Gesture menu editor (Labs > Gestures > Configure menu) -->
-    <string name="gesture_editor_title">Gesture menu</string>
+    <string name="gesture_editor_title">Gesture Menu</string>
     <string name="gesture_editor_unsaved">Unsaved changes</string>
     <string name="gesture_editor_invalid">Fix the problems below before saving.</string>
     <string name="gesture_editor_new_submenu">New submenu</string>
@@ -1415,13 +1415,13 @@
     <string name="gesture_editor_add_submenu">Add submenu</string>
     <string name="gesture_editor_add_leaf">Add action</string>
     <string name="gesture_editor_add_provider">Add dynamic list</string>
-    <string name="gesture_editor_delete_title">Delete this slice?</string>
+    <string name="gesture_editor_delete_title">Delete This Slice?</string>
     <string name="gesture_editor_delete_message">\"%1$s\" and everything nested under it are removed.</string>
     <string name="gesture_editor_reset">Reset to default</string>
-    <string name="gesture_editor_reset_title">Reset the menu?</string>
+    <string name="gesture_editor_reset_title">Reset the Menu?</string>
     <string name="gesture_editor_reset_message">The tree goes back to the built-in menu. Nothing is stored until you save.</string>
     <string name="gesture_editor_action_title">Action</string>
-    <string name="gesture_editor_provider_title">Dynamic list</string>
+    <string name="gesture_editor_provider_title">Dynamic List</string>
     <string name="gesture_editor_provider_limit">Entries: %1$d</string>
     <string name="gesture_editor_provider_fewer">Fewer entries</string>
     <string name="gesture_editor_provider_more">More entries</string>
@@ -1481,7 +1481,7 @@
     <string name="chat_link_preview_loading">Downloading link preview</string>
     <string name="chat_link_preview_failed">Preview failed. Tap to retry.</string>
     <string name="chat_link_preview_unavailable">Preview unavailable. Tap to open link.</string>
-    <string name="chat_link_actions">Link actions</string>
+    <string name="chat_link_actions">Link Actions</string>
     <string name="chat_link_open_default">Open in default app</string>
     <string name="chat_link_open_browser">Open in browser</string>
     <string name="chat_link_open_with">Open with</string>
@@ -1489,7 +1489,7 @@
     <string name="chat_link_no_browser">No browser is available to open this link.</string>
     <string name="settings_show_shared_avatars">Show shared user avatars</string>
     <string name="settings_show_shared_avatars_desc">Experimental · Receive HTTPS avatar URLs shared through IRCv3 metadata</string>
-    <string name="network_settings_avatar_section">Device-managed avatar sync</string>
+    <string name="network_settings_avatar_section">Device-Managed Avatar Sync</string>
     <string name="network_settings_avatar_url">HTTPS image URL</string>
     <string name="network_settings_avatar_url_desc">Use a direct image link. {size} can stand in for the size in pixels.</string>
     <string name="network_settings_avatar_loading">Loading saved avatar…</string>
@@ -1505,7 +1505,7 @@
     <string name="network_settings_avatar_clear">Save avatar removal</string>
     <string name="network_settings_avatar_unmanage">Stop managing avatar</string>
     <string name="network_settings_avatar_unmanage_desc">Forget the saved setting without changing the server’s avatar.</string>
-    <string name="avatar_editor_title">Local chat avatar</string>
+    <string name="avatar_editor_title">Local Chat Avatar</string>
     <string name="avatar_editor_action">Edit local chat avatar</string>
     <string name="avatar_import">Import image</string>
     <string name="avatar_import_desc">Keep image only on this device</string>
@@ -1528,11 +1528,11 @@
     <string name="settings_composer_formatting_tools_desc">Show formatting actions in Composer Tools.</string>
     <string name="settings_voice_message_button">Show voice-message button</string>
     <string name="settings_voice_message_button_desc">Show the recording button in IRC chats where voice messages are available.</string>
-    <string name="settings_nickname_tap_action">Nickname tap action</string>
+    <string name="settings_nickname_tap_action">Nickname Tap Action</string>
     <string name="settings_nickname_tap_action_desc">Choose what happens when you tap a message sender’s nickname.</string>
     <string name="settings_nickname_tap_mention">Mention</string>
     <string name="settings_nickname_tap_user_menu">User menu</string>
-    <string name="settings_chat_sounds">Chat sounds</string>
+    <string name="settings_chat_sounds">Chat Sounds</string>
     <string name="settings_chat_sounds_desc">Play subtle sounds when sending or receiving in the open chat.</string>
     <string name="settings_chat_sounds_configure">Configure chat sounds</string>
     <string name="settings_chat_sounds_configure_desc">Set playback, and tune send and receive sounds separately.</string>
@@ -1566,7 +1566,7 @@
     <string name="settings_chat_sounds_enabled">Enabled</string>
     <string name="settings_chat_sounds_cue_volume">Volume</string>
     <string name="settings_chat_sounds_pitch">Pitch (semitones)</string>
-    <string name="settings_chat_sounds_melody">Receive melody</string>
+    <string name="settings_chat_sounds_melody">Receive Melody</string>
     <string name="settings_chat_sounds_melody_musical_hint">Choose Musical variation to use a receive melody.</string>
     <string name="settings_chat_sounds_burst_hint">Receive sounds play up to five times in a burst and restart after two quiet seconds.</string>
     <string name="settings_chat_sounds_preview_send">Preview send</string>
@@ -1590,22 +1590,22 @@
     <string name="settings_chat_sounds_melody_victory">Victory</string>
     <string name="action_stop">Stop</string>
     <string name="action_reset">Reset</string>
-    <string name="settings_chat_list_swipe">Chat swipe action</string>
+    <string name="settings_chat_list_swipe">Chat Swipe Action</string>
     <string name="settings_chat_list_swipe_desc">Choose what swiping a chat does. Archived chats always unarchive.</string>
     <string name="settings_chat_list_swipe_mute">Mute/unmute</string>
     <string name="settings_chat_list_swipe_pin">Pin/unpin</string>
     <string name="settings_chat_list_swipe_none">Nothing</string>
     <string name="settings_mentions_desc">Show mentions, replies to your messages, and keyword matches from all chats in one feed.</string>
-    <string name="settings_mentions_location">Activity location</string>
+    <string name="settings_mentions_location">Activity Location</string>
     <string name="settings_mentions_drawer">Popout drawer</string>
     <string name="settings_mentions_chat_list">Top of chat list</string>
     <string name="settings_mentions_folder_tab">Folder tab</string>
-    <string name="settings_keyword_highlights">Keyword highlights</string>
+    <string name="settings_keyword_highlights">Keyword Highlights</string>
     <string name="settings_keyword_highlights_summary">Highlight whole words and phrases in incoming messages.</string>
     <string name="settings_keyword_highlights_help">Matches are case-insensitive and literal. Matching messages appear in Activity.</string>
     <string name="settings_keyword_highlights_empty">No keyword highlight rules yet.</string>
-    <string name="settings_keyword_highlight_add">Add keyword</string>
-    <string name="settings_keyword_highlight_edit">Edit keyword</string>
+    <string name="settings_keyword_highlight_add">Add Keyword</string>
+    <string name="settings_keyword_highlight_edit">Edit Keyword</string>
     <string name="settings_keyword_highlight_edit_description">Edit keyword “%1$s”</string>
     <string name="settings_keyword_highlight_delete_description">Delete keyword “%1$s”</string>
     <string name="settings_keyword_highlight_phrase">Word or phrase</string>
@@ -1631,7 +1631,7 @@
     <string name="settings_voice_encryption_desc">Uploads use host-blind AES-GCM. IRC servers and bouncers still see the key in the link.</string>
     <string name="settings_voice_section">Voice messages</string>
     <string name="chatlist_voice_message">Voice message</string>
-    <string name="settings_voice_quality">Recording quality</string>
+    <string name="settings_voice_quality">Recording Quality</string>
     <string name="settings_voice_noise_reduction">Noise reduction</string>
     <string name="settings_voice_noise_reduction_desc">Uses device voice processing when available. It may also adjust volume and tone.</string>
     <string name="settings_clear_audio_cache">Clear audio cache</string>
@@ -1640,7 +1640,7 @@
     <string name="settings_audio_cache_clear_failed">Couldn\'t clear audio cache</string>
     <string name="settings_history">History</string>
     <string name="settings_history_summary">History synchronization and storage on this device.</string>
-    <string name="settings_history_sync_mode">History sync</string>
+    <string name="settings_history_sync_mode">History Sync</string>
     <string name="settings_history_sync_balanced">Balanced</string>
     <string name="settings_history_sync_balanced_desc">Load newest messages automatically and fill gaps as you browse.</string>
     <string name="settings_history_sync_aggressive">Aggressive</string>
@@ -1681,7 +1681,7 @@
     <string name="network_settings_resync_up_to_date">Already up to date</string>
     <string name="network_settings_resync_unsupported">This network doesn\'t provide history</string>
     <string name="network_settings_resync_failed">Couldn\'t sync history</string>
-    <string name="settings_history_retention">Keep on this device</string>
+    <string name="settings_history_retention">Keep on This Device</string>
     <string name="settings_history_retention_desc">Keep up to this many chat and other non-presence rows per chat, plus the same number of live presence rows. Older chat can be fetched again only while the server retains it; old presence is not restored. Only networks with server-side history are pruned.</string>
     <string name="settings_history_retention_off">Everything</string>
     <string name="settings_history_retention_off_desc">Never prune local history</string>
@@ -1698,7 +1698,7 @@
     <string name="settings_retention_planner_note">Direct messages keep %1$d× as many rows per category as channels. Sizes are estimates.</string>
     <string name="settings_retention_rows_label">Non-presence rows kept per channel</string>
     <string name="settings_retention_size_label">Database size target (MB)</string>
-    <string name="settings_auto_compact">Compact automatically</string>
+    <string name="settings_auto_compact">Compact Automatically</string>
     <string name="settings_auto_compact_desc">After pruning, rewrite the database file once at least this much space can be freed. The rewrite briefly locks the database.</string>
     <string name="settings_auto_compact_off">Never</string>
     <string name="settings_auto_compact_threshold">When %1$d MB can be freed</string>
@@ -1709,7 +1709,7 @@
     <string name="settings_compact_database_search_desc">Rewrite the database file to return free space to the device.</string>
     <string name="settings_database_compacted">Freed %1$s</string>
     <string name="settings_database_compact_failed">Couldn\'t compact the database</string>
-    <string name="settings_appearance_messages_section">Messages &amp; input</string>
+    <string name="settings_appearance_messages_section">Messages &amp; Input</string>
     <string name="settings_collapse_title_bar">Collapse title bar</string>
     <string name="settings_collapse_title_bar_desc">Shrink the chat title bar and move its menu to a floating button while reading older messages.</string>
     <string name="settings_chat_preview">%1$s chat preview</string>
@@ -1721,23 +1721,23 @@
     <string name="settings_chat_preview_action">waves hello</string>
     <string name="settings_show_timestamps">Show message times</string>
     <string name="settings_show_timestamps_desc">Show the time next to each message</string>
-    <string name="settings_time_format">Time format</string>
+    <string name="settings_time_format">Time Format</string>
     <string name="settings_time_format_auto">Device · %1$s</string>
     <string name="settings_time_format_h12">12-hour</string>
     <string name="settings_time_format_h24">24-hour</string>
     <string name="settings_time_format_custom">Custom</string>
     <string name="settings_time_format_custom_hint">e.g. dd/MM/yyyy - HH:mm:ss</string>
     <string name="settings_time_format_custom_help">SimpleDateFormat pattern — dd/MM/yyyy is day/month/year, HH:mm:ss is 24-hour time with seconds</string>
-    <string name="settings_message_spacing">Message spacing</string>
+    <string name="settings_message_spacing">Message Spacing</string>
     <string name="settings_message_spacing_compact">Compact</string>
     <string name="settings_message_spacing_default">1× spacing</string>
     <string name="settings_message_spacing_relaxed">Relaxed</string>
-    <string name="settings_bubble_corners">Bubble shape</string>
+    <string name="settings_bubble_corners">Bubble Shape</string>
     <string name="settings_bubble_corner_rounded">Rounded</string>
     <string name="settings_bubble_corner_subtle">Subtle</string>
     <string name="settings_bubble_corner_square">Square</string>
     <string name="settings_bubble_corners_desc">Applies to the Comfortable layout</string>
-    <string name="settings_bubble_colors">Message and input colors</string>
+    <string name="settings_bubble_colors">Message and Input Colors</string>
     <string name="settings_bubble_colors_desc">Choose sent and received message backgrounds for the Comfortable message layout. The message input uses the received color in every layout.</string>
     <string name="settings_bubble_color_composer_preview">Type a message</string>
     <string name="settings_bubble_color_sent">Sent messages</string>
@@ -1754,15 +1754,15 @@
     <string name="settings_bubble_color_primary_container">Primary soft</string>
     <string name="settings_bubble_color_secondary_container">Secondary soft</string>
     <string name="settings_bubble_color_tertiary_container">Tertiary soft</string>
-    <string name="settings_bubble_color_custom">Custom color</string>
+    <string name="settings_bubble_color_custom">Custom Color</string>
     <string name="settings_chat_shadows">Chat shadows</string>
     <string name="settings_chat_shadows_desc">Add depth to bubbles, avatars, and reactions in Comfortable layout</string>
-    <string name="settings_wallpaper">Chat wallpaper</string>
+    <string name="settings_wallpaper">Chat Wallpaper</string>
     <string name="settings_wallpaper_none">None</string>
     <string name="settings_people">People</string>
     <string name="settings_friends">Friends</string>
     <string name="settings_fools">Fools</string>
-    <string name="settings_fools_mode">Default fool visibility</string>
+    <string name="settings_fools_mode">Default Fool Visibility</string>
     <string name="settings_fools_mode_desc">Used by fools whose visibility follows the global default.</string>
     <string name="settings_fools_dimmed">Dimmed</string>
     <string name="settings_fools_dimmed_desc">Show readable, subdued messages.</string>
@@ -1773,7 +1773,7 @@
     <string name="settings_fools_collapse_desc">Show a tappable placeholder.</string>
     <string name="settings_fools_hide">Hidden</string>
     <string name="settings_fools_hide_desc">Keep messages stored, but out of the normal timeline.</string>
-    <string name="fool_settings_title">Fool settings · %1$s</string>
+    <string name="fool_settings_title">Fool Settings · %1$s</string>
     <string name="fool_visibility">Visibility</string>
     <string name="fool_visibility_inherit">Follow global (%1$s)</string>
     <string name="fool_notify_mentions">Notify for mentions and replies</string>
@@ -1785,7 +1785,7 @@
     <string name="fool_notifications_both">Mentions and replies on · Direct messages on</string>
     <string name="friends_title">Friends</string>
     <string name="fools_title">Fools</string>
-    <string name="nick_colors_title">Nick colors</string>
+    <string name="nick_colors_title">Nick Colors</string>
     <string name="manage_add_nick_hint">Nickname</string>
     <string name="manage_add">Add</string>
     <string name="manage_remove">Remove</string>
@@ -1823,8 +1823,8 @@
     <string name="drawer_go_online">Go online</string>
     <string name="drawer_settings">Settings</string>
     <string name="drawer_mark_all_read">Mark all as read</string>
-    <string name="mark_all_read_dialog_title_all">Mark all chats as read?</string>
-    <string name="mark_all_read_dialog_title_network">Mark %1$s as read?</string>
+    <string name="mark_all_read_dialog_title_all">Mark All Chats as Read?</string>
+    <string name="mark_all_read_dialog_title_network">Mark %1$s as Read?</string>
     <plurals name="mark_all_read_dialog_message">
         <item quantity="one">This will mark %1$d unread message as read. Read state will sync to other clients where supported.</item>
         <item quantity="other">This will mark %1$d unread messages as read. Read state will sync to other clients where supported.</item>
@@ -1845,7 +1845,7 @@
     <string name="drawer_state_disconnected">Disconnected</string>
 
     <!-- Chat-list scoping (WP-V1, §3.5) -->
-    <string name="chatlist_scoped_empty_title">No chats here yet</string>
+    <string name="chatlist_scoped_empty_title">No Chats Here Yet</string>
     <string name="chatlist_scoped_empty_message">This network has no conversations. Join a channel or start a message.</string>
     <string name="chatlist_scope_clear">Clear network filter</string>
     <string name="chatlist_show_unread">Unread Chats</string>
@@ -1865,17 +1865,17 @@
     <string name="network_settings_status_reconnect">Reconnect</string>
     <string name="network_settings_autoconnect">Connect automatically</string>
     <string name="network_settings_autoconnect_desc">Reconnect to this network on startup.</string>
-    <string name="network_settings_bouncer_networks">Bouncer networks</string>
+    <string name="network_settings_bouncer_networks">Bouncer Networks</string>
     <string name="network_settings_bouncer_networks_desc">Manage networks bound to this soju account</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · via %2$s</string>
     <string name="network_settings_managed_by">Managed by %1$s</string>
     <string name="network_settings_managed_by_desc">Transport and login come from the soju connection</string>
-    <string name="network_settings_server_messages">Server messages</string>
+    <string name="network_settings_server_messages">Server Messages</string>
     <string name="network_settings_network_tools">Privacy and operator tools</string>
     <string name="network_settings_network_tools_desc">Manage ignores, muted chats, and advanced IRC operator commands</string>
-    <string name="network_tools_title">Network tools</string>
+    <string name="network_tools_title">Network Tools</string>
     <string name="network_tools_privacy_section">Privacy</string>
     <string name="network_tools_ignore_hint">Nick or mask</string>
     <string name="network_tools_ignore_help">Examples: alice, alice!*@*, *!user@example.net</string>
@@ -1896,9 +1896,9 @@
     <string name="network_tools_ignores_empty">No ignores on this network.</string>
     <string name="network_tools_enabled">Enabled</string>
     <string name="network_tools_disabled">Disabled</string>
-    <string name="network_tools_mutes_section">Muted chats</string>
+    <string name="network_tools_mutes_section">Muted Chats</string>
     <string name="network_tools_mutes_empty">No channel or direct-message buffers on this network.</string>
-    <string name="network_tools_operator_section">IRCop tools</string>
+    <string name="network_tools_operator_section">IRCop Tools</string>
     <string name="network_tools_operator_help">Requires server operator privileges. Server replies appear in Server messages.</string>
     <string name="network_tools_disconnected">Connect to this network before sending operator commands.</string>
     <string name="network_tools_status">Status: %1$s</string>
@@ -1927,7 +1927,7 @@
     <string name="network_tools_squit_reason">Reason for disconnect</string>
     <string name="network_tools_confirm_kill_title">Kill %1$s?</string>
     <string name="network_tools_confirm_kill_body">This disconnects %1$s from the entire network, not just a channel. They can usually reconnect right away unless a ban is also set.</string>
-    <string name="network_tools_confirm_rehash_title">Rehash the server?</string>
+    <string name="network_tools_confirm_rehash_title">Rehash the Server?</string>
     <string name="network_tools_confirm_rehash_body">Reloads the server\'s configuration. Users stay connected, but a broken configuration can take the server down.</string>
     <string name="network_tools_confirm_connect_title">Link %1$s?</string>
     <string name="network_tools_confirm_connect_body">Tells the server to open a new server-to-server link to %1$s. A wrong target can disrupt network routing.</string>
@@ -1947,16 +1947,16 @@
     <string name="moderation_reason_offtopic">Off-topic</string>
 
     <!-- Add network (WP-V2, §5.4) -->
-    <string name="add_network_title">Add network</string>
-    <string name="add_network_type_section">Connection type</string>
-    <string name="add_network_details_section">Server and login</string>
+    <string name="add_network_title">Add Network</string>
+    <string name="add_network_type_section">Connection Type</string>
+    <string name="add_network_details_section">Server and Login</string>
     <string name="add_network_preset_section">Network</string>
     <string name="add_network_preset_custom">Custom</string>
     <string name="add_network_preset_custom_desc">Enter any IRC server manually</string>
     <string name="add_network_preset_secure">Secure networks</string>
     <string name="add_network_preset_legacy">Legacy unencrypted</string>
     <string name="add_network_preset_unencrypted">Unencrypted</string>
-    <string name="community_title">motd community</string>
+    <string name="community_title">motd Community</string>
     <string name="community_channel">#motd on Libera.Chat</string>
     <string name="community_join">Join</string>
     <string name="community_dismiss">Dismiss</string>
@@ -1970,7 +1970,7 @@
     <string name="community_timeout">The server did not confirm joining in time. Check your connection before trying again.</string>
     <string name="community_rejected">The server refused the join.</string>
     <string name="community_failed">Could not join the community. Check your connection and try again.</string>
-    <string name="add_network_plaintext_title">Connect without encryption?</string>
+    <string name="add_network_plaintext_title">Connect Without Encryption?</string>
     <string name="add_network_plaintext_message">Your password and messages may be visible to the network. Continue only if this server does not support TLS.</string>
     <string name="add_network_plaintext_continue">Connect anyway</string>
     <string name="add_network_kind_network">IRC network</string>
@@ -1988,7 +1988,7 @@
     <string name="bouncer_connect">Connect</string>
     <string name="bouncer_show_in_motd">Shown in motd</string>
     <string name="bouncer_delete_from_bouncer">Delete from bouncer</string>
-    <string name="bouncer_delete_confirm_title">Delete network?</string>
+    <string name="bouncer_delete_confirm_title">Delete Network?</string>
     <string name="bouncer_delete_confirm_message">This removes %1$s from the bouncer permanently.</string>
     <string name="bouncer_add_to_bouncer">Add network to bouncer</string>
     <string name="bouncer_field_name">Name</string>
@@ -2012,7 +2012,7 @@
     <string name="bouncer_commands_unverified">Commands unverified</string>
     <string name="bouncer_probe_again">Check commands again</string>
     <string name="bouncer_networks_help">Networks come from soju’s machine-readable listing. “Shown in motd” controls the local chat mirror; editing changes the bouncer itself.</string>
-    <string name="bouncer_network_create_title">Add network</string>
+    <string name="bouncer_network_create_title">Add Network</string>
     <string name="bouncer_network_update_title">Edit %1$s</string>
     <string name="bouncer_network_create_help">Use a complete IRC URL, such as ircs://irc.libera.chat:6697. Passwords and connect commands are never saved in app history.</string>
     <string name="bouncer_network_update_help">Only filled fields are sent. Existing server-side values are left unchanged.</string>
@@ -2033,7 +2033,7 @@
     <string name="bouncer_channel_detach_on">Detach on</string>
     <string name="bouncer_channel_filter_help"><xliff:g id="default_value">default</xliff:g>, <xliff:g id="none_value">none</xliff:g>, <xliff:g id="highlight_value">highlight</xliff:g>, or <xliff:g id="message_value">message</xliff:g></string>
     <string name="bouncer_channel_duration_help">Soju duration, for example <xliff:g id="hour_example">1h</xliff:g> or <xliff:g id="minute_example">30m</xliff:g></string>
-    <string name="bouncer_channel_delete_title">Delete channel configuration?</string>
+    <string name="bouncer_channel_delete_title">Delete Channel Configuration?</string>
     <string name="bouncer_channel_delete_message">Remove %1$s from %2$s on the bouncer?</string>
     <string name="bouncer_account_identity">Fallback identity</string>
     <string name="bouncer_account_identity_help">Used when an individual network does not override your nickname or real name.</string>
@@ -2042,39 +2042,39 @@
     <string name="bouncer_sasl_set">Set SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
     <string name="bouncer_reset">Reset</string>
-    <string name="bouncer_sasl_reset_title">Reset upstream authentication?</string>
+    <string name="bouncer_sasl_reset_title">Reset Upstream Authentication?</string>
     <string name="bouncer_sasl_reset_message">This removes SASL and CertFP credentials for %1$s.</string>
     <string name="bouncer_certfp_help">CertFP generates a private key on soju and switches this network to SASL EXTERNAL.</string>
     <string name="bouncer_certfp_generate">Generate CertFP</string>
     <string name="bouncer_certfp_show">Show fingerprints</string>
-    <string name="bouncer_certfp_generate_title">Generate a new certificate?</string>
+    <string name="bouncer_certfp_generate_title">Generate a New Certificate?</string>
     <string name="bouncer_certfp_generate_message">This replaces upstream authentication for %1$s with a new certificate.</string>
     <string name="bouncer_admin_users">Users</string>
     <string name="bouncer_admin_users_help">Create and manage soju accounts. Destructive actions require explicit confirmation.</string>
     <string name="bouncer_user_create">Add user</string>
-    <string name="bouncer_user_create_title">Add soju user</string>
-    <string name="bouncer_user_update_title">Update soju user</string>
+    <string name="bouncer_user_create_title">Add soju User</string>
+    <string name="bouncer_user_update_title">Update soju User</string>
     <string name="bouncer_user_target">Target username</string>
     <string name="bouncer_user_target_help">Leave blank to update %1$s.</string>
     <string name="bouncer_user_admin">Administrator</string>
     <string name="bouncer_user_disable_password">Disable password login</string>
     <string name="bouncer_user_max_networks">Maximum networks</string>
-    <string name="bouncer_user_delete_title">Delete soju user?</string>
+    <string name="bouncer_user_delete_title">Delete soju User?</string>
     <string name="bouncer_user_delete_help">Enter the username twice. Soju will then issue its own one-time confirmation token.</string>
     <string name="bouncer_user_delete_type_name">Type the username again</string>
-    <string name="bouncer_user_delete_final_title">Final deletion confirmation</string>
+    <string name="bouncer_user_delete_final_title">Final Deletion Confirmation</string>
     <string name="bouncer_user_delete_final_message">Soju confirmed the request. Permanently delete %1$s? Deleting your own account disconnects this client; cached chats stay local.</string>
     <string name="bouncer_user_run">Run as user</string>
-    <string name="bouncer_user_run_title">Run BouncerServ command as user</string>
+    <string name="bouncer_user_run_title">Run BouncerServ Command as User</string>
     <string name="bouncer_admin_server">Server</string>
     <string name="bouncer_admin_server_help">Server-wide controls affect every bouncer user.</string>
     <string name="bouncer_server_notice">Broadcast notice</string>
-    <string name="bouncer_server_notice_title">Broadcast server notice</string>
+    <string name="bouncer_server_notice_title">Broadcast Server Notice</string>
     <string name="bouncer_server_notice_message">Notice</string>
     <string name="bouncer_server_notice_warning">This message is sent to every connected bouncer user.</string>
     <string name="bouncer_debug_enable">Enable debug</string>
     <string name="bouncer_debug_disable">Disable debug</string>
-    <string name="bouncer_debug_enable_title">Enable sensitive server logging?</string>
+    <string name="bouncer_debug_enable_title">Enable Sensitive Server Logging?</string>
     <string name="bouncer_debug_enable_warning">Soju debug logs may contain credentials and message contents. Enable only while actively diagnosing a problem, then disable it.</string>
     <string name="bouncer_console_command">One BouncerServ command</string>
     <string name="bouncer_console_help">Commands are sent exactly once. Sensitive arguments are redacted from local history.</string>
@@ -2082,11 +2082,11 @@
     <string name="bouncer_console_empty">No cached BouncerServ output yet.</string>
 
     <!-- Channel browser (WP-V4, §5.7) -->
-    <string name="channel_list_title">Browse channels</string>
+    <string name="channel_list_title">Browse Channels</string>
     <string name="channel_list_network">Network</string>
     <string name="channel_list_search_hint">Filter names and topics</string>
     <string name="channel_list_root_cant_browse">This soju account can\'t browse channels. Open one of its networks instead.</string>
-    <string name="channel_list_empty">No channels found</string>
+    <string name="channel_list_empty">No Channels Found</string>
     <string name="channel_list_search_action">Search network</string>
     <string name="channel_list_refresh">Refresh channel list</string>
     <string name="channel_list_loading">Loading channels…</string>
@@ -2095,12 +2095,12 @@
     <string name="channel_list_sort_population">Population</string>
     <string name="channel_list_last_fetch">Last fetched: %1$s</string>
     <string name="channel_list_matched">Matching channels received: %1$d</string>
-    <string name="channel_list_popular">Most populated</string>
+    <string name="channel_list_popular">Most Populated</string>
     <string name="channel_list_include_smaller">Include smaller channels</string>
     <string name="channel_list_smaller">Smaller channels first</string>
-    <string name="channel_list_local">Local matches</string>
+    <string name="channel_list_local">Local Matches</string>
     <string name="channel_list_local_scope">Only channels already loaded. Search the network to look up more channel names.</string>
-    <string name="channel_list_remote">Network results</string>
+    <string name="channel_list_remote">Network Results</string>
     <string name="channel_list_remote_duplicates">All network matches are already in the local results.</string>
     <string name="channel_list_show_topic">Expand topic</string>
     <string name="channel_list_hide_topic">Collapse topic</string>
@@ -2124,8 +2124,8 @@
     <string name="channel_list_checking_message">Looking for the active IRC connection.</string>
     <string name="channel_list_connecting">Connecting…</string>
     <string name="channel_list_connecting_message">Channels will appear when this network is ready.</string>
-    <string name="channel_list_unavailable">Connection unavailable</string>
-    <string name="channel_list_offline">Network offline</string>
+    <string name="channel_list_unavailable">Connection Unavailable</string>
+    <string name="channel_list_offline">Network Offline</string>
     <string name="channel_list_offline_message">Connect this network to browse its channels.</string>
     <string name="channel_list_connect">Connect</string>
     <string name="channel_list_connect_failed">Couldn\'t connect. Try again.</string>
@@ -2134,7 +2134,7 @@
     <!-- Nick action sheet + whois (WP-V3, §5.8) -->
     <string name="nick_sheet_message">Message</string>
     <string name="nick_sheet_mention">Mention</string>
-    <string name="nick_private_note">Private note</string>
+    <string name="nick_private_note">Private Note</string>
     <string name="nick_private_note_verifying">Checking IRC account…</string>
     <string name="nick_sheet_invite_to_channel">Invite to channel</string>
     <string name="nick_sheet_add_friend">Add to friends</string>
@@ -2182,12 +2182,12 @@
     <string name="chat_reaction_send_failed">Couldn\'t update reaction — try again</string>
 
     <!-- Topic edit from ChannelInfo (WP-V3, §5.8) -->
-    <string name="channelinfo_topic_edit_title">Edit topic</string>
+    <string name="channelinfo_topic_edit_title">Edit Topic</string>
     <string name="channelinfo_topic_edit_action">Edit topic</string>
     <string name="channelinfo_topic_edit_hint">Channel topic</string>
     <string name="channelinfo_topic_edit_save">Save</string>
     <string name="channelinfo_topic_edit_failed">Couldn\'t send topic. Try again.</string>
-    <string name="irc_invite_user_title">Invite user</string>
+    <string name="irc_invite_user_title">Invite User</string>
     <string name="irc_invite_nick_title">Invite %1$s</string>
     <string name="irc_invite_nick_subtitle">Choose one of your channels on this network</string>
     <string name="irc_invite_nick_label">Nickname</string>
@@ -2208,7 +2208,7 @@
 
     <!-- Channel operator controls. Flag modes are actions, not switches: nothing parses 324, so
          the app cannot know which modes a channel currently has. -->
-    <string name="channelinfo_controls_title">Channel controls</string>
+    <string name="channelinfo_controls_title">Channel Controls</string>
     <string name="channelinfo_group_join">Who can join</string>
     <string name="channelinfo_group_conversation">Conversation</string>
     <string name="channelinfo_group_bans">Bans</string>
@@ -2231,17 +2231,17 @@
     <string name="channelinfo_key_row_desc">People must enter a password to join</string>
     <string name="channelinfo_key_set">Set…</string>
     <string name="channelinfo_key_remove">Remove</string>
-    <string name="channelinfo_key_dialog_title">Set join password</string>
+    <string name="channelinfo_key_dialog_title">Set Join Password</string>
     <string name="channelinfo_key_hint">Password</string>
     <string name="channelinfo_key_rule">No spaces or commas</string>
     <string name="channelinfo_key_confirm">Set password</string>
     <string name="channelinfo_limit_row">Member limit</string>
     <string name="channelinfo_limit_row_desc">Cap how many people can be in the channel</string>
-    <string name="channelinfo_limit_dialog_title">Set member limit</string>
+    <string name="channelinfo_limit_dialog_title">Set Member Limit</string>
     <string name="channelinfo_limit_hint">Limit</string>
     <string name="channelinfo_limit_confirm">Set limit</string>
     <string name="channelinfo_bans_row">Manage bans</string>
-    <string name="channelinfo_ban_dialog_title">Ban someone</string>
+    <string name="channelinfo_ban_dialog_title">Ban Someone</string>
     <string name="channelinfo_ban_who">Who</string>
     <string name="channelinfo_ban_scope_nick">Just this nickname</string>
     <string name="channelinfo_ban_scope_nick_desc">Stops working if they change their nickname</string>
@@ -2256,12 +2256,12 @@
     <string name="channelinfo_ban_also_kick">Also kick them out now</string>
     <string name="channelinfo_ban_persists">Bans stay until an op removes them.</string>
     <string name="channelinfo_excepts_row">Ban exceptions</string>
-    <string name="channelinfo_excepts_dialog_title">Add ban exception</string>
+    <string name="channelinfo_excepts_dialog_title">Add Ban Exception</string>
     <string name="channelinfo_excepts_desc">Lets someone join even if a ban matches them</string>
     <string name="channelinfo_invex_row">Invite exceptions</string>
-    <string name="channelinfo_invex_dialog_title">Add invite exception</string>
+    <string name="channelinfo_invex_dialog_title">Add Invite Exception</string>
     <string name="channelinfo_invex_desc">Lets someone join without an invite while the channel is invite-only</string>
-    <string name="channelinfo_custom_mode_row">Custom mode</string>
+    <string name="channelinfo_custom_mode_row">Custom Mode</string>
     <string name="channelinfo_custom_mode_desc">Modes vary by network. Anything not listed above depends on this server — check its documentation.</string>
     <string name="channelinfo_custom_mode_needs_value">+%1$s needs a value</string>
     <string name="channelinfo_custom_mode_unknown">%1$s isn\'t advertised by this network</string>
@@ -2274,11 +2274,11 @@
     <!-- Delete chat/buffer from the chat list (swipe-to-dismiss + long-press menu). Appended at
          end to avoid a same-file clobber with the parallel webpush-strings agent. -->
     <string name="chatlist_delete">Delete chat</string>
-    <string name="chatlist_delete_confirm_title">Delete chat?</string>
+    <string name="chatlist_delete_confirm_title">Delete Chat?</string>
     <string name="chatlist_delete_confirm_channel">%1$s hides immediately. If you are offline, leaving completes after reconnect. History is removed after the server accepts the leave.</string>
     <string name="chatlist_delete_confirm_message">This permanently removes %1$s and its history from this device.</string>
     <string name="chatlist_forget">Forget chat</string>
-    <string name="chatlist_forget_confirm_title">Forget chat?</string>
+    <string name="chatlist_forget_confirm_title">Forget Chat?</string>
     <string name="chatlist_forget_confirm_message">Remove this chat and its downloaded messages from this device. Your bouncer may keep its own history. The chat will return only if you start a new conversation or receive a new message.</string>
     <string name="chatlist_forget_action">Forget</string>
 
@@ -2305,13 +2305,13 @@
     <!-- Local flat chat folders and reviewed Auto-group. -->
     <string name="folders_all">All</string>
     <string name="folders_manage">Manage Folders</string>
-    <string name="folders_create">Create folder</string>
-    <string name="folders_edit">Edit folder</string>
-    <string name="folders_delete">Delete folder</string>
+    <string name="folders_create">Create Folder</string>
+    <string name="folders_edit">Edit Folder</string>
+    <string name="folders_delete">Delete Folder</string>
     <string name="folders_delete_confirm">Delete this folder? Chats return to their ungrouped list.</string>
-    <string name="folders_missing">This folder no longer exists</string>
+    <string name="folders_missing">This Folder No Longer Exists</string>
     <string name="folders_name">Folder name</string>
-    <string name="folders_choose_icon">Choose icon</string>
+    <string name="folders_choose_icon">Choose Icon</string>
     <string name="folders_search_chats">Search chats</string>
     <plurals name="folders_assigned_count">
         <item quantity="one">%1$d chat assigned</item>
@@ -2324,7 +2324,7 @@
     <string name="folders_none">No folder</string>
     <string name="folders_expand">Expand folder</string>
     <string name="folders_collapse">Collapse folder</string>
-    <string name="folders_auto_group">Auto-group</string>
+    <string name="folders_auto_group">Auto-Group</string>
     <string name="folders_auto_group_empty">No suggestions</string>
     <string name="folders_matched_prefix">Matched prefix: %1$s</string>
     <string name="folders_new_destination">New folder</string>
@@ -2346,8 +2346,8 @@
     <string name="chatlist_clear_activity_dot_supporting">Loads missing history without marking messages read</string>
     <string name="chatlist_remove">Remove</string>
     <plurals name="chatlist_remove_confirm_title">
-        <item quantity="one">Remove %d chat?</item>
-        <item quantity="other">Remove %d chats?</item>
+        <item quantity="one">Remove %d Chat?</item>
+        <item quantity="other">Remove %d Chats?</item>
     </plurals>
     <plurals name="chatlist_remove_channels">
         <item quantity="one">%d channel hides immediately. If you are offline, leaving completes after reconnect. History is removed after each accepted leave.</item>
@@ -2369,7 +2369,7 @@
     <string name="chatlist_archived_revealed_announcement">Archived chats revealed</string>
     <string name="chatlist_archived_hidden_announcement">Archived chats hidden</string>
     <string name="chatlist_invitations">Invitations</string>
-    <string name="chatlist_invitations_empty">No invitations</string>
+    <string name="chatlist_invitations_empty">No Invitations</string>
     <plurals name="chatlist_invitations_count">
         <item quantity="one">Invitations (%1$d)</item>
         <item quantity="other">Invitations (%1$d)</item>
@@ -2435,12 +2435,12 @@
     <string name="settings_wallpaper_color_percent">%1$d%%</string>
     <string name="settings_wallpaper_color_hex">Hex color (#RRGGBB)</string>
     <string name="settings_wallpaper_color_invalid">Enter six hexadecimal digits, for example #FFFFFF.</string>
-    <string name="settings_wallpaper_color_preview">Wallpaper preview</string>
+    <string name="settings_wallpaper_color_preview">Wallpaper Preview</string>
     <string name="settings_wallpaper_color_apply">Apply</string>
     <string name="theme_color_swatches">Current theme colors</string>
     <string name="theme_color_swatch_description">%1$s, %2$s</string>
 
-    <string name="settings_app_icon_section">App icon</string>
+    <string name="settings_app_icon_section">App Icon</string>
     <string name="settings_app_icon_default">Teal ceramic</string>
     <string name="settings_app_icon_mono">Mono</string>
     <string name="settings_app_icon_terminal">Terminal</string>
@@ -2450,7 +2450,7 @@
     <string name="settings_app_icon_light">Light</string>
 
     <!-- Avatar style picker -->
-    <string name="settings_avatar_style">Avatar style</string>
+    <string name="settings_avatar_style">Avatar Style</string>
     <string name="settings_avatar_monogram">Monogram</string>
     <string name="settings_avatar_initials">Initials</string>
     <string name="settings_avatar_irc_sprite">IRC Sprites</string>
@@ -2481,7 +2481,7 @@
 
     <!-- Adaptive chat workspace -->
     <string name="chat_workspace_resize">Resize conversation list</string>
-    <string name="chat_workspace_empty_title">Choose a conversation</string>
+    <string name="chat_workspace_empty_title">Choose a Conversation</string>
     <string name="chat_workspace_empty_message">Messages will appear here without hiding your chat list.</string>
 
     <!-- App font picker -->
@@ -2497,7 +2497,7 @@
     <string name="settings_font_custom_invalid">Couldn\'t load that font file</string>
 
     <!-- QR friend onboarding -->
-    <string name="contact_invite_create_title">Share contact invite</string>
+    <string name="contact_invite_create_title">Share Contact Invite</string>
     <string name="contact_invite_no_connected_networks">Connect to an IRC network before creating a contact invite.</string>
     <string name="contact_invite_network_label">Connected network</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
@@ -2505,10 +2505,10 @@
     <string name="contact_invite_scan_compact">Scan once to install or open motd, then scan again to accept the invite.</string>
     <string name="contact_invite_qr_description">QR contact invitation for %1$s on %2$s</string>
     <string name="contact_invite_share_qr">Share QR</string>
-    <string name="contact_invite_review_title">Connect with</string>
+    <string name="contact_invite_review_title">Connect With</string>
     <string name="contact_invite_review_explanation">This will connect to the network and open a private message with %1$s. This invitation does not verify who owns that nickname.</string>
     <string name="contact_invite_opening">Opening a private message with %1$s…</string>
-    <string name="invite_scan_title">Scan invite</string>
+    <string name="invite_scan_title">Scan Invite</string>
     <string name="invite_scan_permission_help">Allow camera access to scan the invite. Frames stay on this device and are never recorded, stored, or uploaded.</string>
     <string name="invite_scan_no_camera">No camera is available. Paste a motd invite link below.</string>
     <string name="invite_scan_allow_camera">Allow camera</string>
@@ -2524,13 +2524,13 @@
     <string name="invite_scan_detected">QR detected…</string>
     <string name="invite_scan_torch_on">Turn flashlight on</string>
     <string name="invite_scan_torch_off">Turn flashlight off</string>
-    <string name="invite_join_title">Join a chat</string>
+    <string name="invite_join_title">Join a Chat</string>
     <string name="invite_step">Step %1$d of %2$d</string>
-    <string name="invite_review_title">You’re invited to</string>
+    <string name="invite_review_title">You’re Invited To</string>
     <string name="invite_on_network">on %1$s</string>
     <string name="invite_review_warning">Only accept invitations from people you trust.</string>
     <string name="invite_review_continue">Choose your name</string>
-    <string name="invite_identity_title">Choose your name</string>
+    <string name="invite_identity_title">Choose Your Name</string>
     <string name="invite_identity_help">Other people in the chat will see this name. You can protect it after joining.</string>
     <string name="invite_show_details">Show connection details</string>
     <string name="invite_hide_details">Hide connection details</string>
@@ -2546,28 +2546,28 @@
     <string name="invite_connecting">Connecting to %1$s…</string>
     <string name="invite_joining">Joining %1$s…</string>
     <string name="invite_connected_as">Connected as %1$s</string>
-    <string name="invite_ready">You are ready to chat</string>
-    <string name="invite_failed">Could not join</string>
+    <string name="invite_ready">You Are Ready to Chat</string>
+    <string name="invite_failed">Could Not Join</string>
     <string name="invite_ask_sender">Tell the sender to invite nickname %1$s, then retry.</string>
     <string name="invite_account_preprovisioned">This chat requires an existing account. Ask the person who invited you for help.</string>
     <string name="invite_contains_key">Private-channel access is included in this invitation.</string>
-    <string name="account_setup_title">Keep this name</string>
+    <string name="account_setup_title">Keep This Name</string>
     <string name="invite_friend">Invite friend</string>
-    <string name="invite_create_title">Invite a friend</string>
+    <string name="invite_create_title">Invite a Friend</string>
     <string name="invite_create_plaintext_warning">Warning: this connection is not encrypted.</string>
     <string name="invite_create_guest_warning">Your friend joins as a guest and chooses their own name.</string>
     <string name="invite_channel_key_optional">Private channel password (optional)</string>
     <string name="invite_add_channel_key">Add private channel password</string>
     <string name="invite_include_key">Include password</string>
     <string name="invite_qr_description">QR invitation to %1$s</string>
-    <string name="invite_how_it_works">How it works</string>
+    <string name="invite_how_it_works">How It Works</string>
     <string name="invite_step_scan">Have your friend scan this code to open the motd download page.</string>
     <string name="invite_step_rescan">Install or open motd, then scan the same code inside the app.</string>
     <string name="invite_share">Share invite</string>
     <string name="invite_copy_uri">Copy invite link</string>
     <string name="invite_share_body">Install motd if needed. Then open motd, choose Scan invite QR, and paste this invitation:\n%1$s</string>
     <string name="invite_policy_warning">Some private chats may still require approval or an account.</string>
-    <string name="invite_key_warning_title">Share private channel password?</string>
+    <string name="invite_key_warning_title">Share Private Channel Password?</string>
     <string name="invite_key_warning_message">Anyone who can see this code or link can use the password. Share it only with people you trust.</string>
     <string name="account_reminder_message">You are chatting as a guest. Protect this nickname for future visits.</string>
     <string name="account_reminder_not_now">Not now</string>
@@ -2589,13 +2589,13 @@
     <string name="account_setup_success">Account ready</string>
 
     <!-- Settings deep cleanup -->
-    <string name="settings_nick_palette">Nickname color palette</string>
+    <string name="settings_nick_palette">Nickname Color Palette</string>
     <string name="settings_nick_palette_desc">Choose the set of colors used for nicknames and avatars.</string>
     <string name="settings_nick_palette_disabled">Turn on Colored nicknames to choose a palette.</string>
     <string name="settings_group_connections">Connections</string>
     <string name="settings_group_experience">Experience</string>
     <string name="settings_group_services">Services</string>
-    <string name="settings_group_data_support">Data and support</string>
+    <string name="settings_group_data_support">Data and Support</string>
     <plurals name="settings_network_count">
         <item quantity="one">%1$d network</item>
         <item quantity="other">%1$d networks</item>
@@ -2604,19 +2604,19 @@
     <string name="settings_search_close">Close settings search</string>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_prompt">Type a setting or section name.</string>
-    <string name="settings_search_results">Search results</string>
+    <string name="settings_search_results">Search Results</string>
     <string name="settings_search_empty">No settings match your search.</string>
     <string name="settings_search_network_title">%1$s · %2$s</string>
     <string name="settings_search_network_summary">Open this section for this network.</string>
     <string name="settings_about_summary_search">Version, diagnostics, license, and project links.</string>
     <string name="settings_upload_limit_desc_search">Set maximum upload size.</string>
-    <string name="settings_networks_empty_title">No networks configured</string>
+    <string name="settings_networks_empty_title">No Networks Configured</string>
     <string name="settings_networks_empty_message">Add a network or scan an invite to start connecting.</string>
     <string name="settings_network_supporting_status">%1$s · %2$s</string>
     <string name="network_settings_status_connected">Connected</string>
     <string name="network_settings_status_attention">Needs attention</string>
 
-    <string name="settings_upload_provider">Upload provider</string>
+    <string name="settings_upload_provider">Upload Provider</string>
     <plurals name="settings_upload_expiry_hours">
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
@@ -2642,7 +2642,7 @@
     <string name="upload_backend_soju_desc">Files, photos, and text · current chat’s bouncer</string>
     <string name="upload_backend_termbin_desc">Text only · unencrypted TCP</string>
 
-    <string name="backup_export_title">Export configuration</string>
+    <string name="backup_export_title">Export Configuration</string>
     <string name="backup_export_guidance">Exports networks, folders, anchored chat order, and settings. Messages, history, drafts, generated push keys, cached previews, upload history, certificate pins, channel keys, and runtime state stay on this device.</string>
     <string name="backup_export_without_credentials">Without credentials</string>
     <string name="backup_export_without_credentials_desc">Recommended. Passwords and private connection links are excluded; client certificates always stay device-local.</string>
@@ -2653,7 +2653,7 @@
     <string name="backup_choose_export_destination">Choose destination</string>
     <string name="backup_export_progress">Exporting configuration…</string>
     <string name="backup_export_success">Configuration exported.</string>
-    <string name="backup_import_title">Import configuration</string>
+    <string name="backup_import_title">Import Configuration</string>
     <string name="backup_import_guidance">Choose a motd backup to preview changes before applying them.</string>
     <string name="backup_choose_import_file">Choose backup</string>
     <string name="backup_selected_file">Selected backup</string>
@@ -2661,7 +2661,7 @@
     <string name="backup_plain">Not encrypted; previewed automatically</string>
     <string name="backup_import_password">Backup password</string>
     <string name="backup_preview_action">Preview</string>
-    <string name="backup_import_mode">Import mode</string>
+    <string name="backup_import_mode">Import Mode</string>
     <string name="backup_import_merge">Merge</string>
     <string name="backup_import_merge_desc">Update matching networks and keep local-only networks.</string>
     <string name="backup_import_replace">Replace</string>
@@ -2699,7 +2699,7 @@
         <item quantity="one">%1$d network needs credentials before connecting.</item>
         <item quantity="other">%1$d networks need credentials before connecting.</item>
     </plurals>
-    <string name="backup_replace_confirm_title">Replace local configuration?</string>
+    <string name="backup_replace_confirm_title">Replace Local Configuration?</string>
     <plurals name="backup_replace_confirm_message">
         <item quantity="one">This removes %1$d local network and its local message history. This cannot be undone.</item>
         <item quantity="other">This removes %1$d local networks and their local message history. This cannot be undone.</item>
@@ -2717,7 +2717,7 @@
     <string name="backup_error_import">Could not import configuration. No error details were exposed.</string>
 
     <string name="network_settings_initial_away_invalid">Enter a valid IRC away message without line breaks.</string>
-    <string name="network_settings_bouncer_identity_title">Update bouncer connection?</string>
+    <string name="network_settings_bouncer_identity_title">Update Bouncer Connection?</string>
     <plurals name="network_settings_bouncer_identity_message">
         <item quantity="one">This changes the connection or login inherited by %1$d local bouncer mirror. Keep it, or remove its local buffers and history. Removing it does not change anything on the bouncer.</item>
         <item quantity="other">This changes the connection or login inherited by %1$d local bouncer mirrors. Keep them, or remove their local buffers and history. Removing them does not change anything on the bouncer.</item>
@@ -2736,7 +2736,7 @@
     <string name="settings_voice_quality_data_saver_desc" translatable="false">Opus 24 kbps · AAC 32 kbps</string>
     <string name="settings_voice_quality_balanced_desc" translatable="false">Opus 48 kbps · AAC 64 kbps</string>
     <string name="settings_voice_quality_high_desc" translatable="false">Opus 64 kbps · AAC 96 kbps</string>
-    <string name="about_support_section">Support and diagnostics</string>
+    <string name="about_support_section">Support and Diagnostics</string>
     <string name="about_project_section">Project</string>
     <string name="about_license_url" translatable="false">https://github.com/trevarj/motd/blob/main/LICENSE</string>
     <string name="about_donations_section">Donations</string>
@@ -2764,7 +2764,7 @@
     <string name="dcc_state_expired">Expired</string>
     <string name="dcc_state_removed">Removed</string>
     <string name="settings_conversation_section">Conversation</string>
-    <string name="settings_voice_audio_section">Voice and audio</string>
+    <string name="settings_voice_audio_section">Voice and Audio</string>
     <string name="settings_media_disabled_explanation">Turn on Show images to configure automatic media loading.</string>
     <string name="settings_auto_away_disabled_explanation">Turn on Away when backgrounded to configure this.</string>
     <string name="add_network_preset_tls_endpoint">%1$s:%2$d · TLS</string>
@@ -2795,11 +2795,11 @@
     <string name="gesture_icon_power">Power</string>
     <string name="gesture_icon_link">Link</string>
     <string name="gesture_icon_more">More</string>
-    <string name="ai_text_tools">Composer text tools</string>
+    <string name="ai_text_tools">Composer Text Tools</string>
     <string name="ai_text_tools_summary">Experimental on-device correction, writing styles and translation. Review results: facts and formatting may change.</string>
     <string name="ai_import_text_model">Import Qwen text model</string>
     <string name="ai_import_text_model_summary">Select the exact <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> artifact. Other GGUF files are unsupported.</string>
-    <string name="ai_download_text_model">Download Qwen text model</string>
+    <string name="ai_download_text_model">Download Qwen Text Model</string>
     <string name="ai_text_download_disclosure">1.28 GB download: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, quantized by Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nRequires 1.28 GB plus 256 MiB free storage; runtime RAM is additional.\nSetup contacts Hugging Face/CDN and reveals ordinary network metadata; your text is never uploaded. Downloading does not enable the feature.</string>
     <string name="ai_error_network">The model download failed</string>
     <string name="ai_error_checksum_mismatch">The downloaded assets do not match the supported model</string>
@@ -2807,7 +2807,7 @@
     <string name="ai_error_input_too_long">The text is too long</string>
     <string name="ai_error_invalid_output">The generated text is invalid</string>
     <string name="ai_error_no_text">No text to translate</string>
-    <string name="ai_text_translate_message">Translate message</string>
+    <string name="ai_text_translate_message">Translate Message</string>
     <string name="ai_text_quality_caveat">Experimental: check the result. Meaning, facts and language may be wrong. Results are plain text; original IRC formatting is lost.</string>
     <string name="ai_text_composer_context">Review a new version before applying it to your draft.</string>
     <string name="ai_text_message_context">Translate on-device without changing this message.</string>
@@ -2835,23 +2835,23 @@
     <string name="ai_text_close">Close</string>
     <string name="ai_text_open_setup">Open setup</string>
     <string name="ai_text_choose_language">Choose language</string>
-    <string name="ai_text_translation_language">Translation language</string>
+    <string name="ai_text_translation_language">Translation Language</string>
     <string name="ai_text_other">Other…</string>
-    <string name="ai_text_other_language">Other language</string>
+    <string name="ai_text_other_language">Other Language</string>
     <string name="ai_text_language_name">Language name</string>
     <string name="ai_text_other_bounds">2–48 letters, spaces, hyphens, apostrophes or parentheses. Experimental: this language has not been validated.</string>
-    <string name="ai_text_custom_styles">Custom styles</string>
+    <string name="ai_text_custom_styles">Custom Styles</string>
     <string name="ai_text_add_style">Add style</string>
-    <string name="ai_text_writing_style">Writing style</string>
+    <string name="ai_text_writing_style">Writing Style</string>
     <string name="ai_text_style_name">Name (1–40 characters)</string>
     <string name="ai_text_style_instruction">Style instruction (up to 4096 UTF-8 bytes)</string>
-    <string name="ai_text_preferences">Text preferences</string>
+    <string name="ai_text_preferences">Text Preferences</string>
     <string name="ai_text_model_license">Apache-2.0 license</string>
     <string name="ai_text_model_license_url" translatable="false">https://www.apache.org/licenses/LICENSE-2.0</string>
     <string name="read_aloud_title">TTS Reader</string>
     <string name="read_aloud_start">TTS Reader</string>
     <string name="read_aloud_stop">Stop TTS Reader</string>
-    <string name="read_aloud_options">Voice options</string>
+    <string name="read_aloud_options">Voice Options</string>
     <string name="read_aloud_settings_summary">Choose an installed Android voice, speed, pitch, and message gap. Preview does not enable chat reading.</string>
     <string name="read_aloud_waiting">Waiting for new messages</string>
     <string name="read_aloud_preparing">Preparing offline speech…</string>
@@ -2933,7 +2933,7 @@
     <string name="read_aloud_pitch_name">Pitch</string>
     <string name="read_aloud_gap_name">Gap after completion</string>
     <string name="read_aloud_gap_value">%1$d ms</string>
-    <string name="upload_metadata_warning_title">Send original file?</string>
+    <string name="upload_metadata_warning_title">Send Original File?</string>
     <string name="upload_metadata_warning_body">Metadata removal is not supported for this file. The original may include private information such as location, author or device details.</string>
     <string name="upload_strip_metadata">Strip metadata</string>
     <string name="upload_strip_metadata_description">Remove supported metadata before non-image uploads, direct file transfers and voice messages.</string>
@@ -2942,7 +2942,7 @@
     <string name="upload_strip_image_metadata">Strip uploaded image metadata</string>
     <string name="upload_strip_image_metadata_description">Remove supported metadata from images before uploading.</string>
     <string name="upload_strip_image_metadata_off_warning">Off: sends original images, which may expose location or device details.</string>
-    <string name="settings_emoji_set">Emoji set</string>
+    <string name="settings_emoji_set">Emoji Set</string>
     <string name="settings_emoji_scope">Changes emoji throughout the app, independently of the text font. Installed sets work offline.</string>
     <string name="settings_emoji_system">System</string>
     <string name="settings_emoji_system_desc">Use your device’s emoji. No download required.</string>
@@ -2959,7 +2959,7 @@
     <string name="settings_emoji_progress">Downloading %1$s of %2$s</string>
     <string name="settings_emoji_sample" translatable="false">A 😀 👍🏽 🤝 🫱🏻‍🫲🏿 👨‍👩‍👧‍👦 🚶🏽‍➡️ 🇺🇳 ❤️ Z</string>
     <string name="settings_emoji_sample_error">The comparison could not be loaded. System emoji remain available.</string>
-    <string name="irc_link_title">IRC channel link</string>
+    <string name="irc_link_title">IRC Channel Link</string>
     <string name="irc_link_endpoint">%1$s · %2$s</string>
     <string name="irc_link_tls">TLS</string>
     <string name="irc_link_plaintext">Plaintext</string>
@@ -2974,14 +2974,14 @@
     <string name="irc_link_connecting">Connecting…</string>
     <string name="irc_link_joining">Waiting for the server to confirm the join…</string>
     <string name="saved_messages_title">Saved Messages</string>
-    <string name="saved_messages_empty_title">No saved messages</string>
+    <string name="saved_messages_empty_title">No Saved Messages</string>
     <string name="saved_messages_empty_message">Saved messages stay on this device. If chat history is pruned, the saved copy stays here, but the original may no longer open.</string>
     <string name="saved_messages_conversation">%1$s · %2$s</string>
     <string name="saved_messages_redacted">Message was redacted</string>
     <string name="saved_messages_remove">Remove from saved messages</string>
     <string name="saved_messages_source_unavailable">The original message is no longer available on this device.</string>
-    <string name="scheduled_title">Scheduled messages</string>
-    <string name="scheduled_open">Schedule message</string>
+    <string name="scheduled_title">Scheduled Messages</string>
+    <string name="scheduled_open">Schedule Message</string>
     <string name="scheduled_when_connected">When connected</string>
     <string name="scheduled_at_time">At a date and time</string>
     <string name="scheduled_when_connected_help">Sends when this conversation is ready. This option does not start a connection.</string>
@@ -3017,9 +3017,9 @@
     <string name="scheduled_status_overdue">Overdue · Held for review</string>
     <string name="scheduled_status_unavailable">Unavailable · Conversation changed or is no longer available</string>
     <string name="scheduled_status_uncertain">Uncertain · May have sent</string>
-    <string name="scheduled_edit">Edit or reschedule</string>
+    <string name="scheduled_edit">Edit or Reschedule</string>
     <string name="scheduled_save_changes">Save and schedule</string>
-    <string name="scheduled_cancel_message">Cancel message</string>
+    <string name="scheduled_cancel_message">Cancel Message</string>
     <string name="scheduled_cancel_prompt">Remove this message from the schedule?</string>
     <string name="scheduled_cancel_uncertain">Remove this message from the schedule? It may already have been sent; removing it cannot undo delivery.</string>
     <string name="scheduled_keep">Keep message</string>
@@ -3027,10 +3027,14 @@
     <string name="scheduled_duplicate_acknowledge">I understand this could send a duplicate</string>
     <string name="scheduled_requeue">Schedule again</string>
     <string name="scheduled_formatting_help">IRC formatting codes are shown as symbols while editing.</string>
-    <string name="chat_keyboard_shortcuts">Keyboard shortcuts</string>
+    <string name="chat_keyboard_shortcuts">Keyboard Shortcuts</string>
     <string name="chat_keyboard_previous">Previous chat · <xliff:g id="keyboard_shortcut">Ctrl+F7</xliff:g></string>
     <string name="chat_keyboard_next">Next chat · <xliff:g id="keyboard_shortcut">Ctrl+F8</xliff:g></string>
     <string name="chat_keyboard_previous_unread">Previous unread chat · <xliff:g id="keyboard_shortcut">Ctrl+Shift+F7</xliff:g></string>
     <string name="chat_keyboard_next_unread">Next unread chat · <xliff:g id="keyboard_shortcut">Ctrl+Shift+F8</xliff:g></string>
     <string name="chat_keyboard_completion">Complete a suggestion: Tab for next, Shift+Tab for previous.</string>
+
+    <string name="picker_select_date" translatable="false">Select Date</string>
+    <string name="picker_select_time" translatable="false">Select Time</string>
+    <string name="picker_enter_time" translatable="false">Enter Time</string>
 </resources>

@@ -462,7 +462,7 @@ class PaletteEditorUiTest {
         assertEquals(PaletteMode.SYSTEM, preview!!.uiState.value.assignmentTarget)
         assertEquals(PaletteMode.DARK, current().paletteSelection.mode)
         capture("full-preview-light.png")
-        compose.onNodeWithTag("palette_preview_list").performScrollToNode(hasText("Dark preview"))
+        compose.onNodeWithTag("palette_preview_list").performScrollToNode(hasText("Dark Preview"))
         capture("full-preview-dark.png")
         compose.onNodeWithTag("palette_preview_cancel").performClick()
         awaitUi { preview == null }

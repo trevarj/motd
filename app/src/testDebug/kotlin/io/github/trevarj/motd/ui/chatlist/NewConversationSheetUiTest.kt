@@ -106,6 +106,7 @@ class NewConversationSheetUiTest {
 
         compose.onNodeWithTag("chatlist_new_conversation").performClick()
         compose.onNodeWithTag("new_conversation_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("new_conversation_header").assertTextEquals("New Conversation")
         compose.onNodeWithTag("new_conversation_browse").assertIsDisplayed().assertIsEnabled()
     }
 

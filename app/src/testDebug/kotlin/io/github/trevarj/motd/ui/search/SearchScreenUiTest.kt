@@ -107,6 +107,7 @@ class SearchScreenUiTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rGB-w411dp-h891dp")
     fun calendarFilterCanBeAppliedAndClearedWithoutText() {
         var dates by mutableStateOf(CalendarDays())
         compose.setContent {
@@ -115,6 +116,7 @@ class SearchScreenUiTest {
             }
         }
         compose.onNodeWithTag("search_from_date").performClick()
+        compose.onNodeWithText("Select Date").assertIsDisplayed()
         compose.onNodeWithTag("date_picker_confirm").performClick()
         compose.runOnIdle { assertTrue(dates.from != null && dates.through == null) }
         compose.onNodeWithTag("search_from_date").performClick()

@@ -219,7 +219,7 @@ class ChannelInfoTopicEditUiTest {
         compose.onNodeWithContentDescription("Leave").performClick()
         compose.onNodeWithTag("channelinfo_leave_confirm").performClick()
 
-        compose.onAllNodesWithText("Leave channel?").assertCountEquals(1)
+        compose.onAllNodesWithText("Leave Channel?").assertCountEquals(1)
         compose.onAllNodesWithTag("channelinfo_leave_error").assertCountEquals(1)
         compose.runOnIdle { assertEquals(1, leaveCalls) }
     }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="chat_dialog_close">Close</string>
-    <string name="chat_long_draft_title">Long draft</string>
+    <string name="chat_long_draft_title">Long Draft</string>
     <string name="chat_long_draft_prompt">Upload the draft as a paste, or send it as ordinary IRC messages?</string>
     <string name="chat_long_draft_upload">Upload as paste</string>
     <string name="chat_long_draft_send">Send as messages</string>
@@ -18,7 +18,7 @@
     <string name="chat_format_color">Color</string>
     <string name="chat_format_clear">Clear formatting</string>
     <string name="chat_format_markdown">Format Markdown</string>
-    <string name="chat_color_title">IRC color</string>
+    <string name="chat_color_title">IRC Color</string>
     <string name="chat_color_apply">Apply</string>
     <string name="chat_color_text">Text</string>
     <string name="chat_color_background">Background</string>
@@ -32,8 +32,8 @@
     <string name="upload_destination_custom">Custom</string>
     <string name="upload_clear_history_failed">Clear history failed</string>
     <string name="upload_delete_failed">Delete failed</string>
-    <string name="upload_privacy_cnet_title">Unguessable, deletable link</string>
-    <string name="upload_privacy_public_title">Public link</string>
+    <string name="upload_privacy_cnet_title">Unguessable, Deletable Link</string>
+    <string name="upload_privacy_public_title">Public Link</string>
     <string name="upload_privacy_catbox">Anyone with the link can access it. Anonymous uploads cannot be deleted.</string>
     <string name="upload_retention_server_default">server default</string>
     <string name="upload_retention_server_policy">server policy</string>
@@ -68,8 +68,8 @@
     <string name="audio_player_error_detail">Couldn’t play · %1$s</string>
     <string name="audio_player_time">%1$s / %2$s</string>
     <string name="audio_player_encrypted">Encrypted audio</string>
-    <string name="audio_player_details">Audio details</string>
-    <string name="audio_player_http_title">Play cleartext audio?</string>
+    <string name="audio_player_details">Audio Details</string>
+    <string name="audio_player_http_title">Play Cleartext Audio?</string>
     <string name="audio_player_http_message">This link uses HTTP. Anyone on the network path may see or modify it.</string>
     <string name="audio_player_http_play">Play</string>
     <string name="audio_player_close">Close audio player</string>
@@ -170,24 +170,24 @@
     </plurals>
 
     <string name="chat_ebooks_help">Book search · How it works</string>
-    <string name="chat_ebooks_help_title">Book search in #ebooks</string>
+    <string name="chat_ebooks_help_title">Book Search in #ebooks</string>
     <string name="chat_ebooks_help_body">An empty draft starts with @Search; add title/author and tap send yourself.\n@Search or @Searchook plus title/author is ordinary channel text.\n@TEXTBOOKS points to the channel\'s textbook instructions.\n@Oatmeal is the new-book route.\n@sbclient is mIRC help. DCC is required for files.\n\nRead the current topic by tapping #ebooks above.\n\nTap DCC offers here to review incoming network offers (not linked to a search). Choose Receive results privately on a ZIP offer to use temporary app-private storage (16 MiB limit); private/local endpoints still require Allow once. Other Save actions pick a destination. The sender\'s conversation still has the same offer.\n\nAfter receiving a results ZIP, tap View results on its completed offer, or use Open results ZIP to choose one manually. Request sends this channel message immediately. Save the later book DCC from DCC offers here too.</string>
     <string name="chat_ebooks_open_results">Open results ZIP</string>
     <plurals name="chat_ebooks_offers">
-        <item quantity="one">DCC offers (%1$d)</item>
-        <item quantity="other">DCC offers (%1$d)</item>
+        <item quantity="one">DCC Offers (%1$d)</item>
+        <item quantity="other">DCC Offers (%1$d)</item>
     </plurals>
-    <string name="chat_ebooks_offers_empty">DCC offers (%1$d) · No offers yet</string>
+    <string name="chat_ebooks_offers_empty">DCC Offers (%1$d) · No offers yet</string>
     <string name="chat_ebooks_offers_explanation">Incoming offers on this network; they are not matched to a search. Review the sender and endpoint before saving.</string>
     <string name="chat_ebooks_offers_hint">No offers yet. Send a search or request in #ebooks, then check here. Offers may arrive later.</string>
     <string name="chat_ebooks_offer_from">From %1$s</string>
     <string name="chat_ebooks_receive_privately">Receive results privately</string>
     <string name="chat_ebooks_allow_receive_privately">Allow once &amp; receive results privately</string>
     <string name="chat_ebooks_view_results">View results</string>
-    <string name="chat_ebooks_results_title">Book results</string>
+    <string name="chat_ebooks_results_title">Book Results</string>
     <string name="chat_ebooks_results_explanation">Incoming offers are in DCC offers here and in the sender\'s conversation; no offer is matched to this search. Request sends this channel message immediately.</string>
     <string name="chat_ebooks_request">Request</string>
-    <string name="chat_ebooks_cannot_open">Cannot open results ZIP</string>
+    <string name="chat_ebooks_cannot_open">Cannot Open Results ZIP</string>
     <string name="chat_ebooks_invalid_zip">Invalid results ZIP file</string>
     <string name="chat_ebooks_too_many_entries">Results ZIP has too many entries (limit %1$d)</string>
     <string name="chat_ebooks_size_limit">Results ZIP exceeds the uncompressed size limit</string>

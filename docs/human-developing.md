@@ -98,6 +98,14 @@ assuming English singular/plural rules. Keep IRC commands, server text, user
 content, and stable identifiers out of translations. Use `xliff:g` to protect
 opaque literals that must appear inside translated text.
 
+Use English title case for page, section, sheet, and dialog headings (for
+example, “Security & Privacy” and “Connect Without Encryption?”). Capitalize
+the first and last words and other major words; lowercase interior articles,
+coordinating conjunctions, and short prepositions. Keep prose in sentence case,
+preserve brand and user-supplied names, and follow each translation’s own
+capitalization rules. Material picker overrides affect English only; the
+library still supplies the other translations.
+
 Keep complete translations in the matching `values-<locale>` directories and
 the app-language list in `app/src/main/res/xml/app_locales.xml` in sync. The
 explicit list excludes dependency-only languages and pseudolocales. Add new

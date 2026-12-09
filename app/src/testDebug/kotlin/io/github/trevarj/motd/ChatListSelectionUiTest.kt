@@ -1002,7 +1002,7 @@ class ChatListSelectionUiTest {
         compose.onNodeWithText("Archived Chats (1)").performClick()
         compose.runOnIdle { state.value = state.value.copy(archivedRows = emptyList()) }
 
-        compose.onNodeWithText("No archived chats yet").assertIsDisplayed()
+        compose.onNodeWithText("No Archived Chats Yet").assertIsDisplayed()
         assertEquals(
             0,
             compose
@@ -1171,7 +1171,7 @@ class ChatListSelectionUiTest {
 
         compose.onNodeWithTag("chatlist_row_surface_1").performTouchInput { swipeLeft() }
         compose.onNodeWithText("Archived Chats").assertIsDisplayed()
-        compose.onNodeWithText("No archived chats yet").assertIsDisplayed()
+        compose.onNodeWithText("No Archived Chats Yet").assertIsDisplayed()
         compose.onNodeWithTag("chatlist_selection_close").performClick()
 
         compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
@@ -1218,7 +1218,7 @@ class ChatListSelectionUiTest {
         compose.onNodeWithTag("chatlist_row_surface_1").performTouchInput { swipeLeft() }
 
         compose.onNodeWithText("Archived Chats").assertIsDisplayed()
-        compose.onNodeWithText("No archived chats yet").assertIsDisplayed()
+        compose.onNodeWithText("No Archived Chats Yet").assertIsDisplayed()
         compose.onNodeWithText("Chat unarchived").assertIsDisplayed()
         compose.onNodeWithText("Undo").performClick()
         compose.onNodeWithTag("chatlist_row_1").assertIsDisplayed()
@@ -1226,7 +1226,7 @@ class ChatListSelectionUiTest {
 
         compose.onNodeWithTag("chatlist_row_2").assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithTag("chatlist_row_1").fetchSemanticsNodes().size)
-        assertEquals(0, compose.onAllNodesWithText("No archived chats yet").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("No Archived Chats Yet").fetchSemanticsNodes().size)
     }
 
     @Test fun disabled_swipe_directions_do_not_archive() {

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="profile_user_title">User profile</string>
-    <string name="profile_channel_title">Channel profile</string>
+    <string name="profile_user_title">User Profile</string>
+    <string name="profile_channel_title">Channel Profile</string>
     <string name="profile_network_entry_summary">View and publish your IRCv3 profile on this network</string>
     <string name="profile_entry_unavailable">Requires a connection with IRCv3 profile metadata support</string>
     <string name="profile_editor_loading">Loading profile…</string>
-    <string name="profile_editor_identity">IRC identity: %1$s</string>
+    <string name="profile_editor_identity">IRC Identity: %1$s</string>
     <string name="profile_editor_network">Network: %1$s</string>
     <string name="profile_editor_user_scope">These fields are shared with other IRC users on this network. Publishing does not change your IRC nickname or device-only avatar overrides.</string>
     <string name="profile_editor_channel_scope">These fields are shared with other IRC users on this network. Publishing does not change the IRC channel name or device-only avatar overrides.</string>
