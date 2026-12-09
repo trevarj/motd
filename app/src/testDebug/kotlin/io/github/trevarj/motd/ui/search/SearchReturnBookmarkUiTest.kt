@@ -6,13 +6,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
@@ -73,7 +77,7 @@ class SearchReturnBookmarkUiTest {
                             val results by page.collectAsState()
                             SearchContent(
                                 state = results,
-                                onQueryChange = {},
+                                onQueryChange = { error("Unexpected query edit: $it") },
                                 onScopeChange = {},
                                 onBack = {},
                                 onOpenHit = { hit ->
@@ -92,6 +96,7 @@ class SearchReturnBookmarkUiTest {
     }
 
     @Test
+    @Config(sdk = [34])
     fun backMarksOnlyTheOpenedLocalEventWithoutMovingItAndScrollingCancelsIt() {
         val hits =
             (1L..40L).map { id ->
@@ -105,11 +110,19 @@ class SearchReturnBookmarkUiTest {
             }
         val group = SearchGroup(1, "#room", "network", BufferType.CHANNEL, 1, null, hits)
         search(SearchUiState(rawQuery = "repeat", groups = listOf(group)))
+        val field = compose.onNodeWithTag("search_field")
+        field.assertIsFocused()
         val row = compose.onNodeWithTag("search_result_2")
         val before = row.fetchSemanticsNode().boundsInRoot
         row.performClick()
         compose.onNodeWithText("chat:2").assertIsDisplayed()
+        compose.runOnIdle {
+            val rebuilt = group.copy(hits = hits.map { it.copy() })
+            page.value = page.value.copy(groups = listOf(rebuilt), serverSearchAvailable = true)
+        }
         compose.runOnIdle { nav.popBackStack() }
+        field.assertIsNotFocused()
+        field.performSemanticsAction(SemanticsActions.SetSelection) { assertTrue(it(2, 2, false)) }
         val mark = notch.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertEquals(before, row.fetchSemanticsNode().boundsInRoot)
         assertTrue(mark.center.y in before.top..before.bottom && mark.center.x < before.left)

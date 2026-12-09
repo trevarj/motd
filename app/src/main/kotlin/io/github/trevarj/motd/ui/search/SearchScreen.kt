@@ -277,7 +277,13 @@ fun SearchContent(
     val bookmarks = LocalSearchBookmarks.current
     DisposableEffect(bookmarks) { onDispose { bookmarks?.dismiss() } }
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    var requestedInitialFocus by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!requestedInitialFocus) {
+            focusRequester.requestFocus()
+            requestedInitialFocus = true
+        }
+    }
 
     // Visible query lives in local IME state so the cursor/selection is preserved and keystrokes
     // aren't dropped waiting on the async DB round-trip. Seeded once from the incoming state (e.g. a
@@ -354,11 +360,13 @@ fun SearchContent(
                 title = {
                     TextField(
                         value = text,
-                        onValueChange = {
-                            bookmarks?.dismiss()
-                            if (text.text != it.text) closeMatchesSheet()
-                            text = it
-                            onQueryChange(it.text)
+                        onValueChange = { value ->
+                            if (text.text != value.text) {
+                                bookmarks?.dismiss()
+                                closeMatchesSheet()
+                                onQueryChange(value.text)
+                            }
+                            text = value
                         },
                         modifier =
                             Modifier

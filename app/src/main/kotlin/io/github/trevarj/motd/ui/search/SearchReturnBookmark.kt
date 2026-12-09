@@ -69,7 +69,7 @@ internal class SearchBookmark(
     fun matches(state: SearchUiState): Boolean =
         page.rawQuery == state.rawQuery && page.scope == state.scope && page.dates == state.dates && page.visibility == state.visibility &&
             when (key) {
-                is SearchHitKey.Local -> page.groups === state.groups
+                is SearchHitKey.Local -> page.groups == state.groups
                 is SearchHitKey.Server -> (state.server as? ServerSearchState.Results)?.generation == key.generation
             }
 }
