@@ -276,6 +276,8 @@ class SearchViewModel
         private val bufferRepository: BufferRepository,
         private val connectionManager: ConnectionManager,
     ) : ViewModel() {
+        internal val bookmarks = SearchBookmarks()
+
         /**
          * State changes atomically by logical query and scope. This clears old results before any
          * debounce and blocks late emissions from superseded keys.
@@ -292,6 +294,7 @@ class SearchViewModel
         private var serverGeneration = 0L
 
         fun init(bufferId: Long?) {
+            if (searchInput.value.key.bufferId == bufferId) return
             cancelServerSearch()
             updateSearchKey { key ->
                 val scoped = bufferId != null

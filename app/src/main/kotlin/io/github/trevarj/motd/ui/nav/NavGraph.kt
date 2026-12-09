@@ -746,12 +746,10 @@ fun MotdNavGraph(
         composable<SearchRoute> { entry ->
             val route = entry.toRoute<SearchRoute>()
             SearchScreen(
+                nav = navController,
+                entry = entry,
                 bufferId = route.bufferId,
-                onBack = { navController.popBackStack() },
                 onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
-                onOpenHit = { bufferId, msgid, time, eventId ->
-                    navController.navigate(ChatRoute(bufferId, msgid, time, eventId))
-                },
             )
         }
         composable<GlobalFeedRoute> {

@@ -273,6 +273,8 @@ fun SearchContent(
     onBufferMatchesExpandedChange: (Boolean) -> Unit = {},
     onDatesChange: (CalendarDays) -> Unit = {},
 ) {
+    val bookmarks = LocalSearchBookmarks.current
+    DisposableEffect(bookmarks) { onDispose { bookmarks?.dismiss() } }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -295,6 +297,7 @@ fun SearchContent(
 
     fun changeScope(scope: SearchScope) {
         if (scope != state.scope) closeMatchesSheet()
+        bookmarks?.dismiss()
         onScopeChange(scope)
     }
 
@@ -319,6 +322,7 @@ fun SearchContent(
         }
 
     Scaffold(
+        modifier = Modifier.dismissSearchBookmark(bookmarks),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             TopAppBar(
@@ -333,6 +337,7 @@ fun SearchContent(
                 actions = {
                     IconButton(
                         onClick = {
+                            bookmarks?.dismiss()
                             keyboard?.hide()
                             filterHelpOpen = true
                         },
@@ -344,6 +349,7 @@ fun SearchContent(
                     TextField(
                         value = text,
                         onValueChange = {
+                            bookmarks?.dismiss()
                             if (text.text != it.text) closeMatchesSheet()
                             text = it
                             onQueryChange(it.text)
@@ -364,6 +370,7 @@ fun SearchContent(
                             ) {
                                 IconButton(
                                     onClick = {
+                                        bookmarks?.dismiss()
                                         closeMatchesSheet()
                                         text = clearedSearchText()
                                         onQueryChange("")
@@ -382,6 +389,7 @@ fun SearchContent(
                         keyboardActions =
                             KeyboardActions(
                                 onSearch = {
+                                    bookmarks?.dismiss()
                                     if (showsServer) onServerSearchSubmit()
                                 },
                             ),
@@ -461,6 +469,7 @@ fun SearchContent(
                             )
                         },
                         onClick = {
+                            bookmarks?.dismiss()
                             keyboard?.hide()
                             closeMatchesSheet()
                             pickingFrom = from
@@ -471,7 +480,10 @@ fun SearchContent(
             }
             if (showsServer) {
                 TextButton(
-                    onClick = onServerSearchSubmit,
+                    onClick = {
+                        bookmarks?.dismiss()
+                        onServerSearchSubmit()
+                    },
                     enabled = !state.dates.reversed && (!parsed.isEmpty || !state.dates.isEmpty),
                     colors = readableTextButtonColors(),
                     modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp).testTag("search_server_submit"),
@@ -486,6 +498,9 @@ fun SearchContent(
                 }
                 CalendarDayPicker(date, onDismiss = { pickingFrom = null }, onSelect = ::change, onClear = if (date != null) ({ change(null) }) else null)
             }
+            val returned = bookmarks?.returned
+            val bookmark = returned?.takeIf { it.matches(visibleState) }
+            LaunchedEffect(returned, bookmark) { if (returned != null && bookmark == null) bookmarks?.dismiss() }
             if (state.dates.reversed) {
                 Text(stringResource(R.string.search_reversed_dates), modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error)
                 return@Column
@@ -519,7 +534,11 @@ fun SearchContent(
                                 visibility = visibleState.visibility,
                                 query = parsed.text,
                                 onRetry = onServerSearchSubmit,
-                                onOpenHit = onOpenServerHit,
+                                bookmark = bookmark,
+                                onOpenHit = { hit, generation, index ->
+                                    bookmarks?.opening = SearchBookmark(SearchHitKey.Server(generation, index), visibleState)
+                                    onOpenServerHit(hit)
+                                },
                                 onTranslateHit = onTranslateServerHit,
                             )
                         }
@@ -558,12 +577,20 @@ fun SearchContent(
                             groups = visibleState.groups,
                             query = parsed.text,
                             truncated = visibleState.truncated,
-                            onOpenHit = onOpenHit,
-                            onOpenBufferMatch = onOpenBufferMatch,
+                            bookmark = bookmark,
+                            onOpenHit = { hit ->
+                                bookmarks?.opening = SearchBookmark(SearchHitKey.Local(hit.message.id), visibleState)
+                                onOpenHit(hit)
+                            },
+                            onOpenBufferMatch = {
+                                bookmarks?.dismiss()
+                                onOpenBufferMatch(it)
+                            },
                             onShowAllBufferMatches =
                                 if (visibleState.scope == SearchScope.ALL && visibleState.bufferMatches.size > BUFFER_MATCH_LIMIT) {
                                     {
                                         if (!matchesSheetOpen && text.text == state.rawQuery) {
+                                            bookmarks?.dismiss()
                                             keyboard?.hide()
                                             matchesSheetOpen = true
                                             setMatchesExpanded(true)
@@ -679,6 +706,7 @@ private fun SearchResults(
     groups: List<SearchGroup>,
     query: String,
     truncated: Boolean,
+    bookmark: SearchBookmark?,
     onOpenHit: (SearchHit) -> Unit,
     onOpenBufferMatch: (Long) -> Unit = {},
     onShowAllBufferMatches: (() -> Unit)? = null,
@@ -686,7 +714,7 @@ private fun SearchResults(
 ) {
     val dickordEnabled = LocalDickordLabsEnabled.current
     val formatTimestamp = rememberRelativeChatTimeFormatter()
-    LazyColumn(modifier = Modifier.fillMaxSize().testTag("search_results")) {
+    SearchHitList(bookmark) { marked ->
         if (bufferMatches.isNotEmpty()) {
             item(key = "buffer_matches_header") {
                 FlowRow(
@@ -762,23 +790,25 @@ private fun SearchResults(
                 }
             }
             items(group.hits, key = { it.message.id }) { hit ->
-                SearchHitRow(
-                    hit = hit,
-                    blurred =
-                        remember(hit, visibility) {
-                            io.github.trevarj.motd.data.visibility
-                                .MessageVisibilityPolicy(
-                                    visibility,
-                                    io.github.trevarj.motd.irc.proto.IrcIdentityRules
-                                        .from(hit.caseMapping, hit.chanTypes),
-                                ).foolPreferences(hit.message)
-                                ?.visibility == io.github.trevarj.motd.data.prefs.FoolsMode.BLUR
-                        },
-                    query = query,
-                    formatTimestamp = formatTimestamp,
-                    onClick = { onOpenHit(hit) },
-                    onLongPress = onTranslateHit?.let { { it(hit) } },
-                )
+                SearchBookmarkRow(marked is SearchHitKey.Local && marked.eventId == hit.message.id) {
+                    SearchHitRow(
+                        hit = hit,
+                        blurred =
+                            remember(hit, visibility) {
+                                io.github.trevarj.motd.data.visibility
+                                    .MessageVisibilityPolicy(
+                                        visibility,
+                                        io.github.trevarj.motd.irc.proto.IrcIdentityRules
+                                            .from(hit.caseMapping, hit.chanTypes),
+                                    ).foolPreferences(hit.message)
+                                    ?.visibility == io.github.trevarj.motd.data.prefs.FoolsMode.BLUR
+                            },
+                        query = query,
+                        formatTimestamp = formatTimestamp,
+                        onClick = { onOpenHit(hit) },
+                        onLongPress = onTranslateHit?.let { { it(hit) } },
+                    )
+                }
             }
         }
         if (truncated) {
@@ -979,7 +1009,11 @@ private fun SearchRow(
         }
     val revealed = remember(tag, blurred) { androidx.compose.runtime.mutableStateOf(false) }
     val concealed = blurred && !revealed.value
-    val reveal = { revealed.value = true }
+    val bookmarks = LocalSearchBookmarks.current
+    val reveal = {
+        bookmarks?.dismiss()
+        revealed.value = true
+    }
     io.github.trevarj.motd.ui.components.FoolMessageScope(
         concealed = concealed,
         onReveal = reveal,
@@ -995,7 +1029,17 @@ private fun SearchRow(
                     .testTag(tag)
                     .combinedClickable(
                         onClick = if (concealed) reveal else onClick,
-                        onLongClick = if (concealed) reveal else onLongPress,
+                        onLongClick =
+                            if (concealed) {
+                                reveal
+                            } else {
+                                onLongPress?.let { action ->
+                                    {
+                                        bookmarks?.dismiss()
+                                        action()
+                                    }
+                                }
+                            },
                         onLongClickLabel = stringResource(if (concealed) R.string.chat_fool_reveal else R.string.ai_text_translate_message),
                     ).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1044,7 +1088,8 @@ private fun ServerSearchSection(
     visibility: io.github.trevarj.motd.data.visibility.MessageVisibilitySpec,
     query: String,
     onRetry: () -> Unit,
-    onOpenHit: (ServerHitUi) -> Unit,
+    bookmark: SearchBookmark?,
+    onOpenHit: (ServerHitUi, Long, Int) -> Unit,
     onTranslateHit: ((ServerHitUi, Long, Int) -> Unit)? = null,
 ) {
     when (server) {
@@ -1110,26 +1155,28 @@ private fun ServerSearchSection(
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                             .testTag("search_coverage_notice"),
                 )
-                LazyColumn(modifier = Modifier.fillMaxSize().testTag("search_results")) {
+                SearchHitList(bookmark) { marked ->
                     itemsIndexed(
                         server.hits,
                         // Msgid-less hits share a timestamp only by accident; the index keeps keys unique.
                         key = { index, _ -> "server-search:${server.generation}:$index" },
                     ) { index, hit ->
-                        ServerHitRow(
-                            hit = hit,
-                            blurred =
-                                remember(hit, visibility) {
-                                    !hit.isSelf && io.github.trevarj.motd.data.visibility
-                                        .MessageVisibilityPolicy(visibility, hit.identityRules)
-                                        .foolPreferences(hit.senderAccount, hit.normalizedActor)
-                                        ?.visibility == io.github.trevarj.motd.data.prefs.FoolsMode.BLUR
-                                },
-                            query = query,
-                            formatTimestamp = formatTimestamp,
-                            onClick = { onOpenHit(hit) },
-                            onLongPress = onTranslateHit?.let { { it(hit, server.generation, index) } },
-                        )
+                        SearchBookmarkRow(marked is SearchHitKey.Server && marked.generation == server.generation && marked.index == index) {
+                            ServerHitRow(
+                                hit = hit,
+                                blurred =
+                                    remember(hit, visibility) {
+                                        !hit.isSelf && io.github.trevarj.motd.data.visibility
+                                            .MessageVisibilityPolicy(visibility, hit.identityRules)
+                                            .foolPreferences(hit.senderAccount, hit.normalizedActor)
+                                            ?.visibility == io.github.trevarj.motd.data.prefs.FoolsMode.BLUR
+                                    },
+                                query = query,
+                                formatTimestamp = formatTimestamp,
+                                onClick = { onOpenHit(hit, server.generation, index) },
+                                onLongPress = onTranslateHit?.let { { it(hit, server.generation, index) } },
+                            )
+                        }
                     }
                     if (server.truncated) {
                         item(key = "truncated_footer") {
