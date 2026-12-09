@@ -404,6 +404,7 @@ android {
             // (they carry different signing keys; same id + different key = install failure).
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            isPseudoLocalesEnabled = true
             ndk { abiFilters += "arm64-v8a" }
         }
         release {
@@ -415,6 +416,7 @@ android {
             isDebuggable = true
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            isPseudoLocalesEnabled = true
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("debug")
             ndk { abiFilters += "x86_64" }

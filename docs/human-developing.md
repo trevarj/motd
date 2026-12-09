@@ -89,6 +89,19 @@ region without changing the device's system locale. Tap the chat-list wordmark t
 play or replay the effect. The Appearance setting still applies in previews.
 Cold-start without extras to return to the device date and region.
 
+## Localizing the app
+
+Put app-authored interface text and accessibility labels in `app/src/main/res/values/`.
+Unqualified resources are the complete English fallback. Use whole sentences with
+positional format arguments and Android plurals rather than joining fragments or
+assuming English singular/plural rules. Keep IRC commands, server text, user
+content, and stable identifiers out of translations. Use `xliff:g` to protect
+opaque literals that must appear inside translated text.
+
+Debug and E2E builds include Android's `en-XA` (expanded text) and `ar-XB`
+(mirrored text) pseudolocales. Check labels, wrapping, directional controls, and
+mixed-direction names and technical values. The pseudolocales are not release languages.
+
 ## Verification
 
 Use the authoritative local command matrix in
