@@ -248,6 +248,8 @@ internal fun ActivityFeed(
     val rows = page.items.collectAsLazyPagingItems()
     val filter = page.filter
     val listState = key(filter) { rememberLazyListState() }
+    val scope = rememberCoroutineScope()
+    val landing = remember(rows, listState, visibilitySpec) { ActivityArrowLanding(listState, rows, scope) }
     ReportActivityViewportAtNewest(
         listState = listState,
         onAtNewestChanged = page.reportViewportAtNewest,
@@ -255,6 +257,7 @@ internal fun ActivityFeed(
     val pageBackdrop = rememberSurfaceBackdropSource()
     SurfaceBackdropPage(pageBackdrop) {
         Scaffold(
+            modifier = landing.interactions(),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             topBar = {
                 TopAppBar(
@@ -262,7 +265,10 @@ internal fun ActivityFeed(
                         androidx.compose.material3.TopAppBarDefaults
                             .topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = {
+                            landing.dismiss()
+                            onBack()
+                        }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
@@ -273,15 +279,21 @@ internal fun ActivityFeed(
                 ActivityNavigationFab(
                     listState = listState,
                     itemCount = rows.itemCount,
+                    landing = landing,
                 )
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-                ActivityFilterChips(filter, onFilterSelected)
+                ActivityFilterChips(filter) {
+                    landing.dismiss()
+                    onFilterSelected(it)
+                }
                 GlobalFeedContent(
                     rows = rows,
                     showNetwork = showNetwork,
                     onOpenMessage = onOpenMessage,
+                    onInteraction = landing::dismiss,
+                    modifier = landing.tick(),
                     activityFilter = filter,
                     visibilitySpec = visibilitySpec,
                     listState = listState,
@@ -370,6 +382,7 @@ internal fun GlobalFeedContent(
     listState: LazyListState = rememberLazyListState(),
     onTranslateMessage: ((MessageEntity) -> Unit)? = null,
     visibilitySpec: MessageVisibilitySpec = MessageVisibilitySpec(),
+    onInteraction: (() -> Unit)? = null,
 ) {
     val refresh = rows.loadState.refresh
     when {
@@ -426,6 +439,7 @@ internal fun GlobalFeedContent(
                 listState = listState,
                 onTranslateMessage = onTranslateMessage,
                 visibilitySpec = visibilitySpec,
+                onInteraction = onInteraction,
             )
         }
     }
@@ -441,6 +455,7 @@ private fun GlobalFeedList(
     listState: LazyListState,
     onTranslateMessage: ((MessageEntity) -> Unit)? = null,
     visibilitySpec: MessageVisibilitySpec = MessageVisibilitySpec(),
+    onInteraction: (() -> Unit)?,
 ) {
     // One list-scoped formatter: MessageBubble's per-row fallback ignores the app's timestamp
     // preference.
@@ -485,6 +500,7 @@ private fun GlobalFeedList(
                     activity = activity,
                     onTranslateMessage = onTranslateMessage,
                     visibilitySpec = visibilitySpec,
+                    onInteraction = onInteraction,
                 )
             }
         }
@@ -496,23 +512,22 @@ private class ActivityTopItemTracker(
 )
 
 // Message keys are Longs; reaction keys are namespaced strings, both saveable by Compose.
-private val SearchHit.feedItemKey: Any
+internal val SearchHit.feedItemKey: Any
     get() = activityReaction?.let { "reaction:${it.id}" } ?: message.id
 
 /** Adjacent-activity navigation. Holding Up returns to the newest event. */
 @Composable
-internal fun ActivityNavigationFab(
+private fun ActivityNavigationFab(
     listState: LazyListState,
     itemCount: Int,
-    modifier: Modifier = Modifier,
+    landing: ActivityArrowLanding,
 ) {
-    val scope = rememberCoroutineScope()
     val canScrollUp by remember(listState) { derivedStateOf { listState.canScrollBackward } }
     val canScrollDown by remember(listState) { derivedStateOf { listState.canScrollForward } }
     if (itemCount == 0 || (!canScrollUp && !canScrollDown)) return
 
     Column(
-        modifier = modifier.testTag("activity_navigation_fab"),
+        modifier = Modifier.testTag("activity_navigation_fab"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (canScrollUp) {
@@ -523,22 +538,14 @@ internal fun ActivityNavigationFab(
                         contentDescription = stringResource(R.string.mentions_scroll_up),
                     )
                 },
-                onClick = {
-                    scope.launch {
-                        listState.animateScrollToItem(listState.navigationTarget(ActivityNavigationDirection.UP, itemCount))
-                    }
-                },
-                onLongClick = { scope.launch { listState.scrollToItem(0) } },
+                onClick = { landing.step(-1) },
+                onLongClick = landing::newest,
                 modifier = Modifier.testTag("activity_navigation_up"),
             )
         }
         if (canScrollDown) {
             FloatingActionButton(
-                onClick = {
-                    scope.launch {
-                        listState.animateScrollToItem(listState.navigationTarget(ActivityNavigationDirection.DOWN, itemCount))
-                    }
-                },
+                onClick = { landing.step(1) },
                 modifier = Modifier.testTag("activity_navigation_down"),
             ) {
                 Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.mentions_scroll_down))
@@ -546,22 +553,6 @@ internal fun ActivityNavigationFab(
         }
     }
 }
-
-private enum class ActivityNavigationDirection { UP, DOWN }
-
-private fun LazyListState.navigationTarget(
-    direction: ActivityNavigationDirection,
-    itemCount: Int,
-): Int =
-    when (direction) {
-        ActivityNavigationDirection.UP -> {
-            (firstVisibleItemIndex - 1).coerceAtLeast(0)
-        }
-
-        ActivityNavigationDirection.DOWN -> {
-            (firstVisibleItemIndex + 1).coerceAtMost(itemCount - 1)
-        }
-    }
 
 @Composable
 private fun ActivityNavigationFabButton(
@@ -681,8 +672,13 @@ private fun GlobalFeedLineRow(
     activity: Boolean,
     onTranslateMessage: ((MessageEntity) -> Unit)? = null,
     visibilitySpec: MessageVisibilitySpec,
+    onInteraction: (() -> Unit)?,
 ) {
     val message = row.message
+    val open = {
+        onInteraction?.invoke()
+        onOpenMessage(message.bufferId, message.id, message.serverTime)
+    }
     // Rows arrive from many networks: each carries its own advertised casemap/chantypes, so mention
     // detection is decided per row rather than from one screen-wide default.
     val identityRules =
@@ -694,9 +690,7 @@ private fun GlobalFeedLineRow(
     if (reaction != null) {
         val foolMode = policy.foolPreferences(reaction.account, identityRules.normalize(reaction.sender))?.visibility
         if (foolMode != FoolsMode.HIDE) {
-            ActivityReactionRow(row, reaction, showNetwork, formatTime, foolMode) {
-                onOpenMessage(message.bufferId, message.id, message.serverTime)
-            }
+            ActivityReactionRow(row, reaction, showNetwork, formatTime, foolMode, onInteraction, open)
         }
         return
     }
@@ -727,13 +721,16 @@ private fun GlobalFeedLineRow(
             )
         }
         if (foolMode == FoolsMode.COLLAPSE) {
-            FoolPlaceholder(sender = displaySender, onExpand = { onOpenMessage(message.bufferId, message.id, message.serverTime) })
+            FoolPlaceholder(sender = displaySender, onExpand = open)
             return@Column
         }
         val revealed = remember(message.id, foolMode) { androidx.compose.runtime.mutableStateOf(false) }
         io.github.trevarj.motd.ui.components.FoolMessageScope(
             concealed = foolMode == FoolsMode.BLUR && !revealed.value,
-            onReveal = { revealed.value = true },
+            onReveal = {
+                onInteraction?.invoke()
+                revealed.value = true
+            },
             tag = "activity_fool_reveal_${message.id}",
         ) {
             MessageBubble(
@@ -757,9 +754,12 @@ private fun GlobalFeedLineRow(
                 networkId = row.networkId,
                 identityRules = identityRules,
                 formattedTime = remember(message.serverTime, formatTime) { formatTime(message.serverTime) },
-                onClick = { onOpenMessage(message.bufferId, message.id, message.serverTime) },
+                onClick = open,
                 onClickLabel = stringResource(if (activity) R.string.activity_open_message else R.string.feed_open_message),
-                onLongPress = { onTranslateMessage?.invoke(message) },
+                onLongPress = {
+                    onInteraction?.invoke()
+                    onTranslateMessage?.invoke(message)
+                },
                 onLongPressLabel = onTranslateMessage?.let { stringResource(R.string.ai_text_translate_message) },
             )
         }
@@ -773,6 +773,7 @@ private fun ActivityReactionRow(
     showNetwork: Boolean,
     formatTime: (Long) -> String,
     foolMode: FoolsMode?,
+    onInteraction: (() -> Unit)?,
     onOpenMessage: () -> Unit,
 ) {
     val dickordEnabled = LocalDickordLabsEnabled.current
@@ -794,7 +795,12 @@ private fun ActivityReactionRow(
                         stringResource(if (concealed) R.string.activity_reaction_reveal else R.string.activity_open_reacted_message),
                     role = Role.Button,
                     onClick = {
-                        if (revealed != null && !revealed.value) revealed.value = true else onOpenMessage()
+                        if (revealed != null && !revealed.value) {
+                            onInteraction?.invoke()
+                            revealed.value = true
+                        } else {
+                            onOpenMessage()
+                        }
                     },
                 ).alpha(if (foolMode == FoolsMode.DIMMED) 0.7f else 1f)
                 .padding(horizontal = 16.dp, vertical = 8.dp),

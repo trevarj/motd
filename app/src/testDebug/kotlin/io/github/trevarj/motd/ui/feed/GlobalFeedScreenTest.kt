@@ -1,16 +1,22 @@
 package io.github.trevarj.motd.ui.feed
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
@@ -19,6 +25,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -38,6 +45,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.Pager
@@ -95,11 +104,16 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GlobalFeedScreenTest {
+    private val motionScale =
+        object : MotionDurationScale {
+            override var scaleFactor = 1f
+        }
+
     @get:Rule(order = 1)
     val uiDispatcher = UiDispatcherResetRule()
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createComposeRule(effectContext = motionScale)
 
     @Test
     fun feedUsesNicknameStyleWithoutInventingReceiptProvenance() {
@@ -293,7 +307,6 @@ class GlobalFeedScreenTest {
         showNetwork: () -> Boolean = { false },
         dickordEnabled: Boolean = false,
         activityFilter: ActivityFilter? = null,
-        showActivityNavigation: Boolean = false,
         onActivityViewportAtNewest: ((Boolean) -> Unit)? = null,
         visibilitySpec: () -> MessageVisibilitySpec = { MessageVisibilitySpec() },
         nickMentionStyle: () -> NickMentionStyle = { NickMentionStyle.BOLD },
@@ -323,13 +336,6 @@ class GlobalFeedScreenTest {
                             ReportActivityViewportAtNewest(
                                 listState = listState,
                                 onAtNewestChanged = callback,
-                            )
-                        }
-                        if (showActivityNavigation) {
-                            ActivityNavigationFab(
-                                listState = listState,
-                                itemCount = rows.itemCount,
-                                modifier = Modifier.align(Alignment.BottomEnd),
                             )
                         }
                     }
@@ -573,39 +579,136 @@ class GlobalFeedScreenTest {
         compose.onNodeWithText("b private body", useUnmergedTree = true).assertDoesNotExist()
     }
 
+    private var tickColor = 0
+
+    private fun showActivity(
+        stream: Flow<PagingData<SearchHit>>,
+        onViewport: (Boolean) -> Unit = {},
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        visibilitySpec: MessageVisibilitySpec = MessageVisibilitySpec(),
+    ) {
+        val page = ActivityPage(ActivityFilter.ALL, stream, onViewport)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                tickColor = MaterialTheme.colorScheme.primary.toArgb()
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    ActivityFeed(page, {}, false, visibilitySpec, {}, { _, _, _ -> })
+                }
+            }
+        }
+    }
+
+    private fun Bitmap.marginPixels(rtl: Boolean = false): List<Int> {
+        val inset = with(compose.density) { 3.dp.roundToPx() }
+        val x = if (rtl) width - 1 - inset else inset
+        return (0 until height).filter { getPixel(x, it) == tickColor }
+    }
+
+    private fun assertLanding(
+        rowTag: String? = null,
+        rtl: Boolean = false,
+    ) {
+        val list = compose.onNodeWithTag("activity_list")
+        val image = list.captureToImage().asAndroidBitmap()
+        val ys = image.marginPixels(rtl)
+        if (rowTag == null) {
+            assertTrue("Unexpected landing pixels: $ys", ys.isEmpty())
+        } else {
+            val row = compose.onNodeWithTag(rowTag).fetchSemanticsNode().boundsInRoot
+            val center = row.center.y - list.fetchSemanticsNode().boundsInRoot.top
+            assertTrue("No margin tick beside $rowTag", ys.isNotEmpty())
+            assertEquals(center, (ys.first() + ys.last() + 1) / 2f, 1f)
+            assertEquals(with(compose.density) { 12.dp.toPx() }, ys.size.toFloat(), 1.5f)
+            assertTrue(image.marginPixels(!rtl).none { it in ys })
+        }
+    }
+
     @Test
     fun activityNavigationMovesToAdjacentRowsAndHoldingUpReturnsToNewest() {
-        setContent(
-            flowOf(PagingData.from((1L..80L).map { row(id = it, text = "mention $it") })),
-            activityFilter = ActivityFilter.ALL,
-            showActivityNavigation = true,
-        )
+        val message = row(1)
+        val reaction = message.reacted(id = 1, sender = "nick", at = message.message.serverTime)
+        val events = listOf(message, reaction) + (2L..80L).map { row(it) }
+        val pages = MutableStateFlow(PagingData.from(events))
+        showActivity(pages)
 
         awaitTag("activity_navigation_down")
+        assertLanding()
         compose.onNodeWithTag("activity_navigation_down").assertIsDisplayed().performClick()
-        compose.waitUntil(timeoutMillis = 10_000) { (navigationListState?.firstVisibleItemIndex ?: 0) > 0 }
-        val afterDown = checkNotNull(navigationListState).firstVisibleItemIndex
+        assertLanding("activity_reaction_1")
 
         compose.onNodeWithTag("activity_navigation_up").assertIsDisplayed().performClick()
-        compose.waitUntil(timeoutMillis = 10_000) {
-            navigationListState?.firstVisibleItemIndex == afterDown - 1
-        }
+        assertLanding("activity_row_1")
 
         compose.onNodeWithTag("activity_navigation_down").performClick()
-        compose.waitUntil(timeoutMillis = 10_000) { (navigationListState?.firstVisibleItemIndex ?: 0) > 0 }
+        assertLanding("activity_reaction_1")
         compose.onNodeWithTag("activity_navigation_up").performTouchInput { longClick() }
-        compose.waitUntil(timeoutMillis = 10_000) { navigationListState?.firstVisibleItemIndex == 0 }
+        compose.onNodeWithTag("activity_row_1").assertIsDisplayed()
+        assertLanding()
+        compose.runOnIdle { pages.value = PagingData.from(listOf(row(100)) + events) }
+        awaitTag("activity_row_100")
+        assertLanding()
+    }
+
+    @Test
+    fun activityLandingRetargetsRapidArrowsAndManualInputDoesNotReplayIt() {
+        val pages = MutableStateFlow(PagingData.from((1L..80L).map { row(it) }))
+        showActivity(pages, direction = LayoutDirection.Rtl)
+        awaitTag("activity_navigation_down")
+        compose.onNodeWithTag("activity_navigation_down").performSemanticsAction(SemanticsActions.OnClick) { click ->
+            click()
+            click()
+        }
+        assertLanding("activity_row_3", rtl = true)
+        val list = compose.onNodeWithTag("activity_list")
+        list.performTouchInput { click(Offset(1f, 1f)) }
+        assertLanding(rtl = true)
+        list.performScrollToIndex(10)
+        list.performScrollToIndex(2)
+        assertLanding(rtl = true)
+        compose.runOnIdle { pages.value = PagingData.from((0L..80L).map { row(it) }) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("activity_row_3").assertIsDisplayed()
+        assertLanding(rtl = true)
+    }
+
+    @Test
+    fun activityLandingAtZeroScaleIsFullHeightOnItsFirstPaintedFrame() {
+        motionScale.scaleFactor = 0f
+        showActivity(flowOf(PagingData.from((1L..40L).map { row(it) })))
+        awaitTag("activity_navigation_down")
+        val list = compose.onNodeWithTag("activity_list")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("activity_navigation_down").performClick()
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            val image = list.captureToImage().asAndroidBitmap()
+            if (image.marginPixels().isNotEmpty()) {
+                assertLanding("activity_row_2")
+                return
+            }
+        }
+        throw AssertionError("The reduced-motion arrow never marked its destination")
+    }
+
+    @Test
+    fun activityLandingSkipsSuppressedDestinationsWithoutMarkingTheirNeighbor() {
+        val hidden = row(90).reacted(id = 1, sender = "ignored", at = 100)
+        val events = listOf(row(1), hidden) + (2L..80L).map { row(it) }
+        showActivity(
+            flowOf(PagingData.from(events)),
+            visibilitySpec = MessageVisibilitySpec(fools = setOf("ignored"), foolsMode = FoolsMode.HIDE),
+        )
+        awaitTag("activity_navigation_down")
+        compose.onNodeWithTag("activity_navigation_down").performClick()
+        compose.onNodeWithTag("activity_reaction_1").assertDoesNotExist()
+        compose.onNodeWithTag("activity_row_2").assertIsDisplayed()
+        assertLanding()
     }
 
     @Test
     fun activityViewportReportsNewestOnlyAfterRowsArePresentedAndClearsOnScroll() {
         val viewportStates = mutableListOf<Boolean>()
-        setContent(
-            flowOf(PagingData.from((1L..80L).map { row(id = it, text = "mention $it") })),
-            activityFilter = ActivityFilter.ALL,
-            showActivityNavigation = true,
-            onActivityViewportAtNewest = viewportStates::add,
-        )
+        showActivity(flowOf(PagingData.from((1L..80L).map { row(id = it, text = "mention $it") })), viewportStates::add)
 
         awaitTag("activity_row_1")
         compose.waitUntil(timeoutMillis = 10_000) { viewportStates.lastOrNull() == true }
@@ -819,6 +922,7 @@ class GlobalFeedScreenTest {
         compose.setContent {
             CompositionLocalProvider(LocalLottieMotionEnabled provides false) {
                 MotdTheme(dynamicColor = false) {
+                    tickColor = MaterialTheme.colorScheme.primary.toArgb()
                     ActivityFeed(
                         page = page,
                         onFilterSelected = { if (it == ActivityFilter.KEYWORDS) page = keywordsPage },
@@ -833,6 +937,8 @@ class GlobalFeedScreenTest {
 
         awaitTag("activity_row_1")
         awaitTag("activity_navigation_down")
+        compose.onNodeWithTag("activity_navigation_down").performClick()
+        assertLanding("activity_row_2")
         val keywords = compose.onNodeWithTag("activity_filter_keywords")
         keywords.performClick()
         keywords.assertIsSelected()
@@ -851,12 +957,13 @@ class GlobalFeedScreenTest {
         compose.runOnIdle {
             keywordPages.value =
                 PagingData.from(
-                    listOf(row(100, text = "new keyword")),
+                    listOf(row(2), row(100, text = "new keyword")),
                     sourceLoadStates = settled(LoadState.NotLoading(endOfPaginationReached = true)),
                 )
         }
         awaitTag("activity_row_100")
         compose.onNodeWithTag("activity_row_100").assertIsDisplayed()
+        assertLanding()
         compose.onNodeWithText(resources.getString(R.string.activity_error_title)).assertDoesNotExist()
         keywords.assertIsSelected()
     }
