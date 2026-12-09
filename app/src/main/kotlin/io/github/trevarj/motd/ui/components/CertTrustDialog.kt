@@ -9,13 +9,16 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
@@ -38,6 +41,8 @@ fun CertTrustDialog(
     onTrust: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    val locale = LocalLocale.current.platformLocale
+    val validity = remember(locale) { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale) }
     AlertDialog(
         // Dialog windows do not inherit the activity root's opt-in; UiAutomator journeys need the tags.
         modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("cert_trust_dialog"),
@@ -69,17 +74,19 @@ fun CertTrustDialog(
                     text = stringResource(R.string.cert_trust_message),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                CertField(stringResource(R.string.cert_trust_host), "${prompt.host}:${prompt.port}")
+                val host = if (':' in prompt.host && !prompt.host.startsWith('[')) "[${prompt.host}]" else prompt.host
+                CertField(stringResource(R.string.cert_trust_host), "$host:${prompt.port}", textDirection = TextDirection.Ltr)
                 CertField(
                     stringResource(R.string.cert_trust_fingerprint),
                     formatFingerprint(prompt.sha256),
                     modifier = Modifier.testTag("cert_trust_fingerprint"),
                     monospace = true,
+                    textDirection = TextDirection.Ltr,
                 )
                 CertField(stringResource(R.string.cert_trust_subject), prompt.subject)
                 CertField(stringResource(R.string.cert_trust_issuer), prompt.issuer)
-                CertField(stringResource(R.string.cert_trust_valid_from), formatDate(prompt.notBefore))
-                CertField(stringResource(R.string.cert_trust_valid_to), formatDate(prompt.notAfter))
+                CertField(stringResource(R.string.cert_trust_valid_from), validity.format(Date(prompt.notBefore)))
+                CertField(stringResource(R.string.cert_trust_valid_to), validity.format(Date(prompt.notAfter)))
             }
         },
         confirmButton = {
@@ -101,6 +108,7 @@ private fun CertField(
     value: String,
     modifier: Modifier = Modifier,
     monospace: Boolean = false,
+    textDirection: TextDirection = TextDirection.Content,
 ) {
     Column(modifier = Modifier.padding(top = 4.dp)) {
         Text(
@@ -111,7 +119,7 @@ private fun CertField(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.copy(textDirection = textDirection),
             fontFamily = if (monospace) FontFamily.Monospace else null,
             // Applied to the value Text so the harness can assert the specific fingerprint.
             modifier = modifier,
@@ -121,8 +129,6 @@ private fun CertField(
 
 /** Group the lowercase-hex fingerprint into colon-separated byte pairs (AB:CD:...). */
 private fun formatFingerprint(sha256: String): String = sha256.uppercase().chunked(2).joinToString(":")
-
-private fun formatDate(epochMs: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(epochMs))
 
 @Preview
 @Composable

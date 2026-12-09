@@ -8,6 +8,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.trevarj.motd.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +46,7 @@ class AndroidReadAloudSynthesizer
                         _voices.value = _voices.value.copy(loading = false)
                         throw cancelled
                     } catch (error: Exception) {
-                        _voices.value = _voices.value.copy(loading = false, error = "Installed speech is unavailable. Choose an installed offline voice.")
+                        _voices.value = _voices.value.copy(loading = false, error = context.getString(R.string.read_aloud_installed_unavailable))
                         throw error
                     }
                 }
@@ -57,7 +58,7 @@ class AndroidReadAloudSynthesizer
                 // Android manages engine selection. Public API does not verify a particular bound vendor.
                 val created = TextToSpeech(context) { ready.complete(it) }
                 try {
-                    check(withTimeoutOrNull(10_000) { ready.await() } == TextToSpeech.SUCCESS) { "Could not initialize installed speech." }
+                    check(withTimeoutOrNull(10_000) { ready.await() } == TextToSpeech.SUCCESS) { context.getString(R.string.read_aloud_init_failed) }
                     tts = created
                 } catch (error: Exception) {
                     created.shutdown()
@@ -74,19 +75,19 @@ class AndroidReadAloudSynthesizer
                 ReadAloudVoices(
                     voices = offline.map { ReadAloudVoice(it.name, it.name, it.locale.toLanguageTag()) },
                 )
-            check(offline.isNotEmpty()) { "No installed offline voice is available." }
+            check(offline.isNotEmpty()) { context.getString(R.string.read_aloud_no_offline_voice) }
             val selected =
                 if (config.voice != null) {
                     offline.firstOrNull { it.name == config.voice }
-                        ?: error("The selected offline voice is unavailable. Choose another installed voice.")
+                        ?: error(context.getString(R.string.read_aloud_selected_unavailable))
                 } else {
                     offline.firstOrNull { it.name == active.defaultVoice?.name && it.locale.language == Locale.getDefault().language }
                         ?: offline.firstOrNull { it.locale.language == Locale.getDefault().language }
-                        ?: error("No installed offline voice supports the device language. Choose a voice and language explicitly.")
+                        ?: error(context.getString(R.string.read_aloud_no_device_language))
                 }
-            check(active.isLanguageAvailable(selected.locale) >= TextToSpeech.LANG_AVAILABLE) { "The selected voice language is unsupported." }
-            check(active.setVoice(selected) == TextToSpeech.SUCCESS) { "Could not select the installed voice." }
-            check(active.setSpeechRate(config.rate) == TextToSpeech.SUCCESS && active.setPitch(config.pitch) == TextToSpeech.SUCCESS) { "Could not configure the installed voice." }
+            check(active.isLanguageAvailable(selected.locale) >= TextToSpeech.LANG_AVAILABLE) { context.getString(R.string.read_aloud_language_unsupported) }
+            check(active.setVoice(selected) == TextToSpeech.SUCCESS) { context.getString(R.string.read_aloud_select_failed) }
+            check(active.setSpeechRate(config.rate) == TextToSpeech.SUCCESS && active.setPitch(config.pitch) == TextToSpeech.SUCCESS) { context.getString(R.string.read_aloud_configure_failed) }
             return active
         }
 
@@ -113,7 +114,7 @@ class AndroidReadAloudSynthesizer
                         @Deprecated("Platform compatibility callback")
                         override fun onError(utteranceId: String?) {
                             if (utteranceId == id) {
-                                if (completed.isCancelled) output.delete() else completed.completeExceptionally(IllegalStateException("Installed speech synthesis failed."))
+                                if (completed.isCancelled) output.delete() else completed.completeExceptionally(IllegalStateException(context.getString(R.string.read_aloud_synthesis_failed)))
                             }
                         }
 
@@ -128,20 +129,20 @@ class AndroidReadAloudSynthesizer
                             interrupted: Boolean,
                         ) {
                             if (utteranceId == id) {
-                                if (completed.isCancelled) output.delete() else completed.completeExceptionally(IllegalStateException("Installed speech was interrupted."))
+                                if (completed.isCancelled) output.delete() else completed.completeExceptionally(IllegalStateException(context.getString(R.string.read_aloud_synthesis_interrupted)))
                             }
                         }
                     },
                 )
                 try {
-                    check(active.synthesizeToFile(text, Bundle(), output, id) == TextToSpeech.SUCCESS) { "Installed speech could not synthesize this message." }
+                    check(active.synthesizeToFile(text, Bundle(), output, id) == TextToSpeech.SUCCESS) { context.getString(R.string.read_aloud_synthesis_rejected) }
                     check(
                         withTimeoutOrNull(30_000) {
                             completed.await()
                             true
                         } == true,
-                    ) { "Installed speech synthesis timed out." }
-                    check(output.isFile && output.length() > 0) { "The installed engine returned no audio." }
+                    ) { context.getString(R.string.read_aloud_synthesis_timeout) }
+                    check(output.isFile && output.length() > 0) { context.getString(R.string.read_aloud_synthesis_no_audio) }
                 } catch (error: Exception) {
                     completed.cancel()
                     active.stop()

@@ -99,12 +99,10 @@ fun QrInviteScannerScreen(
             scannerLog("camera permission granted=$it")
         }
     var paste by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    val invalidMessage = stringResource(R.string.invite_scan_invalid)
-    val cameraError = stringResource(R.string.invite_scan_camera_error)
+    var error by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(error) {
-        if (error == invalidMessage) {
+        if (error == R.string.invite_scan_invalid) {
             delay(2_000)
             error = null
         }
@@ -121,7 +119,7 @@ fun QrInviteScannerScreen(
                 },
                 onFailure = {
                     scannerLog("decoded QR rejected: ${it::class.java.simpleName}")
-                    error = invalidMessage
+                    error = R.string.invite_scan_invalid
                     false
                 },
             )
@@ -151,7 +149,7 @@ fun QrInviteScannerScreen(
                     CameraScanner(
                         onValue = ::accept,
                         onError = {
-                            error = cameraError
+                            error = R.string.invite_scan_camera_error
                             showPaste = true
                         },
                         modifier = Modifier.fillMaxWidth().weight(1f).testTag("invite_camera_preview"),
@@ -212,7 +210,7 @@ fun QrInviteScannerScreen(
                         modifier = Modifier.fillMaxWidth().testTag("invite_paste_submit"),
                     ) { Text(stringResource(R.string.invite_scan_continue)) }
                 }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("invite_scan_error")) }
+                error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("invite_scan_error")) }
             }
         }
     }

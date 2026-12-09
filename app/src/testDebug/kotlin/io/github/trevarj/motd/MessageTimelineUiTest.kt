@@ -111,9 +111,9 @@ import io.github.trevarj.motd.ui.chat.TimelineSeamState
 import io.github.trevarj.motd.ui.chat.isSystemRunChunkBoundary
 import io.github.trevarj.motd.ui.chat.messageUrls
 import io.github.trevarj.motd.ui.chat.viewportDateTime
+import io.github.trevarj.motd.ui.components.DayLabelFormatter
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.ReplyPreviewData
-import io.github.trevarj.motd.ui.components.dayLabel
 import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.PalettePreviewRoute
 import io.github.trevarj.motd.ui.settings.PalettePreviewScreen
@@ -145,6 +145,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.TimeZone
 import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
@@ -155,6 +156,8 @@ class MessageTimelineUiTest {
     val uiDispatcher = UiDispatcherResetRule()
 
     @get:Rule val compose = createComposeRule()
+
+    private fun dayLabel(time: Long): String = DayLabelFormatter(RuntimeEnvironment.getApplication().resources, TimeZone.getDefault()).format(time)
 
     @Test fun collapsedPaletteLinkDoesNotStartPreviewOrAudioWork() {
         var previews = 0

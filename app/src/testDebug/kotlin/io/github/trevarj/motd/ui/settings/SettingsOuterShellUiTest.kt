@@ -225,8 +225,8 @@ class SettingsOuterShellUiTest {
         compose.runOnIdle {
             state =
                 state.copy(
-                    notice = "Network updated",
-                    error = "Command failed",
+                    notice = SettingsMessage.Raw("Network updated"),
+                    error = SettingsMessage.Raw("Command failed"),
                     capabilities = BouncerServCapabilities(),
                 )
         }
@@ -239,7 +239,7 @@ class SettingsOuterShellUiTest {
         compose.onNodeWithTag("bouncer_command_error").assertDoesNotExist()
         compose.onNodeWithTag("settings_back").performClick()
         compose.onNodeWithTag("bouncer_overview").assertIsDisplayed()
-        compose.runOnIdle { state = state.copy(notice = "Network updated") }
+        compose.runOnIdle { state = state.copy(notice = SettingsMessage.Raw("Network updated")) }
         compose.onNodeWithTag("bouncer_command_notice").assertIsDisplayed()
         compose.onNodeWithText("Dismiss").performClick()
         compose.onNodeWithTag("bouncer_command_notice").assertDoesNotExist()
@@ -306,7 +306,7 @@ class SettingsOuterShellUiTest {
             state =
                 state.copy(
                     listingFailed = true,
-                    error = "Listing failed",
+                    error = SettingsMessage.Raw("Listing failed"),
                     capabilities = BouncerServCapabilities(setOf("server status"), verified = true),
                 )
         }
@@ -333,7 +333,7 @@ class SettingsOuterShellUiTest {
                 )
         }
         compose.runOnIdle {
-            state = state.copy(rootState = IrcClientState.Ready("me", emptySet(), emptyMap()), listingFailed = true, error = "Timed out")
+            state = state.copy(rootState = IrcClientState.Ready("me", emptySet(), emptyMap()), listingFailed = true, error = SettingsMessage.Raw("Timed out"))
         }
         compose.onNodeWithTag("bouncer_overview_networks").performClick()
         compose.onNodeWithText("Could not load networks").assertIsDisplayed()

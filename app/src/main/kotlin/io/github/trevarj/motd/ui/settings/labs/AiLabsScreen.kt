@@ -226,7 +226,7 @@ private fun AiFeatureSection(
                 SettingsDivider()
                 SwitchRow(
                     title = stringResource(R.string.ai_enable_feature, title),
-                    subtitle = if (featureState.ready) summary else "$summary ${stringResource(R.string.ai_model_setup_required)}",
+                    subtitle = if (featureState.ready) summary else stringResource(R.string.settings_ai_summary_setup, summary, stringResource(R.string.ai_model_setup_required)),
                     checked = featureState.enabled,
                     onCheckedChange = { enabled ->
                         if (enabled && !featureState.ready) chooseModel() else onFeatureEnabled(featureState.feature, enabled)
@@ -402,14 +402,16 @@ internal fun AiFeature.tag(): String =
         AiFeature.TEXT_TOOLS -> "ai_text_tools"
     }
 
-internal fun modelMetadataSummary(model: AiModelRecord): String = listOf(model.format.name, model.metadata.architecture, model.metadata.quantization, formatModelBytes(model.sizeBytes)).joinToString(" · ")
+@Composable
+internal fun modelMetadataSummary(model: AiModelRecord): String = stringResource(R.string.settings_ai_model_summary, model.format.name, model.metadata.architecture, model.metadata.quantization, formatModelBytes(model.sizeBytes))
 
+@Composable
 internal fun formatModelBytes(bytes: Long): String =
     when {
-        bytes < 1_024L -> "$bytes B"
-        bytes < 1_024L * 1_024L -> "${bytes / 1_024L} KiB"
-        bytes < 1_024L * 1_024L * 1_024L -> "${bytes / (1_024L * 1_024L)} MiB"
-        else -> "${bytes / (1_024L * 1_024L * 1_024L)} GiB"
+        bytes < 1_024L -> stringResource(R.string.settings_ai_model_bytes, bytes)
+        bytes < 1_024L * 1_024L -> stringResource(R.string.settings_ai_model_kibibytes, bytes / 1_024L)
+        bytes < 1_024L * 1_024L * 1_024L -> stringResource(R.string.settings_ai_model_mebibytes, bytes / (1_024L * 1_024L))
+        else -> stringResource(R.string.settings_ai_model_gibibytes, bytes / (1_024L * 1_024L * 1_024L))
     }
 
 private fun AiModelRecord.maximumThreads(): Int = minOf(Runtime.getRuntime().availableProcessors().coerceAtLeast(1), metadata.maximumCpuThreads ?: Int.MAX_VALUE)

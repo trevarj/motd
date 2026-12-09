@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.*
 import io.github.trevarj.motd.ui.chat.parseColorHex
 import io.github.trevarj.motd.ui.chat.wallpaperColorHex
@@ -32,7 +33,7 @@ data class PaletteEditorState(
     val dirty: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
-    val error: String? = null,
+    val error: SettingsMessage? = null,
     val revisionLimit: Boolean = false,
     val rejectedFields: Set<String> = emptySet(),
 ) {
@@ -65,14 +66,14 @@ class PaletteEditorViewModel
             viewModelScope.launch {
                 try {
                     val route = runCatching { savedStateHandle.toRoute<PaletteEditorRoute>() }.getOrNull()
-                    val routeJson = route?.paletteJson ?: savedStateHandle.get<String>("paletteJson") ?: error("Missing palette draft")
+                    val routeJson = route?.paletteJson ?: savedStateHandle.get<String>("paletteJson") ?: throw SettingsMessageException(R.string.palette_editor_draft_missing)
                     val incoming = decodePalette(routeJson.toByteArray(Charsets.UTF_8))
                     editingId = route?.editingInstalledId ?: savedStateHandle["editingInstalledId"]
                     assignmentTarget = route?.assignmentTarget ?: PaletteMode.SYSTEM
                     val appearance = appearancePrefs.config.first()
-                    val installed = editingId?.let { id -> appearance.customPalettes.find { it.document.id == id } ?: error("The palette being edited no longer exists") }
+                    val installed = editingId?.let { id -> appearance.customPalettes.find { it.document.id == id } ?: throw SettingsMessageException(R.string.palette_editor_target_missing) }
                     val local = installed?.takeIf { it.catalogId == null }
-                    if (local != null) require(incoming.id == local.document.id) { "Palette edit target does not match" }
+                    if (local != null && incoming.id != local.document.id) throw SettingsMessageException(R.string.palette_editor_target_changed)
                     original = local?.document
                     val restored = savedStateHandle.get<String>("palette_editor_draft")
                     val draft =
@@ -88,9 +89,9 @@ class PaletteEditorViewModel
                     val fieldsJson = savedStateHandle.get<String>("palette_editor_fields")
                     val fields =
                         if (fieldsJson != null) {
-                            require(fieldsJson.toByteArray().size <= 8192) { "Draft fields are too large" }
+                            if (!(fieldsJson.toByteArray().size <= 8192)) throw SettingsMessageException(R.string.palette_editor_fields_too_large)
                             Json.decodeFromString<Map<String, String>>(fieldsJson).also { values ->
-                                require(values.size <= 69 && values.all { (key, value) -> key.length <= 40 && value.length <= if (key == "name") 256 else 32 }) { "Invalid draft fields" }
+                                if (!(values.size <= 69 && values.all { (key, value) -> key.length <= 40 && value.length <= if (key == "name") 256 else 32 })) throw SettingsMessageException(R.string.palette_editor_invalid_fields)
                             }
                         } else {
                             emptyMap()
@@ -100,7 +101,7 @@ class PaletteEditorViewModel
                             .get<ArrayList<String>>("palette_editor_rejected_fields")
                             .orEmpty()
                             .also { keys ->
-                                require(keys.size <= 69 && keys.all { it.length <= 40 }) { "Invalid rejected draft fields" }
+                                if (!(keys.size <= 69 && keys.all { it.length <= 40 })) throw SettingsMessageException(R.string.palette_editor_invalid_rejected_fields)
                             }.toSet()
                     mutableState.value = PaletteEditorState(draft, fields, appearance = appearance, assignmentTarget = assignmentTarget, dirty = savedStateHandle["palette_editor_dirty"] ?: false, rejectedFields = rejectedFields)
                     persist()
@@ -108,7 +109,7 @@ class PaletteEditorViewModel
                     launch { settingsRepository.settings.collect { mutableState.value = mutableState.value.copy(settings = it) } }
                 } catch (failure: Exception) {
                     if (failure is CancellationException) throw failure
-                    mutableState.value = mutableState.value.copy(error = failure.message ?: "Unable to restore palette")
+                    mutableState.value = mutableState.value.copy(error = failure.settingsMessage(R.string.palette_editor_restore_failed))
                 }
             }
         }
@@ -154,13 +155,13 @@ class PaletteEditorViewModel
             if (value.length > (if (key == "name") 256 else 32) ||
                 fields.size > 69 || Json.encodeToString(fields).toByteArray(Charsets.UTF_8).size > 8192
             ) {
-                mutableState.value = current.copy(rejectedFields = current.rejectedFields + key, dirty = true, error = "Draft fields are too large")
+                mutableState.value = current.copy(rejectedFields = current.rejectedFields + key, dirty = true, error = SettingsMessage.Resource(R.string.palette_editor_fields_too_large))
                 persist()
                 return
             }
             val candidate = update(draft)
             val result = runCatching { decodePalette(encodePalette(candidate)) }
-            mutableState.value = current.copy(draft = result.getOrDefault(draft), fields = fields, rejectedFields = current.rejectedFields - key, dirty = true, error = result.exceptionOrNull()?.message, revisionLimit = false)
+            mutableState.value = current.copy(draft = result.getOrDefault(draft), fields = fields, rejectedFields = current.rejectedFields - key, dirty = true, error = result.exceptionOrNull()?.message?.let { SettingsMessage.Raw(it) }, revisionLimit = false)
             persist()
         }
 
@@ -234,7 +235,7 @@ class PaletteEditorViewModel
                 mutableState.value = current.copy(draft = candidate, dirty = current.dirty || candidate != draft, error = null, revisionLimit = false)
                 persist()
             } catch (failure: IllegalArgumentException) {
-                mutableState.value = current.copy(error = failure.message)
+                mutableState.value = current.copy(error = failure.message?.let { SettingsMessage.Raw(it) })
             }
         }
 
@@ -252,8 +253,8 @@ class PaletteEditorViewModel
                     var snapshot = draft.copy(name = current.fields["name"] ?: draft.name)
                     current.fields.filterKeys { it != "name" }.forEach { (key, value) ->
                         val parts = key.split(':', limit = 2)
-                        require(parts.size == 2) { "Invalid color field" }
-                        val color = parseColorHex(value) ?: error("Enter a six-digit hex color")
+                        if (!(parts.size == 2)) throw SettingsMessageException(R.string.palette_editor_invalid_color_field)
+                        val color = parseColorHex(value) ?: throw SettingsMessageException(R.string.palette_editor_invalid_hex)
                         snapshot = snapshot.updateMode(PaletteMode.valueOf(parts[0])) { it.withRole(parts[1], wallpaperColorHex(color)) }
                     }
                     snapshot = decodePalette(encodePalette(snapshot))
@@ -268,14 +269,14 @@ class PaletteEditorViewModel
                         }
                     snapshot = decodePalette(encodePalette(snapshot))
                     val chosenMode = mode ?: assignmentTarget
-                    require(!apply || chosenMode != PaletteMode.LIGHT || snapshot.light != null) { "Add a light variant before applying to Light" }
-                    require(!apply || chosenMode != PaletteMode.DARK || snapshot.dark != null) { "Add a dark variant before applying to Dark" }
+                    if (!(!apply || chosenMode != PaletteMode.LIGHT || snapshot.light != null)) throw SettingsMessageException(R.string.palette_editor_add_light_before_apply)
+                    if (!(!apply || chosenMode != PaletteMode.DARK || snapshot.dark != null)) throw SettingsMessageException(R.string.palette_editor_add_dark_before_apply)
                     appearancePrefs.savePalette(InstalledPalette(snapshot), apply, chosenMode, if (duplicate) null else editingId)
                     mutableState.value = mutableState.value.copy(draft = snapshot, saved = true, saving = false, dirty = false)
                     persist()
                 } catch (failure: Exception) {
                     if (failure is CancellationException) throw failure
-                    mutableState.value = mutableState.value.copy(saving = false, error = failure.message ?: "Unable to save palette", revisionLimit = original?.revision == Int.MAX_VALUE)
+                    mutableState.value = mutableState.value.copy(saving = false, error = failure.settingsMessage(R.string.palette_save_failed), revisionLimit = original?.revision == Int.MAX_VALUE)
                 }
             }
         }

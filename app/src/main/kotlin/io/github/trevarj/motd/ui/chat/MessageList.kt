@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.ui.chat
 
+import android.content.res.Resources
 import android.os.Build
+import android.os.LocaleList
 import android.os.Trace
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -36,6 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -86,7 +89,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -151,6 +156,7 @@ import io.github.trevarj.motd.ui.components.HistoryGapDivider
 import io.github.trevarj.motd.ui.components.LinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalChatLinksEnabled
+import io.github.trevarj.motd.ui.components.LocalDayLabelFormatter
 import io.github.trevarj.motd.ui.components.LocalLinkMediaConsent
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewAwaiting
@@ -167,6 +173,7 @@ import io.github.trevarj.motd.ui.components.SystemEventPill
 import io.github.trevarj.motd.ui.components.botDisplayName
 import io.github.trevarj.motd.ui.components.dayStart
 import io.github.trevarj.motd.ui.components.linkifiedBody
+import io.github.trevarj.motd.ui.components.rememberDayLabelFormatter
 import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
 import io.github.trevarj.motd.ui.components.withoutPreviewUrls
 import io.github.trevarj.motd.ui.theme.LocalSpacing
@@ -197,6 +204,7 @@ internal data class SystemRunContentKey(
     val oldestId: Long,
     val count: Int,
     val botJoinIds: List<Long> = emptyList(),
+    val locales: LocaleList? = null,
 )
 
 /** An expanded run stays expanded when synchronization reshapes its bounded Paging chunk. */
@@ -212,13 +220,25 @@ internal fun updateExpandedSystemEvents(
 ): Set<Long> = if (expanded) current + runIds else current - runIds.toSet()
 
 /** Present a newest-first storage chunk chronologically inside its pill. */
-internal fun systemRunPresentationLines(run: List<MessageEntity>): List<String> = run.asReversed().map(::systemEventDisplayText)
+internal fun Resources.systemRunPresentationLines(run: List<MessageEntity>): List<String> = run.asReversed().map { systemEventDisplayText(it) }
 
-internal fun systemEventDisplayText(row: MessageEntity): String =
-    if (row.kind == MessageKind.JOIN && row.isBot && row.text.startsWith(row.sender) && row.text.getOrNull(row.sender.length) == ' ') {
-        botDisplayName(row.sender, true) + row.text.substring(row.sender.length)
-    } else {
-        row.text
+internal fun Resources.systemEventDisplayText(row: MessageEntity): String =
+    when {
+        row.isSelf && row.kind == MessageKind.AWAY -> {
+            getString(R.string.chat_system_self_away)
+        }
+
+        row.isSelf && row.kind == MessageKind.BACK -> {
+            getString(R.string.chat_system_self_back)
+        }
+
+        row.kind == MessageKind.JOIN && row.isBot && row.text.startsWith(row.sender) && row.text.getOrNull(row.sender.length) == ' ' -> {
+            botDisplayName(row.sender, true) + row.text.substring(row.sender.length)
+        }
+
+        else -> {
+            row.text
+        }
     }
 
 /** The rendered row's blank leading gap and unclipped height, owned by its native lazy item. */
@@ -610,19 +630,7 @@ fun MessageList(
                 }
             }
         }
-    LazyColumn(
-        state = listState,
-        reverseLayout = true,
-        // Retained rows can predate messages sent by earlier orchestrated journeys. Keep the
-        // timeline addressable so the real-stack acceptance test can scroll to an imported row
-        // instead of confusing an off-screen row with a missing one. Scroll-driven paging: reaching
-        // the older end triggers Paging APPEND via the prefetch window, no gesture plumbing needed.
-        modifier =
-            modifier
-                .fillMaxSize()
-                .testTag("chat_timeline"),
-        contentPadding = timelineContentPadding,
-    ) {
+    val timelineContent: LazyListScope.() -> Unit = {
         // The seam stays inside its newer row, so the reverse index continues to name exactly
         // one Paging slot. Paging owns the namespace for placeholders; loaded IDs stay Long keys.
         items(
@@ -1057,6 +1065,22 @@ fun MessageList(
             )
         }
     }
+    CompositionLocalProvider(LocalDayLabelFormatter provides rememberDayLabelFormatter()) {
+        LazyColumn(
+            state = listState,
+            reverseLayout = true,
+            // Retained rows can predate messages sent by earlier orchestrated journeys. Keep the
+            // timeline addressable so the real-stack acceptance test can scroll to an imported row
+            // instead of confusing an off-screen row with a missing one. Scroll-driven paging: reaching
+            // the older end triggers Paging APPEND via the prefetch window, no gesture plumbing needed.
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .testTag("chat_timeline"),
+            contentPadding = timelineContentPadding,
+            content = timelineContent,
+        )
+    }
 }
 
 @Composable
@@ -1135,12 +1159,13 @@ internal fun ActiveDccTransferCard(
         transfer.sizeBytes?.takeIf { it > 0 }?.let { size ->
             (transfer.bytesTransferred.toFloat() / size.toFloat()).coerceIn(0f, 1f)
         }
-    val direction = if (transfer.direction == DccDirection.INCOMING) "Incoming" else "Outgoing"
     val protocol =
-        when (transfer.protocol) {
-            DccTransferProtocol.SEND -> "Plain DCC SEND"
-            DccTransferProtocol.SSEND -> "Secure DCC SSEND · identity unverified"
-        }
+        stringResource(
+            when (transfer.protocol) {
+                DccTransferProtocol.SEND -> R.string.chat_dcc_plain_send
+                DccTransferProtocol.SSEND -> R.string.chat_dcc_secure_send
+            },
+        )
     val status = dccStatusText(transfer)
     val sourceModifier =
         Modifier.testTag("chat_dcc_transfer_${transfer.id}").then(
@@ -1170,7 +1195,7 @@ internal fun ActiveDccTransferCard(
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "$direction file",
+                    text = stringResource(if (transfer.direction == DccDirection.INCOMING) R.string.chat_dcc_incoming_file else R.string.chat_dcc_outgoing_file),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -1181,19 +1206,16 @@ internal fun ActiveDccTransferCard(
             Text(
                 text =
                     listOfNotNull(
-                        transfer.sizeBytes?.let(::formatDccBytes),
+                        transfer.sizeBytes?.let { formatDccBytes(it) },
                         protocol,
                         status,
                     ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (privateRisk != null) {
+            dccEndpointRiskLabel(privateRisk)?.let { risk ->
                 Text(
-                    text = "Private or local endpoint: ${privateRisk.name.lowercase().replace(
-                        '_',
-                        ' ',
-                    )}. Allow only if you trust this peer and network.",
+                    text = stringResource(R.string.chat_dcc_endpoint_warning, risk),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -1204,7 +1226,7 @@ internal fun ActiveDccTransferCard(
                     modifier = Modifier.fillMaxWidth().testTag("chat_dcc_progress_${transfer.id}"),
                 )
                 Text(
-                    text = "${formatDccBytes(transfer.bytesTransferred)} / ${formatDccBytes(transfer.sizeBytes)}",
+                    text = stringResource(R.string.chat_dcc_progress, formatDccBytes(transfer.bytesTransferred), formatDccBytes(transfer.sizeBytes)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1218,7 +1240,7 @@ internal fun ActiveDccTransferCard(
                     colors = readableTextButtonColors(),
                     onClick = { onViewResults(transfer) },
                     modifier = Modifier.testTag("chat_ebooks_view_results_${transfer.id}"),
-                ) { Text("View results") }
+                ) { Text(stringResource(R.string.chat_ebooks_view_results)) }
             }
         }
     }
@@ -1260,14 +1282,14 @@ private fun DccTransferActions(
                         onClick = { onAccept(transfer.id, transfer.displayFilename, privateRisk != null) },
                         modifier = Modifier.testTag("chat_dcc_accept_${transfer.id}"),
                     ) {
-                        Text(if (privateRisk == null) "Save" else "Allow once & save")
+                        Text(stringResource(if (privateRisk == null) R.string.action_save else R.string.chat_dcc_allow_save))
                     }
                 }
                 OutlinedButton(
                     onClick = { onReject(transfer.id) },
                     modifier = Modifier.testTag("chat_dcc_reject_${transfer.id}"),
                 ) {
-                    Text("Reject")
+                    Text(stringResource(R.string.chat_dcc_reject))
                 }
             }
             if (terminal) {
@@ -1276,7 +1298,7 @@ private fun DccTransferActions(
                     onClick = { onRemove(transfer.id) },
                     modifier = Modifier.testTag("chat_dcc_remove_${transfer.id}"),
                 ) {
-                    Text("Remove record")
+                    Text(stringResource(R.string.dcc_remove_record))
                 }
             }
         }
@@ -1285,35 +1307,44 @@ private fun DccTransferActions(
                 onClick = { onReceiveResultsPrivately(transfer, privateRisk != null) },
                 modifier = Modifier.testTag("chat_ebooks_receive_results_${transfer.id}"),
             ) {
-                Text(if (privateRisk == null) "Receive results privately" else "Allow once & receive results privately")
+                Text(stringResource(if (privateRisk == null) R.string.chat_ebooks_receive_privately else R.string.chat_ebooks_allow_receive_privately))
             }
         }
     }
 }
 
-internal fun dccStatusText(transfer: DccTransferEntity): String =
-    when (transfer.state) {
-        DccTransferState.OFFERED -> "Waiting"
-        DccTransferState.ACCEPTING -> "Starting"
-        DccTransferState.ACTIVE -> "Transferring"
-        DccTransferState.PARTIAL -> "Partial"
-        DccTransferState.COMPLETED -> "Complete"
-        DccTransferState.FAILED -> transfer.error?.let { "Failed: $it" } ?: "Failed"
-        DccTransferState.REJECTED -> "Rejected"
-        DccTransferState.EXPIRED -> "Expired"
-        DccTransferState.REMOVED -> "Removed"
+@Composable
+private fun dccEndpointRiskLabel(risk: DccEndpointRisk?): String? =
+    when (risk) {
+        null, DccEndpointRisk.PUBLIC -> null
+        DccEndpointRisk.PRIVATE -> stringResource(R.string.chat_dcc_endpoint_private)
+        DccEndpointRisk.LOOPBACK -> stringResource(R.string.chat_dcc_endpoint_loopback)
+        DccEndpointRisk.LINK_LOCAL -> stringResource(R.string.chat_dcc_endpoint_link_local)
+        DccEndpointRisk.MULTICAST -> stringResource(R.string.chat_dcc_endpoint_multicast)
+        DccEndpointRisk.UNSPECIFIED -> stringResource(R.string.chat_dcc_endpoint_unspecified)
     }
 
-private fun formatDccBytes(bytes: Long): String {
-    val units = listOf("B", "KiB", "MiB", "GiB")
-    var value = bytes.toDouble()
-    var unit = 0
-    while (value >= 1024.0 && unit < units.lastIndex) {
-        value /= 1024.0
-        unit++
+@Composable
+private fun dccStatusText(transfer: DccTransferEntity): String =
+    when (transfer.state) {
+        DccTransferState.OFFERED -> stringResource(R.string.chat_dcc_waiting)
+        DccTransferState.ACCEPTING -> stringResource(R.string.chat_dcc_starting)
+        DccTransferState.ACTIVE -> stringResource(R.string.dcc_state_active)
+        DccTransferState.PARTIAL -> stringResource(R.string.chat_dcc_partial)
+        DccTransferState.COMPLETED -> stringResource(R.string.chat_dcc_complete)
+        DccTransferState.FAILED -> transfer.error?.let { stringResource(R.string.chat_dcc_failed_detail, it) } ?: stringResource(R.string.dcc_state_failed)
+        DccTransferState.REJECTED -> stringResource(R.string.dcc_state_rejected)
+        DccTransferState.EXPIRED -> stringResource(R.string.dcc_state_expired)
+        DccTransferState.REMOVED -> stringResource(R.string.dcc_state_removed)
     }
-    return if (unit == 0) "$bytes ${units[unit]}" else "%.1f %s".format(value, units[unit])
-}
+
+@Composable
+private fun formatDccBytes(bytes: Long): String =
+    if (bytes >= (1L shl 30)) {
+        stringResource(R.string.chat_size_gibibytes, bytes / (1L shl 30).toDouble())
+    } else {
+        formatBytes(bytes)
+    }
 
 /**
  * Draws the seam belonging to one row's slot, or nothing at all.
@@ -1519,10 +1550,15 @@ private fun NetworkBatchPill(
         )
         return
     }
-    val action = if (message.kind == MessageKind.NETSPLIT) "split" else "rejoined"
+    val count = payload.nicks.size
     val summary =
-        "${payload.nicks.size} ${if (payload.nicks.size == 1) "user" else "users"} $action " +
-            "(${payload.serverA} ↔ ${payload.serverB})"
+        pluralStringResource(
+            if (message.kind == MessageKind.NETSPLIT) R.plurals.chat_netsplit_summary else R.plurals.chat_netjoin_summary,
+            count,
+            count,
+            payload.serverA,
+            payload.serverB,
+        )
     SystemEventPill(
         summary = summary,
         lineCount = payload.nicks.size,
@@ -1582,7 +1618,11 @@ private fun InvitationCard(
 
             state == InviteState.JOINED || state == InviteState.DISMISSED -> {
                 InviteRender.Pill(
-                    summary = "${if (state == InviteState.JOINED) "Joined" else "Dismissed"} ${payload.channel}",
+                    summary =
+                        stringResource(
+                            if (state == InviteState.JOINED) R.string.chat_invite_joined else R.string.chat_invite_dismissed,
+                            payload.channel,
+                        ),
                     testTag = "chat_invite_resolved_${message.id}",
                 )
             }
@@ -1641,10 +1681,10 @@ private fun InvitationCard(
                         parentColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         trailingContent = currentTrailing,
                     ) {
-                        Text("Invitation to ${target.channel}", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.chatlist_invitation_title, target.channel), style = MaterialTheme.typography.titleMedium)
                         Text(message.text, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
                         if (target.state == InviteState.FAILED) {
-                            Text("Could not join. You can retry.", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.chat_invite_retry), color = MaterialTheme.colorScheme.error)
                         }
                         // An exiting card keeps composing through the card->pill collapse; its
                         // buttons must not fire against the already-resolved invite.
@@ -1655,14 +1695,14 @@ private fun InvitationCard(
                                 enabled = current && target.state != InviteState.JOINING,
                                 modifier = Modifier.testTag("chat_invite_join_${message.id}"),
                             ) {
-                                Text(if (target.state == InviteState.JOINING) "Joining…" else "Join")
+                                Text(stringResource(if (target.state == InviteState.JOINING) R.string.chatlist_invitation_joining else R.string.chatlist_invitation_join))
                             }
                             OutlinedButton(
                                 onClick = onDismiss,
                                 enabled = current,
                                 modifier = Modifier.testTag("chat_invite_dismiss_${message.id}"),
                             ) {
-                                Text("Dismiss")
+                                Text(stringResource(R.string.action_dismiss))
                             }
                         }
                     }
@@ -1713,13 +1753,14 @@ private fun SystemEventRun(
 
     val commandResponse = commandResponseGroup(newest) != null
     val expanded = systemRunExpanded(runIds, expandedEventIds)
+    val resources = LocalResources.current
     val summary =
         if (commandResponse) {
-            summarizeCommandResponse(run)
+            resources.summarizeCommandResponse(run)
         } else if (run.size == 1) {
-            systemEventDisplayText(newest)
+            resources.systemEventDisplayText(newest)
         } else {
-            summarizeSystemRun(run)
+            resources.summarizeSystemRun(run)
         }
 
     // Divider before the run when the run's newest crosses the marker and its older neighbor doesn't.
@@ -1750,13 +1791,14 @@ private fun SystemEventRun(
         SystemEventPill(
             summary = summary,
             lineCount = run.size,
-            loadLines = { systemRunPresentationLines(run) },
+            loadLines = { resources.systemRunPresentationLines(run) },
             contentKey =
                 SystemRunContentKey(
                     newest.id,
                     oldest.id,
                     run.size,
                     if (expanded) run.mapNotNull { if (it.kind == MessageKind.JOIN && it.isBot) it.id else null } else emptyList(),
+                    locales = resources.configuration.locales,
                 ),
             expanded = expanded,
             onExpandedChange = { expanded -> onExpandedChange(runIds, expanded) },
@@ -1826,39 +1868,39 @@ internal fun isSystemRunChunkHead(
     newerIsSystem: Boolean,
 ): Boolean = !newerIsSystem || isSystemRunChunkBoundary(id)
 
-private fun summarizeCommandResponse(run: List<MessageEntity>): String {
+private fun Resources.summarizeCommandResponse(run: List<MessageEntity>): String {
     val replies = run.count { it.kind != MessageKind.ERROR }
     val errors = run.size - replies
     val counts =
         listOfNotNull(
-            replies.takeIf { it > 0 }?.let { "$it ${if (it == 1) "reply" else "replies"}" },
-            errors.takeIf { it > 0 }?.let { "$it ${if (it == 1) "error" else "errors"}" },
+            replies.takeIf { it > 0 }?.let { getQuantityString(R.plurals.chat_system_run_replies, it, it) },
+            errors.takeIf { it > 0 }?.let { getQuantityString(R.plurals.chat_system_run_errors, it, it) },
         ).joinToString(" · ")
-    return "${run.first().sender} · $counts"
+    return getString(R.string.chat_system_run_sender, run.first().sender, counts)
 }
 
 /**
  * Summarize a run of system events by kind: JOIN → "joined", PART/QUIT → "left", others by kind
  * name. Produces "3 joined · 1 left" style text. Counts are grouped preserving first appearance.
  */
-internal fun summarizeSystemRun(run: List<MessageEntity>): String {
-    val counts = LinkedHashMap<String, Int>()
+internal fun Resources.summarizeSystemRun(run: List<MessageEntity>): String {
+    val counts = LinkedHashMap<Int, Int>()
     for (m in run) {
         val label =
             when (m.kind) {
-                MessageKind.JOIN -> "joined"
-                MessageKind.PART, MessageKind.QUIT -> "left"
-                MessageKind.KICK -> "kicked"
-                MessageKind.NICK -> "renamed"
-                MessageKind.AWAY -> "away"
-                MessageKind.BACK -> "back"
-                MessageKind.MODE -> "mode"
-                MessageKind.TOPIC -> "topic"
-                else -> "events"
+                MessageKind.JOIN -> R.plurals.chat_system_run_joined
+                MessageKind.PART, MessageKind.QUIT -> R.plurals.chat_system_run_left
+                MessageKind.KICK -> R.plurals.chat_system_run_kicked
+                MessageKind.NICK -> R.plurals.chat_system_run_renamed
+                MessageKind.AWAY -> R.plurals.chat_system_run_away
+                MessageKind.BACK -> R.plurals.chat_system_run_back
+                MessageKind.MODE -> R.plurals.chat_system_run_mode
+                MessageKind.TOPIC -> R.plurals.chat_system_run_topic
+                else -> R.plurals.chat_system_run_events
             }
         counts[label] = (counts[label] ?: 0) + 1
     }
-    return counts.entries.joinToString(" · ") { (label, n) -> "$n $label" }
+    return counts.entries.joinToString(" · ") { (label, n) -> getQuantityString(label, n, n) }
 }
 
 /** Completion-tracked link-preview state; transient failures remain explicitly retryable. */
@@ -2496,12 +2538,12 @@ private fun MessageRow(
 
 private val quietEbooksWhitespace = Regex("\\s+")
 
-private fun quietEbooksPreview(text: String): String {
+private fun Resources.quietEbooksPreview(text: String): String {
     val line = text.replace(quietEbooksWhitespace, " ").trim()
     val search = listOf("@Search ", "@Searchook ").firstOrNull { line.startsWith(it, ignoreCase = true) }
-    if (search != null) return "Search · ${line.drop(search.length).trim()}"
-    if (line.startsWith("File request:", ignoreCase = true)) return "File request · ${line.substringAfter(':').trim()}"
-    if (line.startsWith("!") && " | " in line) return "File request · ${line.substringAfter(" | ").trim()}"
+    if (search != null) return getString(R.string.chat_ebooks_quiet_search, line.drop(search.length).trim())
+    if (line.startsWith("File request:", ignoreCase = true)) return getString(R.string.chat_ebooks_quiet_request, line.substringAfter(':').trim())
+    if (line.startsWith("!") && " | " in line) return getString(R.string.chat_ebooks_quiet_request, line.substringAfter(" | ").trim())
     return line
 }
 
@@ -2530,7 +2572,8 @@ private fun QuietEbooksMessageRow(
             modifier = Modifier.testTag("chat_read_marker_divider"),
         )
     }
-    val preview = remember(msg.text) { quietEbooksPreview(msg.text) }
+    val resources = LocalResources.current
+    val preview = remember(msg.text, resources.configuration.locales) { resources.quietEbooksPreview(msg.text) }
     Row(
         modifier =
             Modifier
@@ -2542,7 +2585,7 @@ private fun QuietEbooksMessageRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "${msg.sender} · $preview",
+            text = stringResource(R.string.chat_ebooks_quiet_sender, msg.sender, preview),
             modifier = Modifier.testTag("chat_ebooks_quiet_${msg.id}"),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

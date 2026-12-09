@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.settings.bouncer
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.bouncer.BouncerServCapabilities
 import io.github.trevarj.motd.bouncer.BouncerServClient
 import io.github.trevarj.motd.bouncer.BouncerServClientImpl
@@ -27,6 +28,7 @@ import io.github.trevarj.motd.irc.proto.Isupport
 import io.github.trevarj.motd.irc.transport.IrcTransport
 import io.github.trevarj.motd.irc.transport.TransportFactory
 import io.github.trevarj.motd.testing.NoopConnectionManager
+import io.github.trevarj.motd.ui.settings.SettingsMessage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -239,11 +241,9 @@ class BouncerNetworksViewModelTest {
             runCurrent()
             transport.feed(":soju FAIL BOUNCER INVALID_NETID DELNETWORK 42 :Invalid network ID")
             runCurrent()
-            assertTrue(
-                viewModel.state.value.error
-                    .orEmpty()
-                    .contains("rejected"),
-            )
+            val rejection = viewModel.state.value.error as SettingsMessage.Resource
+            assertEquals(R.string.bouncer_delete_rejected, rejection.id)
+            assertTrue(rejection.argument.orEmpty().contains("rejected"))
             assertEquals(listOf(child, other), children)
 
             viewModel.deleteFromBouncer(row)
@@ -257,11 +257,7 @@ class BouncerNetworksViewModelTest {
             assertTrue(viewModel.state.value.commandBusy)
             advanceTimeBy(5_001)
             runCurrent()
-            assertTrue(
-                viewModel.state.value.error
-                    .orEmpty()
-                    .contains("did not confirm"),
-            )
+            assertEquals(SettingsMessage.Resource(R.string.bouncer_delete_unconfirmed), viewModel.state.value.error)
             assertEquals(listOf(child, other), children)
 
             viewModel.deleteFromBouncer(row)
@@ -270,11 +266,7 @@ class BouncerNetworksViewModelTest {
             connections.client = readyClient(replacement)
             transport.feed(":soju BOUNCER DELNETWORK 42")
             runCurrent()
-            assertTrue(
-                viewModel.state.value.error
-                    .orEmpty()
-                    .contains("Reconnect"),
-            )
+            assertEquals(SettingsMessage.Resource(R.string.bouncer_delete_disconnected), viewModel.state.value.error)
             assertEquals(listOf(child, other), children)
 
             viewModel.deleteFromBouncer(row)
@@ -316,7 +308,7 @@ class BouncerNetworksViewModelTest {
             runCurrent()
             assertEquals(listOf("42"), replacement.deletions)
             assertEquals(listOf(other), children)
-            assertEquals("Network deleted from soju", viewModel.state.value.notice)
+            assertEquals(SettingsMessage.Resource(R.string.bouncer_delete_completed), viewModel.state.value.notice)
         }
 
     @Test

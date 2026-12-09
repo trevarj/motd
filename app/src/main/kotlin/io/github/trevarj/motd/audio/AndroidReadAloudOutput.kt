@@ -8,6 +8,7 @@ import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.trevarj.motd.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -41,7 +42,7 @@ class AndroidReadAloudOutput
                     if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
                         change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
                     ) {
-                        interrupt("Reading stopped because another app needs audio.")
+                        interrupt(context.getString(R.string.read_aloud_audio_interruption))
                     }
                 }, handler)
                 .build()
@@ -62,8 +63,8 @@ class AndroidReadAloudOutput
             file: File,
             isCurrent: () -> Boolean,
         ) = withContext(Dispatchers.Main.immediate) {
-            check(isCurrent()) { "Reading is no longer eligible." }
-            check(audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { "Audio focus was not granted. Pause other audio and try again." }
+            check(isCurrent()) { context.getString(R.string.read_aloud_no_longer_eligible) }
+            check(audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { context.getString(R.string.read_aloud_focus_denied) }
             suspendCancellableCoroutine<Unit> { continuation ->
                 val created = MediaPlayer()
                 player = created
@@ -90,7 +91,7 @@ class AndroidReadAloudOutput
                                     created.start()
                                     onStarted?.invoke()
                                 } catch (_: Exception) {
-                                    if (player === created) finish?.invoke(IllegalStateException("Could not start synthesized speech."))
+                                    if (player === created) finish?.invoke(IllegalStateException(context.getString(R.string.read_aloud_start_failed)))
                                 }
                             }
                         } else if (player === created) {
@@ -99,7 +100,7 @@ class AndroidReadAloudOutput
                     }
                     created.setOnCompletionListener { if (player === created) finish?.invoke(null) }
                     created.setOnErrorListener { _, _, _ ->
-                        if (player === created) finish?.invoke(IllegalStateException("Could not play synthesized speech."))
+                        if (player === created) finish?.invoke(IllegalStateException(context.getString(R.string.read_aloud_play_failed)))
                         true
                     }
                     created.prepareAsync()
@@ -115,7 +116,7 @@ class AndroidReadAloudOutput
                 try {
                     player?.takeIf { prepared && it.isPlaying }?.pause()
                 } catch (_: Exception) {
-                    interrupt("Could not pause synthesized speech.")
+                    interrupt(context.getString(R.string.read_aloud_pause_failed))
                 }
                 audio.abandonAudioFocusRequest(focus)
             }
@@ -127,7 +128,7 @@ class AndroidReadAloudOutput
                     if (current?.invoke() != true) {
                         stop()
                     } else if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                        interrupt("Audio focus was not granted. Pause other audio and try again.")
+                        interrupt(context.getString(R.string.read_aloud_focus_denied))
                     } else {
                         paused = false
                         if (prepared) {
@@ -136,7 +137,7 @@ class AndroidReadAloudOutput
                         }
                     }
                 } catch (_: Exception) {
-                    interrupt("Could not resume synthesized speech.")
+                    interrupt(context.getString(R.string.read_aloud_resume_failed))
                 }
             }
 

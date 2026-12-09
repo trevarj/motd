@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compact timestamp for messages less than one minute old. -->
+    <string name="relative_time_now">now</string>
+    <string name="chatlist_voice_message_with_duration">Voice message · %1$s</string>
+</resources>

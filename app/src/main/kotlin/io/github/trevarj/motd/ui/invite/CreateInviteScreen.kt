@@ -133,7 +133,7 @@ fun CreateInviteContent(
                 }
 
                 state.error != null && state.invite == null -> {
-                    Text(state.error, color = MaterialTheme.colorScheme.error)
+                    Text(state.error.text(), color = MaterialTheme.colorScheme.error)
                 }
 
                 else -> {
@@ -202,7 +202,7 @@ fun CreateInviteContent(
                             ) { Text(stringResource(R.string.invite_copy_uri)) }
                         }
                     }
-                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    state.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
                     Text(stringResource(R.string.invite_policy_warning), style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -285,7 +285,7 @@ internal fun NumberedInstruction(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Text("$number.", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary))
+        Text(stringResource(R.string.invite_instruction_number, number), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary))
         Text(text, modifier = Modifier.weight(1f))
     }
 }

@@ -21,7 +21,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -70,6 +72,19 @@ fun PaletteHubScreen(
     val dynamic = state.settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val deviceLight = remember(context, dynamic) { if (dynamic) dynamicLightColorScheme(context) else MotdLightRaw }
     val deviceDark = remember(context, dynamic) { if (dynamic) dynamicDarkColorScheme(context) else MotdDarkRaw }
+    val newPaletteName = stringResource(R.string.palette_new_name)
+    val copySuffix = stringResource(R.string.palette_copy_suffix)
+    val resources = LocalResources.current
+    val configuration = LocalConfiguration.current
+    val locale = configuration.locales[0] ?: Locale.ROOT
+    val searchQuery = remember(query, locale) { query.settingsSearchKey(locale) }
+    val builtinNames =
+        remember(resources, configuration) {
+            ColorThemePreset.entries
+                .map { it.canonicalPalette }
+                .distinct()
+                .associateWith { paletteBuiltinName(it, resources::getString) }
+        }
 
     fun isSelected(
         candidate: PaletteChoice,
@@ -130,7 +145,7 @@ fun PaletteHubScreen(
     }
 
     fun copyLink(link: String) {
-        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Palette link", link))
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(context.getString(R.string.palette_clipboard_link), link))
     }
     val importer =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -164,8 +179,8 @@ fun PaletteHubScreen(
                     Button(modifier = Modifier.weight(1f).testTag("palette_create"), onClick = {
                         edit(null) {
                             val selected = state.appearance.customPalette(choice)
-                            selected?.let { localPaletteFork(it.copy(name = "New palette")) }
-                                ?: builtinPaletteDocument(choice.builtin, "New palette", deviceLight, deviceDark)
+                            selected?.let { localPaletteFork(it.copy(name = newPaletteName)) }
+                                ?: builtinPaletteDocument(choice.builtin, newPaletteName, deviceLight, deviceDark)
                         }
                     }) { Text(stringResource(R.string.palette_create)) }
                     OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/*", "*/*")) }, modifier = Modifier.testTag("palette_import")) { Text(stringResource(R.string.palette_import)) }
@@ -209,21 +224,19 @@ fun PaletteHubScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(12.dp).testTag("palette_search"),
             )
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp)) }
+            state.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp)) }
             if (state.appearance.customPaletteReadError != null) Text(stringResource(R.string.palette_storage_error), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp))
             LazyColumn(Modifier.weight(1f).testTag("palette_list"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (tab) {
                     0 -> {
                         items(
-                            ColorThemePreset.entries
-                                .map { it.canonicalPalette }
-                                .distinct()
-                                .filter { paletteBuiltinNameText(it).contains(query, true) && (target == PaletteMode.SYSTEM || PaletteChoice(builtin = it).supportsMode(target == PaletteMode.DARK)) },
-                            key = { it.name },
-                        ) { preset ->
-                            val document = remember(preset, deviceLight, deviceDark) { builtinPaletteDocument(preset, paletteBuiltinNameText(preset), deviceLight, deviceDark) }
+                            builtinNames.entries
+                                .filter { (it, name) -> name.settingsSearchKey(locale).contains(searchQuery) && (target == PaletteMode.SYSTEM || PaletteChoice(builtin = it).supportsMode(target == PaletteMode.DARK)) },
+                            key = { it.key.name },
+                        ) { (preset, name) ->
+                            val document = remember(preset, name, deviceLight, deviceDark) { builtinPaletteDocument(preset, name, deviceLight, deviceDark) }
                             PaletteHubRow(
-                                paletteBuiltinName(preset),
+                                name,
                                 document,
                                 isSelected(PaletteChoice(builtin = preset), document),
                                 Modifier.testTag("palette_builtin_${preset.name.lowercase(Locale.ROOT)}"),
@@ -234,7 +247,12 @@ fun PaletteHubScreen(
                     }
 
                     1 -> {
-                        val palettes = state.appearance.customPalettes.filter { it.document.name.contains(query, true) && (target == PaletteMode.SYSTEM || PaletteChoice(installedId = it.document.id).supportsMode(target == PaletteMode.DARK, state.appearance.customPalettes)) }
+                        val palettes =
+                            state.appearance.customPalettes.filter {
+                                it.document.name
+                                    .settingsSearchKey(locale)
+                                    .contains(searchQuery) && (target == PaletteMode.SYSTEM || PaletteChoice(installedId = it.document.id).supportsMode(target == PaletteMode.DARK, state.appearance.customPalettes))
+                            }
                         if (palettes.isEmpty()) item { Text(stringResource(R.string.palette_empty_yours)) }
                         items(palettes, key = { it.document.id }) { installed ->
                             val document = installed.document
@@ -242,10 +260,10 @@ fun PaletteHubScreen(
                                 PaletteHubRow(document.name, document, isSelected(PaletteChoice(installedId = document.id), document), onSelect = { viewModel.select(selection.withChoice(PaletteChoice(installedId = document.id), target, state.appearance.customPalettes)) })
                                 FlowRow(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     TextButton(colors = readableTextButtonColors(), onClick = { edit(if (installed.catalogId != null) null else document.id) { if (installed.catalogId != null) localPaletteFork(document) else document } }) { Text(stringResource(R.string.palette_edit)) }
-                                    TextButton(colors = readableTextButtonColors(), onClick = { edit(null) { duplicatePalette(document) } }) { Text(stringResource(R.string.palette_duplicate)) }
+                                    TextButton(colors = readableTextButtonColors(), onClick = { edit(null) { duplicatePalette(document, copySuffix) } }) { Text(stringResource(R.string.palette_duplicate)) }
                                     TextButton(colors = readableTextButtonColors(), onClick = { launchAction { sharePaletteFile(context, document) } }, modifier = Modifier.testTag("palette_share")) { Text(stringResource(R.string.palette_share)) }
                                     val hostedLink = installed.catalogId?.let { id -> installed.catalogRevision?.let { catalogPaletteLink(id, it) } } ?: installed.sourceLink
-                                    if (hostedLink != null) TextButton(colors = readableTextButtonColors(), onClick = { copyLink(hostedLink) }) { Text("Copy link") }
+                                    if (hostedLink != null) TextButton(colors = readableTextButtonColors(), onClick = { copyLink(hostedLink) }) { Text(stringResource(R.string.upload_copy_link)) }
                                     TextButton(colors = readableTextButtonColors(), onClick = {
                                         try {
                                             exporting = encodePalette(document).toString(Charsets.UTF_8)
@@ -266,33 +284,33 @@ fun PaletteHubScreen(
                     else -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Community refresh connects directly from this device over HTTPS to GitHub, not through an IRC network proxy.")
+                                Text(stringResource(R.string.palette_catalog_network_disclosure))
                                 TextButton(
                                     colors = readableTextButtonColors(),
                                     onClick = { viewModel.refreshCatalog() },
                                     enabled = !state.catalog.loading,
                                     modifier = Modifier.testTag("palette_catalog_refresh"),
-                                ) { Text(if (state.catalog.error != null) "Retry" else "Refresh") }
+                                ) { Text(stringResource(if (state.catalog.refreshFailed) R.string.palette_catalog_retry else R.string.action_refresh)) }
                                 if (state.catalog.loading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("palette_catalog_loading"))
-                                if (state.catalog.cached) Text("Showing cached catalog", Modifier.testTag("palette_catalog_cached"))
-                                state.catalog.error?.let { Text(it, Modifier.testTag("palette_catalog_error"), color = MaterialTheme.colorScheme.error) }
+                                if (state.catalog.cached) Text(stringResource(R.string.palette_catalog_cached), Modifier.testTag("palette_catalog_cached"))
+                                if (state.catalog.refreshFailed) Text(stringResource(R.string.palette_catalog_refresh_failed), Modifier.testTag("palette_catalog_error"), color = MaterialTheme.colorScheme.error)
                                 if (!state.catalog.loading && state.catalog.palettes.isEmpty()) Text(stringResource(R.string.palette_empty_community), Modifier.testTag("palette_catalog_empty"))
                             }
                         }
-                        val matches = state.catalog.palettes.filter { it.name.contains(query, true) && (target == PaletteMode.SYSTEM || (if (target == PaletteMode.DARK) it.dark != null else it.light != null)) }
-                        if (matches.isEmpty() && state.catalog.palettes.isNotEmpty()) item { Text("No matching palettes") }
+                        val matches = state.catalog.palettes.filter { it.name.settingsSearchKey(locale).contains(searchQuery) && (target == PaletteMode.SYSTEM || (if (target == PaletteMode.DARK) it.dark != null else it.light != null)) }
+                        if (matches.isEmpty() && state.catalog.palettes.isNotEmpty()) item { Text(stringResource(R.string.palette_catalog_no_matches)) }
                         items(matches, key = { it.id }) { document ->
                             val tracked = state.appearance.customPalettes.filter { it.catalogId == document.id }
                             val identical = state.appearance.customPalettes.any { sameCatalogDocument(it.document, document) }
                             Card {
                                 PaletteHubRow(document.name, document, false, Modifier.testTag("palette_catalog_${document.id}"), onSelect = { browseCatalog(document) })
                                 if (tracked.any { (it.catalogRevision ?: 0) < document.revision }) {
-                                    Text("Update available", Modifier.padding(horizontal = 12.dp))
+                                    Text(stringResource(R.string.palette_catalog_update_available), Modifier.padding(horizontal = 12.dp))
                                 } else if (tracked.isNotEmpty() || identical) {
-                                    Text("Installed", Modifier.padding(horizontal = 12.dp))
+                                    Text(stringResource(R.string.palette_catalog_installed), Modifier.padding(horizontal = 12.dp))
                                 }
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                                    TextButton(colors = readableTextButtonColors(), onClick = { browseCatalog(document) }, modifier = Modifier.weight(1f)) { Text("Preview palette") }
+                                    TextButton(colors = readableTextButtonColors(), onClick = { browseCatalog(document) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.palette_preview_action)) }
                                     IconButton(onClick = { copyLink(catalogPaletteLink(document.id, document.revision)) }, modifier = Modifier.size(48.dp)) {
                                         UiIcon(Icons.Filled.ContentCopy, stringResource(R.string.upload_copy_link))
                                     }
@@ -312,7 +330,7 @@ fun PaletteHubScreen(
         AlertDialog(
             onDismissRequest = { choosingTarget = null },
             modifier = Modifier.testTag("palette_catalog_targets"),
-            title = { Text("Choose installed palette") },
+            title = { Text(stringResource(R.string.palette_catalog_choose_installed)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     state.appearance.customPalettes.filter { it.catalogId == document.id }.forEach { installed ->
@@ -320,13 +338,20 @@ fun PaletteHubScreen(
                             choosingTarget = null
                             openCatalog(document, installed)
                         }, modifier = Modifier.testTag("palette_catalog_target_${installed.document.id}")) {
-                            Text("${installed.document.name} · revision ${installed.catalogRevision} · ${installed.document.id}")
+                            Text(
+                                stringResource(
+                                    R.string.palette_catalog_installed_details,
+                                    installed.document.name,
+                                    requireNotNull(installed.catalogRevision),
+                                    installed.document.id,
+                                ),
+                            )
                         }
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(colors = readableTextButtonColors(), onClick = { choosingTarget = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(colors = readableTextButtonColors(), onClick = { choosingTarget = null }) { Text(stringResource(R.string.palette_cancel)) } },
         )
     }
     deleting?.let { installed ->
@@ -362,7 +387,7 @@ fun PaletteHubScreen(
                                 exporting = null
                                 viewModel.reportError(failure)
                             }
-                        }) { Text("Export ${installed.document.name}") }
+                        }) { Text(stringResource(R.string.palette_contribute_export, installed.document.name)) }
                     }
                 }
             },
@@ -370,7 +395,7 @@ fun PaletteHubScreen(
                 TextButton(colors = readableTextButtonColors(), onClick = {
                     contribution = false
                     uriHandler.openUri("https://github.com/trevarj/motd/tree/main/palettes")
-                }) { Text("Open repository") }
+                }) { Text(stringResource(R.string.palette_contribute_open_repo)) }
             },
             dismissButton = { TextButton(colors = readableTextButtonColors(), onClick = { contribution = false }) { Text(stringResource(R.string.palette_cancel)) } },
         )
@@ -388,13 +413,7 @@ private fun PaletteHubRow(
     Column(modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(name, style = MaterialTheme.typography.titleMedium)
         Text(
-            if (document.light != null && document.dark != null) {
-                "Light and dark"
-            } else if (document.light != null) {
-                "Light only"
-            } else {
-                "Dark only"
-            },
+            paletteDocumentModes(document),
             style = MaterialTheme.typography.bodySmall,
         )
         val colors = document.dark ?: document.light ?: return
@@ -407,17 +426,15 @@ private fun PaletteHubRow(
 }
 
 @Composable
-internal fun paletteBuiltinName(preset: ColorThemePreset): String =
-    when (preset.canonicalPalette) {
-        ColorThemePreset.SYSTEM -> stringResource(R.string.palette_device_colors)
-        ColorThemePreset.DARK -> stringResource(R.string.palette_brand)
-        else -> paletteBuiltinNameText(preset)
-    }
+internal fun paletteBuiltinName(preset: ColorThemePreset): String = paletteBuiltinName(preset, LocalResources.current::getString)
 
-internal fun paletteBuiltinNameText(preset: ColorThemePreset): String =
+private fun paletteBuiltinName(
+    preset: ColorThemePreset,
+    resolve: (Int) -> String,
+): String =
     when (val family = preset.canonicalPalette) {
-        ColorThemePreset.SYSTEM -> "Device colors"
-        ColorThemePreset.DARK -> "MOTD"
+        ColorThemePreset.SYSTEM -> resolve(R.string.palette_device_colors)
+        ColorThemePreset.DARK -> resolve(R.string.palette_brand)
         ColorThemePreset.AYU_DARK -> "Ayu"
         ColorThemePreset.CATPPUCCIN_MOCHA -> "Catppuccin"
         ColorThemePreset.EVERFOREST_DARK -> "Everforest"

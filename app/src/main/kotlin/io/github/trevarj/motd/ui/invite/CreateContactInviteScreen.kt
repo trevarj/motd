@@ -209,7 +209,7 @@ fun CreateContactInviteContent(
                                 ) { Text(stringResource(R.string.invite_copy_uri)) }
                             }
                         }
-                        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        state.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
                     }
                 }
             }

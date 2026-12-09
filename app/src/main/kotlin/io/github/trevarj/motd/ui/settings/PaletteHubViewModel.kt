@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.*
 import io.github.trevarj.motd.data.repo.PaletteCatalog
 import io.github.trevarj.motd.data.repo.PaletteCatalogState
@@ -18,7 +19,7 @@ import javax.inject.Inject
 data class PaletteHubState(
     val appearance: AppearanceConfig = AppearanceConfig(),
     val settings: Settings = Settings(),
-    val error: String? = null,
+    val error: SettingsMessage? = null,
     val catalog: PaletteCatalogState = PaletteCatalogState(),
 )
 
@@ -30,7 +31,7 @@ class PaletteHubViewModel
         settingsRepository: SettingsRepository,
         private val catalog: PaletteCatalog,
     ) : ViewModel() {
-        private val error = MutableStateFlow<String?>(null)
+        private val error = MutableStateFlow<SettingsMessage?>(null)
         val state =
             combine(appearancePrefs.config, settingsRepository.settings, error, catalog.state) { appearance, settings, failure, community ->
                 PaletteHubState(appearance, settings, failure, community)
@@ -47,7 +48,7 @@ class PaletteHubViewModel
         }
 
         fun reportError(failure: Throwable) {
-            error.value = failure.message ?: "Palette action failed"
+            error.value = failure.settingsMessage(R.string.palette_action_failed)
         }
 
         private fun perform(action: suspend () -> Unit) =
@@ -64,12 +65,14 @@ class PaletteHubViewModel
 
 internal fun localPaletteFork(document: PaletteDocument): PaletteDocument = decodePalette(encodePalette(document.copy(id = UUID.randomUUID().toString(), revision = 1)))
 
-internal fun duplicatePalette(document: PaletteDocument): PaletteDocument {
-    val suffix = " (copy)"
+internal fun duplicatePalette(
+    document: PaletteDocument,
+    suffix: String,
+): PaletteDocument {
     val base =
         document.name
             .codePoints()
-            .limit((64 - suffix.length).toLong())
+            .limit((64 - suffix.codePointCount(0, suffix.length)).toLong())
             .toArray()
     return localPaletteFork(document.copy(name = String(base, 0, base.size) + suffix))
 }

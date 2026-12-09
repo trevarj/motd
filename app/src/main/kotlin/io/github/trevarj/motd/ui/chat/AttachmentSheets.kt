@@ -8,6 +8,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.database.Cursor
 import android.icu.lang.UCharacter
 import android.net.Uri
@@ -146,6 +147,7 @@ import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.ui.components.MetadataPill
 import io.github.trevarj.motd.ui.imageviewer.LocalImageReviewDialog
 import io.github.trevarj.motd.ui.settings.SwitchRow
+import io.github.trevarj.motd.ui.settings.attachmentBackendLabel
 import io.github.trevarj.motd.ui.share.PendingShare
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
@@ -216,9 +218,14 @@ private class VideoReviewConsent(
 }
 
 internal data class UploadDestination(
-    val label: String,
     val config: PasteBackendConfig,
-)
+) {
+    val label: String
+        @Composable get() = chatAttachmentBackendLabel(config.backend)
+}
+
+@Composable
+private fun chatAttachmentBackendLabel(backend: AttachmentBackend): String = if (backend == AttachmentBackend.CUSTOM_0X0) stringResource(R.string.upload_destination_custom) else attachmentBackendLabel(backend)
 
 internal data class GalleryPhoto(
     val uri: Uri,
@@ -237,7 +244,7 @@ internal fun uploadDestinations(
             backend.supports(source) &&
                 (backend != AttachmentBackend.SOJU_FILEHOST || sojuFileHostAvailable)
         }.map { backend ->
-            UploadDestination(backend.label, config.forBackend(backend))
+            UploadDestination(config.forBackend(backend))
         }
 
 internal fun preferredUploadConfig(
@@ -467,14 +474,14 @@ fun AttachmentSheets(
             val size = maxOf(oversized.minimumSize, preparing.source.sizeOrNull() ?: 0)
             if (preparing.camera) clearCameraCapture()
             flow = AttachmentFlow.Sources
-            val sizeLabel = formatBytes(size)
-            val limitLabel = formatBytes(oversized.limitBytes)
+            val sizeLabel = latestResources.formatBytes(size)
+            val limitLabel = latestResources.formatBytes(oversized.limitBytes)
             val exact = sizeLabel == limitLabel
             viewModel.fail(
                 latestResources.getString(
                     R.string.upload_over_size_limit,
-                    if (exact) "$size B" else sizeLabel,
-                    if (exact) "${oversized.limitBytes} B" else limitLabel,
+                    if (exact) latestResources.getString(R.string.chat_size_bytes, size) else sizeLabel,
+                    if (exact) latestResources.getString(R.string.chat_size_bytes, oversized.limitBytes) else limitLabel,
                 ),
             )
         } catch (_: Exception) {
@@ -938,7 +945,7 @@ fun AttachmentSheets(
                             if (attempt?.source === readyVideo?.source) R.string.upload_compression_metadata_warning else R.string.upload_metadata_warning_body
                         Text(stringResource(message))
                     } else {
-                        Text(failure.message)
+                        Text(failure.message ?: stringResource(failure.fallbackRes))
                     }
                     failure.offHostNetworkId?.let { id ->
                         Spacer(Modifier.height(8.dp))
@@ -1130,7 +1137,7 @@ internal fun AttachmentBatchReviewSheet(
                 if (destination != null) {
                     val config = destination.config
                     Text(stringResource(R.string.upload_destination), style = MaterialTheme.typography.titleSmall)
-                    Text(config.backend.label, fontWeight = FontWeight.SemiBold)
+                    Text(chatAttachmentBackendLabel(config.backend), fontWeight = FontWeight.SemiBold)
                     if (destination.endpoint != null) {
                         Text(destination.endpoint)
                         Text(stringResource(R.string.upload_batch_size_limit, formatBytes(config.sizeLimitBytes)))
@@ -1271,7 +1278,7 @@ private fun BatchReviewRow(
         Text(stringResource(R.string.upload_batch_item, index + 1, name), fontWeight = FontWeight.SemiBold)
         if (row.source != null) {
             val mime = row.source.mimeType ?: stringResource(R.string.upload_type_unknown)
-            val sizeLabel = size?.let(::formatBytes) ?: stringResource(R.string.upload_size_unknown)
+            val sizeLabel = size?.let { formatBytes(it) } ?: stringResource(R.string.upload_size_unknown)
             Text(stringResource(R.string.upload_metadata, mime, sizeLabel))
         }
         if (oversized && size != null && config != null && row.compressedSource == null && row.status !is AttachmentBatchStatus.Uploaded) {
@@ -1279,7 +1286,11 @@ private fun BatchReviewRow(
             val limitLabel = formatBytes(config.sizeLimitBytes)
             val exact = sizeLabel == limitLabel
             Text(
-                stringResource(R.string.upload_over_size_limit, if (exact) "$size B" else sizeLabel, if (exact) "${config.sizeLimitBytes} B" else limitLabel),
+                stringResource(
+                    R.string.upload_over_size_limit,
+                    if (exact) stringResource(R.string.chat_size_bytes, size) else sizeLabel,
+                    if (exact) stringResource(R.string.chat_size_bytes, config.sizeLimitBytes) else limitLabel,
+                ),
                 color = MaterialTheme.colorScheme.error,
             )
         }
@@ -1794,10 +1805,10 @@ private fun RecentUploadRow(
                     stringResource(
                         R.string.upload_metadata,
                         record.mimeType ?: stringResource(R.string.upload_type_unknown),
-                        record.sizeBytes?.let(::formatBytes) ?: stringResource(R.string.upload_size_unknown),
+                        record.sizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.upload_size_unknown),
                     ),
                 )
-                Text(record.backend.label, style = MaterialTheme.typography.labelMedium)
+                Text(chatAttachmentBackendLabel(record.backend), style = MaterialTheme.typography.labelMedium)
                 record.preview?.durationMillis?.let { duration ->
                     Text(
                         formatAudioDuration(duration),
@@ -1983,7 +1994,7 @@ internal fun ConfirmationSheet(
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.upload_destination), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 ListItem(
-                    headlineContent = { Text(config.backend.label, fontWeight = FontWeight.SemiBold) },
+                    headlineContent = { Text(chatAttachmentBackendLabel(config.backend), fontWeight = FontWeight.SemiBold) },
                     supportingContent = {
                         Column {
                             Text(
@@ -2062,8 +2073,8 @@ internal fun ConfirmationSheet(
                         } else {
                             stringResource(
                                 R.string.upload_over_size_limit,
-                                if (sameRoundedLabels) "$oversizedBytes B" else sizeLabel,
-                                if (sameRoundedLabels) "$limit B" else limitLabel,
+                                if (sameRoundedLabels) stringResource(R.string.chat_size_bytes, oversizedBytes) else sizeLabel,
+                                if (sameRoundedLabels) stringResource(R.string.chat_size_bytes, limit) else limitLabel,
                             )
                         },
                         style = MaterialTheme.typography.bodyMedium,
@@ -2232,11 +2243,11 @@ private fun AttachmentMetadata(
                         }
 
                         is AttachmentSource.Photo -> {
-                            stringResource(R.string.upload_metadata, source.mimeType ?: stringResource(R.string.upload_type_photo), source.size?.let(::formatBytes) ?: stringResource(R.string.upload_size_unknown))
+                            stringResource(R.string.upload_metadata, source.mimeType ?: stringResource(R.string.upload_type_photo), source.size?.let { formatBytes(it) } ?: stringResource(R.string.upload_size_unknown))
                         }
 
                         is AttachmentSource.LocalFile -> {
-                            stringResource(R.string.upload_metadata, source.mimeType, source.size?.let(::formatBytes) ?: stringResource(R.string.upload_size_unknown))
+                            stringResource(R.string.upload_metadata, source.mimeType, source.size?.let { formatBytes(it) } ?: stringResource(R.string.upload_size_unknown))
                         }
                     },
                 )
@@ -2266,9 +2277,9 @@ private fun UploadPrivacyCard(config: PasteBackendConfig) {
                     when {
                         termbin -> stringResource(R.string.upload_termbin_unencrypted)
                         config.backend == AttachmentBackend.SOJU_FILEHOST -> stringResource(R.string.upload_soju_private_title)
-                        config.backend == AttachmentBackend.CNET -> "Unguessable, deletable link"
+                        config.backend == AttachmentBackend.CNET -> stringResource(R.string.upload_privacy_cnet_title)
                         safe -> stringResource(R.string.upload_privacy_title)
-                        else -> "Public link"
+                        else -> stringResource(R.string.upload_privacy_public_title)
                     },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -2277,7 +2288,7 @@ private fun UploadPrivacyCard(config: PasteBackendConfig) {
                     if (config.backend == AttachmentBackend.SOJU_FILEHOST) {
                         stringResource(R.string.upload_soju_private_desc)
                     } else if (config.backend == AttachmentBackend.CATBOX) {
-                        "Anyone with the link can access it. Anonymous uploads cannot be deleted."
+                        stringResource(R.string.upload_privacy_catbox)
                     } else {
                         stringResource(
                             if (safe) R.string.upload_privacy_secret else R.string.upload_privacy_public,
@@ -2354,52 +2365,60 @@ private fun sameUploadConsent(
             }
         }
 
-internal fun backendRetention(config: PasteBackendConfig): String =
+@Composable
+internal fun backendRetention(config: PasteBackendConfig): String = LocalResources.current.backendRetention(config)
+
+internal fun Resources.backendRetention(config: PasteBackendConfig): String =
     when (config.backend) {
         AttachmentBackend.CRAFTERBIN, AttachmentBackend.ZERO_X_ZERO, AttachmentBackend.CUSTOM_0X0 -> {
-            config.expiry ?: "server default"
+            config.expiry ?: getString(R.string.upload_retention_server_default)
         }
 
         AttachmentBackend.X0_AT -> {
-            "3–100 days by size"
+            getString(R.string.upload_retention_by_size, 3, 100)
         }
 
         AttachmentBackend.CNET -> {
-            "rolling 180 days"
+            getString(R.string.upload_retention_rolling_days, 180)
         }
 
         AttachmentBackend.UGUU -> {
-            "3 hours"
+            getQuantityString(R.plurals.upload_retention_hours, 3, 3)
         }
 
         AttachmentBackend.LITTERBOX -> {
-            when (config.litterboxExpiry) {
-                "1h" -> "1 hour"
-                "12h" -> "12 hours"
-                "24h" -> "24 hours"
-                "72h" -> "72 hours"
-                else -> config.litterboxExpiry
-            }
+            val hours =
+                when (config.litterboxExpiry) {
+                    "1h" -> 1
+                    "12h" -> 12
+                    "24h" -> 24
+                    "72h" -> 72
+                    else -> null
+                }
+            if (hours == null) config.litterboxExpiry else getQuantityString(R.plurals.upload_retention_hours, hours, hours)
         }
 
         AttachmentBackend.CATBOX -> {
-            "up to 2 years without access"
+            getString(R.string.upload_retention_without_access, 2)
         }
 
         AttachmentBackend.SOJU_FILEHOST -> {
-            "server policy"
+            getString(R.string.upload_retention_server_policy)
         }
 
         AttachmentBackend.TERMBIN -> {
-            "server default"
+            getString(R.string.upload_retention_server_default)
         }
     }
 
-internal fun formatBytes(bytes: Long): String =
+@Composable
+internal fun formatBytes(bytes: Long): String = LocalResources.current.formatBytes(bytes)
+
+internal fun Resources.formatBytes(bytes: Long): String =
     when {
-        bytes < 1024 -> "$bytes B"
-        bytes < 1024 * 1024 -> "%.1f KiB".format(java.util.Locale.ROOT, bytes / 1024.0)
-        else -> "%.1f MiB".format(java.util.Locale.ROOT, bytes / (1024.0 * 1024.0))
+        bytes < 1024 -> getString(R.string.chat_size_bytes, bytes)
+        bytes < 1024 * 1024 -> getString(R.string.chat_size_kibibytes, bytes / 1024.0)
+        else -> getString(R.string.chat_size_mebibytes, bytes / (1024.0 * 1024.0))
     }
 
 private fun AttachmentSource.displayName() =

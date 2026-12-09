@@ -30,15 +30,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.AudioPlaybackOrigin
 import io.github.trevarj.motd.audio.AudioPlaybackState
 import io.github.trevarj.motd.audio.contextLabel
 import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
+import java.text.NumberFormat
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -63,18 +69,19 @@ fun AudioMiniPlayer(
     val duration = state.durationMs ?: attachment.durationMs
     val played = duration?.takeIf { it > 0 }?.let { state.positionMs.toFloat() / it } ?: 0f
     val controlColor = MaterialTheme.colorScheme.onPrimaryContainer
-    val originLabel = state.origin?.contextLabel(state.networkName, includeNetwork)
+    val locale = LocalResources.current.configuration.locales[0]
+    val originLabel = state.origin?.contextLabel(LocalContext.current, state.networkName, includeNetwork)
     val context =
         if (attachment.voice) {
-            originLabel ?: attachment.title
+            originLabel ?: stringResource(R.string.voice_message_title)
         } else {
-            listOfNotNull(attachment.title, originLabel).joinToString(" · ")
+            if (originLabel == null) attachment.title else stringResource(R.string.voice_message_source, attachment.title, originLabel)
         }
     val status =
         if (state.error != null) {
-            "Couldn’t play"
+            stringResource(R.string.audio_player_error)
         } else {
-            "${formatAudioDuration(state.positionMs)} / ${formatAudioDuration(duration)}"
+            stringResource(R.string.audio_player_time, formatAudioDuration(state.positionMs), formatAudioDuration(duration))
         }
 
     Surface(
@@ -138,15 +145,15 @@ fun AudioMiniPlayer(
                         }
 
                         state.error != null -> {
-                            Icon(Icons.Filled.Refresh, "Retry audio", Modifier.size(18.dp), tint = controlColor)
+                            Icon(Icons.Filled.Refresh, stringResource(R.string.audio_player_retry), Modifier.size(18.dp), tint = controlColor)
                         }
 
                         state.playing -> {
-                            Icon(Icons.Filled.Pause, "Pause audio", Modifier.size(18.dp), tint = controlColor)
+                            Icon(Icons.Filled.Pause, stringResource(R.string.audio_player_pause), Modifier.size(18.dp), tint = controlColor)
                         }
 
                         else -> {
-                            Icon(Icons.Filled.PlayArrow, "Play audio", Modifier.size(18.dp), tint = controlColor)
+                            Icon(Icons.Filled.PlayArrow, stringResource(R.string.audio_player_play), Modifier.size(18.dp), tint = controlColor)
                         }
                     }
                 }
@@ -179,7 +186,7 @@ fun AudioMiniPlayer(
             Text(
                 text = status,
                 modifier = Modifier.widthIn(max = 88.dp),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.let { if (state.error == null) it.copy(textDirection = TextDirection.Ltr) else it },
                 color =
                     if (state.error == null) {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -190,6 +197,10 @@ fun AudioMiniPlayer(
                 overflow = TextOverflow.Ellipsis,
             )
             if (attachment.voice) {
+                val speed =
+                    remember(locale, state.speed) {
+                        NumberFormat.getNumberInstance(locale).format(state.speed)
+                    }
                 Spacer(Modifier.width(4.dp))
                 Surface(
                     onClick = { onSpeed(nextVoiceSpeed(state.speed)) },
@@ -199,7 +210,7 @@ fun AudioMiniPlayer(
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ) {
                     Text(
-                        "${state.speed.cleanSpeed()}x",
+                        stringResource(R.string.audio_player_speed, speed),
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
@@ -207,7 +218,7 @@ fun AudioMiniPlayer(
                 }
             }
             IconButton(onClick = onDismiss, modifier = Modifier.size(30.dp).testTag("audio_mini_close")) {
-                Icon(Icons.Filled.Close, "Close audio player", Modifier.size(18.dp))
+                Icon(Icons.Filled.Close, stringResource(R.string.audio_player_close), Modifier.size(18.dp))
             }
         }
     }

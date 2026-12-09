@@ -21,14 +21,16 @@ import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.prefs.AvatarStyle
-import io.github.trevarj.motd.ui.components.dayLabel
+import io.github.trevarj.motd.ui.components.DayLabelFormatter
 import io.github.trevarj.motd.ui.theme.LocalAvatarStyle
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -96,7 +98,8 @@ class TimelineSenderContextUiTest {
 
         compose.runOnIdle { userScrolling.value = true }
         compose.onNodeWithTag(dateTag).assertIsDisplayed()
-        compose.onNodeWithText(dayLabel(message.serverTime)).assertIsDisplayed()
+        val expected = DayLabelFormatter(RuntimeEnvironment.getApplication().resources, TimeZone.getDefault()).format(message.serverTime)
+        compose.onNodeWithText(expected).assertIsDisplayed()
         compose.onNodeWithTag(senderTag).assertDoesNotExist()
 
         compose.runOnIdle { snapshotReady.value = false }

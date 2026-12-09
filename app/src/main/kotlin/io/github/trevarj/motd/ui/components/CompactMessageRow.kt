@@ -254,10 +254,10 @@ internal fun CompactMessageRow(
                 modifier = Modifier.weight(1f).alignBy(FirstBaseline),
                 onTextPositioned =
                     if (showSender && onSenderPositioned != null) {
-                        { coordinates, layout ->
+                        { coordinates, layout, senderOffset ->
                             val openingLength = if (kind == MessageKind.NOTICE) 1 else brackets.opening.length
                             val lastNickCharacter =
-                                (openingLength + botDisplayName(displaySender, isBot).length - 1)
+                                (senderOffset + openingLength + botDisplayName(displaySender, isBot).length - 1)
                                     .coerceIn(0, (layout.layoutInput.text.length - 1).coerceAtLeast(0))
                             val bottom = ceil(layout.getLineBottom(layout.getLineForOffset(lastNickCharacter))).toInt()
                             onSenderPositioned(coordinates, bottom.coerceAtMost(coordinates.size.height))

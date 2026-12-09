@@ -13,6 +13,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.di.ApplicationScope
 import io.github.trevarj.motd.di.IoDispatcher
@@ -92,7 +93,7 @@ class AudioPlaybackControllerImpl
                                                         loadingFraction = null,
                                                         playing = false,
                                                         canSeek = false,
-                                                        error = "Playback failed",
+                                                        error = context.getString(R.string.audio_player_failed),
                                                     )
                                                 syncPositionPolling()
                                             }
@@ -107,7 +108,7 @@ class AudioPlaybackControllerImpl
                                 _state.value.copy(
                                     loading = false,
                                     canSeek = false,
-                                    error = "Audio service unavailable",
+                                    error = context.getString(R.string.audio_player_service_unavailable),
                                 )
                             syncPositionPolling()
                         }
@@ -213,7 +214,7 @@ class AudioPlaybackControllerImpl
                                     loadingFraction = null,
                                     playing = false,
                                     canSeek = false,
-                                    error = (error as? AudioInputException)?.message ?: "Playback failed",
+                                    error = context.getString((error as? AudioInputException)?.kind?.playbackErrorRes ?: R.string.audio_player_failed),
                                 )
                             syncPositionPolling()
                         }
@@ -373,6 +374,14 @@ class AudioPlaybackControllerImpl
             networkName: String?,
         ): MediaMetadata {
             val origin = request.origin
+            val attachment = request.attachment
+            // Staged file previews carry their own review title; remote voice messages use app copy.
+            val title =
+                if (attachment.voice && !attachment.url.startsWith("file:", ignoreCase = true)) {
+                    context.getText(R.string.voice_message_title)
+                } else {
+                    attachment.title
+                }
             val extras =
                 Bundle().apply {
                     origin?.let {
@@ -384,8 +393,8 @@ class AudioPlaybackControllerImpl
                 }
             return MediaMetadata
                 .Builder()
-                .setTitle(request.attachment.title)
-                .setArtist(origin?.contextLabel(networkName))
+                .setTitle(title)
+                .setArtist(origin?.contextLabel(context, networkName))
                 .setExtras(extras)
                 .build()
         }
@@ -552,22 +561,32 @@ internal class AudioPositionPoller(
 }
 
 fun AudioPlaybackOrigin.contextLabel(
+    context: Context,
     networkName: String? = null,
     includeNetwork: Boolean = false,
 ): String {
-    val actor = if (isSelf) "You" else sender
-    val conversationLabel =
-        when {
-            directMessage && !isSelf -> "Direct message"
-            else -> conversation
-        }
-    return buildString {
-        append(actor)
-        append(" · ")
-        append(conversationLabel)
-        if (includeNetwork && !networkName.isNullOrBlank()) {
-            append(" · ")
-            append(networkName)
-        }
+    val actor = if (isSelf) context.getString(R.string.notification_projection_you) else sender
+    val conversationLabel = if (directMessage && !isSelf) context.getString(R.string.system_audio_direct_message) else conversation
+    return if (includeNetwork && !networkName.isNullOrBlank()) {
+        context.getString(R.string.system_audio_origin_on_network, actor, conversationLabel, networkName)
+    } else {
+        context.getString(R.string.system_audio_origin, actor, conversationLabel)
     }
 }
+
+private val AudioInputFailureKind.playbackErrorRes: Int
+    get() =
+        when (this) {
+            AudioInputFailureKind.UNSUPPORTED_SCHEME -> R.string.audio_input_scheme
+            AudioInputFailureKind.FILE_UNAVAILABLE -> R.string.audio_input_file
+            AudioInputFailureKind.EXPIRED -> R.string.audio_input_expired
+            AudioInputFailureKind.MISSING_ENCRYPTION_KEY -> R.string.audio_input_missing_key
+            AudioInputFailureKind.INVALID_ENCRYPTION_KEY -> R.string.audio_input_invalid_key
+            AudioInputFailureKind.AUTHENTICATION_FAILED -> R.string.audio_input_authentication
+            AudioInputFailureKind.ROUTE_UNAVAILABLE -> R.string.audio_input_route
+            AudioInputFailureKind.TLS_FAILED -> R.string.audio_input_tls
+            AudioInputFailureKind.HTTP_AUTHENTICATION_FAILED -> R.string.audio_input_host_authentication
+            AudioInputFailureKind.HTTP_FAILED -> R.string.audio_input_http
+            AudioInputFailureKind.READ_FAILED -> R.string.audio_input_read
+            AudioInputFailureKind.TOO_LARGE -> R.string.audio_input_too_large
+        }

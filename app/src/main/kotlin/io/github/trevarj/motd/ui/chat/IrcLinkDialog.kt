@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
@@ -48,11 +49,11 @@ internal fun IrcLinkDialog(
                 modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(link.channel, style = MaterialTheme.typography.titleMedium)
+                Text(link.channel, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content))
                 Text(
                     stringResource(
                         R.string.irc_link_endpoint,
-                        "$host:${link.port}",
+                        "\u2066$host:${link.port}\u2069",
                         stringResource(if (link.tls) R.string.irc_link_tls else R.string.irc_link_plaintext),
                     ),
                 )
@@ -97,8 +98,8 @@ internal fun IrcLinkDialog(
         confirmButton = {
             val action =
                 when (selected?.action) {
-                    IrcLinkAction.OPEN -> stringResource(R.string.irc_link_open, link.channel)
-                    IrcLinkAction.JOIN -> stringResource(R.string.irc_link_join, link.channel)
+                    IrcLinkAction.OPEN -> stringResource(R.string.irc_link_open, "\u2068${link.channel}\u2069")
+                    IrcLinkAction.JOIN -> stringResource(R.string.irc_link_join, "\u2068${link.channel}\u2069")
                     IrcLinkAction.CONNECT_AND_JOIN -> stringResource(R.string.irc_link_connect)
                     null -> if (unmatched) stringResource(R.string.irc_link_setup) else null
                 }

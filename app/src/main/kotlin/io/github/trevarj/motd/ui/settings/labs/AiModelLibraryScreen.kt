@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -272,7 +273,11 @@ private fun AiModelCard(
 ) {
     val model = modelState.record
     var expanded by rememberSaveable(model.id) { mutableStateOf(false) }
-    val imported = rememberSaveable(model.importedAtEpochMillis) { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(model.importedAtEpochMillis)) }
+    val locale = LocalLocale.current.platformLocale
+    val imported =
+        remember(model.importedAtEpochMillis, locale) {
+            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(model.importedAtEpochMillis))
+        }
     SettingsGroup(title = model.displayName, modifier = Modifier.testTag("ai_model_${model.id}")) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(modelMetadataSummary(model), style = MaterialTheme.typography.bodyMedium)
@@ -392,9 +397,10 @@ private fun detailedMetadata(model: AiModelRecord): String {
     if (cpuThreads != null) parts += stringResource(R.string.ai_metadata_cpu_threads, cpuThreads)
     val multilingual = model.metadata.isMultilingual
     if (multilingual != null) parts += stringResource(if (multilingual) R.string.ai_metadata_multilingual else R.string.ai_metadata_single_language)
-    model.metadata.maximumContextTokens?.let { parts += "$it context tokens" }
+    val contextTokens = model.metadata.maximumContextTokens
+    if (contextTokens != null) parts += stringResource(R.string.settings_ai_model_context_tokens, contextTokens)
     model.metadata.textTemplateId?.let { parts += it }
-    return parts.joinToString(" · ")
+    return parts.joinToString(stringResource(R.string.settings_ai_model_metadata_separator))
 }
 
 private fun AiModelCapability.tag(): String = name.lowercase()

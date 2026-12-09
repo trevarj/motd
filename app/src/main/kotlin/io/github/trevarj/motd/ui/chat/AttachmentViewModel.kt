@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.chat
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,9 +46,10 @@ import java.util.UUID
 import javax.inject.Inject
 
 class AttachmentError(
-    val message: String,
+    val message: String?,
     val offHostNetworkId: Long? = null,
     val metadataNotSupported: Boolean = false,
+    @StringRes val fallbackRes: Int = R.string.upload_failed,
 )
 
 class AttachmentAttempt(
@@ -679,7 +681,7 @@ class AttachmentViewModel
                     } catch (failure: Throwable) {
                         _error.value =
                             AttachmentError(
-                                failure.message ?: "Upload failed",
+                                failure.message,
                                 (failure as? OffHostUploadException)?.networkId,
                                 failure is MetadataNotSupportedException,
                             )
@@ -731,7 +733,7 @@ class AttachmentViewModel
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    _error.value = AttachmentError(failure.message ?: "Clear history failed")
+                    _error.value = AttachmentError(failure.message, fallbackRes = R.string.upload_clear_history_failed)
                 }
             }
 
@@ -754,6 +756,6 @@ class AttachmentViewModel
                 runCatching {
                     uploader.delete(record)
                     prefs.removeUpload(record.url)
-                }.onFailure { _error.value = AttachmentError(it.message ?: "Delete failed") }
+                }.onFailure { _error.value = AttachmentError(it.message, fallbackRes = R.string.upload_delete_failed) }
             }
     }

@@ -196,6 +196,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -1822,7 +1823,7 @@ internal fun ChatContent(
                 pluralStringResource(
                     R.plurals.chat_new_messages_count,
                     snapshot.loadedCount,
-                    if (snapshot.lowerBound) "${snapshot.loadedCount}+" else snapshot.loadedCount.toString(),
+                    stringResource(if (snapshot.lowerBound) R.string.chat_count_plus else R.string.chat_count_number, snapshot.loadedCount),
                 )
             }
         val newerHistoryLoad = items.loadState.prepend
@@ -1896,9 +1897,10 @@ internal fun ChatContent(
                     if (sameRoom) onAcceptDccTransfer(pending.transferId, uri, pending.allowPrivateEndpoint)
                 }
             }
-        LaunchedEffect(voiceState.notice) {
-            val notice = voiceState.notice ?: return@LaunchedEffect
-            snackbarHostState.showSnackbar(notice)
+        val voiceNotice = voiceState.notice?.let { stringResource(it) }
+        LaunchedEffect(voiceNotice) {
+            if (voiceNotice == null) return@LaunchedEffect
+            snackbarHostState.showSnackbar(voiceNotice)
             onVoiceNoticeDismissed()
         }
         LaunchedEffect(avatarEvents, resources) {
@@ -1933,7 +1935,7 @@ internal fun ChatContent(
         var pendingEbooksRequestRevision by remember(traceBufferId) { mutableStateOf<Long?>(null) }
         var ebooksHelpOpen by remember(eligibleEbooksRoomId) { mutableStateOf(false) }
         var ebooksResults by remember(eligibleEbooksRoomId) { mutableStateOf<List<EbooksResult>?>(null) }
-        var ebooksResultsError by remember(eligibleEbooksRoomId) { mutableStateOf<String?>(null) }
+        var ebooksResultsError by remember(eligibleEbooksRoomId) { mutableStateOf<EbooksResultsError?>(null) }
         var ebooksOffersOpen by remember(eligibleEbooksRoomId) { mutableStateOf(false) }
         val visibleEbooksOffers =
             if (eligibleEbooksRoomId != null) {
@@ -1956,15 +1958,17 @@ internal fun ChatContent(
                     val parsed =
                         withContext(Dispatchers.IO) {
                             ctx.contentResolver.openInputStream(uri)?.use(::parseEbooksResults)
-                                ?: throw IllegalArgumentException("Cannot open results ZIP")
+                                ?: throw EbooksResultsException(EbooksResultsError.OPEN, "Cannot open results ZIP")
                         }
                     if (roomId == latestEligibleEbooksRoomId) ebooksResults = parsed
-                } catch (e: IllegalArgumentException) {
-                    if (roomId == latestEligibleEbooksRoomId) ebooksResultsError = e.message ?: "Invalid results ZIP file"
+                } catch (e: EbooksResultsException) {
+                    if (roomId == latestEligibleEbooksRoomId) ebooksResultsError = e.reason
+                } catch (_: IllegalArgumentException) {
+                    if (roomId == latestEligibleEbooksRoomId) ebooksResultsError = EbooksResultsError.INVALID_ZIP
                 } catch (_: java.io.IOException) {
-                    if (roomId == latestEligibleEbooksRoomId) ebooksResultsError = "Could not read results ZIP; choose it again"
+                    if (roomId == latestEligibleEbooksRoomId) ebooksResultsError = EbooksResultsError.READ
                 } catch (_: SecurityException) {
-                    if (roomId == latestEligibleEbooksRoomId) ebooksResultsError = "Cannot access results ZIP; choose it again"
+                    if (roomId == latestEligibleEbooksRoomId) ebooksResultsError = EbooksResultsError.ACCESS
                 }
             }
         }
@@ -4845,7 +4849,7 @@ internal fun ChatContent(
                                                 colors = readableTextButtonColors(),
                                                 onClick = { ebooksHelpOpen = true },
                                                 modifier = Modifier.weight(1f).testTag("chat_ebooks_help"),
-                                            ) { Text("Book search · How it works") }
+                                            ) { Text(stringResource(R.string.chat_ebooks_help)) }
                                             TextButton(
                                                 colors = readableTextButtonColors(),
                                                 onClick = {
@@ -4853,7 +4857,7 @@ internal fun ChatContent(
                                                     ebooksResultsPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
                                                 },
                                                 modifier = Modifier.testTag("chat_ebooks_open_results"),
-                                            ) { Text("Open results ZIP") }
+                                            ) { Text(stringResource(R.string.chat_ebooks_open_results)) }
                                         }
                                         TextButton(
                                             colors = readableTextButtonColors(),
@@ -4862,9 +4866,9 @@ internal fun ChatContent(
                                         ) {
                                             Text(
                                                 if (visibleEbooksOffers.isEmpty()) {
-                                                    "DCC offers (0) · No offers yet"
+                                                    stringResource(R.string.chat_ebooks_offers_empty, 0)
                                                 } else {
-                                                    "DCC offers (${visibleEbooksOffers.size})"
+                                                    pluralStringResource(R.plurals.chat_ebooks_offers, visibleEbooksOffers.size, visibleEbooksOffers.size)
                                                 },
                                             )
                                         }
@@ -5496,23 +5500,23 @@ internal fun ChatContent(
                 SheetSystemBars()
                 Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
                     Text(
-                        "DCC offers (${visibleEbooksOffers.size})",
+                        pluralStringResource(R.plurals.chat_ebooks_offers, visibleEbooksOffers.size, visibleEbooksOffers.size),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                     )
                     Text(
-                        "Incoming offers on this network; they are not matched to a search. Review the sender and endpoint before saving.",
+                        stringResource(R.string.chat_ebooks_offers_explanation),
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                     if (visibleEbooksOffers.isEmpty()) {
                         Text(
-                            "No offers yet. Send a search or request in #ebooks, then check here. Offers may arrive later.",
+                            stringResource(R.string.chat_ebooks_offers_hint),
                             modifier = Modifier.padding(20.dp).testTag("chat_ebooks_dcc_empty"),
                         )
                     } else {
                         LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
                             items(visibleEbooksOffers, key = { it.id }) { transfer ->
-                                Text("From ${transfer.peerNick}", modifier = Modifier.padding(start = 28.dp, top = 12.dp))
+                                Text(stringResource(R.string.chat_ebooks_offer_from, transfer.peerNick), modifier = Modifier.padding(start = 28.dp, top = 12.dp))
                                 ActiveDccTransferCard(
                                     transfer = transfer,
                                     onAccept = { id, filename, allowPrivate ->
@@ -5556,26 +5560,12 @@ internal fun ChatContent(
             AlertDialog(
                 onDismissRequest = { ebooksHelpOpen = false },
                 modifier = Modifier.testTag("chat_ebooks_dialog"),
-                title = { Text("Book search in #ebooks") },
+                title = { Text(stringResource(R.string.chat_ebooks_help_title)) },
                 text = {
-                    Text(
-                        "An empty draft starts with @Search; add title/author and tap send yourself.\n" +
-                            "@Search or @Searchook plus title/author is ordinary channel text.\n" +
-                            "@TEXTBOOKS points to the channel's textbook instructions.\n" +
-                            "@Oatmeal is the new-book route.\n" +
-                            "@sbclient is mIRC help. DCC is required for files.\n\n" +
-                            "Read the current topic by tapping #ebooks above.\n\n" +
-                            "Tap DCC offers here to review incoming network offers (not linked to a search). " +
-                            "Choose Receive results privately on a ZIP offer to use temporary app-private storage " +
-                            "(16 MiB limit); private/local endpoints still require Allow once. " +
-                            "Other Save actions pick a destination. The sender's conversation still has the same offer.\n\n" +
-                            "After receiving a results ZIP, tap View results on its completed offer, or use Open results ZIP " +
-                            "to choose one manually. Request sends this channel message immediately. " +
-                            "Save the later book DCC from DCC offers here too.",
-                    )
+                    Text(stringResource(R.string.chat_ebooks_help_body))
                 },
                 confirmButton = {
-                    TextButton(onClick = { ebooksHelpOpen = false }, colors = readableTextButtonColors()) { Text("Close") }
+                    TextButton(onClick = { ebooksHelpOpen = false }, colors = readableTextButtonColors()) { Text(stringResource(R.string.chat_dialog_close)) }
                 },
             )
         }
@@ -5590,10 +5580,10 @@ internal fun ChatContent(
             AlertDialog(
                 onDismissRequest = { ebooksResults = null },
                 modifier = Modifier.testTag("chat_ebooks_results"),
-                title = { Text("Book results") },
+                title = { Text(stringResource(R.string.chat_ebooks_results_title)) },
                 text = {
                     Column {
-                        Text("Incoming offers are in DCC offers here and in the sender's conversation; no offer is matched to this search. Request sends this channel message immediately.")
+                        Text(stringResource(R.string.chat_ebooks_results_explanation))
                         LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                             items(selectedEbooksResults) { result ->
                                 Row(
@@ -5619,13 +5609,13 @@ internal fun ChatContent(
                                         },
                                         enabled = canRequest(),
                                         modifier = Modifier.testTag("chat_ebooks_request"),
-                                    ) { Text("Request") }
+                                    ) { Text(stringResource(R.string.chat_ebooks_request)) }
                                 }
                             }
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = { ebooksResults = null }, colors = readableTextButtonColors()) { Text("Close") } },
+                confirmButton = { TextButton(onClick = { ebooksResults = null }, colors = readableTextButtonColors()) { Text(stringResource(R.string.chat_dialog_close)) } },
             )
         }
         val selectedEbooksError = ebooksResultsError
@@ -5633,9 +5623,12 @@ internal fun ChatContent(
             AlertDialog(
                 onDismissRequest = { ebooksResultsError = null },
                 modifier = Modifier.testTag("chat_ebooks_results_error"),
-                title = { Text("Cannot open results ZIP") },
-                text = { Text(selectedEbooksError) },
-                confirmButton = { TextButton(onClick = { ebooksResultsError = null }, colors = readableTextButtonColors()) { Text("Close") } },
+                title = { Text(stringResource(R.string.chat_ebooks_cannot_open)) },
+                text = {
+                    val limit = selectedEbooksError.limit
+                    Text(if (limit == null) stringResource(selectedEbooksError.messageRes) else stringResource(selectedEbooksError.messageRes, limit))
+                },
+                confirmButton = { TextButton(onClick = { ebooksResultsError = null }, colors = readableTextButtonColors()) { Text(stringResource(R.string.chat_dialog_close)) } },
             )
         }
 
@@ -5754,15 +5747,15 @@ internal fun ChatContent(
                     AutoFollowTrace.record("long_draft_dismiss", traceBufferId, traceSessionId)
                     longDraftPrompt = false
                 },
-                title = { Text("Long draft") },
-                text = { Text("Upload the draft as a paste, or send it as ordinary IRC messages?") },
+                title = { Text(stringResource(R.string.chat_long_draft_title)) },
+                text = { Text(stringResource(R.string.chat_long_draft_prompt)) },
                 confirmButton = {
                     androidx.compose.material3.TextButton(colors = readableTextButtonColors(), onClick = {
                         AutoFollowTrace.record("long_draft_upload", traceBufferId, traceSessionId)
                         longDraftPrompt = false
                         uploadCurrentDraftDirectly = true
                         attachmentSheetOpen = true
-                    }) { Text("Upload as paste") }
+                    }) { Text(stringResource(R.string.chat_long_draft_upload)) }
                 },
                 dismissButton = {
                     Row {
@@ -5775,11 +5768,11 @@ internal fun ChatContent(
                                 composerText = TextFieldValue("")
                                 if (followNewest) scope.launch { scrollToNewest(animate = true, reason = "long_draft_send") }
                             }
-                        }) { Text("Send as messages") }
+                        }) { Text(stringResource(R.string.chat_long_draft_send)) }
                         androidx.compose.material3.TextButton(colors = readableTextButtonColors(), onClick = {
                             AutoFollowTrace.record("long_draft_cancel", traceBufferId, traceSessionId)
                             longDraftPrompt = false
-                        }) { Text("Cancel") }
+                        }) { Text(stringResource(R.string.action_cancel)) }
                     }
                 },
             )
@@ -6861,8 +6854,20 @@ internal fun ScrollToBottomFab(
                 // An unread @mention of our nick takes priority over the plain unread count: the
                 // "@" badge signals the next tap stops at that mention before continuing to bottom.
                 when {
-                    mentionPending -> Badge { Text("@") }
-                    unread > 0 -> Badge { Text(if (unread >= MAX_UNREAD_BADGE_COUNT) "99+" else "$unread") }
+                    mentionPending -> {
+                        Badge { Text("@") }
+                    }
+
+                    unread > 0 -> {
+                        Badge {
+                            Text(
+                                stringResource(
+                                    if (unread >= MAX_UNREAD_BADGE_COUNT) R.string.chat_count_plus else R.string.chat_count_number,
+                                    unread.coerceAtMost(MAX_UNREAD_BADGE_COUNT),
+                                ),
+                            )
+                        }
+                    }
                 }
             },
         ) {
@@ -7220,7 +7225,7 @@ internal fun VoiceComposerPanel(
                                 formatAudioDuration(previewPositionMs),
                                 formatAudioDuration(previewDurationMs),
                             ),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
                             color = previewInk,
                         )
                     }
@@ -7330,9 +7335,22 @@ internal fun VoiceComposerPanel(
     state.error?.let { error ->
         AlertDialog(
             onDismissRequest = onErrorDismissed,
-            title = { Text("Voice message") },
-            text = { Text(error) },
-            confirmButton = { TextButton(onClick = onErrorDismissed, colors = readableTextButtonColors()) { Text("OK") } },
+            title = { Text(stringResource(R.string.voice_message_title)) },
+            text = {
+                Text(
+                    when (error) {
+                        is VoiceMessageError.Raw -> {
+                            error.detail
+                        }
+
+                        is VoiceMessageError.Localized -> {
+                            val detail = error.argument ?: error.fallbackArgumentRes?.let { stringResource(it) }
+                            if (detail == null) stringResource(error.resourceId) else stringResource(error.resourceId, detail)
+                        }
+                    },
+                )
+            },
+            confirmButton = { TextButton(onClick = onErrorDismissed, colors = readableTextButtonColors()) { Text(stringResource(R.string.action_ok)) } },
         )
     }
 }
@@ -7388,7 +7406,7 @@ internal fun VoiceDestinationSheet(
                 androidx.compose.material3.ListItem(
                     headlineContent = { Text(destination.label, fontWeight = FontWeight.SemiBold) },
                     supportingContent = {
-                        Text(if (soju) "Use the file host advertised by this IRC network" else backendRetention(destination.config))
+                        Text(if (soju) stringResource(R.string.voice_review_network_host) else backendRetention(destination.config))
                     },
                     modifier = Modifier.clickable { onSelect(destination.config.takeUnless { soju }) },
                 )

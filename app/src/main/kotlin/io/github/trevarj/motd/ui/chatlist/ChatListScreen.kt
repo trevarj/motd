@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -2409,22 +2410,7 @@ private fun ChatList(
         Box(
             modifier = Modifier.fillMaxSize().then(folderBackdrop?.let { Modifier.captureSurfaceBackdrop(it).background(MaterialTheme.colorScheme.surface) } ?: Modifier),
         ) {
-            LazyColumn(
-                state = listState,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .testTag("chatlist_rows")
-                        .graphicsLayer {
-                            translationY =
-                                when {
-                                    archivedOnly -> archiveFolderGeometry.rowPx
-                                    archiveFolderPullEligible -> archiveDisplayExposurePx
-                                    else -> 0f
-                                }
-                        },
-                contentPadding = PaddingValues(top = with(LocalDensity.current) { topContentPaddingPx.toDp() }, bottom = 88.dp),
-            ) {
+            val listContent: LazyListScope.() -> Unit = {
                 if (invitationMode) {
                     if (invitations.isEmpty()) {
                         item(key = "invitations-empty") {
@@ -2719,6 +2705,25 @@ private fun ChatList(
                     }
                 }
             }
+            CompositionLocalProvider(LocalChatListTimeFormatter provides rememberRelativeChatTimeFormatter()) {
+                LazyColumn(
+                    state = listState,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .testTag("chatlist_rows")
+                            .graphicsLayer {
+                                translationY =
+                                    when {
+                                        archivedOnly -> archiveFolderGeometry.rowPx
+                                        archiveFolderPullEligible -> archiveDisplayExposurePx
+                                        else -> 0f
+                                    }
+                            },
+                    contentPadding = PaddingValues(top = with(LocalDensity.current) { topContentPaddingPx.toDp() }, bottom = 88.dp),
+                    content = listContent,
+                )
+            }
         }
 
         if (archivedOnly || archiveFolderPullEligible) {
@@ -2842,7 +2847,10 @@ internal fun ChatFolderHeader(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f),
                     )
-                    folder.summary.previewTime?.let { Text(relativeChatTime(it), style = MaterialTheme.typography.labelSmall) }
+                    folder.summary.previewTime?.let {
+                        val formatTimestamp = LocalChatListTimeFormatter.current ?: rememberRelativeChatTimeFormatter()
+                        Text(formatTimestamp(it), style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
         }

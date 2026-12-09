@@ -8,6 +8,7 @@ import android.media.AudioManager
 import androidx.core.content.ContextCompat
 import androidx.room.withTransaction
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -97,7 +98,7 @@ class ReadAloudController
                 ) {
                     if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
                         synchronized(lock) {
-                            if (_state.value.enabled || _state.value.previewing) clear("Reading stopped because headphones were disconnected.")
+                            if (_state.value.enabled || _state.value.previewing) clear(this@ReadAloudController.context.getString(R.string.read_aloud_headphones_disconnected))
                         }
                     }
                 }
@@ -165,7 +166,7 @@ class ReadAloudController
                             // flatMapLatest is buffered: an old null/room must not cancel a newer session.
                             if (observedId != _state.value.roomId) return@synchronized
                             room = current
-                            if (_state.value.enabled && !eligibleRoom(current, observedId)) clear("Reading stopped because this conversation is unavailable or muted.")
+                            if (_state.value.enabled && !eligibleRoom(current, observedId)) clear(context.getString(R.string.read_aloud_room_unavailable))
                         }
                     }
             }
@@ -176,7 +177,7 @@ class ReadAloudController
                     if (!eligible(message)) {
                         synchronized(lock) {
                             if (generation == candidate.first && _state.value.current?.id == message.id) {
-                                clear("Reading stopped because this sender is hidden from audio.")
+                                clear(context.getString(R.string.read_aloud_sender_hidden))
                             }
                         }
                     }
@@ -196,7 +197,7 @@ class ReadAloudController
                 monitorHeadphones()
                 restart()
             } else if (foreground.foregroundBufferId.value == roomId && visibility.onScreen.value) {
-                clear("Stop recording or other audio before reading incoming messages.")
+                clear(context.getString(R.string.read_aloud_other_audio))
                 _state.value = _state.value.copy(roomId = roomId)
             }
         }
@@ -360,14 +361,14 @@ class ReadAloudController
                 try {
                     preferencesReady.await()
                     check(selectionReady.value && value.savedOptions == config.value.options) {
-                        "Voice options changed. Open them again."
+                        context.getString(R.string.read_aloud_options_changed)
                     }
                     prefs.replaceSystem(value.options, value.savedOptions)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
                     synchronized(lock) {
-                        _state.value = _state.value.copy(error = error.message ?: "Could not save voice options.", status = ReadAloudStatus.ERROR)
+                        _state.value = _state.value.copy(error = error.message ?: context.getString(R.string.read_aloud_save_failed), status = ReadAloudStatus.ERROR)
                     }
                 }
             }
@@ -406,7 +407,8 @@ class ReadAloudController
                 return@synchronized
             }
             clear()
-            _state.value = ReadAloudState(roomId = roomId, previewing = true, status = ReadAloudStatus.PREPARING, preview = "Hello. This is your selected reading voice.")
+            val preview = context.getString(R.string.read_aloud_preview_text)
+            _state.value = ReadAloudState(roomId = roomId, previewing = true, status = ReadAloudStatus.PREPARING, preview = preview)
             monitorHeadphones()
             val token = ++generation
             val previous = work
@@ -421,7 +423,7 @@ class ReadAloudController
                             return@launch
                         }
                     try {
-                        synthesizer.synthesize("Hello. This is your selected reading voice.", value.normalized(), file)
+                        synthesizer.synthesize(preview, value.normalized(), file)
                         if (!current(token, roomId)) return@launch
                         setStatus(token, ReadAloudStatus.PREPARING)
                         output.play(file) { current(token, roomId) }
@@ -461,7 +463,7 @@ class ReadAloudController
                             if (generation != token || _state.value.roomId != id) return@launch
                             room = resolved
                         }
-                        check(eligibleRoom(resolved, id)) { "This conversation is unavailable or muted." }
+                        check(eligibleRoom(resolved, id)) { context.getString(R.string.read_aloud_room_invalid) }
                         activeRules = db.networkIdentityDao().byNetwork(checkNotNull(resolved).networkId)?.identityRules ?: IrcIdentityRules()
                         preferencesReady.await()
                         selectionReady.first { it }
@@ -598,7 +600,7 @@ class ReadAloudController
             if (generation == token) {
                 synthesizer.cancel()
                 output.stop()
-                _state.value = _state.value.copy(paused = true, status = ReadAloudStatus.ERROR, error = error.message ?: "Reading failed. Choose an installed offline voice and try again.")
+                _state.value = _state.value.copy(paused = true, status = ReadAloudStatus.ERROR, error = error.message ?: context.getString(R.string.read_aloud_failed))
             }
         }
 

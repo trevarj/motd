@@ -18,7 +18,6 @@ import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,8 +25,8 @@ import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.ui.components.Avatar
 import io.github.trevarj.motd.ui.components.avatarsHidden
-import io.github.trevarj.motd.ui.components.dayLabelKind
-import io.github.trevarj.motd.ui.components.localizedDayLabel
+import io.github.trevarj.motd.ui.components.localEpochDay
+import io.github.trevarj.motd.ui.components.rememberDayLabelFormatter
 import io.github.trevarj.motd.ui.theme.readableForeground
 import java.util.TimeZone
 
@@ -125,13 +124,8 @@ internal fun timelineDatePolicy(zone: TimeZone): SnapshotMutationPolicy<Long?> =
         override fun equivalent(
             a: Long?,
             b: Long?,
-        ): Boolean = a == b || (a != null && b != null && dayKey(a) == dayKey(b))
-
-        // The offset at this instant assigns each timestamp to its local date, including DST.
-        private fun dayKey(time: Long): Long = time / DAY_MS + Math.floorDiv(time % DAY_MS + zone.getOffset(time), DAY_MS)
+        ): Boolean = a == b || (a != null && b != null && localEpochDay(a, zone) == localEpochDay(b, zone))
     }
-
-private const val DAY_MS = 86_400_000L
 
 @Composable
 internal fun TimelineSenderContext(
@@ -151,9 +145,9 @@ internal fun TimelineSenderContext(
     val label: String
     if (userScrolling) {
         val messageAt by rememberUpdatedState(visibleMessageAt)
-        val configuration = LocalConfiguration.current
-        val time by remember(listState, readTopHostHeightPx, readBottomHostHeightPx, configuration) {
-            derivedStateOf(timelineDatePolicy(TimeZone.getDefault())) {
+        val formatter = rememberDayLabelFormatter()
+        val time by remember(listState, readTopHostHeightPx, readBottomHostHeightPx, formatter.zone) {
+            derivedStateOf(timelineDatePolicy(formatter.zone)) {
                 val layout = listState.layoutInfo
                 viewportDateTime(
                     layout.visibleItemsInfo,
@@ -165,7 +159,7 @@ internal fun TimelineSenderContext(
         }
         current = null
         val dayTime = time ?: return
-        label = localizedDayLabel(remember(dayTime, configuration) { dayLabelKind(dayTime) })
+        label = formatter.format(dayTime)
     } else {
         val sender by remember(listState, metrics, readTopHostHeightPx, readBottomHostHeightPx) {
             derivedStateOf(structuralEqualityPolicy()) {

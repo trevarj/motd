@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -84,6 +85,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
@@ -233,6 +235,50 @@ class SettingsHomeAndPrimitivesUiTest {
         }
         compose.runOnIdle { backDispatcher.onBackPressed() }
         compose.runOnIdle { assertEquals(1, exits) }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rXA-w411dp-h891dp")
+    fun search_uses_accented_catalog_keywords_and_opens_the_typed_target() {
+        var state by mutableStateOf(SettingsHomeUiState())
+        var opened: SettingsSearchDestination? = null
+        lateinit var keywordPrefix: String
+        lateinit var title: String
+        compose.setContent {
+            val resources = LocalResources.current
+            keywordPrefix = resources.getString(R.string.settings_search_keywords_composer_caret_trail).substringBefore(' ')
+            title = resources.getString(R.string.settings_composer_caret_trail)
+            MotdTheme(dynamicColor = false) {
+                SettingsContent(
+                    state = state,
+                    onQueryChange = { state = state.copy(query = it) },
+                    onBack = {},
+                    onOpenAppearance = {},
+                    onOpenChat = {},
+                    onOpenDelivery = {},
+                    onOpenNotifications = {},
+                    onOpenNetworks = {},
+                    onOpenUploads = {},
+                    onOpenBackupRestore = {},
+                    onOpenLabs = {},
+                    onOpenAbout = {},
+                    onOpenSearchResult = { opened = it },
+                )
+            }
+        }
+
+        assertNotEquals("composer", keywordPrefix)
+        assertNotEquals("Typing trail", title)
+        compose.onNodeWithTag("settings_search_action").performClick()
+        val search = compose.onNodeWithTag("settings_search_field")
+        val result = compose.onNode(hasTestTag("settings_search_result_page_APPEARANCE_COMPOSER_CARET_TRAIL") and hasText(title))
+        search.performTextInput(keywordPrefix)
+        result.assertIsDisplayed()
+        search.performTextReplacement("CURSOR ANIMATION")
+        result.assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals(SettingsSearchDestination.Page(SettingsSearchPage.APPEARANCE, SettingsTarget.COMPOSER_CARET_TRAIL), opened)
+        }
     }
 
     @Test

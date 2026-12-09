@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.AiExecutionUnavailableException
 import io.github.trevarj.motd.ai.AiFeature
 import io.github.trevarj.motd.ai.AiFeatureAssignment
@@ -360,7 +361,7 @@ class VoiceMessageViewModelTest {
 
             assertFalse(vm.state.value.sending)
             assertNull(vm.state.value.progress)
-            assertEquals("Preparation failed", vm.state.value.error)
+            assertEquals(VoiceMessageError.Raw("Preparation failed"), vm.state.value.error)
             assertEquals(staged, vm.state.value.staged)
             assertTrue(staged.file.exists())
             vm.send()
@@ -575,7 +576,7 @@ class VoiceMessageViewModelTest {
             assertTrue(permission.start(locked = true))
             assertNull(vm.state.value.recording)
             permission.onPermissionResult(false)
-            assertEquals(VOICE_PERMISSION_DENIED_ERROR, vm.state.value.error)
+            assertEquals(VoiceMessageError.Localized(R.string.voice_record_permission_denied), vm.state.value.error)
             assertNull(vm.state.value.recording)
             vm.clearError()
 

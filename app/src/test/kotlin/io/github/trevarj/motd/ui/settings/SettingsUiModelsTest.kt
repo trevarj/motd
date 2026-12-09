@@ -48,9 +48,10 @@ class SettingsUiModelsTest {
         }
 
     @Test
-    fun `history size planner accepts both decimal separators`() {
+    fun `history size planner accepts ASCII and localized decimals`() {
         assertEquals(12.5, parseMegabytes("12.5")!!, 0.0)
         assertEquals(12.5, parseMegabytes("12,5")!!, 0.0)
+        assertEquals(12.5, parseMegabytes("١٢٫٥", '٫')!!, 0.0)
     }
 
     @Test

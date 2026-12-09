@@ -67,6 +67,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -188,7 +189,7 @@ fun AudioAttachmentPlayers(
                     ) {
                         Icon(Icons.Filled.ExpandMore, null)
                         Spacer(Modifier.width(4.dp))
-                        Text("+${attachments.size - MAX_COLLAPSED_AUDIO_PLAYERS}")
+                        Text(stringResource(R.string.audio_player_more, attachments.size - MAX_COLLAPSED_AUDIO_PLAYERS))
                     }
                 }
                 ReactionRow(reactions = reactions, onReact = onReact, isSelf = isSelf, onOpenReactions = onOpenReactions)
@@ -244,10 +245,10 @@ private fun AudioAttachmentPlayer(
     val toggleLabel =
         when {
             loading -> stringResource(R.string.audio_cancel_loading)
-            error != null -> "Retry audio"
-            playing -> "Pause audio"
+            error != null -> stringResource(R.string.audio_player_retry)
+            playing -> stringResource(R.string.audio_player_pause)
             needsDownload -> stringResource(R.string.audio_download_and_play)
-            else -> "Play audio"
+            else -> stringResource(R.string.audio_player_play)
         }
     var showDetails by remember { mutableStateOf(false) }
     var confirmHttp by remember { mutableStateOf(false) }
@@ -380,10 +381,10 @@ private fun AudioAttachmentPlayer(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        error?.let { "Couldn’t play · $it" }
-                            ?: "${formatAudioDuration(position)} / ${formatAudioDuration(duration)}",
+                        error?.let { stringResource(R.string.audio_player_error_detail, it) }
+                            ?: stringResource(R.string.audio_player_time, formatAudioDuration(position), formatAudioDuration(duration)),
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.let { if (error == null) it.copy(textDirection = TextDirection.Ltr) else it },
                         color = if (error == null) playerInk else errorInk,
                         maxLines = if (error == null) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
@@ -391,7 +392,7 @@ private fun AudioAttachmentPlayer(
                     if (attachment.encrypted) {
                         Icon(
                             Icons.Outlined.Lock,
-                            contentDescription = "Encrypted audio",
+                            contentDescription = stringResource(R.string.audio_player_encrypted),
                             modifier = Modifier.padding(start = 4.dp).size(13.dp),
                             tint = if (dimmed) messageContentColor(scheme.primary, playerColor, true, scheme.surfaceContainer) else scheme.primary,
                         )
@@ -422,7 +423,7 @@ private fun AudioAttachmentPlayer(
                     ) {
                         Icon(
                             Icons.Filled.MoreVert,
-                            contentDescription = if (attachment.voice) stringResource(R.string.voice_message_details) else "Audio details",
+                            contentDescription = stringResource(if (attachment.voice) R.string.voice_message_details else R.string.audio_player_details),
                             modifier = Modifier.size(18.dp),
                             tint = playerInk,
                         )
@@ -436,18 +437,18 @@ private fun AudioAttachmentPlayer(
         AlertDialog(
             onDismissRequest = { confirmHttp = false },
             icon = { Icon(Icons.Outlined.Warning, null) },
-            title = { Text("Play cleartext audio?") },
-            text = { Text("This link uses HTTP. Anyone on the network path may see or modify it.") },
+            title = { Text(stringResource(R.string.audio_player_http_title)) },
+            text = { Text(stringResource(R.string.audio_player_http_message)) },
             confirmButton = {
                 TextButton(colors = readableTextButtonColors(), onClick = {
                     confirmHttp = false
                     onToggle(attachment, networkId)
                 }) {
-                    Text("Play")
+                    Text(stringResource(R.string.audio_player_http_play))
                 }
             },
             dismissButton = {
-                TextButton(colors = readableTextButtonColors(), onClick = { confirmHttp = false }) { Text("Cancel") }
+                TextButton(colors = readableTextButtonColors(), onClick = { confirmHttp = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -466,7 +467,7 @@ private fun AudioAttachmentPlayer(
                 onCopy = {
                     context
                         .getSystemService(ClipboardManager::class.java)
-                        ?.setPrimaryClip(ClipData.newPlainText(attachment.title, attachment.displayUrl))
+                        ?.setPrimaryClip(ClipData.newPlainText(attachment.displayTitle(context), attachment.displayUrl))
                 },
                 onOpen = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, attachment.displayUrl.toUri()))
@@ -501,7 +502,7 @@ private fun AudioAttachmentPlayer(
                                     val total = formatAudioDuration(duration)
                                     Text(
                                         if (active) stringResource(R.string.voice_review_time, formatAudioDuration(position), total) else total,
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
                                         color = ink,
                                     )
                                 }
@@ -621,22 +622,22 @@ fun AudioDetailsSheet(
             Spacer(Modifier.height(4.dp))
         } else {
             Text(
-                "Audio",
+                stringResource(R.string.audio_details_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = scheme.readableForeground(scheme.primary),
             )
             Spacer(Modifier.height(8.dp))
-            DetailRow("Link", attachment.displayUrl)
+            DetailRow(stringResource(R.string.audio_details_link), attachment.displayUrl)
             origin?.let {
-                DetailRow("From", if (it.isSelf) "You" else it.sender)
-                DetailRow("Conversation", it.conversation)
+                DetailRow(stringResource(R.string.audio_details_from), if (it.isSelf) stringResource(R.string.voice_message_self) else it.sender)
+                DetailRow(stringResource(R.string.audio_details_conversation), it.conversation)
             }
-            DetailRow("Type", attachment.mimeType ?: "Unknown", compact = true)
-            DetailRow("Duration", formatAudioDuration(attachment.durationMs), compact = true)
-            DetailRow("Size", attachment.sizeBytes?.let(::formatBytes) ?: "Unknown", compact = true)
-            DetailRow("Expires", attachment.expiry ?: "Unknown")
-            DetailRow("Encryption", if (attachment.encrypted) "Host-blind key in URL fragment" else "Off")
+            DetailRow(stringResource(R.string.audio_details_type), attachment.mimeType ?: stringResource(R.string.audio_details_unknown), compact = true)
+            DetailRow(stringResource(R.string.audio_details_duration), formatAudioDuration(attachment.durationMs), compact = true)
+            DetailRow(stringResource(R.string.audio_details_size), attachment.sizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.audio_details_unknown), compact = true)
+            DetailRow(stringResource(R.string.audio_details_expiry), attachment.expiry ?: stringResource(R.string.audio_details_unknown))
+            DetailRow(stringResource(R.string.audio_details_encryption), stringResource(if (attachment.encrypted) R.string.audio_details_host_blind else R.string.audio_details_encryption_off))
         }
         val actions: @Composable () -> Unit = {
             TextButton(
@@ -645,13 +646,13 @@ fun AudioDetailsSheet(
                     onCopy ?: {
                         context
                             .getSystemService(ClipboardManager::class.java)
-                            ?.setPrimaryClip(ClipData.newPlainText(attachment.title, attachment.displayUrl))
+                            ?.setPrimaryClip(ClipData.newPlainText(attachment.displayTitle(context), attachment.displayUrl))
                         Unit
                     },
             ) {
                 Icon(Icons.Outlined.ContentCopy, null)
                 Spacer(Modifier.width(6.dp))
-                Text("Copy")
+                Text(stringResource(R.string.chat_action_copy))
             }
             TextButton(
                 colors = readableTextButtonColors(),
@@ -662,12 +663,12 @@ fun AudioDetailsSheet(
             ) {
                 Icon(Icons.AutoMirrored.Outlined.OpenInNew, null)
                 Spacer(Modifier.width(6.dp))
-                Text("Open")
+                Text(stringResource(R.string.audio_details_open))
             }
             TextButton(colors = readableTextButtonColors(), onClick = onSave ?: { enqueueDownload(context, attachment) }) {
                 Icon(Icons.Outlined.Download, null)
                 Spacer(Modifier.width(6.dp))
-                Text("Save")
+                Text(stringResource(R.string.action_save))
             }
         }
         if (voicePreview != null) {
@@ -693,11 +694,11 @@ fun AudioDetailsSheet(
                 Text(stringResource(if (fileDetails) R.string.voice_message_hide_file_details else R.string.voice_message_file_details))
             }
             if (fileDetails) {
-                DetailRow("Link", attachment.displayUrl.substringBefore('#'))
-                DetailRow("Type", attachment.mimeType ?: "Unknown", compact = true)
-                DetailRow("Size", attachment.sizeBytes?.let(::formatBytes) ?: "Unknown", compact = true)
-                DetailRow("Expires", attachment.expiry ?: "Unknown")
-                DetailRow("Encryption", if (attachment.encrypted) "Host-blind key in URL fragment" else "Off")
+                DetailRow(stringResource(R.string.audio_details_link), attachment.displayUrl.substringBefore('#'))
+                DetailRow(stringResource(R.string.audio_details_type), attachment.mimeType ?: stringResource(R.string.audio_details_unknown), compact = true)
+                DetailRow(stringResource(R.string.audio_details_size), attachment.sizeBytes?.let { formatBytes(it) } ?: stringResource(R.string.audio_details_unknown), compact = true)
+                DetailRow(stringResource(R.string.audio_details_expiry), attachment.expiry ?: stringResource(R.string.audio_details_unknown))
+                DetailRow(stringResource(R.string.audio_details_encryption), stringResource(if (attachment.encrypted) R.string.audio_details_host_blind else R.string.audio_details_encryption_off))
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -1010,14 +1011,14 @@ private fun DetailRow(
     )
 }
 
-internal fun Float.cleanSpeed(): String = if (this == toInt().toFloat()) toInt().toString() else toString()
-
 internal fun nextVoiceSpeed(speed: Float): Float =
     when {
         speed < 1.25f -> 1.5f
         speed < 1.75f -> 2f
         else -> 1f
     }
+
+private fun AudioAttachment.displayTitle(context: Context): String = if (voice) context.getString(R.string.voice_message_title) else title
 
 private fun enqueueDownload(
     context: Context,
@@ -1026,7 +1027,7 @@ private fun enqueueDownload(
     val request =
         DownloadManager
             .Request(attachment.url.substringBefore('#').toUri())
-            .setTitle(attachment.title)
+            .setTitle(attachment.displayTitle(context))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
     context.getSystemService(DownloadManager::class.java)?.enqueue(request)
 }

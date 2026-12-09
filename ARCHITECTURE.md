@@ -90,6 +90,11 @@ flowchart TD
   can use a chat event's label to reconcile an outgoing row.
 - UI observes repositories and ViewModel state. Connection and protocol actions
   go through `ConnectionManager` instead of constructing IRC clients in screens.
+- Android resources own app-authored interface text and accessibility labels.
+  Compose and service presentation use the active resource configuration for
+  strings, plurals and formatting. Protocol text, stored identifiers, and raw
+  user content stay locale-independent. RTL mirrors logical layout and gestures;
+  presentation-only bidi isolation does not change IRC or clipboard payloads.
 - Channel discovery stays scoped to one saved IRC network, excluding unbound bouncer roots.
   Bounded LIST results separate the most populated and smaller channels; the field filters loaded names
   and topics locally, and explicit name searches never send JOIN. Switching networks invalidates directory

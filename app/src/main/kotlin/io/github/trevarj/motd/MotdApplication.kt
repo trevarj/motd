@@ -1,6 +1,7 @@
 package io.github.trevarj.motd
 
 import android.app.Application
+import android.content.res.Configuration
 import android.os.Build
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -25,6 +26,7 @@ import io.github.trevarj.motd.diagnostics.DiagnosticLogger
 import io.github.trevarj.motd.push.PushInstanceCoordinator
 import io.github.trevarj.motd.push.PushLifecycleCoordinator
 import io.github.trevarj.motd.service.AutoAwayCoordinator
+import io.github.trevarj.motd.service.MotdNotifications
 import io.github.trevarj.motd.service.ScheduledMessageCoordinator
 import io.github.trevarj.motd.ui.ComposeFoundationWorkarounds
 import kotlinx.coroutines.CoroutineScope
@@ -80,6 +82,7 @@ class MotdApplication :
 
     override fun onCreate() {
         super.onCreate()
+        MotdNotifications.updateChannelNames(this)
         ComposeFoundationWorkarounds.apply()
         diagnosticLogger.record("app", "process_started") {
             mapOf("cold_start" to true)
@@ -109,6 +112,11 @@ class MotdApplication :
             .distinctUntilChanged()
             .onEach(launcherIconController::apply)
             .launchIn(applicationScope)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        MotdNotifications.updateChannelNames(this)
     }
 
     override fun newImageLoader(): ImageLoader =

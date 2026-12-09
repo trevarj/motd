@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.PaletteDocument
 import io.github.trevarj.motd.data.prefs.PaletteError
 import io.github.trevarj.motd.data.prefs.PaletteException
@@ -24,11 +25,11 @@ internal suspend fun readPaletteFile(
     withContext(Dispatchers.IO) {
         try {
             context.contentResolver.openInputStream(uri)?.use { decodePalette(readPaletteBytes(it)) }
-                ?: throw PaletteException(PaletteError.READ, "Palette source unavailable")
+                ?: throw PaletteException(PaletteError.READ, context.getString(R.string.palette_file_source_unavailable))
         } catch (error: IOException) {
-            throw PaletteException(PaletteError.READ, "Could not read palette", error)
+            throw PaletteException(PaletteError.READ, context.getString(R.string.palette_file_read_failed), error)
         } catch (error: SecurityException) {
-            throw PaletteException(PaletteError.READ, "Could not access palette", error)
+            throw PaletteException(PaletteError.READ, context.getString(R.string.palette_file_access_failed), error)
         }
     }
 
@@ -40,7 +41,7 @@ internal suspend fun writePaletteFile(
     withContext(Dispatchers.IO) {
         val bytes = encodePalette(palette)
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
-            ?: throw IOException("Palette destination unavailable")
+            ?: throw IOException(context.getString(R.string.palette_file_destination_unavailable))
     }
 }
 
@@ -52,7 +53,7 @@ internal suspend fun sharePaletteFile(
         withContext(Dispatchers.IO) {
             val bytes = encodePalette(palette)
             val directory = File(context.cacheDir, "palette-share/${UUID.randomUUID()}")
-            if (!directory.mkdirs()) throw IOException("Palette share destination unavailable")
+            if (!directory.mkdirs()) throw IOException(context.getString(R.string.palette_file_share_unavailable))
             val file = File(directory, "${palette.id}.motd-palette.json")
             file.outputStream().use { it.write(bytes) }
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.camera", file)

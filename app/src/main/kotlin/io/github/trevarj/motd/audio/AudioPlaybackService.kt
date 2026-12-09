@@ -87,6 +87,7 @@ internal class SystemAdaptiveMediaNotificationProvider(
     private val delegate =
         DefaultMediaNotificationProvider
             .Builder(this.context)
+            .setChannelName(R.string.system_channel_playback)
             .build()
             .apply { setSmallIcon(R.drawable.ic_notification_motd) }
 

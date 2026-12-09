@@ -442,7 +442,7 @@ class JoinInviteViewModelTest {
             vm.editNick("alice")
             vm.connect()
 
-            assertEquals("Enrollment write failed", vm.awaitPhase(JoinInvitePhase.FAILED).error)
+            assertEquals(InviteMessage.Raw("Enrollment write failed"), vm.awaitPhase(JoinInvitePhase.FAILED).error)
             assertEquals(false, onboarding.completedState.value)
             assertTrue(enrollment.isProvisionalNetwork(42))
             assertTrue(enrollment.hasImportedCertPin(42))
@@ -450,7 +450,7 @@ class JoinInviteViewModelTest {
 
             dataStore.beforeNextUpdate = { error("Cleanup write failed") }
             vm.onBack()
-            withContext(Dispatchers.Default) { withTimeout(5_000) { vm.state.first { it.error == "Cleanup write failed" } } }
+            withContext(Dispatchers.Default) { withTimeout(5_000) { vm.state.first { it.error == InviteMessage.Raw("Cleanup write failed") } } }
             assertEquals(false, vm.state.value.exitRequested)
             vm.retry()
             vm.awaitExit()
@@ -475,7 +475,7 @@ class JoinInviteViewModelTest {
             vm.editNick("alice")
             vm.connect()
 
-            assertEquals("Onboarding write failed", vm.awaitPhase(JoinInvitePhase.FAILED).error)
+            assertEquals(InviteMessage.Raw("Onboarding write failed"), vm.awaitPhase(JoinInvitePhase.FAILED).error)
             assertEquals(false, enrollment.isProvisionalNetwork(42))
             assertEquals(null, vm.state.value.pendingBufferId)
 

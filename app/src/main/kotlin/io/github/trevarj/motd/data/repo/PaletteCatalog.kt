@@ -44,7 +44,7 @@ data class PaletteCatalogState(
     val palettes: List<PaletteDocument> = emptyList(),
     val loading: Boolean = false,
     val cached: Boolean = false,
-    val error: String? = null,
+    val refreshFailed: Boolean = false,
 )
 
 @Singleton
@@ -67,7 +67,7 @@ class PaletteCatalog
 
         suspend fun refresh() {
             mutex.withLock {
-                mutableState.value = mutableState.value.copy(loading = true, error = null)
+                mutableState.value = mutableState.value.copy(loading = true, refreshFailed = false)
                 try {
                     val cached =
                         withContext(Dispatchers.IO) {
@@ -108,7 +108,7 @@ class PaletteCatalog
                     throw error
                 } catch (_: Exception) {
                     currentCoroutineContext().ensureActive()
-                    mutableState.value = mutableState.value.copy(cached = hasCatalog, error = "Could not refresh the community catalog. Retry.")
+                    mutableState.value = mutableState.value.copy(cached = hasCatalog, refreshFailed = true)
                 } finally {
                     mutableState.value = mutableState.value.copy(loading = false)
                 }

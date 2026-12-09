@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_channel_messages">Messages</string>
+    <string name="system_channel_mentions">Mentions</string>
+    <string name="system_channel_invitations">Invitations</string>
+    <string name="system_channel_transfers">File transfers</string>
+    <string name="system_channel_send_failures">Failed sends</string>
+    <string name="system_channel_playback">Now playing</string>
+    <string name="system_invitation_body">%1$s invited you to %2$s</string>
+    <string name="system_invitation_unknown_sender">Someone</string>
+    <string name="system_transfer_offer_body">DCC file offer: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">DCC file offer: %1$s (%2$s)</string>
+    <string name="system_transfer_size_bytes">%1$d B</string>
+    <string name="system_transfer_size_kib">%1$d KiB</string>
+    <string name="system_transfer_size_mib">%1$d MiB</string>
+    <string name="system_transfer_size_gib">%1$d GiB</string>
+    <string name="system_audio_direct_message">Direct message</string>
+    <string name="system_audio_origin">%1$s · %2$s</string>
+    <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+</resources>

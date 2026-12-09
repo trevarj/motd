@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="bouncer_command_completed">Command completed</string>
+    <string name="bouncer_command_disconnected">Connect the soju account to run commands</string>
+    <string name="bouncer_command_failed">BouncerServ command failed</string>
+    <string name="bouncer_command_partial_timeout">BouncerServ reply timed out after partial output</string>
+    <string name="bouncer_command_timeout">BouncerServ did not reply in time</string>
+    <string name="bouncer_delete_completed">Network deleted from soju</string>
+    <string name="bouncer_delete_disconnected">Reconnect to soju and refresh before retrying deletion.</string>
+    <string name="bouncer_delete_rejected">%1$s. Refresh before retrying.</string>
+    <string name="bouncer_delete_unconfirmed">Soju did not confirm deletion. Refresh before retrying.</string>
+    <string name="bouncer_listing_changed">Soju connection changed. Refresh to continue.</string>
+    <string name="palette_action_failed">Palette action failed</string>
+    <string name="palette_both_modes">Light and dark</string>
+    <string name="palette_catalog_cached">Showing cached catalog</string>
+    <string name="palette_catalog_choose_installed">Choose installed palette</string>
+    <string name="palette_catalog_installed">Installed</string>
+    <string name="palette_catalog_installed_details">%1$s · revision %2$d · %3$s</string>
+    <string name="palette_catalog_network_disclosure">Community refresh connects directly from this device over HTTPS to GitHub, not through an IRC network proxy.</string>
+    <string name="palette_catalog_no_matches">No matching palettes</string>
+    <string name="palette_catalog_retry">Retry</string>
+    <string name="palette_catalog_update_available">Update available</string>
+    <string name="palette_clipboard_link">Palette link</string>
+    <string name="palette_color_swatch_description">%1$s %2$s</string>
+    <string name="palette_contribute_export">Export %1$s</string>
+    <string name="palette_contribute_open_repo">Open repository</string>
+    <string name="palette_copy_suffix">" (copy)"</string>
+    <string name="palette_dark_only">Dark only</string>
+    <string name="palette_editor_add_dark_before_apply">Add a dark variant before applying to Dark</string>
+    <string name="palette_editor_add_light_before_apply">Add a light variant before applying to Light</string>
+    <string name="palette_editor_assignment_value">Apply palette to: %1$s</string>
+    <string name="palette_editor_color_value">%1$s · %2$s</string>
+    <string name="palette_editor_draft_missing">Missing palette draft</string>
+    <string name="palette_editor_fields_too_large">Draft fields are too large</string>
+    <string name="palette_editor_hue_value">%1$d</string>
+    <string name="palette_editor_invalid_color_field">Invalid color field</string>
+    <string name="palette_editor_invalid_fields">Invalid draft fields</string>
+    <string name="palette_editor_invalid_hex">Enter a six-digit hex color</string>
+    <string name="palette_editor_invalid_rejected_fields">Invalid rejected draft fields</string>
+    <string name="palette_editor_percent">%1$d%%</string>
+    <string name="palette_editor_restore_failed">Unable to restore palette</string>
+    <string name="palette_editor_target_changed">Palette edit target does not match</string>
+    <string name="palette_editor_target_missing">The palette being edited no longer exists</string>
+    <string name="palette_installed_read_failed">Installed palettes could not be read</string>
+    <string name="palette_light_only">Light only</string>
+    <string name="palette_new_name">New palette</string>
+    <string name="palette_numbered_nick_swatch_description">Nickname %1$d %2$s</string>
+    <string name="palette_preview_adjusted">Readability adjustments and your saved text preference apply. True black and nickname preferences remain independent.</string>
+    <string name="palette_preview_apply">Apply</string>
+    <string name="palette_preview_authored">Authored palette colors are kept; your saved text preference and legible control ink still apply. True black and nickname preferences remain independent.</string>
+    <string name="palette_preview_authored_nick_colors">Authored nickname colors</string>
+    <string name="palette_preview_automatic_nick_colors">Automatic accent-derived nickname colors</string>
+    <string name="palette_preview_confirm">Confirm</string>
+    <string name="palette_preview_conflict_message">This ID is installed with different content.</string>
+    <string name="palette_preview_conflict_title">Palette already installed</string>
+    <string name="palette_preview_dark">Dark preview</string>
+    <string name="palette_preview_keep_both">Keep both</string>
+    <string name="palette_preview_light">Light preview</string>
+    <string name="palette_preview_new">NEW</string>
+    <string name="palette_preview_nickname_swatch">Nickname color %1$s</string>
+    <string name="palette_preview_old">OLD · %1$s · revision %2$d</string>
+    <string name="palette_preview_old_dark">Old dark preview</string>
+    <string name="palette_preview_old_light">Old light preview</string>
+    <string name="palette_preview_open_failed">Unable to open palette preview</string>
+    <string name="palette_preview_replace">Replace</string>
+    <string name="palette_preview_replace_missing">Replace target is no longer installed</string>
+    <string name="palette_preview_save">Save without applying</string>
+    <string name="palette_preview_source_host">Source host: %1$s</string>
+    <string name="palette_preview_title">Palette preview</string>
+    <string name="palette_preview_update">Update</string>
+    <string name="palette_preview_update_content_changed">Update target changed; reopen its preview</string>
+    <string name="palette_preview_update_missing">Update target is no longer installed</string>
+    <string name="palette_preview_update_newer">A newer revision is already installed</string>
+    <string name="palette_preview_update_notice">Update this installed palette without changing your selected palette or color mode.</string>
+    <string name="palette_preview_update_tracking_changed">Update target no longer tracks this catalog palette</string>
+    <string name="palette_preview_update_untrusted">Update needs a trusted catalog snapshot</string>
+    <string name="palette_preview_update_wrong_palette">Update target does not track this catalog palette</string>
+    <string name="palette_revision">Revision %1$d</string>
+    <string name="palette_save_failed">Unable to save palette</string>
+    <string name="palette_catalog_refresh_failed">Could not refresh the community catalog. Retry.</string>
+    <string name="palette_file_access_failed">Could not access palette</string>
+    <string name="palette_file_destination_unavailable">Palette destination unavailable</string>
+    <string name="palette_file_read_failed">Could not read palette</string>
+    <string name="palette_file_share_unavailable">Palette share destination unavailable</string>
+    <string name="palette_file_source_unavailable">Palette source unavailable</string>
+    <string name="settings_ai_model_bytes">%1$d B</string>
+    <string name="settings_ai_model_context_tokens">%1$d context tokens</string>
+    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
+    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
+    <string name="settings_ai_model_mebibytes">%1$d MiB</string>
+    <string name="settings_ai_model_metadata_separator">" · "</string>
+    <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="settings_ai_summary_setup">%1$s %2$s</string>
+    <string name="settings_surface_accessibility_label">%1$s: %2$s</string>
+
+    <!-- Search aliases can be adapted to how people describe each setting in their language. Technical placeholders stay unchanged. -->
+    <string name="settings_search_keywords_about">version help support</string>
+    <string name="settings_search_keywords_adjust_palette_readability">authored palette colors contrast accessibility correction readability</string>
+    <string name="settings_search_keywords_ai">local on device voice transcription composer grammar spelling correction styles translation <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g></string>
+    <string name="settings_search_keywords_ai_models">import download local <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> speech model composer grammar spelling correction styles translation <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g></string>
+    <string name="settings_search_keywords_ai_text_tools">local grammar spelling correction styles translation <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g></string>
+    <string name="settings_search_keywords_ai_transcription">voice speech audio text <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_app_font">app typeface text font system device default</string>
+    <string name="settings_search_keywords_appearance">experience display</string>
+    <string name="settings_search_keywords_appearance_emoji">emoji emoticons <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> system download install fonts</string>
+    <string name="settings_search_keywords_auto_away">background idle</string>
+    <string name="settings_search_keywords_auto_away_delay">minutes idle</string>
+    <string name="settings_search_keywords_auto_compact">vacuum automatic storage database size free space</string>
+    <string name="settings_search_keywords_avatar_shape">avatar shape avatar corners avatar roundness profile image shape person people channel corners network roundness square soft rounded squares circles default people circles</string>
+    <string name="settings_search_keywords_avatar_style">monogram initials sprite</string>
+    <string name="settings_search_keywords_away_message">status</string>
+    <string name="settings_search_keywords_backup">data export import</string>
+    <string name="settings_search_keywords_battery">optimization background</string>
+    <string name="settings_search_keywords_bubble_colors">chat bubble background composer input palette custom color wheel sent received accent blend secondary surface default</string>
+    <string name="settings_search_keywords_bubble_corners">shape corners rounded square</string>
+    <string name="settings_search_keywords_channel_prefixes">channel privilege prefixes nickname sender operator op voice admin owner halfop rank status</string>
+    <string name="settings_search_keywords_chat">conversation messages</string>
+    <string name="settings_search_keywords_chat_card_shape">chat card shape chat card corners list corners list roundness archive shape archive card corners square soft rounded 16 dp default chat card 16</string>
+    <string name="settings_search_keywords_chat_list_messages_only">last message preview system events nick rename</string>
+    <string name="settings_search_keywords_chat_list_swipe">left swipe gesture archive read mute unmute pin unpin delete nothing chat list</string>
+    <string name="settings_search_keywords_chat_sounds">audio send receive melody volume pitch tone variation soft glass terminal tick arcade pluck 16-bit synth</string>
+    <string name="settings_search_keywords_collapse_title_bar">messages input chat collapse title bar shrink header scrolling reading older messages floating menu button</string>
+    <string name="settings_search_keywords_compact_database">vacuum storage database size free space</string>
+    <string name="settings_search_keywords_composer_caret_trail">composer caret trail cursor animation cursor particles typing effects text editing</string>
+    <string name="settings_search_keywords_composer_emoji">input</string>
+    <string name="settings_search_keywords_composer_formatting">bold italic input</string>
+    <string name="settings_search_keywords_composer_style">message input style layout composer default large nickname nick compact pill floating</string>
+    <string name="settings_search_keywords_conversation_font_size">conversation message text scale</string>
+    <string name="settings_search_keywords_deleted_messages">deleted accountability</string>
+    <string name="settings_search_keywords_delivery">notifications push background</string>
+    <string name="settings_search_keywords_diagnostics">support logs export</string>
+    <string name="settings_search_keywords_dickord"><xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> bridge relay <xliff:g id="technical_term_3">%3$s</xliff:g> attachments portal servers channels direct messages</string>
+    <string name="settings_search_keywords_direct_connections"><xliff:g id="technical_term_1">%1$s</xliff:g> files peer</string>
+    <string name="settings_search_keywords_dynamic_color">dynamic color phone wallpaper material you android 12</string>
+    <string name="settings_search_keywords_export_backup">save configuration credentials encrypted</string>
+    <string name="settings_search_keywords_folder_layout">folders tabs inline chat list</string>
+    <string name="settings_search_keywords_follow_system">follow system device dark light mode</string>
+    <string name="settings_search_keywords_fools">ignore people nicks</string>
+    <string name="settings_search_keywords_fools_mode">default inherit dim dimmed blur reveal blurred tap collapse collapsed hide hidden visibility</string>
+    <string name="settings_search_keywords_friends">people nicks</string>
+    <string name="settings_search_keywords_gestures">orb radial menu</string>
+    <string name="settings_search_keywords_global_feed">merged stream</string>
+    <string name="settings_search_keywords_hide_recents_previews">recents task switcher privacy</string>
+    <string name="settings_search_keywords_history">messages storage database prune size</string>
+    <string name="settings_search_keywords_history_retention">prune storage database size old messages</string>
+    <string name="settings_search_keywords_history_sync_mode">sync history balanced aggressive lazy gaps</string>
+    <string name="settings_search_keywords_images">media photos</string>
+    <string name="settings_search_keywords_import_backup">restore merge replace</string>
+    <string name="settings_search_keywords_input_shape">input shape input corners input roundness composer corners composer roundness square soft rounded 16 28 dp default input 28 input 16</string>
+    <string name="settings_search_keywords_keyword_highlights">activity keyword highlight words phrases alert notifications rules</string>
+    <string name="settings_search_keywords_labs">experimental</string>
+    <string name="settings_search_keywords_launcher_icon">launcher teal ceramic original default</string>
+    <string name="settings_search_keywords_license">legal free software</string>
+    <string name="settings_search_keywords_link_previews"><xliff:g id="technical_term_1">%1$s</xliff:g> metadata</string>
+    <string name="settings_search_keywords_media_metered">mobile data download</string>
+    <string name="settings_search_keywords_media_shape">media shape media corners media roundness image corners video shape video corners link corners link roundness audio corners audio roundness square soft rounded mixed corners 8 16 dp default</string>
+    <string name="settings_search_keywords_media_unmetered"><xliff:g id="technical_term_1">%1$s</xliff:g> download</string>
+    <string name="settings_search_keywords_mentions">activity keyword highlight mentions replies feed</string>
+    <string name="settings_search_keywords_mentions_location">activity mentions drawer chat list folder tab</string>
+    <string name="settings_search_keywords_message_background_blur">message layout wallpaper backdrop blur intensity comfortable bubbles compact blur two line blur</string>
+    <string name="settings_search_keywords_message_background_opacity">message layout background opacity transparency comfortable bubbles compact opacity two line opacity</string>
+    <string name="settings_search_keywords_message_spacing">compact relaxed standard 1× spacing default</string>
+    <string name="settings_search_keywords_message_style">message style layout compact two line bubbles</string>
+    <string name="settings_search_keywords_network_authentication">nick username <xliff:g id="technical_term_1">%1$s</xliff:g> password certificate</string>
+    <string name="settings_search_keywords_network_avatar">profile image</string>
+    <string name="settings_search_keywords_network_connection">server host port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> trusted upload credentials</string>
+    <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> transport</string>
+    <string name="settings_search_keywords_network_tools">server messages ignores mutes operator</string>
+    <string name="settings_search_keywords_networks">connections servers bouncers</string>
+    <string name="settings_search_keywords_nick_colors">nickname sender</string>
+    <string name="settings_search_keywords_nick_mention_style">nickname mentions message body none bold chip background</string>
+    <string name="settings_search_keywords_nick_overrides">nickname hue overrides custom avatars</string>
+    <string name="settings_search_keywords_nick_palette">nickname colors classic vivid avatars</string>
+    <string name="settings_search_keywords_nickname_backgrounds">nickname background sender tint compact two line</string>
+    <string name="settings_search_keywords_nickname_tap_action">nick mention insert user menu tap</string>
+    <string name="settings_search_keywords_notification_mute_while_away">mute alerts while away <xliff:g id="technical_term_1">%1$s</xliff:g> status</string>
+    <string name="settings_search_keywords_notification_quiet_hours">quiet hours overnight schedule silence bedtime</string>
+    <string name="settings_search_keywords_notifications">notifications alerts mentions mute watch all messages privacy previews lock screen <xliff:g id="technical_term_1">%1$s</xliff:g> Auto</string>
+    <string name="settings_search_keywords_persistent_delivery">persistent connection</string>
+    <string name="settings_search_keywords_presence">join part quit away</string>
+    <string name="settings_search_keywords_profile_display_name_first"><xliff:g id="technical_term_1">%1$s</xliff:g> identity profile nick channel name order</string>
+    <string name="settings_search_keywords_project">source project repository</string>
+    <string name="settings_search_keywords_read_aloud">read aloud <xliff:g id="technical_term_1">%1$s</xliff:g> speech <xliff:g id="technical_term_2">%2$s</xliff:g> installed offline voice style masculine feminine speed rate pitch gap</string>
+    <string name="settings_search_keywords_reply_prefix">channel</string>
+    <string name="settings_search_keywords_seasonal_wordmarks">seasonal easter eggs orthodox pascha holiday wordmark logo chat list</string>
+    <string name="settings_search_keywords_security">privacy remote content transfers typing media avatars encryption</string>
+    <string name="settings_search_keywords_send_typing"><xliff:g id="technical_term_1">%1$s</xliff:g> typing privacy</string>
+    <string name="settings_search_keywords_shared_avatars">profile images</string>
+    <string name="settings_search_keywords_show_folder_chats_in_all">folders all assigned unassigned chat list</string>
+    <string name="settings_search_keywords_show_typing"><xliff:g id="technical_term_1">%1$s</xliff:g> typing privacy</string>
+    <string name="settings_search_keywords_start_on_boot">restart reconnect</string>
+    <string name="settings_search_keywords_surface_effects">transparency opacity blur effects master link linked all global sliders link all opacity sliders link all blur sliders global transparency floating buttons blur header title input composer chat list folder menus popup bottom sheet drawer mini player orb radial</string>
+    <string name="settings_search_keywords_swipe_to_reply">message gesture reply swipe</string>
+    <string name="settings_search_keywords_test_alert">test notification local android</string>
+    <string name="settings_search_keywords_theme">theme dark light color palette device appearance system default</string>
+    <string name="settings_search_keywords_theme_text_colors">match theme static neutral font ink text palette</string>
+    <string name="settings_search_keywords_time_format">12 24 clock device system time format default</string>
+    <string name="settings_search_keywords_timestamps">timestamps time</string>
+    <string name="settings_search_keywords_true_black"><xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g></string>
+    <string name="settings_search_keywords_typing_indicator_placement">typing indicator location position header above composer input typing position</string>
+    <string name="settings_search_keywords_ui_font_size">interface text scale</string>
+    <string name="settings_search_keywords_ui_icon_set">ui icons icon set material <xliff:g id="technical_term_1">%1$s</xliff:g> symbols glyphs interface toolbar menus</string>
+    <string name="settings_search_keywords_unified_push">unified push distributor</string>
+    <string name="settings_search_keywords_upload_connection"><xliff:g id="technical_term_1">%1$s</xliff:g> username password</string>
+    <string name="settings_search_keywords_upload_limit">size <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_upload_metadata">metadata <xliff:g id="technical_term_1">%1$s</xliff:g> location privacy</string>
+    <string name="settings_search_keywords_upload_privacy">secret expiry retention</string>
+    <string name="settings_search_keywords_upload_provider">provider backend service</string>
+    <string name="settings_search_keywords_uploads">attachments paste files</string>
+    <string name="settings_search_keywords_voice_encryption">password secure</string>
+    <string name="settings_search_keywords_voice_message_button">microphone record audio <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_voice_noise_reduction">audio</string>
+    <string name="settings_search_keywords_voice_quality"><xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> bitrate</string>
+    <string name="settings_search_keywords_wallpaper">background image drawing outline tint color wheel wallpaper workshop pattern icon <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+</resources>

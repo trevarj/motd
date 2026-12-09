@@ -43,6 +43,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.service.DeliveryMode
 import io.github.trevarj.motd.ui.about.appVersion
 import io.github.trevarj.motd.ui.theme.readableForeground
+import java.util.Locale
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -151,6 +152,7 @@ fun SettingsContent(
             } else {
                 val resources = LocalResources.current
                 val configuration = LocalConfiguration.current
+                val locale = configuration.locales[0] ?: Locale.ROOT
                 val entries =
                     remember(resources, configuration, state.networks, state.uploads) {
                         buildSettingsSearchEntries(
@@ -158,9 +160,10 @@ fun SettingsContent(
                             uploads = state.uploads,
                             resolve = resources::getString,
                             networkTitle = { network, section -> resources.getString(R.string.settings_search_network_title, network, section) },
+                            locale = locale,
                         )
                     }
-                val results = remember(state.query, entries) { searchSettings(state.query, entries) }
+                val results = remember(state.query, entries, locale) { searchSettings(state.query, entries, locale) }
                 Text(
                     stringResource(R.string.settings_search_results),
                     style = MaterialTheme.typography.titleSmall,

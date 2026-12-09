@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_dialog_close">Close</string>
+    <string name="chat_long_draft_title">Long draft</string>
+    <string name="chat_long_draft_prompt">Upload the draft as a paste, or send it as ordinary IRC messages?</string>
+    <string name="chat_long_draft_upload">Upload as paste</string>
+    <string name="chat_long_draft_send">Send as messages</string>
+    <string name="chat_composer_collapse_editor">Collapse rich editor</string>
+    <string name="chat_composer_expand_editor">Expand rich editor</string>
+    <string name="chat_composer_tooltip">%1$s\n%2$s</string>
+    <string name="chat_composer_upload_draft">Upload current draft</string>
+    <string name="chat_format_bold">Bold</string>
+    <string name="chat_format_remove_bold">Remove bold</string>
+    <string name="chat_format_italic">Italic</string>
+    <string name="chat_format_underline">Underline</string>
+    <string name="chat_format_strikethrough">Strikethrough</string>
+    <string name="chat_format_monospace">Monospace</string>
+    <string name="chat_format_color">Color</string>
+    <string name="chat_format_clear">Clear formatting</string>
+    <string name="chat_format_markdown">Format Markdown</string>
+    <string name="chat_color_title">IRC color</string>
+    <string name="chat_color_apply">Apply</string>
+    <string name="chat_color_text">Text</string>
+    <string name="chat_color_background">Background</string>
+    <string name="chat_color_selected">%1$s ✓</string>
+    <string name="chat_color_no_background">No background</string>
+    <string name="chat_color_preview">Formatting preview</string>
+    <string name="chat_color_basic">Basic %1$d</string>
+    <string name="chat_color_extended">Extended %1$d–%2$d</string>
+    <string name="chat_color_remove">Remove colors</string>
+
+    <string name="upload_destination_custom">Custom</string>
+    <string name="upload_clear_history_failed">Clear history failed</string>
+    <string name="upload_delete_failed">Delete failed</string>
+    <string name="upload_privacy_cnet_title">Unguessable, deletable link</string>
+    <string name="upload_privacy_public_title">Public link</string>
+    <string name="upload_privacy_catbox">Anyone with the link can access it. Anonymous uploads cannot be deleted.</string>
+    <string name="upload_retention_server_default">server default</string>
+    <string name="upload_retention_server_policy">server policy</string>
+    <string name="upload_retention_by_size">%1$d–%2$d days by size</string>
+    <string name="upload_retention_rolling_days">rolling %1$d days</string>
+    <string name="upload_retention_without_access">up to %1$d years without access</string>
+    <plurals name="upload_retention_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <string name="chat_count_number" translatable="false">%1$d</string>
+    <string name="chat_size_bytes">%1$d B</string>
+    <string name="chat_size_kibibytes">%1$.1f KiB</string>
+    <string name="chat_size_mebibytes">%1$.1f MiB</string>
+    <string name="chat_size_gibibytes">%1$.1f GiB</string>
+    <string name="chat_count_plus">%1$d+</string>
+
+    <string name="audio_player_more">+%1$d</string>
+    <string name="audio_player_retry">Retry audio</string>
+    <string name="audio_player_pause">Pause audio</string>
+    <string name="audio_player_play">Play audio</string>
+    <string name="audio_player_error">Couldn’t play</string>
+    <string name="audio_player_error_detail">Couldn’t play · %1$s</string>
+    <string name="audio_player_time">%1$s / %2$s</string>
+    <string name="audio_player_encrypted">Encrypted audio</string>
+    <string name="audio_player_details">Audio details</string>
+    <string name="audio_player_http_title">Play cleartext audio?</string>
+    <string name="audio_player_http_message">This link uses HTTP. Anyone on the network path may see or modify it.</string>
+    <string name="audio_player_http_play">Play</string>
+    <string name="audio_player_close">Close audio player</string>
+    <string name="audio_player_speed">%1$sx</string>
+    <string name="audio_player_position">Audio position</string>
+    <string name="audio_player_failed">Playback failed</string>
+    <string name="audio_player_service_unavailable">Audio service unavailable</string>
+    <string name="audio_details_title">Audio</string>
+    <string name="audio_details_link">Link</string>
+    <string name="audio_details_from">From</string>
+    <string name="audio_details_conversation">Conversation</string>
+    <string name="audio_details_type">Type</string>
+    <string name="audio_details_duration">Duration</string>
+    <string name="audio_details_size">Size</string>
+    <string name="audio_details_expiry">Expires</string>
+    <string name="audio_details_encryption">Encryption</string>
+    <string name="audio_details_unknown">Unknown</string>
+    <string name="audio_details_host_blind">Host-blind key in URL fragment</string>
+    <string name="audio_details_encryption_off">Off</string>
+    <string name="audio_details_open">Open</string>
+    <string name="voice_review_network_host">Use the file host advertised by this IRC network</string>
+
+    <string name="chat_dcc_incoming_file">Incoming file</string>
+    <string name="chat_dcc_outgoing_file">Outgoing file</string>
+    <string name="chat_dcc_plain_send">Plain DCC SEND</string>
+    <string name="chat_dcc_secure_send">Secure DCC SSEND · identity unverified</string>
+    <string name="chat_dcc_endpoint_warning">Private or local endpoint: %1$s. Allow only if you trust this peer and network.</string>
+    <string name="chat_dcc_endpoint_private">private</string>
+    <string name="chat_dcc_endpoint_loopback">loopback</string>
+    <string name="chat_dcc_endpoint_link_local">link local</string>
+    <string name="chat_dcc_endpoint_multicast">multicast</string>
+    <string name="chat_dcc_endpoint_unspecified">unspecified</string>
+    <string name="chat_dcc_progress">%1$s / %2$s</string>
+    <string name="chat_dcc_allow_save">Allow once &amp; save</string>
+    <string name="chat_dcc_reject">Reject</string>
+    <string name="chat_dcc_waiting">Waiting</string>
+    <string name="chat_dcc_starting">Starting</string>
+    <string name="chat_dcc_partial">Partial</string>
+    <string name="chat_dcc_complete">Complete</string>
+    <string name="chat_dcc_failed_detail">Failed: %1$s</string>
+    <string name="chat_invite_joined">Joined %1$s</string>
+    <string name="chat_invite_dismissed">Dismissed %1$s</string>
+    <string name="chat_invite_retry">Could not join. You can retry.</string>
+    <plurals name="chat_netsplit_summary">
+        <item quantity="one">%1$d user split (%2$s ↔ %3$s)</item>
+        <item quantity="other">%1$d users split (%2$s ↔ %3$s)</item>
+    </plurals>
+    <plurals name="chat_netjoin_summary">
+        <item quantity="one">%1$d user rejoined (%2$s ↔ %3$s)</item>
+        <item quantity="other">%1$d users rejoined (%2$s ↔ %3$s)</item>
+    </plurals>
+    <string name="chat_system_run_sender">%1$s · %2$s</string>
+    <string name="chat_system_self_away">You are away</string>
+    <string name="chat_system_self_back">You are back</string>
+    <plurals name="chat_system_run_replies">
+        <item quantity="one">%1$d reply</item>
+        <item quantity="other">%1$d replies</item>
+    </plurals>
+    <plurals name="chat_system_run_errors">
+        <item quantity="one">%1$d error</item>
+        <item quantity="other">%1$d errors</item>
+    </plurals>
+    <plurals name="chat_system_run_joined">
+        <item quantity="one">%1$d joined</item>
+        <item quantity="other">%1$d joined</item>
+    </plurals>
+    <plurals name="chat_system_run_left">
+        <item quantity="one">%1$d left</item>
+        <item quantity="other">%1$d left</item>
+    </plurals>
+    <plurals name="chat_system_run_kicked">
+        <item quantity="one">%1$d kicked</item>
+        <item quantity="other">%1$d kicked</item>
+    </plurals>
+    <plurals name="chat_system_run_renamed">
+        <item quantity="one">%1$d renamed</item>
+        <item quantity="other">%1$d renamed</item>
+    </plurals>
+    <plurals name="chat_system_run_away">
+        <item quantity="one">%1$d away</item>
+        <item quantity="other">%1$d away</item>
+    </plurals>
+    <plurals name="chat_system_run_back">
+        <item quantity="one">%1$d back</item>
+        <item quantity="other">%1$d back</item>
+    </plurals>
+    <plurals name="chat_system_run_mode">
+        <item quantity="one">%1$d mode</item>
+        <item quantity="other">%1$d mode</item>
+    </plurals>
+    <plurals name="chat_system_run_topic">
+        <item quantity="one">%1$d topic</item>
+        <item quantity="other">%1$d topic</item>
+    </plurals>
+    <plurals name="chat_system_run_events">
+        <item quantity="one">%1$d events</item>
+        <item quantity="other">%1$d events</item>
+    </plurals>
+
+    <string name="chat_ebooks_help">Book search · How it works</string>
+    <string name="chat_ebooks_help_title">Book search in #ebooks</string>
+    <string name="chat_ebooks_help_body">An empty draft starts with @Search; add title/author and tap send yourself.\n@Search or @Searchook plus title/author is ordinary channel text.\n@TEXTBOOKS points to the channel\'s textbook instructions.\n@Oatmeal is the new-book route.\n@sbclient is mIRC help. DCC is required for files.\n\nRead the current topic by tapping #ebooks above.\n\nTap DCC offers here to review incoming network offers (not linked to a search). Choose Receive results privately on a ZIP offer to use temporary app-private storage (16 MiB limit); private/local endpoints still require Allow once. Other Save actions pick a destination. The sender\'s conversation still has the same offer.\n\nAfter receiving a results ZIP, tap View results on its completed offer, or use Open results ZIP to choose one manually. Request sends this channel message immediately. Save the later book DCC from DCC offers here too.</string>
+    <string name="chat_ebooks_open_results">Open results ZIP</string>
+    <plurals name="chat_ebooks_offers">
+        <item quantity="one">DCC offers (%1$d)</item>
+        <item quantity="other">DCC offers (%1$d)</item>
+    </plurals>
+    <string name="chat_ebooks_offers_empty">DCC offers (%1$d) · No offers yet</string>
+    <string name="chat_ebooks_offers_explanation">Incoming offers on this network; they are not matched to a search. Review the sender and endpoint before saving.</string>
+    <string name="chat_ebooks_offers_hint">No offers yet. Send a search or request in #ebooks, then check here. Offers may arrive later.</string>
+    <string name="chat_ebooks_offer_from">From %1$s</string>
+    <string name="chat_ebooks_receive_privately">Receive results privately</string>
+    <string name="chat_ebooks_allow_receive_privately">Allow once &amp; receive results privately</string>
+    <string name="chat_ebooks_view_results">View results</string>
+    <string name="chat_ebooks_results_title">Book results</string>
+    <string name="chat_ebooks_results_explanation">Incoming offers are in DCC offers here and in the sender\'s conversation; no offer is matched to this search. Request sends this channel message immediately.</string>
+    <string name="chat_ebooks_request">Request</string>
+    <string name="chat_ebooks_cannot_open">Cannot open results ZIP</string>
+    <string name="chat_ebooks_invalid_zip">Invalid results ZIP file</string>
+    <string name="chat_ebooks_too_many_entries">Results ZIP has too many entries (limit %1$d)</string>
+    <string name="chat_ebooks_size_limit">Results ZIP exceeds the uncompressed size limit</string>
+    <string name="chat_ebooks_invalid_encoding">Results text must be UTF-8</string>
+    <string name="chat_ebooks_too_many_results">Results ZIP has too many book results (limit %1$d)</string>
+    <string name="chat_ebooks_no_text_entries">No .txt results entries in ZIP</string>
+    <string name="chat_ebooks_no_results">No valid book results in ZIP .txt entries</string>
+    <string name="chat_ebooks_read_failed">Could not read results ZIP; choose it again</string>
+    <string name="chat_ebooks_access_failed">Cannot access results ZIP; choose it again</string>
+    <string name="chat_ebooks_quiet_search">Search · %1$s</string>
+    <string name="chat_ebooks_quiet_request">File request · %1$s</string>
+    <string name="chat_ebooks_quiet_sender">%1$s · %2$s</string>
+
+    <string name="audio_input_scheme">This audio source is not supported</string>
+    <string name="audio_input_file">The local audio file is unavailable</string>
+    <string name="audio_input_expired">This audio link has expired</string>
+    <string name="audio_input_missing_key">The encrypted audio link is missing its key</string>
+    <string name="audio_input_invalid_key">The encrypted audio key is invalid</string>
+    <string name="audio_input_authentication">The encrypted audio could not be authenticated</string>
+    <string name="audio_input_route">The audio network route is unavailable</string>
+    <string name="audio_input_tls">The secure audio connection failed</string>
+    <string name="audio_input_host_authentication">The audio host rejected access</string>
+    <string name="audio_input_http">The audio host could not provide the file</string>
+    <string name="audio_input_read">The audio file could not be read</string>
+    <string name="audio_input_too_large">The audio file is larger than 100 MiB</string>
+
+    <string name="voice_record_start_failed">Could not start recording.</string>
+    <string name="voice_record_already_active">A voice recording is already active.</string>
+    <string name="voice_record_noise_fallback">Device noise reduction is unavailable. Recording uses the natural microphone.</string>
+    <string name="voice_record_finalize_failed">Could not finalize the voice recording.</string>
+    <string name="voice_record_too_short">Recording was too short.</string>
+    <string name="voice_record_permission_denied">Microphone permission is required to record voice messages. Enable it in system settings and try again.</string>
+    <string name="voice_send_failed">Voice message failed.</string>
+    <string name="voice_send_conversation_gone">Conversation no longer exists.</string>
+    <string name="voice_send_irc_rejected">Upload finished, but IRC rejected the message (%1$s).</string>
+    <string name="voice_send_soju_failed">Could not upload to the Soju file host: %1$s.</string>
+    <string name="voice_send_host_failed">Could not upload the voice message: %1$s.</string>
+    <string name="voice_send_connection_failed">connection failed</string>
+    <string name="voice_send_upload_incomplete">Upload did not complete.</string>
+
+    <string name="read_aloud_headphones_disconnected">Reading stopped because headphones were disconnected.</string>
+    <string name="read_aloud_room_unavailable">Reading stopped because this conversation is unavailable or muted.</string>
+    <string name="read_aloud_sender_hidden">Reading stopped because this sender is hidden from audio.</string>
+    <string name="read_aloud_other_audio">Stop recording or other audio before reading incoming messages.</string>
+    <string name="read_aloud_options_changed">Voice options changed. Open them again.</string>
+    <string name="read_aloud_save_failed">Could not save voice options.</string>
+    <string name="read_aloud_preview_text">Hello. This is your selected reading voice.</string>
+    <string name="read_aloud_room_invalid">This conversation is unavailable or muted.</string>
+    <string name="read_aloud_failed">Reading failed. Choose an installed offline voice and try again.</string>
+    <string name="read_aloud_audio_interruption">Reading stopped because another app needs audio.</string>
+    <string name="read_aloud_no_longer_eligible">Reading is no longer eligible.</string>
+    <string name="read_aloud_focus_denied">Audio focus was not granted. Pause other audio and try again.</string>
+    <string name="read_aloud_start_failed">Could not start synthesized speech.</string>
+    <string name="read_aloud_play_failed">Could not play synthesized speech.</string>
+    <string name="read_aloud_pause_failed">Could not pause synthesized speech.</string>
+    <string name="read_aloud_resume_failed">Could not resume synthesized speech.</string>
+    <string name="read_aloud_installed_unavailable">Installed speech is unavailable. Choose an installed offline voice.</string>
+    <string name="read_aloud_init_failed">Could not initialize installed speech.</string>
+    <string name="read_aloud_no_offline_voice">No installed offline voice is available.</string>
+    <string name="read_aloud_selected_unavailable">The selected offline voice is unavailable. Choose another installed voice.</string>
+    <string name="read_aloud_no_device_language">No installed offline voice supports the device language. Choose a voice and language explicitly.</string>
+    <string name="read_aloud_language_unsupported">The selected voice language is unsupported.</string>
+    <string name="read_aloud_select_failed">Could not select the installed voice.</string>
+    <string name="read_aloud_configure_failed">Could not configure the installed voice.</string>
+    <string name="read_aloud_synthesis_failed">Installed speech synthesis failed.</string>
+    <string name="read_aloud_synthesis_interrupted">Installed speech was interrupted.</string>
+    <string name="read_aloud_synthesis_rejected">Installed speech could not synthesize this message.</string>
+    <string name="read_aloud_synthesis_timeout">Installed speech synthesis timed out.</string>
+    <string name="read_aloud_synthesis_no_audio">The installed engine returned no audio.</string>
+    <string name="read_aloud_position_with_skipped">%1$s · %2$s</string>
+    <string name="read_aloud_voice_label">%1$s · %2$s</string>
+</resources>

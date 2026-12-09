@@ -191,11 +191,11 @@ internal fun SurfaceEffectsSettingsContent(
                         BackingSlider(value.opacityPercent, {
                             selected = surface
                             editOpacity(surface, it)
-                        }, stringResource(R.string.settings_surface_opacity), stringResource(R.string.settings_surface_effects_off), Modifier.onFocusChanged { if (it.hasFocus) selected = surface }, "surface_${surface.name.lowercase()}_opacity", accessibilityLabel = "$title: ${stringResource(R.string.settings_surface_opacity)}")
+                        }, stringResource(R.string.settings_surface_opacity), stringResource(R.string.settings_surface_effects_off), Modifier.onFocusChanged { if (it.hasFocus) selected = surface }, "surface_${surface.name.lowercase()}_opacity", accessibilityLabel = stringResource(R.string.settings_surface_accessibility_label, title, stringResource(R.string.settings_surface_opacity)))
                         BackingSlider(value.blurPercent, {
                             selected = surface
                             editBlur(surface, it)
-                        }, stringResource(R.string.settings_surface_blur), stringResource(R.string.settings_surface_effects_off), Modifier.onFocusChanged { if (it.hasFocus) selected = surface }, "surface_${surface.name.lowercase()}_blur", accessibilityLabel = "$title: ${stringResource(R.string.settings_surface_blur)}")
+                        }, stringResource(R.string.settings_surface_blur), stringResource(R.string.settings_surface_effects_off), Modifier.onFocusChanged { if (it.hasFocus) selected = surface }, "surface_${surface.name.lowercase()}_blur", accessibilityLabel = stringResource(R.string.settings_surface_accessibility_label, title, stringResource(R.string.settings_surface_blur)))
                     }
                 }
             }

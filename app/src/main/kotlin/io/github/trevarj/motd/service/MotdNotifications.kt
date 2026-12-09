@@ -14,7 +14,9 @@ import android.content.pm.ShortcutManager
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import androidx.annotation.OptIn
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
@@ -26,6 +28,8 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.room.withTransaction
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -47,6 +51,7 @@ import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.prefs.matchesConfiguredNick
+import io.github.trevarj.motd.data.sync.InvitePayloadV1
 import io.github.trevarj.motd.data.sync.MessageNotifier
 import io.github.trevarj.motd.data.sync.NotificationClaimSession
 import io.github.trevarj.motd.data.sync.ROOM_MERGE_PRESENTATION_PREFIX
@@ -225,7 +230,7 @@ class MotdNotifications
         private var recentShareIds = emptyList<String>()
 
         init {
-            ensureChannels()
+            updateChannelNames(context, createMissing = true)
             applicationScope?.launch {
                 settingsRepository.notificationPreview
                     .retryWhen { _, _ ->
@@ -510,34 +515,6 @@ class MotdNotifications
             }
         }
 
-        private fun ensureChannels() {
-            val nm = context.getSystemService(NotificationManager::class.java) ?: return
-            if (nm.getNotificationChannel(CHANNEL_STATUS) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL_STATUS,
-                        context.getString(R.string.connection_notification_channel),
-                        NotificationManager.IMPORTANCE_LOW,
-                    ).apply { setShowBadge(false) },
-                )
-            }
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_MESSAGES, "Messages", NotificationManager.IMPORTANCE_HIGH),
-            )
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_MENTIONS, "Mentions", NotificationManager.IMPORTANCE_HIGH),
-            )
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_INVITATIONS, "Invitations", NotificationManager.IMPORTANCE_HIGH),
-            )
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_TRANSFERS, "File transfers", NotificationManager.IMPORTANCE_HIGH),
-            )
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_SEND_FAILURES, "Failed sends", NotificationManager.IMPORTANCE_HIGH),
-            )
-        }
-
         internal fun postTestAlert(category: TestAlertCategory): TestAlertResult {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -800,7 +777,7 @@ class MotdNotifications
                             val key = NotificationMessageKey.from(row)
                             if (keys.none { it.matches(key) }) {
                                 keys += key
-                                style.addMessage(checkNotNull(cached).first[index])
+                                style.addCachedChatMessage(preview, checkNotNull(cached).first[index])
                             }
                         }
                     }
@@ -1159,7 +1136,7 @@ class MotdNotifications
                         if (keys.none { it.matches(key) }) {
                             keys += key
                             remainingEvents += row
-                            style.addMessage(cached.first[index])
+                            style.addCachedChatMessage(preview, cached.first[index])
                         }
                     }
                 }
@@ -1239,6 +1216,23 @@ class MotdNotifications
                 }
             val text = if (preview == NotificationPreview.FULL) key.text else context.getString(R.string.notification_projection_message)
             addMessage(text, key.serverTime, person)
+        }
+
+        private fun NotificationCompat.MessagingStyle.addCachedChatMessage(
+            preview: NotificationPreview,
+            message: NotificationCompat.MessagingStyle.Message,
+        ) {
+            if (preview == NotificationPreview.FULL) {
+                addMessage(message)
+            } else {
+                val person =
+                    if (preview == NotificationPreview.GENERIC) {
+                        Person.Builder().setName(context.getString(R.string.notification_projection_sender)).build()
+                    } else {
+                        message.person
+                    }
+                addMessage(context.getString(R.string.notification_projection_message), message.timestamp, person)
+            }
         }
 
         private fun notificationPerson(
@@ -1838,8 +1832,14 @@ class MotdNotifications
                             null
                         },
                     ).setSubText(network)
-                    .previewBody(preview, message.text)
-                    .setContentIntent(contentIntent)
+                    .previewBody(preview) {
+                        val payload = InvitePayloadV1.decode(message.eventPayload)
+                        context.getString(
+                            R.string.system_invitation_body,
+                            message.sender.ifBlank { context.getString(R.string.system_invitation_unknown_sender) },
+                            payload?.channel ?: buffer.displayName,
+                        )
+                    }.setContentIntent(contentIntent)
                     .setDeleteIntent(dismissIntent)
                     .setSilent(silent)
                     .setAutoCancel(true)
@@ -1893,6 +1893,7 @@ class MotdNotifications
             val incomingAnchor = TimelineAnchor(message.serverTime, message.id, message.timelineOrder)
             val alreadyRead = effectiveLocalReadAnchor(buffer)?.let { incomingAnchor <= it } == true
             if (foreground || buffer.muted || alreadyRead) return
+            val transfer = message.eventKey?.let { db.dccTransferDao().byOfferKey(networkId, it) }
 
             val canPost =
                 postAuxiliary(transferNotificationId(message.id), networkId) { preview, network ->
@@ -1903,8 +1904,25 @@ class MotdNotifications
                     previewBuilder(CHANNEL_TRANSFERS, preview, R.string.notification_projection_offer)
                         .setContentTitle(title)
                         .setSubText(network)
-                        .previewBody(preview, message.text)
-                        .setCategory(NotificationCompat.CATEGORY_STATUS)
+                        .previewBody(preview) {
+                            when {
+                                transfer == null -> {
+                                    message.text
+                                }
+
+                                transfer.sizeBytes == null -> {
+                                    context.getString(R.string.system_transfer_offer_body, transfer.displayFilename)
+                                }
+
+                                else -> {
+                                    context.getString(
+                                        R.string.system_transfer_offer_body_with_size,
+                                        transfer.displayFilename,
+                                        transferSize(transfer.sizeBytes),
+                                    )
+                                }
+                            }
+                        }.setCategory(NotificationCompat.CATEGORY_STATUS)
                         .setSilent(silent)
                         .setAutoCancel(true)
                         .setContentIntent(contentIntent)
@@ -1921,10 +1939,24 @@ class MotdNotifications
             }
         }
 
-        private fun NotificationCompat.Builder.previewBody(
+        private fun transferSize(bytes: Long): String =
+            when {
+                bytes < 1024L -> context.getString(R.string.system_transfer_size_bytes, bytes)
+                bytes < 1024L * 1024 -> context.getString(R.string.system_transfer_size_kib, bytes / 1024)
+                bytes < 1024L * 1024 * 1024 -> context.getString(R.string.system_transfer_size_mib, bytes / (1024L * 1024))
+                else -> context.getString(R.string.system_transfer_size_gib, bytes / (1024L * 1024 * 1024))
+            }
+
+        private inline fun NotificationCompat.Builder.previewBody(
             preview: NotificationPreview,
-            body: String,
-        ): NotificationCompat.Builder = if (preview == NotificationPreview.FULL) setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body)) else this
+            body: () -> String,
+        ): NotificationCompat.Builder {
+            if (preview == NotificationPreview.FULL) {
+                val text = body()
+                setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            }
+            return this
+        }
 
         private suspend fun postAuxiliary(
             id: Int,
@@ -2028,7 +2060,7 @@ class MotdNotifications
                             .setContentTitle(title)
                             .setSubText(network)
                             .setContentText(explanation)
-                            .previewBody(preview, "$explanation\n$text")
+                            .previewBody(preview) { "$explanation\n$text" }
                             .setCategory(NotificationCompat.CATEGORY_ERROR)
                             .setLocalOnly(true)
                             .setAutoCancel(true)
@@ -2091,6 +2123,43 @@ class MotdNotifications
             const val CHANNEL_INVITATIONS = "invitations"
             const val CHANNEL_TRANSFERS = "transfers"
             const val CHANNEL_SEND_FAILURES = "send_failures"
+
+            @OptIn(UnstableApi::class)
+            internal fun updateChannelNames(
+                context: Context,
+                createMissing: Boolean = false,
+            ) {
+                val manager = context.getSystemService(NotificationManager::class.java) ?: return
+
+                fun label(
+                    id: String,
+                    @StringRes nameRes: Int,
+                    importance: Int? = NotificationManager.IMPORTANCE_HIGH,
+                ) {
+                    val name = context.getString(nameRes)
+                    val existing = manager.getNotificationChannel(id)
+                    if (existing != null) {
+                        if (existing.name.toString() != name) {
+                            // Resubmit the actual channel so a rename cannot reset its options.
+                            existing.name = name
+                            manager.createNotificationChannel(existing)
+                        }
+                    } else if (createMissing && importance != null) {
+                        manager.createNotificationChannel(
+                            NotificationChannel(id, name, importance).apply { if (id == CHANNEL_STATUS) setShowBadge(false) },
+                        )
+                    }
+                }
+
+                label(CHANNEL_STATUS, R.string.connection_notification_channel, NotificationManager.IMPORTANCE_LOW)
+                label(CHANNEL_MESSAGES, R.string.system_channel_messages)
+                label(CHANNEL_MENTIONS, R.string.system_channel_mentions)
+                label(CHANNEL_INVITATIONS, R.string.system_channel_invitations)
+                label(CHANNEL_TRANSFERS, R.string.system_channel_transfers)
+                label(CHANNEL_SEND_FAILURES, R.string.system_channel_send_failures)
+                label(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID, R.string.system_channel_playback, importance = null)
+            }
+
             private const val CHANNEL_MENTION_TAG = "channel_mentions"
             private const val MAX_NOTIFICATION_MESSAGES = 25
             private const val ALERT_QUIET_WINDOW_MS = 30_000L

@@ -107,15 +107,24 @@ fun ReadAloudPlayer(
                     if (state.preview.isNotBlank()) Text(state.preview, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(status, style = MaterialTheme.typography.labelSmall, color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                     if (state.total > 0) {
-                        Text(
+                        val position =
                             pluralStringResource(
                                 R.plurals.read_aloud_position,
                                 state.total,
                                 state.position,
                                 state.total,
                                 pluralStringResource(R.plurals.read_aloud_pending, state.pending, state.pending),
-                            ) +
-                                if (state.skipped > 0) " · " + pluralStringResource(R.plurals.read_aloud_skipped, state.skipped, state.skipped) else "",
+                            )
+                        Text(
+                            if (state.skipped > 0) {
+                                stringResource(
+                                    R.string.read_aloud_position_with_skipped,
+                                    position,
+                                    pluralStringResource(R.plurals.read_aloud_skipped, state.skipped, state.skipped),
+                                )
+                            } else {
+                                position
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -268,8 +277,4 @@ fun ReadAloudVoiceOptions(
 }
 
 @Composable
-private fun voiceLabel(voice: io.github.trevarj.motd.audio.ReadAloudVoice): String =
-    listOfNotNull(
-        voice.name,
-        voice.locale,
-    ).joinToString(" · ")
+private fun voiceLabel(voice: io.github.trevarj.motd.audio.ReadAloudVoice): String = stringResource(R.string.read_aloud_voice_label, voice.name, voice.locale)

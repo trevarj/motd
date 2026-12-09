@@ -46,6 +46,7 @@ import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
@@ -154,7 +155,7 @@ fun HistorySettingsContent(
             )
             SettingsValueRow(
                 title = stringResource(R.string.settings_history_messages),
-                value = databaseProfile?.let { formatRows(it.totalRows) } ?: "…",
+                value = databaseProfile?.let { formatSettingsCount(it.totalRows) } ?: "…",
                 modifier = Modifier.testTag("settings_history_messages"),
             )
             SettingsValueRow(
@@ -261,16 +262,18 @@ private fun RetentionPlanner(
     savedRows: Int?,
     onApply: (Int) -> Unit,
 ) {
+    val locale = LocalResources.current.configuration.locales[0] ?: Locale.ROOT
+    val decimalSeparator = remember(locale) { DecimalFormatSymbols.getInstance(locale).decimalSeparator }
     var rowsText by remember { mutableStateOf("") }
     var sizeText by remember { mutableStateOf("") }
     var dirty by remember { mutableStateOf(false) }
     // A saved cap (Apply, a preset, Off) always re-syncs the fields; a new measurement only does so
     // while the user is not mid-edit.
     LaunchedEffect(savedRows) { dirty = false }
-    LaunchedEffect(profile, savedRows, dirty) {
+    LaunchedEffect(profile, savedRows, dirty, locale) {
         if (!dirty) {
-            rowsText = savedRows?.toString().orEmpty()
-            sizeText = if (profile != null && savedRows != null) megabytes(profile.projectedBytes(savedRows)) else ""
+            rowsText = savedRows?.let { "%d".format(locale, it) }.orEmpty()
+            sizeText = if (profile != null && savedRows != null) megabytes(profile.projectedBytes(savedRows), locale) else ""
         }
     }
     val rows = rowsText.toIntOrNull()?.coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS)
@@ -282,7 +285,7 @@ private fun RetentionPlanner(
                 dirty = true
                 rowsText = text.filter(Char::isDigit)
                 val cap = rowsText.toIntOrNull()
-                if (profile != null && cap != null) sizeText = megabytes(profile.projectedBytes(cap.coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS)))
+                if (profile != null && cap != null) sizeText = megabytes(profile.projectedBytes(cap.coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS)), locale)
             },
             label = { Text(stringResource(R.string.settings_retention_rows_label)) },
             singleLine = true,
@@ -296,11 +299,9 @@ private fun RetentionPlanner(
             onValueChange = { text ->
                 dirty = true
                 sizeText = text
-                // The field formats with a dot but the keyboard/locale may type a comma: accept
-                // both, so a decimal works in every locale rather than silently doing nothing.
-                val target = parseMegabytes(text)
+                val target = parseMegabytes(text, decimalSeparator)
                 if (profile != null && target != null) {
-                    rowsText = profile.channelRowsFor((target * MEGABYTE).toLong()).coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS).toString()
+                    rowsText = "%d".format(locale, profile.channelRowsFor((target * MEGABYTE).toLong()).coerceAtLeast(MIN_CUSTOM_RETENTION_ROWS))
                 }
             },
             label = { Text(stringResource(R.string.settings_retention_size_label)) },
@@ -333,11 +334,26 @@ private fun RetentionPlanner(
 
 private const val MEGABYTE = 1_000_000.0
 
-private fun megabytes(bytes: Long): String = "%.1f".format(Locale.ROOT, bytes / MEGABYTE)
+private fun megabytes(
+    bytes: Long,
+    locale: Locale,
+): String = "%.1f".format(locale, bytes / MEGABYTE)
 
-internal fun parseMegabytes(text: String): Double? = text.replace(',', '.').toDoubleOrNull()
+internal fun parseMegabytes(
+    text: String,
+    decimalSeparator: Char = '.',
+): Double? =
+    buildString(text.length) {
+        for (char in text) {
+            append(if (char == decimalSeparator || char == ',') '.' else char.digitToIntOrNull()?.digitToChar() ?: char)
+        }
+    }.toDoubleOrNull()
 
-private fun formatRows(rows: Number): String = NumberFormat.getIntegerInstance().format(rows)
+@Composable
+internal fun formatSettingsCount(count: Number): String {
+    val locale = LocalResources.current.configuration.locales[0] ?: Locale.ROOT
+    return remember(count, locale) { NumberFormat.getIntegerInstance(locale).format(count) }
+}
 
 @Composable
 private fun autoCompactLabel(mb: Int): String = if (mb == 0) stringResource(R.string.settings_auto_compact_off) else stringResource(R.string.settings_auto_compact_threshold, mb)
@@ -345,7 +361,7 @@ private fun autoCompactLabel(mb: Int): String = if (mb == 0) stringResource(R.st
 @Composable
 internal fun historyRetentionValue(settings: Settings): String =
     if (settings.historyRetention == HistoryRetention.CUSTOM) {
-        stringResource(R.string.settings_history_retention_custom_value, formatRows(settings.historyRetentionCustomRows))
+        stringResource(R.string.settings_history_retention_custom_value, formatSettingsCount(settings.historyRetentionCustomRows))
     } else {
         stringResource(historyRetentionLabel(settings.historyRetention))
     }

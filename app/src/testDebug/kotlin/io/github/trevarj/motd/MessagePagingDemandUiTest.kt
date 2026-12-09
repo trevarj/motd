@@ -1,5 +1,6 @@
 package io.github.trevarj.motd
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +43,7 @@ import androidx.paging.cachedIn
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.room.withTransaction
+import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.TimelineAnchor
@@ -101,6 +103,9 @@ class MessagePagingDemandUiTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    private val resources
+        get() = ApplicationProvider.getApplicationContext<Context>().resources
 
     @Test
     fun scrollingNewRoomTailsKeepsRequestingOlderPagesBeyondThePagingCache() {
@@ -212,7 +217,8 @@ class MessagePagingDemandUiTest {
                     .takeWhile { id -> id == 193L || !isSystemRunChunkBoundary(id) }
                     .map { id -> events[(id - 2).toInt()] }
             assertTrue("Fixture needs a collapsible JOIN/PART run", chunk.size > 1)
-            val pill = hasTestTag("chat_system_pill") and hasAnyDescendant(hasText(summarizeSystemRun(chunk)))
+            val summary = resources.summarizeSystemRun(chunk)
+            val pill = hasTestTag("chat_system_pill") and hasAnyDescendant(hasText(summary))
             compose.onNodeWithTag("chat_timeline").performScrollToIndex(1)
             compose.waitUntil(10_000) {
                 compose.waitForIdle()
@@ -407,7 +413,7 @@ class MessagePagingDemandUiTest {
                     (id downTo 701L)
                         .takeWhile { candidate -> candidate == id || !isSystemRunChunkBoundary(candidate) }
                         .map { candidate -> row(candidate, MessageKind.JOIN) }
-                val summary = if (chunk.size == 1) chunk.first().text else summarizeSystemRun(chunk)
+                val summary = if (chunk.size == 1) chunk.first().text else resources.summarizeSystemRun(chunk)
                 compose
                     .onAllNodes(
                         hasTestTag("chat_system_pill") and hasAnyDescendant(hasText(summary)),
@@ -450,7 +456,7 @@ class MessagePagingDemandUiTest {
                 (776L downTo 701L)
                     .takeWhile { id -> id == 776L || !isSystemRunChunkBoundary(id) }
                     .map { id -> row(id, if (id in 709L..712L) MessageKind.PART else MessageKind.JOIN) }
-            val finalSummary = if (finalChunk.size == 1) finalChunk.first().text else summarizeSystemRun(finalChunk)
+            val finalSummary = if (finalChunk.size == 1) finalChunk.first().text else resources.summarizeSystemRun(finalChunk)
             compose
                 .onAllNodes(
                     hasTestTag("chat_system_pill") and hasAnyDescendant(hasText(finalSummary)),

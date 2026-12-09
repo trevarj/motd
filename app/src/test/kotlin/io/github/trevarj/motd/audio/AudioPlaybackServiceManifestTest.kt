@@ -57,4 +57,36 @@ class AudioPlaybackServiceManifestTest {
         assertFalse(adapted.notification.extras.getBoolean(Notification.EXTRA_COLORIZED))
         assertTrue(adapted.notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
     }
+
+    @Test
+    fun playbackContextLabelsKeepRawActorsAndRooms() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val direct =
+            AudioPlaybackOrigin(
+                bufferId = 1,
+                networkId = 2,
+                conversation = "alice",
+                sender = "alice",
+                isSelf = false,
+                directMessage = true,
+                eventId = 3,
+                msgid = "message",
+                serverTime = 4,
+            )
+        val outgoing = direct.copy(isSelf = true, sender = "me", conversation = "bob")
+        val channel = direct.copy(directMessage = false, conversation = "#motd")
+
+        assertEquals(
+            context.getString(R.string.system_audio_origin, "alice", context.getString(R.string.system_audio_direct_message)),
+            direct.contextLabel(context),
+        )
+        assertEquals(
+            context.getString(R.string.system_audio_origin, context.getString(R.string.notification_projection_you), "bob"),
+            outgoing.contextLabel(context),
+        )
+        assertEquals(
+            context.getString(R.string.system_audio_origin_on_network, "alice", "#motd", "Libera"),
+            channel.contextLabel(context, "Libera", includeNetwork = true),
+        )
+    }
 }

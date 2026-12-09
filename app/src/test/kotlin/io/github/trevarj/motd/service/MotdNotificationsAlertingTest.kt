@@ -1079,9 +1079,12 @@ class MotdNotificationsAlertingTest {
                 assertNull(notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
                 assertTrue(notification.publicVersion.actions.isNullOrEmpty())
             }
-            assertEquals(listOf("Join", "Dismiss"), inviteNotification.actions.map { it.title.toString() })
             assertEquals(
-                "Open to save",
+                listOf(R.string.notification_projection_join, R.string.notification_projection_dismiss).map(context::getString),
+                inviteNotification.actions.map { it.title.toString() },
+            )
+            assertEquals(
+                context.getString(R.string.notification_projection_open_to_save),
                 offerNotification.actions
                     .single()
                     .title
@@ -1124,12 +1127,27 @@ class MotdNotificationsAlertingTest {
             interrupted.onRegistered(networkId, "me", emptyMap())
             interrupted.process(networkId, invite.copy(ctx = ctx.copy(msgid = "recovered-invite", serverTime = 3_000)))
             interrupted.process(networkId, offer.copy(ctx = ctx.copy(msgid = "recovered-offer", serverTime = 4_000)))
+            preview.value = NotificationPreview.FULL
             notifications.recoverCanonicalNotifications()
             assertEquals(
                 setOf(MotdNotifications.CHANNEL_INVITATIONS, MotdNotifications.CHANNEL_TRANSFERS),
                 postedNotifications().map { it.notification.channelId }.toSet(),
             )
             postedNotifications().forEach { assertSilent(it.notification) }
+            val recoveredInvite = postedNotifications().single { it.notification.channelId == MotdNotifications.CHANNEL_INVITATIONS }.notification
+            val recoveredOffer = postedNotifications().single { it.notification.channelId == MotdNotifications.CHANNEL_TRANSFERS }.notification
+            assertEquals(
+                context.getString(R.string.system_invitation_body, "private-inviter", "#private-channel"),
+                recoveredInvite.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString(),
+            )
+            assertEquals(
+                context.getString(
+                    R.string.system_transfer_offer_body_with_size,
+                    "private-file.txt",
+                    context.getString(R.string.system_transfer_size_kib, 1),
+                ),
+                recoveredOffer.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString(),
+            )
         }
 
     @Test

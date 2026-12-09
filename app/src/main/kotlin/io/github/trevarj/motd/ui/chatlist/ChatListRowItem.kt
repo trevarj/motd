@@ -1,6 +1,5 @@
 package io.github.trevarj.motd.ui.chatlist
 
-import android.text.format.DateFormat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,7 +63,6 @@ import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.audio.parseAudioAttachments
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
-import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.dickord.dickordChannelLabel
 import io.github.trevarj.motd.dickord.dickordNickLabel
@@ -84,8 +83,6 @@ import io.github.trevarj.motd.ui.components.SenderLabel
 import io.github.trevarj.motd.ui.components.TypingIndicatorRow
 import io.github.trevarj.motd.ui.components.UnreadBadge
 import io.github.trevarj.motd.ui.components.avatarsHidden
-import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
-import io.github.trevarj.motd.ui.components.resolveIs24Hour
 import io.github.trevarj.motd.ui.components.typingText
 import io.github.trevarj.motd.ui.profile.ircIdentityLabels
 import io.github.trevarj.motd.ui.profile.rememberIrcProfile
@@ -94,7 +91,6 @@ import io.github.trevarj.motd.ui.theme.LocalChatCardCornerStyle
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.LocalNickColors
 import io.github.trevarj.motd.ui.theme.LocalSpacing
-import io.github.trevarj.motd.ui.theme.LocalTimestampConfig
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.cornerRadius
@@ -274,14 +270,6 @@ fun ChatListRowItem(
         }
     val displayName = rememberIrcProfile(profileNetwork, row.displayName)[ProfileKey.DISPLAY_NAME]
     val profileLabels = displayName?.let { ircIdentityLabels(row.displayName, it) }
-    // Chat-list time always shows regardless of the in-chat "show timestamps" toggle.
-    val context = LocalContext.current
-    val timestampConfig = LocalTimestampConfig.current
-    // Reads a system setting via a Binder call; memoize per row rather than re-querying on every
-    // recomposition (this composable is invoked once per visible row).
-    val is24HourDevice = remember(context) { DateFormat.is24HourFormat(context) }
-    val is24Hour = resolveIs24Hour(timestampConfig.format, is24HourDevice)
-    val formatTimestamp = rememberMessageTimeFormatter()
     val queryPresence = presence.takeIf { row.type == BufferType.QUERY }
     val badges = chatListBadgeState(row)
     val isUnread = !row.muted && row.unreadCount > 0
@@ -330,7 +318,7 @@ fun ChatListRowItem(
                         val height = size.height * 0.58f
                         drawRoundRect(
                             color = activeIndicator,
-                            topLeft = Offset(0f, (size.height - height) / 2f),
+                            topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - width, (size.height - height) / 2f),
                             size = Size(width, height),
                             cornerRadius = CornerRadius(width / 2f),
                         )
@@ -469,7 +457,7 @@ fun ChatListRowItem(
                 if (nicks.isNotEmpty()) {
                     val portal = dickordEnabled && isDickordPortalConversation(row.type, row.displayName)
                     TypingIndicatorRow(
-                        summary = typingText(context, if (portal) nicks.map { dickordNickLabel(it, true) } else nicks),
+                        summary = typingText(LocalContext.current, if (portal) nicks.map { dickordNickLabel(it, true) } else nicks),
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         style = MaterialTheme.typography.bodyMedium,
@@ -528,10 +516,9 @@ fun ChatListRowItem(
 
                                 is ChatListMessagePreview.Voice -> {
                                     androidx.compose.ui.text.AnnotatedString(
-                                        buildString {
-                                            append(stringResource(R.string.chatlist_voice_message))
-                                            preview.durationMs?.let { append(" · ${formatAudioDuration(it)}") }
-                                        },
+                                        preview.durationMs?.let {
+                                            stringResource(R.string.chatlist_voice_message_with_duration, formatAudioDuration(it))
+                                        } ?: stringResource(R.string.chatlist_voice_message),
                                     )
                                 }
                             },
@@ -552,14 +539,10 @@ fun ChatListRowItem(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (previewTime != null) {
+                val formatTimestamp = LocalChatListTimeFormatter.current ?: rememberRelativeChatTimeFormatter()
                 val labelStyle = MaterialTheme.typography.labelSmall
                 Text(
-                    text =
-                        if (timestampConfig.format == TimeFormat.CUSTOM) {
-                            formatTimestamp(previewTime)
-                        } else {
-                            relativeChatTime(previewTime, is24Hour = is24Hour)
-                        },
+                    text = formatTimestamp(previewTime),
                     style = remember(labelStyle) { labelStyle.copy(fontFeatureSettings = "tnum") },
                     fontWeight = FontWeight.Normal,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

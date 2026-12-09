@@ -1,13 +1,22 @@
 package io.github.trevarj.motd.ui.chat
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.sync.COMMAND_RESPONSE_PAYLOAD_PREFIX
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class SystemEventChunkTest {
+    private val resources
+        get() = ApplicationProvider.getApplicationContext<Context>().resources
+
     /**
      * Partition a presented run of system rows the way [MessageList] does: heads are decided per
      * row, then each head gathers older neighbours up to (not including) the next boundary.
@@ -83,7 +92,7 @@ class SystemEventChunkTest {
                 systemMessage(3, MessageKind.BACK),
             )
 
-        assertEquals("2 away · 1 back", summarizeSystemRun(run))
+        assertEquals("2 away · 1 back", resources.summarizeSystemRun(run))
     }
 
     @Test fun `newest-first gathered chunks present chronologically across consecutive pills`() {
@@ -101,7 +110,7 @@ class SystemEventChunkTest {
             )
 
         val topToBottomLines =
-            listOf(olderChunk, newerChunk).flatMap(::systemRunPresentationLines)
+            listOf(olderChunk, newerChunk).flatMap { resources.systemRunPresentationLines(it) }
 
         assertEquals((1L..6L).map { "line $it" }, topToBottomLines)
     }
@@ -110,9 +119,21 @@ class SystemEventChunkTest {
         val bot = systemMessage(1, MessageKind.JOIN).copy(sender = "Helper", text = "Helper joined", isBot = true)
         val human = systemMessage(2, MessageKind.JOIN).copy(sender = "Alice", text = "Alice joined")
 
-        assertEquals("Helper 🤖 joined", systemEventDisplayText(bot))
-        assertEquals(listOf("Helper 🤖 joined", "Alice joined"), systemRunPresentationLines(listOf(human, bot)))
+        assertEquals("Helper 🤖 joined", resources.systemEventDisplayText(bot))
+        assertEquals(listOf("Helper 🤖 joined", "Alice joined"), resources.systemRunPresentationLines(listOf(human, bot)))
         assertEquals("Helper joined", bot.text)
+    }
+
+    @Test fun `self presence resolves at render time and other presence retains its stored text`() {
+        val away = systemMessage(1, MessageKind.AWAY, COMMAND_RESPONSE_PAYLOAD_PREFIX + "7").copy(isSelf = true)
+        val back = systemMessage(2, MessageKind.BACK).copy(isSelf = true)
+        val other = systemMessage(3, MessageKind.AWAY)
+        val localizedAway = resources.getString(R.string.chat_system_self_away)
+        val localizedBack = resources.getString(R.string.chat_system_self_back)
+
+        assertEquals(localizedAway, resources.systemEventDisplayText(away))
+        assertEquals(localizedBack, resources.systemEventDisplayText(back))
+        assertEquals(listOf(localizedAway, localizedBack, other.text), resources.systemRunPresentationLines(listOf(other, back, away)))
     }
 
     @Test fun `command responses group only within their own session`() {

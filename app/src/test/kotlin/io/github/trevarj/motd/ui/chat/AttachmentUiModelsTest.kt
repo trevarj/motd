@@ -1,6 +1,9 @@
 package io.github.trevarj.motd.ui.chat
 
+import android.content.Context
+import android.content.res.Configuration
 import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.attachment.AVAILABLE_ATTACHMENT_BACKENDS
 import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.attachment.AttachmentSource
@@ -12,9 +15,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 class AttachmentUiModelsTest {
+    private val context get() = ApplicationProvider.getApplicationContext<Context>()
+
     @Test fun everySourceOffersEachCompatibleDestinationExactlyOnce() {
         val sources =
             listOf(
@@ -61,11 +67,12 @@ class AttachmentUiModelsTest {
     }
 
     @Test fun backendRetentionReflectsServicePolicy() {
-        assertEquals("3 hours", backendRetention(PasteBackendConfig(backend = AttachmentBackend.UGUU)))
-        assertEquals("24 hours", backendRetention(PasteBackendConfig(backend = AttachmentBackend.LITTERBOX)))
-        assertEquals("rolling 180 days", backendRetention(PasteBackendConfig(backend = AttachmentBackend.CNET)))
-        assertEquals("3–100 days by size", backendRetention(PasteBackendConfig(backend = AttachmentBackend.X0_AT)))
-        assertEquals("server policy", backendRetention(PasteBackendConfig(backend = AttachmentBackend.SOJU_FILEHOST)))
+        val resources = context.resources
+        assertEquals("3 hours", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.UGUU)))
+        assertEquals("24 hours", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.LITTERBOX)))
+        assertEquals("rolling 180 days", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.CNET)))
+        assertEquals("3–100 days by size", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.X0_AT)))
+        assertEquals("server policy", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.SOJU_FILEHOST)))
     }
 
     @Test fun dickordBinaryMediaPrefersAdvertisedFileHostOnly() {
@@ -104,8 +111,12 @@ class AttachmentUiModelsTest {
     }
 
     @Test fun byteFormattingUsesReadableUnits() {
-        assertEquals("900 B", formatBytes(900))
-        assertEquals("1.5 KiB", formatBytes(1536))
-        assertEquals("2.0 MiB", formatBytes(2L * 1024 * 1024))
+        val resources = context.resources
+        assertEquals("900 B", resources.formatBytes(900))
+        assertEquals("1.5 KiB", resources.formatBytes(1536))
+        assertEquals("2.0 MiB", resources.formatBytes(2L * 1024 * 1024))
+
+        val french = context.createConfigurationContext(Configuration(resources.configuration).apply { setLocale(Locale.FRANCE) })
+        assertEquals("1,5 KiB", french.resources.formatBytes(1536))
     }
 }

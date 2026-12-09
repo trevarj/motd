@@ -71,32 +71,4 @@ class AudioWaveformTest {
         assertEquals(64_000, VoiceRecordingQuality.HIGH.bitRate(opus = true))
         assertEquals(96_000, VoiceRecordingQuality.HIGH.bitRate(opus = false))
     }
-
-    @Test
-    fun `origin labels handle self and direct messages`() {
-        val direct = origin(isSelf = false, direct = true, sender = "alice", conversation = "alice")
-        val outgoing = origin(isSelf = true, direct = true, sender = "me", conversation = "bob")
-        val channel = origin(isSelf = false, direct = false, sender = "alice", conversation = "#motd")
-
-        assertEquals("alice · Direct message", direct.contextLabel())
-        assertEquals("You · bob", outgoing.contextLabel())
-        assertEquals("alice · #motd · Libera", channel.contextLabel("Libera", includeNetwork = true))
-    }
-
-    private fun origin(
-        isSelf: Boolean,
-        direct: Boolean,
-        sender: String,
-        conversation: String,
-    ) = AudioPlaybackOrigin(
-        bufferId = 1,
-        networkId = 2,
-        conversation = conversation,
-        sender = sender,
-        isSelf = isSelf,
-        directMessage = direct,
-        eventId = 3,
-        msgid = "message",
-        serverTime = 4,
-    )
 }

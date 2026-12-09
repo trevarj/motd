@@ -58,6 +58,7 @@ fun PalettePreviewScreen(
     viewModel: PalettePreviewViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val copySuffix = stringResource(R.string.palette_copy_suffix)
     LaunchedEffect(state.completed) {
         if (state.completed) onInstalled()
     }
@@ -65,7 +66,7 @@ fun PalettePreviewScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Palette preview") },
+                title = { Text(stringResource(R.string.palette_preview_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, enabled = !state.saving, modifier = Modifier.testTag("palette_preview_cancel")) {
                         UiIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
@@ -81,19 +82,19 @@ fun PalettePreviewScreen(
                             onClick = viewModel::saveWithoutApplying,
                             enabled = !state.saving && !state.completed && state.error == null,
                             modifier = Modifier.fillMaxWidth().testTag("palette_preview_update"),
-                        ) { Text("Update") }
+                        ) { Text(stringResource(R.string.palette_preview_update)) }
                     } else {
                         Button(
                             onClick = viewModel::apply,
                             enabled = !state.saving && !state.completed,
                             modifier = Modifier.fillMaxWidth().testTag("palette_preview_apply"),
-                        ) { Text("Apply") }
+                        ) { Text(stringResource(R.string.palette_preview_apply)) }
                         TextButton(
                             colors = readableTextButtonColors(),
                             onClick = viewModel::saveWithoutApplying,
                             enabled = !state.saving && !state.completed,
                             modifier = Modifier.fillMaxWidth().testTag("palette_preview_save"),
-                        ) { Text("Save without applying") }
+                        ) { Text(stringResource(R.string.palette_preview_save)) }
                     }
                 }
             }
@@ -105,20 +106,20 @@ fun PalettePreviewScreen(
         ) {
             state.error?.let { error ->
                 item {
-                    Text(error, Modifier.padding(horizontal = 16.dp).testTag("palette_preview_error"), color = MaterialTheme.colorScheme.error)
+                    Text(error.text(), Modifier.padding(horizontal = 16.dp).testTag("palette_preview_error"), color = MaterialTheme.colorScheme.error)
                 }
             }
             state.previousDocument?.let { previous ->
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("OLD · ${previous.name} · revision ${previous.revision}", Modifier.testTag("palette_preview_old"), style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.palette_preview_old, previous.name, previous.revision), Modifier.testTag("palette_preview_old"), style = MaterialTheme.typography.titleLarge)
                     }
                 }
                 listOf(PaletteMode.LIGHT to previous.light, PaletteMode.DARK to previous.dark).forEach { (mode, colors) ->
                     if (colors != null) {
                         item {
                             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(if (mode == PaletteMode.LIGHT) "Old light preview" else "Old dark preview")
+                                Text(stringResource(if (mode == PaletteMode.LIGHT) R.string.palette_preview_old_light else R.string.palette_preview_old_dark))
                                 PaletteSamples(previous, mode, state.settings, state.appearance)
                             }
                         }
@@ -128,19 +129,13 @@ fun PalettePreviewScreen(
             state.document?.let { document ->
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (state.targetInstalledId != null) Text("NEW", Modifier.testTag("palette_preview_new"), style = MaterialTheme.typography.titleLarge)
+                        if (state.targetInstalledId != null) Text(stringResource(R.string.palette_preview_new), Modifier.testTag("palette_preview_new"), style = MaterialTheme.typography.titleLarge)
                         Text(document.name, style = MaterialTheme.typography.headlineSmall)
-                        Text("Revision ${document.revision}")
-                        Text(
-                            when {
-                                document.light == null -> "Dark only"
-                                document.dark == null -> "Light only"
-                                else -> "Light and dark"
-                            },
-                        )
-                        state.sourceHostname?.let { Text("Source host: $it") }
-                        if (state.targetInstalledId != null) Text("Update this installed palette without changing your selected palette or color mode.")
-                        Text(if (state.appearance.adjustPaletteReadability) "Readability adjustments and your saved text preference apply. True black and nickname preferences remain independent." else "Authored palette colors are kept; your saved text preference and legible control ink still apply. True black and nickname preferences remain independent.")
+                        Text(stringResource(R.string.palette_revision, document.revision))
+                        Text(paletteDocumentModes(document))
+                        state.sourceHostname?.let { Text(stringResource(R.string.palette_preview_source_host, it)) }
+                        if (state.targetInstalledId != null) Text(stringResource(R.string.palette_preview_update_notice))
+                        Text(stringResource(if (state.appearance.adjustPaletteReadability) R.string.palette_preview_adjusted else R.string.palette_preview_authored))
                     }
                 }
                 if (state.targetInstalledId == null) {
@@ -214,20 +209,21 @@ fun PalettePreviewScreen(
                     if (colors != null && (state.mode == PaletteMode.SYSTEM || state.mode == mode)) {
                         item {
                             Column(Modifier.padding(horizontal = 16.dp).testTag("palette_preview_sample_${mode.name.lowercase()}"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(if (mode == PaletteMode.LIGHT) "Light preview" else "Dark preview", style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(if (mode == PaletteMode.LIGHT) R.string.palette_preview_light else R.string.palette_preview_dark), style = MaterialTheme.typography.titleMedium)
                                 PaletteSamples(document, mode, state.settings, state.appearance)
-                                Text("Authored nickname colors", style = MaterialTheme.typography.labelLarge)
+                                Text(stringResource(R.string.palette_preview_authored_nick_colors), style = MaterialTheme.typography.labelLarge)
                                 if (colors.nicknameColors.isEmpty()) {
-                                    Text("Automatic accent-derived nickname colors")
+                                    Text(stringResource(R.string.palette_preview_automatic_nick_colors))
                                 } else {
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         items(colors.nicknameColors) { hex ->
+                                            val description = stringResource(R.string.palette_preview_nickname_swatch, hex)
                                             Box(
                                                 Modifier
                                                     .size(40.dp)
                                                     .clip(CircleShape)
                                                     .background(Color(hex.toColorInt()))
-                                                    .semantics { contentDescription = "Nickname color $hex" },
+                                                    .semantics { contentDescription = description },
                                             )
                                         }
                                     }
@@ -243,10 +239,10 @@ fun PalettePreviewScreen(
         AlertDialog(
             onDismissRequest = viewModel::cancelConflict,
             modifier = Modifier.testTag("palette_preview_conflict"),
-            title = { Text("Palette already installed") },
+            title = { Text(stringResource(R.string.palette_preview_conflict_title)) },
             text = {
                 Column(Modifier.selectableGroup()) {
-                    Text("This ID is installed with different content.")
+                    Text(stringResource(R.string.palette_preview_conflict_message))
                     PaletteConflictChoice.entries.forEach { choice ->
                         Row(
                             Modifier
@@ -261,7 +257,7 @@ fun PalettePreviewScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             RadioButton(selected = state.conflictChoice == choice, onClick = null)
-                            Text(if (choice == PaletteConflictChoice.KEEP_BOTH) "Keep both" else "Replace")
+                            Text(stringResource(if (choice == PaletteConflictChoice.KEEP_BOTH) R.string.palette_preview_keep_both else R.string.palette_preview_replace))
                         }
                     }
                 }
@@ -269,13 +265,13 @@ fun PalettePreviewScreen(
             confirmButton = {
                 TextButton(
                     colors = readableTextButtonColors(),
-                    onClick = viewModel::confirmConflict,
+                    onClick = { viewModel.confirmConflict(copySuffix) },
                     enabled = !state.saving,
                     modifier = Modifier.testTag("palette_preview_confirm_conflict"),
-                ) { Text("Confirm") }
+                ) { Text(stringResource(R.string.palette_preview_confirm)) }
             },
             dismissButton = {
-                TextButton(colors = readableTextButtonColors(), onClick = viewModel::cancelConflict, enabled = !state.saving) { Text("Cancel") }
+                TextButton(colors = readableTextButtonColors(), onClick = viewModel::cancelConflict, enabled = !state.saving) { Text(stringResource(R.string.palette_cancel)) }
             },
         )
     }

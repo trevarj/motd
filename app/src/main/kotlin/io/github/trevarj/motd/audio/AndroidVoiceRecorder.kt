@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.attachment.finalizeRecordedOpus
 import java.io.File
 import java.io.IOException
@@ -28,7 +29,7 @@ class AndroidVoiceRecorder
             profile: VoiceRecordingProfile,
             nowMs: Long,
         ): ActiveVoiceRecording {
-            check(recorder == null) { "A voice recording is already active." }
+            check(recorder == null) { context.getString(R.string.voice_record_already_active) }
             val format = recordingFormat()
             return try {
                 startRecorder(format, profile, nowMs, processingFallback = false)

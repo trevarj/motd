@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.invite
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.CertTrustStore
@@ -32,7 +33,7 @@ data class CreateContactInviteUiState(
     val selectedNetworkId: Long? = null,
     val invite: JoinInviteV2? = null,
     val qrText: String? = null,
-    val error: String? = null,
+    val error: InviteMessage? = null,
 )
 
 @HiltViewModel
@@ -127,7 +128,7 @@ class CreateContactInviteViewModel
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _state.value = _state.value.copy(error = error.message ?: "Invite unavailable")
+                _state.value = _state.value.copy(error = error.inviteMessage(R.string.invite_error_unavailable))
             }
         }
     }

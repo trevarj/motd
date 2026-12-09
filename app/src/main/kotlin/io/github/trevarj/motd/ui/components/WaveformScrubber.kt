@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.AudioWaveform
 import io.github.trevarj.motd.ui.theme.MotdSizes
 
@@ -122,7 +124,7 @@ fun WaveformScrubber(
             modifier
                 .fillMaxWidth()
                 .height(MotdSizes.touchTarget)
-                .waveformSeek(fraction, enabled, "Audio position", onValueChange, onValueChangeFinished)
+                .waveformSeek(fraction, enabled, stringResource(R.string.audio_player_position), onValueChange, onValueChangeFinished)
                 .then(drawing),
     )
 }

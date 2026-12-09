@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.audio
 
+import androidx.annotation.StringRes
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.attachment.AttachmentPrefs
 import io.github.trevarj.motd.attachment.AttachmentSource
@@ -69,7 +71,7 @@ class VoiceMessageSenderImpl
                 val stripMetadata = attachmentPrefs.config.first().stripMetadata
                 val buffer =
                     db.bufferDao().observeById(request.bufferId)
-                        ?: throw VoiceSendException("Conversation no longer exists.")
+                        ?: throw VoiceSendException(R.string.voice_send_conversation_gone, "Conversation no longer exists.")
                 val delivery = request.forConversation(buffer.type, buffer.displayName)
                 val selected =
                     normalizedConfig(
@@ -135,11 +137,18 @@ class VoiceMessageSenderImpl
                         )
                     }
                 when (val acceptance = connectionManager.sendMessage(request.bufferId, wireText)) {
-                    is SendAcceptance.Accepted -> send(VoiceSendProgress.Complete(wireUrl))
+                    is SendAcceptance.Accepted -> {
+                        send(VoiceSendProgress.Complete(wireUrl))
+                    }
 
-                    is SendAcceptance.Rejected -> throw VoiceSendException(
-                        "Upload finished, but IRC rejected the message (${acceptance.reason.name.lowercase()}).",
-                    )
+                    is SendAcceptance.Rejected -> {
+                        val reason = acceptance.reason.name.lowercase()
+                        throw VoiceSendException(
+                            R.string.voice_send_irc_rejected,
+                            "Upload finished, but IRC rejected the message ($reason).",
+                            argument = reason,
+                        )
+                    }
                 }
             }
 
@@ -162,17 +171,19 @@ class VoiceMessageSenderImpl
                             if (update is UploadProgress.Transferring) progress(update.bytesSent, update.totalBytes)
                         }.last()
                 } catch (error: IOException) {
-                    val prefix =
-                        if (selected.backend == AttachmentBackend.SOJU_FILEHOST) {
-                            "Could not upload to the Soju file host"
-                        } else {
-                            "Could not upload the voice message"
-                        }
-                    throw VoiceSendException("$prefix: ${error.message ?: "connection failed"}.", error)
+                    val soju = selected.backend == AttachmentBackend.SOJU_FILEHOST
+                    val prefix = if (soju) "Could not upload to the Soju file host" else "Could not upload the voice message"
+                    throw VoiceSendException(
+                        if (soju) R.string.voice_send_soju_failed else R.string.voice_send_host_failed,
+                        "$prefix: ${error.message ?: "connection failed"}.",
+                        error,
+                        argument = error.message,
+                        fallbackArgumentRes = R.string.voice_send_connection_failed,
+                    )
                 }
             val record =
                 (result as? UploadProgress.Complete)?.record
-                    ?: throw VoiceSendException("Upload did not complete.")
+                    ?: throw VoiceSendException(R.string.voice_send_upload_incomplete, "Upload did not complete.")
             return VoiceUploadRecord(record.url, voiceExpiryFor(selected, record.uploadedAt))
         }
 
@@ -267,6 +278,9 @@ internal fun voiceExpiryFor(
 }
 
 class VoiceSendException(
+    @StringRes val messageRes: Int,
     message: String,
     cause: Throwable? = null,
+    val argument: String? = null,
+    @StringRes val fallbackArgumentRes: Int? = null,
 ) : IOException(message, cause)

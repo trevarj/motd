@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="app_name">motd</string>
+    <string name="app_name" translatable="false">motd</string>
     <string name="palette_pair_summary">Light: %1$s · Dark: %2$s</string>
     <string name="skip_splash_screen">Skip splash screen</string>
     <string name="settings_surface_effects">Transparency and blur</string>
@@ -115,7 +115,7 @@
     <string name="chatlist_no_networks_message">Add a network, or import a backup from Settings.</string>
     <string name="chatlist_archived_empty_title">No archived chats yet</string>
     <string name="chat_send_rejected">Couldn\'t save this message</string>
-    <string name="chat_send_dropped">Message not sent \u2014 try again</string>
+    <string name="chat_send_dropped">Message not sent — try again</string>
     <string name="chat_not_in_channel">You\'re not in this channel</string>
     <string name="chat_parted_banner_rejoin">Rejoin</string>
     <string name="chat_parted_banner_text">You\'re not in %1$s</string>
@@ -717,8 +717,8 @@
     <string name="search_hint">Search messages</string>
     <string name="search_clear">Clear search</string>
     <string name="search_filter_help">Search filter help</string>
-    <string name="search_filter_help_examples">in:#kotlin — match a room.\non:\"Work IRC\" — match a network. Quote names with spaces. Inside quotes, use \\\" for a quote and \\\\ for a backslash.\nfrom:alice from:bob — match messages from either sender.</string>
-    <string name="search_filter_help_usage">Use filters on their own or add words from the message: release in:#kotlin from:alice.</string>
+    <string name="search_filter_help_examples"><xliff:g id="room_filter">in:#kotlin</xliff:g> — match a room.\n<xliff:g id="network_filter">on:\"Work IRC\"</xliff:g> — match a network. Quote names with spaces. Inside quotes, use <xliff:g id="escaped_quote">\\\"</xliff:g> for a quote and <xliff:g id="escaped_backslash">\\\\</xliff:g> for a backslash.\n<xliff:g id="sender_filters">from:alice from:bob</xliff:g> — match messages from either sender.</string>
+    <string name="search_filter_help_usage">Use filters on their own or add words from the message: <xliff:g id="search_example">release in:#kotlin from:alice</xliff:g>.</string>
     <string name="search_filters_local">The server can’t apply these filters. Searching only messages saved on this device for this conversation.</string>
     <string name="search_chip_all">All buffers</string>
     <string name="search_chip_current">This buffer</string>
@@ -2031,8 +2031,8 @@
     <string name="bouncer_channel_reattach_on">Reattach on</string>
     <string name="bouncer_channel_detach_after">Detach after</string>
     <string name="bouncer_channel_detach_on">Detach on</string>
-    <string name="bouncer_channel_filter_help">default, none, highlight, or message</string>
-    <string name="bouncer_channel_duration_help">Soju duration, for example 1h or 30m</string>
+    <string name="bouncer_channel_filter_help"><xliff:g id="default_value">default</xliff:g>, <xliff:g id="none_value">none</xliff:g>, <xliff:g id="highlight_value">highlight</xliff:g>, or <xliff:g id="message_value">message</xliff:g></string>
+    <string name="bouncer_channel_duration_help">Soju duration, for example <xliff:g id="hour_example">1h</xliff:g> or <xliff:g id="minute_example">30m</xliff:g></string>
     <string name="bouncer_channel_delete_title">Delete channel configuration?</string>
     <string name="bouncer_channel_delete_message">Remove %1$s from %2$s on the bouncer?</string>
     <string name="bouncer_account_identity">Fallback identity</string>
@@ -3028,9 +3028,9 @@
     <string name="scheduled_requeue">Schedule again</string>
     <string name="scheduled_formatting_help">IRC formatting codes are shown as symbols while editing.</string>
     <string name="chat_keyboard_shortcuts">Keyboard shortcuts</string>
-    <string name="chat_keyboard_previous">Previous chat · Ctrl+F7</string>
-    <string name="chat_keyboard_next">Next chat · Ctrl+F8</string>
-    <string name="chat_keyboard_previous_unread">Previous unread chat · Ctrl+Shift+F7</string>
-    <string name="chat_keyboard_next_unread">Next unread chat · Ctrl+Shift+F8</string>
+    <string name="chat_keyboard_previous">Previous chat · <xliff:g id="keyboard_shortcut">Ctrl+F7</xliff:g></string>
+    <string name="chat_keyboard_next">Next chat · <xliff:g id="keyboard_shortcut">Ctrl+F8</xliff:g></string>
+    <string name="chat_keyboard_previous_unread">Previous unread chat · <xliff:g id="keyboard_shortcut">Ctrl+Shift+F7</xliff:g></string>
+    <string name="chat_keyboard_next_unread">Next unread chat · <xliff:g id="keyboard_shortcut">Ctrl+Shift+F8</xliff:g></string>
     <string name="chat_keyboard_completion">Complete a suggestion: Tab for next, Shift+Tab for previous.</string>
 </resources>

@@ -160,6 +160,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -1643,7 +1644,7 @@ fun Composer(
                                             ) {
                                                 Icon(
                                                     if (expanded) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                                                    contentDescription = if (expanded) "Collapse rich editor" else "Expand rich editor",
+                                                    contentDescription = stringResource(if (expanded) R.string.chat_composer_collapse_editor else R.string.chat_composer_expand_editor),
                                                     tint =
                                                         if (expanded) {
                                                             toolAccent
@@ -1791,7 +1792,7 @@ private fun ComposerToolsToolbar(
                         .rememberTooltipPositionProvider(androidx.compose.material3.TooltipAnchorPosition.Above),
                 tooltip = {
                     PlainTooltip(modifier = Modifier.testTag("${tag}_tooltip")) {
-                        Text("$label\n$description")
+                        Text(stringResource(R.string.chat_composer_tooltip, label, description))
                     }
                 },
                 state = rememberTooltipState(),
@@ -1866,7 +1867,7 @@ private fun ComposerToolsToolbar(
         if (showFormatting) {
             FormatButton(
                 IrcTextStyle.BOLD,
-                "Bold",
+                stringResource(R.string.chat_format_bold),
                 stringResource(R.string.chat_format_bold_help),
                 Icons.Filled.FormatBold,
                 "chat_format_bold",
@@ -1875,7 +1876,7 @@ private fun ComposerToolsToolbar(
             }
             FormatButton(
                 IrcTextStyle.ITALIC,
-                "Italic",
+                stringResource(R.string.chat_format_italic),
                 stringResource(R.string.chat_format_italic_help),
                 Icons.Filled.FormatItalic,
                 "chat_format_italic",
@@ -1884,7 +1885,7 @@ private fun ComposerToolsToolbar(
             }
             FormatButton(
                 IrcTextStyle.UNDERLINE,
-                "Underline",
+                stringResource(R.string.chat_format_underline),
                 stringResource(R.string.chat_format_underline_help),
                 Icons.Filled.FormatUnderlined,
                 "chat_format_underline",
@@ -1893,7 +1894,7 @@ private fun ComposerToolsToolbar(
             }
             FormatButton(
                 IrcTextStyle.MONOSPACE,
-                "Monospace",
+                stringResource(R.string.chat_format_monospace),
                 stringResource(R.string.chat_format_monospace_help),
                 Icons.Filled.Code,
                 "chat_format_monospace",
@@ -1902,7 +1903,7 @@ private fun ComposerToolsToolbar(
             }
             FormatButton(
                 null,
-                "Color",
+                stringResource(R.string.chat_format_color),
                 stringResource(R.string.chat_format_color_help),
                 Icons.Filled.FormatColorText,
                 "chat_format_color",
@@ -1911,7 +1912,7 @@ private fun ComposerToolsToolbar(
             }
             FormatButton(
                 null,
-                "Clear formatting",
+                stringResource(R.string.chat_format_clear),
                 stringResource(R.string.chat_format_clear_help),
                 Icons.Filled.FormatClear,
                 "chat_format_clear",
@@ -1930,7 +1931,7 @@ private fun ComposerToolsToolbar(
         }
         onToggleExpanded?.let { toggle ->
             ToolButton(
-                label = if (expanded) "Collapse rich editor" else "Expand rich editor",
+                label = stringResource(if (expanded) R.string.chat_composer_collapse_editor else R.string.chat_composer_expand_editor),
                 description =
                     stringResource(
                         if (expanded) R.string.chat_composer_collapse_help else R.string.chat_composer_expand_help,
@@ -1943,7 +1944,7 @@ private fun ComposerToolsToolbar(
         }
         if (showFormatting) {
             ToolButton(
-                label = "Format Markdown",
+                label = stringResource(R.string.chat_format_markdown),
                 description = stringResource(R.string.chat_format_markdown_help),
                 icon = Icons.AutoMirrored.Filled.TextSnippet,
                 tag = "chat_format_markdown",
@@ -1957,7 +1958,7 @@ private fun ComposerToolsToolbar(
         }
         onUploadDraft?.let { upload ->
             ToolButton(
-                label = "Upload current draft",
+                label = stringResource(R.string.chat_composer_upload_draft),
                 description = stringResource(R.string.chat_composer_upload_draft_help),
                 icon = Icons.Filled.UploadFile,
                 tag = "chat_composer_upload_draft",
@@ -2002,9 +2003,9 @@ private fun ComposerColorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("IRC color", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary), modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.chat_color_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary), modifier = Modifier.weight(1f))
                 Button(onClick = onApply, modifier = Modifier.testTag("chat_composer_color_apply")) {
-                    Text("Apply")
+                    Text(stringResource(R.string.chat_color_apply))
                 }
             }
             Column(
@@ -2023,7 +2024,8 @@ private fun ComposerColorSheet(
                                     ),
                             ),
                     ) {
-                        Text(if (editingBackground) "Text" else "Text ✓")
+                        val label = stringResource(R.string.chat_color_text)
+                        Text(if (editingBackground) label else stringResource(R.string.chat_color_selected, label))
                     }
                     TextButton(
                         onClick = { editingBackground = true },
@@ -2036,9 +2038,12 @@ private fun ComposerColorSheet(
                                     ),
                             ),
                     ) {
-                        Text(if (editingBackground) "Background ✓" else "Background")
+                        val label = stringResource(R.string.chat_color_background)
+                        Text(if (editingBackground) stringResource(R.string.chat_color_selected, label) else label)
                     }
-                    if (editingBackground) TextButton(onClick = { onBackground(null) }, colors = readableTextButtonColors()) { Text("No background") }
+                    if (editingBackground) {
+                        TextButton(onClick = { onBackground(null) }, colors = readableTextButtonColors()) { Text(stringResource(R.string.chat_color_no_background)) }
+                    }
                 }
                 val previewBackground = background?.toComposerColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh
                 val previewForeground =
@@ -2046,12 +2051,12 @@ private fun ComposerColorSheet(
                         ?: MaterialTheme.colorScheme.onSurface
                 Surface(color = previewBackground, shape = MotdShapes.card) {
                     Text(
-                        "Formatting preview",
+                        stringResource(R.string.chat_color_preview),
                         color = ensureContrast(previewForeground, listOf(previewBackground)),
                         modifier = Modifier.fillMaxWidth().padding(12.dp).testTag("chat_composer_color_preview"),
                     )
                 }
-                Text("Basic 16", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary))
+                Text(stringResource(R.string.chat_color_basic, 16), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary))
                 ColorGrid(
                     colors = (0..15).toList(),
                     selected = numericSelection,
@@ -2062,7 +2067,7 @@ private fun ComposerColorSheet(
                     selected = (selected as? IrcColor.Hex)?.rgb?.or(COMPOSER_OPAQUE_ALPHA),
                     onSelect = { onSelect(IrcColor.Hex(it and 0xFFFFFF)) },
                 )
-                Text("Extended 16–98", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary))
+                Text(stringResource(R.string.chat_color_extended, 16, 98), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary))
                 ColorGrid(
                     colors = (16..98).toList(),
                     selected = numericSelection,
@@ -2074,8 +2079,8 @@ private fun ComposerColorSheet(
                 Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                TextButton(onClick = onRemove, colors = readableTextButtonColors()) { Text("Remove colors") }
-                TextButton(onClick = onCancel, colors = readableTextButtonColors()) { Text("Cancel") }
+                TextButton(onClick = onRemove, colors = readableTextButtonColors()) { Text(stringResource(R.string.chat_color_remove)) }
+                TextButton(onClick = onCancel, colors = readableTextButtonColors()) { Text(stringResource(R.string.action_cancel)) }
             }
         }
     }
@@ -2517,7 +2522,6 @@ private fun ComposerTextField(
     val selection = allowedSelection()
     val hasSelection = selection?.collapsed == false
     val boldSelected = selection?.let { document.isStyleSelected(it.start, it.end, IrcTextStyle.BOLD) } == true
-    val boldLabel = if (hasSelection && boldSelected) "Remove bold" else "Bold"
     val latestDocument = rememberUpdatedState(document)
     val fieldBackground = backgroundColor
     val fieldForeground = contentColor
@@ -2621,30 +2625,31 @@ private fun ComposerTextField(
             // cannot cover the persistent toolbar.
             Modifier.filterTextContextMenuComponents { false }
         } else {
+            val resources = LocalResources.current
             Modifier.appendTextContextMenuComponents {
                 if (hasSelection) {
                     separator()
 
                     fun styleItem(
                         style: IrcTextStyle,
-                        label: String,
+                        label: Int,
                     ) {
-                        item(key = "irc-${style.name}", label = label) {
+                        item(key = "irc-${style.name}", label = resources.getString(label)) {
                             close()
                             val current = allowedSelection() ?: return@item
                             onToggleStyle(style, current.start, current.end)
                         }
                     }
-                    styleItem(IrcTextStyle.BOLD, boldLabel)
-                    styleItem(IrcTextStyle.ITALIC, "Italic")
-                    styleItem(IrcTextStyle.UNDERLINE, "Underline")
-                    styleItem(IrcTextStyle.STRIKETHROUGH, "Strikethrough")
-                    styleItem(IrcTextStyle.MONOSPACE, "Monospace")
-                    item(key = "irc-color", label = "Color") {
+                    styleItem(IrcTextStyle.BOLD, if (boldSelected) R.string.chat_format_remove_bold else R.string.chat_format_bold)
+                    styleItem(IrcTextStyle.ITALIC, R.string.chat_format_italic)
+                    styleItem(IrcTextStyle.UNDERLINE, R.string.chat_format_underline)
+                    styleItem(IrcTextStyle.STRIKETHROUGH, R.string.chat_format_strikethrough)
+                    styleItem(IrcTextStyle.MONOSPACE, R.string.chat_format_monospace)
+                    item(key = "irc-color", label = resources.getString(R.string.chat_format_color)) {
                         close()
                         onColor()
                     }
-                    item(key = "irc-clear", label = "Clear formatting") {
+                    item(key = "irc-clear", label = resources.getString(R.string.chat_format_clear)) {
                         close()
                         val current = allowedSelection() ?: return@item
                         onClearFormatting(current.start, current.end)

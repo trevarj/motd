@@ -141,6 +141,16 @@ internal fun PaletteSamples(
 }
 
 @Composable
+internal fun paletteDocumentModes(document: PaletteDocument): String =
+    stringResource(
+        when {
+            document.light == null -> R.string.palette_dark_only
+            document.dark == null -> R.string.palette_light_only
+            else -> R.string.palette_both_modes
+        },
+    )
+
+@Composable
 internal fun PaletteSwatches(
     colors: PaletteColors,
     modifier: Modifier = Modifier,
@@ -148,23 +158,24 @@ internal fun PaletteSwatches(
     val roles =
         remember(colors) {
             listOf(
-                "primary" to colors.primary,
-                "secondary" to colors.secondary,
-                "tertiary" to colors.tertiary,
-                "background" to colors.background,
-                "surface" to colors.surface,
-                "surfaceContainer" to colors.surfaceContainer,
-                "onBackground" to colors.onBackground,
-                "onSurface" to colors.onSurface,
-                "onSurfaceVariant" to colors.onSurfaceVariant,
-                "outlineVariant" to colors.outlineVariant,
+                R.string.palette_editor_primary to colors.primary,
+                R.string.palette_editor_secondary to colors.secondary,
+                R.string.palette_editor_tertiary to colors.tertiary,
+                R.string.palette_editor_background to colors.background,
+                R.string.palette_editor_surface to colors.surface,
+                R.string.palette_editor_container to colors.surfaceContainer,
+                R.string.palette_editor_on_background to colors.onBackground,
+                R.string.palette_editor_on_surface to colors.onSurface,
+                R.string.palette_editor_supporting to colors.onSurfaceVariant,
+                R.string.palette_editor_outline to colors.outlineVariant,
             )
         }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             roles.forEach { (role, hex) ->
+                val description = stringResource(R.string.palette_color_swatch_description, stringResource(role), hex)
                 Surface(
-                    modifier = Modifier.weight(1f).height(20.dp).semantics { contentDescription = "$role $hex" },
+                    modifier = Modifier.weight(1f).height(20.dp).semantics { contentDescription = description },
                     color = Color(hex.toColorInt()),
                     shape = CircleShape,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -174,8 +185,9 @@ internal fun PaletteSwatches(
         if (colors.nicknameColors.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 colors.nicknameColors.forEachIndexed { index, hex ->
+                    val description = stringResource(R.string.palette_numbered_nick_swatch_description, index + 1, hex)
                     Surface(
-                        modifier = Modifier.weight(1f).height(16.dp).semantics { contentDescription = "nicknameColors ${index + 1} $hex" },
+                        modifier = Modifier.weight(1f).height(16.dp).semantics { contentDescription = description },
                         color = Color(hex.toColorInt()),
                         shape = CircleShape,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

@@ -149,7 +149,7 @@ fun AccountSetupContent(
                         label = stringResource(R.string.onboarding_auth_sasl_password),
                         modifier = Modifier.fillMaxWidth().testTag("account_setup_password"),
                     )
-                    state.error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+                    state.error?.let { Text(it.text(), color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
                     Button(
                         onClick = onSubmit,
                         enabled = state.provider != null && !state.needsReconnect,
@@ -182,7 +182,7 @@ fun AccountSetupContent(
                         ) {
                             Text(stringResource(R.string.account_setup_new_verification))
                         }
-                        state.error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+                        state.error?.let { Text(it.text(), color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
                         Button(onClick = onVerify, enabled = !state.needsReconnect, modifier = Modifier.fillMaxWidth().testTag("account_setup_verify")) {
                             Text(stringResource(R.string.account_setup_oftc_verified))
                         }
@@ -197,7 +197,7 @@ fun AccountSetupContent(
                             minLines = 2,
                             modifier = Modifier.fillMaxWidth().testTag("account_setup_code"),
                         )
-                        state.error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+                        state.error?.let { Text(it.text(), color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
                         Button(onClick = onVerify, enabled = !state.needsReconnect, modifier = Modifier.fillMaxWidth().testTag("account_setup_verify")) {
                             Text(stringResource(R.string.account_setup_verify))
                         }
@@ -227,7 +227,7 @@ fun AccountSetupContent(
                 }
 
                 AccountSetupPhase.UNSUPPORTED -> {
-                    Text(state.error.orEmpty(), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                    Text(state.error?.text().orEmpty(), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                 }
             }
         }

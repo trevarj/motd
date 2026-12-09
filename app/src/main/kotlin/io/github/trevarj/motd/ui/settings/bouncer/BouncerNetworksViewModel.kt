@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.settings.bouncer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.bouncer.BouncerServCapabilities
 import io.github.trevarj.motd.bouncer.BouncerServClient
 import io.github.trevarj.motd.bouncer.BouncerServCommand
@@ -17,6 +18,7 @@ import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.repo.NetworkRepository
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.ConnectionManager
+import io.github.trevarj.motd.ui.settings.SettingsMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,8 +42,8 @@ data class BouncerNetworksUiState(
     val probing: Boolean = false,
     val commandBusy: Boolean = false,
     val busyNetIds: Set<String> = emptySet(),
-    val notice: String? = null,
-    val error: String? = null,
+    val notice: SettingsMessage? = null,
+    val error: SettingsMessage? = null,
     val pendingUserDeletion: PendingUserDeletion? = null,
 )
 
@@ -184,20 +186,20 @@ class BouncerNetworksViewModel
                             it.copy(
                                 commandBusy = false,
                                 rows = it.rows.filterNot { network -> network.netId == row.netId && network.listingToken === session },
-                                notice = "Network deleted from soju",
+                                notice = SettingsMessage.Resource(R.string.bouncer_delete_completed),
                             )
                         }
 
                         is BouncerServResult.Timeout -> {
-                            it.copy(commandBusy = false, error = "Soju did not confirm deletion. Refresh before retrying.")
+                            it.copy(commandBusy = false, error = SettingsMessage.Resource(R.string.bouncer_delete_unconfirmed))
                         }
 
                         is BouncerServResult.Disconnected -> {
-                            it.copy(commandBusy = false, error = "Reconnect to soju and refresh before retrying deletion.")
+                            it.copy(commandBusy = false, error = SettingsMessage.Resource(R.string.bouncer_delete_disconnected))
                         }
 
                         is BouncerServResult.Failed -> {
-                            it.copy(commandBusy = false, error = "${result.message}. Refresh before retrying.")
+                            it.copy(commandBusy = false, error = SettingsMessage.Resource(R.string.bouncer_delete_rejected, result.message))
                         }
                     }
                 }
@@ -315,7 +317,7 @@ class BouncerNetworksViewModel
         fun submitConsole(raw: String) {
             val command =
                 runCatching { BouncerServCommand(raw) }.getOrElse {
-                    _state.value = _state.value.copy(error = it.message, notice = null)
+                    _state.value = _state.value.copy(error = it.message?.let { message -> SettingsMessage.Raw(message) }, notice = null)
                     return
                 }
             execute(command)
@@ -332,7 +334,7 @@ class BouncerNetworksViewModel
         ) {
             val command =
                 runCatching(build).getOrElse {
-                    _state.value = _state.value.copy(error = it.message, notice = null)
+                    _state.value = _state.value.copy(error = it.message?.let { message -> SettingsMessage.Raw(message) }, notice = null)
                     return
                 }
             execute(command, refreshNetworks)
@@ -349,11 +351,12 @@ class BouncerNetworksViewModel
                 val result = bouncerServ.execute(rootNetworkId, command)
                 onResult(result)
                 val failed = result !is BouncerServResult.Success
+                val summary = result.safeSummary()
                 _state.value =
                     _state.value.copy(
                         commandBusy = false,
-                        notice = result.safeSummary().takeUnless { failed },
-                        error = result.safeSummary().takeIf { failed },
+                        notice = summary.takeUnless { failed },
+                        error = summary.takeIf { failed },
                     )
                 if (refreshNetworks && result is BouncerServResult.Success) refreshInline()
                 if (result.indicatesCapabilityDrift()) probeInline()
@@ -395,7 +398,7 @@ class BouncerNetworksViewModel
                         throw cancelled
                     } catch (error: Exception) {
                         if (listingGeneration == generation) {
-                            _state.update { it.copy(loading = false, listingFailed = true, error = error.message) }
+                            _state.update { it.copy(loading = false, listingFailed = true, error = error.message?.let { message -> SettingsMessage.Raw(message) }) }
                         }
                         return
                     }
@@ -410,7 +413,7 @@ class BouncerNetworksViewModel
             }
             if (listingGeneration != generation) return
             if (client != null && (connectionManager.clientFor(rootNetworkId) !== client || client.state.value !is IrcClientState.Ready)) {
-                _state.update { it.copy(loading = false, listingFailed = true, error = "Soju connection changed. Refresh to continue.") }
+                _state.update { it.copy(loading = false, listingFailed = true, error = SettingsMessage.Resource(R.string.bouncer_listing_changed)) }
                 return
             }
             _state.value =

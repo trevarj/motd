@@ -1040,7 +1040,7 @@ class AttachmentConfirmationSheetUiTest {
             val upload = compose.onNodeWithTag("attachment_upload")
             val ready = compose.onNodeWithTag("attachment_compression_ready")
             awaitBatchCondition { compose.onAllNodesWithTag("attachment_compress_to_fit").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithText(context.getString(R.string.upload_compression_consent, formatBytes(mib))).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(context.getString(R.string.upload_compression_consent, context.resources.formatBytes(mib))).performScrollTo().assertIsDisplayed()
             upload.assertIsNotEnabled()
             compose.runOnIdle { assertEquals(0, calls) }
 
@@ -1109,7 +1109,7 @@ class AttachmentConfirmationSheetUiTest {
         compose.onNodeWithTag("attachment_upload").assertIsNotEnabled()
         compose
             .onNodeWithTag("attachment_size_limit_error")
-            .assertTextEquals(context.getString(R.string.upload_over_size_limit_minimum, mib + 1, formatBytes(mib)))
+            .assertTextEquals(context.getString(R.string.upload_over_size_limit_minimum, mib + 1, context.resources.formatBytes(mib)))
         compose.runOnIdle { assertEquals(mib.toInt() + 1, readLengths.maxOrNull()) }
     }
 

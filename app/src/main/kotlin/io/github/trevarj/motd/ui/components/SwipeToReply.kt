@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -49,7 +50,6 @@ import io.github.trevarj.motd.ui.theme.readableForeground
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
@@ -176,7 +176,7 @@ internal fun SwipeToReplyContainer(
                             fun updateOffset() {
                                 snapBackJob?.cancel()
                                 val visual = swipeReplyVisualOffset(rawDelta, direction, maxOffsetPx)
-                                offsetPx = direction * visual
+                                offsetPx = visual
                                 if (shouldHapticSwipeReply(hapticSent, visual, thresholdPx)) {
                                     hapticSent = true
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -190,7 +190,7 @@ internal fun SwipeToReplyContainer(
                                     change.consume()
                                     updateOffset()
                                 }
-                            if (shouldCommitSwipeReply(completed, abs(offsetPx), thresholdPx)) currentOnReply()
+                            if (shouldCommitSwipeReply(completed, offsetPx, thresholdPx)) currentOnReply()
                             val releasedOffset = offsetPx
                             snapBackJob =
                                 animationScope.launch {
@@ -211,14 +211,14 @@ internal fun SwipeToReplyContainer(
                 tint = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, minimumContrast = 3.0),
                 modifier =
                     Modifier
-                        .align(if (layoutDirection == LayoutDirection.Ltr) Alignment.CenterStart else Alignment.CenterEnd)
+                        .align(Alignment.CenterStart)
                         .padding(horizontal = 16.dp)
                         .graphicsLayer {
-                            val progress = (abs(offsetPx) / thresholdPx).coerceIn(0f, 1f)
+                            val progress = (offsetPx / thresholdPx).coerceIn(0f, 1f)
                             alpha = progress
                             scaleX = 0.75f + 0.25f * progress
                             scaleY = 0.75f + 0.25f * progress
-                        },
+                        }.testTag("swipe_reply_indicator"),
             )
         }
         content(

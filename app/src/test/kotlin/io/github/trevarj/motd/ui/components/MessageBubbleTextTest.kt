@@ -28,6 +28,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MessageBubbleTextTest {
+    @Test
+    fun bidiIsolationKeepsSenderAndIrcUrlAnnotationPayloadsRaw() {
+        val sender = "alice"
+        val url = "ircs://[2001:db8::1]:6697/%23room"
+        val message = "مرحبا $url!"
+        val senderLink = LinkAnnotation.Clickable("action-sender", linkInteractionListener = {})
+        val source = buildActionLine(sender, message, Color.Green, Color.Gray, Color.Blue, senderLink = senderLink)
+
+        val displayed = source.withDisplayBidiIsolation(senderEnd = sender.length, rtl = true)
+
+        assertEquals("$sender $message", source.text)
+        assertEquals("\u2068$sender\u2069 مرحبا \u2066$url\u2069!", displayed.text)
+        val nick = displayed.getLinkAnnotations(0, displayed.length).single()
+        assertEquals(senderLink, nick.item)
+        assertEquals(sender, displayed.text.substring(nick.start, nick.end))
+        val irc = displayed.getStringAnnotations(NON_WEB_LINK_RANGE, 0, displayed.length).single()
+        assertEquals(url, irc.item)
+        assertEquals(url, displayed.text.substring(irc.start, irc.end))
+        val body = displayed.getStringAnnotations(FOOL_BODY_RANGE, 0, displayed.length)
+        assertEquals("مرحبا \u2066$url\u2069!", displayed.text.substring(body.minOf { it.start }, body.maxOf { it.end }))
+    }
+
     private fun nicknameBodies(
         text: String,
         style: NickMentionStyle,

@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.invite
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.CertTrustStore
@@ -59,7 +60,7 @@ data class JoinInviteUiState(
     val nick: String = "",
     val actualNick: String? = null,
     val networkId: Long? = null,
-    val error: String? = null,
+    val error: InviteMessage? = null,
     val rejectionKind: ChannelJoinRejectionKind? = null,
     val accountSetupAvailable: Boolean = false,
     val showPlaintextWarning: Boolean = false,
@@ -104,7 +105,7 @@ class JoinInviteViewModel
                 runCatching { JoinInviteCodec.decode(payload) }
                     .fold(
                         onSuccess = { JoinInviteUiState(invite = it) },
-                        onFailure = { JoinInviteUiState(phase = JoinInvitePhase.FAILED, error = it.message ?: "Invalid invite") },
+                        onFailure = { JoinInviteUiState(phase = JoinInvitePhase.FAILED, error = it.inviteMessage(R.string.invite_scan_invalid)) },
                     )
         }
 
@@ -122,7 +123,7 @@ class JoinInviteViewModel
             val invite = _state.value.invite ?: return
             val nick = sanitizeNickInput(_state.value.nick)
             if (nick == null) {
-                _state.value = _state.value.copy(error = "Choose a nickname without spaces, commas, or channel symbols")
+                _state.value = _state.value.copy(error = InviteMessage.Resource(R.string.invite_error_nickname))
                 return
             }
             if (!invite.tls && !_state.value.plaintextConfirmed) {
@@ -217,7 +218,7 @@ class JoinInviteViewModel
                 } catch (error: Exception) {
                     exitFailed = true
                     leaving = false
-                    fail(error.message ?: "Could not leave the invitation")
+                    fail(error.inviteMessage(R.string.invite_error_leave))
                 }
             }
         }
@@ -265,7 +266,7 @@ class JoinInviteViewModel
                             }
                         if (ready is IrcClientState.Failed) {
                             fail(
-                                ready.reason,
+                                InviteMessage.Raw(ready.reason),
                                 if (ready.reason.contains("ACCOUNT_REQUIRED", true)) {
                                     ChannelJoinRejectionKind.ACCOUNT_REQUIRED
                                 } else {
@@ -277,7 +278,7 @@ class JoinInviteViewModel
                         }
                         val connected =
                             ready as? IrcClientState.Ready ?: run {
-                                fail("Connection timed out")
+                                fail(InviteMessage.Resource(R.string.invite_error_connection_timeout))
                                 return@launch
                             }
                         _state.value = _state.value.copy(phase = JoinInvitePhase.JOINING, actualNick = connected.nick)
@@ -298,14 +299,14 @@ class JoinInviteViewModel
 
                         if (channelInvite.channelKey != null) enrollment.prepareChannelKeyBackup(networkId, normalized)
                         if (!connections.joinChannel(networkId, channelInvite.channel, channelInvite.channelKey)) {
-                            fail("Connection closed before channel join")
+                            fail(InviteMessage.Resource(R.string.invite_error_connection_closed))
                             return@launch
                         }
                         awaitJoin(networkId, channelInvite, normalize)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        fail(error.message ?: "Invitation failed")
+                        fail(error.inviteMessage(R.string.invite_error_join_failed))
                     }
                 }
         }
@@ -348,19 +349,19 @@ class JoinInviteViewModel
                 onFailure = { error ->
                     val outcome = (error as? JoinRejected)?.outcome
                     fail(
-                        outcome?.reason ?: error.message.orEmpty(),
+                        InviteMessage.Raw(outcome?.reason ?: error.message.orEmpty()),
                         outcome?.kind ?: ChannelJoinRejectionKind.OTHER,
                         accountSetupAvailable = outcome?.kind == ChannelJoinRejectionKind.ACCOUNT_REQUIRED,
                     )
                 },
-            ) ?: fail("Channel join timed out")
+            ) ?: fail(InviteMessage.Resource(R.string.invite_error_join_timeout))
         }
 
         private suspend fun checkPin(invite: JoinInvite) {
             val incoming = invite.certSha256 ?: return
             val existing = certs.pinnedFor(invite.host, invite.port)
             if (existing != null && !existing.equals(incoming, ignoreCase = true)) {
-                error("Invitation certificate conflicts with existing trusted certificate")
+                throw InviteMessageException(R.string.invite_error_certificate_conflict)
             }
             if (existing == null) {
                 withContext(NonCancellable) {
@@ -429,11 +430,11 @@ class JoinInviteViewModel
                 } finally {
                     committing = false
                 }
-            if (failure != null) fail(failure.message ?: "Invitation failed")
+            if (failure != null) fail(failure.inviteMessage(R.string.invite_error_join_failed))
         }
 
         private fun fail(
-            message: String,
+            message: InviteMessage,
             kind: ChannelJoinRejectionKind = ChannelJoinRejectionKind.OTHER,
             accountSetupAvailable: Boolean = false,
         ) {

@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.ui.chat
 
+import androidx.annotation.StringRes
+import io.github.trevarj.motd.R
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.PushbackInputStream
@@ -20,6 +22,29 @@ private const val MAX_ENTRY_BYTES = 2 * 1024 * 1024
 private const val MAX_TOTAL_BYTES = 8 * 1024 * 1024
 private const val MAX_RESULTS = 500
 private const val MAX_REQUEST_BYTES = 400
+
+internal enum class EbooksResultsError(
+    @StringRes val messageRes: Int,
+    val limit: Int? = null,
+) {
+    OPEN(R.string.chat_ebooks_cannot_open),
+    INVALID_ZIP(R.string.chat_ebooks_invalid_zip),
+    TOO_MANY_ENTRIES(R.string.chat_ebooks_too_many_entries, MAX_ZIP_ENTRIES),
+    SIZE_LIMIT(R.string.chat_ebooks_size_limit),
+    INVALID_TEXT_ENCODING(R.string.chat_ebooks_invalid_encoding),
+    TOO_MANY_RESULTS(R.string.chat_ebooks_too_many_results, MAX_RESULTS),
+    NO_TEXT_ENTRIES(R.string.chat_ebooks_no_text_entries),
+    NO_RESULTS(R.string.chat_ebooks_no_results),
+    READ(R.string.chat_ebooks_read_failed),
+    ACCESS(R.string.chat_ebooks_access_failed),
+}
+
+internal class EbooksResultsException(
+    val reason: EbooksResultsError,
+    message: String,
+    cause: Throwable? = null,
+) : IllegalArgumentException(message, cause)
+
 private val bookResultLine = Regex("^(![^\\s|]+ [^\\s|]+ \\| ([^|\\r\\n]+)) ::INFO:: ([0-9]+(?:\\.[0-9]+)?(?:B|KB|MB|GB|TB))$")
 
 /** Reads only text from a user-selected results ZIP; never extracts archive paths or book files. */
@@ -31,13 +56,13 @@ fun parseEbooksResults(input: InputStream): List<EbooksResult> {
         var received = 0
         while (received < signature.size) {
             val count = header.read(signature, received, signature.size - received)
-            if (count == -1) throw IllegalArgumentException("Invalid results ZIP file")
+            if (count == -1) throw EbooksResultsException(EbooksResultsError.INVALID_ZIP, "Invalid results ZIP file")
             received += count
         }
         if (signature[0] != 'P'.code.toByte() || signature[1] != 'K'.code.toByte() ||
             signature[2] != 3.toByte() || signature[3] != 4.toByte()
         ) {
-            throw IllegalArgumentException("Invalid results ZIP file")
+            throw EbooksResultsException(EbooksResultsError.INVALID_ZIP, "Invalid results ZIP file")
         }
         header.unread(signature)
         ZipInputStream(header).use { zip ->
@@ -48,7 +73,9 @@ fun parseEbooksResults(input: InputStream): List<EbooksResult> {
             var textEntries = 0
             while (true) {
                 val entry = zip.nextEntry ?: break
-                if (++entries > MAX_ZIP_ENTRIES) throw IllegalArgumentException("Results ZIP has too many entries (limit $MAX_ZIP_ENTRIES)")
+                if (++entries > MAX_ZIP_ENTRIES) {
+                    throw EbooksResultsException(EbooksResultsError.TOO_MANY_ENTRIES, "Results ZIP has too many entries (limit $MAX_ZIP_ENTRIES)")
+                }
                 if (!entry.isDirectory) {
                     val isText = entry.name.endsWith(".txt", ignoreCase = true)
                     if (isText) textEntries++
@@ -60,7 +87,7 @@ fun parseEbooksResults(input: InputStream): List<EbooksResult> {
                         entryBytes += count
                         totalBytes += count
                         if (entryBytes > MAX_ENTRY_BYTES || totalBytes > MAX_TOTAL_BYTES) {
-                            throw IllegalArgumentException("Results ZIP exceeds the uncompressed size limit")
+                            throw EbooksResultsException(EbooksResultsError.SIZE_LIMIT, "Results ZIP exceeds the uncompressed size limit")
                         }
                         text?.write(buffer, 0, count)
                     }
@@ -74,7 +101,7 @@ fun parseEbooksResults(input: InputStream): List<EbooksResult> {
                                     .decode(ByteBuffer.wrap(text.toByteArray()))
                                     .toString()
                             } catch (e: java.nio.charset.CharacterCodingException) {
-                                throw IllegalArgumentException("Results text must be UTF-8", e)
+                                throw EbooksResultsException(EbooksResultsError.INVALID_TEXT_ENCODING, "Results text must be UTF-8", e)
                             }
                         decoded.splitToSequence('\n').forEach { rawLine ->
                             val line = rawLine.removeSuffix("\r")
@@ -91,19 +118,21 @@ fun parseEbooksResults(input: InputStream): List<EbooksResult> {
                             ) {
                                 return@forEach
                             }
-                            if (results.size == MAX_RESULTS) throw IllegalArgumentException("Results ZIP has too many book results (limit $MAX_RESULTS)")
+                            if (results.size == MAX_RESULTS) {
+                                throw EbooksResultsException(EbooksResultsError.TOO_MANY_RESULTS, "Results ZIP has too many book results (limit $MAX_RESULTS)")
+                            }
                             results.add(EbooksResult(request, filename, match.groupValues[3]))
                         }
                     }
                 }
                 zip.closeEntry()
             }
-            if (textEntries == 0) throw IllegalArgumentException("No .txt results entries in ZIP")
-            if (results.isEmpty()) throw IllegalArgumentException("No valid book results in ZIP .txt entries")
+            if (textEntries == 0) throw EbooksResultsException(EbooksResultsError.NO_TEXT_ENTRIES, "No .txt results entries in ZIP")
+            if (results.isEmpty()) throw EbooksResultsException(EbooksResultsError.NO_RESULTS, "No valid book results in ZIP .txt entries")
             return results
         }
     } catch (e: ZipException) {
-        throw IllegalArgumentException("Invalid results ZIP file", e)
+        throw EbooksResultsException(EbooksResultsError.INVALID_ZIP, "Invalid results ZIP file", e)
     } finally {
         header.close()
     }

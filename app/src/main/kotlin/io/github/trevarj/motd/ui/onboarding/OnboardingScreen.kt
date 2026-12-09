@@ -626,7 +626,14 @@ private fun ConnectPage(
                 tag = "onboarding_connection_details",
             ) {
                 state.stateLog.forEach { entry ->
-                    val label = if (entry is IrcClientState.Failed) "Failed: ${entry.reason}" else entry::class.simpleName.orEmpty()
+                    val label =
+                        when (entry) {
+                            is IrcClientState.Failed -> stringResource(R.string.onboarding_connection_failed_detail, entry.reason)
+                            is IrcClientState.Ready -> stringResource(R.string.onboarding_connection_log_ready)
+                            IrcClientState.Connecting -> stringResource(R.string.onboarding_connection_log_connecting)
+                            IrcClientState.Registering -> stringResource(R.string.onboarding_connection_log_registering)
+                            IrcClientState.Disconnected -> stringResource(R.string.onboarding_connection_log_disconnected)
+                        }
                     Text(label, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -712,11 +719,11 @@ private fun StateIndicator(connState: IrcClientState?) {
         AnimatedContent(
             targetState =
                 when (connState) {
-                    is IrcClientState.Ready -> "Connected as ${connState.nick}"
-                    is IrcClientState.Failed -> "Failed"
-                    IrcClientState.Registering -> "Registering…"
-                    IrcClientState.Connecting -> "Connecting…"
-                    else -> "Starting…"
+                    is IrcClientState.Ready -> stringResource(R.string.invite_connected_as, connState.nick)
+                    is IrcClientState.Failed -> stringResource(R.string.onboarding_connection_failed)
+                    IrcClientState.Registering -> stringResource(R.string.drawer_state_registering)
+                    IrcClientState.Connecting -> stringResource(R.string.drawer_state_connecting)
+                    else -> stringResource(R.string.onboarding_connection_starting)
                 },
             transitionSpec = {
                 fadeIn(MotdMotion.microFadeIn) togetherWith fadeOut(MotdMotion.microFadeOut)

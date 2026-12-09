@@ -1,7 +1,9 @@
 package io.github.trevarj.motd.ui.settings.bouncer
 
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.bouncer.BouncerServResult
 import io.github.trevarj.motd.bouncer.redactBouncerServReply
+import io.github.trevarj.motd.ui.settings.SettingsMessage
 
 enum class BouncerControlTab { OVERVIEW, NETWORKS, CHANNELS, ACCOUNT, ADMIN, CONSOLE }
 
@@ -37,27 +39,27 @@ fun bouncerCommandSuggestions(
         .toList()
 }
 
-fun BouncerServResult.safeSummary(): String =
+fun BouncerServResult.safeSummary(): SettingsMessage =
     when (this) {
         is BouncerServResult.Success -> {
-            replies.lastOrNull()?.let(::redactBouncerServReply)
-                ?: "Command completed"
+            replies.lastOrNull()?.let { SettingsMessage.Raw(redactBouncerServReply(it)) }
+                ?: SettingsMessage.Resource(R.string.bouncer_command_completed)
         }
 
         is BouncerServResult.Timeout -> {
             if (replies.isEmpty()) {
-                "BouncerServ did not reply in time"
+                SettingsMessage.Resource(R.string.bouncer_command_timeout)
             } else {
-                "BouncerServ reply timed out after partial output"
+                SettingsMessage.Resource(R.string.bouncer_command_partial_timeout)
             }
         }
 
         is BouncerServResult.Disconnected -> {
-            "Connect the soju account to run commands"
+            SettingsMessage.Resource(R.string.bouncer_command_disconnected)
         }
 
         is BouncerServResult.Failed -> {
-            "BouncerServ command failed"
+            SettingsMessage.Resource(R.string.bouncer_command_failed)
         }
     }
 

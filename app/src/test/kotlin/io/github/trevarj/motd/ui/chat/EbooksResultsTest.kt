@@ -80,33 +80,38 @@ class EbooksResultsTest {
 
     @Test
     fun invalidAndUnsupportedArchivesExplainTheProblem() {
-        val invalid = assertThrows(IllegalArgumentException::class.java) { parseEbooksResults(ByteArrayInputStream("not a ZIP".toByteArray())) }
+        val invalid = assertThrows(EbooksResultsException::class.java) { parseEbooksResults(ByteArrayInputStream("not a ZIP".toByteArray())) }
         assertEquals("Invalid results ZIP file", invalid.message)
+        assertEquals(EbooksResultsError.INVALID_ZIP, invalid.reason)
         val ebook =
-            assertThrows(IllegalArgumentException::class.java) {
+            assertThrows(EbooksResultsException::class.java) {
                 parseEbooksResults(ByteArrayInputStream(zip("book.epub" to resultLine().toByteArray())))
             }
         assertEquals("No .txt results entries in ZIP", ebook.message)
+        assertEquals(EbooksResultsError.NO_TEXT_ENTRIES, ebook.reason)
         val unsupported =
-            assertThrows(IllegalArgumentException::class.java) {
+            assertThrows(EbooksResultsException::class.java) {
                 parseEbooksResults(ByteArrayInputStream(zip("results.txt" to "no result lines".toByteArray())))
             }
         assertEquals("No valid book results in ZIP .txt entries", unsupported.message)
+        assertEquals(EbooksResultsError.NO_RESULTS, unsupported.reason)
     }
 
     @Test
     fun capsNumberOfEntriesAndResults() {
         val tooManyEntries = zip(*(1..129).map { "file$it.bin" to byteArrayOf(0) }.toTypedArray())
         val entriesError =
-            assertThrows(IllegalArgumentException::class.java) {
+            assertThrows(EbooksResultsException::class.java) {
                 parseEbooksResults(ByteArrayInputStream(tooManyEntries))
             }
         assertEquals("Results ZIP has too many entries (limit 128)", entriesError.message)
+        assertEquals(EbooksResultsError.TOO_MANY_ENTRIES, entriesError.reason)
         val tooManyResults = zip("results.txt" to List(501) { resultLine("book$it.epub") }.joinToString("\n").toByteArray())
         val resultsError =
-            assertThrows(IllegalArgumentException::class.java) {
+            assertThrows(EbooksResultsException::class.java) {
                 parseEbooksResults(ByteArrayInputStream(tooManyResults))
             }
         assertEquals("Results ZIP has too many book results (limit 500)", resultsError.message)
+        assertEquals(EbooksResultsError.TOO_MANY_RESULTS, resultsError.reason)
     }
 }

@@ -4,7 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.text.format.DateFormat
+import android.icu.text.DateFormat
+import android.icu.util.TimeZone
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -71,6 +72,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -100,7 +102,6 @@ import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.SearchHit
-import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.data.repo.SearchCoverage
 import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.dickord.dickordChannelLabel
@@ -109,17 +110,14 @@ import io.github.trevarj.motd.ui.ai.AiTextSheet
 import io.github.trevarj.motd.ui.ai.AiTextSource
 import io.github.trevarj.motd.ui.ai.AiTextViewModel
 import io.github.trevarj.motd.ui.ai.source
-import io.github.trevarj.motd.ui.chatlist.relativeChatTime
+import io.github.trevarj.motd.ui.chatlist.rememberRelativeChatTimeFormatter
 import io.github.trevarj.motd.ui.components.Avatar
 import io.github.trevarj.motd.ui.components.CalendarDayPicker
 import io.github.trevarj.motd.ui.components.EmptyState
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.NetworkChip
-import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
-import io.github.trevarj.motd.ui.components.resolveIs24Hour
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.LocalNickColors
-import io.github.trevarj.motd.ui.theme.LocalTimestampConfig
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -130,8 +128,7 @@ import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import io.github.trevarj.motd.ui.theme.readingInk
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.util.Date
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.components.EmojiTextField as TextField
@@ -438,8 +435,12 @@ fun SearchContent(
             }
 
             var pickingFrom by rememberSaveable { mutableStateOf<Boolean?>(null) }
-            val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-            val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale) }
+            val locale = LocalConfiguration.current.locales[0]
+            // These are picked calendar dates, not instants in the display time zone.
+            val formatter =
+                remember(locale) {
+                    DateFormat.getDateInstance(DateFormat.SHORT, locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
+                }
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -449,7 +450,16 @@ fun SearchContent(
                     val label = stringResource(if (from) R.string.search_from_date else R.string.search_through_date)
                     FilterChip(
                         selected = date != null,
-                        label = { Text(if (date == null) label else stringResource(R.string.search_date_value, label, date.format(formatter))) },
+                        label = {
+                            Text(
+                                if (date == null) {
+                                    label
+                                } else {
+                                    val displayDate = remember(date, formatter) { formatter.format(Date(date.toEpochDay() * 86_400_000L)) }
+                                    stringResource(R.string.search_date_value, label, displayDate)
+                                },
+                            )
+                        },
                         onClick = {
                             keyboard?.hide()
                             closeMatchesSheet()
@@ -675,6 +685,7 @@ private fun SearchResults(
     onTranslateHit: ((SearchHit) -> Unit)? = null,
 ) {
     val dickordEnabled = LocalDickordLabsEnabled.current
+    val formatTimestamp = rememberRelativeChatTimeFormatter()
     LazyColumn(modifier = Modifier.fillMaxSize().testTag("search_results")) {
         if (bufferMatches.isNotEmpty()) {
             item(key = "buffer_matches_header") {
@@ -764,6 +775,7 @@ private fun SearchResults(
                                 ?.visibility == io.github.trevarj.motd.data.prefs.FoolsMode.BLUR
                         },
                     query = query,
+                    formatTimestamp = formatTimestamp,
                     onClick = { onOpenHit(hit) },
                     onLongPress = onTranslateHit?.let { { it(hit) } },
                 )
@@ -896,6 +908,7 @@ private fun SearchHitRow(
     hit: SearchHit,
     blurred: Boolean,
     query: String,
+    formatTimestamp: (Long) -> String,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
 ) = SearchRow(
@@ -904,6 +917,7 @@ private fun SearchHitRow(
     text = hit.message.text,
     serverTime = hit.message.serverTime,
     query = query,
+    formatTimestamp = formatTimestamp,
     // Per-hit handle (sender+text can repeat); msgid when present, else the local row id.
     tag = "search_result_${hit.message.msgid ?: hit.message.id}",
     networkId = hit.networkId,
@@ -916,6 +930,7 @@ private fun ServerHitRow(
     hit: ServerHitUi,
     blurred: Boolean,
     query: String,
+    formatTimestamp: (Long) -> String,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
 ) = SearchRow(
@@ -924,6 +939,7 @@ private fun ServerHitRow(
     text = hit.text,
     serverTime = hit.serverTime,
     query = query,
+    formatTimestamp = formatTimestamp,
     tag = "search_result_${hit.msgid ?: hit.serverTime}",
     networkId = null,
     onClick = onClick,
@@ -938,19 +954,12 @@ private fun SearchRow(
     text: String,
     serverTime: Long,
     query: String,
+    formatTimestamp: (Long) -> String,
     tag: String,
     networkId: Long?,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
 ) {
-    // Search results always show a time, independent of the in-chat "show timestamps" toggle.
-    val context = LocalContext.current
-    val timestampConfig = LocalTimestampConfig.current
-    // Reads a system setting via a Binder call; memoize per row rather than re-querying on every
-    // recomposition (this composable is invoked once per visible result row).
-    val is24HourDevice = remember(context) { DateFormat.is24HourFormat(context) }
-    val is24Hour = resolveIs24Hour(timestampConfig.format, is24HourDevice)
-    val formatTimestamp = rememberMessageTimeFormatter()
     val displaySender = dickordNickLabel(sender, LocalDickordLabsEnabled.current)
     val scheme = MaterialTheme.colorScheme
     val rowFill = scheme.surfaceContainerLow.compositeOver(scheme.background)
@@ -1018,12 +1027,7 @@ private fun SearchRow(
             // A server hit without a time tag carries 0; render nothing rather than the epoch.
             if (serverTime > 0) {
                 Text(
-                    text =
-                        if (timestampConfig.format == TimeFormat.CUSTOM) {
-                            formatTimestamp(serverTime)
-                        } else {
-                            relativeChatTime(serverTime, is24Hour = is24Hour)
-                        },
+                    text = formatTimestamp(serverTime),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.Top).clickable(onClick = onClick),
@@ -1096,6 +1100,7 @@ private fun ServerSearchSection(
                     ghostRows = true,
                 )
             } else {
+                val formatTimestamp = rememberRelativeChatTimeFormatter()
                 Text(
                     text = stringResource(R.string.search_server_notice),
                     style = MaterialTheme.typography.labelSmall,
@@ -1121,6 +1126,7 @@ private fun ServerSearchSection(
                                         ?.visibility == io.github.trevarj.motd.data.prefs.FoolsMode.BLUR
                                 },
                             query = query,
+                            formatTimestamp = formatTimestamp,
                             onClick = { onOpenHit(hit) },
                             onLongPress = onTranslateHit?.let { { it(hit, server.generation, index) } },
                         )

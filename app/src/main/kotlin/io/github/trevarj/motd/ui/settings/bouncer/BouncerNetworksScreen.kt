@@ -61,6 +61,7 @@ import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.ui.settings.SettingsGroup
 import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
 import io.github.trevarj.motd.ui.settings.SettingsScaffold
+import io.github.trevarj.motd.ui.settings.text
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
@@ -194,8 +195,8 @@ fun BouncerNetworksContent(
             }
             if (state.notice != null || state.error != null) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    state.notice?.let { Text(it, modifier = Modifier.testTag("bouncer_command_notice")) }
-                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("bouncer_command_error")) }
+                    state.notice?.let { Text(it.text(), modifier = Modifier.testTag("bouncer_command_notice")) }
+                    state.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("bouncer_command_error")) }
                     TextButton(colors = readableTextButtonColors(), onClick = callbacks.onClearFeedback) { Text(stringResource(R.string.action_dismiss)) }
                 }
             }

@@ -843,6 +843,20 @@ internal suspend fun runOnConnectCommands(
     }
 }
 
+internal class AccountRegistrationGuardException(
+    val reason: Reason,
+) : IllegalStateException(reason.diagnostic) {
+    enum class Reason(
+        val diagnostic: String,
+    ) {
+        ALREADY_OPEN("Account setup is already open for this network"),
+        ENDED("Account setup has ended"),
+        NETWORK_MISSING("Network no longer exists"),
+        UNSUPPORTED_NETWORK("Account setup requires an unauthenticated direct network"),
+        CERTIFICATE_REVIEW_REQUIRED("Review the server certificate before retrying"),
+    }
+}
+
 /**
  * Hilt @Singleton connection subsystem. Outlives the foreground service — the service
  * is merely its keeper. Spawns one [ConnectionActor] per connectable network row (BOUNCER_ROOT
@@ -1553,19 +1567,21 @@ class ConnectionManagerImpl
             val lease = AccountRegistrationLease()
             try {
                 actorIntentLock.withLock {
-                    check(networkId !in accountRegistrationLeases) { "Account setup is already open for this network" }
+                    if (networkId in accountRegistrationLeases) throw AccountRegistrationGuardException(AccountRegistrationGuardException.Reason.ALREADY_OPEN)
                     accountRegistrationLeases[networkId] = lease
                     registry.disconnect(networkId)
                 }
                 block { nick ->
                     actorIntentLock.withLock {
-                        check(accountRegistrationLeases[networkId] === lease) { "Account setup has ended" }
+                        if (accountRegistrationLeases[networkId] !== lease) throw AccountRegistrationGuardException(AccountRegistrationGuardException.Reason.ENDED)
                         lease.closeSocket()
-                        val row = networkDao.byId(networkId) ?: error("Network no longer exists")
-                        check(row.role == NetworkRole.DIRECT && row.saslMechanism == SaslMechanism.NONE.name) {
-                            "Account setup requires an unauthenticated direct network"
+                        val row = networkDao.byId(networkId) ?: throw AccountRegistrationGuardException(AccountRegistrationGuardException.Reason.NETWORK_MISSING)
+                        if (row.role != NetworkRole.DIRECT || row.saslMechanism != SaslMechanism.NONE.name) {
+                            throw AccountRegistrationGuardException(AccountRegistrationGuardException.Reason.UNSUPPORTED_NETWORK)
                         }
-                        check(_certPrompts.value.none { it.networkId == networkId }) { "Review the server certificate before retrying" }
+                        if (_certPrompts.value.any { it.networkId == networkId }) {
+                            throw AccountRegistrationGuardException(AccountRegistrationGuardException.Reason.CERTIFICATE_REVIEW_REQUIRED)
+                        }
                         val lifetime = SupervisorJob(scope.coroutineContext[Job])
                         val clientScope = CoroutineScope(scope.coroutineContext + lifetime)
                         val connection =

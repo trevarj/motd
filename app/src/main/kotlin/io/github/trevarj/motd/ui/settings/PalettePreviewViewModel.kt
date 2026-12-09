@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.AppearancePrefs
 import io.github.trevarj.motd.data.prefs.InstalledPalette
@@ -44,7 +45,7 @@ data class PalettePreviewUiState(
     val conflictChoice: PaletteConflictChoice = PaletteConflictChoice.KEEP_BOTH,
     val saving: Boolean = false,
     val completed: Boolean = false,
-    val error: String? = null,
+    val error: SettingsMessage? = null,
 )
 
 @HiltViewModel
@@ -74,10 +75,10 @@ class PalettePreviewViewModel
                         null
                     } else {
                         when {
-                            target == null -> "Update target is no longer installed"
-                            target.catalogId != snapshot?.catalogId -> "Update target no longer tracks this catalog palette"
-                            (target.catalogRevision ?: 0) > (snapshot?.catalogRevision ?: 0) -> "A newer revision is already installed"
-                            state.previousDocument != null && target.document != state.previousDocument -> "Update target changed; reopen its preview"
+                            target == null -> SettingsMessage.Resource(R.string.palette_preview_update_missing)
+                            target.catalogId != snapshot?.catalogId -> SettingsMessage.Resource(R.string.palette_preview_update_tracking_changed)
+                            (target.catalogRevision ?: 0) > (snapshot?.catalogRevision ?: 0) -> SettingsMessage.Resource(R.string.palette_preview_update_newer)
+                            state.previousDocument != null && target.document != state.previousDocument -> SettingsMessage.Resource(R.string.palette_preview_update_content_changed)
                             else -> null
                         }
                     }
@@ -100,16 +101,16 @@ class PalettePreviewViewModel
                         sourceLink = route.sourceLink?.takeIf { it.codePointCount(0, it.length) <= PALETTE_MAX_URL_CHARACTERS },
                     )
                 validateInstalledPalette(installed)
-                require(route.targetInstalledId == null || route.catalogId != null) { "Update needs a trusted catalog snapshot" }
+                if (!(route.targetInstalledId == null || route.catalogId != null)) throw SettingsMessageException(R.string.palette_preview_update_untrusted)
                 val target = appearance.customPalettes.find { it.document.id == route.targetInstalledId }
                 val targetError =
                     if (route.targetInstalledId == null) {
                         null
                     } else {
                         when {
-                            target == null -> "Update target is no longer installed"
-                            target.catalogId != installed.catalogId -> "Update target does not track this catalog palette"
-                            (target.catalogRevision ?: 0) > document.revision -> "A newer revision is already installed"
+                            target == null -> SettingsMessage.Resource(R.string.palette_preview_update_missing)
+                            target.catalogId != installed.catalogId -> SettingsMessage.Resource(R.string.palette_preview_update_wrong_palette)
+                            (target.catalogRevision ?: 0) > document.revision -> SettingsMessage.Resource(R.string.palette_preview_update_newer)
                             else -> null
                         }
                     }
@@ -128,7 +129,7 @@ class PalettePreviewViewModel
                     error = targetError,
                 )
             } catch (error: Exception) {
-                PalettePreviewUiState(error = error.message ?: "Unable to open palette preview")
+                PalettePreviewUiState(error = error.settingsMessage(R.string.palette_preview_open_failed))
             }
 
         fun selectMode(mode: PaletteMode) {
@@ -157,13 +158,14 @@ class PalettePreviewViewModel
             if (!local.value.saving) local.value = local.value.copy(conflict = false)
         }
 
-        fun confirmConflict() {
-            if (local.value.conflict) save(pendingApply, local.value.conflictChoice)
+        fun confirmConflict(copySuffix: String) {
+            if (local.value.conflict) save(pendingApply, local.value.conflictChoice, copySuffix)
         }
 
         private fun save(
             apply: Boolean,
             choice: PaletteConflictChoice? = null,
+            copySuffix: String = "",
         ) {
             val incoming = snapshot ?: return
             if (local.value.saving || local.value.completed) return
@@ -171,19 +173,19 @@ class PalettePreviewViewModel
             viewModelScope.launch {
                 try {
                     val appearance = appearancePrefs.config.first()
-                    require(appearance.customPaletteReadError == null) { "Installed palettes could not be read" }
+                    if (!(appearance.customPaletteReadError == null)) throw SettingsMessageException(R.string.palette_installed_read_failed)
                     val explicitTarget = local.value.targetInstalledId
                     val existing = appearance.customPalettes.find { it.document.id == (explicitTarget ?: incoming.document.id) }
                     if (explicitTarget != null) {
-                        require(existing != null) { "Update target is no longer installed" }
-                        require(existing.catalogId == incoming.catalogId) { "Update target no longer tracks this catalog palette" }
-                        require((existing.catalogRevision ?: 0) <= incoming.document.revision) { "A newer revision is already installed" }
-                        require(existing.document == local.value.previousDocument) { "Update target changed; reopen its preview" }
+                        if (existing == null) throw SettingsMessageException(R.string.palette_preview_update_missing)
+                        if (!(existing.catalogId == incoming.catalogId)) throw SettingsMessageException(R.string.palette_preview_update_tracking_changed)
+                        if (!((existing.catalogRevision ?: 0) <= incoming.document.revision)) throw SettingsMessageException(R.string.palette_preview_update_newer)
+                        if (!(existing.document == local.value.previousDocument)) throw SettingsMessageException(R.string.palette_preview_update_content_changed)
                         val updated = incoming.copy(document = incoming.document.copy(id = explicitTarget))
                         validateInstalledPalette(updated)
                         appearancePrefs.savePalette(updated, apply = false, mode = local.value.mode, targetInstalledId = explicitTarget, expectedTarget = existing)
                     } else {
-                        require(choice == null || existing != null) { "Replace target is no longer installed" }
+                        if (!(choice == null || existing != null)) throw SettingsMessageException(R.string.palette_preview_replace_missing)
                         val reusable =
                             if (incoming.catalogId != null) {
                                 appearance.customPalettes
@@ -227,7 +229,7 @@ class PalettePreviewViewModel
 
                                 destination != null && choice == PaletteConflictChoice.KEEP_BOTH -> {
                                     incoming.copy(
-                                        document = incoming.document.copy(id = UUID.randomUUID().toString(), name = copyName(incoming.document.name)),
+                                        document = incoming.document.copy(id = UUID.randomUUID().toString(), name = copyName(incoming.document.name, copySuffix)),
                                     )
                                 }
 
@@ -247,7 +249,7 @@ class PalettePreviewViewModel
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    local.value = local.value.copy(saving = false, conflict = false, error = error.message ?: "Unable to save palette")
+                    local.value = local.value.copy(saving = false, conflict = false, error = error.settingsMessage(R.string.palette_save_failed))
                 }
             }
         }
@@ -262,10 +264,12 @@ class PalettePreviewViewModel
                 else -> mode
             }
 
-        private fun copyName(name: String): String {
-            val suffix = " (copy)"
+        private fun copyName(
+            name: String,
+            suffix: String,
+        ): String {
             val trimmed = name.trim()
-            val length = minOf(trimmed.codePointCount(0, trimmed.length), 64 - suffix.length)
+            val length = minOf(trimmed.codePointCount(0, trimmed.length), 64 - suffix.codePointCount(0, suffix.length))
             return trimmed.substring(0, trimmed.offsetByCodePoints(0, length)).trimEnd() + suffix
         }
     }

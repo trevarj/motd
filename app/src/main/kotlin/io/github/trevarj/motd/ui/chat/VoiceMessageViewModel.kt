@@ -1,11 +1,13 @@
 package io.github.trevarj.motd.ui.chat
 
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.AiExecutionCoordinator
 import io.github.trevarj.motd.ai.AiExecutionUnavailableException
 import io.github.trevarj.motd.ai.AiFeature
@@ -44,6 +46,7 @@ import io.github.trevarj.motd.audio.VoiceMessageSender
 import io.github.trevarj.motd.audio.VoicePrefs
 import io.github.trevarj.motd.audio.VoiceRecorder
 import io.github.trevarj.motd.audio.VoiceRecordingProfile
+import io.github.trevarj.motd.audio.VoiceSendException
 import io.github.trevarj.motd.audio.VoiceSendProgress
 import io.github.trevarj.motd.audio.VoiceSendRequest
 import io.github.trevarj.motd.ui.nav.ChatRoute
@@ -152,8 +155,8 @@ data class VoiceMessageUiState(
     val staged: StagedVoiceMessage? = null,
     val sending: Boolean = false,
     val progress: VoiceSendProgress? = null,
-    val error: String? = null,
-    val notice: String? = null,
+    val error: VoiceMessageError? = null,
+    @StringRes val notice: Int? = null,
     val transcripts: Map<String, VoiceTranscriptState> = emptyMap(),
     val transcriptionEnabled: Boolean = false,
     val transcriptionReady: Boolean = false,
@@ -213,8 +216,17 @@ private data class VoiceTranscriptionConfiguration(
 
 private class VoiceTranscriptCacheException : Exception()
 
-internal const val VOICE_PERMISSION_DENIED_ERROR =
-    "Microphone permission is required to record voice messages. Enable it in system settings and try again."
+sealed interface VoiceMessageError {
+    data class Localized(
+        @StringRes val resourceId: Int,
+        val argument: String? = null,
+        @StringRes val fallbackArgumentRes: Int? = null,
+    ) : VoiceMessageError
+
+    data class Raw(
+        val detail: String,
+    ) : VoiceMessageError
+}
 
 @HiltViewModel
 class VoiceMessageViewModel
@@ -286,7 +298,7 @@ class VoiceMessageViewModel
                         ),
                     )
                 } catch (error: Exception) {
-                    _state.update { it.copy(error = error.message ?: "Could not start recording.") }
+                    _state.update { it.copy(error = error.message?.let { detail -> VoiceMessageError.Raw(detail) } ?: VoiceMessageError.Localized(R.string.voice_record_start_failed)) }
                     return
                 }
             val amplitudes = MutableSharedFlow<Int>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -301,7 +313,7 @@ class VoiceMessageViewModel
                 viewModelScope.launch {
                     if (prefs.takeNoiseFallbackNotice()) {
                         _state.update {
-                            it.copy(notice = "Device noise reduction is unavailable. Recording uses the natural microphone.")
+                            it.copy(notice = R.string.voice_record_noise_fallback)
                         }
                     }
                 }
@@ -338,14 +350,14 @@ class VoiceMessageViewModel
                 try {
                     recorder.stop()
                 } catch (_: IOException) {
-                    _state.update { it.copy(recording = null, error = "Could not finalize the voice recording.") }
+                    _state.update { it.copy(recording = null, error = VoiceMessageError.Localized(R.string.voice_record_finalize_failed)) }
                     return
                 }
             _state.update { current ->
                 current.copy(
                     recording = null,
                     staged = completed?.toStaged(current.config),
-                    error = if (completed == null) "Recording was too short." else null,
+                    error = if (completed == null) VoiceMessageError.Localized(R.string.voice_record_too_short) else null,
                 )
             }
         }
@@ -414,7 +426,7 @@ class VoiceMessageViewModel
 
         /** A denied Android permission must remain visible instead of looking like a broken control. */
         fun recordingPermissionDenied() {
-            _state.update { it.copy(error = VOICE_PERMISSION_DENIED_ERROR) }
+            _state.update { it.copy(error = VoiceMessageError.Localized(R.string.voice_record_permission_denied)) }
         }
 
         fun clearNotice() {
@@ -666,7 +678,13 @@ class VoiceMessageViewModel
                     } catch (error: Exception) {
                         if (sendJob === owner) {
                             _state.update {
-                                it.copy(error = error.message ?: "Voice message failed.")
+                                val message =
+                                    if (error is VoiceSendException) {
+                                        VoiceMessageError.Localized(error.messageRes, error.argument, error.fallbackArgumentRes)
+                                    } else {
+                                        error.message?.let { detail -> VoiceMessageError.Raw(detail) } ?: VoiceMessageError.Localized(R.string.voice_send_failed)
+                                    }
+                                it.copy(error = message)
                             }
                         }
                     } finally {

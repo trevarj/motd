@@ -198,7 +198,7 @@ fun JoinInviteContent(
                             Text(stringResource(R.string.invite_review_continue))
                         }
                     } else {
-                        Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error)
+                        Text(state.error?.text().orEmpty(), color = MaterialTheme.colorScheme.error)
                     }
                 }
 
@@ -214,7 +214,7 @@ fun JoinInviteContent(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("invite_nick"),
                     )
-                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    state.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
                     Button(onClick = onConnect, modifier = Modifier.fillMaxWidth().testTag("invite_connect")) {
                         Text(stringResource(R.string.invite_connect))
                     }
@@ -252,7 +252,7 @@ fun JoinInviteContent(
 
                 JoinInvitePhase.FAILED -> {
                     Text(stringResource(R.string.invite_failed), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.error)
-                    Text(state.error.orEmpty())
+                    Text(state.error?.text().orEmpty())
                     state.actualNick?.let { nick ->
                         if (state.rejectionKind == ChannelJoinRejectionKind.INVITE_ONLY) {
                             Text(stringResource(R.string.invite_ask_sender, nick))

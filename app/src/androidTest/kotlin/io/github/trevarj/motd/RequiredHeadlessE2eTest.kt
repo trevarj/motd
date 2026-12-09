@@ -3,14 +3,17 @@ package io.github.trevarj.motd
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.ActivityManager
+import android.app.LocaleManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.RemoteInput
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.LocaleList
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -1611,9 +1614,36 @@ class RequiredHeadlessE2eTest {
         }
     }
 
+    private fun exerciseAppLanguage() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val locales = requireNotNull(context.getSystemService(LocaleManager::class.java))
+        val original = locales.applicationLocales
+        val originalLabel = context.getString(R.string.chatlist_new_conversation)
+        val rtl = LocaleList.forLanguageTags("ar-XB")
+        val rtlConfiguration = Configuration(context.resources.configuration).apply { setLocales(rtl) }
+        val rtlLabel = context.createConfigurationContext(rtlConfiguration).getString(R.string.chatlist_new_conversation)
+        assertTrue(rtlLabel != originalLabel)
+        val fab = hasTestTag("chatlist_new_conversation")
+        try {
+            locales.applicationLocales = rtl
+            val localizedFab = fab and hasContentDescription(rtlLabel)
+            compose.waitUntil(15_000) { compose.onAllNodes(localizedFab).fetchSemanticsNodes().size == 1 }
+            compose.onNode(localizedFab).assertIsDisplayed()
+            compose.onNode(localizedFab).performClick()
+            compose.onNodeWithTag("new_conversation_input", useUnmergedTree = true).assertIsDisplayed()
+            requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        } finally {
+            locales.applicationLocales = original
+        }
+        compose.waitUntil(15_000) { compose.onAllNodes(fab and hasContentDescription(originalLabel)).fetchSemanticsNodes().size == 1 }
+        milestones.record("app_language_changed_and_restored")
+    }
+
     @Test
     fun bootstrappedNavigationSettingsAndBouncerSmoke() {
         val (bootstrap, network) = launchBootstrapped()
+        exerciseAppLanguage()
         exerciseHostedProfileMetadata(compose, bootstrap, milestones) {
             requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
         }

@@ -93,6 +93,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -866,7 +867,7 @@ fun MessageBubble(
                     Text(
                         text = botDisplayName(displaySender, isBot),
                         color = nameColor,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                         fontWeight = FontWeight.Bold,
                         // Friend tint: a subtle theme-primary rounded background behind the name,
                         // layered under the nick color.
@@ -2141,7 +2142,7 @@ private fun TwoLineMessageRow(
                     Text(
                         text = botDisplayName(displaySender, isBot),
                         color = nameColor,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -3083,7 +3084,7 @@ internal fun ReplyMiniBubble(
             Text(
                 text = reply.sender,
                 color = accent,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
                 fontWeight = FontWeight.SemiBold,
             )
             Text(

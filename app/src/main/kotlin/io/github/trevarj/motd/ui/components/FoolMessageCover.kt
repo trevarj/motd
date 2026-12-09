@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.ui.components
 
 import android.os.Build
+import android.text.TextDirectionHeuristics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -78,6 +79,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
@@ -143,13 +145,37 @@ internal fun FoolBodyText(
     onLinkLongPress: (() -> Unit)? = null,
     onSenderLongClick: (() -> Unit)? = null,
     onMentionLongClick: ((String) -> Unit)? = null,
-    onTextPositioned: ((LayoutCoordinates, TextLayoutResult) -> Unit)? = null,
+    onTextPositioned: ((LayoutCoordinates, TextLayoutResult, Int) -> Unit)? = null,
 ) {
     val selecting = LocalMessageSelection.current != null
-    val nativeLayout = remember(text, selecting) { mutableStateOf<TextLayoutResult?>(null) }
-    val chips = remember(text) { text.getStringAnnotations(NICK_CHIP_RANGE, 0, text.length) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val senderEnd =
+        remember(text, inlineBody, selecting, rtl) {
+            if (!inlineBody || selecting) {
+                0
+            } else {
+                val bodyStart = text.getStringAnnotations(FOOL_BODY_RANGE, 0, text.length).firstOrNull()?.start ?: 0
+                val firstStrong = TextDirectionHeuristics.FIRSTSTRONG_LTR
+                if (bodyStart > 0 && (rtl || firstStrong.isRtl(text, 0, bodyStart) || firstStrong.isRtl(text, bodyStart, text.length - bodyStart))) {
+                    var end = bodyStart
+                    while (end > 0 && text[end - 1].isWhitespace()) end--
+                    end
+                } else {
+                    0
+                }
+            }
+        }
+    // Native selection copies its Text input; never give it display-only bidi controls.
+    val displayed = remember(text, selecting, senderEnd, rtl) { if (selecting) text else text.withDisplayBidiIsolation(senderEnd, rtl) }
+    val rawSender =
+        remember(text, senderEnd, concealment.concealed) {
+            if (senderEnd > 0 && concealment.concealed) text.text.substring(0, senderEnd) else null
+        }
+    val senderOffset = if (senderEnd > 0) 1 else 0
+    val nativeLayout = remember(displayed, selecting) { mutableStateOf<TextLayoutResult?>(null) }
+    val chips = remember(displayed) { displayed.getStringAnnotations(NICK_CHIP_RANGE, 0, displayed.length) }
     if (chips.isEmpty()) {
-        FoolBodyTextHost(text, modifier, color, style, maxLines, overflow, concealment, inlineBody, onLinkLongPress, nativeLayout, onSenderLongClick = onSenderLongClick, onMentionLongClick = onMentionLongClick, onTextPositioned = onTextPositioned)
+        FoolBodyTextHost(displayed, modifier, color, style, maxLines, overflow, concealment, inlineBody, onLinkLongPress, nativeLayout, onSenderLongClick = onSenderLongClick, onMentionLongClick = onMentionLongClick, onTextPositioned = onTextPositioned, senderOffset = senderOffset, rawSender = rawSender)
         return
     }
     val density = LocalDensity.current
@@ -170,15 +196,15 @@ internal fun FoolBodyText(
     BoxWithConstraints(modifier.then(layoutSemantics)) {
         val width = constraints.maxWidth
         val prepared =
-            remember(text, chips, width, density, measurer, resolvedStyle, layoutDirection, emojiRenderer) {
+            remember(displayed, chips, width, density, measurer, resolvedStyle, layoutDirection, emojiRenderer) {
                 val horizontal = with(density) { 4.dp.toPx() }
                 val vertical = with(density) { 1.dp.toPx() }
                 val available = (width - horizontal * 2).toInt().coerceAtLeast(1)
-                val builder = AnnotatedString.Builder(text)
+                val builder = AnnotatedString.Builder(displayed)
                 val content = mutableMapOf<String, InlineTextContent>()
                 val captionStyle = resolvedStyle.copy(lineHeight = TextUnit.Unspecified)
                 chips.forEach { chip ->
-                    val caption = text.subSequence(chip.start, chip.end).let { emojiRenderer?.annotate(it) ?: it }
+                    val caption = displayed.subSequence(chip.start, chip.end).let { emojiRenderer?.annotate(it) ?: it }
                     val wrapped = measurer.measure(caption, captionStyle, constraints = Constraints(maxWidth = available))
                     for (line in 0 until wrapped.lineCount) {
                         val from = wrapped.getLineStart(line)
@@ -207,7 +233,38 @@ internal fun FoolBodyText(
                 }
                 builder.toAnnotatedString() to content
             }
-        FoolBodyTextHost(prepared.first, Modifier, color, style, maxLines, overflow, concealment, inlineBody, onLinkLongPress, nativeLayout, prepared.second, onSenderLongClick, onMentionLongClick, onTextPositioned)
+        FoolBodyTextHost(prepared.first, Modifier, color, style, maxLines, overflow, concealment, inlineBody, onLinkLongPress, nativeLayout, prepared.second, onSenderLongClick, onMentionLongClick, onTextPositioned, senderOffset, rawSender)
+    }
+}
+
+/** Isolate displayed runs outside their link/style spans, leaving copy and click payloads alone. */
+internal fun AnnotatedString.withDisplayBidiIsolation(
+    senderEnd: Int,
+    rtl: Boolean,
+): AnnotatedString {
+    val ircLinks =
+        getStringAnnotations(NON_WEB_LINK_RANGE, 0, length).filter {
+            if (!it.item.startsWith("irc://", ignoreCase = true) && !it.item.startsWith("ircs://", ignoreCase = true)) return@filter false
+            val paragraphStart = maxOf(senderEnd, text.lastIndexOf('\n', it.start - 1) + 1)
+            rtl || TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, paragraphStart, it.end - paragraphStart)
+        }
+    if (senderEnd == 0 && ircLinks.isEmpty()) return this
+    val source = this
+    return buildAnnotatedString {
+        if (senderEnd > 0) {
+            append('\u2068') // First-strong isolate: the sender may be LTR or RTL.
+            append(source, 0, senderEnd)
+            append('\u2069')
+        }
+        var cursor = senderEnd
+        for (link in ircLinks) {
+            append(source, cursor, link.start)
+            append('\u2066') // The IRC scheme and authority are LTR, even in an RTL paragraph.
+            append(source, link.start, link.end)
+            append('\u2069')
+            cursor = link.end
+        }
+        append(source, cursor, source.length)
     }
 }
 
@@ -226,12 +283,15 @@ private fun FoolBodyTextHost(
     inlineContent: Map<String, InlineTextContent> = emptyMap(),
     onSenderLongClick: (() -> Unit)? = null,
     onMentionLongClick: ((String) -> Unit)? = null,
-    onTextPositioned: ((LayoutCoordinates, TextLayoutResult) -> Unit)? = null,
+    onTextPositioned: ((LayoutCoordinates, TextLayoutResult, Int) -> Unit)? = null,
+    senderOffset: Int = 0,
+    rawSender: String? = null,
 ) {
     val ranges = remember(text) { text.getStringAnnotations(FOOL_BODY_RANGE, 0, text.length) }
     val start = ranges.minOfOrNull { it.start } ?: if (inlineBody) text.length else 0
     val end = ranges.maxOfOrNull { it.end } ?: text.length
     val concealed = concealment.concealed && start < end
+    val senderLabel = if (concealed) rawSender ?: text.text.substring(0, start).trim() else ""
     val reveal = stringResource(R.string.chat_fool_reveal)
     val fill = MaterialTheme.colorScheme.surfaceContainerHighest
     val nativeBlur = Build.VERSION.SDK_INT >= 31 && LocalSurfaceEffects.current.enabled
@@ -420,7 +480,7 @@ private fun FoolBodyTextHost(
                             it
                         } else {
                             it.onGloballyPositioned { coordinates ->
-                                layout?.let { onTextPositioned(coordinates, it) }
+                                layout?.let { onTextPositioned(coordinates, it, senderOffset) }
                             }
                         }
                     }.then(linkLongPressModifier)
@@ -441,11 +501,7 @@ private fun FoolBodyTextHost(
                                 }.onFocusChanged { revealFocused = it.isFocused }
                                 .focusable()
                                 .clearAndSetSemantics {
-                                    contentDescription =
-                                        text.text
-                                            .substring(0, start)
-                                            .trim()
-                                            .let { if (it.isEmpty()) reveal else "$it, $reveal" }
+                                    contentDescription = if (senderLabel.isEmpty()) reveal else "$senderLabel, $reveal"
                                     onClick(label = reveal) {
                                         concealment.onReveal()
                                         true
@@ -453,7 +509,7 @@ private fun FoolBodyTextHost(
                                     senderLink?.let { link ->
                                         customActions =
                                             listOf(
-                                                CustomAccessibilityAction(text.text.substring(0, start).trim()) {
+                                                CustomAccessibilityAction(senderLabel) {
                                                     link.linkInteractionListener?.onClick(link)
                                                     true
                                                 },

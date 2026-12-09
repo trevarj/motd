@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.invite
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
@@ -35,7 +36,7 @@ data class CreateInviteUiState(
     val channelKey: String = "",
     val includeKeyConfirmed: Boolean = false,
     val qrText: String? = null,
-    val error: String? = null,
+    val error: InviteMessage? = null,
 )
 
 @HiltViewModel
@@ -58,9 +59,9 @@ class CreateInviteViewModel
             initialized = true
             viewModelScope.launch {
                 try {
-                    val buffer = buffers.observeBuffer(bufferId).first() ?: error("Conversation no longer exists")
-                    if (buffer.type != BufferType.CHANNEL) error("Only channels can be invited to")
-                    val network = networks.networkById(buffer.networkId) ?: error("Network no longer exists")
+                    val buffer = buffers.observeBuffer(bufferId).first() ?: throw InviteMessageException(R.string.invite_error_conversation_missing)
+                    if (buffer.type != BufferType.CHANNEL) throw InviteMessageException(R.string.invite_error_not_channel)
+                    val network = networks.networkById(buffer.networkId) ?: throw InviteMessageException(R.string.invite_error_network_missing)
                     val endpoint = endpointResolver.resolve(network)
                     val normalize = connections.clientFor(network.id)?.isupport?.let { support -> support::normalize } ?: { value: String -> value.lowercase() }
                     val storedKey = enrollment.channelKey(network.id, normalize(buffer.ircTarget)).orEmpty()
@@ -79,7 +80,7 @@ class CreateInviteViewModel
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    _state.value = CreateInviteUiState(loading = false, error = error.message ?: "Invite unavailable")
+                    _state.value = CreateInviteUiState(loading = false, error = error.inviteMessage(R.string.invite_error_unavailable))
                 }
             }
         }
@@ -114,7 +115,7 @@ class CreateInviteViewModel
                         qrText = JoinInviteCodec.installUri(invite),
                         error = null,
                     )
-            }.onFailure { _state.value = state.copy(qrText = null, error = it.message) }
+            }.onFailure { _state.value = state.copy(qrText = null, error = it.inviteMessage(R.string.invite_error_unavailable)) }
         }
     }
 
@@ -126,30 +127,30 @@ class InviteEndpointResolver
     ) {
         internal suspend fun resolve(network: NetworkEntity): InviteEndpoint =
             when (network.role) {
-                NetworkRole.BOUNCER_ROOT -> error("Bouncer control connections cannot be shared")
+                NetworkRole.BOUNCER_ROOT -> throw InviteMessageException(R.string.invite_error_bouncer_control)
                 NetworkRole.DIRECT -> resolveDirectInviteEndpoint(network, network.id in bouncerKinds.zncNetworkIds.first())
                 NetworkRole.BOUNCER_CHILD -> resolveSojuEndpoint(network)
             }
 
         private suspend fun resolveSojuEndpoint(child: NetworkEntity): InviteEndpoint {
-            val rootId = child.parentId ?: error("Bouncer network has no root connection")
-            val netId = child.bouncerNetId ?: error("Bouncer network has no upstream identifier")
-            val client = connections.clientFor(rootId) ?: error("Connect the bouncer before creating an invitation")
+            val rootId = child.parentId ?: throw InviteMessageException(R.string.invite_error_bouncer_root_missing)
+            val netId = child.bouncerNetId ?: throw InviteMessageException(R.string.invite_error_bouncer_identifier_missing)
+            val client = connections.clientFor(rootId) ?: throw InviteMessageException(R.string.invite_error_bouncer_connect_first)
             val attrs =
                 resolveBouncerInviteAttrs(client.bouncerNetworks.value, netId, client::bouncerListNetworks)
-                    ?: error("Bouncer did not return upstream details")
-            if (!attrs["pass"].isNullOrBlank()) error("This upstream requires a password that invitations do not share")
-            val host = attrs["host"]?.takeIf(String::isNotBlank) ?: error("Bouncer did not return an upstream host")
-            if (host.startsWith("/", true) || host.startsWith("irc+unix", true)) error("Unix IRC endpoints cannot be shared")
-            if ("://" in host) error("Bouncer returned an invalid upstream host")
+                    ?: throw InviteMessageException(R.string.invite_error_bouncer_details_missing)
+            if (!attrs["pass"].isNullOrBlank()) throw InviteMessageException(R.string.invite_error_bouncer_password_required)
+            val host = attrs["host"]?.takeIf(String::isNotBlank) ?: throw InviteMessageException(R.string.invite_error_bouncer_host_missing)
+            if (host.startsWith("/", true) || host.startsWith("irc+unix", true)) throw InviteMessageException(R.string.invite_error_unix_endpoint)
+            if ("://" in host) throw InviteMessageException(R.string.invite_error_bouncer_invalid_host)
             val tls =
                 when (attrs["tls"]) {
                     null, "1" -> true
                     "0" -> false
-                    else -> error("Bouncer returned invalid TLS metadata")
+                    else -> throw InviteMessageException(R.string.invite_error_bouncer_invalid_tls)
                 }
             val port = attrs["port"]?.toIntOrNull() ?: if (tls) DEFAULT_TLS_PORT else DEFAULT_PLAIN_PORT
-            if (port !in 1..65535) error("Bouncer returned an invalid upstream port")
+            if (port !in 1..65535) throw InviteMessageException(R.string.invite_error_bouncer_invalid_port)
             return InviteEndpoint(host, port, tls)
         }
     }
@@ -174,10 +175,10 @@ internal fun resolveDirectInviteEndpoint(
     network: NetworkEntity,
     isZnc: Boolean,
 ): InviteEndpoint {
-    if (network.role != NetworkRole.DIRECT) error("Only direct network rows have direct endpoints")
+    if (network.role != NetworkRole.DIRECT) throw InviteMessageException(R.string.invite_error_not_direct)
     if (isZnc || network.saslUser?.contains('/') == true || network.serverPassword?.let { '/' in it } == true) {
-        error("This bouncer does not expose its upstream IRC endpoint")
+        throw InviteMessageException(R.string.invite_error_bouncer_hidden_endpoint)
     }
-    if (!network.serverPassword.isNullOrBlank()) error("This server requires a password that invitations do not share")
+    if (!network.serverPassword.isNullOrBlank()) throw InviteMessageException(R.string.invite_error_server_password_required)
     return InviteEndpoint(network.host, network.port, network.tls)
 }

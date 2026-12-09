@@ -96,7 +96,6 @@ import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
-import java.text.NumberFormat
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -394,7 +393,7 @@ fun NetworkSettingsContent(
                         supportingContent = { Text(stringResource(R.string.network_settings_stored_messages_desc)) },
                         trailingContent = {
                             io.github.trevarj.motd.ui.components
-                                .MetadataPill(state.storedMessages?.let { NumberFormat.getIntegerInstance().format(it) } ?: "…")
+                                .MetadataPill(state.storedMessages?.let { formatSettingsCount(it) } ?: "…")
                         },
                         modifier = Modifier.testTag("network_settings_stored_messages"),
                         colors =
@@ -1137,7 +1136,7 @@ private fun syncEstimateLabel(estimate: Long?): String? =
     when {
         estimate == null -> null
         estimate == 0L -> stringResource(R.string.network_settings_resync_estimate_none)
-        else -> stringResource(R.string.network_settings_resync_estimate, NumberFormat.getIntegerInstance().format(estimate))
+        else -> stringResource(R.string.network_settings_resync_estimate, formatSettingsCount(estimate))
     }
 
 private fun historySyncResultMessage(

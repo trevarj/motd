@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.ui.settings.bouncer
 
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.bouncer.BouncerServResult
+import io.github.trevarj.motd.ui.settings.SettingsMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -42,6 +44,6 @@ class BouncerControlModelsTest {
 
     @Test fun result_summary_never_surfaces_sensitive_failure_details() {
         val result = BouncerServResult.Failed("user update -password <redacted>", "secret leaked")
-        assertEquals("BouncerServ command failed", result.safeSummary())
+        assertEquals(SettingsMessage.Resource(R.string.bouncer_command_failed), result.safeSummary())
     }
 }

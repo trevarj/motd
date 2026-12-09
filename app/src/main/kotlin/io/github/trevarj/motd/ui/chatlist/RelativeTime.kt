@@ -1,74 +1,132 @@
 package io.github.trevarj.motd.ui.chatlist
 
-import java.util.Calendar
+import android.content.Context
+import android.database.ContentObserver
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.trevarj.motd.R
+import io.github.trevarj.motd.data.prefs.TimeFormat
+import io.github.trevarj.motd.ui.components.localEpochDay
+import io.github.trevarj.motd.ui.components.rememberTimeDisplayZone
+import io.github.trevarj.motd.ui.components.resolveIs24Hour
+import io.github.trevarj.motd.ui.theme.LocalTimestampConfig
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
-import java.util.concurrent.TimeUnit
+import java.util.TimeZone
+import android.icu.text.DateFormat as IcuDateFormat
+import android.icu.util.TimeZone as IcuTimeZone
 
-/**
- * Telegram-style compact relative timestamp for chat-list rows.
- *
- * - < 1 min: "now"
- * - < 1 hour: "5m"
- * - same calendar day: "14:32" (or "2:32 PM" when [is24Hour] is false)
- * - within the last week: weekday abbreviation ("Mon")
- * - older: "12/03" (day/month)
- *
- * [is24Hour] only affects the same-day branch; defaults to true so existing callers/tests are
- * unaffected. It is independent of whether message timestamps are shown in the chat itself.
- */
-fun relativeChatTime(
-    timeMs: Long,
-    nowMs: Long = System.currentTimeMillis(),
-    is24Hour: Boolean = true,
-): String {
-    val delta = nowMs - timeMs
-    if (delta < TimeUnit.MINUTES.toMillis(1)) return "now"
-    if (delta < TimeUnit.HOURS.toMillis(1)) {
-        return "${TimeUnit.MILLISECONDS.toMinutes(delta)}m"
+// Confine each formatter to its presentation scope (SimpleDateFormat is mutable).
+internal class RelativeChatTimeFormatter(
+    context: Context,
+    private val zone: TimeZone,
+    private val format: TimeFormat,
+    customPattern: String = "",
+    deviceIs24Hour: Boolean = DateFormat.is24HourFormat(context),
+) {
+    private val locale = context.resources.configuration.locales[0]
+    private val now = context.getString(R.string.relative_time_now)
+    private val date = Date()
+    private val minutes by lazy(LazyThreadSafetyMode.NONE) { arrayOfNulls<String>(60) }
+    private val minuteFormat by lazy(LazyThreadSafetyMode.NONE) { MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.NARROW) }
+    private val weekday by lazy(LazyThreadSafetyMode.NONE) { localizedDateFormat("EEE") }
+    private val monthDay by lazy(LazyThreadSafetyMode.NONE) { localizedDateFormat("MMdd") }
+    private val clock by lazy(LazyThreadSafetyMode.NONE) {
+        val skeleton = if (resolveIs24Hour(format, deviceIs24 = deviceIs24Hour)) "Hm" else "hm"
+        val custom =
+            if (format == TimeFormat.CUSTOM) {
+                try {
+                    dateFormat(customPattern)
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            } else {
+                null
+            }
+        custom ?: dateFormat(DateFormat.getBestDateTimePattern(locale, skeleton))
     }
 
-    val now = Calendar.getInstance().apply { timeInMillis = nowMs }
-    val then = Calendar.getInstance().apply { timeInMillis = timeMs }
+    fun format(
+        timeMs: Long,
+        nowMs: Long = System.currentTimeMillis(),
+    ): String {
+        if (format == TimeFormat.CUSTOM) {
+            date.time = timeMs
+            return clock.format(date)
+        }
+        val delta = nowMs - timeMs
+        if (delta < 60_000L) return now
+        if (delta < 3_600_000L) {
+            val minute = (delta / 60_000L).toInt()
+            return minutes[minute] ?: minuteFormat.format(Measure(minute, MeasureUnit.MINUTE)).also { minutes[minute] = it }
+        }
 
-    val sameDay =
-        now.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
-            now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
-    if (sameDay) {
-        return if (is24Hour) {
-            String.format(
-                Locale.getDefault(),
-                "%02d:%02d",
-                then.get(Calendar.HOUR_OF_DAY),
-                then.get(Calendar.MINUTE),
-            )
-        } else {
-            // Calendar.HOUR is 0-11 with 0 meaning 12 o'clock; the file's other strings are
-            // hardcoded English, so "AM"/"PM" match that existing convention rather than using
-            // AM_PM_STRINGS/locale-aware formatting.
-            val hour12 = then.get(Calendar.HOUR).let { if (it == 0) 12 else it }
-            val marker = if (then.get(Calendar.AM_PM) == Calendar.AM) "AM" else "PM"
-            String.format(
-                Locale.getDefault(),
-                "%d:%02d %s",
-                hour12,
-                then.get(Calendar.MINUTE),
-                marker,
-            )
+        date.time = timeMs
+        return when {
+            localEpochDay(timeMs, zone) == localEpochDay(nowMs, zone) -> clock.format(date)
+            delta < 7 * 86_400_000L -> weekday.format(date)
+            else -> monthDay.format(date)
         }
     }
 
-    if (delta < TimeUnit.DAYS.toMillis(7)) {
-        return then.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault())
-            ?: dayMonth(then)
-    }
+    private fun dateFormat(pattern: String): SimpleDateFormat = SimpleDateFormat(pattern, locale).apply { timeZone = zone }
 
-    return dayMonth(then)
+    private fun localizedDateFormat(skeleton: String): IcuDateFormat = IcuDateFormat.getInstanceForSkeleton(skeleton, locale).apply { timeZone = IcuTimeZone.getTimeZone(zone.id) }
 }
 
-private fun dayMonth(cal: Calendar): String =
-    String.format(
-        Locale.getDefault(),
-        "%02d/%02d",
-        cal.get(Calendar.DAY_OF_MONTH),
-        cal.get(Calendar.MONTH) + 1,
-    )
+internal val LocalChatListTimeFormatter = compositionLocalOf<((Long) -> String)?> { null }
+
+/** Search and chat-list times are independent of the in-chat "show timestamps" toggle. */
+@Composable
+internal fun rememberRelativeChatTimeFormatter(): (Long) -> String {
+    val context = LocalContext.current
+    val locale = LocalResources.current.configuration.locales[0]
+    val zone = rememberTimeDisplayZone()
+    val config = LocalTimestampConfig.current
+    val deviceIs24Hour =
+        if (config.format == TimeFormat.AUTO || config.format == TimeFormat.CUSTOM) {
+            rememberDeviceIs24Hour(context, locale)
+        } else {
+            false
+        }
+    return remember(context, locale, zone, config.format, config.customPattern, deviceIs24Hour) {
+        val formatter = RelativeChatTimeFormatter(context, zone, config.format, config.customPattern, deviceIs24Hour)
+        return@remember { timeMs: Long -> formatter.format(timeMs) }
+    }
+}
+
+@Composable
+private fun rememberDeviceIs24Hour(
+    context: Context,
+    locale: Locale,
+): Boolean {
+    var is24Hour by remember(context, locale) { mutableStateOf(DateFormat.is24HourFormat(context)) }
+    LifecycleResumeEffect(context, locale) {
+        val resolver = context.contentResolver
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    is24Hour = DateFormat.is24HourFormat(context)
+                }
+            }
+        resolver.registerContentObserver(Settings.System.getUriFor(Settings.System.TIME_12_24), false, observer)
+        is24Hour = DateFormat.is24HourFormat(context)
+        onPauseOrDispose { resolver.unregisterContentObserver(observer) }
+    }
+    return is24Hour
+}

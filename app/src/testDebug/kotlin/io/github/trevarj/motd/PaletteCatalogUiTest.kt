@@ -248,7 +248,7 @@ class PaletteCatalogUiTest {
 
         stopServer()
         compose.onNodeWithTag("palette_catalog_refresh").performClick()
-        await { catalog.state.value.error != null && !catalog.state.value.loading }
+        await { catalog.state.value.refreshFailed && !catalog.state.value.loading }
         compose.onNodeWithTag("palette_catalog_cached").assertIsDisplayed()
         compose.onNodeWithTag("palette_catalog_error").assertIsDisplayed()
         compose.onNodeWithTag("palette_list").performScrollToNode(hasTestTag(rowTag()))
@@ -431,7 +431,7 @@ class PaletteCatalogUiTest {
         val invalid = document.copy(id = "single-mode-submission", name = "Invalid single mode", dark = null)
         server.enqueue(response(index(encodePalette(document.copy(revision = 2)).decodeToString(), encodePalette(invalid).decodeToString())))
         compose.onNodeWithTag("palette_catalog_refresh").performClick()
-        await { catalog.state.value.error != null && !catalog.state.value.loading }
+        await { catalog.state.value.refreshFailed && !catalog.state.value.loading }
         compose.onNodeWithTag("palette_catalog_error").assertIsDisplayed()
         compose.onNodeWithTag("palette_catalog_cached").assertIsDisplayed()
         compose.onNodeWithTag(rowTag()).assertIsDisplayed()

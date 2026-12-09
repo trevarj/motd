@@ -95,7 +95,8 @@ fun PaletteEditorScreen(
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (draft != null) {
                 Text(
-                    stringResource(R.string.palette_assignment) + ": " +
+                    stringResource(
+                        R.string.palette_editor_assignment_value,
                         stringResource(
                             when (state.assignmentTarget) {
                                 PaletteMode.LIGHT -> {
@@ -115,6 +116,7 @@ fun PaletteEditorScreen(
                                 }
                             },
                         ),
+                    ),
                     Modifier.padding(horizontal = 12.dp),
                 )
                 val sampleMode =
@@ -183,7 +185,7 @@ fun PaletteEditorScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("palette_editor_error")) }
+                    state.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("palette_editor_error")) }
                     if (state.revisionLimit) Button(onClick = { viewModel.save(false, duplicate = true) }, modifier = Modifier.testTag("palette_editor_duplicate")) { Text(stringResource(R.string.palette_editor_duplicate)) }
                     val name = state.fields["name"] ?: draft.name
                     val nameInvalid = "name" in state.rejectedFields || name.trim().isBlank() || name.trim().codePointCount(0, name.trim().length) > 64 || name.any(Char::isISOControl)
@@ -228,7 +230,7 @@ fun PaletteEditorScreen(
                                 colorRole = "nick_$index"
                             }, modifier = Modifier.fillMaxWidth().testTag("palette_editor_nick_$index")) {
                                 Column {
-                                    Text(stringResource(R.string.palette_editor_nickname_number, index + 1) + " · " + (state.fields["${editMode.name}:nick_$index"] ?: color))
+                                    Text(stringResource(R.string.palette_editor_color_value, stringResource(R.string.palette_editor_nickname_number, index + 1), state.fields["${editMode.name}:nick_$index"] ?: color))
                                     EditorNicknameSwatches(applied, editMode, color, state)
                                     if ("${editMode.name}:nick_$index" in state.rejectedFields || parseColorHex(state.fields["${editMode.name}:nick_$index"] ?: color) == null) Text(stringResource(R.string.palette_editor_hex_error), color = MaterialTheme.colorScheme.error)
                                 }
@@ -243,7 +245,7 @@ fun PaletteEditorScreen(
                     TextButton(colors = readableTextButtonColors(), onClick = { viewModel.addNickname(editMode) }, enabled = colors.nicknameColors.size < 24, modifier = Modifier.testTag("palette_editor_nick_add")) { Text(stringResource(R.string.palette_editor_nick_add)) }
                 }
             } else {
-                Text(state.error ?: stringResource(R.string.palette_editor_loading), Modifier.padding(16.dp))
+                Text(state.error?.text() ?: stringResource(R.string.palette_editor_loading), Modifier.padding(16.dp))
             }
         }
     }
@@ -285,7 +287,7 @@ private fun EditorRoleRow(
     val field = state.fields["${mode.name}:$role"] ?: colors.role(role)
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag("palette_editor_$role")) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label + " · " + field)
+            Text(stringResource(R.string.palette_editor_color_value, label, field))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(24.dp).background(authored, CircleShape))
                 Text(stringResource(R.string.palette_editor_authored))
@@ -343,9 +345,9 @@ private fun EditorColorDialog(
                 OutlinedTextField(value = value, onValueChange = { if (it != value) onChange(it) }, singleLine = true, label = { Text(stringResource(R.string.palette_editor_hex)) }, isError = invalid, supportingText = { if (invalid) Text(stringResource(R.string.palette_editor_hex_error)) }, modifier = Modifier.fillMaxWidth().testTag("palette_editor_hex"))
                 ThemeColorSwatches(selected = parsed, onSelect = { onChange(wallpaperColorHex(it)) })
                 ColorWheel(hsv[0], hsv[1], { h, s -> update(hue = h, saturation = s) }, tag = "palette_editor_wheel", label = stringResource(R.string.palette_editor_wheel))
-                ColorComponentSlider(stringResource(R.string.palette_editor_hue), hsv[0], 0f..360f, hsv[0].toInt().toString(), "palette_editor_hue") { update(hue = it) }
-                ColorComponentSlider(stringResource(R.string.palette_editor_saturation), hsv[1], 0f..1f, "${(hsv[1] * 100).toInt()}%", "palette_editor_saturation") { update(saturation = it) }
-                ColorComponentSlider(stringResource(R.string.palette_editor_brightness), hsv[2], 0f..1f, "${(hsv[2] * 100).toInt()}%", "palette_editor_brightness") { update(brightness = it) }
+                ColorComponentSlider(stringResource(R.string.palette_editor_hue), hsv[0], 0f..360f, stringResource(R.string.palette_editor_hue_value, hsv[0].toInt()), "palette_editor_hue") { update(hue = it) }
+                ColorComponentSlider(stringResource(R.string.palette_editor_saturation), hsv[1], 0f..1f, stringResource(R.string.palette_editor_percent, (hsv[1] * 100).toInt()), "palette_editor_saturation") { update(saturation = it) }
+                ColorComponentSlider(stringResource(R.string.palette_editor_brightness), hsv[2], 0f..1f, stringResource(R.string.palette_editor_percent, (hsv[2] * 100).toInt()), "palette_editor_brightness") { update(brightness = it) }
             }
         },
         confirmButton = { TextButton(colors = readableTextButtonColors(), onClick = onDismiss, enabled = !invalid, modifier = Modifier.testTag("palette_editor_color_done")) { Text(stringResource(R.string.palette_editor_done)) } },

@@ -17,10 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -358,9 +360,14 @@ internal fun ImportModeRow(
 
 @Composable
 private fun ImportPreview(preview: ConfigurationImportPreview) {
+    val locale = LocalLocale.current.platformLocale
+    val exportedAt =
+        remember(preview.exportedAtEpochMillis, locale) {
+            DateFormat.getDateTimeInstance(DateFormat.DEFAULT, DateFormat.DEFAULT, locale).format(Date(preview.exportedAtEpochMillis))
+        }
     Column(Modifier.fillMaxWidth().testTag("backup_import_preview"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionHeader(stringResource(R.string.backup_preview_title))
-        Text(stringResource(R.string.backup_preview_source, preview.appVersion, DateFormat.getDateTimeInstance().format(Date(preview.exportedAtEpochMillis))), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+        Text(stringResource(R.string.backup_preview_source, preview.appVersion, exportedAt), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
         Text(pluralStringResource(R.plurals.backup_preview_networks, preview.networkCount, preview.networkCount))
         Text(stringResource(R.string.backup_preview_changes, preview.addedNetworks, preview.updatedNetworks, preview.removedNetworks))
         Text(stringResource(R.string.backup_preview_folders, preview.folderCount, preview.folderAssignmentCount))

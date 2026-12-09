@@ -91,7 +91,7 @@ class PaletteCatalogTest {
             val document = decodePalette(validFixture().toByteArray())
             assertEquals(listOf(document), first.state.value.palettes)
             assertFalse(first.state.value.cached)
-            assertNull(first.state.value.error)
+            assertFalse(first.state.value.refreshFailed)
             assertArrayEquals(bytes, cache.readBytes())
             val request = server.takeRequest(1, TimeUnit.SECONDS)!!
             assertEquals("/index.json", request.path)
@@ -102,7 +102,7 @@ class PaletteCatalogTest {
             reloaded.refresh()
             assertEquals(listOf(document), reloaded.state.value.palettes)
             assertTrue(reloaded.state.value.cached)
-            assertNotNull(reloaded.state.value.error)
+            assertTrue(reloaded.state.value.refreshFailed)
             assertFalse(reloaded.state.value.loading)
         }
 
@@ -130,7 +130,7 @@ class PaletteCatalogTest {
                 loader.refresh()
                 assertEquals(expected, loader.state.value.palettes)
                 assertTrue(loader.state.value.cached)
-                assertNotNull(loader.state.value.error)
+                assertTrue(loader.state.value.refreshFailed)
                 assertFalse(loader.state.value.loading)
                 assertEquals(good, cache.readText())
             }
@@ -144,13 +144,13 @@ class PaletteCatalogTest {
             val loader = catalog()
             server.enqueue(gzipResponse(good))
             loader.refresh()
-            assertNull(loader.state.value.error)
+            assertFalse(loader.state.value.refreshFailed)
             assertEquals(1, loader.state.value.palettes.size)
             assertEquals(good, cache.readText())
             for (body in listOf(good + " ".repeat(1024 * 1024), index(invalidFixture()))) {
                 server.enqueue(gzipResponse(body))
                 loader.refresh()
-                assertNotNull(loader.state.value.error)
+                assertTrue(loader.state.value.refreshFailed)
                 assertEquals(good, cache.readText())
             }
         }
@@ -167,12 +167,12 @@ class PaletteCatalogTest {
                     .isEmpty(),
             )
             assertFalse(loader.state.value.cached)
-            assertNotNull(loader.state.value.error)
+            assertTrue(loader.state.value.refreshFailed)
             assertEquals(index(invalidFixture()), cache.readText())
             server.enqueue(MockResponse().setBody(index(validFixture())))
             loader.refresh()
             assertEquals(1, loader.state.value.palettes.size)
-            assertNull(loader.state.value.error)
+            assertFalse(loader.state.value.refreshFailed)
         }
 
     @Test
@@ -181,7 +181,7 @@ class PaletteCatalogTest {
             val loader = catalog()
             server.enqueue(MockResponse().setResponseCode(500))
             loader.refresh()
-            assertNotNull(loader.state.value.error)
+            assertTrue(loader.state.value.refreshFailed)
             assertFalse(cache.exists())
             server.enqueue(MockResponse().setBody(index()))
             loader.refresh()
@@ -195,7 +195,7 @@ class PaletteCatalogTest {
             server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", server.url("/other")))
             val loader = catalog()
             loader.refresh()
-            assertNotNull(loader.state.value.error)
+            assertTrue(loader.state.value.refreshFailed)
             assertEquals(1, server.requestCount)
             assertFalse(cache.exists())
         }
@@ -299,7 +299,7 @@ class PaletteCatalogTest {
             assertTrue(request.isCancelled)
             assertTrue(cancellation.isCompleted)
             assertFalse(loader.state.value.loading)
-            assertNull(loader.state.value.error)
+            assertFalse(loader.state.value.refreshFailed)
             assertEquals(good, cache.readText())
             assertEquals(decodePaletteCatalog(good.toByteArray()), loader.state.value.palettes)
             assertTrue(loader.state.value.cached)
@@ -317,7 +317,7 @@ class PaletteCatalogTest {
             withTimeout(20_000) { loader.refresh() }
             val elapsed = (System.nanoTime() - started) / 1_000_000
             assertTrue("Whole deadline exceeded: $elapsed ms", elapsed < 19_000)
-            assertNotNull(loader.state.value.error)
+            assertTrue(loader.state.value.refreshFailed)
             assertFalse(loader.state.value.loading)
             assertFalse(cache.exists())
         }

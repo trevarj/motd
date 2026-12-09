@@ -1,6 +1,5 @@
 package io.github.trevarj.motd.ui.settings
 
-import io.github.trevarj.motd.R
 import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.attachment.PasteBackendConfig
 import io.github.trevarj.motd.data.db.NetworkEntity
@@ -11,7 +10,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "en")
 class SettingsSearchTest {
     @Test
     fun `search matches title summary and keywords case insensitively with title prefix first`() {
@@ -325,41 +330,7 @@ class SettingsSearchTest {
         keywords: String,
     ) = SettingsSearchEntry(title, summary, keywords, SettingsSearchDestination.Page(SettingsSearchPage.ROOT, SettingsTarget.NETWORKS))
 
-    private fun resolve(id: Int): String =
-        when (id) {
-            R.string.settings_notifications -> "Notifications"
-            R.string.settings_notifications_summary -> "Global, server, and channel alerts and watches"
-            R.string.settings_test_alert -> "Test this alert"
-            R.string.settings_composer_formatting_tools -> "Formatting tools"
-            R.string.settings_composer_formatting_tools_desc -> "Show rich text controls"
-            R.string.settings_composer_caret_trail -> "Typing trail"
-            R.string.settings_voice_message_button -> "Show voice-message button"
-            R.string.settings_voice_message_button_desc -> "Show the recording button in IRC chats"
-            R.string.settings_nickname_tap_action -> "Nickname tap action"
-            R.string.settings_nickname_tap_action_desc -> "Choose what happens when you tap a sender"
-            R.string.settings_nick_mention_style -> "Nick mention style"
-            R.string.settings_message_background_opacity -> "Message background opacity"
-            R.string.settings_message_background_opacity_desc -> "Message tint in every layout. 0% removes tint, not blur; content, mention highlights, and semantic rails stay visible."
-            R.string.settings_message_background_blur -> "Message background blur"
-            R.string.settings_message_background_blur_desc -> "Blur the wallpaper behind messages. Lower opacity reveals more blur. Android 12+ only; older devices keep the unblurred tint."
-            R.string.backup_export_title -> "Export configuration"
-            R.string.backup_export_guidance -> "Save settings"
-            R.string.network_settings_connection_section -> "Connection"
-            R.string.network_settings_identity_section -> "Identity and authentication"
-            R.string.network_settings_routing -> "Routing and obfuscation"
-            R.string.network_settings_avatar_section -> "Avatar"
-            R.string.network_settings_tools_section -> "Network tools"
-            R.string.settings_search_network_summary -> "Open this network section"
-            R.string.labs_ai -> "AI"
-            R.string.labs_ai_desc -> "Local voice transcription, composer correction, writing styles and translation. Off by default."
-            R.string.ai_model_library -> "Model Library"
-            R.string.ai_model_library_summary -> "Set up local Whisper models for voice transcription and the Qwen model for composer correction, writing styles and translation."
-            R.string.ai_transcription -> "Voice transcription"
-            R.string.ai_transcription_summary -> "Transcribe voice messages locally"
-            R.string.ai_text_tools -> "Composer text tools"
-            R.string.ai_text_tools_summary -> "Experimental on-device correction, writing styles and translation"
-            else -> "resource-$id"
-        }
+    private fun resolve(id: Int): String = RuntimeEnvironment.getApplication().getString(id)
 
     private fun networkTitle(
         network: String,

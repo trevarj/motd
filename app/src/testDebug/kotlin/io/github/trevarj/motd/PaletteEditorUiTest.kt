@@ -36,6 +36,7 @@ import io.github.trevarj.motd.ui.settings.PaletteHubScreen
 import io.github.trevarj.motd.ui.settings.PaletteHubViewModel
 import io.github.trevarj.motd.ui.settings.PalettePreviewScreen
 import io.github.trevarj.motd.ui.settings.PalettePreviewViewModel
+import io.github.trevarj.motd.ui.settings.SettingsMessage
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.rawFixedThemeScheme
 import io.github.trevarj.motd.ui.theme.themeIdentityPalette
@@ -548,7 +549,8 @@ class PaletteEditorUiTest {
         compose.onNodeWithTag("palette_target_dark").performClick()
         compose.onNodeWithText(context.getString(R.string.palette_duplicate)).performScrollTo().performClick()
         awaitUi { hub!!.state.value.error != null }
-        compose.onNodeWithText(requireNotNull(hub!!.state.value.error)).assertIsDisplayed()
+        val error = hub!!.state.value.error as SettingsMessage.Raw
+        compose.onNodeWithText(error.value).assertIsDisplayed()
         assertNull(editor)
         assertEquals(listOf(InstalledPalette(nearLimit)), current().customPalettes)
         assertEquals(PaletteChoice(), current().paletteSelection.light)
