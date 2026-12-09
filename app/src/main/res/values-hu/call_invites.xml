@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Meghívás hanghívásba…</string>
+    <string name="call_invite_tooltip">Oszd meg a hívás linkjét ebben a beszélgetésben, vagy küldd el privát üzenetben.</string>
+    <string name="call_invite_title">Meghívás hanghívásba</string>
+    <string name="call_invite_url">Híváslink</string>
+    <string name="call_invite_note">Megjegyzés (nem kötelező)</string>
+    <string name="call_invite_paste">Link beillesztése</string>
+    <string name="call_invite_choose_provider">Szolgáltató kiválasztása…</string>
+    <string name="call_invite_provider_needs_link">Illeszd be egy Mumble-szerver linkjét</string>
+    <string name="call_invite_provider_needs_host">Állítsd be a szerver címét a Beállításokban</string>
+    <string name="call_invite_provider_unavailable">Egyetlen alkalmazás sem tudta megnyitni ezt a szolgáltatást.</string>
+    <string name="call_invite_new_jitsi">Új Jitsi-link</string>
+    <string name="call_invite_jitsi_not_live">A link létrehozása nem indítja el a hívást.</string>
+    <string name="call_invite_audience">Címzettek</string>
+    <string name="call_invite_network">Hálózat: %1$s</string>
+    <string name="call_invite_channel">Egy üzenet ide: %1$s</string>
+    <string name="call_invite_current_dm">Privát üzenet neki: %1$s</string>
+    <string name="call_invite_selected_dms">Külön privát üzenet minden kiválasztott becenévhez</string>
+    <string name="call_invite_filter">Becenév keresése</string>
+    <string name="call_invite_no_nicks">Nincs egyező becenév.</string>
+    <string name="call_invite_privacy">Előfordulhat, hogy a link birtokában bárki csatlakozhat a híváshoz. Az IRC-üzenetek naplózhatók vagy továbbíthatók.</string>
+    <string name="call_invite_invalid_url">Adj meg egy vendégeknek szóló híváslinket vagy egy bejelentkezési adatok nélküli Mumble-címet.</string>
+    <string name="call_invite_empty_clipboard">Nincs beilleszthető linkszöveg a vágólapon.</string>
+    <string name="call_invite_unavailable">Ebből a beszélgetésből most nem küldhetsz meghívót.</string>
+    <string name="call_invite_send_channel">Meghívó közzététele itt: %1$s</string>
+    <string name="call_invite_send_dm">Meghívó küldése neki: %1$s</string>
+    <string name="call_invite_choose_nicks">Válaszd ki a címzettek becenevét</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Meghívó küldése %1$d becenévnek privát üzenetben</item>
+        <item quantity="other">Meghívó küldése %1$d becenévnek privát üzenetben</item>
+    </plurals>
+    <string name="call_invite_too_long">A meghívó nem fér el egy IRC-üzenetben. Rövidítsd le a megjegyzést, vagy használj rövidebb vendéglinket.</string>
+    <string name="call_invite_failed">Nem sikerült a meghívót a küldési sorba tenni. Próbáld újra.</string>
+    <string name="call_invite_uncertain">Nem sikerült megállapítani, mely meghívók kerültek a küldési sorba. Mielőtt újra próbálkozol, ellenőrizd a beszélgetéseket.</string>
+    <string name="call_invite_close">Bezárás</string>
+    <string name="call_invite_wire_failed">Nem sikerült elküldeni a meghívót ennek a címzettnek: %1$s. Új meghívó küldése előtt ellenőrizd a címzettet.</string>
+    <string name="call_invite_sending">Meghívó küldése…</string>
+    <string name="call_invite_open_room">Szoba megnyitása (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d meghívó került a küldési sorba. Csak azok a becenevek maradtak kijelölve, amelyekhez nem sikerült sorba állítani a meghívót.</item>
+        <item quantity="other">%1$d meghívó került a küldési sorba. Csak azok a becenevek maradtak kijelölve, amelyekhez nem sikerült sorba állítani a meghívót.</item>
+    </plurals>
+
+    <string name="call_card_title">Híváslink</string>
+    <string name="call_card_open">Megnyitás</string>
+    <string name="call_card_open_discord">Megnyitás a Discordban</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Egyetlen alkalmazás sem tudta megnyitni ezt a híváslinket</string>
+    <string name="call_card_copy_title">Másolod ezt a híváslinket?</string>
+    <string name="call_card_copy">Eredeti link másolása</string>
+
+    <string name="labs_voice_invites">Meghívók hang- és videóhívásokra</string>
+    <string name="labs_voice_invites_desc">Ossz meg hang- és videóhívásra mutató linkeket. A híváskártyák akkor jelennek meg a beszélgetésben, ha a linkelőnézetek és a híváskártyák is be vannak kapcsolva.</string>
+    <string name="settings_search_keywords_voice_invites">híváskártyák megbeszélések meghívók vendéglinkek saját szerveren futó hívásszolgáltatók %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Híváskártyák megjelenítése</string>
+    <string name="settings_show_call_cards_desc">Ha a linkelőnézetek be vannak kapcsolva, a híváslinkekhez kártya jelenik meg előnézet lekérése nélkül.</string>
+    <string name="settings_search_keywords_call_cards">híváskártyák hang videó megbeszélés vendég meghívó előnézetek</string>
+    <string name="settings_call_providers">Saját szerveren futó hívásszolgáltatások</string>
+    <string name="settings_call_providers_desc">Igény szerint megadhatod a saját szerveren futó hívásszolgáltatásaid HTTPS-címeit.</string>
+    <string name="settings_search_keywords_call_providers">saját szerver hang videó hívás szolgáltató HTTPS URL eredet alapútvonal vendég webes felület %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Nincs beállítva</string>
+    <string name="settings_call_provider_base">HTTPS-alapcím</string>
+    <string name="settings_call_provider_base_desc">A nyilvános HTTPS-címet add meg az esetleges közös alapútvonallal együtt, ne egy szoba linkjét. A beállítás törléséhez hagyd üresen a mezőt.</string>
+    <string name="settings_call_provider_livekit">LiveKit webes vendégfelülete</string>
+    <string name="settings_call_provider_livekit_desc">A vendégeknek szóló HTTPS-webhely címét add meg, ne WSS-szervercímet, szobanevet vagy hozzáférési tokent. A beállítás törléséhez hagyd üresen a mezőt.</string>
+    <string name="settings_call_provider_invalid">Adj meg egy HTTPS-eredetet, szükség esetén alapútvonallal, felhasználónév, jelszó, lekérdezés és töredékazonosító nélkül.</string>
+</resources>

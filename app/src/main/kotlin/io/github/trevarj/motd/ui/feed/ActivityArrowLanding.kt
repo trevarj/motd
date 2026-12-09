@@ -76,19 +76,18 @@ internal class ActivityArrowLanding(
         scope.launch { list.scrollToItem(0) }
     }
 
-    fun interactions(): Modifier =
-        Modifier
-            .onPreviewKeyEvent {
-                dismiss()
-                false
-            }.pointerInput(this) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val type = awaitPointerEvent(PointerEventPass.Initial).type
-                        if (type == PointerEventType.Press || type == PointerEventType.Scroll) dismiss()
-                    }
+    fun Modifier.interactions(): Modifier =
+        onPreviewKeyEvent {
+            dismiss()
+            false
+        }.pointerInput(this@ActivityArrowLanding) {
+            awaitPointerEventScope {
+                while (true) {
+                    val type = awaitPointerEvent(PointerEventPass.Initial).type
+                    if (type == PointerEventType.Press || type == PointerEventType.Scroll) dismiss()
                 }
             }
+        }
 
     private fun stillAt(item: Mark): Boolean =
         !list.isScrollInProgress &&
@@ -97,8 +96,8 @@ internal class ActivityArrowLanding(
             }
 
     @Composable
-    fun tick(): Modifier {
-        val item = landed ?: return Modifier
+    fun Modifier.tick(): Modifier {
+        val item = landed ?: return this
         val scale = scope.coroutineContext[MotionDurationScale]
         val growth = remember(item) { Animatable(if (scale?.scaleFactor == 0f) 1f else 0f) }
         LaunchedEffect(item) {
@@ -109,7 +108,7 @@ internal class ActivityArrowLanding(
             if (landed === item) landed = null
         }
         val accent = MaterialTheme.colorScheme.primary
-        return Modifier.drawWithContent {
+        return drawWithContent {
             drawContent()
             if (!stillAt(item)) return@drawWithContent
             val width = 2.dp.toPx()

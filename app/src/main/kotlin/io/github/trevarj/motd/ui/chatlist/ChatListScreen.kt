@@ -1717,13 +1717,15 @@ internal fun FolderTabStrip(
     ) {
         Row(
             modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .selectableGroup()
-                    .testTag("chatlist_folder_tabs")
-                    .padding(horizontal = 12.dp)
-                    .then(destination.paint(MaterialTheme.colorScheme.secondaryContainer)),
+                with(destination) {
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .selectableGroup()
+                        .testTag("chatlist_folder_tabs")
+                        .padding(horizontal = 12.dp)
+                        .paint(MaterialTheme.colorScheme.secondaryContainer)
+                },
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (showAllTab) {

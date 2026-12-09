@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Sesli aramaya davet et…</string>
+    <string name="call_invite_tooltip">Arama bağlantısını bu sohbette paylaşın veya özel mesajla gönderin.</string>
+    <string name="call_invite_title">Sesli aramaya davet et</string>
+    <string name="call_invite_url">Arama bağlantısı</string>
+    <string name="call_invite_note">Not (isteğe bağlı)</string>
+    <string name="call_invite_paste">Bağlantıyı yapıştır</string>
+    <string name="call_invite_choose_provider">Sağlayıcı seç…</string>
+    <string name="call_invite_provider_needs_link">Mumble sunucu bağlantısını yapıştırın</string>
+    <string name="call_invite_provider_needs_host">Ayarlardan bir sunucu yapılandırın</string>
+    <string name="call_invite_provider_unavailable">Hiçbir uygulama bu sağlayıcıyı açamadı.</string>
+    <string name="call_invite_new_jitsi">Yeni Jitsi bağlantısı</string>
+    <string name="call_invite_jitsi_not_live">Bağlantı oluşturmak aramayı başlatmaz.</string>
+    <string name="call_invite_audience">Alıcılar</string>
+    <string name="call_invite_network">Ağ: %1$s</string>
+    <string name="call_invite_channel">%1$s kanalına tek mesaj</string>
+    <string name="call_invite_current_dm">%1$s adlı kullanıcıya özel mesaj</string>
+    <string name="call_invite_selected_dms">Seçilen her rumuza özel mesaj gönder</string>
+    <string name="call_invite_filter">Rumuz ara</string>
+    <string name="call_invite_no_nicks">Eşleşen rumuz yok.</string>
+    <string name="call_invite_privacy">Bağlantıya sahip olan herkes aramaya katılabilir. IRC mesajları kayda alınabilir veya başkalarına iletilebilir.</string>
+    <string name="call_invite_invalid_url">Misafir katılım bağlantısı veya oturum açma bilgisi içermeyen bir Mumble adresi girin.</string>
+    <string name="call_invite_empty_clipboard">Yapıştırılacak bağlantı yok.</string>
+    <string name="call_invite_unavailable">Bu sohbetten şu anda davet gönderilemiyor.</string>
+    <string name="call_invite_send_channel">Daveti %1$s kanalında paylaş</string>
+    <string name="call_invite_send_dm">%1$s adlı kullanıcıya davet gönder</string>
+    <string name="call_invite_choose_nicks">Davet gönderilecek rumuzları seçin</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">%1$d rumuza özel mesajla davet gönder</item>
+        <item quantity="other">%1$d rumuza özel mesajla davet gönder</item>
+    </plurals>
+    <string name="call_invite_too_long">Davet tek bir IRC mesajına sığmıyor. Notu kısaltın veya daha kısa bir misafir bağlantısı kullanın.</string>
+    <string name="call_invite_failed">Davet gönderim sırasına alınamadı. Tekrar deneyin.</string>
+    <string name="call_invite_uncertain">Hangi davetlerin gönderim sırasına alındığı doğrulanamadı. Tekrar denemeden önce sohbetleri kontrol edin.</string>
+    <string name="call_invite_close">Kapat</string>
+    <string name="call_invite_wire_failed">%1$s için davet gönderilemedi. Yeni davet göndermeden önce alıcıyı kontrol edin.</string>
+    <string name="call_invite_sending">Davet gönderiliyor…</string>
+    <string name="call_invite_open_room">Odayı aç (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d davet gönderim sırasına alındı. Yalnızca daveti sıraya alınamayan rumuzlar seçili kaldı.</item>
+        <item quantity="other">%1$d davet gönderim sırasına alındı. Yalnızca daveti sıraya alınamayan rumuzlar seçili kaldı.</item>
+    </plurals>
+    <string name="call_card_title">Arama bağlantısı</string>
+    <string name="call_card_open">Aç</string>
+    <string name="call_card_open_discord">Discord’da aç</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Hiçbir uygulama bu arama bağlantısını açamadı</string>
+    <string name="call_card_copy_title">Bu arama bağlantısı kopyalansın mı?</string>
+    <string name="call_card_copy">Orijinal bağlantıyı kopyala</string>
+    <string name="labs_voice_invites">Sesli ve görüntülü arama davetleri</string>
+    <string name="labs_voice_invites_desc">Sesli ve görüntülü arama bağlantılarını paylaşın. Bağlantı önizlemeleri ve arama kartları açıkken arama kartlarını sohbette görün.</string>
+    <string name="settings_search_keywords_voice_invites">arama çağrı kart toplantı davet misafir konuk bağlantı kendi sunucun barındırma arama sağlayıcı %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Arama kartlarını göster</string>
+    <string name="settings_show_call_cards_desc">Bağlantı önizlemeleri açıkken arama bağlantıları için önizleme getirmeden kart göster.</string>
+    <string name="settings_search_keywords_call_cards">arama çağrı kart sesli görüntülü video toplantı misafir konuk davet önizleme</string>
+    <string name="settings_call_providers">Kendi sunucunuzdaki arama sağlayıcıları</string>
+    <string name="settings_call_providers_desc">İsterseniz kendi sunucunuzda barındırdığınız arama sağlayıcılarının HTTPS adreslerini ayarlayın.</string>
+    <string name="settings_search_keywords_call_providers">kendi sunucun barındırma sesli görüntülü video arama çağrı sağlayıcı HTTPS URL köken temel yol misafir konuk web arayüzü %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Yapılandırılmadı</string>
+    <string name="settings_call_provider_base">Temel HTTPS URL’si</string>
+    <string name="settings_call_provider_base_desc">Oda bağlantısı yerine herkese açık HTTPS adresini ve varsa ortak temel yolu kullanın. Adresi kaldırmak için boş bırakın.</string>
+    <string name="settings_call_provider_livekit">LiveKit misafir web arayüzü</string>
+    <string name="settings_call_provider_livekit_desc">WSS sunucu adresi, oda adı veya erişim belirteci yerine misafirlerin kullandığı HTTPS web sitesi adresini girin. Adresi kaldırmak için boş bırakın.</string>
+    <string name="settings_call_provider_invalid">Kullanıcı adı, parola, sorgu veya parça içermeyen bir HTTPS kökeni ya da temel yol girin.</string>
+</resources>

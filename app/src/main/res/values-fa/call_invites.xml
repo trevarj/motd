@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">دعوت به تماس صوتی…</string>
+    <string name="call_invite_tooltip">پیوند تماس را در این گفتگو هم‌رسانی کنید یا آن را در پیام‌های مستقیم بفرستید.</string>
+    <string name="call_invite_title">دعوت به تماس صوتی</string>
+    <string name="call_invite_url">پیوند تماس</string>
+    <string name="call_invite_note">یادداشت (اختیاری)</string>
+    <string name="call_invite_paste">جای‌گذاری پیوند</string>
+    <string name="call_invite_choose_provider">انتخاب ارائه‌دهنده…</string>
+    <string name="call_invite_provider_needs_link">پیوند سرور Mumble را جای‌گذاری کنید</string>
+    <string name="call_invite_provider_needs_host">میزبان را در تنظیمات پیکربندی کنید</string>
+    <string name="call_invite_provider_unavailable">هیچ برنامه‌ای نتوانست این ارائه‌دهنده را باز کند.</string>
+    <string name="call_invite_new_jitsi">پیوند جدید Jitsi</string>
+    <string name="call_invite_jitsi_not_live">ایجاد پیوند تماس را آغاز نمی‌کند.</string>
+    <string name="call_invite_audience">گیرندگان</string>
+    <string name="call_invite_network">شبکه: %1$s</string>
+    <string name="call_invite_channel">یک پیام در %1$s</string>
+    <string name="call_invite_current_dm">پیام مستقیم به %1$s</string>
+    <string name="call_invite_selected_dms">پیام‌های مستقیم جداگانه به نام‌های مستعار انتخاب‌شده</string>
+    <string name="call_invite_filter">یافتن نام مستعار</string>
+    <string name="call_invite_no_nicks">نام مستعار منطبقی پیدا نشد.</string>
+    <string name="call_invite_privacy">هر کس پیوند را داشته باشد ممکن است بتواند به تماس بپیوندد. پیام‌های IRC ممکن است ثبت یا بازفرستاده شوند.</string>
+    <string name="call_invite_invalid_url">پیوند مهمانِ تماس یا نشانی Mumble بدون اطلاعات ورود وارد کنید.</string>
+    <string name="call_invite_empty_clipboard">متن پیوندی برای جای‌گذاری وجود ندارد.</string>
+    <string name="call_invite_unavailable">فعلاً نمی‌توان در این گفتگو دعوت‌نامه فرستاد.</string>
+    <string name="call_invite_send_channel">انتشار دعوت‌نامه در %1$s</string>
+    <string name="call_invite_send_dm">ارسال دعوت‌نامه به %1$s</string>
+    <string name="call_invite_choose_nicks">نام‌های مستعار گیرندگان را انتخاب کنید</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">ارسال دعوت‌نامه با پیام مستقیم به %1$d نام مستعار</item>
+        <item quantity="other">ارسال دعوت‌نامه با پیام مستقیم به %1$d نام مستعار</item>
+    </plurals>
+    <string name="call_invite_too_long">دعوت‌نامه در یک پیام IRC جا نمی‌شود. یادداشت را کوتاه کنید یا از پیوند مهمان کوتاه‌تری استفاده کنید.</string>
+    <string name="call_invite_failed">دعوت‌نامه در صف ارسال قرار نگرفت. دوباره تلاش کنید.</string>
+    <string name="call_invite_uncertain">مشخص نشد کدام دعوت‌نامه‌ها در صف ارسال قرار گرفتند. پیش از تلاش دوباره، گفتگوها را بررسی کنید.</string>
+    <string name="call_invite_close">بستن</string>
+    <string name="call_invite_wire_failed">ارسال به %1$s ناموفق بود. پیش از ارسال دعوت‌نامهٔ جدید، گیرنده را بررسی کنید.</string>
+    <string name="call_invite_sending">در حال ارسال دعوت‌نامه…</string>
+    <string name="call_invite_open_room">باز کردن اتاق (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d دعوت‌نامه در صف ارسال قرار گرفت. فقط نام‌های مستعاری که دعوت‌نامه‌شان در صف قرار نگرفت همچنان انتخاب‌شده‌اند.</item>
+        <item quantity="other">%1$d دعوت‌نامه در صف ارسال قرار گرفت. فقط نام‌های مستعاری که دعوت‌نامه‌شان در صف قرار نگرفت همچنان انتخاب‌شده‌اند.</item>
+    </plurals>
+
+    <string name="call_card_title">پیوند تماس</string>
+    <string name="call_card_open">باز کردن</string>
+    <string name="call_card_open_discord">باز کردن در Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">هیچ برنامه‌ای نتوانست این پیوند تماس را باز کند</string>
+    <string name="call_card_copy_title">این پیوند تماس کپی شود؟</string>
+    <string name="call_card_copy">کپی پیوند اصلی</string>
+
+    <string name="labs_voice_invites">دعوت به تماس صوتی و تصویری</string>
+    <string name="labs_voice_invites_desc">پیوند تماس‌های صوتی و تصویری را هم‌رسانی کنید و وقتی پیش‌نمایش پیوندها و کارت‌های تماس فعال‌اند، کارت‌های تماس را در گفتگو نمایش دهید.</string>
+    <string name="settings_search_keywords_voice_invites">تماس کارت جلسه دعوت دعوت‌نامه مهمان پیوند میزبانی شخصی ارائه‌دهنده تماس %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">نمایش کارت‌های تماس</string>
+    <string name="settings_show_call_cards_desc">وقتی پیش‌نمایش پیوندها فعال است، برای پیوندهای تماس بدون دریافت پیش‌نمایش کارت نشان دهید.</string>
+    <string name="settings_search_keywords_call_cards">تماس کارت صوتی تصویری جلسه مهمان دعوت پیش‌نمایش</string>
+    <string name="settings_call_providers">ارائه‌دهندگان تماس با میزبانی شخصی</string>
+    <string name="settings_call_providers_desc">برای ارائه‌دهندگان تماسی که خودتان میزبانی می‌کنید، نشانی HTTPS اختیاری تنظیم کنید.</string>
+    <string name="settings_search_keywords_call_providers">میزبانی شخصی صوتی تصویری تماس ارائه‌دهنده HTTPS URL نشانی مبدأ مسیر پایه مهمان رابط وب %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">تنظیم نشده</string>
+    <string name="settings_call_provider_base">نشانی پایهٔ HTTPS</string>
+    <string name="settings_call_provider_base_desc">از نشانی عمومی HTTPS و مسیر پایهٔ مشترک (در صورت وجود) استفاده کنید، نه پیوند اتاق. برای پاک کردن، کادر را خالی بگذارید.</string>
+    <string name="settings_call_provider_livekit">رابط وب مهمان LiveKit</string>
+    <string name="settings_call_provider_livekit_desc">از وب‌سایت HTTPS مهمان استفاده کنید، نه نشانی سرور WSS، نام اتاق یا توکن دسترسی. برای پاک کردن، کادر را خالی بگذارید.</string>
+    <string name="settings_call_provider_invalid">مبدأ HTTPS یا مسیر پایه‌ای بدون نام کاربری، گذرواژه، عبارت پرس‌وجو یا شناسهٔ بخش وارد کنید.</string>
+</resources>

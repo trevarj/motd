@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Πρόσκληση σε φωνητική κλήση…</string>
+    <string name="call_invite_tooltip">Κοινοποιήστε έναν σύνδεσμο κλήσης σε αυτήν τη συνομιλία ή στείλτε τον με άμεσα μηνύματα.</string>
+    <string name="call_invite_title">Πρόσκληση σε φωνητική κλήση</string>
+    <string name="call_invite_url">Σύνδεσμος κλήσης</string>
+    <string name="call_invite_note">Σημείωση (προαιρετική)</string>
+    <string name="call_invite_paste">Επικόλληση συνδέσμου</string>
+    <string name="call_invite_choose_provider">Επιλογή παρόχου…</string>
+    <string name="call_invite_provider_needs_link">Επικολλήστε έναν σύνδεσμο προς διακομιστή Mumble</string>
+    <string name="call_invite_provider_needs_host">Ρυθμίστε έναν διακομιστή στις Ρυθμίσεις</string>
+    <string name="call_invite_provider_unavailable">Καμία εφαρμογή δεν μπόρεσε να ανοίξει αυτήν την υπηρεσία.</string>
+    <string name="call_invite_new_jitsi">Νέος σύνδεσμος Jitsi</string>
+    <string name="call_invite_jitsi_not_live">Η δημιουργία του συνδέσμου δεν ξεκινά την κλήση.</string>
+    <string name="call_invite_audience">Παραλήπτες</string>
+    <string name="call_invite_network">Δίκτυο: %1$s</string>
+    <string name="call_invite_channel">Ένα μήνυμα στο κανάλι %1$s</string>
+    <string name="call_invite_current_dm">Άμεσο μήνυμα προς %1$s</string>
+    <string name="call_invite_selected_dms">Ξεχωριστά άμεσα μηνύματα στα επιλεγμένα ψευδώνυμα</string>
+    <string name="call_invite_filter">Αναζήτηση ψευδωνύμου</string>
+    <string name="call_invite_no_nicks">Δεν βρέθηκαν ψευδώνυμα που να ταιριάζουν.</string>
+    <string name="call_invite_privacy">Όποιος έχει τον σύνδεσμο ενδέχεται να μπορεί να συμμετάσχει. Τα μηνύματα IRC μπορούν να καταγραφούν ή να προωθηθούν.</string>
+    <string name="call_invite_invalid_url">Εισαγάγετε έναν σύνδεσμο επισκέπτη για κλήση ή μια διεύθυνση Mumble χωρίς διαπιστευτήρια.</string>
+    <string name="call_invite_empty_clipboard">Δεν υπάρχει κείμενο συνδέσμου για επικόλληση.</string>
+    <string name="call_invite_unavailable">Δεν είναι δυνατή η αποστολή προσκλήσεων σε αυτήν τη συνομιλία αυτήν τη στιγμή.</string>
+    <string name="call_invite_send_channel">Δημοσίευση πρόσκλησης στο κανάλι %1$s</string>
+    <string name="call_invite_send_dm">Αποστολή πρόσκλησης προς %1$s</string>
+    <string name="call_invite_choose_nicks">Επιλέξτε τα ψευδώνυμα των παραληπτών</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Αποστολή πρόσκλησης σε %1$d ψευδώνυμο με άμεσο μήνυμα</item>
+        <item quantity="other">Αποστολή πρόσκλησης σε %1$d ψευδώνυμα με άμεσα μηνύματα</item>
+    </plurals>
+    <string name="call_invite_too_long">Η πρόσκληση δεν χωρά σε ένα μήνυμα IRC. Συντομεύστε τη σημείωση ή χρησιμοποιήστε συντομότερο σύνδεσμο επισκέπτη.</string>
+    <string name="call_invite_failed">Δεν ήταν δυνατή η προσθήκη της πρόσκλησης στην ουρά αποστολής. Δοκιμάστε ξανά.</string>
+    <string name="call_invite_uncertain">Δεν ήταν δυνατή η επιβεβαίωση των προσκλήσεων που μπήκαν στην ουρά αποστολής. Ελέγξτε τις συνομιλίες πριν δοκιμάσετε ξανά.</string>
+    <string name="call_invite_close">Κλείσιμο</string>
+    <string name="call_invite_wire_failed">Η αποστολή προς %1$s απέτυχε. Ελέγξτε τον παραλήπτη πριν στείλετε νέα πρόσκληση.</string>
+    <string name="call_invite_sending">Αποστολή πρόσκλησης…</string>
+    <string name="call_invite_open_room">Άνοιγμα δωματίου (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d πρόσκληση μπήκε στην ουρά αποστολής. Παραμένουν επιλεγμένα μόνο τα ψευδώνυμα για τα οποία δεν μπήκε πρόσκληση στην ουρά.</item>
+        <item quantity="other">%1$d προσκλήσεις μπήκαν στην ουρά αποστολής. Παραμένουν επιλεγμένα μόνο τα ψευδώνυμα για τα οποία δεν μπήκε πρόσκληση στην ουρά.</item>
+    </plurals>
+    <string name="call_card_title">Σύνδεσμος κλήσης</string>
+    <string name="call_card_open">Άνοιγμα</string>
+    <string name="call_card_open_discord">Άνοιγμα στο Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Καμία εφαρμογή δεν μπόρεσε να ανοίξει αυτόν τον σύνδεσμο κλήσης</string>
+    <string name="call_card_copy_title">Να αντιγραφεί αυτός ο σύνδεσμος κλήσης;</string>
+    <string name="call_card_copy">Αντιγραφή αρχικού συνδέσμου</string>
+    <string name="labs_voice_invites">Προσκλήσεις σε φωνητικές κλήσεις και βιντεοκλήσεις</string>
+    <string name="labs_voice_invites_desc">Κοινοποιήστε συνδέσμους για φωνητικές κλήσεις και βιντεοκλήσεις. Οι κάρτες κλήσης εμφανίζονται στη συνομιλία όταν είναι ενεργές τόσο οι προεπισκοπήσεις συνδέσμων όσο και οι κάρτες κλήσης.</string>
+    <string name="settings_search_keywords_voice_invites">κάρτες κλήσης συσκέψεις συναντήσεις προσκλήσεις σύνδεσμοι επισκεπτών πάροχοι κλήσεων αυτοφιλοξενία %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Εμφάνιση καρτών κλήσης</string>
+    <string name="settings_show_call_cards_desc">Εμφανίζει κάρτα για τους συνδέσμους κλήσης όταν είναι ενεργές οι προεπισκοπήσεις συνδέσμων, χωρίς να ανακτά προεπισκόπηση.</string>
+    <string name="settings_search_keywords_call_cards">κάρτες κλήσης φωνή βίντεο σύσκεψη επισκέπτης πρόσκληση προεπισκοπήσεις</string>
+    <string name="settings_call_providers">Αυτοφιλοξενούμενες υπηρεσίες κλήσεων</string>
+    <string name="settings_call_providers_desc">Μπορείτε να ορίσετε διευθύνσεις HTTPS για τις υπηρεσίες κλήσεων που φιλοξενείτε.</string>
+    <string name="settings_search_keywords_call_providers">αυτοφιλοξενία φωνή βίντεο κλήση πάροχος HTTPS URL προέλευση βασική διαδρομή επισκέπτης διεπαφή ιστού %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Δεν έχει ρυθμιστεί</string>
+    <string name="settings_call_provider_base">Βασική διεύθυνση URL HTTPS</string>
+    <string name="settings_call_provider_base_desc">Χρησιμοποιήστε τη δημόσια διεύθυνση HTTPS και τυχόν κοινή βασική διαδρομή, όχι σύνδεσμο δωματίου. Αφήστε το πεδίο κενό για να διαγράψετε τη διεύθυνση.</string>
+    <string name="settings_call_provider_livekit">Διεπαφή ιστού LiveKit για επισκέπτες</string>
+    <string name="settings_call_provider_livekit_desc">Χρησιμοποιήστε τη διεύθυνση HTTPS του ιστοτόπου για επισκέπτες, όχι διεύθυνση διακομιστή WSS, όνομα δωματίου ή διακριτικό πρόσβασης. Αφήστε το πεδίο κενό για να διαγράψετε τη διεύθυνση.</string>
+    <string name="settings_call_provider_invalid">Εισαγάγετε μια προέλευση HTTPS ή μια βασική διαδρομή χωρίς όνομα χρήστη, κωδικό πρόσβασης, συμβολοσειρά ερωτήματος ή τμήμα URL.</string>
+</resources>

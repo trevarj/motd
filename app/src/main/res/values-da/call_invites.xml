@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Inviter til stemmeopkald…</string>
+    <string name="call_invite_tooltip">Del et opkaldslink i denne samtale, eller send det i direkte beskeder.</string>
+    <string name="call_invite_title">Inviter til stemmeopkald</string>
+    <string name="call_invite_url">Opkaldslink</string>
+    <string name="call_invite_note">Note (valgfri)</string>
+    <string name="call_invite_paste">Indsæt link</string>
+    <string name="call_invite_choose_provider">Vælg udbyder…</string>
+    <string name="call_invite_provider_needs_link">Indsæt et link til en Mumble-server</string>
+    <string name="call_invite_provider_needs_host">Angiv en vært i Indstillinger</string>
+    <string name="call_invite_provider_unavailable">Ingen app kunne åbne denne udbyder.</string>
+    <string name="call_invite_new_jitsi">Nyt Jitsi-link</string>
+    <string name="call_invite_jitsi_not_live">Opkaldet starter ikke, når du opretter linket.</string>
+    <string name="call_invite_audience">Modtagere</string>
+    <string name="call_invite_network">Netværk: %1$s</string>
+    <string name="call_invite_channel">Én besked i %1$s</string>
+    <string name="call_invite_current_dm">Direkte besked til %1$s</string>
+    <string name="call_invite_selected_dms">Separate direkte beskeder til de valgte kaldenavne</string>
+    <string name="call_invite_filter">Find et kaldenavn</string>
+    <string name="call_invite_no_nicks">Ingen matchende kaldenavne.</string>
+    <string name="call_invite_privacy">Alle med linket kan muligvis deltage. IRC-beskeder kan logges eller videresendes.</string>
+    <string name="call_invite_invalid_url">Indtast et gæstelink til et opkald eller en Mumble-adresse uden loginoplysninger.</string>
+    <string name="call_invite_empty_clipboard">Der er ikke noget link at indsætte.</string>
+    <string name="call_invite_unavailable">Du kan ikke sende invitationer i denne samtale lige nu.</string>
+    <string name="call_invite_send_channel">Send invitationen i %1$s</string>
+    <string name="call_invite_send_dm">Send invitationen til %1$s</string>
+    <string name="call_invite_choose_nicks">Vælg de kaldenavne, du vil sende til</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Send invitation til %1$d kaldenavn i en direkte besked</item>
+        <item quantity="other">Send invitation til %1$d kaldenavne i direkte beskeder</item>
+    </plurals>
+    <string name="call_invite_too_long">Invitationen er for lang til én IRC-besked. Forkort noten, eller brug et kortere gæstelink.</string>
+    <string name="call_invite_failed">Invitationen kunne ikke sættes i kø. Prøv igen.</string>
+    <string name="call_invite_uncertain">Det kunne ikke bekræftes, hvilke invitationer der blev sat i kø. Tjek samtalerne, før du prøver igen.</string>
+    <string name="call_invite_close">Luk</string>
+    <string name="call_invite_wire_failed">Afsendelsen til %1$s mislykkedes. Tjek modtageren, før du sender en ny invitation.</string>
+    <string name="call_invite_sending">Sender invitation…</string>
+    <string name="call_invite_open_room">Åbn rum (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d invitation blev sat i kø. Kun kaldenavne, hvis invitation ikke kunne sættes i kø, er stadig valgt.</item>
+        <item quantity="other">%1$d invitationer blev sat i kø. Kun kaldenavne, hvis invitation ikke kunne sættes i kø, er stadig valgt.</item>
+    </plurals>
+    <string name="call_card_title">Opkaldslink</string>
+    <string name="call_card_open">Åbn</string>
+    <string name="call_card_open_discord">Åbn i Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Ingen app kunne åbne dette opkaldslink</string>
+    <string name="call_card_copy_title">Kopiér dette opkaldslink?</string>
+    <string name="call_card_copy">Kopiér det oprindelige link</string>
+    <string name="labs_voice_invites">Invitationer til stemme- og videoopkald</string>
+    <string name="labs_voice_invites_desc">Del links til stemme- og videoopkald, og vis opkaldskort i samtalen, når linkforhåndsvisninger og opkaldskort er slået til.</string>
+    <string name="settings_search_keywords_voice_invites">opkaldskort møder invitationer gæstelinks selvhostede opkaldsudbydere %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Vis opkaldskort</string>
+    <string name="settings_show_call_cards_desc">Vis et kort for opkaldslinks, når linkforhåndsvisninger er slået til, uden at hente en forhåndsvisning.</string>
+    <string name="settings_search_keywords_call_cards">opkaldskort stemme video møde gæst invitation forhåndsvisninger</string>
+    <string name="settings_call_providers">Selvhostede opkaldsudbydere</string>
+    <string name="settings_call_providers_desc">Angiv eventuelt HTTPS-adresser til de opkaldstjenester, du selv hoster.</string>
+    <string name="settings_search_keywords_call_providers">selvhostet stemme video opkald udbyder HTTPS URL oprindelse basissti gæst webgrænseflade %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Ikke konfigureret</string>
+    <string name="settings_call_provider_base">HTTPS-basisadresse</string>
+    <string name="settings_call_provider_base_desc">Brug den offentlige HTTPS-adresse med en eventuel fælles basissti, ikke et link til et rum. Lad feltet stå tomt for at fjerne adressen.</string>
+    <string name="settings_call_provider_livekit">LiveKit-webgrænseflade for gæster</string>
+    <string name="settings_call_provider_livekit_desc">Brug gæstewebstedets HTTPS-adresse, ikke en WSS-serveradresse, et rumnavn eller et adgangstoken. Lad feltet stå tomt for at fjerne adressen.</string>
+    <string name="settings_call_provider_invalid">Indtast en HTTPS-oprindelse eller en basissti uden brugernavn, adgangskode, forespørgselsdel eller fragment.</string>
+</resources>

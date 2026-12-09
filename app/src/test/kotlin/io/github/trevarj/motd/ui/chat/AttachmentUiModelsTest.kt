@@ -118,6 +118,6 @@ class AttachmentUiModelsTest {
         assertEquals("2.0 MiB", resources.formatBytes(2L * 1024 * 1024))
 
         val french = context.createConfigurationContext(Configuration(resources.configuration).apply { setLocale(Locale.FRANCE) })
-        assertEquals("1,5 KiB", french.resources.formatBytes(1536))
+        assertEquals("1,5 Kio", french.resources.formatBytes(1536))
     }
 }

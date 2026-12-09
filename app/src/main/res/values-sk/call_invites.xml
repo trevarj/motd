@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Pozvať na hlasový hovor…</string>
+    <string name="call_invite_tooltip">Zdieľajte odkaz na hovor v tejto konverzácii alebo ho pošlite v súkromných správach.</string>
+    <string name="call_invite_title">Pozvať na hlasový hovor</string>
+    <string name="call_invite_url">Odkaz na hovor</string>
+    <string name="call_invite_note">Poznámka (nepovinná)</string>
+    <string name="call_invite_paste">Vložiť odkaz</string>
+    <string name="call_invite_choose_provider">Vybrať službu…</string>
+    <string name="call_invite_provider_needs_link">Vložte odkaz na server Mumble</string>
+    <string name="call_invite_provider_needs_host">Nastavte adresu servera v Nastaveniach</string>
+    <string name="call_invite_provider_unavailable">Túto službu sa nepodarilo otvoriť v žiadnej aplikácii.</string>
+    <string name="call_invite_new_jitsi">Nový odkaz Jitsi</string>
+    <string name="call_invite_jitsi_not_live">Vytvorením odkazu sa hovor nezačne.</string>
+    <string name="call_invite_audience">Príjemcovia</string>
+    <string name="call_invite_network">Sieť: %1$s</string>
+    <string name="call_invite_channel">Jedna správa do kanála %1$s</string>
+    <string name="call_invite_current_dm">Súkromná správa pre %1$s</string>
+    <string name="call_invite_selected_dms">Samostatné súkromné správy pre vybrané prezývky</string>
+    <string name="call_invite_filter">Nájsť prezývku</string>
+    <string name="call_invite_no_nicks">Nenašli sa žiadne zodpovedajúce prezývky.</string>
+    <string name="call_invite_privacy">Je možné, že sa bude môcť pripojiť ktokoľvek s odkazom. Správy IRC sa môžu zaznamenávať alebo preposielať.</string>
+    <string name="call_invite_invalid_url">Zadajte odkaz na hovor pre hostí alebo adresu Mumble bez prihlasovacích údajov.</string>
+    <string name="call_invite_empty_clipboard">V schránke nie je žiadny text odkazu na vloženie.</string>
+    <string name="call_invite_unavailable">V tejto konverzácii momentálne nemožno odosielať pozvánky.</string>
+    <string name="call_invite_send_channel">Zverejniť pozvánku v kanáli %1$s</string>
+    <string name="call_invite_send_dm">Poslať pozvánku používateľovi %1$s</string>
+    <string name="call_invite_choose_nicks">Vyberte prezývky príjemcov</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Poslať pozvánku súkromnou správou na %1$d prezývku</item>
+        <item quantity="few">Poslať pozvánku súkromnými správami na %1$d prezývky</item>
+        <item quantity="many">Poslať pozvánku súkromnými správami na %1$d prezývky</item>
+        <item quantity="other">Poslať pozvánku súkromnými správami na %1$d prezývok</item>
+    </plurals>
+    <string name="call_invite_too_long">Pozvánka sa nezmestí do jednej správy IRC. Skráťte poznámku alebo použite kratší odkaz pre hostí.</string>
+    <string name="call_invite_failed">Pozvánku sa nepodarilo zaradiť do frontu na odoslanie. Skúste to znova.</string>
+    <string name="call_invite_uncertain">Nepodarilo sa overiť, ktoré pozvánky boli zaradené do frontu na odoslanie. Pred ďalším pokusom skontrolujte konverzácie.</string>
+    <string name="call_invite_close">Zavrieť</string>
+    <string name="call_invite_wire_failed">Pozvánku pre %1$s sa nepodarilo odoslať. Pred odoslaním novej pozvánky skontrolujte príjemcu.</string>
+    <string name="call_invite_sending">Odosiela sa pozvánka…</string>
+    <string name="call_invite_open_room">Otvoriť miestnosť (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">Vo fronte na odoslanie je %1$d pozvánka. Vybrané zostali len prezývky, pre ktoré sa pozvánku nepodarilo zaradiť do frontu.</item>
+        <item quantity="few">Vo fronte na odoslanie sú %1$d pozvánky. Vybrané zostali len prezývky, pre ktoré sa pozvánku nepodarilo zaradiť do frontu.</item>
+        <item quantity="many">Vo fronte na odoslanie je %1$d pozvánky. Vybrané zostali len prezývky, pre ktoré sa pozvánku nepodarilo zaradiť do frontu.</item>
+        <item quantity="other">Vo fronte na odoslanie je %1$d pozvánok. Vybrané zostali len prezývky, pre ktoré sa pozvánku nepodarilo zaradiť do frontu.</item>
+    </plurals>
+
+    <string name="call_card_title">Odkaz na hovor</string>
+    <string name="call_card_open">Otvoriť</string>
+    <string name="call_card_open_discord">Otvoriť v aplikácii Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Odkaz na hovor sa nepodarilo otvoriť v žiadnej aplikácii</string>
+    <string name="call_card_copy_title">Skopírovať tento odkaz na hovor?</string>
+    <string name="call_card_copy">Skopírovať pôvodný odkaz</string>
+
+    <string name="labs_voice_invites">Pozvánky na hlasové hovory a videohovory</string>
+    <string name="labs_voice_invites_desc">Zdieľajte odkazy na hlasové hovory a videohovory. Karty hovorov sa zobrazia v konverzácii, keď sú zapnuté ukážky odkazov aj karty hovorov.</string>
+    <string name="settings_search_keywords_voice_invites">karty hovorov stretnutia pozvánky odkazy pre hostí služby hovorov na vlastnom serveri %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Zobrazovať karty hovorov</string>
+    <string name="settings_show_call_cards_desc">Keď sú zapnuté ukážky odkazov, zobrazovať pri odkazoch na hovory kartu bez načítania ukážky.</string>
+    <string name="settings_search_keywords_call_cards">karty hovory hlas video stretnutia hostia pozvánky ukážky</string>
+    <string name="settings_call_providers">Služby hovorov na vlastnom serveri</string>
+    <string name="settings_call_providers_desc">Voliteľne nastavte adresy HTTPS služieb hovorov, ktoré sami prevádzkujete.</string>
+    <string name="settings_search_keywords_call_providers">vlastný server hlas video hovory poskytovateľ HTTPS URL pôvod základná cesta hostia webové rozhranie %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Nenastavené</string>
+    <string name="settings_call_provider_base">Základná adresa URL (HTTPS)</string>
+    <string name="settings_call_provider_base_desc">Použite verejnú adresu HTTPS, prípadne aj so spoločnou základnou cestou, nie odkaz na miestnosť. Ak chcete nastavenie vymazať, nechajte pole prázdne.</string>
+    <string name="settings_call_provider_livekit">Webové rozhranie LiveKit pre hostí</string>
+    <string name="settings_call_provider_livekit_desc">Zadajte adresu HTTPS webu pre hostí, nie adresu servera WSS, názov miestnosti ani prístupový token. Ak chcete nastavenie vymazať, nechajte pole prázdne.</string>
+    <string name="settings_call_provider_invalid">Zadajte pôvod HTTPS alebo adresu HTTPS so základnou cestou bez používateľského mena, hesla, parametrov dopytu či fragmentu.</string>
+</resources>

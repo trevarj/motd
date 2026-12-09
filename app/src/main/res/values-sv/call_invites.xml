@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Bjud in till röstsamtal…</string>
+    <string name="call_invite_tooltip">Dela en samtalslänk i den här chatten eller skicka den i direktmeddelanden.</string>
+    <string name="call_invite_title">Bjud in till röstsamtal</string>
+    <string name="call_invite_url">Samtalslänk</string>
+    <string name="call_invite_note">Kommentar (valfritt)</string>
+    <string name="call_invite_paste">Klistra in länk</string>
+    <string name="call_invite_choose_provider">Välj tjänst…</string>
+    <string name="call_invite_provider_needs_link">Klistra in en länk till en Mumble-server</string>
+    <string name="call_invite_provider_needs_host">Ange en värd i Inställningar</string>
+    <string name="call_invite_provider_unavailable">Ingen app kunde öppna den här tjänsten.</string>
+    <string name="call_invite_new_jitsi">Ny Jitsi-länk</string>
+    <string name="call_invite_jitsi_not_live">Samtalet startar inte när du skapar länken.</string>
+    <string name="call_invite_audience">Mottagare</string>
+    <string name="call_invite_network">Nätverk: %1$s</string>
+    <string name="call_invite_channel">Ett inlägg i %1$s</string>
+    <string name="call_invite_current_dm">Direktmeddelande till %1$s</string>
+    <string name="call_invite_selected_dms">Separata direktmeddelanden till valda smeknamn</string>
+    <string name="call_invite_filter">Hitta ett smeknamn</string>
+    <string name="call_invite_no_nicks">Inga smeknamn matchar sökningen.</string>
+    <string name="call_invite_privacy">Alla som har länken kan eventuellt delta. IRC-meddelanden kan loggas eller vidarebefordras.</string>
+    <string name="call_invite_invalid_url">Ange en gästlänk till ett samtal eller en Mumble-adress utan inloggningsuppgifter.</string>
+    <string name="call_invite_empty_clipboard">Det finns ingen länktext att klistra in.</string>
+    <string name="call_invite_unavailable">Det går inte att skicka inbjudningar i den här konversationen just nu.</string>
+    <string name="call_invite_send_channel">Skicka inbjudan i %1$s</string>
+    <string name="call_invite_send_dm">Skicka inbjudan till %1$s</string>
+    <string name="call_invite_choose_nicks">Välj vilka smeknamn du vill skicka till</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Skicka en inbjudan till %1$d smeknamn via direktmeddelande</item>
+        <item quantity="other">Skicka en inbjudan till %1$d smeknamn via direktmeddelanden</item>
+    </plurals>
+    <string name="call_invite_too_long">Inbjudan ryms inte i ett enda IRC-meddelande. Korta ned kommentaren eller använd en kortare gästlänk.</string>
+    <string name="call_invite_failed">Det gick inte att köa inbjudan. Försök igen.</string>
+    <string name="call_invite_uncertain">Det gick inte att bekräfta vilka inbjudningar som köades. Kontrollera konversationerna innan du försöker igen.</string>
+    <string name="call_invite_close">Stäng</string>
+    <string name="call_invite_wire_failed">Det gick inte att skicka till %1$s. Kontrollera mottagaren innan du skickar en ny inbjudan.</string>
+    <string name="call_invite_sending">Skickar inbjudan…</string>
+    <string name="call_invite_open_room">Öppna rum (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d inbjudan köades. Bara smeknamn vars inbjudan inte kunde köas är fortfarande markerade.</item>
+        <item quantity="other">%1$d inbjudningar köades. Bara smeknamn vars inbjudan inte kunde köas är fortfarande markerade.</item>
+    </plurals>
+    <string name="call_card_title">Samtalslänk</string>
+    <string name="call_card_open">Öppna</string>
+    <string name="call_card_open_discord">Öppna i Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Ingen app kunde öppna den här samtalslänken</string>
+    <string name="call_card_copy_title">Kopiera den här samtalslänken?</string>
+    <string name="call_card_copy">Kopiera den ursprungliga länken</string>
+    <string name="labs_voice_invites">Inbjudningar till röst- och videosamtal</string>
+    <string name="labs_voice_invites_desc">Dela länkar till röst- och videosamtal. Samtalskort visas i chatten när både länkförhandsvisningar och samtalskort är aktiverade.</string>
+    <string name="settings_search_keywords_voice_invites">samtalskort möten inbjudningar gästlänkar egen drift samtalstjänster %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Visa samtalskort</string>
+    <string name="settings_show_call_cards_desc">Visa ett kort för samtalslänkar när länkförhandsvisningar är aktiverade, utan att hämta en förhandsvisning.</string>
+    <string name="settings_search_keywords_call_cards">samtalskort röst video möte gäst inbjudan förhandsvisningar</string>
+    <string name="settings_call_providers">Samtalstjänster i egen drift</string>
+    <string name="settings_call_providers_desc">Du kan ange HTTPS-adresser för samtalstjänster som du driver själv.</string>
+    <string name="settings_search_keywords_call_providers">egen drift självhostad röst video samtal leverantör samtalstjänst HTTPS URL ursprung bassökväg gäst webbgränssnitt %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Inte konfigurerad</string>
+    <string name="settings_call_provider_base">HTTPS-basadress</string>
+    <string name="settings_call_provider_base_desc">Använd den offentliga HTTPS-adressen med eventuell gemensam bassökväg, inte en rumslänk. Lämna fältet tomt för att ta bort adressen.</string>
+    <string name="settings_call_provider_livekit">LiveKits webbgränssnitt för gäster</string>
+    <string name="settings_call_provider_livekit_desc">Använd gästwebbplatsens HTTPS-adress, inte en WSS-serveradress, ett rumsnamn eller en åtkomsttoken. Lämna fältet tomt för att ta bort adressen.</string>
+    <string name="settings_call_provider_invalid">Ange ett HTTPS-ursprung eller en bassökväg utan användarnamn, lösenord, frågesträng eller fragment.</string>
+</resources>

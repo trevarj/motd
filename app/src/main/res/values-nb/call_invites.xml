@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Inviter til taleanrop…</string>
+    <string name="call_invite_tooltip">Del en anropslenke i denne samtalen, eller send den i direktemeldinger.</string>
+    <string name="call_invite_title">Inviter til taleanrop</string>
+    <string name="call_invite_url">Anropslenke</string>
+    <string name="call_invite_note">Merknad (valgfritt)</string>
+    <string name="call_invite_paste">Lim inn lenke</string>
+    <string name="call_invite_choose_provider">Velg leverandør…</string>
+    <string name="call_invite_provider_needs_link">Lim inn en lenke til en Mumble-server</string>
+    <string name="call_invite_provider_needs_host">Angi en vert i Innstillinger</string>
+    <string name="call_invite_provider_unavailable">Ingen app kunne åpne denne tjenesten.</string>
+    <string name="call_invite_new_jitsi">Ny Jitsi-lenke</string>
+    <string name="call_invite_jitsi_not_live">Anropet starter ikke når du oppretter lenken.</string>
+    <string name="call_invite_audience">Mottakere</string>
+    <string name="call_invite_network">Nettverk: %1$s</string>
+    <string name="call_invite_channel">Én melding i %1$s</string>
+    <string name="call_invite_current_dm">Direktemelding til %1$s</string>
+    <string name="call_invite_selected_dms">Separate direktemeldinger til valgte kallenavn</string>
+    <string name="call_invite_filter">Finn et kallenavn</string>
+    <string name="call_invite_no_nicks">Ingen kallenavn samsvarer med søket.</string>
+    <string name="call_invite_privacy">Alle med lenken kan kanskje bli med. IRC-meldinger kan loggføres eller videresendes.</string>
+    <string name="call_invite_invalid_url">Skriv inn en gjestelenke til et anrop eller en Mumble-adresse uten påloggingsopplysninger.</string>
+    <string name="call_invite_empty_clipboard">Det finnes ingen lenketekst å lime inn.</string>
+    <string name="call_invite_unavailable">Du kan ikke sende invitasjoner i denne samtalen akkurat nå.</string>
+    <string name="call_invite_send_channel">Send invitasjonen i %1$s</string>
+    <string name="call_invite_send_dm">Send invitasjonen til %1$s</string>
+    <string name="call_invite_choose_nicks">Velg hvilke kallenavn du vil sende til</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Send invitasjon til %1$d kallenavn i en direktemelding</item>
+        <item quantity="other">Send invitasjon til %1$d kallenavn i direktemeldinger</item>
+    </plurals>
+    <string name="call_invite_too_long">Invitasjonen får ikke plass i én IRC-melding. Gjør merknaden kortere, eller bruk en kortere gjestelenke.</string>
+    <string name="call_invite_failed">Kunne ikke legge invitasjonen i sendekøen. Prøv igjen.</string>
+    <string name="call_invite_uncertain">Kunne ikke bekrefte hvilke invitasjoner som ble lagt i sendekøen. Sjekk samtalene før du prøver igjen.</string>
+    <string name="call_invite_close">Lukk</string>
+    <string name="call_invite_wire_failed">Sendingen til %1$s mislyktes. Sjekk mottakeren før du sender en ny invitasjon.</string>
+    <string name="call_invite_sending">Sender invitasjon…</string>
+    <string name="call_invite_open_room">Åpne rom (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d invitasjon ble lagt i sendekøen. Bare kallenavnene der invitasjonen ikke kunne legges i kø, er fortsatt valgt.</item>
+        <item quantity="other">%1$d invitasjoner ble lagt i sendekøen. Bare kallenavnene der invitasjonen ikke kunne legges i kø, er fortsatt valgt.</item>
+    </plurals>
+    <string name="call_card_title">Anropslenke</string>
+    <string name="call_card_open">Åpne</string>
+    <string name="call_card_open_discord">Åpne i Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Ingen app kunne åpne denne anropslenken</string>
+    <string name="call_card_copy_title">Kopiere denne anropslenken?</string>
+    <string name="call_card_copy">Kopier lenken slik den ble sendt</string>
+    <string name="labs_voice_invites">Invitasjoner til tale- og videoanrop</string>
+    <string name="labs_voice_invites_desc">Del lenker til tale- og videoanrop, og vis anropskort i samtalen når lenkeforhåndsvisninger og anropskort er slått på.</string>
+    <string name="settings_search_keywords_voice_invites">anropskort møter invitasjoner gjestelenker egen drift anropsleverandører %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Vis anropskort</string>
+    <string name="settings_show_call_cards_desc">Vis et kort for anropslenker når lenkeforhåndsvisninger er slått på, uten å hente en forhåndsvisning.</string>
+    <string name="settings_search_keywords_call_cards">anropskort tale video møte gjest invitasjon forhåndsvisninger</string>
+    <string name="settings_call_providers">Anropstjenester du drifter selv</string>
+    <string name="settings_call_providers_desc">Du kan angi HTTPS-adresser for anropstjenestene du drifter selv.</string>
+    <string name="settings_search_keywords_call_providers">egen drift selvdrift tale video anrop leverandør HTTPS URL opprinnelse basissti gjest nettgrensesnitt %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Ikke konfigurert</string>
+    <string name="settings_call_provider_base">HTTPS-basisadresse</string>
+    <string name="settings_call_provider_base_desc">Bruk den offentlige HTTPS-adressen med eventuell felles basissti, ikke en romlenke. La feltet stå tomt for å fjerne adressen.</string>
+    <string name="settings_call_provider_livekit">LiveKit-nettgrensesnitt for gjester</string>
+    <string name="settings_call_provider_livekit_desc">Bruk HTTPS-adressen til gjestenettstedet, ikke en WSS-serveradresse, et romnavn eller et tilgangstoken. La feltet stå tomt for å fjerne adressen.</string>
+    <string name="settings_call_provider_invalid">Skriv inn et HTTPS-opphav eller en basissti uten brukernavn, passord, spørringsdel eller fragment.</string>
+</resources>

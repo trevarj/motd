@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">邀請加入語音通話…</string>
+    <string name="call_invite_tooltip">將通話連結分享到這個聊天室，或透過私訊傳送。</string>
+    <string name="call_invite_title">邀請加入語音通話</string>
+    <string name="call_invite_url">通話連結</string>
+    <string name="call_invite_note">附言（選填）</string>
+    <string name="call_invite_paste">貼上連結</string>
+    <string name="call_invite_choose_provider">選擇通話服務…</string>
+    <string name="call_invite_provider_needs_link">貼上 Mumble 伺服器連結</string>
+    <string name="call_invite_provider_needs_host">在設定中指定主機</string>
+    <string name="call_invite_provider_unavailable">沒有可開啟這項通話服務的應用程式。</string>
+    <string name="call_invite_new_jitsi">建立 Jitsi 連結</string>
+    <string name="call_invite_jitsi_not_live">建立連結不會開始通話。</string>
+    <string name="call_invite_audience">邀請對象</string>
+    <string name="call_invite_network">網路：%1$s</string>
+    <string name="call_invite_channel">在 %1$s 發布一則訊息</string>
+    <string name="call_invite_current_dm">傳送私訊給 %1$s</string>
+    <string name="call_invite_selected_dms">分別傳送私訊給選取的暱稱</string>
+    <string name="call_invite_filter">搜尋暱稱</string>
+    <string name="call_invite_no_nicks">找不到相符的暱稱。</string>
+    <string name="call_invite_privacy">任何取得連結的人都可能加入通話。IRC 訊息可能會被記錄或轉傳。</string>
+    <string name="call_invite_invalid_url">請輸入訪客通話連結，或是不含登入憑證的 Mumble 位址。</string>
+    <string name="call_invite_empty_clipboard">沒有可貼上的連結文字。</string>
+    <string name="call_invite_unavailable">這個對話目前無法傳送邀請。</string>
+    <string name="call_invite_send_channel">在 %1$s 發布邀請</string>
+    <string name="call_invite_send_dm">傳送邀請給 %1$s</string>
+    <string name="call_invite_choose_nicks">選取要邀請的暱稱</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="other">透過私訊邀請 %1$d 位使用者</item>
+    </plurals>
+    <string name="call_invite_too_long">這則邀請超過單則 IRC 訊息的長度限制。請縮短附言或使用較短的訪客連結。</string>
+    <string name="call_invite_failed">無法將邀請加入傳送佇列。請再試一次。</string>
+    <string name="call_invite_uncertain">無法確認哪些邀請已加入傳送佇列。請先查看相關對話，再試一次。</string>
+    <string name="call_invite_close">關閉</string>
+    <string name="call_invite_wire_failed">無法傳送邀請給 %1$s。請先確認收件者，再傳送新的邀請。</string>
+    <string name="call_invite_sending">正在傳送邀請…</string>
+    <string name="call_invite_open_room">開啟房間（%1$s）</string>
+    <plurals name="call_invite_partial">
+        <item quantity="other">已將 %1$d 則邀請加入傳送佇列。只有邀請未能加入佇列的暱稱仍維持選取。</item>
+    </plurals>
+
+    <string name="call_card_title">通話連結</string>
+    <string name="call_card_open">開啟</string>
+    <string name="call_card_open_discord">在 Discord 中開啟</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">沒有可開啟此通話連結的應用程式</string>
+    <string name="call_card_copy_title">要複製這個通話連結嗎？</string>
+    <string name="call_card_copy">複製原始連結</string>
+
+    <string name="labs_voice_invites">語音及視訊通話邀請</string>
+    <string name="labs_voice_invites_desc">分享語音及視訊通話連結。開啟連結預覽和通話卡片後，即可在聊天室中顯示通話卡片。</string>
+    <string name="settings_search_keywords_voice_invites">通話卡片 會議 通話邀請 訪客連結 自行架設通話服務 %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">顯示通話卡片</string>
+    <string name="settings_show_call_cards_desc">開啟連結預覽後，通話連結會以卡片呈現，不會擷取預覽內容。</string>
+    <string name="settings_search_keywords_call_cards">通話卡片 語音 視訊 會議 訪客 邀請 連結預覽</string>
+    <string name="settings_call_providers">自行架設的通話服務</string>
+    <string name="settings_call_providers_desc">替自行架設的通話服務設定 HTTPS 位址（選填）。</string>
+    <string name="settings_search_keywords_call_providers">自行架設 自架 語音 視訊 通話服務 HTTPS URL 來源 基礎路徑 訪客網頁前端 %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">尚未設定</string>
+    <string name="settings_call_provider_base">HTTPS 基礎網址</string>
+    <string name="settings_call_provider_base_desc">請使用可公開存取的 HTTPS 位址，若有共用的基礎路徑也請一併填入。不要使用房間連結。留白即可清除設定。</string>
+    <string name="settings_call_provider_livekit">LiveKit 訪客網頁前端</string>
+    <string name="settings_call_provider_livekit_desc">請使用訪客網站的 HTTPS 位址，不要填入 WSS 伺服器位址、房間名稱或存取權杖。留白即可清除設定。</string>
+    <string name="settings_call_provider_invalid">請輸入 HTTPS 來源位址或含基礎路徑的 HTTPS 位址，不得包含使用者名稱、密碼、查詢字串或片段。</string>
+</resources>

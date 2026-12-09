@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">邀请加入语音通话…</string>
+    <string name="call_invite_tooltip">将通话链接分享到当前聊天，或通过私信发送。</string>
+    <string name="call_invite_title">邀请加入语音通话</string>
+    <string name="call_invite_url">通话链接</string>
+    <string name="call_invite_note">附言（可选）</string>
+    <string name="call_invite_paste">粘贴链接</string>
+    <string name="call_invite_choose_provider">选择通话服务…</string>
+    <string name="call_invite_provider_needs_link">粘贴 Mumble 服务器链接</string>
+    <string name="call_invite_provider_needs_host">在设置中配置主机</string>
+    <string name="call_invite_provider_unavailable">没有应用能打开此通话服务。</string>
+    <string name="call_invite_new_jitsi">新建 Jitsi 链接</string>
+    <string name="call_invite_jitsi_not_live">创建链接不会开始通话。</string>
+    <string name="call_invite_audience">邀请对象</string>
+    <string name="call_invite_network">网络：%1$s</string>
+    <string name="call_invite_channel">在 %1$s 中发布一条消息</string>
+    <string name="call_invite_current_dm">向 %1$s 发送私信</string>
+    <string name="call_invite_selected_dms">向所选昵称分别发送私信</string>
+    <string name="call_invite_filter">查找昵称</string>
+    <string name="call_invite_no_nicks">没有匹配的昵称。</string>
+    <string name="call_invite_privacy">任何获得链接的人都可能加入通话。IRC 消息可能会被记录或转发。</string>
+    <string name="call_invite_invalid_url">请输入访客通话链接，或不含登录凭据的 Mumble 地址。</string>
+    <string name="call_invite_empty_clipboard">没有可粘贴的链接文本。</string>
+    <string name="call_invite_unavailable">当前会话暂时无法发送邀请。</string>
+    <string name="call_invite_send_channel">在 %1$s 中发布邀请</string>
+    <string name="call_invite_send_dm">向 %1$s 发送邀请</string>
+    <string name="call_invite_choose_nicks">选择接收邀请的昵称</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="other">向 %1$d 位用户发送私信邀请</item>
+    </plurals>
+    <string name="call_invite_too_long">一条 IRC 消息无法容纳此邀请。请缩短附言或使用更短的访客链接。</string>
+    <string name="call_invite_failed">无法将邀请加入发送队列。请重试。</string>
+    <string name="call_invite_uncertain">无法确认哪些邀请已加入发送队列。请检查相关会话后再试。</string>
+    <string name="call_invite_close">关闭</string>
+    <string name="call_invite_wire_failed">向 %1$s 发送失败。请确认接收者后再发送新邀请。</string>
+    <string name="call_invite_sending">正在发送邀请…</string>
+    <string name="call_invite_open_room">打开房间（%1$s）</string>
+    <plurals name="call_invite_partial">
+        <item quantity="other">已将 %1$d 条邀请加入发送队列。只有邀请未能入队的昵称仍处于选中状态。</item>
+    </plurals>
+
+    <string name="call_card_title">通话链接</string>
+    <string name="call_card_open">打开</string>
+    <string name="call_card_open_discord">在 Discord 中打开</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">没有应用能打开此通话链接</string>
+    <string name="call_card_copy_title">复制此通话链接？</string>
+    <string name="call_card_copy">复制原始链接</string>
+
+    <string name="labs_voice_invites">语音和视频通话邀请</string>
+    <string name="labs_voice_invites_desc">分享语音和视频通话的链接。开启链接预览和通话卡片后，可在聊天中显示通话卡片。</string>
+    <string name="settings_search_keywords_voice_invites">通话卡片 会议 通话邀请 访客链接 自托管通话服务 %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">显示通话卡片</string>
+    <string name="settings_show_call_cards_desc">开启链接预览后，为通话链接显示卡片，无需获取预览内容。</string>
+    <string name="settings_search_keywords_call_cards">通话卡片 语音 视频 会议 访客 邀请 链接预览</string>
+    <string name="settings_call_providers">自托管通话服务</string>
+    <string name="settings_call_providers_desc">为您自行托管的通话服务设置 HTTPS 地址（可选）。</string>
+    <string name="settings_search_keywords_call_providers">自托管 语音 视频 通话服务 HTTPS URL 源 基础路径 访客网页前端 %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">未配置</string>
+    <string name="settings_call_provider_base">HTTPS 基础 URL</string>
+    <string name="settings_call_provider_base_desc">请使用可公开访问的 HTTPS 地址，若有共用的基础路径也请一并填写。不要使用房间链接。留空可清除设置。</string>
+    <string name="settings_call_provider_livekit">LiveKit 访客网页前端</string>
+    <string name="settings_call_provider_livekit_desc">请使用访客网站的 HTTPS 地址，不要填写 WSS 服务器地址、房间名称或访问令牌。留空可清除设置。</string>
+    <string name="settings_call_provider_invalid">请输入 HTTPS 源地址或带基础路径的 HTTPS 地址，不得包含用户名、密码、查询参数或片段。</string>
+</resources>

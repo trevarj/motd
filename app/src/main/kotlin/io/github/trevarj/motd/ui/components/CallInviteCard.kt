@@ -138,13 +138,14 @@ private fun CallLinkCopyDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val clipLabel = stringResource(R.string.call_card_title)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (unavailable) R.string.call_card_no_handler else R.string.call_card_copy_title)) },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val clip = ClipData.newPlainText(context.getString(R.string.call_card_title), url)
+                    val clip = ClipData.newPlainText(clipLabel, url)
                     clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
                     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
                     onDismiss()

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">صوتی کال کی دعوت…</string>
+    <string name="call_invite_tooltip">کال کا لنک اسی گفتگو میں شیئر کریں یا براہِ راست پیغامات میں بھیجیں۔</string>
+    <string name="call_invite_title">صوتی کال کی دعوت</string>
+    <string name="call_invite_url">کال کا لنک</string>
+    <string name="call_invite_note">نوٹ (اختیاری)</string>
+    <string name="call_invite_paste">لنک پیسٹ کریں</string>
+    <string name="call_invite_choose_provider">سروس منتخب کریں…</string>
+    <string name="call_invite_provider_needs_link">Mumble سرور کا لنک پیسٹ کریں</string>
+    <string name="call_invite_provider_needs_host">ترتیبات میں میزبان مقرر کریں</string>
+    <string name="call_invite_provider_unavailable">کوئی ایپ اس سروس کو نہیں کھول سکی۔</string>
+    <string name="call_invite_new_jitsi">نیا Jitsi لنک</string>
+    <string name="call_invite_jitsi_not_live">لنک بنانے سے کال شروع نہیں ہوتی۔</string>
+    <string name="call_invite_audience">وصول کنندگان</string>
+    <string name="call_invite_network">نیٹ ورک: %1$s</string>
+    <string name="call_invite_channel">%1$s میں ایک پیغام</string>
+    <string name="call_invite_current_dm">%1$s کو براہِ راست پیغام</string>
+    <string name="call_invite_selected_dms">منتخب عرفوں کو الگ الگ براہِ راست پیغامات</string>
+    <string name="call_invite_filter">عرف تلاش کریں</string>
+    <string name="call_invite_no_nicks">کوئی ملتا جلتا عرف نہیں ملا۔</string>
+    <string name="call_invite_privacy">جس کے پاس لنک ہو وہ کال میں شامل ہو سکتا ہے۔ IRC پیغامات کا ریکارڈ رکھا جا سکتا ہے یا انہیں آگے بھیجا جا سکتا ہے۔</string>
+    <string name="call_invite_invalid_url">مہمانوں کے لیے کال کا لنک یا لاگ ان کی معلومات کے بغیر Mumble کا پتہ درج کریں۔</string>
+    <string name="call_invite_empty_clipboard">پیسٹ کرنے کے لیے لنک کا متن نہیں ہے۔</string>
+    <string name="call_invite_unavailable">ابھی اس گفتگو سے دعوتیں نہیں بھیجی جا سکتیں۔</string>
+    <string name="call_invite_send_channel">%1$s میں دعوت پوسٹ کریں</string>
+    <string name="call_invite_send_dm">%1$s کو دعوت بھیجیں</string>
+    <string name="call_invite_choose_nicks">دعوت بھیجنے کے لیے عرف منتخب کریں</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">%1$d عرف کو براہِ راست پیغام میں دعوت بھیجیں</item>
+        <item quantity="other">%1$d عرفوں کو براہِ راست پیغامات میں دعوت بھیجیں</item>
+    </plurals>
+    <string name="call_invite_too_long">دعوت ایک IRC پیغام میں نہیں سما سکتی۔ نوٹ مختصر کریں یا مہمانوں کے لیے چھوٹا لنک استعمال کریں۔</string>
+    <string name="call_invite_failed">دعوت بھیجنے کی قطار میں نہیں ڈالی جا سکی۔ دوبارہ کوشش کریں۔</string>
+    <string name="call_invite_uncertain">تصدیق نہیں ہو سکی کہ کون سی دعوتیں بھیجنے کی قطار میں شامل ہوئیں۔ دوبارہ کوشش کرنے سے پہلے گفتگوئیں دیکھیں۔</string>
+    <string name="call_invite_close">بند کریں</string>
+    <string name="call_invite_wire_failed">%1$s کو بھیجنے میں ناکامی ہوئی۔ نئی دعوت بھیجنے سے پہلے وصول کنندہ کی جانچ کریں۔</string>
+    <string name="call_invite_sending">دعوت بھیجی جا رہی ہے…</string>
+    <string name="call_invite_open_room">روم کھولیں (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d دعوت بھیجنے کی قطار میں شامل ہوئی۔ صرف وہ عرف منتخب رہ گئے ہیں جن کی دعوتیں قطار میں شامل نہیں ہو سکیں۔</item>
+        <item quantity="other">%1$d دعوتیں بھیجنے کی قطار میں شامل ہوئیں۔ صرف وہ عرف منتخب رہ گئے ہیں جن کی دعوتیں قطار میں شامل نہیں ہو سکیں۔</item>
+    </plurals>
+
+    <string name="call_card_title">کال کا لنک</string>
+    <string name="call_card_open">کھولیں</string>
+    <string name="call_card_open_discord">Discord میں کھولیں</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">کوئی ایپ اس کال کا لنک نہیں کھول سکی</string>
+    <string name="call_card_copy_title">اس کال کا لنک کاپی کریں؟</string>
+    <string name="call_card_copy">اصل لنک کاپی کریں</string>
+
+    <string name="labs_voice_invites">صوتی اور ویڈیو کال کی دعوتیں</string>
+    <string name="labs_voice_invites_desc">صوتی اور ویڈیو کالز کے لنکس شیئر کریں، اور جب لنک کے پیش منظر اور کال کارڈز فعال ہوں تو گفتگو میں کال کارڈز دکھائیں۔</string>
+    <string name="settings_search_keywords_voice_invites">کال کارڈز میٹنگ ملاقات دعوتیں مہمان لنکس ذاتی ہوسٹنگ کال سروس فراہم کنندہ %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">کال کارڈز دکھائیں</string>
+    <string name="settings_show_call_cards_desc">لنک کا پیش منظر فعال ہونے پر کال کے لنکس کا کارڈ دکھائیں، پیش منظر حاصل کیے بغیر۔</string>
+    <string name="settings_search_keywords_call_cards">کال کارڈز صوتی آواز ویڈیو میٹنگ ملاقات مہمان دعوت پیش منظر</string>
+    <string name="settings_call_providers">اپنی میزبانی والی کال سروسز</string>
+    <string name="settings_call_providers_desc">اپنی میزبانی والی کال سروسز کے لیے اختیاری HTTPS پتے مقرر کریں۔</string>
+    <string name="settings_search_keywords_call_providers">ذاتی ہوسٹنگ میزبانی صوتی ویڈیو کال سروس فراہم کنندہ HTTPS URL پتہ مبدأ بنیادی راستہ مہمان ویب انٹرفیس %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">مقرر نہیں ہے</string>
+    <string name="settings_call_provider_base">بنیادی HTTPS پتہ</string>
+    <string name="settings_call_provider_base_desc">عوامی HTTPS پتہ اور، اگر ہو، تو مشترکہ بنیادی راستہ استعمال کریں، کسی روم کا لنک نہیں۔ ترتیب ہٹانے کے لیے خانہ خالی چھوڑ دیں۔</string>
+    <string name="settings_call_provider_livekit">مہمانوں کے لیے LiveKit کا ویب انٹرفیس</string>
+    <string name="settings_call_provider_livekit_desc">مہمانوں کے لیے HTTPS ویب سائٹ استعمال کریں، نہ کہ WSS سرور کا پتہ، روم کا نام یا رسائی کا ٹوکن۔ ترتیب ہٹانے کے لیے خانہ خالی چھوڑ دیں۔</string>
+    <string name="settings_call_provider_invalid">ایسا HTTPS مبدأ یا بنیادی راستہ درج کریں جس میں صارف نام، پاس ورڈ، کوئری یا فریگمنٹ نہ ہو۔</string>
+</resources>

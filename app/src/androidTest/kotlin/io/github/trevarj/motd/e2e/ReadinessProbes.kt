@@ -142,13 +142,15 @@ class MessageLifecycleProbe(
         token: String,
         bufferId: Long,
         timeoutMs: Long = 20_000,
-    ): MessageEntity = awaitCanonicalMatch(token, bufferId, timeoutMs, requireSelf = true) { it.text == token }
+        query: String = token,
+    ): MessageEntity = awaitCanonicalMatch(query, bufferId, timeoutMs, requireSelf = true) { it.text == token }
 
     suspend fun awaitCanonicalFromAnySender(
         token: String,
         bufferId: Long,
         timeoutMs: Long = 20_000,
-    ): MessageEntity = awaitCanonicalMatch(token, bufferId, timeoutMs, requireSelf = false) { it.text == token }
+        query: String = token,
+    ): MessageEntity = awaitCanonicalMatch(query, bufferId, timeoutMs, requireSelf = false) { it.text == token }
 
     suspend fun awaitCanonicalContaining(
         query: String,

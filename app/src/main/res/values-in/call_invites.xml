@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Undang ke panggilan suara…</string>
+    <string name="call_invite_tooltip">Bagikan link panggilan di chat ini atau kirim lewat pesan langsung.</string>
+    <string name="call_invite_title">Undang ke panggilan suara</string>
+    <string name="call_invite_url">Link panggilan</string>
+    <string name="call_invite_note">Catatan (opsional)</string>
+    <string name="call_invite_paste">Tempel link</string>
+    <string name="call_invite_choose_provider">Pilih penyedia…</string>
+    <string name="call_invite_provider_needs_link">Tempel link server Mumble</string>
+    <string name="call_invite_provider_needs_host">Tetapkan host di Setelan</string>
+    <string name="call_invite_provider_unavailable">Tidak ada aplikasi yang dapat membuka link dari penyedia ini.</string>
+    <string name="call_invite_new_jitsi">Link Jitsi baru</string>
+    <string name="call_invite_jitsi_not_live">Membuat link tidak akan memulai panggilan.</string>
+    <string name="call_invite_audience">Penerima</string>
+    <string name="call_invite_network">Jaringan: %1$s</string>
+    <string name="call_invite_channel">Satu kiriman ke %1$s</string>
+    <string name="call_invite_current_dm">Pesan langsung ke %1$s</string>
+    <string name="call_invite_selected_dms">Pesan langsung terpisah ke nama panggilan yang dipilih</string>
+    <string name="call_invite_filter">Cari nama panggilan</string>
+    <string name="call_invite_no_nicks">Tidak ada nama panggilan yang cocok.</string>
+    <string name="call_invite_privacy">Siapa pun yang memiliki link mungkin bisa bergabung. Pesan IRC dapat dicatat atau diteruskan.</string>
+    <string name="call_invite_invalid_url">Masukkan link panggilan untuk tamu atau alamat Mumble tanpa kredensial.</string>
+    <string name="call_invite_empty_clipboard">Tidak ada link yang bisa ditempel.</string>
+    <string name="call_invite_unavailable">Undangan tidak dapat dikirim melalui percakapan ini untuk saat ini.</string>
+    <string name="call_invite_send_channel">Posting undangan ke %1$s</string>
+    <string name="call_invite_send_dm">Kirim undangan ke %1$s</string>
+    <string name="call_invite_choose_nicks">Pilih nama panggilan penerima</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="other">Kirim undangan ke %1$d nama panggilan lewat DM</item>
+    </plurals>
+    <string name="call_invite_too_long">Undangan terlalu panjang untuk satu pesan IRC. Persingkat catatan atau gunakan link tamu yang lebih pendek.</string>
+    <string name="call_invite_failed">Undangan tidak dapat dimasukkan ke antrean. Coba lagi.</string>
+    <string name="call_invite_uncertain">Tidak dapat dipastikan undangan mana yang masuk antrean. Periksa percakapan sebelum mencoba lagi.</string>
+    <string name="call_invite_close">Tutup</string>
+    <string name="call_invite_wire_failed">Pengiriman ke %1$s gagal. Periksa penerima sebelum mengirim undangan baru.</string>
+    <string name="call_invite_sending">Mengirim undangan…</string>
+    <string name="call_invite_open_room">Buka ruang (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="other">%1$d undangan masuk antrean. Hanya nama panggilan yang undangannya gagal masuk antrean yang masih dipilih.</item>
+    </plurals>
+
+    <string name="call_card_title">Link panggilan</string>
+    <string name="call_card_open">Buka</string>
+    <string name="call_card_open_discord">Buka di Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Tidak ada aplikasi yang dapat membuka link panggilan ini</string>
+    <string name="call_card_copy_title">Salin link panggilan ini?</string>
+    <string name="call_card_copy">Salin link asli</string>
+
+    <string name="labs_voice_invites">Undangan panggilan suara dan video</string>
+    <string name="labs_voice_invites_desc">Bagikan link panggilan suara dan video, serta tampilkan kartu panggilan di chat jika pratinjau link dan kartu panggilan diaktifkan.</string>
+    <string name="settings_search_keywords_voice_invites">panggilan kartu rapat undangan link tautan tamu penyedia hos sendiri %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Tampilkan kartu panggilan</string>
+    <string name="settings_show_call_cards_desc">Tampilkan kartu untuk link panggilan saat pratinjau link aktif, tanpa mengambil pratinjau.</string>
+    <string name="settings_search_keywords_call_cards">panggilan kartu suara video rapat tamu undangan pratinjau</string>
+    <string name="settings_call_providers">Penyedia panggilan yang Anda hos sendiri</string>
+    <string name="settings_call_providers_desc">Tetapkan alamat HTTPS opsional untuk penyedia panggilan yang Anda hos sendiri.</string>
+    <string name="settings_search_keywords_call_providers">hos sendiri suara video panggilan penyedia HTTPS URL asal jalur dasar tamu antarmuka web %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Belum disetel</string>
+    <string name="settings_call_provider_base">URL dasar HTTPS</string>
+    <string name="settings_call_provider_base_desc">Gunakan alamat HTTPS publik, beserta jalur dasar bersama jika ada, bukan link ruang. Kosongkan untuk menghapus setelan.</string>
+    <string name="settings_call_provider_livekit">Situs web LiveKit untuk tamu</string>
+    <string name="settings_call_provider_livekit_desc">Gunakan situs HTTPS untuk tamu, bukan alamat server WSS, nama ruang, atau token akses. Kosongkan untuk menghapus setelan.</string>
+    <string name="settings_call_provider_invalid">Masukkan asal HTTPS atau jalur dasar tanpa nama pengguna, sandi, kueri, atau fragmen.</string>
+</resources>

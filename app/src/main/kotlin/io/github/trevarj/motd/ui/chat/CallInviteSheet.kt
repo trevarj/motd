@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -88,6 +89,9 @@ internal val CallInviteQueueSaver =
         restore = { values -> values.chunked(2).map { CallInviteSeed(it[0], it[1].ifEmpty { null }) } },
     )
 
+private val CallInviteNicksSaver = Saver<List<String>, ArrayList<String>>(save = { ArrayList(it) }, restore = { it })
+private val CallInviteRejectedNicksSaver = Saver<List<String>?, ArrayList<String>>(save = { it?.let(::ArrayList) }, restore = { it })
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CallInviteSheet(
@@ -108,12 +112,12 @@ internal fun CallInviteSheet(
     var url by rememberSaveable { mutableStateOf(initialUrl) }
     var note by rememberSaveable { mutableStateOf(initialNote) }
     var selectedDms by rememberSaveable { mutableStateOf(initialNick != null) }
-    var selected by rememberSaveable { mutableStateOf(ArrayList(listOfNotNull(initialNick))) }
+    var selected by rememberSaveable(stateSaver = CallInviteNicksSaver) { mutableStateOf(listOfNotNull(initialNick)) }
     var filter by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
     var queued by rememberSaveable { mutableStateOf(0) }
-    var rejected by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
-    var wireFailures by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var rejected by rememberSaveable(stateSaver = CallInviteRejectedNicksSaver) { mutableStateOf<List<String>?>(null) }
+    var wireFailures by rememberSaveable(stateSaver = CallInviteNicksSaver) { mutableStateOf(emptyList<String>()) }
     var retryBlocked by rememberSaveable { mutableStateOf(false) }
     // A recreated sheet cannot tell whether its canceled attempt reached durable admission.
     var sendInterrupted by rememberSaveable { mutableStateOf(false) }
@@ -309,7 +313,7 @@ internal fun CallInviteSheet(
                             error = null
                         },
                         label = { Text(stringResource(R.string.call_invite_note)) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("call_invite_note"),
                         singleLine = true,
                         enabled = controlsEnabled,
                     )
@@ -355,7 +359,7 @@ internal fun CallInviteSheet(
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .toggleable(checked, enabled = controlsEnabled, role = Role.Checkbox) { check ->
-                                    selected = ArrayList(if (check) selected + nick else selected.filterNot { identityRules.normalize(it) == normalized })
+                                    selected = if (check) selected + nick else selected.filterNot { identityRules.normalize(it) == normalized }
                                 }.padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -394,13 +398,14 @@ internal fun CallInviteSheet(
                             try {
                                 val result = onSend(call.url, note, recipients)
                                 sendInterrupted = false
-                                if (result.wireFailures.isNotEmpty()) wireFailures = ArrayList(wireFailures + result.wireFailures)
+                                if (result.wireFailures.isNotEmpty()) wireFailures = wireFailures + result.wireFailures
                                 if (selectedDms && (result.accepted > 0 || result.failed.isNotEmpty()) &&
                                     (result.failed.isNotEmpty() || rejected != null || wireFailures.isNotEmpty())
                                 ) {
                                     queued += result.accepted
-                                    rejected = ArrayList(result.failed)
-                                    selected = ArrayList(result.failed)
+                                    val failed = result.failed.toList()
+                                    rejected = failed
+                                    selected = failed
                                     filter = ""
                                 }
                                 retryBlocked = result.uncertain ||

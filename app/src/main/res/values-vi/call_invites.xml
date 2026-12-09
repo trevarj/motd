@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Mời vào cuộc gọi thoại…</string>
+    <string name="call_invite_tooltip">Chia sẻ liên kết cuộc gọi trong cuộc trò chuyện này hoặc gửi qua tin nhắn riêng.</string>
+    <string name="call_invite_title">Mời vào cuộc gọi thoại</string>
+    <string name="call_invite_url">Liên kết cuộc gọi</string>
+    <string name="call_invite_note">Lời nhắn (không bắt buộc)</string>
+    <string name="call_invite_paste">Dán liên kết</string>
+    <string name="call_invite_choose_provider">Chọn dịch vụ gọi…</string>
+    <string name="call_invite_provider_needs_link">Dán liên kết máy chủ Mumble</string>
+    <string name="call_invite_provider_needs_host">Thiết lập máy chủ trong Cài đặt</string>
+    <string name="call_invite_provider_unavailable">Không có ứng dụng nào mở được dịch vụ gọi này.</string>
+    <string name="call_invite_new_jitsi">Tạo liên kết Jitsi</string>
+    <string name="call_invite_jitsi_not_live">Tạo liên kết không bắt đầu cuộc gọi.</string>
+    <string name="call_invite_audience">Người nhận lời mời</string>
+    <string name="call_invite_network">Mạng: %1$s</string>
+    <string name="call_invite_channel">Đăng một tin nhắn vào %1$s</string>
+    <string name="call_invite_current_dm">Gửi tin nhắn riêng cho %1$s</string>
+    <string name="call_invite_selected_dms">Gửi tin nhắn riêng cho từng biệt danh đã chọn</string>
+    <string name="call_invite_filter">Tìm biệt danh</string>
+    <string name="call_invite_no_nicks">Không tìm thấy biệt danh phù hợp.</string>
+    <string name="call_invite_privacy">Bất kỳ ai có liên kết đều có thể tham gia được. Tin nhắn IRC có thể bị lưu lại hoặc chuyển tiếp.</string>
+    <string name="call_invite_invalid_url">Nhập liên kết cuộc gọi dành cho khách hoặc địa chỉ Mumble không chứa thông tin đăng nhập.</string>
+    <string name="call_invite_empty_clipboard">Không có văn bản liên kết để dán.</string>
+    <string name="call_invite_unavailable">Hiện không thể gửi lời mời trong cuộc trò chuyện này.</string>
+    <string name="call_invite_send_channel">Đăng lời mời vào %1$s</string>
+    <string name="call_invite_send_dm">Gửi lời mời cho %1$s</string>
+    <string name="call_invite_choose_nicks">Chọn biệt danh của người nhận</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="other">Gửi lời mời cho %1$d người qua tin nhắn riêng</item>
+    </plurals>
+    <string name="call_invite_too_long">Lời mời quá dài để gửi trong một tin nhắn IRC. Hãy rút ngắn lời nhắn hoặc dùng liên kết dành cho khách ngắn hơn.</string>
+    <string name="call_invite_failed">Không thể đưa lời mời vào hàng đợi gửi. Hãy thử lại.</string>
+    <string name="call_invite_uncertain">Không xác nhận được lời mời nào đã vào hàng đợi gửi. Hãy kiểm tra các cuộc trò chuyện trước khi thử lại.</string>
+    <string name="call_invite_close">Đóng</string>
+    <string name="call_invite_wire_failed">Không gửi được lời mời cho %1$s. Hãy kiểm tra người nhận trước khi gửi lời mời mới.</string>
+    <string name="call_invite_sending">Đang gửi lời mời…</string>
+    <string name="call_invite_open_room">Mở phòng (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="other">Đã đưa %1$d lời mời vào hàng đợi gửi. Chỉ giữ lại lựa chọn cho những biệt danh chưa thể đưa lời mời vào hàng đợi.</item>
+    </plurals>
+
+    <string name="call_card_title">Liên kết cuộc gọi</string>
+    <string name="call_card_open">Mở</string>
+    <string name="call_card_open_discord">Mở trong Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Không có ứng dụng nào mở được liên kết cuộc gọi này</string>
+    <string name="call_card_copy_title">Sao chép liên kết cuộc gọi này?</string>
+    <string name="call_card_copy">Sao chép liên kết gốc</string>
+
+    <string name="labs_voice_invites">Lời mời gọi thoại và video</string>
+    <string name="labs_voice_invites_desc">Chia sẻ liên kết cuộc gọi thoại và video. Khi bật cả xem trước liên kết và thẻ cuộc gọi, thẻ sẽ hiện trong cuộc trò chuyện.</string>
+    <string name="settings_search_keywords_voice_invites">thẻ cuộc gọi cuộc họp lời mời liên kết cho khách dịch vụ gọi tự lưu trữ %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Hiện thẻ cuộc gọi</string>
+    <string name="settings_show_call_cards_desc">Khi bật xem trước liên kết, hiển thị thẻ cho liên kết cuộc gọi mà không tải nội dung xem trước.</string>
+    <string name="settings_search_keywords_call_cards">thẻ cuộc gọi thoại video cuộc họp khách lời mời xem trước liên kết</string>
+    <string name="settings_call_providers">Dịch vụ gọi tự lưu trữ</string>
+    <string name="settings_call_providers_desc">Có thể đặt địa chỉ HTTPS cho các dịch vụ gọi do bạn tự vận hành.</string>
+    <string name="settings_search_keywords_call_providers">tự lưu trữ tự vận hành gọi thoại video dịch vụ gọi HTTPS URL nguồn gốc đường dẫn cơ sở giao diện web cho khách %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Chưa thiết lập</string>
+    <string name="settings_call_provider_base">URL cơ sở HTTPS</string>
+    <string name="settings_call_provider_base_desc">Dùng địa chỉ HTTPS công khai kèm đường dẫn cơ sở chung nếu có, không dùng liên kết phòng. Để trống để xóa cài đặt.</string>
+    <string name="settings_call_provider_livekit">Giao diện web LiveKit cho khách</string>
+    <string name="settings_call_provider_livekit_desc">Dùng địa chỉ HTTPS của trang web dành cho khách, không dùng địa chỉ máy chủ WSS, tên phòng hoặc mã truy cập. Để trống để xóa cài đặt.</string>
+    <string name="settings_call_provider_invalid">Nhập địa chỉ gốc HTTPS hoặc URL HTTPS có đường dẫn cơ sở, không kèm tên người dùng, mật khẩu, chuỗi truy vấn hay phần neo.</string>
+</resources>

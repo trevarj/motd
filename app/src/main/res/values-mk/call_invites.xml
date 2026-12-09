@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Покани на гласовен повик…</string>
+    <string name="call_invite_tooltip">Сподели врска за повик во овој разговор или испрати ја со директни пораки.</string>
+    <string name="call_invite_title">Покани на гласовен повик</string>
+    <string name="call_invite_url">Врска за повик</string>
+    <string name="call_invite_note">Белешка (незадолжително)</string>
+    <string name="call_invite_paste">Залепи врска</string>
+    <string name="call_invite_choose_provider">Избери услуга…</string>
+    <string name="call_invite_provider_needs_link">Залепи врска до сервер на Mumble</string>
+    <string name="call_invite_provider_needs_host">Постави адреса на серверот во Поставки</string>
+    <string name="call_invite_provider_unavailable">Ниту една апликација не можеше да ја отвори оваа услуга.</string>
+    <string name="call_invite_new_jitsi">Нова врска за Jitsi</string>
+    <string name="call_invite_jitsi_not_live">Создавањето врска не го започнува повикот.</string>
+    <string name="call_invite_audience">Приматели</string>
+    <string name="call_invite_network">Мрежа: %1$s</string>
+    <string name="call_invite_channel">Една објава во %1$s</string>
+    <string name="call_invite_current_dm">Директна порака до %1$s</string>
+    <string name="call_invite_selected_dms">Одделни директни пораки до избраните прекари</string>
+    <string name="call_invite_filter">Најди прекар</string>
+    <string name="call_invite_no_nicks">Нема прекари што одговараат на пребарувањето.</string>
+    <string name="call_invite_privacy">Секој што ја има врската можеби ќе може да се приклучи. Пораките на IRC може да се евидентираат или препраќаат.</string>
+    <string name="call_invite_invalid_url">Внеси врска за гостински пристап до повикот или адреса на Mumble без податоци за најава.</string>
+    <string name="call_invite_empty_clipboard">Нема текст на врска за лепење.</string>
+    <string name="call_invite_unavailable">Од овој разговор моментално не може да се испраќаат покани.</string>
+    <string name="call_invite_send_channel">Објави покана во %1$s</string>
+    <string name="call_invite_send_dm">Испрати покана до %1$s</string>
+    <string name="call_invite_choose_nicks">Избери ги прекарите на примателите</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Испрати покана со директна порака до %1$d прекар</item>
+        <item quantity="other">Испрати покана со директни пораки до %1$d прекари</item>
+    </plurals>
+    <string name="call_invite_too_long">Поканата не ја собира во една порака на IRC. Скрати ја белешката или користи пократка врска за гости.</string>
+    <string name="call_invite_failed">Поканата не можеше да се стави во редицата за испраќање. Обиди се повторно.</string>
+    <string name="call_invite_uncertain">Не можеше да се потврди кои покани се ставени во редицата за испраќање. Провери ги разговорите пред да се обидеш повторно.</string>
+    <string name="call_invite_close">Затвори</string>
+    <string name="call_invite_wire_failed">Испраќањето до %1$s не успеа. Провери го примателот пред да испратиш нова покана.</string>
+    <string name="call_invite_sending">Се испраќа покана…</string>
+    <string name="call_invite_open_room">Отвори ја собата (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d покана е ставена во редицата за испраќање. Избрани остануваат само прекарите чии покани не можеа да се стават во редицата.</item>
+        <item quantity="other">%1$d покани се ставени во редицата за испраќање. Избрани остануваат само прекарите чии покани не можеа да се стават во редицата.</item>
+    </plurals>
+    <string name="call_card_title">Врска за повик</string>
+    <string name="call_card_open">Отвори</string>
+    <string name="call_card_open_discord">Отвори во Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Ниту една апликација не можеше да ја отвори оваа врска за повик</string>
+    <string name="call_card_copy_title">Да се копира врската за повик?</string>
+    <string name="call_card_copy">Копирај ја изворната врска</string>
+    <string name="labs_voice_invites">Покани за гласовни и видеоповици</string>
+    <string name="labs_voice_invites_desc">Споделувај врски за гласовни и видеоповици и прикажувај картички за повици во разговорот кога се вклучени прегледите на врските и картичките за повици.</string>
+    <string name="settings_search_keywords_voice_invites">повици картички состаноци покани гостински врски сопствен сервер услуги за повици %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Прикажувај картички за повици</string>
+    <string name="settings_show_call_cards_desc">Кога се вклучени прегледите на врските, прикажувај картички за врските за повици без преземање преглед.</string>
+    <string name="settings_search_keywords_call_cards">повици картички глас видео состанок гостин покана преглед</string>
+    <string name="settings_call_providers">Услуги за повици на сопствени сервери</string>
+    <string name="settings_call_providers_desc">По желба постави HTTPS адреси за услугите за повици што ги хостираш на сопствени сервери.</string>
+    <string name="settings_search_keywords_call_providers">сопствен сервер глас видео повик услуга HTTPS URL извор основна патека гостин веб интерфејс %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Не е поставено</string>
+    <string name="settings_call_provider_base">Основна HTTPS URL-адреса</string>
+    <string name="settings_call_provider_base_desc">Користи ја јавната HTTPS адреса и заедничката основна патека, ако ја има, а не врска до соба. Остави го полето празно за да ја избришеш поставката.</string>
+    <string name="settings_call_provider_livekit">Веб-интерфејс на LiveKit за гости</string>
+    <string name="settings_call_provider_livekit_desc">Користи ја HTTPS веб-страницата за гости, а не WSS адресата на серверот, името на собата или токенот за пристап. Остави го полето празно за да ја избришеш поставката.</string>
+    <string name="settings_call_provider_invalid">Внеси HTTPS изворна адреса или основна патека без корисничко име, лозинка, параметри на барањето или фрагмент.</string>
+</resources>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">الدعوة إلى مكالمة صوتية…</string>
+    <string name="call_invite_tooltip">شارك رابط مكالمة في هذه المحادثة أو أرسله في رسائل مباشرة.</string>
+    <string name="call_invite_title">الدعوة إلى مكالمة صوتية</string>
+    <string name="call_invite_url">رابط المكالمة</string>
+    <string name="call_invite_note">ملاحظة (اختيارية)</string>
+    <string name="call_invite_paste">لصق الرابط</string>
+    <string name="call_invite_choose_provider">اختيار مزوّد…</string>
+    <string name="call_invite_provider_needs_link">ألصق رابط خادم Mumble</string>
+    <string name="call_invite_provider_needs_host">اضبط مضيفًا في الإعدادات</string>
+    <string name="call_invite_provider_unavailable">تعذّر فتح هذا المزوّد بأي تطبيق.</string>
+    <string name="call_invite_new_jitsi">رابط Jitsi جديد</string>
+    <string name="call_invite_jitsi_not_live">إنشاء الرابط لا يبدأ المكالمة.</string>
+    <string name="call_invite_audience">المستلمون</string>
+    <string name="call_invite_network">الشبكة: %1$s</string>
+    <string name="call_invite_channel">رسالة واحدة في %1$s</string>
+    <string name="call_invite_current_dm">رسالة مباشرة إلى %1$s</string>
+    <string name="call_invite_selected_dms">رسائل مباشرة منفصلة إلى الأسماء المستعارة المحددة</string>
+    <string name="call_invite_filter">البحث عن اسم مستعار</string>
+    <string name="call_invite_no_nicks">لا توجد أسماء مستعارة مطابقة.</string>
+    <string name="call_invite_privacy">قد يتمكّن أي شخص لديه الرابط من الانضمام. يمكن تسجيل رسائل IRC أو إعادة توجيهها.</string>
+    <string name="call_invite_invalid_url">أدخل رابط مكالمة للضيوف أو عنوان Mumble لا يحتوي على بيانات اعتماد.</string>
+    <string name="call_invite_empty_clipboard">لا يوجد نص رابط يمكن لصقه.</string>
+    <string name="call_invite_unavailable">لا يمكن إرسال دعوات من هذه المحادثة الآن.</string>
+    <string name="call_invite_send_channel">نشر الدعوة في %1$s</string>
+    <string name="call_invite_send_dm">إرسال الدعوة إلى %1$s</string>
+    <string name="call_invite_choose_nicks">اختيار الأسماء المستعارة المستلمة</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="zero">إرسال الدعوة برسائل مباشرة إلى %1$d من الأسماء المستعارة</item>
+        <item quantity="one">إرسال الدعوة برسالة مباشرة إلى اسم مستعار واحد (%1$d)</item>
+        <item quantity="two">إرسال الدعوة برسائل مباشرة إلى اسمين مستعارين (%1$d)</item>
+        <item quantity="few">إرسال الدعوة برسائل مباشرة إلى %1$d أسماء مستعارة</item>
+        <item quantity="many">إرسال الدعوة برسائل مباشرة إلى %1$d اسمًا مستعارًا</item>
+        <item quantity="other">إرسال الدعوة برسائل مباشرة إلى %1$d من الأسماء المستعارة</item>
+    </plurals>
+    <string name="call_invite_too_long">الدعوة أطول من أن تتّسع لها رسالة IRC واحدة. اختصر الملاحظة أو استخدم رابطًا أقصر للضيوف.</string>
+    <string name="call_invite_failed">تعذّرت إضافة الدعوة إلى قائمة الانتظار. حاول مجددًا.</string>
+    <string name="call_invite_uncertain">تعذّر التأكد من الدعوات التي أُضيفت إلى قائمة الانتظار. راجع المحادثات قبل المحاولة مجددًا.</string>
+    <string name="call_invite_close">إغلاق</string>
+    <string name="call_invite_wire_failed">فشل الإرسال إلى %1$s. تحقّق من المستلم قبل إرسال دعوة جديدة.</string>
+    <string name="call_invite_sending">جارٍ إرسال الدعوة…</string>
+    <string name="call_invite_open_room">فتح الغرفة (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="zero">الدعوات المضافة إلى قائمة الانتظار: %1$d. بقيت محددة فقط الأسماء المستعارة التي تعذّرت إضافة دعواتها إلى القائمة.</item>
+        <item quantity="one">أُضيفت دعوة واحدة (%1$d) إلى قائمة الانتظار. بقيت محددة فقط الأسماء المستعارة التي تعذّرت إضافة دعواتها إلى القائمة.</item>
+        <item quantity="two">أُضيفت دعوتان (%1$d) إلى قائمة الانتظار. بقيت محددة فقط الأسماء المستعارة التي تعذّرت إضافة دعواتها إلى القائمة.</item>
+        <item quantity="few">أُضيفت %1$d دعوات إلى قائمة الانتظار. بقيت محددة فقط الأسماء المستعارة التي تعذّرت إضافة دعواتها إلى القائمة.</item>
+        <item quantity="many">أُضيفت %1$d دعوةً إلى قائمة الانتظار. بقيت محددة فقط الأسماء المستعارة التي تعذّرت إضافة دعواتها إلى القائمة.</item>
+        <item quantity="other">أُضيفت %1$d من الدعوات إلى قائمة الانتظار. بقيت محددة فقط الأسماء المستعارة التي تعذّرت إضافة دعواتها إلى القائمة.</item>
+    </plurals>
+
+    <string name="call_card_title">رابط المكالمة</string>
+    <string name="call_card_open">فتح</string>
+    <string name="call_card_open_discord">فتح في Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">تعذّر فتح رابط المكالمة بأي تطبيق</string>
+    <string name="call_card_copy_title">نسخ رابط المكالمة هذا؟</string>
+    <string name="call_card_copy">نسخ الرابط الأصلي</string>
+
+    <string name="labs_voice_invites">دعوات المكالمات الصوتية ومكالمات الفيديو</string>
+    <string name="labs_voice_invites_desc">شارك روابط المكالمات الصوتية ومكالمات الفيديو، واعرض بطاقات المكالمات في المحادثة عند تفعيل معاينات الروابط وبطاقات المكالمات.</string>
+    <string name="settings_search_keywords_voice_invites">مكالمات بطاقات اجتماعات دعوات روابط ضيوف استضافة ذاتية مزوّدو مكالمات %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">عرض بطاقات المكالمات</string>
+    <string name="settings_show_call_cards_desc">اعرض بطاقة لروابط المكالمات عند تفعيل معاينات الروابط، من دون جلب معاينة.</string>
+    <string name="settings_search_keywords_call_cards">مكالمات بطاقات صوت فيديو اجتماع ضيف دعوة معاينات</string>
+    <string name="settings_call_providers">مزوّدو المكالمات المستضافون ذاتيًا</string>
+    <string name="settings_call_providers_desc">اضبط عناوين HTTPS اختيارية لمزوّدي المكالمات الذين تستضيفهم.</string>
+    <string name="settings_search_keywords_call_providers">استضافة ذاتية صوت فيديو مكالمة مزوّد HTTPS URL عنوان أصل مسار أساسي ضيف واجهة ويب %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">غير مضبوط</string>
+    <string name="settings_call_provider_base">عنوان HTTPS الأساسي</string>
+    <string name="settings_call_provider_base_desc">استخدم عنوان HTTPS العام وأي مسار أساسي مشترك، لا رابط غرفة. اترك الحقل فارغًا للمسح.</string>
+    <string name="settings_call_provider_livekit">واجهة ويب LiveKit للضيوف</string>
+    <string name="settings_call_provider_livekit_desc">استخدم موقع HTTPS المخصّص للضيوف، لا عنوان خادم WSS أو اسم غرفة أو رمز وصول. اترك الحقل فارغًا للمسح.</string>
+    <string name="settings_call_provider_invalid">أدخل عنوان أصل HTTPS أو مسارًا أساسيًا من دون اسم مستخدم أو كلمة مرور أو استعلام أو جزء مرجعي.</string>
+</resources>

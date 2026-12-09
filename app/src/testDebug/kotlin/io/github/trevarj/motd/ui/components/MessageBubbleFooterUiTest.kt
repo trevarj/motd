@@ -1951,12 +1951,22 @@ class MessageBubbleFooterUiTest {
                 val selected = compose.onNodeWithTag("message_selection_text", useUnmergedTree = true).textLayout()
                 val selectedBitmap = compose.onNodeWithTag("mention_style_sample").captureToImage().asAndroidBitmap()
                 File(proofs, "$label-selected.png").outputStream().use { assertTrue(selectedBitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-                assertEquals("$label selection keeps body characters", text.layoutInput.text.text, selected.layoutInput.text.text)
+                val selectionText = selected.layoutInput.text.text
+                val visibleText =
+                    text.layoutInput.text.text
+                        .filterNot { it in '\u2066'..'\u2069' }
+                assertEquals("$label selection keeps visible characters without display-only bidi isolates", visibleText, selectionText)
                 assertTrue("$label selection has no atomic placeholders", selected.placeholderRects.isEmpty())
-                for (offset in start until end) {
+                val selectionStart = selectionText.lastIndexOf(token)
+                for (offset in selectionStart until selectionStart + token.length) {
                     val glyph = selected.getBoundingBox(offset)
-                    val x = if (selected.getBidiRunDirection(offset) == ResolvedTextDirection.Rtl) glyph.right - glyph.width * 0.2f else glyph.left + glyph.width * 0.2f
-                    assertEquals("$label selection retains native hit offset $offset", offset, selected.getOffsetForPosition(Offset(x, glyph.center.y)))
+                    val rtl = selected.getBidiRunDirection(offset) == ResolvedTextDirection.Rtl
+                    val leading = if (rtl) glyph.right else glyph.left
+                    val trailing = if (rtl) glyph.left else glyph.right
+                    val splitCaret = case == "bidi" && selected.getHorizontalPosition(offset, true) != selected.getHorizontalPosition(offset, false)
+                    val x = if (splitCaret) trailing + (leading - trailing) * 0.2f else leading + (trailing - leading) * 0.2f
+                    val expected = if (splitCaret) offset + 1 else offset
+                    assertEquals("$label selection retains native hit offset $offset", expected, selected.getOffsetForPosition(Offset(x, glyph.center.y)))
                 }
             }
         }

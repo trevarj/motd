@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Uitnodigen voor een spraakgesprek…</string>
+    <string name="call_invite_tooltip">Deel een link naar het gesprek in deze chat of stuur de link in een privébericht.</string>
+    <string name="call_invite_title">Uitnodigen voor een spraakgesprek</string>
+    <string name="call_invite_url">Gesprekslink</string>
+    <string name="call_invite_note">Opmerking (optioneel)</string>
+    <string name="call_invite_paste">Link plakken</string>
+    <string name="call_invite_choose_provider">Dienst kiezen…</string>
+    <string name="call_invite_provider_needs_link">Plak een link naar een Mumble-server</string>
+    <string name="call_invite_provider_needs_host">Stel een host in bij Instellingen</string>
+    <string name="call_invite_provider_unavailable">Geen enkele app kon deze dienst openen.</string>
+    <string name="call_invite_new_jitsi">Nieuwe Jitsi-link</string>
+    <string name="call_invite_jitsi_not_live">Een link maken start het gesprek niet.</string>
+    <string name="call_invite_audience">Ontvangers</string>
+    <string name="call_invite_network">Netwerk: %1$s</string>
+    <string name="call_invite_channel">Eén bericht in %1$s</string>
+    <string name="call_invite_current_dm">Privébericht aan %1$s</string>
+    <string name="call_invite_selected_dms">Een apart privébericht per geselecteerde bijnaam</string>
+    <string name="call_invite_filter">Bijnaam zoeken</string>
+    <string name="call_invite_no_nicks">Geen overeenkomende bijnamen gevonden.</string>
+    <string name="call_invite_privacy">Iedereen met de link kan mogelijk deelnemen. IRC-berichten kunnen worden gelogd of doorgestuurd.</string>
+    <string name="call_invite_invalid_url">Voer een gesprekslink voor gasten of een Mumble-adres zonder inloggegevens in.</string>
+    <string name="call_invite_empty_clipboard">Er staat geen linktekst op het klembord om te plakken.</string>
+    <string name="call_invite_unavailable">Je kunt in deze chat momenteel geen uitnodigingen sturen.</string>
+    <string name="call_invite_send_channel">Uitnodiging plaatsen in %1$s</string>
+    <string name="call_invite_send_dm">Uitnodiging sturen naar %1$s</string>
+    <string name="call_invite_choose_nicks">Selecteer de bijnamen van de ontvangers</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Uitnodiging per privébericht naar %1$d bijnaam sturen</item>
+        <item quantity="other">Uitnodiging per privébericht naar %1$d bijnamen sturen</item>
+    </plurals>
+    <string name="call_invite_too_long">De uitnodiging past niet in één IRC-bericht. Kort de opmerking in of gebruik een kortere gastlink.</string>
+    <string name="call_invite_failed">De uitnodiging kon niet in de verzendwachtrij worden gezet. Probeer het opnieuw.</string>
+    <string name="call_invite_uncertain">Het is niet zeker welke uitnodigingen in de verzendwachtrij staan. Controleer de chats voordat je het opnieuw probeert.</string>
+    <string name="call_invite_close">Sluiten</string>
+    <string name="call_invite_wire_failed">Verzenden naar %1$s is mislukt. Controleer de ontvanger voordat je een nieuwe uitnodiging stuurt.</string>
+    <string name="call_invite_sending">Uitnodiging wordt verzonden…</string>
+    <string name="call_invite_open_room">Ruimte openen (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d uitnodiging staat in de wachtrij. Alleen bijnamen waarvoor de uitnodiging niet in de wachtrij kon worden gezet, blijven geselecteerd.</item>
+        <item quantity="other">%1$d uitnodigingen staan in de wachtrij. Alleen bijnamen waarvoor de uitnodiging niet in de wachtrij kon worden gezet, blijven geselecteerd.</item>
+    </plurals>
+
+    <string name="call_card_title">Gesprekslink</string>
+    <string name="call_card_open">Openen</string>
+    <string name="call_card_open_discord">Openen in Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Geen enkele app kon deze gesprekslink openen</string>
+    <string name="call_card_copy_title">Deze gesprekslink kopiëren?</string>
+    <string name="call_card_copy">Oorspronkelijke link kopiëren</string>
+
+    <string name="labs_voice_invites">Uitnodigingen voor spraak- en videogesprekken</string>
+    <string name="labs_voice_invites_desc">Deel links naar spraak- en videogesprekken. Gesprekskaarten verschijnen in de chat als linkvoorbeelden en gesprekskaarten zijn ingeschakeld.</string>
+    <string name="settings_search_keywords_voice_invites">gesprekskaarten vergadering uitnodigingen gastlinks zelf gehoste gespreksdiensten %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Gesprekskaarten tonen</string>
+    <string name="settings_show_call_cards_desc">Toon een kaart bij gesprekslinks als linkvoorbeelden zijn ingeschakeld, zonder een voorbeeld op te halen.</string>
+    <string name="settings_search_keywords_call_cards">gesprekskaarten spraak video vergadering gast uitnodiging linkvoorbeelden</string>
+    <string name="settings_call_providers">Zelf gehoste gespreksdiensten</string>
+    <string name="settings_call_providers_desc">Stel optioneel HTTPS-adressen in voor gespreksdiensten die je zelf host.</string>
+    <string name="settings_search_keywords_call_providers">zelf gehost spraak video gesprek dienst aanbieder HTTPS URL oorsprong basispad gast webinterface %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Niet ingesteld</string>
+    <string name="settings_call_provider_base">HTTPS-basis-URL</string>
+    <string name="settings_call_provider_base_desc">Gebruik het openbare HTTPS-adres en eventueel het gedeelde basispad, geen link naar een ruimte. Laat het veld leeg om de waarde te wissen.</string>
+    <string name="settings_call_provider_livekit">LiveKit-webinterface voor gasten</string>
+    <string name="settings_call_provider_livekit_desc">Gebruik de HTTPS-website voor gasten, geen WSS-serveradres, ruimtenaam of toegangstoken. Laat het veld leeg om de waarde te wissen.</string>
+    <string name="settings_call_provider_invalid">Voer een HTTPS-oorsprong of basispad in zonder gebruikersnaam, wachtwoord, query of fragment.</string>
+</resources>

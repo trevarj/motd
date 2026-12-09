@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">ভয়েস কলে আমন্ত্রণ জানান…</string>
+    <string name="call_invite_tooltip">এই চ্যাটে কলের লিংক শেয়ার করুন অথবা সরাসরি বার্তায় পাঠান।</string>
+    <string name="call_invite_title">ভয়েস কলে আমন্ত্রণ জানান</string>
+    <string name="call_invite_url">কলের লিংক</string>
+    <string name="call_invite_note">নোট (ঐচ্ছিক)</string>
+    <string name="call_invite_paste">লিংক পেস্ট করুন</string>
+    <string name="call_invite_choose_provider">কল পরিষেবা বেছে নিন…</string>
+    <string name="call_invite_provider_needs_link">Mumble সার্ভারের লিংক পেস্ট করুন</string>
+    <string name="call_invite_provider_needs_host">সেটিংসে একটি হোস্ট সেট আপ করুন</string>
+    <string name="call_invite_provider_unavailable">কোনো অ্যাপ দিয়ে এই কল পরিষেবা খোলা যায়নি।</string>
+    <string name="call_invite_new_jitsi">নতুন Jitsi লিংক</string>
+    <string name="call_invite_jitsi_not_live">লিংক তৈরি করলেই কল শুরু হয় না।</string>
+    <string name="call_invite_audience">প্রাপক</string>
+    <string name="call_invite_network">নেটওয়ার্ক: %1$s</string>
+    <string name="call_invite_channel">%1$s-এ একটি পোস্ট</string>
+    <string name="call_invite_current_dm">%1$s-কে সরাসরি বার্তা</string>
+    <string name="call_invite_selected_dms">নির্বাচিত নিকনেমগুলোতে আলাদা সরাসরি বার্তা</string>
+    <string name="call_invite_filter">নিকনেম খুঁজুন</string>
+    <string name="call_invite_no_nicks">মেলে এমন কোনো নিকনেম নেই।</string>
+    <string name="call_invite_privacy">লিংকটি যার কাছে থাকবে, তিনি কলে যোগ দিতে পারেন। IRC বার্তা লগে রাখা বা ফরওয়ার্ড করা হতে পারে।</string>
+    <string name="call_invite_invalid_url">অতিথি হিসেবে কলে যোগ দেওয়ার লিংক বা লগইন তথ্য ছাড়া একটি Mumble ঠিকানা লিখুন।</string>
+    <string name="call_invite_empty_clipboard">পেস্ট করার মতো কোনো লিংক নেই।</string>
+    <string name="call_invite_unavailable">এই কথোপকথন থেকে এখন আমন্ত্রণ পাঠানো যাচ্ছে না।</string>
+    <string name="call_invite_send_channel">%1$s-এ আমন্ত্রণ পোস্ট করুন</string>
+    <string name="call_invite_send_dm">%1$s-কে আমন্ত্রণ পাঠান</string>
+    <string name="call_invite_choose_nicks">আমন্ত্রণ পাঠানোর জন্য নিকনেম বেছে নিন</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">%1$dটি নিকনেমে সরাসরি বার্তায় আমন্ত্রণ পাঠান</item>
+        <item quantity="other">%1$dটি নিকনেমে সরাসরি বার্তায় আমন্ত্রণ পাঠান</item>
+    </plurals>
+    <string name="call_invite_too_long">আমন্ত্রণটি একটি IRC বার্তায় ধরছে না। নোটটি ছোট করুন অথবা অতিথিদের জন্য আরও ছোট লিংক ব্যবহার করুন।</string>
+    <string name="call_invite_failed">আমন্ত্রণটি পাঠানোর সারিতে যোগ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="call_invite_uncertain">কোন আমন্ত্রণগুলো পাঠানোর সারিতে যোগ হয়েছে, তা নিশ্চিত করা যায়নি। আবার চেষ্টা করার আগে কথোপকথনগুলো দেখুন।</string>
+    <string name="call_invite_close">বন্ধ করুন</string>
+    <string name="call_invite_wire_failed">আমন্ত্রণ পাঠানো যায়নি: %1$s। নতুন আমন্ত্রণ পাঠানোর আগে প্রাপককে যাচাই করুন।</string>
+    <string name="call_invite_sending">আমন্ত্রণ পাঠানো হচ্ছে…</string>
+    <string name="call_invite_open_room">রুম খুলুন (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$dটি আমন্ত্রণ পাঠানোর সারিতে যোগ হয়েছে। শুধু যেসব নিকনেমের আমন্ত্রণ সারিতে যোগ করা যায়নি, সেগুলোই নির্বাচিত আছে।</item>
+        <item quantity="other">%1$dটি আমন্ত্রণ পাঠানোর সারিতে যোগ হয়েছে। শুধু যেসব নিকনেমের আমন্ত্রণ সারিতে যোগ করা যায়নি, সেগুলোই নির্বাচিত আছে।</item>
+    </plurals>
+    <string name="call_card_title">কলের লিংক</string>
+    <string name="call_card_open">খুলুন</string>
+    <string name="call_card_open_discord">Discord-এ খুলুন</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">কোনো অ্যাপ দিয়ে এই কলের লিংক খোলা যায়নি</string>
+    <string name="call_card_copy_title">এই কলের লিংক কপি করবেন?</string>
+    <string name="call_card_copy">মূল লিংক কপি করুন</string>
+    <string name="labs_voice_invites">ভয়েস ও ভিডিও কলের আমন্ত্রণ</string>
+    <string name="labs_voice_invites_desc">ভয়েস ও ভিডিও কলের লিংক শেয়ার করুন। লিংকের প্রিভিউ ও কল কার্ড চালু থাকলে চ্যাটে কল কার্ড দেখুন।</string>
+    <string name="settings_search_keywords_voice_invites">কল কার্ড মিটিং বৈঠক আমন্ত্রণ অতিথি লিংক নিজস্ব হোস্টিং কল পরিষেবা %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">কল কার্ড দেখান</string>
+    <string name="settings_show_call_cards_desc">লিংকের প্রিভিউ চালু থাকলে প্রিভিউ না এনেই কলের লিংকের জন্য কার্ড দেখান।</string>
+    <string name="settings_search_keywords_call_cards">কল কার্ড ভয়েস ভিডিও মিটিং বৈঠক অতিথি আমন্ত্রণ প্রিভিউ</string>
+    <string name="settings_call_providers">নিজস্ব হোস্টিংয়ে কল পরিষেবা</string>
+    <string name="settings_call_providers_desc">আপনি যেসব কল পরিষেবা হোস্ট করেন, সেগুলোর HTTPS ঠিকানা চাইলে সেট করুন।</string>
+    <string name="settings_search_keywords_call_providers">নিজস্ব হোস্টিং ভয়েস ভিডিও কল পরিষেবা HTTPS URL অরিজিন বেস পাথ অতিথি ওয়েব ফ্রন্টএন্ড %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">সেট করা হয়নি</string>
+    <string name="settings_call_provider_base">HTTPS বেস URL</string>
+    <string name="settings_call_provider_base_desc">সর্বজনীন HTTPS ঠিকানা এবং সব রুমের জন্য প্রযোজ্য কোনো বেস পাথ থাকলে তা ব্যবহার করুন, কোনো নির্দিষ্ট রুমের লিংক নয়। ঠিকানা মুছতে খালি রাখুন।</string>
+    <string name="settings_call_provider_livekit">অতিথিদের জন্য LiveKit ওয়েব ফ্রন্টএন্ড</string>
+    <string name="settings_call_provider_livekit_desc">অতিথিদের জন্য HTTPS ওয়েবসাইটের ঠিকানা ব্যবহার করুন, WSS সার্ভারের ঠিকানা, রুমের নাম বা অ্যাক্সেস টোকেন নয়। ঠিকানা মুছতে খালি রাখুন।</string>
+    <string name="settings_call_provider_invalid">ইউজারনেম, পাসওয়ার্ড, কোয়েরি বা ফ্র্যাগমেন্ট ছাড়া একটি HTTPS অরিজিন বা বেস পাথ লিখুন।</string>
+</resources>

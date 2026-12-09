@@ -927,11 +927,20 @@ internal fun ChatScreen(
         onVoiceDestinationSelected = voiceViewModel::setDestination,
         onVoiceErrorDismissed = voiceViewModel::clearError,
         onVoiceNoticeDismissed = voiceViewModel::clearNotice,
-        consumePrefill = viewModel::consumePrefill,
-        consumeSharedAttachment = viewModel::consumeSharedAttachment,
-        sharedAttachmentRevision = sharedAttachmentRevision,
-        consumeAttachmentRequest = viewModel::consumeAttachmentRequest,
-        attachmentSheetRequests = viewModel.attachmentSheetRequests,
+        composerRequests =
+            remember(bufferId, viewModel, composerPrefillRequest, sharedAttachmentRevision) {
+                ChatComposerRequests(
+                    consumePrefill = viewModel::consumePrefill,
+                    prefill = composerPrefillRequest,
+                    onPrefillHandled = { nonce ->
+                        if (composerPrefillRequest?.first == nonce) composerPrefillRequest = null
+                    },
+                    consumeSharedAttachment = viewModel::consumeSharedAttachment,
+                    sharedAttachmentRevision = sharedAttachmentRevision,
+                    consumeAttachmentRequest = viewModel::consumeAttachmentRequest,
+                    attachmentSheetRequests = viewModel.attachmentSheetRequests,
+                )
+            },
         attachmentViewModel = hiltViewModel(),
         composerDraft = composerDraft,
         composerUpload = composerUpload,
@@ -968,10 +977,6 @@ internal fun ChatScreen(
         directShareReview = directShareReview,
         stageDirectShareForSend = viewModel::stageDirectShareForSend,
         mentionPrefill = mentionRequest,
-        composerPrefill = composerPrefillRequest,
-        onComposerPrefillHandled = { nonce ->
-            if (composerPrefillRequest?.first == nonce) composerPrefillRequest = null
-        },
         nicknameTapAction = settings.nicknameTapAction,
         jumpTarget = jumpTarget,
         hasPendingJump = { viewModel.hasPendingJump },
@@ -1434,6 +1439,16 @@ internal class ChatSendHandoff(
     val onPagedSends: (List<MessageEntity>) -> Unit = {},
 )
 
+internal class ChatComposerRequests(
+    val consumePrefill: () -> List<ComposerPrefill>? = { null },
+    val prefill: Pair<Long, List<ComposerPrefill>>? = null,
+    val onPrefillHandled: (Long) -> Unit = {},
+    val consumeSharedAttachment: () -> AssignedAttachment? = { null },
+    val sharedAttachmentRevision: Long = 0L,
+    val consumeAttachmentRequest: () -> Boolean = { false },
+    val attachmentSheetRequests: Flow<Unit> = emptyFlow(),
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ChatContent(
@@ -1563,14 +1578,7 @@ internal fun ChatContent(
     onDismissInvite: (Long) -> Unit = {},
     // Re-join the current channel from the parted banner.
     onRejoin: () -> Unit = {},
-    consumePrefill: () -> List<ComposerPrefill>? = { null },
-    // Consume-once files routed here by the share picker.
-    consumeSharedAttachment: () -> AssignedAttachment? = { null },
-    sharedAttachmentRevision: Long = 0L,
-    // Consume-once attachment request queued (by the gesture orb) before this screen was entered.
-    consumeAttachmentRequest: () -> Boolean = { false },
-    // The same request aimed at this conversation while it is already open; see ChatViewModel.
-    attachmentSheetRequests: Flow<Unit> = emptyFlow(),
+    composerRequests: ChatComposerRequests = remember { ChatComposerRequests() },
     attachmentViewModel: AttachmentViewModel? = null,
     composerDraft: ComposerDraftState = ComposerDraftState(),
     composerUpload: ComposerUploadCompletion? = null,
@@ -1600,8 +1608,6 @@ internal fun ChatContent(
     stageDirectShareForSend: (Long, String) -> Boolean = { _, _ -> false },
     // Immediate raw-nickname request. The nonce permits mentioning the same nick repeatedly.
     mentionPrefill: Pair<Long, String>? = null,
-    composerPrefill: Pair<Long, List<ComposerPrefill>>? = null,
-    onComposerPrefillHandled: (Long) -> Unit = {},
     nicknameTapAction: NicknameTapAction = NicknameTapAction.MENTION,
     jumpTarget: ChatPositionTarget? = null,
     hasPendingJump: () -> Boolean = { false },
@@ -2108,9 +2114,9 @@ internal fun ChatContent(
                 sharedFile = null
             }
         }
-        LaunchedEffect(traceBufferId, attachmentSheetOpen, attachmentBatch?.id, sharedAttachmentRevision) {
+        LaunchedEffect(traceBufferId, attachmentSheetOpen, attachmentBatch?.id, composerRequests.sharedAttachmentRevision) {
             if (traceBufferId == null || attachmentSheetOpen || attachmentBatch != null) return@LaunchedEffect
-            val assigned = consumeSharedAttachment()
+            val assigned = composerRequests.consumeSharedAttachment()
             when (val shared = assigned?.share) {
                 is PendingShare.File -> {
                     sharedFile = shared
@@ -2127,7 +2133,7 @@ internal fun ChatContent(
                 }
 
                 null -> {
-                    if (consumeAttachmentRequest()) {
+                    if (composerRequests.consumeAttachmentRequest()) {
                         sharedFile = null
                         uploadCurrentDraftDirectly = false
                         attachmentSheetOpen = true
@@ -2135,8 +2141,8 @@ internal fun ChatContent(
                 }
             }
         }
-        LaunchedEffect(traceBufferId, attachmentSheetRequests) {
-            attachmentSheetRequests.collect {
+        LaunchedEffect(traceBufferId, composerRequests.attachmentSheetRequests) {
+            composerRequests.attachmentSheetRequests.collect {
                 sharedFile = null
                 uploadCurrentDraftDirectly = false
                 attachmentSheetOpen = true
@@ -2605,7 +2611,7 @@ internal fun ChatContent(
             }
             if (!prefillConsumed && callConfigurationReady) {
                 prefillConsumed = true
-                consumePrefill()?.let(::applyComposerPrefills)
+                composerRequests.consumePrefill()?.let(::applyComposerPrefills)
             }
         }
         LaunchedEffect(mentionPrefill) {
@@ -2614,11 +2620,11 @@ internal fun ChatContent(
                 onDraftChanged(composerText.text)
             }
         }
-        LaunchedEffect(traceBufferId, composerDraft.hydrated, composerPrefill, callConfigurationReady) {
+        LaunchedEffect(traceBufferId, composerDraft.hydrated, composerRequests.prefill, callConfigurationReady) {
             if (traceBufferId == null || !composerDraft.hydrated || !callConfigurationReady) return@LaunchedEffect
-            composerPrefill?.let { (nonce, prefills) ->
+            composerRequests.prefill?.let { (nonce, prefills) ->
                 applyComposerPrefills(prefills)
-                onComposerPrefillHandled(nonce)
+                composerRequests.onPrefillHandled(nonce)
             }
         }
         // An eligibility/reply change must not rehydrate an optimistic send's old draft. Only the

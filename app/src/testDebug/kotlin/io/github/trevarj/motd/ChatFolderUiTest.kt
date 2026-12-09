@@ -2,6 +2,7 @@ package io.github.trevarj.motd
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -78,6 +79,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -964,6 +967,10 @@ class ChatFolderUiTest {
     @Test
     @Config(sdk = [31, 35], qualifiers = "w411dp-h891dp")
     fun title_backdrop_has_live_rows_beneath_it_without_folders_and_releases_empty_source() {
+        if (Build.VERSION.SDK_INT < 33) {
+            val application = RuntimeEnvironment.getApplication()
+            shadowOf(application).grantPermissions("${application.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        }
         val colors = lightColorScheme(surface = Color.Black, primaryContainer = Color.White)
         val rows = (1L..20L).map { row(it, "#room$it", folderId = null).copy(unreadCount = 1) }
         val state = mutableStateOf(ChatListState(rows = rows, loading = false))

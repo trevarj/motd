@@ -215,8 +215,13 @@ class ComposerImeRestoreTest {
         compose.onNodeWithTag("chat_composer_field").assertIsFocused()
 
         listOf(40, 80, 120, 160, 200, 240, 280).forEach { height ->
-            compose.runOnIdle { imeHeightPx.value = height }
-            compose.mainClock.advanceTimeByFrame()
+            val previousPanelHeight = panelHeight()
+            compose.runOnIdle {
+                imeHeightPx.value = height
+                Snapshot.sendApplyNotifications()
+            }
+            advanceFrames(1)
+            compose.waitUntil(timeoutMillis = 5_000) { panelHeight() != previousPanelHeight }
             assertEquals(320, height + panelHeight())
             assertRestoreRequests(retries = 0)
         }

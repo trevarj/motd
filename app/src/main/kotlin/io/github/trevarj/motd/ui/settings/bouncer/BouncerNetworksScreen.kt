@@ -206,7 +206,7 @@ fun BouncerNetworksContent(
                 }
             }
             if (state.selectedTab == BouncerControlTab.OVERVIEW) {
-                BouncerOverview(state, callbacks, navigate, paneMotion)
+                BouncerOverview(state, callbacks, navigate, modifier = paneMotion)
             } else {
                 ConnectionAndCapabilityHeader(state, callbacks)
                 Box(Modifier.fillMaxWidth().weight(1f).then(paneMotion)) {
@@ -290,7 +290,7 @@ private fun BouncerOverview(
     state: BouncerNetworksUiState,
     callbacks: BouncerControlCallbacks,
     navigate: (BouncerControlTab) -> Unit,
-    paneMotion: Modifier,
+    modifier: Modifier,
 ) {
     val ready = state.rootState is IrcClientState.Ready
     Column(
@@ -332,7 +332,7 @@ private fun BouncerOverview(
                 }
             }
         }
-        SettingsGroup(modifier = if (state.listingFailed) Modifier else paneMotion) {
+        SettingsGroup(modifier = if (state.listingFailed) Modifier else modifier) {
             SettingsNavigationRow(
                 title = stringResource(R.string.bouncer_tab_networks),
                 summary =
@@ -377,7 +377,7 @@ private fun BouncerOverview(
                 }
             }
         }
-        SettingsGroup(modifier = paneMotion) {
+        SettingsGroup(modifier = modifier) {
             SettingsNavigationRow(
                 title = stringResource(R.string.bouncer_tab_channels),
                 modifier = Modifier.testTag("bouncer_overview_channels"),

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">เชิญเข้าร่วมการโทรด้วยเสียง…</string>
+    <string name="call_invite_tooltip">แชร์ลิงก์การโทรในแชทนี้หรือส่งทางข้อความโดยตรง</string>
+    <string name="call_invite_title">เชิญเข้าร่วมการโทรด้วยเสียง</string>
+    <string name="call_invite_url">ลิงก์การโทร</string>
+    <string name="call_invite_note">หมายเหตุ (ไม่บังคับ)</string>
+    <string name="call_invite_paste">วางลิงก์</string>
+    <string name="call_invite_choose_provider">เลือกผู้ให้บริการ…</string>
+    <string name="call_invite_provider_needs_link">วางลิงก์เซิร์ฟเวอร์ Mumble</string>
+    <string name="call_invite_provider_needs_host">กำหนดโฮสต์ในการตั้งค่า</string>
+    <string name="call_invite_provider_unavailable">ไม่มีแอปที่เปิดลิงก์ของผู้ให้บริการรายนี้ได้</string>
+    <string name="call_invite_new_jitsi">ลิงก์ Jitsi ใหม่</string>
+    <string name="call_invite_jitsi_not_live">การสร้างลิงก์จะไม่เริ่มการโทร</string>
+    <string name="call_invite_audience">ผู้รับ</string>
+    <string name="call_invite_network">เครือข่าย: %1$s</string>
+    <string name="call_invite_channel">โพสต์ครั้งเดียวใน %1$s</string>
+    <string name="call_invite_current_dm">ข้อความโดยตรงถึง %1$s</string>
+    <string name="call_invite_selected_dms">ส่งข้อความโดยตรงแยกกันถึงแต่ละชื่อเล่นที่เลือก</string>
+    <string name="call_invite_filter">ค้นหาชื่อเล่น</string>
+    <string name="call_invite_no_nicks">ไม่พบชื่อเล่นที่ตรงกัน</string>
+    <string name="call_invite_privacy">ใครก็ตามที่มีลิงก์อาจเข้าร่วมได้ ข้อความ IRC อาจถูกบันทึกหรือส่งต่อ</string>
+    <string name="call_invite_invalid_url">ป้อนลิงก์การโทรสำหรับผู้เข้าร่วมแบบไม่ต้องลงชื่อเข้าใช้ หรือที่อยู่ Mumble ที่ไม่มีข้อมูลเข้าสู่ระบบ</string>
+    <string name="call_invite_empty_clipboard">ไม่มีลิงก์ให้วาง</string>
+    <string name="call_invite_unavailable">ขณะนี้ส่งคำเชิญในการสนทนานี้ไม่ได้</string>
+    <string name="call_invite_send_channel">โพสต์คำเชิญใน %1$s</string>
+    <string name="call_invite_send_dm">ส่งคำเชิญถึง %1$s</string>
+    <string name="call_invite_choose_nicks">เลือกชื่อเล่นของผู้รับ</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="other">ส่งคำเชิญทางข้อความโดยตรงถึง %1$d คน</item>
+    </plurals>
+    <string name="call_invite_too_long">คำเชิญยาวเกินกว่าจะส่งในข้อความ IRC เดียวได้ ย่อหมายเหตุหรือใช้ลิงก์สำหรับผู้เข้าร่วมที่สั้นลง</string>
+    <string name="call_invite_failed">เพิ่มคำเชิญลงในคิวไม่ได้ ลองอีกครั้ง</string>
+    <string name="call_invite_uncertain">ยืนยันไม่ได้ว่าคำเชิญใดอยู่ในคิวแล้ว ตรวจดูการสนทนาก่อนลองอีกครั้ง</string>
+    <string name="call_invite_close">ปิด</string>
+    <string name="call_invite_wire_failed">ส่งคำเชิญถึง %1$s ไม่สำเร็จ ตรวจสอบผู้รับก่อนส่งคำเชิญใหม่</string>
+    <string name="call_invite_sending">กำลังส่งคำเชิญ…</string>
+    <string name="call_invite_open_room">เปิดห้อง (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="other">เพิ่มคำเชิญลงในคิวแล้ว %1$d รายการ มีเพียงชื่อเล่นที่เพิ่มคำเชิญลงในคิวไม่ได้เท่านั้นที่ยังถูกเลือกอยู่</item>
+    </plurals>
+
+    <string name="call_card_title">ลิงก์การโทร</string>
+    <string name="call_card_open">เปิด</string>
+    <string name="call_card_open_discord">เปิดใน Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">ไม่มีแอปที่เปิดลิงก์การโทรนี้ได้</string>
+    <string name="call_card_copy_title">คัดลอกลิงก์การโทรนี้ไหม</string>
+    <string name="call_card_copy">คัดลอกลิงก์ต้นฉบับ</string>
+
+    <string name="labs_voice_invites">คำเชิญเข้าร่วมการโทรด้วยเสียงและวิดีโอ</string>
+    <string name="labs_voice_invites_desc">แชร์ลิงก์การโทรด้วยเสียงและวิดีโอ และแสดงการ์ดการโทรในแชทเมื่อเปิดทั้งตัวอย่างลิงก์และการ์ดการโทร</string>
+    <string name="settings_search_keywords_voice_invites">การโทร การ์ด ประชุม คำเชิญ ลิงก์สำหรับผู้เข้าร่วม โฮสต์เอง ผู้ให้บริการ %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">แสดงการ์ดการโทร</string>
+    <string name="settings_show_call_cards_desc">แสดงการ์ดสำหรับลิงก์การโทรเมื่อเปิดตัวอย่างลิงก์ โดยไม่ต้องดึงข้อมูลตัวอย่าง</string>
+    <string name="settings_search_keywords_call_cards">การโทร การ์ด เสียง วิดีโอ ประชุม ผู้เข้าร่วม คำเชิญ ตัวอย่างลิงก์</string>
+    <string name="settings_call_providers">บริการโทรที่โฮสต์เอง</string>
+    <string name="settings_call_providers_desc">กำหนดที่อยู่ HTTPS สำหรับบริการโทรที่คุณโฮสต์เอง (ไม่บังคับ)</string>
+    <string name="settings_search_keywords_call_providers">โฮสต์เอง เสียง วิดีโอ การโทร ผู้ให้บริการ HTTPS URL ต้นทาง พาธฐาน ผู้เข้าร่วม หน้าเว็บ ส่วนติดต่อผู้ใช้ %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">ยังไม่ได้กำหนด</string>
+    <string name="settings_call_provider_base">URL ฐานแบบ HTTPS</string>
+    <string name="settings_call_provider_base_desc">ใช้ที่อยู่ HTTPS สาธารณะ รวมถึงพาธฐานที่ใช้ร่วมกันหากมี ไม่ใช่ลิงก์ไปยังห้อง เว้นว่างเพื่อล้างค่า</string>
+    <string name="settings_call_provider_livekit">เว็บไซต์ LiveKit สำหรับผู้เข้าร่วม</string>
+    <string name="settings_call_provider_livekit_desc">ใช้เว็บไซต์ HTTPS สำหรับผู้เข้าร่วม ไม่ใช่ที่อยู่เซิร์ฟเวอร์ WSS ชื่อห้อง หรือโทเค็นการเข้าถึง เว้นว่างเพื่อล้างค่า</string>
+    <string name="settings_call_provider_invalid">ป้อนต้นทาง HTTPS หรือพาธฐานที่ไม่มีชื่อผู้ใช้ รหัสผ่าน คิวรี หรือแฟรกเมนต์</string>
+</resources>

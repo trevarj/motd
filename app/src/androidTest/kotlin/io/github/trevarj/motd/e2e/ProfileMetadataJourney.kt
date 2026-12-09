@@ -130,12 +130,10 @@ internal fun exerciseHostedProfileMetadata(
             repeat(2) { robot.click("settings_back") }
 
             val infoAction = hasTestTag("chat_title") and hasClickAction()
-            if (compose.onAllNodes(infoAction, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
-                compose.onNode(infoAction, useUnmergedTree = true).performClick()
-            } else {
-                robot.click("chat_overflow")
-                robot.click("chat_compact_details")
+            compose.waitUntil("Clickable channel title", 30_000) {
+                compose.onAllNodes(infoAction, useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
             }
+            compose.onNode(infoAction, useUnmergedTree = true).assertIsDisplayed().performClick()
             val channelInfoTitle = instrumentation.targetContext.getString(R.string.channelinfo_title)
             compose.waitUntil(10_000) {
                 compose.onAllNodesWithText(channelInfoTitle).fetchSemanticsNodes().isNotEmpty()

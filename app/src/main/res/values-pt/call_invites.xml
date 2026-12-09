@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Convidar para chamada de voz…</string>
+    <string name="call_invite_tooltip">Compartilhe um link de chamada nesta conversa ou envie-o por mensagem direta.</string>
+    <string name="call_invite_title">Convidar para chamada de voz</string>
+    <string name="call_invite_url">Link da chamada</string>
+    <string name="call_invite_note">Nota (opcional)</string>
+    <string name="call_invite_paste">Colar link</string>
+    <string name="call_invite_choose_provider">Escolher provedor…</string>
+    <string name="call_invite_provider_needs_link">Cole um link para um servidor Mumble</string>
+    <string name="call_invite_provider_needs_host">Configure um servidor nas Configurações</string>
+    <string name="call_invite_provider_unavailable">Nenhum aplicativo conseguiu abrir este provedor.</string>
+    <string name="call_invite_new_jitsi">Novo link do Jitsi</string>
+    <string name="call_invite_jitsi_not_live">Criar um link não inicia a chamada.</string>
+    <string name="call_invite_audience">Destinatários</string>
+    <string name="call_invite_network">Rede: %1$s</string>
+    <string name="call_invite_channel">Uma mensagem em %1$s</string>
+    <string name="call_invite_current_dm">Mensagem direta para %1$s</string>
+    <string name="call_invite_selected_dms">Uma mensagem direta para cada nick selecionado</string>
+    <string name="call_invite_filter">Buscar um nick</string>
+    <string name="call_invite_no_nicks">Nenhum nick encontrado.</string>
+    <string name="call_invite_privacy">É possível que qualquer pessoa com o link consiga entrar na chamada. As mensagens do IRC podem ser registradas ou encaminhadas.</string>
+    <string name="call_invite_invalid_url">Insira um link para entrar como convidado na chamada ou um endereço Mumble sem credenciais.</string>
+    <string name="call_invite_empty_clipboard">Não há um link em formato de texto para colar.</string>
+    <string name="call_invite_unavailable">No momento, esta conversa não pode enviar convites.</string>
+    <string name="call_invite_send_channel">Publicar convite em %1$s</string>
+    <string name="call_invite_send_dm">Enviar convite para %1$s</string>
+    <string name="call_invite_choose_nicks">Selecione os nicks dos destinatários</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Enviar convite por mensagem direta para %1$d nick</item>
+        <item quantity="many">Enviar convite por mensagem direta para %1$d de nicks</item>
+        <item quantity="other">Enviar convite por mensagem direta para %1$d nicks</item>
+    </plurals>
+    <string name="call_invite_too_long">O convite não cabe em uma única mensagem do IRC. Encurte a nota ou use um link mais curto para convidados.</string>
+    <string name="call_invite_failed">Não foi possível colocar o convite na fila de envio. Tente novamente.</string>
+    <string name="call_invite_uncertain">Não foi possível confirmar quais convites entraram na fila de envio. Confira as conversas antes de tentar novamente.</string>
+    <string name="call_invite_close">Fechar</string>
+    <string name="call_invite_wire_failed">Falha no envio para %1$s. Confira o destinatário antes de enviar um novo convite.</string>
+    <string name="call_invite_sending">Enviando convite…</string>
+    <string name="call_invite_open_room">Abrir sala (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d convite na fila de envio. Só permanecem selecionados os nicks cujos convites não puderam ser colocados na fila.</item>
+        <item quantity="many">%1$d de convites na fila de envio. Só permanecem selecionados os nicks cujos convites não puderam ser colocados na fila.</item>
+        <item quantity="other">%1$d convites na fila de envio. Só permanecem selecionados os nicks cujos convites não puderam ser colocados na fila.</item>
+    </plurals>
+
+    <string name="call_card_title">Link da chamada</string>
+    <string name="call_card_open">Abrir</string>
+    <string name="call_card_open_discord">Abrir no Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Nenhum aplicativo conseguiu abrir este link de chamada</string>
+    <string name="call_card_copy_title">Copiar este link de chamada?</string>
+    <string name="call_card_copy">Copiar link original</string>
+
+    <string name="labs_voice_invites">Convites para chamadas de voz e vídeo</string>
+    <string name="labs_voice_invites_desc">Compartilhe links de chamadas de voz e vídeo. Os cartões de chamada aparecem na conversa quando as prévias de links e os cartões de chamada estão ativados.</string>
+    <string name="settings_search_keywords_voice_invites">cartões de chamada reunião convites links para convidados provedores de chamadas hospedagem própria %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Mostrar cartões de chamada</string>
+    <string name="settings_show_call_cards_desc">Mostra um cartão para links de chamada quando as prévias de links estão ativadas, sem buscar uma prévia.</string>
+    <string name="settings_search_keywords_call_cards">cartões de chamada voz vídeo reunião convidado convite prévias</string>
+    <string name="settings_call_providers">Provedores de chamadas com hospedagem própria</string>
+    <string name="settings_call_providers_desc">Configure endereços HTTPS opcionais para os provedores de chamadas que você hospeda.</string>
+    <string name="settings_search_keywords_call_providers">hospedagem própria voz vídeo chamada provedor HTTPS URL origem caminho base convidado interface web %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Não configurado</string>
+    <string name="settings_call_provider_base">URL base HTTPS</string>
+    <string name="settings_call_provider_base_desc">Use o endereço HTTPS público e, se houver, o caminho base compartilhado, não um link de sala. Deixe em branco para limpar.</string>
+    <string name="settings_call_provider_livekit">Interface web do LiveKit para convidados</string>
+    <string name="settings_call_provider_livekit_desc">Use o site HTTPS para convidados, não um endereço de servidor WSS, nome de sala ou token de acesso. Deixe em branco para limpar.</string>
+    <string name="settings_call_provider_invalid">Insira uma origem HTTPS ou um caminho base sem nome de usuário, senha, consulta nem fragmento.</string>
+</resources>

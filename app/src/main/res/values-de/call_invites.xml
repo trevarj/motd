@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Zum Sprachanruf einladen…</string>
+    <string name="call_invite_tooltip">Teile einen Anruflink in diesem Chat oder sende ihn per Direktnachricht.</string>
+    <string name="call_invite_title">Zum Sprachanruf einladen</string>
+    <string name="call_invite_url">Anruflink</string>
+    <string name="call_invite_note">Notiz (optional)</string>
+    <string name="call_invite_paste">Link einfügen</string>
+    <string name="call_invite_choose_provider">Anbieter auswählen…</string>
+    <string name="call_invite_provider_needs_link">Füge einen Link zu einem Mumble-Server ein</string>
+    <string name="call_invite_provider_needs_host">Richte in den Einstellungen einen Host ein</string>
+    <string name="call_invite_provider_unavailable">Keine App konnte diesen Anbieter öffnen.</string>
+    <string name="call_invite_new_jitsi">Neuer Jitsi-Link</string>
+    <string name="call_invite_jitsi_not_live">Beim Erstellen eines Links wird der Anruf nicht gestartet.</string>
+    <string name="call_invite_audience">Empfänger</string>
+    <string name="call_invite_network">Netzwerk: %1$s</string>
+    <string name="call_invite_channel">Ein Beitrag in %1$s</string>
+    <string name="call_invite_current_dm">Direktnachricht an %1$s</string>
+    <string name="call_invite_selected_dms">Einzelne Direktnachrichten an ausgewählte Nicknames</string>
+    <string name="call_invite_filter">Nickname suchen</string>
+    <string name="call_invite_no_nicks">Keine passenden Nicknames gefunden.</string>
+    <string name="call_invite_privacy">Wer den Link hat, kann möglicherweise teilnehmen. IRC-Nachrichten können protokolliert oder weitergeleitet werden.</string>
+    <string name="call_invite_invalid_url">Gib einen Gastlink zum Anruf oder eine Mumble-Adresse ohne Anmeldedaten ein.</string>
+    <string name="call_invite_empty_clipboard">Es ist kein Linktext zum Einfügen vorhanden.</string>
+    <string name="call_invite_unavailable">In dieser Unterhaltung können gerade keine Einladungen verschickt werden.</string>
+    <string name="call_invite_send_channel">Einladung in %1$s posten</string>
+    <string name="call_invite_send_dm">Einladung an %1$s senden</string>
+    <string name="call_invite_choose_nicks">Nicknames für den Versand auswählen</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Einladung per Direktnachricht an %1$d Nickname senden</item>
+        <item quantity="other">Einladung per Direktnachricht an %1$d Nicknames senden</item>
+    </plurals>
+    <string name="call_invite_too_long">Die Einladung passt nicht in eine einzelne IRC-Nachricht. Kürze die Notiz oder verwende einen kürzeren Gastlink.</string>
+    <string name="call_invite_failed">Die Einladung konnte nicht in die Warteschlange aufgenommen werden. Versuch es erneut.</string>
+    <string name="call_invite_uncertain">Es ließ sich nicht bestätigen, welche Einladungen in die Warteschlange aufgenommen wurden. Prüfe die Unterhaltungen, bevor du es erneut versuchst.</string>
+    <string name="call_invite_close">Schließen</string>
+    <string name="call_invite_wire_failed">Der Versand an %1$s ist fehlgeschlagen. Prüfe den Empfänger, bevor du eine neue Einladung sendest.</string>
+    <string name="call_invite_sending">Einladung wird gesendet…</string>
+    <string name="call_invite_open_room">Raum öffnen (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d Einladung steht in der Warteschlange. Nur Nicknames, deren Einladungen nicht eingereiht werden konnten, bleiben ausgewählt.</item>
+        <item quantity="other">%1$d Einladungen stehen in der Warteschlange. Nur Nicknames, deren Einladungen nicht eingereiht werden konnten, bleiben ausgewählt.</item>
+    </plurals>
+
+    <string name="call_card_title">Anruflink</string>
+    <string name="call_card_open">Öffnen</string>
+    <string name="call_card_open_discord">In Discord öffnen</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Keine App konnte diesen Anruflink öffnen</string>
+    <string name="call_card_copy_title">Diesen Anruflink kopieren?</string>
+    <string name="call_card_copy">Ursprünglichen Link kopieren</string>
+
+    <string name="labs_voice_invites">Einladungen zu Sprach- und Videoanrufen</string>
+    <string name="labs_voice_invites_desc">Teile Links zu Sprach- und Videoanrufen. Wenn Linkvorschauen und Anrufkarten aktiviert sind, werden im Chat Anrufkarten angezeigt.</string>
+    <string name="settings_search_keywords_voice_invites">Anrufkarten Besprechung Einladungen Gastlinks selbst gehostete Anrufanbieter %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Anrufkarten anzeigen</string>
+    <string name="settings_show_call_cards_desc">Bei aktivierten Linkvorschauen eine Karte für Anruflinks anzeigen, ohne eine Vorschau abzurufen.</string>
+    <string name="settings_search_keywords_call_cards">Anrufkarten Sprache Video Besprechung Gast Einladung Vorschauen</string>
+    <string name="settings_call_providers">Selbst gehostete Anrufanbieter</string>
+    <string name="settings_call_providers_desc">Hinterlege optional HTTPS-Adressen für selbst gehostete Anrufanbieter.</string>
+    <string name="settings_search_keywords_call_providers">selbst gehostet Sprachanruf Videoanruf Anbieter HTTPS URL Ursprung Basispfad Gast Weboberfläche %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Nicht konfiguriert</string>
+    <string name="settings_call_provider_base">HTTPS-Basis-URL</string>
+    <string name="settings_call_provider_base_desc">Verwende die öffentliche HTTPS-Adresse und gegebenenfalls den gemeinsamen Basispfad, keinen Raumlink. Zum Löschen leer lassen.</string>
+    <string name="settings_call_provider_livekit">LiveKit-Weboberfläche für Gäste</string>
+    <string name="settings_call_provider_livekit_desc">Verwende die HTTPS-Gastseite, keine WSS-Serveradresse, keinen Raumnamen und kein Zugriffstoken. Zum Löschen leer lassen.</string>
+    <string name="settings_call_provider_invalid">Gib einen HTTPS-Ursprung oder einen Basispfad ohne Benutzernamen, Passwort, Abfrageparameter oder Fragment ein.</string>
+</resources>

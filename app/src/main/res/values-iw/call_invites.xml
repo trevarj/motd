@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">הזמנה לשיחה קולית…</string>
+    <string name="call_invite_tooltip">אפשר לשתף קישור לשיחה בצ׳אט הזה או לשלוח אותו בהודעות ישירות.</string>
+    <string name="call_invite_title">הזמנה לשיחה קולית</string>
+    <string name="call_invite_url">קישור לשיחה</string>
+    <string name="call_invite_note">הערה (לא חובה)</string>
+    <string name="call_invite_paste">הדבקת קישור</string>
+    <string name="call_invite_choose_provider">בחירת ספק…</string>
+    <string name="call_invite_provider_needs_link">יש להדביק קישור לשרת Mumble</string>
+    <string name="call_invite_provider_needs_host">יש להגדיר מארח בהגדרות</string>
+    <string name="call_invite_provider_unavailable">אף אפליקציה לא הצליחה לפתוח את ספק השירות הזה.</string>
+    <string name="call_invite_new_jitsi">קישור Jitsi חדש</string>
+    <string name="call_invite_jitsi_not_live">יצירת קישור לא מתחילה את השיחה.</string>
+    <string name="call_invite_audience">נמענים</string>
+    <string name="call_invite_network">רשת: %1$s</string>
+    <string name="call_invite_channel">הודעה אחת בערוץ %1$s</string>
+    <string name="call_invite_current_dm">הודעה ישירה אל %1$s</string>
+    <string name="call_invite_selected_dms">הודעות ישירות נפרדות לכינויים שנבחרו</string>
+    <string name="call_invite_filter">חיפוש כינוי</string>
+    <string name="call_invite_no_nicks">לא נמצאו כינויים תואמים.</string>
+    <string name="call_invite_privacy">ייתכן שכל מי שיש לו את הקישור יוכל להצטרף. אפשר לתעד או להעביר הלאה הודעות IRC.</string>
+    <string name="call_invite_invalid_url">יש להזין קישור לשיחת אורחים או כתובת Mumble ללא פרטי התחברות.</string>
+    <string name="call_invite_empty_clipboard">אין טקסט של קישור להדבקה.</string>
+    <string name="call_invite_unavailable">אי אפשר לשלוח הזמנות מהצ׳אט הזה כרגע.</string>
+    <string name="call_invite_send_channel">פרסום ההזמנה בערוץ %1$s</string>
+    <string name="call_invite_send_dm">שליחת ההזמנה אל %1$s</string>
+    <string name="call_invite_choose_nicks">יש לבחור את כינויי הנמענים</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">שליחת הזמנה בהודעה ישירה לכינוי אחד (%1$d)</item>
+        <item quantity="two">שליחת הזמנה בהודעות ישירות ל־%1$d כינויים</item>
+        <item quantity="other">שליחת הזמנה בהודעות ישירות ל־%1$d כינויים</item>
+    </plurals>
+    <string name="call_invite_too_long">ההזמנה ארוכה מדי להודעת IRC אחת. כדאי לקצר את ההערה או להשתמש בקישור אורחים קצר יותר.</string>
+    <string name="call_invite_failed">לא היה אפשר להוסיף את ההזמנה לתור השליחה. כדאי לנסות שוב.</string>
+    <string name="call_invite_uncertain">לא היה אפשר לוודא אילו הזמנות נוספו לתור השליחה. יש לבדוק את הצ׳אטים לפני שמנסים שוב.</string>
+    <string name="call_invite_close">סגירה</string>
+    <string name="call_invite_wire_failed">השליחה אל %1$s נכשלה. יש לבדוק את הנמען לפני שליחת הזמנה חדשה.</string>
+    <string name="call_invite_sending">ההזמנה נשלחת…</string>
+    <string name="call_invite_open_room">פתיחת החדר (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">הזמנה אחת (%1$d) נוספה לתור השליחה. רק הכינויים שלא היה אפשר להוסיף את ההזמנות שלהם לתור נשארו מסומנים.</item>
+        <item quantity="two">%1$d הזמנות נוספו לתור השליחה. רק הכינויים שלא היה אפשר להוסיף את ההזמנות שלהם לתור נשארו מסומנים.</item>
+        <item quantity="other">%1$d הזמנות נוספו לתור השליחה. רק הכינויים שלא היה אפשר להוסיף את ההזמנות שלהם לתור נשארו מסומנים.</item>
+    </plurals>
+
+    <string name="call_card_title">קישור לשיחה</string>
+    <string name="call_card_open">פתיחה</string>
+    <string name="call_card_open_discord">פתיחה ב־Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">אף אפליקציה לא הצליחה לפתוח את הקישור לשיחה</string>
+    <string name="call_card_copy_title">להעתיק את הקישור הזה לשיחה?</string>
+    <string name="call_card_copy">העתקת הקישור המקורי</string>
+
+    <string name="labs_voice_invites">הזמנות לשיחות קול ווידאו</string>
+    <string name="labs_voice_invites_desc">שיתוף קישורים לשיחות קול ווידאו והצגת כרטיסי שיחה בצ׳אט כשתצוגות מקדימות של קישורים וכרטיסי שיחה מופעלים.</string>
+    <string name="settings_search_keywords_voice_invites">שיחות כרטיסים פגישות הזמנות קישורים אורחים אירוח עצמי ספקי שיחות %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">הצגת כרטיסי שיחה</string>
+    <string name="settings_show_call_cards_desc">הצגת כרטיס לקישורי שיחה כשתצוגות מקדימות של קישורים מופעלות, בלי לטעון תצוגה מקדימה.</string>
+    <string name="settings_search_keywords_call_cards">שיחה כרטיסים קול וידאו פגישה אורח הזמנה תצוגה מקדימה</string>
+    <string name="settings_call_providers">ספקי שיחות באירוח עצמי</string>
+    <string name="settings_call_providers_desc">אפשר להגדיר כתובות HTTPS לספקי השיחות שבאירוח עצמי.</string>
+    <string name="settings_search_keywords_call_providers">אירוח עצמי קול וידאו שיחה ספק HTTPS URL כתובת מקור נתיב בסיס אורח ממשק אינטרנט %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">לא הוגדר</string>
+    <string name="settings_call_provider_base">כתובת בסיס ב־HTTPS</string>
+    <string name="settings_call_provider_base_desc">יש להשתמש בכתובת HTTPS הציבורית ובנתיב הבסיס המשותף, אם יש כזה, ולא בקישור לחדר. כדי למחוק את ההגדרה יש להשאיר את השדה ריק.</string>
+    <string name="settings_call_provider_livekit">ממשק האורחים של LiveKit בדפדפן</string>
+    <string name="settings_call_provider_livekit_desc">יש להשתמש באתר האורחים ב־HTTPS, לא בכתובת שרת WSS, בשם חדר או באסימון גישה. כדי למחוק את ההגדרה יש להשאיר את השדה ריק.</string>
+    <string name="settings_call_provider_invalid">יש להזין כתובת מקור ב־HTTPS או נתיב בסיס, ללא שם משתמש, סיסמה, מחרוזת שאילתה או מקטע.</string>
+</resources>

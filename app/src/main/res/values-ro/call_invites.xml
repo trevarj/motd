@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Invită la un apel vocal…</string>
+    <string name="call_invite_tooltip">Distribuie linkul apelului în această conversație sau trimite-l prin mesaje directe.</string>
+    <string name="call_invite_title">Invită la un apel vocal</string>
+    <string name="call_invite_url">Link către apel</string>
+    <string name="call_invite_note">Notă (opțională)</string>
+    <string name="call_invite_paste">Lipește linkul</string>
+    <string name="call_invite_choose_provider">Alege serviciul…</string>
+    <string name="call_invite_provider_needs_link">Lipește un link către un server Mumble</string>
+    <string name="call_invite_provider_needs_host">Configurează adresa serverului în Setări</string>
+    <string name="call_invite_provider_unavailable">Nicio aplicație nu a putut deschide acest serviciu.</string>
+    <string name="call_invite_new_jitsi">Link Jitsi nou</string>
+    <string name="call_invite_jitsi_not_live">Crearea unui link nu pornește apelul.</string>
+    <string name="call_invite_audience">Destinatari</string>
+    <string name="call_invite_network">Rețea: %1$s</string>
+    <string name="call_invite_channel">Un singur mesaj pe canalul %1$s</string>
+    <string name="call_invite_current_dm">Mesaj direct către %1$s</string>
+    <string name="call_invite_selected_dms">Mesaje directe separate către pseudonimele selectate</string>
+    <string name="call_invite_filter">Caută un pseudonim</string>
+    <string name="call_invite_no_nicks">Niciun pseudonim nu corespunde căutării.</string>
+    <string name="call_invite_privacy">Oricine are linkul s-ar putea alătura apelului. Mesajele IRC pot fi păstrate în jurnale sau redirecționate.</string>
+    <string name="call_invite_invalid_url">Introdu un link de apel pentru invitați sau o adresă Mumble fără date de autentificare.</string>
+    <string name="call_invite_empty_clipboard">În clipboard nu există niciun text de link de lipit.</string>
+    <string name="call_invite_unavailable">Nu se pot trimite invitații din această conversație momentan.</string>
+    <string name="call_invite_send_channel">Publică invitația pe canalul %1$s</string>
+    <string name="call_invite_send_dm">Trimite invitația către %1$s</string>
+    <string name="call_invite_choose_nicks">Selectează pseudonimele destinatarilor</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Trimite invitația prin mesaj direct către %1$d pseudonim</item>
+        <item quantity="few">Trimite invitația prin mesaje directe către %1$d pseudonime</item>
+        <item quantity="other">Trimite invitația prin mesaje directe către %1$d de pseudonime</item>
+    </plurals>
+    <string name="call_invite_too_long">Invitația nu încape într-un singur mesaj IRC. Scurtează nota sau folosește un link mai scurt pentru invitați.</string>
+    <string name="call_invite_failed">Invitația nu a putut fi adăugată în coada de trimitere. Încearcă din nou.</string>
+    <string name="call_invite_uncertain">Nu s-a putut confirma ce invitații au fost adăugate în coada de trimitere. Verifică conversațiile înainte de a încerca din nou.</string>
+    <string name="call_invite_close">Închide</string>
+    <string name="call_invite_wire_failed">Invitația nu a putut fi trimisă către %1$s. Verifică destinatarul înainte de a trimite o nouă invitație.</string>
+    <string name="call_invite_sending">Se trimite invitația…</string>
+    <string name="call_invite_open_room">Deschide camera (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">În coada de trimitere a fost adăugată %1$d invitație. Au rămas selectate doar pseudonimele pentru care invitația nu a putut fi adăugată în coadă.</item>
+        <item quantity="few">În coada de trimitere au fost adăugate %1$d invitații. Au rămas selectate doar pseudonimele pentru care invitația nu a putut fi adăugată în coadă.</item>
+        <item quantity="other">În coada de trimitere au fost adăugate %1$d de invitații. Au rămas selectate doar pseudonimele pentru care invitația nu a putut fi adăugată în coadă.</item>
+    </plurals>
+
+    <string name="call_card_title">Link către apel</string>
+    <string name="call_card_open">Deschide</string>
+    <string name="call_card_open_discord">Deschide în Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Nicio aplicație nu a putut deschide acest link către apel</string>
+    <string name="call_card_copy_title">Copiezi acest link către apel?</string>
+    <string name="call_card_copy">Copiază linkul original</string>
+
+    <string name="labs_voice_invites">Invitații la apeluri audio și video</string>
+    <string name="labs_voice_invites_desc">Distribuie linkuri către apeluri audio și video. Cardurile de apel apar în conversații când sunt activate atât previzualizările linkurilor, cât și cardurile de apel.</string>
+    <string name="settings_search_keywords_voice_invites">carduri apeluri întâlniri invitații linkuri pentru invitați servicii de apel găzduite pe server propriu %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Afișează cardurile de apel</string>
+    <string name="settings_show_call_cards_desc">Când previzualizările linkurilor sunt activate, afișează un card pentru linkurile către apeluri fără a descărca o previzualizare.</string>
+    <string name="settings_search_keywords_call_cards">carduri apeluri voce audio video întâlnire invitați invitație previzualizări</string>
+    <string name="settings_call_providers">Servicii de apel găzduite pe server propriu</string>
+    <string name="settings_call_providers_desc">Poți configura adresele HTTPS ale serviciilor de apel pe care le găzduiești.</string>
+    <string name="settings_search_keywords_call_providers">server propriu găzduire voce audio video apel serviciu HTTPS URL origine cale de bază invitați interfață web %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Neconfigurat</string>
+    <string name="settings_call_provider_base">Adresă URL de bază (HTTPS)</string>
+    <string name="settings_call_provider_base_desc">Folosește adresa HTTPS publică și, dacă există, calea de bază comună, nu un link către o cameră. Lasă câmpul gol pentru a șterge setarea.</string>
+    <string name="settings_call_provider_livekit">Interfață web LiveKit pentru invitați</string>
+    <string name="settings_call_provider_livekit_desc">Folosește adresa HTTPS a site-ului pentru invitați, nu adresa WSS a serverului, numele camerei sau un jeton de acces. Lasă câmpul gol pentru a șterge setarea.</string>
+    <string name="settings_call_provider_invalid">Introdu o origine HTTPS sau o adresă HTTPS cu o cale de bază, fără nume de utilizator, parolă, parametri de interogare sau fragment.</string>
+</resources>

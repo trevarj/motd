@@ -59,8 +59,8 @@ internal class FolderSelectionBacking {
                 target = next
             }
 
-        fun paint(color: Color): Modifier =
-            Modifier.onPlaced { strip = it }.drawBehind {
+        fun Modifier.paint(color: Color): Modifier =
+            onPlaced { strip = it }.drawBehind {
                 val end = target
                 if (!end.isEmpty) {
                     painted = if (origin.isEmpty || scale?.scaleFactor == 0f) end else lerp(origin, end, progress.value)

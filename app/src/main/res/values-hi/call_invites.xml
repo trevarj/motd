@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">वॉइस कॉल में आमंत्रित करें…</string>
+    <string name="call_invite_tooltip">कॉल का लिंक इस चैट में शेयर करें या सीधे संदेशों में भेजें।</string>
+    <string name="call_invite_title">वॉइस कॉल में आमंत्रित करें</string>
+    <string name="call_invite_url">कॉल का लिंक</string>
+    <string name="call_invite_note">नोट (ज़रूरी नहीं)</string>
+    <string name="call_invite_paste">लिंक पेस्ट करें</string>
+    <string name="call_invite_choose_provider">कॉल सेवा चुनें…</string>
+    <string name="call_invite_provider_needs_link">Mumble सर्वर का लिंक पेस्ट करें</string>
+    <string name="call_invite_provider_needs_host">सेटिंग में होस्ट सेट करें</string>
+    <string name="call_invite_provider_unavailable">कोई भी ऐप इस कॉल सेवा को नहीं खोल सका।</string>
+    <string name="call_invite_new_jitsi">नया Jitsi लिंक</string>
+    <string name="call_invite_jitsi_not_live">लिंक बनाने से कॉल शुरू नहीं होती।</string>
+    <string name="call_invite_audience">पाने वाले</string>
+    <string name="call_invite_network">नेटवर्क: %1$s</string>
+    <string name="call_invite_channel">%1$s में एक पोस्ट</string>
+    <string name="call_invite_current_dm">%1$s को सीधा संदेश</string>
+    <string name="call_invite_selected_dms">चुने गए निकनेम पर अलग-अलग सीधे संदेश</string>
+    <string name="call_invite_filter">निकनेम खोजें</string>
+    <string name="call_invite_no_nicks">खोज से मेल खाने वाला कोई निकनेम नहीं मिला।</string>
+    <string name="call_invite_privacy">जिसके पास भी लिंक हो, वह कॉल में शामिल हो सकता है। IRC संदेश लॉग किए जा सकते हैं या फ़ॉरवर्ड किए जा सकते हैं।</string>
+    <string name="call_invite_invalid_url">मेहमान के तौर पर कॉल में शामिल होने का लिंक या लॉगिन जानकारी के बिना Mumble पता डालें।</string>
+    <string name="call_invite_empty_clipboard">पेस्ट करने के लिए कोई लिंक नहीं है।</string>
+    <string name="call_invite_unavailable">इस बातचीत से अभी आमंत्रण नहीं भेजे जा सकते।</string>
+    <string name="call_invite_send_channel">%1$s में आमंत्रण पोस्ट करें</string>
+    <string name="call_invite_send_dm">%1$s को आमंत्रण भेजें</string>
+    <string name="call_invite_choose_nicks">आमंत्रण भेजने के लिए निकनेम चुनें</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">%1$d निकनेम पर सीधे संदेश से आमंत्रण भेजें</item>
+        <item quantity="other">%1$d निकनेम पर सीधे संदेशों से आमंत्रण भेजें</item>
+    </plurals>
+    <string name="call_invite_too_long">आमंत्रण एक IRC संदेश में नहीं समा रहा। नोट छोटा करें या मेहमानों के लिए छोटा लिंक इस्तेमाल करें।</string>
+    <string name="call_invite_failed">आमंत्रण को भेजने की कतार में नहीं रखा जा सका। फिर से कोशिश करें।</string>
+    <string name="call_invite_uncertain">यह पक्का नहीं हो सका कि कौन-से आमंत्रण भेजने की कतार में रखे गए। फिर से कोशिश करने से पहले बातचीत देखें।</string>
+    <string name="call_invite_close">बंद करें</string>
+    <string name="call_invite_wire_failed">आमंत्रण नहीं भेजा जा सका: %1$s। नया आमंत्रण भेजने से पहले प्राप्तकर्ता की जाँच करें।</string>
+    <string name="call_invite_sending">आमंत्रण भेजा जा रहा है…</string>
+    <string name="call_invite_open_room">रूम खोलें (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d आमंत्रण भेजने की कतार में रखा गया। अब सिर्फ़ वे निकनेम चुने हुए हैं जिनके आमंत्रण कतार में नहीं रखे जा सके।</item>
+        <item quantity="other">%1$d आमंत्रण भेजने की कतार में रखे गए। अब सिर्फ़ वे निकनेम चुने हुए हैं जिनके आमंत्रण कतार में नहीं रखे जा सके।</item>
+    </plurals>
+    <string name="call_card_title">कॉल का लिंक</string>
+    <string name="call_card_open">खोलें</string>
+    <string name="call_card_open_discord">Discord में खोलें</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">कोई भी ऐप कॉल का यह लिंक नहीं खोल सका</string>
+    <string name="call_card_copy_title">कॉल का यह लिंक कॉपी करें?</string>
+    <string name="call_card_copy">मूल लिंक कॉपी करें</string>
+    <string name="labs_voice_invites">वॉइस और वीडियो कॉल के आमंत्रण</string>
+    <string name="labs_voice_invites_desc">वॉइस और वीडियो कॉल के लिंक शेयर करें। लिंक की झलक और कॉल कार्ड चालू होने पर चैट में कॉल कार्ड देखें।</string>
+    <string name="settings_search_keywords_voice_invites">कॉल कार्ड मीटिंग बैठक आमंत्रण निमंत्रण मेहमान अतिथि लिंक अपनी होस्टिंग कॉल सेवाएँ %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">कॉल कार्ड दिखाएँ</string>
+    <string name="settings_show_call_cards_desc">लिंक की झलक चालू होने पर, झलक लोड किए बिना कॉल लिंक का कार्ड दिखाएँ।</string>
+    <string name="settings_search_keywords_call_cards">कॉल कार्ड वॉइस आवाज़ वीडियो मीटिंग बैठक मेहमान अतिथि आमंत्रण निमंत्रण झलक प्रीव्यू</string>
+    <string name="settings_call_providers">खुद होस्ट की गई कॉल सेवाएँ</string>
+    <string name="settings_call_providers_desc">जिन कॉल सेवाओं को आप होस्ट करते हैं, उनके HTTPS पते चाहें तो सेट करें।</string>
+    <string name="settings_search_keywords_call_providers">अपनी होस्टिंग वॉइस आवाज़ वीडियो कॉल सेवा प्रदाता HTTPS URL ऑरिजिन बेस पाथ मेहमान अतिथि वेब फ़्रंटएंड %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">सेट नहीं किया गया</string>
+    <string name="settings_call_provider_base">HTTPS बेस URL</string>
+    <string name="settings_call_provider_base_desc">सार्वजनिक HTTPS पता और, अगर हो, तो सभी रूम के लिए साझा बेस पाथ इस्तेमाल करें। किसी रूम का लिंक न डालें। पता हटाने के लिए खाली छोड़ें।</string>
+    <string name="settings_call_provider_livekit">मेहमानों के लिए LiveKit वेब फ़्रंटएंड</string>
+    <string name="settings_call_provider_livekit_desc">मेहमानों के लिए HTTPS वेबसाइट का पता इस्तेमाल करें, न कि WSS सर्वर का पता, रूम का नाम या ऐक्सेस टोकन। पता हटाने के लिए खाली छोड़ें।</string>
+    <string name="settings_call_provider_invalid">यूज़रनेम, पासवर्ड, क्वेरी या फ़्रैगमेंट के बिना HTTPS ऑरिजिन या बेस पाथ डालें।</string>
+</resources>

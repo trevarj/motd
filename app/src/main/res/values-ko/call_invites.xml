@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">음성 통화에 초대…</string>
+    <string name="call_invite_tooltip">통화 링크를 이 채팅에 공유하거나 다이렉트 메시지로 보내세요.</string>
+    <string name="call_invite_title">음성 통화에 초대</string>
+    <string name="call_invite_url">통화 링크</string>
+    <string name="call_invite_note">메모(선택 사항)</string>
+    <string name="call_invite_paste">링크 붙여넣기</string>
+    <string name="call_invite_choose_provider">통화 서비스 선택…</string>
+    <string name="call_invite_provider_needs_link">Mumble 서버 링크 붙여넣기</string>
+    <string name="call_invite_provider_needs_host">설정에서 호스트 지정</string>
+    <string name="call_invite_provider_unavailable">이 통화 서비스를 열 수 있는 앱이 없습니다.</string>
+    <string name="call_invite_new_jitsi">Jitsi 링크 만들기</string>
+    <string name="call_invite_jitsi_not_live">링크를 만들어도 통화가 시작되지는 않습니다.</string>
+    <string name="call_invite_audience">초대 대상</string>
+    <string name="call_invite_network">네트워크: %1$s</string>
+    <string name="call_invite_channel">%1$s에 메시지 한 건 게시</string>
+    <string name="call_invite_current_dm">%1$s에 다이렉트 메시지 보내기</string>
+    <string name="call_invite_selected_dms">선택한 닉네임마다 다이렉트 메시지 보내기</string>
+    <string name="call_invite_filter">닉네임 검색</string>
+    <string name="call_invite_no_nicks">일치하는 닉네임이 없습니다.</string>
+    <string name="call_invite_privacy">링크가 있는 사람은 누구나 통화에 참여할 수 있습니다. IRC 메시지는 기록되거나 전달될 수 있습니다.</string>
+    <string name="call_invite_invalid_url">게스트용 통화 링크 또는 로그인 정보가 없는 Mumble 주소를 입력하세요.</string>
+    <string name="call_invite_empty_clipboard">붙여넣을 링크 텍스트가 없습니다.</string>
+    <string name="call_invite_unavailable">이 대화에서는 지금 초대를 보낼 수 없습니다.</string>
+    <string name="call_invite_send_channel">%1$s에 초대 게시</string>
+    <string name="call_invite_send_dm">%1$s에 초대 보내기</string>
+    <string name="call_invite_choose_nicks">초대할 닉네임 선택</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="other">%1$d명에게 다이렉트 메시지로 초대 보내기</item>
+    </plurals>
+    <string name="call_invite_too_long">초대가 IRC 메시지 한 건에 들어가지 않습니다. 메모를 줄이거나 더 짧은 게스트용 링크를 사용하세요.</string>
+    <string name="call_invite_failed">초대를 전송 대기열에 추가할 수 없습니다. 다시 시도하세요.</string>
+    <string name="call_invite_uncertain">어떤 초대가 전송 대기열에 추가됐는지 확인할 수 없습니다. 다시 시도하기 전에 해당 대화를 확인하세요.</string>
+    <string name="call_invite_close">닫기</string>
+    <string name="call_invite_wire_failed">%1$s에 초대를 보내지 못했습니다. 새 초대를 보내기 전에 받는 사람을 확인하세요.</string>
+    <string name="call_invite_sending">초대 보내는 중…</string>
+    <string name="call_invite_open_room">통화방 열기(%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="other">초대 %1$d건을 전송 대기열에 추가했습니다. 초대를 추가하지 못한 닉네임만 선택된 상태입니다.</item>
+    </plurals>
+
+    <string name="call_card_title">통화 링크</string>
+    <string name="call_card_open">열기</string>
+    <string name="call_card_open_discord">Discord에서 열기</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">이 통화 링크를 열 수 있는 앱이 없습니다</string>
+    <string name="call_card_copy_title">이 통화 링크를 복사할까요?</string>
+    <string name="call_card_copy">원본 링크 복사</string>
+
+    <string name="labs_voice_invites">음성 및 영상 통화 초대</string>
+    <string name="labs_voice_invites_desc">음성 및 영상 통화 링크를 공유합니다. 링크 미리보기와 통화 카드를 모두 켜면 채팅에 통화 카드가 표시됩니다.</string>
+    <string name="settings_search_keywords_voice_invites">통화 카드 회의 통화 초대 게스트 링크 자체 호스팅 통화 서비스 %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">통화 카드 표시</string>
+    <string name="settings_show_call_cards_desc">링크 미리보기가 켜져 있으면 미리보기 데이터를 가져오지 않고 통화 링크를 카드로 표시합니다.</string>
+    <string name="settings_search_keywords_call_cards">통화 카드 음성 영상 화상 회의 게스트 초대 링크 미리보기</string>
+    <string name="settings_call_providers">자체 호스팅 통화 서비스</string>
+    <string name="settings_call_providers_desc">직접 운영하는 통화 서비스의 HTTPS 주소를 설정할 수 있습니다.</string>
+    <string name="settings_search_keywords_call_providers">자체 호스팅 음성 영상 화상 통화 서비스 HTTPS URL 출처 오리진 기본 경로 게스트 웹 프런트엔드 %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">설정되지 않음</string>
+    <string name="settings_call_provider_base">HTTPS 기본 URL</string>
+    <string name="settings_call_provider_base_desc">통화방 링크 대신 공개 HTTPS 주소를 입력하세요. 공통 기본 경로가 있으면 함께 입력하세요. 비워 두면 설정이 지워집니다.</string>
+    <string name="settings_call_provider_livekit">LiveKit 게스트용 웹 프런트엔드</string>
+    <string name="settings_call_provider_livekit_desc">게스트용 웹사이트의 HTTPS 주소를 입력하세요. WSS 서버 주소, 통화방 이름 또는 액세스 토큰은 사용할 수 없습니다. 비워 두면 설정이 지워집니다.</string>
+    <string name="settings_call_provider_invalid">HTTPS 오리진 또는 기본 경로를 포함한 HTTPS 주소를 입력하세요. 사용자 이름, 비밀번호, 쿼리 또는 프래그먼트는 포함할 수 없습니다.</string>
+</resources>

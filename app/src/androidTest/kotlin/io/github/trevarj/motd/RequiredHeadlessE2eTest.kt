@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -1487,14 +1488,23 @@ class RequiredHeadlessE2eTest {
     ) {
         val chat = ChatRobot(compose)
         val timeline = TimelineRobot(compose)
+        val nonce =
+            bootstrap.args.runId
+                .filter(Char::isLetterOrDigit)
+                .takeLast(16)
+        val incomingMarker = "incomingcall$nonce"
+        val outgoingMarker = "outgoingcall$nonce"
         val url = "https://meet.google.com/xyz-abcd-efg"
-        val message = "Call link: $url"
+        val message = "Call link: $url $outgoingMarker"
         val chats = ChatListRobot(compose)
         val settings = SettingsRobot(compose)
         val prefs = CallPrefs(InstrumentationRegistry.getInstrumentation().targetContext)
-        val incoming = "https://meet.google.com/abc-defg-hij"
-        FixtureIrcClient.connect(bootstrap.args).use { peer -> peer.sendMessage(bootstrap.args.channel, incoming) }
-        val incomingRow = runBlocking { probe.awaitCanonicalFromAnySender(incoming, bufferId) }
+        val incoming = "https://meet.google.com/abc-defg-hij $incomingMarker"
+        FixtureIrcClient.connect(bootstrap.args).use { peer ->
+            peer.sendMessage(bootstrap.args.channel, incoming)
+            peer.flushThroughServer(incomingMarker)
+        }
+        val incomingRow = runBlocking { probe.awaitCanonicalFromAnySender(incoming, bufferId, query = incomingMarker) }
         if (timeline.isPresent("chat_scroll_to_bottom_fab")) timeline.scrollToBottom()
         timeline.assertMessageVisible(incomingRow.tag())
         compose.onNodeWithTag("call_link_card", useUnmergedTree = true).assertDoesNotExist()
@@ -1523,13 +1533,15 @@ class RequiredHeadlessE2eTest {
         chat.click("chat_overflow")
         chat.click("chat_call_invite")
         chat.replace("call_invite_url", url)
+        chat.scrollContainerTo("call_invite_fields", "call_invite_note")
+        chat.replace("call_invite_note", outgoingMarker)
         chat.click("call_invite_cancel")
         chat.awaitTagGone("call_invite_url")
         assertTrue(
             runBlocking {
                 bootstrap.seams
                     .search()
-                    .search(url, bufferId)
+                    .search(outgoingMarker, bufferId)
                     .first()
                     .hits
                     .isEmpty()
@@ -1540,11 +1552,13 @@ class RequiredHeadlessE2eTest {
             chat.click("chat_overflow")
             chat.click("chat_call_invite")
             chat.replace("call_invite_url", url)
+            chat.scrollContainerTo("call_invite_fields", "call_invite_note")
+            chat.replace("call_invite_note", outgoingMarker)
             chat.click("call_invite_send")
             chat.awaitTagGone("call_invite_url")
             peer.awaitMessage(bootstrap.args.channel, message)
         }
-        val canonical = runBlocking { probe.awaitCanonical(message, bufferId) }
+        val canonical = runBlocking { probe.awaitCanonical(message, bufferId, query = outgoingMarker) }
         timeline.assertMessageVisible(canonical.tag())
         timeline.awaitTag("call_link_card")
         milestones.record("channel_call_invite_card", "buffer=$bufferId event=${canonical.id}")
@@ -1691,6 +1705,14 @@ class RequiredHeadlessE2eTest {
         }
     }
 
+    private fun dismissNewConversationSheet() {
+        val sheet = hasTestTag("new_conversation_sheet")
+        val dismiss = SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and (sheet or hasAnyAncestor(sheet))
+        compose.onAllNodes(dismiss, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.Dismiss)
+        ChatListRobot(compose).awaitTagGone("new_conversation_sheet")
+    }
+
+    @OptIn(ExperimentalTestApi::class)
     private fun exerciseAppLanguage() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -1705,15 +1727,15 @@ class RequiredHeadlessE2eTest {
         try {
             locales.applicationLocales = rtl
             val localizedFab = fab and hasContentDescription(rtlLabel)
-            compose.waitUntil(15_000) { compose.onAllNodes(localizedFab).fetchSemanticsNodes().size == 1 }
+            compose.waitUntilExactlyOneExists(localizedFab, timeoutMillis = 15_000)
             compose.onNode(localizedFab).assertIsDisplayed()
             compose.onNode(localizedFab).performClick()
             compose.onNodeWithTag("new_conversation_input", useUnmergedTree = true).assertIsDisplayed()
-            requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            dismissNewConversationSheet()
         } finally {
             locales.applicationLocales = original
         }
-        compose.waitUntil(15_000) { compose.onAllNodes(fab and hasContentDescription(originalLabel)).fetchSemanticsNodes().size == 1 }
+        compose.waitUntilExactlyOneExists(fab and hasContentDescription(originalLabel), timeoutMillis = 15_000)
         milestones.record("app_language_changed_and_restored")
     }
 
@@ -1864,10 +1886,7 @@ class RequiredHeadlessE2eTest {
         compose.onNodeWithTag("new_conversation_input", useUnmergedTree = true).assert(
             SemanticsMatcher.expectValue(SemanticsProperties.InputText, AnnotatedString(literalTarget)),
         )
-        val sheet = hasTestTag("new_conversation_sheet")
-        val dismiss = SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and (sheet or hasAnyAncestor(sheet))
-        compose.onAllNodes(dismiss, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.Dismiss)
-        directory.awaitTagGone("new_conversation_sheet")
+        dismissNewConversationSheet()
         milestones.record("directory_search_and_exact_join", "buffer=$directoryRoom")
 
         directory.click("chatlist_new_conversation")
@@ -1889,8 +1908,7 @@ class RequiredHeadlessE2eTest {
         directory.click("chatlist_new_conversation")
         directory.awaitTag("new_conversation_input")
         channelInput.assert(SemanticsMatcher.expectValue(SemanticsProperties.InputText, AnnotatedString("")))
-        compose.onAllNodes(dismiss, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.Dismiss)
-        directory.awaitTagGone("new_conversation_sheet")
+        dismissNewConversationSheet()
         milestones.record("new_conversation_literal_join", "buffer=$literalRoom")
         assertEquals(originalSettings, runBlocking { settings.settings.first() })
         assertEquals(null, runBlocking { bootstrap.seams.buffers().joinedBufferId(network.childId, "#motd") })

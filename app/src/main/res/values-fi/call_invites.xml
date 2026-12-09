@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Kutsu äänipuheluun…</string>
+    <string name="call_invite_tooltip">Jaa puhelulinkki tässä keskustelussa tai lähetä se yksityisviesteissä.</string>
+    <string name="call_invite_title">Kutsu äänipuheluun</string>
+    <string name="call_invite_url">Puhelulinkki</string>
+    <string name="call_invite_note">Saate (valinnainen)</string>
+    <string name="call_invite_paste">Liitä linkki</string>
+    <string name="call_invite_choose_provider">Valitse palvelu…</string>
+    <string name="call_invite_provider_needs_link">Liitä Mumble-palvelimen linkki</string>
+    <string name="call_invite_provider_needs_host">Määritä palvelin asetuksissa</string>
+    <string name="call_invite_provider_unavailable">Mikään sovellus ei pystynyt avaamaan tätä palvelua.</string>
+    <string name="call_invite_new_jitsi">Uusi Jitsi-linkki</string>
+    <string name="call_invite_jitsi_not_live">Linkin luominen ei aloita puhelua.</string>
+    <string name="call_invite_audience">Vastaanottajat</string>
+    <string name="call_invite_network">Verkko: %1$s</string>
+    <string name="call_invite_channel">Yksi viesti kanavalle %1$s</string>
+    <string name="call_invite_current_dm">Yksityisviesti käyttäjälle %1$s</string>
+    <string name="call_invite_selected_dms">Erilliset yksityisviestit valituille nimimerkeille</string>
+    <string name="call_invite_filter">Etsi nimimerkkiä</string>
+    <string name="call_invite_no_nicks">Haku ei tuottanut nimimerkkejä.</string>
+    <string name="call_invite_privacy">Kuka tahansa linkin saanut saattaa päästä mukaan. IRC-viestejä voidaan tallentaa lokiin tai välittää eteenpäin.</string>
+    <string name="call_invite_invalid_url">Anna puhelun vieraslinkki tai Mumble-osoite ilman kirjautumistietoja.</string>
+    <string name="call_invite_empty_clipboard">Leikepöydällä ei ole liitettävää linkkitekstiä.</string>
+    <string name="call_invite_unavailable">Tässä keskustelussa ei voi juuri nyt lähettää kutsuja.</string>
+    <string name="call_invite_send_channel">Lähetä kutsu kanavalle %1$s</string>
+    <string name="call_invite_send_dm">Lähetä kutsu käyttäjälle %1$s</string>
+    <string name="call_invite_choose_nicks">Valitse vastaanottajien nimimerkit</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Lähetä kutsu yksityisviestinä (%1$d nimimerkki)</item>
+        <item quantity="other">Lähetä kutsu yksityisviesteinä (%1$d nimimerkkiä)</item>
+    </plurals>
+    <string name="call_invite_too_long">Kutsu ei mahdu yhteen IRC-viestiin. Lyhennä saatetta tai käytä lyhyempää vieraslinkkiä.</string>
+    <string name="call_invite_failed">Kutsua ei voitu lisätä lähetysjonoon. Yritä uudelleen.</string>
+    <string name="call_invite_uncertain">Ei voitu varmistaa, mitkä kutsut lisättiin lähetysjonoon. Tarkista keskustelut ennen uutta yritystä.</string>
+    <string name="call_invite_close">Sulje</string>
+    <string name="call_invite_wire_failed">Lähetys vastaanottajalle %1$s epäonnistui. Tarkista vastaanottaja ennen uuden kutsun lähettämistä.</string>
+    <string name="call_invite_sending">Lähetetään kutsua…</string>
+    <string name="call_invite_open_room">Avaa huone (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">Lähetysjonoon lisättiin %1$d kutsu. Vain ne nimimerkit jäivät valituiksi, joiden kutsua ei voitu lisätä jonoon.</item>
+        <item quantity="other">Lähetysjonoon lisättiin %1$d kutsua. Vain ne nimimerkit jäivät valituiksi, joiden kutsua ei voitu lisätä jonoon.</item>
+    </plurals>
+    <string name="call_card_title">Puhelulinkki</string>
+    <string name="call_card_open">Avaa</string>
+    <string name="call_card_open_discord">Avaa Discordissa</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Mikään sovellus ei pystynyt avaamaan tätä puhelulinkkiä</string>
+    <string name="call_card_copy_title">Kopioidaanko tämä puhelulinkki?</string>
+    <string name="call_card_copy">Kopioi alkuperäinen linkki</string>
+    <string name="labs_voice_invites">Ääni- ja videopuhelukutsut</string>
+    <string name="labs_voice_invites_desc">Jaa linkkejä ääni- ja videopuheluihin. Puhelukortit näkyvät keskusteluissa, kun linkkien esikatselut ja puhelukortit ovat käytössä.</string>
+    <string name="settings_search_keywords_voice_invites">puhelukortit kokoukset kutsut vieraslinkit itse ylläpidetyt puhelupalvelut %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Näytä puhelukortit</string>
+    <string name="settings_show_call_cards_desc">Näytä puhelulinkistä kortti hakematta esikatselua, kun linkkien esikatselut ovat käytössä.</string>
+    <string name="settings_search_keywords_call_cards">puhelukortit puhelu ääni video kokous vieras kutsu esikatselut</string>
+    <string name="settings_call_providers">Itse ylläpidetyt puhelupalvelut</string>
+    <string name="settings_call_providers_desc">Voit määrittää itse ylläpitämiesi puhelupalvelujen HTTPS-osoitteet.</string>
+    <string name="settings_search_keywords_call_providers">itse ylläpidetty ääni video puhelu puhelupalvelu HTTPS URL alkuperä peruspolku vieras verkkokäyttöliittymä %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Ei määritetty</string>
+    <string name="settings_call_provider_base">HTTPS-perusosoite</string>
+    <string name="settings_call_provider_base_desc">Käytä julkista HTTPS-osoitetta ja mahdollista yhteistä peruspolkua, älä huonelinkkiä. Poista osoite tyhjentämällä kenttä.</string>
+    <string name="settings_call_provider_livekit">LiveKitin verkkokäyttöliittymä vieraille</string>
+    <string name="settings_call_provider_livekit_desc">Käytä vierassivuston HTTPS-osoitetta, älä WSS-palvelinosoitetta, huoneen nimeä tai käyttöoikeustunnusta. Poista osoite tyhjentämällä kenttä.</string>
+    <string name="settings_call_provider_invalid">Anna HTTPS-alkuperäosoite tai peruspolku ilman käyttäjätunnusta, salasanaa, kyselyosaa tai fragmenttia.</string>
+</resources>

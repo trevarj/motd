@@ -262,7 +262,7 @@ internal fun ActivityFeed(
     val pageBackdrop = rememberSurfaceBackdropSource()
     SurfaceBackdropPage(pageBackdrop) {
         Scaffold(
-            modifier = landing.interactions(),
+            modifier = with(landing) { Modifier.interactions() },
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             topBar = {
                 TopAppBar(
@@ -298,7 +298,7 @@ internal fun ActivityFeed(
                     showNetwork = showNetwork,
                     onOpenMessage = onOpenMessage,
                     onInteraction = landing::dismiss,
-                    modifier = landing.tick(),
+                    modifier = with(landing) { Modifier.tick() },
                     activityFilter = filter,
                     visibilitySpec = visibilitySpec,
                     listState = listState,

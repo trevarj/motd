@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Zaproś do rozmowy głosowej…</string>
+    <string name="call_invite_tooltip">Udostępnij link do połączenia w tej rozmowie lub wyślij go w wiadomościach prywatnych.</string>
+    <string name="call_invite_title">Zaproś do rozmowy głosowej</string>
+    <string name="call_invite_url">Link do połączenia</string>
+    <string name="call_invite_note">Notatka (opcjonalna)</string>
+    <string name="call_invite_paste">Wklej link</string>
+    <string name="call_invite_choose_provider">Wybierz usługę…</string>
+    <string name="call_invite_provider_needs_link">Wklej link do serwera Mumble</string>
+    <string name="call_invite_provider_needs_host">Ustaw adres serwera w Ustawieniach</string>
+    <string name="call_invite_provider_unavailable">Żadna aplikacja nie mogła otworzyć tej usługi.</string>
+    <string name="call_invite_new_jitsi">Nowy link Jitsi</string>
+    <string name="call_invite_jitsi_not_live">Utworzenie linku nie rozpoczyna połączenia.</string>
+    <string name="call_invite_audience">Odbiorcy</string>
+    <string name="call_invite_network">Sieć: %1$s</string>
+    <string name="call_invite_channel">Jedna wiadomość na kanale %1$s</string>
+    <string name="call_invite_current_dm">Wiadomość prywatna do: %1$s</string>
+    <string name="call_invite_selected_dms">Osobne wiadomości prywatne do wybranych nicków</string>
+    <string name="call_invite_filter">Znajdź nick</string>
+    <string name="call_invite_no_nicks">Nie znaleziono pasujących nicków.</string>
+    <string name="call_invite_privacy">Możliwe, że do połączenia będzie mógł dołączyć każdy, kto ma link. Wiadomości IRC mogą być zapisywane w dzienniku lub przekazywane dalej.</string>
+    <string name="call_invite_invalid_url">Wpisz link do połączenia dla gości lub adres Mumble bez danych logowania.</string>
+    <string name="call_invite_empty_clipboard">W schowku nie ma tekstu linku do wklejenia.</string>
+    <string name="call_invite_unavailable">W tej rozmowie nie można teraz wysyłać zaproszeń.</string>
+    <string name="call_invite_send_channel">Opublikuj zaproszenie na kanale %1$s</string>
+    <string name="call_invite_send_dm">Wyślij zaproszenie do: %1$s</string>
+    <string name="call_invite_choose_nicks">Wybierz nicki odbiorców</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Wyślij zaproszenie w wiadomości prywatnej do %1$d odbiorcy</item>
+        <item quantity="few">Wyślij zaproszenie w wiadomościach prywatnych do %1$d odbiorców</item>
+        <item quantity="many">Wyślij zaproszenie w wiadomościach prywatnych do %1$d odbiorców</item>
+        <item quantity="other">Wyślij zaproszenie w wiadomościach prywatnych do %1$d odbiorcy</item>
+    </plurals>
+    <string name="call_invite_too_long">Zaproszenie nie mieści się w jednej wiadomości IRC. Skróć notatkę lub użyj krótszego linku dla gości.</string>
+    <string name="call_invite_failed">Nie udało się dodać zaproszenia do kolejki wysyłki. Spróbuj ponownie.</string>
+    <string name="call_invite_uncertain">Nie udało się potwierdzić, które zaproszenia trafiły do kolejki wysyłki. Sprawdź rozmowy przed ponowną próbą.</string>
+    <string name="call_invite_close">Zamknij</string>
+    <string name="call_invite_wire_failed">Nie udało się wysłać zaproszenia do: %1$s. Sprawdź odbiorcę przed wysłaniem nowego zaproszenia.</string>
+    <string name="call_invite_sending">Wysyłanie zaproszenia…</string>
+    <string name="call_invite_open_room">Otwórz pokój (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">Do kolejki wysyłki trafiło %1$d zaproszenie. Zaznaczone pozostały tylko nicki odbiorców, których zaproszeń nie udało się dodać do kolejki.</item>
+        <item quantity="few">Do kolejki wysyłki trafiły %1$d zaproszenia. Zaznaczone pozostały tylko nicki odbiorców, których zaproszeń nie udało się dodać do kolejki.</item>
+        <item quantity="many">Do kolejki wysyłki trafiło %1$d zaproszeń. Zaznaczone pozostały tylko nicki odbiorców, których zaproszeń nie udało się dodać do kolejki.</item>
+        <item quantity="other">Do kolejki wysyłki trafiło %1$d zaproszenia. Zaznaczone pozostały tylko nicki odbiorców, których zaproszeń nie udało się dodać do kolejki.</item>
+    </plurals>
+
+    <string name="call_card_title">Link do połączenia</string>
+    <string name="call_card_open">Otwórz</string>
+    <string name="call_card_open_discord">Otwórz w Discordzie</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Żadna aplikacja nie mogła otworzyć tego linku do połączenia</string>
+    <string name="call_card_copy_title">Skopiować ten link do połączenia?</string>
+    <string name="call_card_copy">Skopiuj oryginalny link</string>
+
+    <string name="labs_voice_invites">Zaproszenia do rozmów głosowych i wideo</string>
+    <string name="labs_voice_invites_desc">Udostępniaj linki do rozmów głosowych i wideo. Karty połączeń pojawiają się na czacie, gdy włączone są zarówno podglądy linków, jak i karty połączeń.</string>
+    <string name="settings_search_keywords_voice_invites">karty połączeń spotkania zaproszenia linki dla gości usługi połączeń na własnym serwerze %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Pokazuj karty połączeń</string>
+    <string name="settings_show_call_cards_desc">Gdy podglądy linków są włączone, pokazuj kartę przy linkach do połączeń bez pobierania podglądu.</string>
+    <string name="settings_search_keywords_call_cards">karty połączenia rozmowa głos wideo spotkanie goście zaproszenia podglądy</string>
+    <string name="settings_call_providers">Usługi połączeń na własnym serwerze</string>
+    <string name="settings_call_providers_desc">Opcjonalnie ustaw adresy HTTPS usług połączeń, które utrzymujesz na własnym serwerze.</string>
+    <string name="settings_search_keywords_call_providers">własny serwer głos wideo rozmowy połączenia dostawca HTTPS URL pochodzenie ścieżka bazowa goście interfejs WWW %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Nie skonfigurowano</string>
+    <string name="settings_call_provider_base">Bazowy adres URL (HTTPS)</string>
+    <string name="settings_call_provider_base_desc">Podaj publiczny adres HTTPS wraz z ewentualną wspólną ścieżką bazową, a nie link do pokoju. Pozostaw pole puste, aby usunąć ustawienie.</string>
+    <string name="settings_call_provider_livekit">Interfejs WWW LiveKit dla gości</string>
+    <string name="settings_call_provider_livekit_desc">Podaj adres HTTPS witryny dla gości, a nie adres serwera WSS, nazwę pokoju ani token dostępu. Pozostaw pole puste, aby usunąć ustawienie.</string>
+    <string name="settings_call_provider_invalid">Podaj adres źródłowy HTTPS, opcjonalnie ze ścieżką bazową, bez nazwy użytkownika, hasła, parametrów zapytania ani fragmentu.</string>
+</resources>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Mag-imbita sa tawag…</string>
+    <string name="call_invite_tooltip">Ibahagi ang link ng tawag sa chat na ito o ipadala ito sa mga direktang mensahe.</string>
+    <string name="call_invite_title">Mag-imbita sa tawag</string>
+    <string name="call_invite_url">Link ng tawag</string>
+    <string name="call_invite_note">Tala (opsyonal)</string>
+    <string name="call_invite_paste">I-paste ang link</string>
+    <string name="call_invite_choose_provider">Pumili ng provider…</string>
+    <string name="call_invite_provider_needs_link">I-paste ang link ng Mumble server</string>
+    <string name="call_invite_provider_needs_host">Magtakda ng host sa Mga Setting</string>
+    <string name="call_invite_provider_unavailable">Walang app na makapagbukas ng link mula sa provider na ito.</string>
+    <string name="call_invite_new_jitsi">Bagong link ng Jitsi</string>
+    <string name="call_invite_jitsi_not_live">Hindi magsisimula ang tawag kapag gumawa ka ng link.</string>
+    <string name="call_invite_audience">Mga tatanggap</string>
+    <string name="call_invite_network">Network: %1$s</string>
+    <string name="call_invite_channel">Isang post sa %1$s</string>
+    <string name="call_invite_current_dm">Direktang mensahe kay %1$s</string>
+    <string name="call_invite_selected_dms">Magkakahiwalay na direktang mensahe sa mga napiling palayaw</string>
+    <string name="call_invite_filter">Maghanap ng palayaw</string>
+    <string name="call_invite_no_nicks">Walang katugmang palayaw.</string>
+    <string name="call_invite_privacy">Maaaring makasali ang sinumang may link. Maaaring itala o ipasa sa iba ang mga mensahe sa IRC.</string>
+    <string name="call_invite_invalid_url">Maglagay ng link para sa bisita o address ng Mumble na walang impormasyon sa pag-sign in.</string>
+    <string name="call_invite_empty_clipboard">Walang link na puwedeng i-paste.</string>
+    <string name="call_invite_unavailable">Hindi makapagpadala ng imbitasyon sa pag-uusap na ito sa ngayon.</string>
+    <string name="call_invite_send_channel">I-post ang imbitasyon sa %1$s</string>
+    <string name="call_invite_send_dm">Ipadala ang imbitasyon kay %1$s</string>
+    <string name="call_invite_choose_nicks">Pumili ng mga palayaw na padadalhan</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Magpadala ng imbitasyon sa %1$d palayaw sa pamamagitan ng DM</item>
+        <item quantity="other">Magpadala ng imbitasyon sa %1$d palayaw sa pamamagitan ng DM</item>
+    </plurals>
+    <string name="call_invite_too_long">Hindi kasya ang imbitasyon sa isang mensahe sa IRC. Paikliin ang tala o gumamit ng mas maikling link para sa bisita.</string>
+    <string name="call_invite_failed">Hindi naidagdag sa pila ang imbitasyon. Subukan muli.</string>
+    <string name="call_invite_uncertain">Hindi makumpirma kung aling mga imbitasyon ang naidagdag sa pila. Tingnan ang mga pag-uusap bago subukan muli.</string>
+    <string name="call_invite_close">Isara</string>
+    <string name="call_invite_wire_failed">Hindi naipadala ang imbitasyon kay %1$s. Suriin ang tatanggap bago magpadala ng bagong imbitasyon.</string>
+    <string name="call_invite_sending">Ipinapadala ang imbitasyon…</string>
+    <string name="call_invite_open_room">Buksan ang kuwarto (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">Nakapila ang %1$d imbitasyon. Mga palayaw lang na hindi naipila ang imbitasyon ang nananatiling napili.</item>
+        <item quantity="other">Nakapila ang %1$d imbitasyon. Mga palayaw lang na hindi naipila ang imbitasyon ang nananatiling napili.</item>
+    </plurals>
+
+    <string name="call_card_title">Link ng tawag</string>
+    <string name="call_card_open">Buksan</string>
+    <string name="call_card_open_discord">Buksan sa Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Walang app na makapagbukas ng link ng tawag na ito</string>
+    <string name="call_card_copy_title">Kopyahin ang link ng tawag na ito?</string>
+    <string name="call_card_copy">Kopyahin ang orihinal na link</string>
+
+    <string name="labs_voice_invites">Mga imbitasyon sa tawag na may boses o video</string>
+    <string name="labs_voice_invites_desc">Magbahagi ng mga link sa mga tawag na may boses o video at magpakita ng mga card ng tawag sa chat kapag naka-on ang mga preview ng link at mga card ng tawag.</string>
+    <string name="settings_search_keywords_voice_invites">tawag card pulong imbitasyon link bisita sariling host provider %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Ipakita ang mga card ng tawag</string>
+    <string name="settings_show_call_cards_desc">Magpakita ng card para sa mga link ng tawag kapag naka-on ang mga preview ng link, nang hindi kumukuha ng preview.</string>
+    <string name="settings_search_keywords_call_cards">tawag card boses video pulong bisita imbitasyon preview</string>
+    <string name="settings_call_providers">Mga provider ng tawag na ikaw ang nagho-host</string>
+    <string name="settings_call_providers_desc">Magtakda ng mga opsyonal na HTTPS address para sa mga provider ng tawag na hino-host mo.</string>
+    <string name="settings_search_keywords_call_providers">sariling host boses video tawag provider HTTPS URL pinagmulan batayang path bisita website frontend %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Hindi pa nakatakda</string>
+    <string name="settings_call_provider_base">Batayang HTTPS URL</string>
+    <string name="settings_call_provider_base_desc">Gamitin ang pampublikong HTTPS address kasama ang anumang batayang path na ginagamit ng lahat ng kuwarto, hindi ang link ng isang kuwarto. Iwang blangko para burahin.</string>
+    <string name="settings_call_provider_livekit">Website ng LiveKit para sa mga bisita</string>
+    <string name="settings_call_provider_livekit_desc">Gamitin ang HTTPS website para sa mga bisita, hindi ang address ng WSS server, pangalan ng kuwarto o access token. Iwang blangko para burahin.</string>
+    <string name="settings_call_provider_invalid">Maglagay ng HTTPS origin o batayang path na walang username, password, query o fragment.</string>
+</resources>

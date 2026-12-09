@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Покани на гласово обаждане…</string>
+    <string name="call_invite_tooltip">Сподели връзка за обаждане в този разговор или я изпрати в лични съобщения.</string>
+    <string name="call_invite_title">Покани на гласово обаждане</string>
+    <string name="call_invite_url">Връзка за обаждане</string>
+    <string name="call_invite_note">Бележка (по желание)</string>
+    <string name="call_invite_paste">Постави връзка</string>
+    <string name="call_invite_choose_provider">Избери услуга…</string>
+    <string name="call_invite_provider_needs_link">Постави връзка към сървър на Mumble</string>
+    <string name="call_invite_provider_needs_host">Задай адрес на сървъра в „Настройки“</string>
+    <string name="call_invite_provider_unavailable">Нито едно приложение не успя да отвори тази услуга.</string>
+    <string name="call_invite_new_jitsi">Нова връзка за Jitsi</string>
+    <string name="call_invite_jitsi_not_live">Създаването на връзка не започва обаждането.</string>
+    <string name="call_invite_audience">Получатели</string>
+    <string name="call_invite_network">Мрежа: %1$s</string>
+    <string name="call_invite_channel">Една публикация в %1$s</string>
+    <string name="call_invite_current_dm">Лично съобщение до %1$s</string>
+    <string name="call_invite_selected_dms">Отделни лични съобщения до избраните псевдоними</string>
+    <string name="call_invite_filter">Потърси псевдоним</string>
+    <string name="call_invite_no_nicks">Няма съвпадащи псевдоними.</string>
+    <string name="call_invite_privacy">Всеки, който има връзката, може да успее да се присъедини. Съобщенията в IRC могат да бъдат записвани или препращани.</string>
+    <string name="call_invite_invalid_url">Въведи връзка за гост до обаждането или адрес на Mumble без данни за вход.</string>
+    <string name="call_invite_empty_clipboard">Няма текст на връзка за поставяне.</string>
+    <string name="call_invite_unavailable">В момента от този разговор не могат да се изпращат покани.</string>
+    <string name="call_invite_send_channel">Публикувай поканата в %1$s</string>
+    <string name="call_invite_send_dm">Изпрати поканата до %1$s</string>
+    <string name="call_invite_choose_nicks">Избери псевдоними на получатели</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Изпрати поканата с лично съобщение до %1$d псевдоним</item>
+        <item quantity="other">Изпрати поканата с лични съобщения до %1$d псевдонима</item>
+    </plurals>
+    <string name="call_invite_too_long">Поканата не се побира в едно съобщение в IRC. Съкрати бележката или използвай по-кратка връзка за гости.</string>
+    <string name="call_invite_failed">Поканата не можа да бъде добавена в опашката за изпращане. Опитай отново.</string>
+    <string name="call_invite_uncertain">Не можа да се потвърди кои покани са добавени в опашката за изпращане. Провери разговорите, преди да опиташ отново.</string>
+    <string name="call_invite_close">Затвори</string>
+    <string name="call_invite_wire_failed">Неуспешно изпращане до %1$s. Провери получателя, преди да изпратиш нова покана.</string>
+    <string name="call_invite_sending">Изпращане на поканата…</string>
+    <string name="call_invite_open_room">Отвори стаята (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d покана е добавена в опашката за изпращане. Избрани остават само псевдонимите, чиито покани не можаха да бъдат добавени.</item>
+        <item quantity="other">%1$d покани са добавени в опашката за изпращане. Избрани остават само псевдонимите, чиито покани не можаха да бъдат добавени.</item>
+    </plurals>
+    <string name="call_card_title">Връзка за обаждане</string>
+    <string name="call_card_open">Отвори</string>
+    <string name="call_card_open_discord">Отвори в Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">Нито едно приложение не успя да отвори тази връзка за обаждане</string>
+    <string name="call_card_copy_title">Да се копира ли тази връзка за обаждане?</string>
+    <string name="call_card_copy">Копирай оригиналната връзка</string>
+    <string name="labs_voice_invites">Покани за гласови и видеообаждания</string>
+    <string name="labs_voice_invites_desc">Споделяй връзки за гласови и видеообаждания и показвай карти за обаждания в чата, когато визуализациите на връзки и картите за обаждания са включени.</string>
+    <string name="settings_search_keywords_voice_invites">обаждания карти срещи покани връзки за гости собствени сървъри услуги за обаждания %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Показвай карти за обаждания</string>
+    <string name="settings_show_call_cards_desc">Когато визуализациите на връзки са включени, показвай карта за връзките за обаждания, без да зареждаш визуализация.</string>
+    <string name="settings_search_keywords_call_cards">обаждания карти глас видео среща гост покана визуализация</string>
+    <string name="settings_call_providers">Услуги за обаждания на собствени сървъри</string>
+    <string name="settings_call_providers_desc">По желание задай HTTPS адреси на услугите за обаждания, които хостваш.</string>
+    <string name="settings_search_keywords_call_providers">собствен сървър глас видео обаждане услуга HTTPS URL източник основен път гост уеб интерфейс %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Не е настроено</string>
+    <string name="settings_call_provider_base">Основен HTTPS URL адрес</string>
+    <string name="settings_call_provider_base_desc">Използвай публичния HTTPS адрес и общия основен път, ако има такъв, а не връзка към стая. Остави полето празно, за да изчистиш настройката.</string>
+    <string name="settings_call_provider_livekit">Уеб интерфейс на LiveKit за гости</string>
+    <string name="settings_call_provider_livekit_desc">Използвай HTTPS сайта за гости, а не WSS адрес на сървър, име на стая или токен за достъп. Остави полето празно, за да изчистиш настройката.</string>
+    <string name="settings_call_provider_invalid">Въведи HTTPS адрес на източника или основния път без потребителско име, парола, заявка или фрагмент.</string>
+</resources>

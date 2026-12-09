@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">音声通話に招待…</string>
+    <string name="call_invite_tooltip">通話リンクをこのチャットで共有するか、DM で送信します。</string>
+    <string name="call_invite_title">音声通話に招待</string>
+    <string name="call_invite_url">通話リンク</string>
+    <string name="call_invite_note">ひとこと（任意）</string>
+    <string name="call_invite_paste">リンクを貼り付け</string>
+    <string name="call_invite_choose_provider">通話サービスを選択…</string>
+    <string name="call_invite_provider_needs_link">Mumble サーバーのリンクを貼り付け</string>
+    <string name="call_invite_provider_needs_host">設定でホストを指定</string>
+    <string name="call_invite_provider_unavailable">この通話サービスを開けるアプリがありません。</string>
+    <string name="call_invite_new_jitsi">Jitsi リンクを作成</string>
+    <string name="call_invite_jitsi_not_live">リンクを作成しても通話は始まりません。</string>
+    <string name="call_invite_audience">招待先</string>
+    <string name="call_invite_network">ネットワーク：%1$s</string>
+    <string name="call_invite_channel">%1$s に 1 件投稿</string>
+    <string name="call_invite_current_dm">%1$s に DM を送信</string>
+    <string name="call_invite_selected_dms">選択したニックネームに個別に DM を送信</string>
+    <string name="call_invite_filter">ニックネームを検索</string>
+    <string name="call_invite_no_nicks">一致するニックネームがありません。</string>
+    <string name="call_invite_privacy">リンクを知っている人は誰でも参加できる場合があります。IRC のメッセージは記録や転送が行われることがあります。</string>
+    <string name="call_invite_invalid_url">ゲスト用の通話リンク、または認証情報を含まない Mumble のアドレスを入力してください。</string>
+    <string name="call_invite_empty_clipboard">貼り付けるリンクがありません。</string>
+    <string name="call_invite_unavailable">この会話では現在、招待を送信できません。</string>
+    <string name="call_invite_send_channel">%1$s に招待を投稿</string>
+    <string name="call_invite_send_dm">%1$s に招待を送信</string>
+    <string name="call_invite_choose_nicks">招待先のニックネームを選択</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="other">%1$d 人に DM で招待を送信</item>
+    </plurals>
+    <string name="call_invite_too_long">招待が IRC メッセージ 1 件に収まりません。ひとことを短くするか、より短いゲスト用リンクを使ってください。</string>
+    <string name="call_invite_failed">招待を送信キューに追加できませんでした。もう一度お試しください。</string>
+    <string name="call_invite_uncertain">どの招待が送信キューに追加されたか確認できませんでした。再試行する前に該当する会話を確認してください。</string>
+    <string name="call_invite_close">閉じる</string>
+    <string name="call_invite_wire_failed">%1$s への送信に失敗しました。新しい招待を送信する前に、宛先を確認してください。</string>
+    <string name="call_invite_sending">招待を送信中…</string>
+    <string name="call_invite_open_room">ルームを開く（%1$s）</string>
+    <plurals name="call_invite_partial">
+        <item quantity="other">招待 %1$d 件を送信キューに追加しました。追加できなかった宛先だけが選択されたままです。</item>
+    </plurals>
+
+    <string name="call_card_title">通話リンク</string>
+    <string name="call_card_open">開く</string>
+    <string name="call_card_open_discord">Discord で開く</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">この通話リンクを開けるアプリがありません</string>
+    <string name="call_card_copy_title">この通話リンクをコピーしますか？</string>
+    <string name="call_card_copy">元のリンクをコピー</string>
+
+    <string name="labs_voice_invites">音声・ビデオ通話への招待</string>
+    <string name="labs_voice_invites_desc">音声・ビデオ通話のリンクを共有できます。リンクのプレビューと通話カードがオンの場合は、チャットに通話カードを表示します。</string>
+    <string name="settings_search_keywords_voice_invites">通話カード 会議 通話招待 ゲスト用リンク セルフホスト 自前の通話サービス %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">通話カードを表示</string>
+    <string name="settings_show_call_cards_desc">リンクのプレビューがオンの場合、プレビューを取得せずに通話リンクをカードで表示します。</string>
+    <string name="settings_search_keywords_call_cards">通話カード 音声 ビデオ 会議 ゲスト 招待 リンクプレビュー</string>
+    <string name="settings_call_providers">セルフホストの通話サービス</string>
+    <string name="settings_call_providers_desc">自分で運用する通話サービスの HTTPS アドレスを設定できます（任意）。</string>
+    <string name="settings_search_keywords_call_providers">セルフホスト 自前 音声 ビデオ 通話サービス HTTPS URL オリジン ベースパス ゲスト用ウェブフロントエンド %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">未設定</string>
+    <string name="settings_call_provider_base">HTTPS ベース URL</string>
+    <string name="settings_call_provider_base_desc">ルームのリンクではなく、公開 HTTPS アドレスを指定してください。共通のベースパスがある場合は含めてください。空欄にすると設定を解除できます。</string>
+    <string name="settings_call_provider_livekit">LiveKit ゲスト用ウェブフロントエンド</string>
+    <string name="settings_call_provider_livekit_desc">ゲスト用サイトの HTTPS アドレスを指定してください。WSS サーバーアドレス、ルーム名、アクセストークンは使えません。空欄にすると設定を解除できます。</string>
+    <string name="settings_call_provider_invalid">HTTPS のオリジン、またはベースパス付きの HTTPS アドレスを入力してください。ユーザー名、パスワード、クエリ、フラグメントは含めないでください。</string>
+</resources>
