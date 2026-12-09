@@ -4,7 +4,12 @@ plugins {
 
 android {
     namespace = "io.github.trevarj.motd.macrobenchmark" // distinct from the app's .benchmark id
-    compileSdk = 37
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
+    }
 
     defaultConfig {
         minSdk = 29 // Perfetto-backed frame and async trace-section metrics.

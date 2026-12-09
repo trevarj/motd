@@ -23,7 +23,12 @@ require(aiAbis.all { it in supportedAiAbis }) {
 
 android {
     namespace = "io.github.trevarj.motd.ai.text"
-    compileSdk = 37
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
+    }
     ndkVersion = aiSourcePin("ANDROID_NDK_VERSION")
     buildFeatures { buildConfig = true }
     defaultConfig {

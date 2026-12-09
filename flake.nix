@@ -22,9 +22,30 @@
             (pkgs.lib.splitString "\n" (builtins.readFile ./third_party/sing-box/source.lock))));
         # Must match third_party/ai/source.lock. Gradle requests the same exact SDK package.
         nativeCmakeVersion = "3.31.6";
+        androidRepository = pkgs.lib.importJSON "${nixpkgs}/pkgs/development/mobile/androidenv/repo.json";
+        android37 = androidRepository.packages.platforms."37.0";
         # Match compileSdk/buildTools used by the current Gradle configuration.
         androidComposition = pkgs.androidenv.composeAndroidPackages {
-          platformVersions = [ "37.0" ];
+          repo = pkgs.lib.recursiveUpdate androidRepository {
+            packages.platforms."37.1" = android37 // {
+              displayName = "Android SDK Platform 37.1";
+              path = "platforms/android-37.1";
+              revision = "37.1";
+              revision-details."major:0" = "1";
+              type-details = android37.type-details // {
+                "api-level:0" = "37.1";
+                "extension-level:2" = "23";
+              };
+              archives = [{
+                arch = "all";
+                os = "all";
+                sha1 = "62aeba1ec09c2b1fdf888e79549daf678fa0d75f";
+                size = 67500655;
+                url = "https://dl.google.com/android/repository/platform-37.1_r01.zip";
+              }];
+            };
+          };
+          platformVersions = [ "37.1" ];
           buildToolsVersions = [ "36.0.0" ];
           platformToolsVersion = "35.0.2";
           # App builds compile the AI libraries, so both ordinary and native shells need these.

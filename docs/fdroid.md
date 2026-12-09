@@ -88,7 +88,7 @@ the source tree.
       - printf '\nmotdVersionName=%s\nmotdVersionCode=%s\nmotdSourceCommit=%s\n' "$$VERSION$$"
         "$$VERCODE$$" "$$COMMIT$$" >> ../gradle.properties
       - sdkmanager "platforms;android-23"
-      - sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+      - sdkmanager "platforms;android-37.1" "build-tools;36.0.0"
       - source ../third_party/ai/source.lock && sdkmanager "cmake;$CMAKE_VERSION"
     build:
       - pushd "$$go$$/src"
@@ -110,8 +110,8 @@ the source tree.
       - motdLibboxManifest=build/generated/libbox/libbox-v1.13.12.manifest
 ```
 
-API 23 is required by gomobile; platform 37.0 and build-tools 36.0.0 match
-`compileSdk = 37`. SDK CMake `3.31.6` is installed from the pin in
+API 23 is required by gomobile. The app compiles against Android SDK 37.1 with
+build-tools 36.0.0. SDK CMake `3.31.6` is installed from the pin in
 `third_party/ai/source.lock`. The buildserver supplies OpenJDK 21, so the recipe
 selects it with `JAVA_HOME` instead of installing a JDK.
 

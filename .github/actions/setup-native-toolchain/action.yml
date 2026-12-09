@@ -20,7 +20,7 @@ runs:
           echo "cache_paths<<EOF"
           echo "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
           echo "$ANDROID_HOME/platforms/android-23"
-          echo "$ANDROID_HOME/platforms/android-37.0"
+          echo "$ANDROID_HOME/platforms/android-37.1"
           echo "$ANDROID_HOME/build-tools/36.0.0"
           echo "$ANDROID_HOME/cmake/$CMAKE_VERSION"
           echo "EOF"
@@ -44,7 +44,7 @@ runs:
         # shellcheck disable=SC1091
         source third_party/sing-box/source.lock
         "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install \
-          "platforms;android-23" "platforms;android-37.0" "build-tools;36.0.0" \
+          "platforms;android-23" "platforms;android-37.1" "build-tools;36.0.0" \
           "cmake;$CMAKE_VERSION" "ndk;$ANDROID_NDK_VERSION"
     - name: Validate and expose pinned native toolchain
       shell: bash

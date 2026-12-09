@@ -375,7 +375,12 @@ val sourceCommit =
 
 android {
     namespace = "io.github.trevarj.motd"
-    compileSdk = 37
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
+    }
     // The same pinned NDK builds libbox and performs final native packaging.
     ndkVersion = libboxNdkVersion
 
@@ -476,7 +481,7 @@ android {
         disable += "GradleDependency"
         // The AGP version is catalog-pinned; the upgrade nag is intentional noise.
         disable += "AndroidGradlePluginVersion"
-        // compileSdk 37 / targetSdk 36 is an intentional split: compile against the pinned SDK
+        // compileSdk 37.1 / targetSdk 36 is an intentional split: compile against the pinned SDK
         // while targeting the latest stable Android behavior. The resulting nag is noise.
         disable += "OldTargetApi"
         // The Doze battery-exemption request is a justified core use: an always-on IRC/bouncer
