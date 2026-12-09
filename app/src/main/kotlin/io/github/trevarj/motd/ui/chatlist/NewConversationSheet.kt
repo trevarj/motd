@@ -83,6 +83,7 @@ import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.ui.channellist.exactChannelTarget
 import io.github.trevarj.motd.ui.components.AutocompletePanel
 import io.github.trevarj.motd.ui.components.popupEffectSurface
+import io.github.trevarj.motd.ui.components.twoStepTrack
 import io.github.trevarj.motd.ui.settings.PasswordField
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -343,7 +344,11 @@ internal fun NewConversationSheetContent(
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .twoStepTrack(second = !joining, durationMillis = 180, active = MaterialTheme.colorScheme.secondaryContainer, gap = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ConversationChoice(R.string.new_sheet_join_channel, "new_conversation_join_tab", joining, Modifier.weight(1f).fillMaxHeight()) {
@@ -540,7 +545,7 @@ private fun ConversationChoice(
         shape = MotdShapes.pill,
         colors =
             if (selected) {
-                readableTextButtonColors(colors = ButtonDefaults.outlinedButtonColors(containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer))
+                readableTextButtonColors(background = scheme.secondaryContainer, colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.onSecondaryContainer))
             } else {
                 readableTextButtonColors(colors = ButtonDefaults.outlinedButtonColors())
             },

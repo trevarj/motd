@@ -3,10 +3,14 @@ package io.github.trevarj.motd.ui.invite
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,7 +46,9 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.invite.JoinInviteV1
 import io.github.trevarj.motd.invite.JoinInviteV2
 import io.github.trevarj.motd.service.ChannelJoinRejectionKind
+import io.github.trevarj.motd.ui.components.twoStepTrack
 import io.github.trevarj.motd.ui.settings.PasswordField
+import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
@@ -146,10 +152,21 @@ fun JoinInviteContent(
             val invite = state.invite
             val channelInvite = invite as? JoinInviteV1
             val contactInvite = invite as? JoinInviteV2
+            val identity = state.phase == JoinInvitePhase.IDENTITY
+            if (identity || (state.phase == JoinInvitePhase.REVIEW && invite != null)) {
+                Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.invite_step, if (identity) 2 else 1, 2), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .twoStepTrack(identity, MotdMotion.StandardDurationMs, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceVariant),
+                    )
+                }
+            }
             when (state.phase) {
                 JoinInvitePhase.REVIEW -> {
                     if (invite != null) {
-                        Text(stringResource(R.string.invite_step, 1, 2), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             stringResource(if (contactInvite != null) R.string.contact_invite_review_title else R.string.invite_review_title),
                             style = MaterialTheme.typography.titleMedium,
@@ -203,7 +220,6 @@ fun JoinInviteContent(
                 }
 
                 JoinInvitePhase.IDENTITY -> {
-                    Text(stringResource(R.string.invite_step, 2, 2), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(stringResource(R.string.invite_identity_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.invite_identity_help), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(

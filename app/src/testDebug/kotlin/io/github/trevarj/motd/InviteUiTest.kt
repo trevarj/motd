@@ -7,11 +7,14 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -48,6 +51,7 @@ import io.github.trevarj.motd.ui.onboarding.OnboardingState
 import io.github.trevarj.motd.ui.onboarding.OnboardingStep
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -73,6 +77,35 @@ class InviteUiTest {
 
         compose.onNodeWithTag("onboarding_scan_invite").assertExists().performClick()
         assertTrue(scanned)
+    }
+
+    @Test
+    fun wizardTrackTravelsWithNextAndReturnsWithoutMovingTheActions() {
+        var state by mutableStateOf(OnboardingState())
+        onboardingContent(
+            state = { state },
+            onNext = { state = state.copy(step = OnboardingStep.CHOICE) },
+            onBack = { state = state.copy(step = OnboardingStep.WELCOME) },
+        )
+        val forward = compose.onNodeWithTag("onboarding_forward_button")
+        val actionTop = forward.getUnclippedBoundsInRoot().top
+
+        fun track() = compose.onNodeWithTag("onboarding_step_track").captureToImage().asAndroidBitmap()
+
+        val welcome = track()
+        compose.mainClock.autoAdvance = false
+        forward.performClick()
+        compose.mainClock.advanceTimeBy(80)
+        val moving = track()
+        assertEquals(actionTop, forward.getUnclippedBoundsInRoot().top)
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag("onboarding_choice_network").assertIsDisplayed()
+        assertFalse(welcome.sameAs(moving))
+        assertFalse(moving.sameAs(track()))
+        compose.onNodeWithTag("onboarding_back_button").performClick()
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag("onboarding_scan_invite").assertIsDisplayed()
+        assertTrue(welcome.sameAs(track()))
     }
 
     @Test
@@ -110,6 +143,8 @@ class InviteUiTest {
 
     private fun onboardingContent(
         state: () -> OnboardingState,
+        onNext: () -> Unit = {},
+        onBack: () -> Unit = {},
         onScanInvite: () -> Unit = {},
         onOpenAccountSetup: (Long) -> Unit = {},
     ) {
@@ -117,8 +152,8 @@ class InviteUiTest {
             MotdTheme {
                 OnboardingContent(
                     state = state(),
-                    onNext = {},
-                    onBack = {},
+                    onNext = onNext,
+                    onBack = onBack,
                     onSkip = {},
                     onChoose = {},
                     onChooseBouncerKind = {},

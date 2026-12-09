@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.ui.nav
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,11 +20,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -32,6 +41,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.components.EmptyState
+import io.github.trevarj.motd.ui.theme.MotdMotion
 
 internal const val CHAT_WORKSPACE_BREAKPOINT_DP = 720f
 internal const val CHAT_WORKSPACE_RESIZABLE_DP = 840f
@@ -78,7 +88,21 @@ internal fun ChatWorkspace(
     listPane: @Composable (twoPane: Boolean) -> Unit,
     detailPane: (@Composable (showBack: Boolean) -> Unit)? = null,
     onKeyboardNavigate: ChatKeyboardNavigate? = null,
+    revealSelection: Boolean = false,
 ) {
+    val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
+    var showAccent by remember { mutableStateOf(revealSelection && motionScale?.scaleFactor != 0f) }
+    val reveal =
+        if (showAccent) {
+            val position = remember { Animatable(0f) }
+            LaunchedEffect(position) {
+                position.animateTo(1f, MotdMotion.microFadeIn)
+                showAccent = false
+            }
+            position
+        } else {
+            null
+        }
     BoxWithConstraints(
         modifier =
             Modifier
@@ -152,6 +176,24 @@ internal fun ChatWorkspace(
                     )
                 } else {
                     detailPane(false)
+                    if (reveal != null) {
+                        val ink = MaterialTheme.colorScheme.primary
+                        Canvas(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+                            val progress = reveal.value
+                            if (progress < 1f) {
+                                val inset = 2.dp.toPx() + 16.dp.toPx() * progress
+                                val x = if (layoutDirection == LayoutDirection.Ltr) inset else size.width - inset
+                                drawLine(
+                                    ink,
+                                    Offset(x, 16.dp.toPx()),
+                                    Offset(x, 40.dp.toPx()),
+                                    strokeWidth = 3.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                    alpha = 1f - progress,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

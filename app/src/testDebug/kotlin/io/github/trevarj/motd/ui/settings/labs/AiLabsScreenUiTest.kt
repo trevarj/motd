@@ -570,8 +570,12 @@ class AiLabsScreenUiTest {
             }
         }
 
-        compose.onNodeWithTag("ai_model_${speech.id}_transcription_advanced", useUnmergedTree = true).performScrollTo().performClick()
+        val advanced = compose.onNodeWithTag("ai_model_${speech.id}_transcription_advanced", useUnmergedTree = true)
+        advanced.performScrollTo().performClick()
         compose.onNodeWithTag("ai_model_${speech.id}_transcription_language", useUnmergedTree = true).performScrollTo().performTextReplacement("de")
+        advanced.performScrollTo().performClick()
+        compose.onNodeWithTag("ai_model_${speech.id}_transcription_settings_save", useUnmergedTree = true).assertDoesNotExist()
+        advanced.performScrollTo().performClick()
         compose.onNodeWithTag("ai_model_${speech.id}_transcription_settings_save", useUnmergedTree = true).performScrollTo().performClick()
         assertEquals("de", saves.single().language)
         compose.onNodeWithTag("ai_model_${speech.id}_delete", useUnmergedTree = true).performScrollTo().performClick()

@@ -919,6 +919,7 @@ private fun FormDisclosure(
         if (initiallyExpanded) expanded = true
     }
     val description = stringResource(if (expanded) R.string.onboarding_disclosure_expanded else R.string.onboarding_disclosure_collapsed)
+    val reveal = Modifier.disclosureClip(expanded)
     Column(Modifier.fillMaxWidth()) {
         Row(
             modifier =
@@ -935,7 +936,7 @@ private fun FormDisclosure(
             Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
         }
         if (expanded) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+            Column(modifier = reveal, verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
         }
     }
 }

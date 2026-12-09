@@ -115,6 +115,7 @@ fun SettingsContent(
 ) {
     var searching by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
     var searchFocusRequested by rememberSaveable(searching) { mutableStateOf(false) }
+    val fieldReveal = Modifier.disclosureClip(searching, fromEnd = true)
     val closeSearch = {
         searching = false
         onQueryChange("")
@@ -155,7 +156,12 @@ fun SettingsContent(
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 label = { Text(stringResource(R.string.settings_search_hint)) },
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("settings_search_field"),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(fieldReveal)
+                        .focusRequester(focusRequester)
+                        .testTag("settings_search_field"),
             )
             if (state.query.isBlank()) {
                 Text(stringResource(R.string.settings_search_prompt), modifier = Modifier.testTag("settings_search_prompt"))

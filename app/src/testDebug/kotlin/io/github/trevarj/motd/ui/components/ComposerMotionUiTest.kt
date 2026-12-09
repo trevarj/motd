@@ -1,0 +1,185 @@
+package io.github.trevarj.motd.ui.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import io.github.trevarj.motd.R
+import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.ui.theme.MotdTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp")
+class ComposerMotionUiTest {
+    private val scale =
+        object : MotionDurationScale {
+            override var scaleFactor by mutableFloatStateOf(1f)
+        }
+
+    @get:Rule(order = 0)
+    val dispatcher = UiDispatcherResetRule()
+
+    @get:Rule(order = 1)
+    val compose = createComposeRule(effectContext = scale)
+
+    private var draft by mutableStateOf(TextFieldValue())
+    private val sent = mutableListOf<String>()
+    private var recordings = 0
+
+    private fun mount() {
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Composer(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        onSend = {
+                            sent += draft.text
+                            draft = TextFieldValue()
+                        },
+                        enabled = true,
+                        voiceEnabled = true,
+                        onVoiceAccessibilityStart = { recordings++ },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+    }
+
+    @Test
+    fun midTurnTapSendsAndTheReturningTargetImmediatelyOwnsVoice() {
+        mount()
+        val voice = compose.onNodeWithTag("chat_composer_voice")
+        val send = compose.onNodeWithTag("chat_composer_send")
+        val bounds = voice.fetchSemanticsNode().boundsInRoot
+        val resources = RuntimeEnvironment.getApplication().resources
+        compose.onNodeWithTag("chat_composer_field").performTextInput("hello")
+        compose.mainClock.advanceTimeBy(64)
+
+        voice.assertDoesNotExist()
+        send
+            .assertContentDescriptionEquals(resources.getString(R.string.chat_composer_send))
+            .assertTouchWidthIsEqualTo(48.dp)
+            .assertTouchHeightIsEqualTo(48.dp)
+        assertEquals(bounds, send.fetchSemanticsNode().boundsInRoot)
+        send.performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(48)
+
+        send.assertDoesNotExist()
+        voice.assertContentDescriptionEquals(resources.getString(R.string.voice_record))
+        assertEquals(bounds, voice.fetchSemanticsNode().boundsInRoot)
+        voice.performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(listOf("hello"), sent)
+            assertEquals(0, recordings)
+        }
+        voice.performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(1, recordings) }
+    }
+
+    @Test
+    fun editingTheSameSendIntentDoesNotReplayTheFaceTurn() {
+        mount()
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val send = compose.onNodeWithTag("chat_composer_send")
+        field.performTextInput("one")
+        compose.mainClock.advanceTimeBy(64)
+        val turning = send.captureToImage().asAndroidBitmap()
+        compose.mainClock.advanceTimeBy(200)
+        val settled = send.captureToImage().asAndroidBitmap()
+        assertFalse(turning.sameAs(settled))
+        field.performTextInput(" more")
+        compose.mainClock.advanceTimeBy(64)
+        assertTrue(settled.sameAs(send.captureToImage().asAndroidBitmap()))
+    }
+
+    @Test
+    fun trayReversesAboveTheStationaryInputWithoutReplacingTheSelection() {
+        val selection = TextFieldValue("keep this", TextRange(0, 4))
+        draft = selection
+        mount()
+        val toggle = compose.onNodeWithTag("chat_composer_tools")
+        val pill = compose.onNodeWithTag("chat_composer_pill")
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val editor = field.fetchSemanticsNode()
+        val bounds = editor.boundsInRoot
+        val closed = pill.fetchSemanticsNode().boundsInRoot.top
+        toggle.performClick()
+        compose.mainClock.advanceTimeBy(64)
+        toggle.assertIsSelected()
+        val opening = pill.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(opening < closed)
+        assertEquals(bounds, field.fetchSemanticsNode().boundsInRoot)
+        toggle.performClick()
+        compose.mainClock.advanceTimeByFrame()
+        toggle.assertIsNotSelected()
+        toggle.performClick()
+        compose.mainClock.advanceTimeBy(240)
+        assertTrue(pill.fetchSemanticsNode().boundsInRoot.top < opening)
+        assertEquals(editor.id, field.fetchSemanticsNode().id)
+        assertEquals(bounds, field.fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle { assertEquals(selection, draft) }
+    }
+
+    @Test
+    fun zeroScaleShowsTheSettledFaceAndFullTrayOnTheirFirstFrame() {
+        scale.scaleFactor = 0f
+        mount()
+        val send = compose.onNodeWithTag("chat_composer_send")
+        val mic = compose.onNodeWithTag("chat_composer_voice").captureToImage().asAndroidBitmap()
+        compose.onNodeWithTag("chat_composer_field").performTextInput("x")
+        compose.mainClock.advanceTimeByFrame()
+        val firstFace = send.captureToImage().asAndroidBitmap()
+        assertFalse(mic.sameAs(firstFace))
+        compose.mainClock.advanceTimeBy(240)
+        assertTrue("The first send frame must already be settled", firstFace.sameAs(send.captureToImage().asAndroidBitmap()))
+        val pill = compose.onNodeWithTag("chat_composer_pill")
+        val closed = pill.fetchSemanticsNode().boundsInRoot
+        val toggle = compose.onNodeWithTag("chat_composer_tools")
+        toggle.performClick()
+        compose.mainClock.advanceTimeByFrame()
+        val firstOpen = pill.fetchSemanticsNode().boundsInRoot
+        assertTrue(firstOpen.top < closed.top)
+        compose.mainClock.advanceTimeBy(240)
+        assertEquals(firstOpen, pill.fetchSemanticsNode().boundsInRoot)
+        toggle.performClick()
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals(closed, pill.fetchSemanticsNode().boundsInRoot)
+    }
+}

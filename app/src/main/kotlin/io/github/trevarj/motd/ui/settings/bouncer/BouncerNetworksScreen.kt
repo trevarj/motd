@@ -61,6 +61,7 @@ import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.ui.settings.SettingsGroup
 import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
 import io.github.trevarj.motd.ui.settings.SettingsScaffold
+import io.github.trevarj.motd.ui.settings.revealUtilityPane
 import io.github.trevarj.motd.ui.settings.text
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -162,8 +163,15 @@ fun BouncerNetworksContent(
     callbacks: BouncerControlCallbacks,
 ) {
     val ready = state.rootState is IrcClientState.Ready
+    var requestedTab by remember { mutableStateOf<BouncerControlTab?>(null) }
+    val paneMotion = Modifier.revealUtilityPane(state.selectedTab.ordinal, requestedTab?.ordinal)
+    LaunchedEffect(state.selectedTab) { requestedTab = null }
+    val navigate: (BouncerControlTab) -> Unit = { tab ->
+        requestedTab = tab
+        callbacks.onSelectTab(tab)
+    }
     val back = {
-        if (state.selectedTab == BouncerControlTab.OVERVIEW) onBack() else callbacks.onSelectTab(BouncerControlTab.OVERVIEW)
+        if (state.selectedTab == BouncerControlTab.OVERVIEW) onBack() else navigate(BouncerControlTab.OVERVIEW)
     }
     BackHandler(onBack = back)
     val title =
@@ -190,9 +198,6 @@ fun BouncerNetworksContent(
             if (state.loading || state.probing || state.commandBusy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            if (state.selectedTab != BouncerControlTab.OVERVIEW) {
-                ConnectionAndCapabilityHeader(state, callbacks)
-            }
             if (state.notice != null || state.error != null) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     state.notice?.let { Text(it.text(), modifier = Modifier.testTag("bouncer_command_notice")) }
@@ -201,9 +206,10 @@ fun BouncerNetworksContent(
                 }
             }
             if (state.selectedTab == BouncerControlTab.OVERVIEW) {
-                BouncerOverview(state, callbacks)
+                BouncerOverview(state, callbacks, navigate, paneMotion)
             } else {
-                Box(Modifier.fillMaxWidth().weight(1f)) {
+                ConnectionAndCapabilityHeader(state, callbacks)
+                Box(Modifier.fillMaxWidth().weight(1f).then(paneMotion)) {
                     when (state.selectedTab) {
                         BouncerControlTab.OVERVIEW -> Unit
                         BouncerControlTab.NETWORKS -> NetworksPanel(state, ready, callbacks)
@@ -283,6 +289,8 @@ private fun ConnectionAndCapabilityHeader(
 private fun BouncerOverview(
     state: BouncerNetworksUiState,
     callbacks: BouncerControlCallbacks,
+    navigate: (BouncerControlTab) -> Unit,
+    paneMotion: Modifier,
 ) {
     val ready = state.rootState is IrcClientState.Ready
     Column(
@@ -324,7 +332,7 @@ private fun BouncerOverview(
                 }
             }
         }
-        SettingsGroup {
+        SettingsGroup(modifier = if (state.listingFailed) Modifier else paneMotion) {
             SettingsNavigationRow(
                 title = stringResource(R.string.bouncer_tab_networks),
                 summary =
@@ -361,7 +369,7 @@ private fun BouncerOverview(
                         }
                     },
                 modifier = Modifier.testTag("bouncer_overview_networks"),
-                onClick = { callbacks.onSelectTab(BouncerControlTab.NETWORKS) },
+                onClick = { navigate(BouncerControlTab.NETWORKS) },
             )
             if (state.listingFailed) {
                 TextButton(colors = readableTextButtonColors(), onClick = callbacks.onRefresh, enabled = ready && !state.loading, modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -369,28 +377,28 @@ private fun BouncerOverview(
                 }
             }
         }
-        SettingsGroup {
+        SettingsGroup(modifier = paneMotion) {
             SettingsNavigationRow(
                 title = stringResource(R.string.bouncer_tab_channels),
                 modifier = Modifier.testTag("bouncer_overview_channels"),
-                onClick = { callbacks.onSelectTab(BouncerControlTab.CHANNELS) },
+                onClick = { navigate(BouncerControlTab.CHANNELS) },
             )
             SettingsNavigationRow(
                 title = stringResource(R.string.bouncer_tab_account),
                 modifier = Modifier.testTag("bouncer_overview_account"),
-                onClick = { callbacks.onSelectTab(BouncerControlTab.ACCOUNT) },
+                onClick = { navigate(BouncerControlTab.ACCOUNT) },
             )
             if (state.capabilities.administrator) {
                 SettingsNavigationRow(
                     title = stringResource(R.string.bouncer_tab_admin),
                     modifier = Modifier.testTag("bouncer_overview_admin"),
-                    onClick = { callbacks.onSelectTab(BouncerControlTab.ADMIN) },
+                    onClick = { navigate(BouncerControlTab.ADMIN) },
                 )
             }
             SettingsNavigationRow(
                 title = stringResource(R.string.bouncer_tab_console),
                 modifier = Modifier.testTag("bouncer_overview_console"),
-                onClick = { callbacks.onSelectTab(BouncerControlTab.CONSOLE) },
+                onClick = { navigate(BouncerControlTab.CONSOLE) },
             )
         }
     }

@@ -110,7 +110,7 @@ Sources: `@app/src/main/kotlin/io/github/trevarj/motd/ui/settings/SettingsCompon
 
 When enabled, Comfortable bubble shadows use 2 dp elevation; embedded content uses 1 dp.
 
-Use `MotdMotion` for state feedback: 140 ms micro changes, 210 ms standard fades, and bounded 340 ms navigation. Honor the Android animator scale. Keep scenic wallpaper events sparse and localized; don't animate ordinary reading surfaces for decoration.
+Use `MotdMotion` for state feedback. Use bounded, directional motion to show which surface opened: a full-width drawer for phone conversations, a short push for utility pages, and a detail-only cue when the conversation list stays beside the chat. Selection and disclosure can move their own controls; incoming data and reading surfaces should not replay those cues. Honor the Android animator scale and keep scenic wallpaper events sparse and localized.
 
 Sources: `@ARCHITECTURE.md`, `@app/src/main/kotlin/io/github/trevarj/motd/ui/theme/Motion.kt`, `@docs/assets/chat-wallpapers/README.md`.
 

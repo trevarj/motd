@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -181,11 +181,13 @@ internal fun AiModelLibraryContent(
             }
         } else {
             state.models.forEach { model ->
-                AiModelCard(
-                    modelState = model,
-                    onUpdateTranscriptionSettings = onUpdateTranscriptionSettings,
-                    onDelete = { pendingDelete = model.record.id },
-                )
+                key(model.record.id) {
+                    AiModelCard(
+                        modelState = model,
+                        onUpdateTranscriptionSettings = onUpdateTranscriptionSettings,
+                        onDelete = { pendingDelete = model.record.id },
+                    )
+                }
             }
         }
         SettingsGroup(title = stringResource(R.string.ai_text_preferences)) {
@@ -318,7 +320,7 @@ private fun AiModelCard(
                 modifier = Modifier.testTag("ai_model_${model.id}_transcription_advanced"),
                 onClick = { expanded = !expanded },
             )
-            AnimatedVisibility(expanded) {
+            ModelDetails(expanded, model.id, settings) {
                 TranscriptionSettingsEditor(
                     model = model,
                     settings = settings,

@@ -40,6 +40,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -47,13 +48,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -103,6 +107,7 @@ import io.github.trevarj.motd.ui.components.captureSurfaceBackdrop
 import io.github.trevarj.motd.ui.components.conversationTag
 import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
 import io.github.trevarj.motd.ui.components.rememberSurfaceBackdropSource
+import io.github.trevarj.motd.ui.theme.MotdMotion
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -309,6 +314,13 @@ internal fun ActivityFilterChips(
     filter: ActivityFilter,
     onFilterSelected: (ActivityFilter) -> Unit,
 ) {
+    var requested by remember { mutableStateOf<ActivityFilter?>(null) }
+    val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
+    val check = remember(filter) { Animatable(if (filter == requested && scale?.scaleFactor != 0f) 0f else 1f) }
+    LaunchedEffect(filter) {
+        requested = null
+        if (check.value < 1f) check.animateTo(1f, MotdMotion.microFadeIn)
+    }
     Row(
         modifier =
             Modifier
@@ -335,13 +347,28 @@ internal fun ActivityFilterChips(
                 }
             FilterChip(
                 selected = selected,
-                onClick = { onFilterSelected(option) },
+                onClick = {
+                    if (!selected) requested = option
+                    onFilterSelected(option)
+                },
                 label = { Text(stringResource(label)) },
                 leadingIcon =
                     if (icon == null) {
                         null
                     } else {
-                        { Icon(icon, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                        {
+                            Icon(
+                                icon,
+                                contentDescription = null,
+                                modifier =
+                                    Modifier.size(FilterChipDefaults.IconSize).graphicsLayer {
+                                        val remaining = if (selected && scale?.scaleFactor != 0f) 1f - check.value else 0f
+                                        rotationZ = -24f * remaining
+                                        scaleX = 1f - 0.25f * remaining
+                                        scaleY = scaleX
+                                    },
+                            )
+                        }
                     },
                 modifier = Modifier.testTag("activity_filter_${option.name.lowercase()}"),
             )

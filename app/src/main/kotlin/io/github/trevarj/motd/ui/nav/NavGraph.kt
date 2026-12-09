@@ -3,13 +3,6 @@ package io.github.trevarj.motd.ui.nav
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ReportDrawn
-import androidx.compose.animation.AnimatedContentScope
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,9 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -119,18 +110,19 @@ import io.github.trevarj.motd.ui.share.PendingShareStore
 import io.github.trevarj.motd.ui.share.ShareDestinations
 import io.github.trevarj.motd.ui.share.SharePickerScreen
 import io.github.trevarj.motd.ui.share.incomingContentNavigation
-import io.github.trevarj.motd.ui.theme.MotdMotion
 import kotlinx.coroutines.launch
 import kotlin.reflect.typeOf
+
+private data class WorkspaceHandoff(
+    val entryId: String,
+    val portal: Boolean,
+    val animate: Boolean,
+)
 
 /**
  * App navigation graph. Routes come from [Routes.kt] (frozen). Each destination is wired to its
  * screen composable; WP7/WP8 fill in their own screen bodies behind these signatures.
  */
-// Material shared-axis X feel: forward pushes the new screen in from the right and the old one out
-// to the left; back reverses it. Chat uses a drawer-style transition: only the chat surface moves,
-// while the adjacent destination stays stationary beneath it. This avoids transforming two full
-// Compose trees while the first Room and Paging emissions arrive.
 @Composable
 fun MotdNavGraph(
     appearance: AppearanceConfig,
@@ -181,45 +173,16 @@ fun MotdNavGraph(
         }
     val presentations = remember(navController) { ChatPresentationRegistry() }
     val listWidth = rememberSaveable { mutableFloatStateOf(CHAT_LIST_INITIAL_DP) }
-    NavHost(
-        navController = navController,
-        startDestination = ChatListRoute,
-        enterTransition = {
-            if (isChatTarget() && isChatInitial()) {
-                EnterTransition.None
-            } else {
-                slideIntoContainer(SlideDirection.Start, MotdMotion.navigationDrawerSpatial)
-            }
-        },
-        exitTransition = {
-            if (isChatTarget() && isChatInitial()) {
-                ExitTransition.None
-            } else if (isChatTarget()) {
-                // Keep the current screen in place until the incoming chat finishes, mirroring
-                // ModalNavigationDrawer's single moving surface over stationary content.
-                ExitTransition.KeepUntilTransitionsFinished
-            } else {
-                slideOutOfContainer(SlideDirection.Start, MotdMotion.navigationDrawerSpatial)
-            }
-        },
-        popEnterTransition = {
-            if (isChatInitial()) {
-                // The destination is already visible beneath the outgoing chat surface.
-                EnterTransition.None
-            } else {
-                slideIntoContainer(SlideDirection.End, MotdMotion.navigationDrawerSpatial)
-            }
-        },
-        popExitTransition = {
-            if (isChatInitial()) {
-                slideOutOfContainer(SlideDirection.End, MotdMotion.chatBackSpatial)
-            } else {
-                slideOutOfContainer(SlideDirection.End, MotdMotion.navigationDrawerSpatial)
-            }
-        },
-        predictivePopEnterTransition = { motdPredictivePopEnterTransition(it) },
-        predictivePopExitTransition = { motdPredictivePopExitTransition(it) },
+    var pendingPane by remember(navController) { mutableStateOf<WorkspaceHandoff?>(null) }
+
+    fun markSelection(
+        portal: Boolean,
+        animate: Boolean = true,
     ) {
+        navController.currentBackStackEntry?.let { pendingPane = WorkspaceHandoff(it.id, portal, animate) }
+    }
+
+    MotdRouteHost(navController) {
         composable<ChatListRoute> { entry ->
             val chatListViewModel: ChatListViewModel = hiltViewModel(entry)
             var openedDefault by rememberSaveable { mutableStateOf(false) }
@@ -231,8 +194,12 @@ fun MotdNavGraph(
                         viewModel = chatListViewModel,
                         appContentVisible = chatListVisible,
                         suppressOnboarding = incomingActive,
+                        onChatOpened = { if (twoPane) markSelection(portal = false) },
                         onKeyboardNavigate = { action, hardware ->
-                            navController.openKeyboardChat(entry, replaceCurrentChat = false, fromHardware = hardware) { chatListViewModel.keyboardTarget(action, null) }
+                            navController
+                                .openKeyboardChat(entry, replaceCurrentChat = false, fromHardware = hardware) {
+                                    chatListViewModel.keyboardTarget(action, null)
+                                }.also { if (it && twoPane) markSelection(portal = false) }
                         },
                         onDefaultBufferAvailable = { bufferId ->
                             if (twoPane && !openedDefault && navController.currentBackStackEntry == entry) {
@@ -241,6 +208,7 @@ fun MotdNavGraph(
                                 val join = chatListViewModel.newConversationJoin.value
                                 if (!join.joining && join.openBufferId == null && join.error == null) {
                                     navController.openChat(ChatRoute(bufferId), replaceCurrentChat = false)
+                                    markSelection(portal = false, animate = false)
                                 }
                             }
                         },
@@ -262,15 +230,17 @@ fun MotdNavGraph(
             }
             ChatWorkspace(
                 listWidth = listWidth,
-                listPane = {
+                listPane = { twoPane ->
                     DickordPortalPane(
                         navController = navController,
                         portalViewModel = portalViewModel,
                         chatListViewModel = chatListViewModel,
+                        onChatOpened = { if (twoPane) markSelection(portal = true) },
                         onKeyboardNavigate = { action, hardware ->
-                            navController.openKeyboardChat(entry, replaceCurrentChat = false, fromHardware = hardware) {
-                                if (chatListVisible) action.target(portalViewModel.state.value, null) else null
-                            }
+                            navController
+                                .openKeyboardChat(entry, replaceCurrentChat = false, fromHardware = hardware) {
+                                    if (chatListVisible) action.target(portalViewModel.state.value, null) else null
+                                }.also { if (it && twoPane) markSelection(portal = true) }
                         },
                     )
                 },
@@ -278,6 +248,10 @@ fun MotdNavGraph(
         }
         composable<ChatRoute> { entry ->
             val route = remember(entry) { entry.toRoute<ChatRoute>() }
+            val handoff = remember(entry) { pendingPane?.takeIf { it.entryId == entry.id } }
+            if (handoff != null) {
+                SideEffect { if (pendingPane === handoff) pendingPane = null }
+            }
             val chatViewModel: ChatViewModel = hiltViewModel(entry)
             val activity = LocalActivity.current as? ComponentActivity
             DisposableEffect(navController, entry, activity, chatViewModel) {
@@ -311,34 +285,39 @@ fun MotdNavGraph(
                 if (portalOwned && routeGroupKey != null) portalViewModel.selectGroup(routeGroupKey)
             }
 
-            if (portalState.loading || (portalState.enabled && rowLookup is DickordPortalRowLookup.Loading)) {
+            val resolving = portalState.loading || (portalState.enabled && rowLookup is DickordPortalRowLookup.Loading)
+            if (resolving && handoff == null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             } else {
                 var listBlocksKeyboard by remember { mutableStateOf(false) }
                 var detailBlocksKeyboard by remember { mutableStateOf(false) }
+                var dualPane by remember { mutableStateOf(false) }
                 val current = foundRow?.bufferId ?: route.bufferId
                 val keyboardNavigate: ChatKeyboardNavigate = { action, hardware ->
-                    navController.openKeyboardChat(entry, replaceCurrentChat = true, fromHardware = hardware) {
-                        when {
-                            !chatListVisible || rowLookup is DickordPortalRowLookup.Loading || foundRow?.archived == true -> null
-                            portalOwned -> action.target(portalViewModel.state.value, current)
-                            else -> chatListViewModel.keyboardTarget(action, current)
-                        }
-                    }
+                    navController
+                        .openKeyboardChat(entry, replaceCurrentChat = true, fromHardware = hardware) {
+                            when {
+                                !chatListVisible || rowLookup is DickordPortalRowLookup.Loading || foundRow?.archived == true -> null
+                                portalOwned -> action.target(portalViewModel.state.value, current)
+                                else -> chatListViewModel.keyboardTarget(action, current)
+                            }
+                        }.also { if (it && dualPane) markSelection(portalOwned) }
                 }
                 ChatWorkspace(
                     listWidth = listWidth,
+                    revealSelection = handoff?.animate == true,
                     onKeyboardNavigate = keyboardNavigate.takeIf { chatListVisible && !listBlocksKeyboard && !detailBlocksKeyboard && foundRow?.archived != true },
                     listPane = {
-                        if (portalOwned) {
+                        if (portalOwned || (resolving && handoff?.portal == true)) {
                             DickordPortalPane(
                                 navController = navController,
                                 portalViewModel = portalViewModel,
                                 chatListViewModel = chatListViewModel,
-                                selectedBufferId = requireNotNull(foundRow).bufferId,
+                                selectedBufferId = current,
                                 replaceCurrentChat = true,
+                                onChatOpened = { markSelection(portal = true) },
                                 onKeyboardNavigate = keyboardNavigate.takeUnless { detailBlocksKeyboard },
                                 onDeleteSelectedConversation = {
                                     if (navController.currentBackStackEntry == entry) {
@@ -354,10 +333,12 @@ fun MotdNavGraph(
                                 onKeyboardNavigate = keyboardNavigate.takeUnless { detailBlocksKeyboard },
                                 onKeyboardBlockedChange = { listBlocksKeyboard = it },
                                 replaceCurrentChat = true,
+                                onChatOpened = { markSelection(portal = false) },
                             )
                         }
                     },
                     detailPane = { showBack ->
+                        SideEffect { dualPane = !showBack }
                         ChatTranslationSessionEffect(navController, entry, chatViewModel::clearExternalTranslationSession)
                         val ircLinkViewModel: IrcLinkViewModel = hiltViewModel(entry)
                         IrcLinkDialog(
@@ -370,6 +351,7 @@ fun MotdNavGraph(
                             onOpen = { bufferId ->
                                 if (navController.currentBackStackEntry == entry && bufferId != route.bufferId) {
                                     navController.openChat(ChatRoute(bufferId), replaceCurrentChat = !showBack)
+                                    if (!showBack) markSelection(portalOwned)
                                 }
                             },
                         )
@@ -420,12 +402,14 @@ fun MotdNavGraph(
                                 // /msg and /query replace the detail on wide layouts and push on phones.
                                 onOpenBuffer = {
                                     navController.openChat(ChatRoute(it), replaceCurrentChat = !showBack)
+                                    if (!showBack) markSelection(portalOwned)
                                 },
                                 onOpenAudioOrigin = { origin ->
                                     navController.openChat(
                                         ChatRoute(origin.bufferId, origin.msgid, origin.serverTime, origin.eventId),
                                         replaceCurrentChat = !showBack,
                                     )
+                                    if (!showBack) markSelection(portalOwned)
                                 },
                                 onOpenChannelList = { navController.navigate(ChannelListRoute(it)) },
                                 onOpenAccountSetup = { navController.navigate(AccountSetupRoute(it)) },
@@ -804,7 +788,7 @@ fun MotdNavGraph(
                 onBack = { navController.popBackStack() },
             )
         }
-        fadingMediaViewer<ImageViewerRoute> { entry ->
+        composable<ImageViewerRoute> { entry ->
             val route = entry.toRoute<ImageViewerRoute>()
             ImageViewerScreen(
                 url = route.url,
@@ -812,7 +796,7 @@ fun MotdNavGraph(
                 onBack = { navController.popBackStack() },
             )
         }
-        fadingMediaViewer<VideoViewerRoute> { entry ->
+        composable<VideoViewerRoute> { entry ->
             val route = entry.toRoute<VideoViewerRoute>()
             VideoViewerScreen(
                 url = route.url,
@@ -994,6 +978,7 @@ private fun DickordPortalPane(
     chatListViewModel: ChatListViewModel,
     selectedBufferId: Long? = null,
     replaceCurrentChat: Boolean = false,
+    onChatOpened: () -> Unit,
     onDeleteSelectedConversation: () -> Unit = {},
     onKeyboardNavigate: ChatKeyboardNavigate?,
 ) {
@@ -1004,6 +989,7 @@ private fun DickordPortalPane(
         onBack = navController::returnToChatList,
         onOpenConversation = {
             navController.openChat(ChatRoute(it), replaceCurrentChat)
+            onChatOpened()
         },
         onConversationInfo = { navController.navigate(ChannelInfoRoute(it)) },
         onMarkRead = { chatListViewModel.markSelectedRead(listOf(it)) },
@@ -1025,6 +1011,7 @@ private fun ChatListPane(
     viewModel: ChatListViewModel,
     selectedBufferId: Long? = null,
     replaceCurrentChat: Boolean = false,
+    onChatOpened: () -> Unit,
     suppressOnboarding: Boolean = false,
     appContentVisible: Boolean = true,
     onDefaultBufferAvailable: (Long) -> Unit = {},
@@ -1040,6 +1027,7 @@ private fun ChatListPane(
         onKeyboardBlockedChange = onKeyboardBlockedChange,
         onOpenBuffer = {
             navController.openChat(ChatRoute(it), replaceCurrentChat)
+            onChatOpened()
         },
         onOpenAudioOrigin = { origin ->
             navController.openChat(
@@ -1051,6 +1039,7 @@ private fun ChatListPane(
                 ),
                 replaceCurrentChat,
             )
+            onChatOpened()
         },
         onOpenSettings = { navController.navigate(SettingsRoute()) },
         onOpenScheduledMessages = { navController.navigate(ScheduledMessagesRoute()) { launchSingleTop = true } },
@@ -1184,40 +1173,6 @@ private fun NavHostController.openSettingsResult(destination: SettingsSearchDest
             }
         }
     }
-}
-
-// Pre-2.10, predictive back fell back to the pop transitions. Navigation 2.10 instead consults
-// only the predictive lambdas during a swipe (a fade/scale-out default), skipping both our pop
-// slide and any destination-level pop transition — including the viewer's in-place fade — so each
-// predictive pop must reproduce the pop transition the destination would otherwise get.
-internal fun AnimatedContentTransitionScope<NavBackStackEntry>.motdPredictivePopEnterTransition(swipeEdge: Int): EnterTransition =
-    when {
-        isChatInitial() -> EnterTransition.None
-        isMediaViewerInitial() -> fadeIn(MotdMotion.navigationFade)
-        else -> slideIntoContainer(SlideDirection.End, MotdMotion.navigationDrawerSpatial)
-    }
-
-internal fun AnimatedContentTransitionScope<NavBackStackEntry>.motdPredictivePopExitTransition(swipeEdge: Int): ExitTransition =
-    when {
-        isChatInitial() -> slideOutOfContainer(SlideDirection.End, MotdMotion.chatBackSpatial)
-        isMediaViewerInitial() -> fadeOut(MotdMotion.navigationFade)
-        else -> slideOutOfContainer(SlideDirection.End, MotdMotion.navigationDrawerSpatial)
-    }
-
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.isChatTarget(): Boolean = isChatRoutePattern(targetState.destination.route)
-
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.isChatInitial(): Boolean = isChatRoutePattern(initialState.destination.route)
-
-// The viewer deliberately dismisses in place rather than sliding, so its pop must key on the
-// destination being left.
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.isMediaViewerInitial(): Boolean = initialState.destination.hasRoute<ImageViewerRoute>() || initialState.destination.hasRoute<VideoViewerRoute>()
-
-private inline fun <reified T : Any> NavGraphBuilder.fadingMediaViewer(noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit) {
-    composable<T>(
-        enterTransition = { fadeIn(MotdMotion.navigationFade) },
-        exitTransition = { fadeOut(MotdMotion.navigationFade) },
-        content = content,
-    )
 }
 
 internal fun NavHostController.openMediaViewer(

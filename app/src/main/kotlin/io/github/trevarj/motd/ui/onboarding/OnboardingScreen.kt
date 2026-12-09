@@ -2,6 +2,7 @@ package io.github.trevarj.motd.ui.onboarding
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,7 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -56,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalFocusManager
@@ -63,6 +65,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -83,6 +86,7 @@ import io.github.trevarj.motd.bouncer.SojuLoginForm
 import io.github.trevarj.motd.bouncer.ZncLoginForm
 import io.github.trevarj.motd.data.prefs.HistorySyncDepth
 import io.github.trevarj.motd.irc.event.IrcClientState
+import io.github.trevarj.motd.ui.components.stepTrack
 import io.github.trevarj.motd.ui.settings.BouncerLoginFields
 import io.github.trevarj.motd.ui.settings.NetworkForm
 import io.github.trevarj.motd.ui.settings.addnetwork.NetworkPresetId
@@ -95,6 +99,7 @@ import io.github.trevarj.motd.ui.theme.lottieStrokeColor
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import kotlin.math.abs
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -160,15 +165,21 @@ fun OnboardingContent(
     onOpenAccountSetup: (Long) -> Unit = {},
 ) {
     val steps = OnboardingStep.entries
-    val pagerState = rememberPagerState(pageCount = { steps.size })
+    val pageIndex = state.step.ordinal
+    val pagerState = remember { PagerState(currentPage = pageIndex) { steps.size } }
 
     // Keep the pager synced to the reducer-driven step. Drop field focus first: a focused field
     // keeps issuing cursor bring-into-view requests, and those target the pager's own scrollable,
     // so they can cancel this page animation and snap the wizard back to the step being left.
     val focusManager = LocalFocusManager.current
-    LaunchedEffect(state.step) {
+    LaunchedEffect(pageIndex) {
+        if (pagerState.currentPage == pageIndex && pagerState.currentPageOffsetFraction == 0f) return@LaunchedEffect
         focusManager.clearFocus(force = true)
-        pagerState.animateScrollToPage(steps.indexOf(state.step))
+        if (coroutineContext[MotionDurationScale]?.scaleFactor == 0f || abs(pageIndex - pagerState.currentPage) > 1) {
+            pagerState.scrollToPage(pageIndex)
+        } else {
+            pagerState.animateScrollToPage(pageIndex, animationSpec = tween(MotdMotion.StandardDurationMs))
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest).statusBarsPadding()) {
@@ -179,7 +190,16 @@ fun OnboardingContent(
         ) { page ->
             when (steps[page]) {
                 OnboardingStep.WELCOME -> {
-                    WelcomePage()
+                    Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f)) { WelcomePage() }
+                        OutlinedButton(
+                            onClick = onScanInvite,
+                            enabled = state.step == OnboardingStep.WELCOME,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("onboarding_scan_invite"),
+                        ) {
+                            Text(stringResource(R.string.invite_scan_title))
+                        }
+                    }
                 }
 
                 OnboardingStep.CHOICE -> {
@@ -219,11 +239,11 @@ fun OnboardingContent(
         }
         WizardBar(
             state = state,
+            pagerState = pagerState,
             onNext = onNext,
             onBack = onBack,
             onSkip = onSkip,
             onFinish = onFinish,
-            onScanInvite = onScanInvite,
         )
     }
 
@@ -250,11 +270,11 @@ fun OnboardingContent(
 @Composable
 private fun WizardBar(
     state: OnboardingState,
+    pagerState: PagerState,
     onNext: () -> Unit,
     onBack: () -> Unit,
     onSkip: () -> Unit,
     onFinish: () -> Unit,
-    onScanInvite: () -> Unit,
 ) {
     Column(
         // The activity draws edge-to-edge, so keep the actual touch targets above gesture and
@@ -262,6 +282,17 @@ private fun WizardBar(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        val stepLabel = stringResource(R.string.invite_step, state.step.ordinal + 1, pagerState.pageCount)
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+                .testTag("onboarding_step_track")
+                .semantics { contentDescription = stepLabel }
+                .stepTrack(pagerState.pageCount, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceVariant) {
+                    pagerState.currentPage + pagerState.currentPageOffsetFraction
+                },
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -297,14 +328,6 @@ private fun WizardBar(
                         Text(stringResource(R.string.onboarding_next))
                     }
                 }
-            }
-        }
-        if (state.step == OnboardingStep.WELCOME) {
-            OutlinedButton(
-                onClick = onScanInvite,
-                modifier = Modifier.fillMaxWidth().testTag("onboarding_scan_invite"),
-            ) {
-                Text(stringResource(R.string.invite_scan_title))
             }
         }
     }

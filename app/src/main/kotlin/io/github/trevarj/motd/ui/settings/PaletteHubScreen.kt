@@ -228,7 +228,15 @@ fun PaletteHubScreen(
             )
             state.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp)) }
             if (state.appearance.customPaletteReadError != null) Text(stringResource(R.string.palette_storage_error), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(12.dp))
-            LazyColumn(Modifier.weight(1f).testTag("palette_list"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .revealUtilityPane(tab)
+                    .testTag("palette_list"),
+                contentPadding = PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 when (tab) {
                     0 -> {
                         items(

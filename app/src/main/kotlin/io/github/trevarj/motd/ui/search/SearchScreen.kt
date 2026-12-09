@@ -8,7 +8,6 @@ import android.icu.text.DateFormat
 import android.icu.util.TimeZone
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -59,6 +58,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,6 +116,7 @@ import io.github.trevarj.motd.ui.components.CalendarDayPicker
 import io.github.trevarj.motd.ui.components.EmptyState
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.NetworkChip
+import io.github.trevarj.motd.ui.settings.revealUtilityPane
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.LocalNickColors
 import io.github.trevarj.motd.ui.theme.MotdMotion
@@ -288,6 +289,7 @@ fun SearchContent(
     val setMatchesExpanded by rememberUpdatedState(onBufferMatchesExpandedChange)
     var matchesSheetOpen by remember(state.rawQuery, state.scope) { mutableStateOf(false) }
     var filterHelpOpen by rememberSaveable { mutableStateOf(false) }
+    var requestedScope by remember(state.hasBufferScope, state.serverSearchAvailable) { mutableStateOf<SearchScope?>(null) }
 
     fun closeMatchesSheet() {
         if (!matchesSheetOpen) return
@@ -296,6 +298,7 @@ fun SearchContent(
     }
 
     fun changeScope(scope: SearchScope) {
+        requestedScope = scope
         if (scope != state.scope) closeMatchesSheet()
         bookmarks?.dismiss()
         onScopeChange(scope)
@@ -307,7 +310,7 @@ fun SearchContent(
     val serverLocalFallback = state.scope == SearchScope.SERVER && parsed.requiresLocalSearch
     val showsServer = state.scope == SearchScope.SERVER && !serverLocalFallback
     val visibleState =
-        if (text.text == state.rawQuery) {
+        if (text.text == state.rawQuery && (requestedScope == null || requestedScope == state.scope)) {
             state
         } else {
             state.copy(
@@ -320,6 +323,9 @@ fun SearchContent(
                 server = ServerSearchState.Idle,
             )
         }
+    val pane = searchPane(visibleState, showsServer)
+    val paneModifier = Modifier.fillMaxSize().revealUtilityPane(state.scope.ordinal, requestedScope?.ordinal, pane)
+    SideEffect { if (requestedScope == state.scope) requestedScope = null }
 
     Scaffold(
         modifier = Modifier.dismissSearchBookmark(bookmarks),
@@ -518,14 +524,7 @@ fun SearchContent(
                 )
             }
 
-            // Keyed on the pane's identity, never on the query or its rows, so debounce cycles
-            // fade between panes while within-pane updates recompose in place without re-fading.
-            Crossfade(
-                targetState = searchPane(visibleState, showsServer),
-                animationSpec = MotdMotion.microFadeIn,
-                label = "search_pane",
-                modifier = Modifier.fillMaxSize(),
-            ) { pane ->
+            Box(paneModifier) {
                 when (pane) {
                     SearchPane.SERVER -> {
                         if (showsServer) {
@@ -657,7 +656,6 @@ private enum class SearchPane {
     RESULTS,
 }
 
-/** Same precedence as the pane branches themselves; the crossfade keys on this. */
 private fun searchPane(
     state: SearchUiState,
     showsServer: Boolean,

@@ -1,8 +1,8 @@
 package io.github.trevarj.motd.ui.settings.labs
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,8 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
@@ -48,6 +50,7 @@ import io.github.trevarj.motd.ui.settings.SettingsGroup
 import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
 import io.github.trevarj.motd.ui.settings.SettingsScaffold
 import io.github.trevarj.motd.ui.settings.SwitchRow
+import io.github.trevarj.motd.ui.settings.disclosureClip
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
@@ -244,10 +247,10 @@ private fun AiFeatureSection(
                             if (featureState.assignedModel == null) chooseModel() else expanded = !expanded
                         },
                     )
-                    AnimatedVisibility(expanded && featureState.assignedModel != null && featureState.settings != null) {
-                        val model = featureState.assignedModel
-                        val settings = featureState.settings
-                        if (model != null && settings != null) {
+                    val model = featureState.assignedModel
+                    val settings = featureState.settings
+                    if (model != null && settings != null) {
+                        ModelDetails(expanded, model.id, settings) {
                             TranscriptionSettingsEditor(
                                 model = model,
                                 settings = settings,
@@ -303,6 +306,20 @@ private fun ModelSelectionSheet(
             )
             Spacer(Modifier.height(20.dp))
         }
+    }
+}
+
+@Composable
+internal fun ModelDetails(
+    expanded: Boolean,
+    modelId: String,
+    settings: TranscriptionSettings,
+    content: @Composable () -> Unit,
+) {
+    val drafts = key(modelId, settings) { rememberSaveableStateHolder() }
+    val reveal = Modifier.disclosureClip(expanded)
+    if (expanded) {
+        Box(reveal) { drafts.SaveableStateProvider(modelId, content) }
     }
 }
 

@@ -1,13 +1,11 @@
 package io.github.trevarj.motd.ui.nav
 
-import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -19,15 +17,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
@@ -46,7 +45,6 @@ import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.ui.chat.ChatViewModel
 import io.github.trevarj.motd.ui.chat.ChatViewModelTest
 import io.github.trevarj.motd.ui.chat.InlineMessageTranslation
-import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,17 +89,7 @@ class ChatPredictiveBackUiTest {
                     onDispose { dispatcher.removeInput(input) }
                 }
                 controller = rememberNavController()
-                NavHost(
-                    navController = controller,
-                    startDestination = ChatListRoute,
-                    modifier = Modifier.size(240.dp, 400.dp),
-                    enterTransition = { slideIntoContainer(SlideDirection.Start, MotdMotion.navigationDrawerSpatial) },
-                    exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
-                    popEnterTransition = { EnterTransition.None },
-                    popExitTransition = { slideOutOfContainer(SlideDirection.End, MotdMotion.chatBackSpatial) },
-                    predictivePopEnterTransition = { motdPredictivePopEnterTransition(it) },
-                    predictivePopExitTransition = { motdPredictivePopExitTransition(it) },
-                ) {
+                MotdRouteHost(controller, Modifier.size(240.dp, 400.dp)) {
                     composable<ChatListRoute> {
                         Box(Modifier.fillMaxSize().onGloballyPositioned { listCoordinates = it })
                     }
@@ -127,15 +115,15 @@ class ChatPredictiveBackUiTest {
             compose.onNodeWithTag("message_translation_88").assertIsDisplayed()
             val initial = compose.runOnIdle { chatCoordinates.unclippedBoundsInRoot() }
 
-            fun startGesture() {
+            fun startGesture(edge: Int) {
                 compose.mainClock.autoAdvance = false
                 compose.runOnUiThread {
-                    input.backStarted(NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT))
+                    input.backStarted(NavigationEvent(swipeEdge = edge))
                 }
                 compose.mainClock.advanceTimeByFrame()
                 compose.waitForIdle()
                 compose.runOnUiThread {
-                    input.backProgressed(NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT, progress = 0.35f))
+                    input.backProgressed(NavigationEvent(swipeEdge = edge, progress = 0.35f))
                 }
                 // NavHost starts seeking in a LaunchedEffect; let composition and layout both run.
                 compose.mainClock.advanceTimeBy(100)
@@ -144,7 +132,7 @@ class ChatPredictiveBackUiTest {
                 compose.waitForIdle()
             }
 
-            startGesture()
+            startGesture(NavigationEvent.EDGE_LEFT)
             compose.runOnUiThread {
                 val moving = chatCoordinates.unclippedBoundsInRoot()
                 val list = listCoordinates.unclippedBoundsInRoot()
@@ -168,7 +156,7 @@ class ChatPredictiveBackUiTest {
             compose.onNodeWithTag("message_translation_88").assertIsDisplayed()
             compose.runOnIdle { assertEquals("Hello", owner.externalTranslations.value[source.id]?.text) }
 
-            startGesture()
+            startGesture(NavigationEvent.EDGE_RIGHT)
             compose.runOnUiThread { input.backCompleted() }
             compose.mainClock.autoAdvance = true
             compose.waitForIdle()
@@ -196,22 +184,14 @@ class ChatPredictiveBackUiTest {
                 onDispose { dispatcher.removeInput(input) }
             }
             controller = rememberNavController()
-            NavHost(
-                navController = controller,
-                startDestination = ChatListRoute,
-                modifier = Modifier.size(240.dp, 400.dp),
-                enterTransition = { slideIntoContainer(SlideDirection.Start, MotdMotion.navigationDrawerSpatial) },
-                exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
-                popEnterTransition = { slideIntoContainer(SlideDirection.End, MotdMotion.navigationDrawerSpatial) },
-                popExitTransition = { slideOutOfContainer(SlideDirection.End, MotdMotion.navigationDrawerSpatial) },
-                predictivePopEnterTransition = { motdPredictivePopEnterTransition(it) },
-                predictivePopExitTransition = { motdPredictivePopExitTransition(it) },
-            ) {
-                composable<ChatListRoute> {
-                    Box(Modifier.fillMaxSize().onGloballyPositioned { listCoordinates = it })
-                }
-                composable<SettingsRoute> {
-                    Box(Modifier.fillMaxSize().onGloballyPositioned { screenCoordinates = it })
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                MotdRouteHost(controller, Modifier.size(240.dp, 400.dp)) {
+                    composable<ChatListRoute> {
+                        Box(Modifier.fillMaxSize().onGloballyPositioned { listCoordinates = it })
+                    }
+                    composable<SettingsRoute> {
+                        Box(Modifier.fillMaxSize().onGloballyPositioned { screenCoordinates = it })
+                    }
                 }
             }
         }
@@ -234,8 +214,10 @@ class ChatPredictiveBackUiTest {
         compose.waitForIdle()
         compose.runOnUiThread {
             val moving = screenCoordinates.unclippedBoundsInRoot()
-            // Must slide right, not scale out (the Navigation 2.10 predictive default shrinks).
-            assertTrue("Settings must slide right during predictive back", moving.left > initial.left)
+            val frontTravel = initial.left - moving.left
+            val rearTravel = listCoordinates.unclippedBoundsInRoot().left - initial.left
+            assertTrue("Front moves toward logical end", frontTravel > 0 && frontTravel < with(compose.density) { 32.dp.toPx() })
+            assertTrue("Rear returns from logical start", rearTravel > 0 && rearTravel < with(compose.density) { 12.dp.toPx() })
             assertEquals(initial.width, moving.width, 0.5f)
             assertEquals(initial.height, moving.height, 0.5f)
         }
@@ -252,6 +234,37 @@ class ChatPredictiveBackUiTest {
     }
 
     @Test
+    fun interruptingThePhoneDrawerLeavesTheLastRequestedSurfaceVisible() {
+        lateinit var controller: NavHostController
+        lateinit var base: LayoutCoordinates
+        lateinit var drawer: LayoutCoordinates
+        compose.setContent {
+            controller = rememberNavController()
+            MotdRouteHost(controller, Modifier.size(240.dp, 400.dp)) {
+                composable<ChatListRoute> { Box(Modifier.fillMaxSize().onGloballyPositioned { base = it }) }
+                composable<ChatRoute> { Box(Modifier.fillMaxSize().onGloballyPositioned { drawer = it }) }
+                composable<SettingsRoute> { Box(Modifier.fillMaxSize().testTag("lastSurface")) }
+            }
+        }
+        val settled = compose.runOnIdle { base.unclippedBoundsInRoot() }
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { controller.navigate(ChatRoute(1)) }
+        compose.mainClock.advanceTimeBy(64)
+        compose.runOnIdle {
+            val moving = drawer.unclippedBoundsInRoot()
+            assertEquals(settled, base.unclippedBoundsInRoot())
+            assertEquals(settled.width, moving.width, 0.5f)
+            assertTrue(moving.left - settled.left > with(compose.density) { 32.dp.toPx() })
+            assertTrue(moving.left < settled.right)
+            assertTrue(controller.popBackStack())
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { controller.navigate(SettingsRoute()) }
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("lastSurface").assertIsDisplayed()
+    }
+
+    @Test
     fun retainedChatDepartureClearsTranslationWhileUnchangedEntryRemountRetainsIt() =
         withTranslationSession { owners, source ->
             lateinit var controller: NavHostController
@@ -259,15 +272,7 @@ class ChatPredictiveBackUiTest {
             var revision by mutableIntStateOf(0)
             compose.setContent {
                 controller = rememberNavController()
-                NavHost(
-                    navController = controller,
-                    startDestination = ChatListRoute,
-                    modifier = Modifier.size(240.dp, 400.dp),
-                    enterTransition = { slideIntoContainer(SlideDirection.Start, MotdMotion.navigationDrawerSpatial) },
-                    exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
-                    popEnterTransition = { EnterTransition.None },
-                    popExitTransition = { slideOutOfContainer(SlideDirection.End, MotdMotion.chatBackSpatial) },
-                ) {
+                MotdRouteHost(controller, Modifier.size(240.dp, 400.dp)) {
                     composable<ChatListRoute> { Box(Modifier.fillMaxSize()) }
                     composable<ChatRoute> { entry ->
                         val roomId = entry.toRoute<ChatRoute>().bufferId

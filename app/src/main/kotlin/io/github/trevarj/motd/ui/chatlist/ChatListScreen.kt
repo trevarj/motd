@@ -13,6 +13,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -143,6 +144,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -1702,12 +1704,15 @@ internal fun FolderTabStrip(
     activitySelected: Boolean = false,
     backdrop: SurfaceBackdropSource? = null,
 ) {
+    val backing = remember { FolderSelectionBacking() }
+    val destination = backing.destination(if (activitySelected) "activity" else selectedFolderId?.toString() ?: "all")
     Box(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 4.dp)
                 .folderCapsuleBackdrop(backdrop)
+                .clip(MotdShapes.channelAvatar)
                 .testTag("chatlist_folder_capsule"),
     ) {
         Row(
@@ -1717,36 +1722,35 @@ internal fun FolderTabStrip(
                     .horizontalScroll(rememberScrollState())
                     .selectableGroup()
                     .testTag("chatlist_folder_tabs")
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp)
+                    .then(destination.paint(MaterialTheme.colorScheme.secondaryContainer)),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (showAllTab) {
                 FolderPillTab(
-                    selected = selectedFolderId == null && !activitySelected,
+                    destination = destination,
                     onClick = { onSelect(null) },
-                    tag = "chatlist_folder_tab_all",
+                    key = "all",
                 ) {
                     FolderTabLabel(
                         name = stringResource(R.string.folders_all),
                         summary = allSummary,
                         selected = selectedFolderId == null && !activitySelected,
-                        pillTag = "chatlist_folder_tab_pill_all",
+                        modifier = it,
                         icon = { Icon(Icons.Outlined.Forum, contentDescription = null, modifier = Modifier.size(20.dp)) },
                     )
                 }
             }
             if (activityEnabled) {
                 FolderPillTab(
-                    selected = activitySelected,
+                    destination = destination,
                     onClick = onOpenActivity,
-                    tag = "chatlist_folder_tab_activity",
+                    key = "activity",
                 ) {
                     Row(
                         modifier =
-                            Modifier
-                                .testTag("chatlist_folder_tab_pill_activity")
+                            it
                                 .heightIn(min = 40.dp)
-                                .background(if (activitySelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, MotdShapes.channelAvatar)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1759,15 +1763,15 @@ internal fun FolderTabStrip(
             }
             dickordSummary?.let { summary ->
                 FolderPillTab(
-                    selected = false,
+                    destination = destination,
                     onClick = onOpenDickord,
-                    tag = "chatlist_folder_tab_discord",
+                    key = "discord",
                 ) {
                     FolderTabLabel(
                         name = stringResource(R.string.dickord_badge),
                         summary = summary,
                         selected = false,
-                        pillTag = "chatlist_folder_tab_pill_discord",
+                        modifier = it,
                         icon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_discord),
@@ -1779,17 +1783,18 @@ internal fun FolderTabStrip(
                 }
             }
             folders.forEach { folder ->
-                val selected = selectedFolderId == folder.folder.id
+                val key = folder.folder.id.toString()
+                val selected = destination.key == key
                 FolderPillTab(
-                    selected = selected,
+                    destination = destination,
                     onClick = { onSelect(folder.folder.id) },
-                    tag = "chatlist_folder_tab_${folder.folder.id}",
+                    key = key,
                 ) {
                     FolderTabLabel(
                         name = folder.folder.displayName,
                         summary = folder.summary,
                         selected = selected,
-                        pillTag = "chatlist_folder_tab_pill_${folder.folder.id}",
+                        modifier = it,
                         icon = {
                             FolderIcon(
                                 FolderIconRef(folder.folder.iconKind, folder.folder.iconKey),
@@ -1830,11 +1835,12 @@ internal fun ActivityPinnedRow(
 
 @Composable
 private fun FolderPillTab(
-    selected: Boolean,
+    destination: FolderSelectionBacking.Destination,
     onClick: () -> Unit,
-    tag: String,
-    content: @Composable () -> Unit,
+    key: String,
+    content: @Composable (Modifier) -> Unit,
 ) {
+    val selected = destination.key == key
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     LaunchedEffect(selected) {
@@ -1845,13 +1851,15 @@ private fun FolderPillTab(
             Modifier
                 .bringIntoViewRequester(bringIntoViewRequester)
                 .clip(MotdShapes.channelAvatar)
-                .selectable(selected = selected, onClick = onClick, role = Role.Tab)
-                .heightIn(min = 48.dp)
-                .testTag(tag),
+                .selectable(selected = selected, role = Role.Tab) {
+                    destination.request(key)
+                    onClick()
+                }.heightIn(min = 48.dp)
+                .testTag("chatlist_folder_tab_$key"),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
-            content()
+            content(Modifier.testTag("chatlist_folder_tab_pill_$key").then(if (selected) destination.anchor else Modifier))
         }
     }
 }
@@ -1861,15 +1869,13 @@ private fun FolderTabLabel(
     name: String,
     summary: ChatFolderSummary,
     selected: Boolean,
-    pillTag: String,
+    modifier: Modifier,
     icon: @Composable () -> Unit,
 ) {
     Row(
         modifier =
-            Modifier
-                .testTag(pillTag)
+            modifier
                 .heightIn(min = 40.dp)
-                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, MotdShapes.channelAvatar)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2791,17 +2797,24 @@ internal fun ChatFolderHeader(
     val expandLabel = stringResource(if (folder.expanded) R.string.folders_collapse else R.string.folders_expand)
     val editLabel = stringResource(R.string.folders_edit)
     val tint = remember(folder.folder.displayName) { Color.hsv((folderColorSeed(folder.folder.displayName).toUInt() % 360u).toFloat(), .55f, .72f) }
+    var requested by remember(folder.folder.id) { mutableStateOf<Boolean?>(null) }
+    val turn = remember(folder.expanded) { requested == folder.expanded }
+    LaunchedEffect(folder.expanded) { requested = null }
+    val toggle = {
+        requested = !folder.expanded
+        onToggle()
+    }
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .combinedClickable(onClick = onToggle, onLongClick = onEdit)
+                .combinedClickable(onClick = toggle, onLongClick = onEdit)
                 .semantics {
                     stateDescription = expandLabel
                     customActions =
                         listOf(
                             CustomAccessibilityAction(expandLabel) {
-                                onToggle()
+                                toggle()
                                 true
                             },
                         ) +
@@ -2857,7 +2870,14 @@ internal fun ChatFolderHeader(
         if (!folder.expanded) {
             FolderActivityBadge(folder.summary)
         }
-        Icon(if (folder.expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.ExpandMore, contentDescription = null)
+        val targetAngle = if (folder.expanded) 180f else 0f
+        val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
+        val angle by animateFloatAsState(targetAngle, if (turn) MotdMotion.microFadeIn else snap(), label = "folder disclosure")
+        Icon(
+            Icons.Filled.ExpandMore,
+            contentDescription = null,
+            modifier = Modifier.graphicsLayer { rotationZ = if (turn && scale?.scaleFactor != 0f) angle else targetAngle },
+        )
     }
 }
 

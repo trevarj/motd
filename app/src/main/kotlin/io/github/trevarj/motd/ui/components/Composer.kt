@@ -6,7 +6,6 @@ import android.view.ViewTreeObserver
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
@@ -94,7 +93,6 @@ import androidx.compose.material.icons.outlined.Mood
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -110,6 +108,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -123,6 +122,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -138,6 +138,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -275,6 +276,8 @@ internal fun composerToolsAvailable(
     showFormattingTools: Boolean,
     ircFormattingEnabled: Boolean,
 ): Boolean = showEmojiTool || (showFormattingTools && ircFormattingEnabled)
+
+private const val ToolsUnfoldMillis = 180
 
 internal fun composerToolsRotation(open: Boolean): Float = if (open) 45f else 0f
 
@@ -707,12 +710,15 @@ fun Composer(
     }
     // A persistent toolbar must also follow authoritative clears while the field is unfocused.
     LaunchedEffect(editorValue.text) { toolbarSelection = editorValue.selection }
-    val toolsRotation by
-        animateFloatAsState(
-            targetValue = composerToolsRotation(transientToolsVisible),
-            animationSpec = MotdMotion.microFadeIn,
-            label = "composer_tools_rotation",
-        )
+    val motionEnabled = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor != 0f
+    val unfoldTools = motionEnabled && composerStyle != ComposerStyle.LARGE
+    val toolsFraction =
+        if (unfoldTools) {
+            animateFloatAsState(if (transientToolsVisible) 1f else 0f, tween(ToolsUnfoldMillis), label = "composer_tools")
+        } else {
+            rememberUpdatedState(if (toolsSurfaceVisible) 1f else 0f)
+        }
+    val trayExposed by remember(toolsFraction) { derivedStateOf { toolsFraction.value > 0f } }
     LaunchedEffect(showToolsButton) {
         if (!showToolsButton) toolsOpen = false
     }
@@ -1137,7 +1143,10 @@ fun Composer(
                     stringResource(
                         if (transientToolsVisible) R.string.chat_composer_tools_close else R.string.chat_composer_tools_open,
                     ),
-                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = toolsRotation },
+                modifier =
+                    Modifier.size(20.dp).graphicsLayer {
+                        rotationZ = composerToolsRotation(true) * toolsFraction.value
+                    },
                 tint =
                     if (transientToolsVisible) toolAccent else composerInk,
             )
@@ -1147,94 +1156,136 @@ fun Composer(
     @Composable
     fun PrimaryAction(modifier: Modifier = Modifier) {
         val canSend = enabled && sendEnabled && plainEditorText.isNotBlank()
-        Column(
-            modifier = modifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // Inset only the paint: Material semantics and pointer bounds stay 48.dp.
-            Crossfade(
-                targetState = canSend || onSchedule != null || !voiceEnabled,
-                animationSpec = MotdMotion.microFadeIn,
-                label = "composer_action",
-            ) { showSend ->
-                if (showSend) {
-                    val send: () -> Unit = {
-                        if (canSend) {
-                            dismissEmojiPicker()
-                            toolsOpen = false
-                            expanded = false
-                            caretTrail?.clear()
-                            onSend()
-                        }
-                    }
-                    val buttonModifier = Modifier.size(48.dp).testTag("chat_composer_send")
-                    val content: @Composable () -> Unit = {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(primaryVisualInset)
-                                    .background(
-                                        if (canSend || onSchedule != null) MaterialTheme.colorScheme.primary else composerFill,
-                                        CircleShape,
-                                    ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.Send,
-                                stringResource(R.string.chat_composer_send),
-                                modifier = Modifier.size(24.dp),
-                                tint =
-                                    if (canSend || onSchedule != null) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        composerInk.copy(alpha = 0.42f)
-                                    },
-                            )
-                        }
-                    }
-                    if (onSchedule == null) {
-                        FilledIconButton(
-                            onClick = send,
-                            enabled = canSend,
-                            modifier = buttonModifier,
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
-                        ) { content() }
-                    } else {
-                        Box(
-                            buttonModifier.clip(CircleShape).combinedClickable(
-                                role = Role.Button,
-                                onLongClickLabel = stringResource(R.string.scheduled_open),
-                                onLongClick = {
+        val showSend = canSend || onSchedule != null || !voiceEnabled
+        val recording = !showSend && voiceRecording
+        val active = if (showSend) canSend || onSchedule != null else enabled
+        val description =
+            stringResource(
+                when {
+                    showSend -> R.string.chat_composer_send
+                    recording -> R.string.voice_stop_recording
+                    else -> R.string.voice_record
+                },
+            )
+        val colors = IconButtonDefaults.filledIconButtonColors()
+        val fill by animateColorAsState(
+            if (recording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            MotdMotion.colorFade,
+            label = "composer_action_fill",
+        )
+        val ink by animateColorAsState(
+            if (recording) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
+            MotdMotion.colorFade,
+            label = "composer_action_ink",
+        )
+        val turnDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
+        val faceTarget = if (showSend) 1f else 0f
+        val face =
+            if (motionEnabled) {
+                animateFloatAsState(faceTarget, tween(MotdMotion.MicroDurationMs), label = "composer_action_turn")
+            } else {
+                rememberUpdatedState(faceTarget)
+            }
+        val paintSend by remember(face) { derivedStateOf { face.value >= 0.5f } }
+        val gesture =
+            if (showSend) {
+                Modifier
+            } else {
+                Modifier.voiceHoldGestures(
+                    enabled = enabled,
+                    recording = recording,
+                    onHoldStart = {
+                        dismissEmojiPicker()
+                        onVoiceHoldStart()
+                    },
+                    onHoldStop = onVoiceHoldStop,
+                    onHoldCancel = onVoiceHoldCancel,
+                    onLock = onVoiceLock,
+                )
+            }
+        Box(
+            modifier =
+                modifier
+                    .size(48.dp)
+                    .testTag(if (showSend) "chat_composer_send" else "chat_composer_voice")
+                    .semantics { contentDescription = description }
+                    .clip(CircleShape)
+                    .then(gesture)
+                    .combinedClickable(
+                        enabled = active,
+                        role = Role.Button,
+                        onLongClickLabel = if (onSchedule != null) stringResource(R.string.scheduled_open) else null,
+                        onLongClick =
+                            onSchedule?.let { schedule ->
+                                {
                                     dismissEmojiPicker()
                                     toolsOpen = false
                                     expanded = false
-                                    onSchedule()
-                                },
-                                onClick = send,
-                            ),
-                        ) { content() }
-                    }
-                } else {
-                    VoiceRecordButton(
-                        enabled = enabled,
-                        recording = voiceRecording,
-                        visualInset = primaryVisualInset,
-                        onHoldStart = {
-                            dismissEmojiPicker()
-                            onVoiceHoldStart()
+                                    schedule()
+                                }
+                            },
+                        onClick = {
+                            when {
+                                canSend -> {
+                                    dismissEmojiPicker()
+                                    toolsOpen = false
+                                    expanded = false
+                                    caretTrail?.clear()
+                                    onSend()
+                                }
+
+                                recording -> {
+                                    onVoiceHoldStop()
+                                }
+
+                                !showSend -> {
+                                    dismissEmojiPicker()
+                                    onVoiceAccessibilityStart()
+                                }
+
+                                else -> {}
+                            }
                         },
-                        onAccessibilityStart = {
-                            dismissEmojiPicker()
-                            onVoiceAccessibilityStart()
+                    ).padding(primaryVisualInset)
+                    .background(
+                        if (active) {
+                            fill
+                        } else if (showSend) {
+                            composerFill
+                        } else {
+                            colors.disabledContainerColor
                         },
-                        onHoldStop = onVoiceHoldStop,
-                        onHoldCancel = onVoiceHoldCancel,
-                        onLock = onVoiceLock,
-                    )
-                }
-            }
+                        CircleShape,
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                when {
+                    paintSend -> Icons.AutoMirrored.Filled.Send
+                    recording -> Icons.Filled.Stop
+                    else -> Icons.Filled.Mic
+                },
+                contentDescription = null,
+                modifier =
+                    Modifier.size(24.dp).graphicsLayer {
+                        if (motionEnabled) {
+                            val fraction = face.value
+                            val turn = if (fraction < 0.5f) 2f * fraction else 2f * (fraction - 1f)
+                            rotationY = 84f * turn * turnDirection
+                            val tuck = kotlin.math.abs(turn)
+                            translationY = size.height * 0.1f * tuck
+                            scaleY = 1f - 0.2f * tuck
+                        }
+                    },
+                tint =
+                    if (active) {
+                        ink
+                    } else if (showSend) {
+                        composerInk.copy(alpha = 0.42f)
+                    } else {
+                        colors.disabledContentColor
+                    },
+            )
         }
     }
 
@@ -1428,12 +1479,24 @@ fun Composer(
                         ) {}
                     }
                     Column {
-                        AnimatedVisibility(
-                            visible = toolsSurfaceVisible,
-                            enter = expandVertically(animationSpec = MotdMotion.contentSize),
-                            exit = shrinkVertically(animationSpec = MotdMotion.contentSize),
-                        ) {
+                        if (toolbarHasActions && (toolsSurfaceVisible || trayExposed)) {
                             ComposerToolsToolbar(
+                                active = toolsSurfaceVisible,
+                                modifier =
+                                    if (unfoldTools) {
+                                        Modifier.clipToBounds().layout { measurable, constraints ->
+                                            val row = measurable.measure(constraints)
+                                            val height = (row.height * toolsFraction.value).roundToInt()
+                                            layout(row.width, height) {
+                                                row.placeWithLayer(0, height - row.height) {
+                                                    transformOrigin = TransformOrigin(0.5f, 1f)
+                                                    rotationX = -22f * (1f - toolsFraction.value)
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
                                 value = editorValue.copy(selection = toolbarSelection),
                                 document = editorDocument,
                                 showEmoji = showEmojiTool,
@@ -1761,6 +1824,8 @@ fun Composer(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ComposerToolsToolbar(
+    active: Boolean,
+    modifier: Modifier,
     value: TextFieldValue,
     document: IrcEditorDocument,
     showEmoji: Boolean,
@@ -1790,7 +1855,8 @@ private fun ComposerToolsToolbar(
     val haptics = LocalHapticFeedback.current
     Row(
         modifier =
-            Modifier
+            modifier
+                .then(if (active) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1825,7 +1891,7 @@ private fun ComposerToolsToolbar(
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onClick()
                     },
-                    enabled = enabled,
+                    enabled = active && enabled,
                     modifier =
                         Modifier
                             .size(48.dp)
@@ -2184,16 +2250,14 @@ private fun composerBackgroundForeground(background: IrcColor): IrcColor =
     }
 
 @Composable
-private fun VoiceRecordButton(
+private fun Modifier.voiceHoldGestures(
     enabled: Boolean,
     recording: Boolean,
-    visualInset: Dp,
     onHoldStart: () -> Unit,
-    onAccessibilityStart: () -> Unit,
     onHoldStop: () -> Unit,
     onHoldCancel: () -> Unit,
     onLock: () -> Unit,
-) {
+): Modifier {
     val viewConfiguration = LocalViewConfiguration.current
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
@@ -2202,142 +2266,66 @@ private fun VoiceRecordButton(
     val lockPx = with(density) { 72.dp.toPx() }
     val latestRecording by rememberUpdatedState(recording)
     val latestHoldStart by rememberUpdatedState(onHoldStart)
-    val latestAccessibilityStart by rememberUpdatedState(onAccessibilityStart)
     val latestHoldStop by rememberUpdatedState(onHoldStop)
     val latestHoldCancel by rememberUpdatedState(onHoldCancel)
     val latestLock by rememberUpdatedState(onLock)
-    // Ease the primary-to-error tint at micro tempo so the color never lags the start haptic.
-    val containerColor by animateColorAsState(
-        targetValue = if (recording) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-        animationSpec = MotdMotion.colorFade,
-        label = "voice_record_container",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (recording) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
-        animationSpec = MotdMotion.colorFade,
-        label = "voice_record_content",
-    )
-    val colors = IconButtonDefaults.filledIconButtonColors()
-    FilledIconButton(
-        onClick = {
-            if (latestRecording) {
-                latestHoldStop()
-            } else {
-                latestAccessibilityStart()
-            }
-        },
-        enabled = enabled,
-        modifier =
-            Modifier
-                .size(48.dp)
-                .testTag("chat_composer_voice")
-                .pointerInput(enabled, cancelPx, lockPx, layoutDirection) {
-                    if (!enabled) return@pointerInput
-                    coroutineScope {
-                        awaitEachGesture {
-                            val down =
-                                awaitFirstDown(
-                                    requireUnconsumed = false,
-                                    pass = PointerEventPass.Initial,
-                                )
-                            // Keep the optimized pointer gesture separate from the semantic action:
-                            // consuming the down prevents Material's click from turning a quick tap
-                            // into a locked recording, while keyboard/accessibility clicks still use onClick.
-                            down.consume()
-                            if (latestRecording) {
-                                waitForUpOrCancellation()
-                                latestHoldStop()
-                                return@awaitEachGesture
-                            }
-                            var started = false
-                            var cancelled = false
-                            var locked = false
-                            val longPress =
-                                this@coroutineScope.launch {
-                                    delay(voiceRecordHoldDelay(viewConfiguration.longPressTimeoutMillis))
-                                    started = true
-                                    // Confirm the hold threshold itself, when microphone capture begins.
-                                    // Quick taps stay silent because they never activate recording.
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    latestHoldStart()
-                                }
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                val delta = change.position - down.position
-                                if (!locked) {
-                                    when (
-                                        voiceGestureTarget(
-                                            started,
-                                            change.pressed,
-                                            if (layoutDirection == LayoutDirection.Ltr) delta.x else -delta.x,
-                                            delta.y,
-                                            cancelPx,
-                                            lockPx,
-                                        )
-                                    ) {
-                                        VoiceGestureTarget.LOCK -> {
-                                            locked = true
-                                            change.consume()
-                                            // Confirm the transition to hands-free recording as soon as it locks.
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            latestLock()
-                                            break
-                                        }
-
-                                        VoiceGestureTarget.CANCEL -> {
-                                            cancelled = true
-                                            change.consume()
-                                            // Use rejection feedback when the destructive slide target
-                                            // commits so cancellation is unambiguous without looking.
-                                            haptics.performHapticFeedback(HapticFeedbackType.Reject)
-                                            latestHoldCancel()
-                                            break
-                                        }
-
-                                        VoiceGestureTarget.NONE -> {}
-                                    }
-                                }
-                                if (!change.pressed) break
-                            }
-                            longPress.cancel()
-                            when {
-                                !started -> Unit
-
-                                // Pointer taps stay silent; semantic clicks start a locked recording.
-                                cancelled -> Unit
-
-                                locked -> Unit
-
-                                else -> latestHoldStop()
-                            }
-                        }
+    return pointerInput(enabled, cancelPx, lockPx, layoutDirection) {
+        if (!enabled) return@pointerInput
+        coroutineScope {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                down.consume()
+                if (latestRecording) {
+                    waitForUpOrCancellation()
+                    latestHoldStop()
+                    return@awaitEachGesture
+                }
+                var started = false
+                var cancelled = false
+                var locked = false
+                val longPress =
+                    this@coroutineScope.launch {
+                        delay(voiceRecordHoldDelay(viewConfiguration.longPressTimeoutMillis))
+                        started = true
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        latestHoldStart()
                     }
-                },
-        shape = CircleShape,
-        colors = colors.copy(containerColor = Color.Transparent, contentColor = contentColor, disabledContainerColor = Color.Transparent),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(visualInset)
-                    .background(if (enabled) containerColor else colors.disabledContainerColor, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            // Cross-fade the glyph so the content description always matches the composed branch.
-            Crossfade(
-                targetState = recording,
-                animationSpec = MotdMotion.microFadeIn,
-                label = "voice_record_icon",
-            ) { isRecording ->
-                Icon(
-                    if (isRecording) Icons.Filled.Stop else Icons.Filled.Mic,
-                    contentDescription =
-                        stringResource(
-                            if (isRecording) R.string.voice_stop_recording else R.string.voice_record,
-                        ),
-                )
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    val delta = change.position - down.position
+                    when (
+                        voiceGestureTarget(
+                            started,
+                            change.pressed,
+                            if (layoutDirection == LayoutDirection.Ltr) delta.x else -delta.x,
+                            delta.y,
+                            cancelPx,
+                            lockPx,
+                        )
+                    ) {
+                        VoiceGestureTarget.LOCK -> {
+                            locked = true
+                            change.consume()
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            latestLock()
+                            break
+                        }
+
+                        VoiceGestureTarget.CANCEL -> {
+                            cancelled = true
+                            change.consume()
+                            haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                            latestHoldCancel()
+                            break
+                        }
+
+                        VoiceGestureTarget.NONE -> {}
+                    }
+                    if (!change.pressed) break
+                }
+                longPress.cancel()
+                if (started && !cancelled && !locked) latestHoldStop()
             }
         }
     }

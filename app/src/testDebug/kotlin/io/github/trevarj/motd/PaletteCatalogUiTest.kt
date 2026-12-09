@@ -13,9 +13,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.core.view.drawToBitmap
@@ -55,7 +59,14 @@ class PaletteCatalogUiTest {
     @get:Rule(order = 1)
     val uiDispatcher = UiDispatcherResetRule()
 
-    @get:Rule val compose = createComposeRule()
+    @OptIn(ExperimentalTestApi::class)
+    @get:Rule
+    val compose =
+        createComposeRule(
+            object : MotionDurationScale {
+                override val scaleFactor = 1f
+            },
+        )
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val prefs = AppearancePrefsImpl(context)
     private val settings = DataStoreSettingsRepository(context)
@@ -142,6 +153,69 @@ class PaletteCatalogUiTest {
         await { current().paletteSelection == expected }
         compose.onNodeWithTag("palette_builtin_ayu_dark").assertIsSelected()
         assertEquals(expected, runBlocking { AppearancePrefsImpl(context).config.first() }.paletteSelection)
+    }
+
+    @Test fun rapidTabReversalReplacesTheOnlyPaletteListWithoutMovingCreateOrClearingSearch() {
+        mount()
+        compose.onNodeWithTag("palette_search").performTextReplacement("Ayu Mirage")
+        val builtin = compose.onNodeWithTag("palette_builtin_ayu_mirage")
+        val yours = compose.onNodeWithText(context.getString(R.string.palette_yours))
+        val builtins = compose.onNodeWithText(context.getString(R.string.palette_builtin))
+        val empty = compose.onNodeWithText(context.getString(R.string.palette_empty_yours))
+
+        fun SemanticsNodeInteraction.rootOrigin(): Offset {
+            val node = fetchSemanticsNode()
+            return compose.runOnIdle { node.layoutInfo.coordinates.localToRoot(Offset.Zero) }
+        }
+        val root = compose.onRoot()
+
+        fun SemanticsNodeInteraction.drawnOrigin(): Offset {
+            root.captureToImage()
+            return rootOrigin()
+        }
+        val builtinOrigin = builtin.drawnOrigin()
+        yours.performClick()
+        val emptyOrigin = empty.drawnOrigin()
+        builtins.performClick()
+        assertEquals(builtinOrigin, builtin.drawnOrigin())
+        val create = compose.onNodeWithTag("palette_create")
+        val restingBounds = create.getUnclippedBoundsInRoot()
+        val footerOrigin = create.rootOrigin()
+
+        fun assertReveal(
+            tab: SemanticsNodeInteraction,
+            incoming: SemanticsNodeInteraction,
+            outgoing: SemanticsNodeInteraction,
+            origin: Offset,
+            direction: Int,
+        ) {
+            tab.performSemanticsAction(SemanticsActions.OnClick) { click ->
+                assertTrue(click())
+                Snapshot.sendApplyNotifications()
+            }
+            val offsets = mutableListOf<Float>()
+            repeat(10) {
+                compose.mainClock.advanceTimeByFrame()
+                root.captureToImage()
+                compose.onAllNodesWithTag("palette_list").assertCountEquals(1)
+                assertEquals(footerOrigin, create.rootOrigin())
+                assertEquals(restingBounds, create.getUnclippedBoundsInRoot())
+                if (incoming.isDisplayed()) {
+                    outgoing.assertDoesNotExist()
+                    val dx = incoming.rootOrigin().x - origin.x
+                    offsets += dx
+                    if (direction * dx > 0f) return
+                }
+            }
+            fail("Expected reveal direction $direction; observed child offsets: $offsets px")
+        }
+
+        compose.mainClock.autoAdvance = false
+        assertReveal(yours, empty, builtin, emptyOrigin, 1)
+        assertReveal(builtins, builtin, empty, builtinOrigin, -1)
+        compose.onNodeWithTag("palette_search").assertTextContains("Ayu Mirage")
+        compose.mainClock.autoAdvance = true
+        assertEquals(builtinOrigin, builtin.drawnOrigin())
     }
 
     @Test fun hubAssignsIndependentLightAndDarkIdentities_withoutChangingOtherSlotOrDisplayMode() {
