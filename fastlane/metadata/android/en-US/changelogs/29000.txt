@@ -1,0 +1,5 @@
+- Choose your app language in Settings. More translations and better right-to-left layouts and gestures.
+- Turn on Voice and video invites in Labs to share call links as cards in chats.
+- Smoother transitions across chats, onboarding, and Settings, including Bouncer Control.
+- Find your place again in Search, notice new Bouncer Console output without losing your scroll position, and see where Activity arrows land.
+- Added logos for selected Libera.Chat channels.
