@@ -1130,6 +1130,9 @@
     <string name="settings_managed_networks_section">Rețele gestionate</string>
     <string name="settings_about">Despre</string>
     <string name="settings_appearance_summary">Personalizează temele, dimensiunea textului, aspectul conversațiilor, avatarurile și fundalul.</string>
+    <string name="settings_app_language">Limba aplicației</string>
+    <string name="settings_app_language_summary">Alege limba pe care o folosește motd</string>
+    <string name="settings_app_language_device_summary">Schimbă limba dispozitivului pe care o folosește motd</string>
     <string name="settings_chat_summary">Gestionează previzualizările mesajelor, opțiunile de redactare, sunetele, prietenii și nătărăii.</string>
     <string name="settings_security">Securitate și confidențialitate</string>
     <string name="settings_security_summary">Gestionează indicatorii de tastare, conținutul la distanță, transferurile și criptarea.</string>

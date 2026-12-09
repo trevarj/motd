@@ -1100,6 +1100,9 @@
     <string name="settings_managed_networks_section">Διαχειριζόμενα δίκτυα</string>
     <string name="settings_about">Σχετικά</string>
     <string name="settings_appearance_summary">Προσαρμόστε τα θέματα, το μέγεθος κειμένου, τη διάταξη συνομιλιών, τις εικόνες προφίλ και το φόντο.</string>
+    <string name="settings_app_language">Γλώσσα εφαρμογής</string>
+    <string name="settings_app_language_summary">Επιλέξτε τη γλώσσα που χρησιμοποιεί το motd</string>
+    <string name="settings_app_language_device_summary">Αλλάξτε τη γλώσσα συσκευής που χρησιμοποιεί το motd</string>
     <string name="settings_chat_summary">Ρυθμίστε τις προεπισκοπήσεις μηνυμάτων, τις επιλογές σύνταξης, τους ήχους, τους φίλους και τους ανόητους.</string>
     <string name="settings_security">Ασφάλεια και απόρρητο</string>
     <string name="settings_security_summary">Ρυθμίστε τις ενδείξεις πληκτρολόγησης, το απομακρυσμένο περιεχόμενο, τις μεταφορές και την κρυπτογράφηση.</string>

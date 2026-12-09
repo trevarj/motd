@@ -1100,6 +1100,9 @@
     <string name="settings_managed_networks_section">Beheerde netwerken</string>
     <string name="settings_about">Over</string>
     <string name="settings_appearance_summary">Pas thema’s, tekstgrootte, chatindeling, avatars en achtergrond aan.</string>
+    <string name="settings_app_language">App-taal</string>
+    <string name="settings_app_language_summary">Kies de taal die motd gebruikt</string>
+    <string name="settings_app_language_device_summary">Wijzig de apparaattaal die motd gebruikt</string>
     <string name="settings_chat_summary">Stel berichtvoorbeelden, editoropties, geluiden, vrienden en dwazen in.</string>
     <string name="settings_security">Beveiliging en privacy</string>
     <string name="settings_security_summary">Beheer typindicatoren, externe inhoud, overdrachten en versleuteling.</string>

@@ -1130,6 +1130,9 @@
     <string name="settings_managed_networks_section">Reti gestite</string>
     <string name="settings_about">Informazioni</string>
     <string name="settings_appearance_summary">Personalizza temi, dimensioni del testo, disposizione delle chat, avatar e sfondo.</string>
+    <string name="settings_app_language">Lingua dell’app</string>
+    <string name="settings_app_language_summary">Scegli la lingua usata da motd</string>
+    <string name="settings_app_language_device_summary">Cambia la lingua del dispositivo usata da motd</string>
     <string name="settings_chat_summary">Gestisci anteprime dei messaggi, opzioni di composizione, suoni, amici e scocciatori.</string>
     <string name="settings_security">Sicurezza e privacy</string>
     <string name="settings_security_summary">Gestisci gli indicatori di digitazione, i contenuti remoti, i trasferimenti e la crittografia.</string>

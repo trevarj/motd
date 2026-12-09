@@ -108,10 +108,10 @@ channel provenance, publication status, and the maintainer checklist.
 ### App language
 
 motd follows your Android language preferences and falls back to English if
-none of them is supported. On Android 13 and later, choose a different language
-for motd under **Settings → Apps → motd → Language**. On Android 8–12, change
-your device language instead. IRC messages, commands, and server replies are
-not translated by this setting.
+none of them is supported. In motd, open **Settings → Experience → App language**.
+On Android 13 and later, this opens motd’s language picker. On Android 8–12, it
+opens your device’s language settings because those versions don’t offer a per-app choice.
+IRC messages, commands, and server replies are not translated by this setting.
 
 The interface supports Arabic, Bengali, Bulgarian, Chinese (Simplified and
 Traditional), Croatian, Czech, Dutch, English, French, German, Greek, Hindi,

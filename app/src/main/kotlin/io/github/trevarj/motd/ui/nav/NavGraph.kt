@@ -113,6 +113,7 @@ import io.github.trevarj.motd.ui.settings.labs.AiLabsScreen
 import io.github.trevarj.motd.ui.settings.labs.AiModelLibraryScreen
 import io.github.trevarj.motd.ui.settings.labs.GestureMenuEditorScreen
 import io.github.trevarj.motd.ui.settings.labs.LabsScreen
+import io.github.trevarj.motd.ui.settings.openLanguageSettings
 import io.github.trevarj.motd.ui.share.PaletteIntentIntake
 import io.github.trevarj.motd.ui.share.PendingShareStore
 import io.github.trevarj.motd.ui.share.ShareDestinations
@@ -1155,6 +1156,10 @@ internal fun NavHostController.completeShareNavigation(
 
 private fun NavHostController.openSettingsResult(destination: SettingsSearchDestination) {
     when (destination) {
+        SettingsSearchDestination.Language -> {
+            context.openLanguageSettings()
+        }
+
         is SettingsSearchDestination.Network -> {
             navigate(NetworkSettingsRoute(destination.networkId, destination.target))
         }

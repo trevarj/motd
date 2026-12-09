@@ -1220,6 +1220,9 @@
     <string name="settings_managed_networks_section">الشبكات المُدارة</string>
     <string name="settings_about">لمحة عن التطبيق</string>
     <string name="settings_appearance_summary">خصّص السمات وحجم النص وتخطيط المحادثات والصور الرمزية والخلفية.</string>
+    <string name="settings_app_language">لغة التطبيق</string>
+    <string name="settings_app_language_summary">اختر اللغة التي يستخدمها motd</string>
+    <string name="settings_app_language_device_summary">غيّر لغة الجهاز التي يستخدمها motd</string>
     <string name="settings_chat_summary">تحكّم في معاينات الرسائل وخيارات كتابتها والأصوات والأصدقاء والحمقى.</string>
     <string name="settings_security">الأمان والخصوصية</string>
     <string name="settings_security_summary">تحكّم في الكتابة والمحتوى البعيد وعمليات النقل والتشفير.</string>

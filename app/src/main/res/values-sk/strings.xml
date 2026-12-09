@@ -1160,6 +1160,9 @@
     <string name="settings_managed_networks_section">Spravované siete</string>
     <string name="settings_about">Informácie</string>
     <string name="settings_appearance_summary">Prispôsobte si motívy, veľkosť textu, rozloženie chatu, avatary a tapetu.</string>
+    <string name="settings_app_language">Jazyk aplikácie</string>
+    <string name="settings_app_language_summary">Vyberte jazyk, ktorý motd používa</string>
+    <string name="settings_app_language_device_summary">Zmeňte jazyk zariadenia, ktorý motd používa</string>
     <string name="settings_chat_summary">Nastavte si ukážky správ, možnosti písania správ, zvuky, priateľov a hlupákov.</string>
     <string name="settings_security">Zabezpečenie a súkromie</string>
     <string name="settings_security_summary">Nastavte si indikátory písania, vzdialený obsah, prenosy a šifrovanie.</string>

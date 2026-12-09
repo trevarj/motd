@@ -1160,6 +1160,9 @@
     <string name="settings_managed_networks_section">Управляемые сети</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_appearance_summary">Настройте темы, размер текста, оформление чатов, аватары и обои.</string>
+    <string name="settings_app_language">Язык приложения</string>
+    <string name="settings_app_language_summary">Выберите язык, который использует motd</string>
+    <string name="settings_app_language_device_summary">Измените язык устройства, который использует motd</string>
     <string name="settings_chat_summary">Настройте предпросмотр сообщений, параметры ввода, звуки, списки друзей и глупцов.</string>
     <string name="settings_security">Безопасность и конфиденциальность</string>
     <string name="settings_security_summary">Настройте индикаторы набора текста, внешний контент, передачу файлов и шифрование.</string>

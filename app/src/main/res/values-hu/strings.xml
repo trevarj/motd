@@ -1100,6 +1100,9 @@
     <string name="settings_managed_networks_section">Felügyelt hálózatok</string>
     <string name="settings_about">Névjegy</string>
     <string name="settings_appearance_summary">Témák, szövegméret, beszélgetéselrendezés, profilképek és háttérkép testreszabása.</string>
+    <string name="settings_app_language">Alkalmazás nyelve</string>
+    <string name="settings_app_language_summary">Válaszd ki, melyik nyelvet használja a motd</string>
+    <string name="settings_app_language_device_summary">Módosítsd az eszköz nyelvét, amelyet a motd használ</string>
     <string name="settings_chat_summary">Üzenetelőnézetek, üzenetírási beállítások, hangok, barátok és bolondok kezelése.</string>
     <string name="settings_security">Biztonság és adatvédelem</string>
     <string name="settings_security_summary">Gépelésjelzések, távoli tartalmak, átvitelek és titkosítás beállítása.</string>

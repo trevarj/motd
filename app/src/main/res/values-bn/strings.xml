@@ -1100,6 +1100,9 @@
     <string name="settings_managed_networks_section">পরিচালিত নেটওয়ার্ক</string>
     <string name="settings_about">অ্যাপ সম্পর্কে</string>
     <string name="settings_appearance_summary">থিম, লেখার আকার, চ্যাটের বিন্যাস, অ্যাভাটার ও ওয়ালপেপার নিজের মতো সাজান।</string>
+    <string name="settings_app_language">অ্যাপের ভাষা</string>
+    <string name="settings_app_language_summary">motd কোন ভাষা ব্যবহার করবে তা বেছে নিন</string>
+    <string name="settings_app_language_device_summary">ডিভাইসের যে ভাষা motd ব্যবহার করে, সেটি বদলান</string>
     <string name="settings_chat_summary">বার্তার প্রিভিউ, বার্তা লেখার অপশন, শব্দ, বন্ধু ও বোকাদের সেটিং নিয়ন্ত্রণ করুন।</string>
     <string name="settings_security">নিরাপত্তা ও গোপনীয়তা</string>
     <string name="settings_security_summary">টাইপিং, দূরবর্তী কনটেন্ট, ফাইল স্থানান্তর ও এনক্রিপশন নিয়ন্ত্রণ করুন।</string>

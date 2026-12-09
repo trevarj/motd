@@ -1130,6 +1130,9 @@
     <string name="settings_managed_networks_section">Управљане мреже</string>
     <string name="settings_about">О апликацији</string>
     <string name="settings_appearance_summary">Прилагодите теме, величину текста, распоред разговора, аватаре и позадину.</string>
+    <string name="settings_app_language">Језик апликације</string>
+    <string name="settings_app_language_summary">Изаберите језик који motd користи</string>
+    <string name="settings_app_language_device_summary">Промените језик уређаја који motd користи</string>
     <string name="settings_chat_summary">Подесите прегледе порука, опције за писање, звукове, пријатеље и будале.</string>
     <string name="settings_security">Безбедност и приватност</string>
     <string name="settings_security_summary">Управљајте показатељима куцања, удаљеним садржајем, преносима и шифровањем.</string>

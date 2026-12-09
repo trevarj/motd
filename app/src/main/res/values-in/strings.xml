@@ -1070,6 +1070,9 @@
     <string name="settings_managed_networks_section">Jaringan terkelola</string>
     <string name="settings_about">Tentang</string>
     <string name="settings_appearance_summary">Sesuaikan tema, ukuran teks, tata letak chat, avatar, dan wallpaper.</string>
+    <string name="settings_app_language">Bahasa aplikasi</string>
+    <string name="settings_app_language_summary">Pilih bahasa yang digunakan motd</string>
+    <string name="settings_app_language_device_summary">Ubah bahasa perangkat yang digunakan oleh motd</string>
     <string name="settings_chat_summary">Atur pratinjau pesan, opsi penulisan pesan, suara, teman, dan orang konyol.</string>
     <string name="settings_security">Keamanan &amp; privasi</string>
     <string name="settings_security_summary">Atur indikator mengetik, konten eksternal, transfer, dan enkripsi.</string>

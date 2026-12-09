@@ -1,5 +1,10 @@
 package io.github.trevarj.motd.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -16,6 +21,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,6 +43,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
@@ -175,17 +182,20 @@ fun SettingsContent(
                 } else {
                     SettingsGroup {
                         results.forEachIndexed { index, result ->
+                            val destination = result.destination
                             SettingsNavigationRow(
                                 title = result.title,
                                 summary = result.summary,
+                                icon = if (destination == SettingsSearchDestination.Language) Icons.Outlined.Translate else null,
                                 modifier =
                                     Modifier.testTag(
-                                        when (val destination = result.destination) {
+                                        when (destination) {
+                                            SettingsSearchDestination.Language -> "settings_search_result_language"
                                             is SettingsSearchDestination.Page -> "settings_search_result_page_${destination.page.name}_${destination.target.name}"
                                             is SettingsSearchDestination.Network -> "settings_search_result_network_${destination.networkId}_${destination.target.name}"
                                         },
                                     ),
-                                onClick = { onOpenSearchResult(result.destination) },
+                                onClick = { onOpenSearchResult(destination) },
                             )
                             if (index != results.lastIndex) SettingsDivider()
                         }
@@ -247,6 +257,14 @@ private fun SettingsRoot(
             value = appearancePaletteSummary(state.appearance),
             modifier = Modifier.testTag("settings_category_appearance"),
             onClick = onOpenAppearance,
+        )
+        SettingsDivider(afterLeadingIcon = true)
+        SettingsNavigationRow(
+            title = stringResource(R.string.settings_app_language),
+            icon = Icons.Outlined.Translate,
+            summary = stringResource(appLanguageSummary()),
+            modifier = Modifier.testTag("settings_category_language"),
+            onClick = { context.openLanguageSettings() },
         )
         SettingsDivider(afterLeadingIcon = true)
         SettingsNavigationRow(
@@ -338,5 +356,19 @@ private fun SettingsRoot(
             modifier = Modifier.testTag("settings_category_about"),
             onClick = onOpenAbout,
         )
+    }
+}
+
+internal fun Context.openLanguageSettings() {
+    val intent =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Intent(Settings.ACTION_APP_LOCALE_SETTINGS, "package:$packageName".toUri())
+        } else {
+            Intent(Settings.ACTION_LOCALE_SETTINGS)
+        }
+    try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        startActivity(Intent(Settings.ACTION_SETTINGS))
     }
 }

@@ -16,6 +16,8 @@ import java.util.Locale
 enum class SettingsSearchPage { ROOT, APPEARANCE, CHAT, SECURITY, CHAT_SOUNDS, DELIVERY, NOTIFICATIONS, HISTORY, UPLOADS, NETWORKS, BACKUP, LABS, AI_LABS, ABOUT }
 
 sealed interface SettingsSearchDestination {
+    data object Language : SettingsSearchDestination
+
     data class Page(
         val page: SettingsSearchPage,
         val target: SettingsTarget,
@@ -91,6 +93,13 @@ fun buildSettingsSearchEntries(
             locale = locale,
         )
     } +
+        SettingsSearchEntry(
+            title = resolve(R.string.settings_app_language),
+            summary = resolve(appLanguageSummary()),
+            keywords = "",
+            destination = SettingsSearchDestination.Language,
+            locale = locale,
+        ) +
         networks.flatMap { network ->
             buildList {
                 add(networkEntry(network, NetworkSettingsTarget.CONNECTION, R.string.network_settings_connection_section, R.string.settings_search_keywords_network_connection, resolve, networkTitle, locale, "tls", "websocket", "filehost"))
@@ -102,6 +111,14 @@ fun buildSettingsSearchEntries(
                 add(networkEntry(network, NetworkSettingsTarget.TOOLS, R.string.network_settings_tools_section, R.string.settings_search_keywords_network_tools, resolve, networkTitle, locale))
             }
         }
+
+@StringRes
+internal fun appLanguageSummary(): Int =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        R.string.settings_app_language_summary
+    } else {
+        R.string.settings_app_language_device_summary
+    }
 
 private fun networkEntry(
     network: NetworkEntity,

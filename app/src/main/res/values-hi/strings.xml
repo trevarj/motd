@@ -1100,6 +1100,9 @@
     <string name="settings_managed_networks_section">प्रबंधित नेटवर्क</string>
     <string name="settings_about">ऐप के बारे में</string>
     <string name="settings_appearance_summary">थीम, टेक्स्ट का आकार, चैट का लेआउट, अवतार और वॉलपेपर अपनी पसंद के मुताबिक बदलें।</string>
+    <string name="settings_app_language">ऐप की भाषा</string>
+    <string name="settings_app_language_summary">वह भाषा चुनें जिसका इस्तेमाल motd करता है</string>
+    <string name="settings_app_language_device_summary">डिवाइस की वह भाषा बदलें जिसका इस्तेमाल motd करता है</string>
     <string name="settings_chat_summary">मैसेज की झलक, मैसेज लिखने के विकल्प, आवाज़ें, दोस्त और ‘मूर्ख’ सूची की सेटिंग बदलें।</string>
     <string name="settings_security">सुरक्षा और निजता</string>
     <string name="settings_security_summary">टाइपिंग, रिमोट कॉन्टेंट, ट्रांसफ़र और एन्क्रिप्शन की सेटिंग बदलें।</string>

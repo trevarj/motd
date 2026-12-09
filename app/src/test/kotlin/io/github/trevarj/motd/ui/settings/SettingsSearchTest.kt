@@ -38,6 +38,7 @@ class SettingsSearchTest {
                 entry("Unrelated result", "", "bold encrypted tabs unassigned")
 
         listOf(
+            "app language" to SettingsSearchDestination.Language,
             "bold" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.COMPOSER_FORMATTING),
             "microphone record" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.VOICE_MESSAGE_BUTTON),
             "user menu tap" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.NICKNAME_TAP_ACTION),

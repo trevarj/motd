@@ -94,6 +94,9 @@
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
     <string name="settings_ai_summary_setup">%1$s %2$s</string>
+    <string name="settings_app_language">App language</string>
+    <string name="settings_app_language_summary">Choose the language motd uses</string>
+    <string name="settings_app_language_device_summary">Change the device language used by motd</string>
     <string name="settings_surface_accessibility_label">%1$s: %2$s</string>
 
     <!-- Search aliases can be adapted to how people describe each setting in their language. Technical placeholders stay unchanged. -->

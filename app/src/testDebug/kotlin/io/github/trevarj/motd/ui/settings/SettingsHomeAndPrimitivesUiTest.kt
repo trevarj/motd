@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.ui.settings
 
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -120,6 +122,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
@@ -133,6 +137,41 @@ class SettingsHomeAndPrimitivesUiTest {
     val uiDispatcher = UiDispatcherResetRule()
 
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    @Config(sdk = [32, 34], qualifiers = "en-w411dp-h891dp")
+    fun language_row_opens_the_supported_android_picker() {
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                SettingsContent(
+                    state = SettingsHomeUiState(),
+                    onQueryChange = {},
+                    onBack = {},
+                    onOpenAppearance = {},
+                    onOpenChat = {},
+                    onOpenDelivery = {},
+                    onOpenNotifications = {},
+                    onOpenNetworks = {},
+                    onOpenUploads = {},
+                    onOpenBackupRestore = {},
+                    onOpenLabs = {},
+                    onOpenAbout = {},
+                    onOpenSearchResult = {},
+                )
+            }
+        }
+
+        val perApp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        val summary = if (perApp) "Choose the language motd uses" else "Change the device language used by motd"
+        compose.onNodeWithText(summary).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings_category_language").performClick()
+        compose.runOnIdle {
+            val app = RuntimeEnvironment.getApplication()
+            val intent = requireNotNull(shadowOf(app).nextStartedActivity)
+            assertEquals(if (perApp) Settings.ACTION_APP_LOCALE_SETTINGS else Settings.ACTION_LOCALE_SETTINGS, intent.action)
+            assertEquals(if (perApp) "package:${app.packageName}" else null, intent.dataString)
+        }
+    }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")

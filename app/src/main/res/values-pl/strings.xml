@@ -1160,6 +1160,9 @@
     <string name="settings_managed_networks_section">Sieci zarządzane</string>
     <string name="settings_about">Informacje o aplikacji</string>
     <string name="settings_appearance_summary">Dostosuj motywy, rozmiar tekstu, układ rozmów, awatary i tapetę.</string>
+    <string name="settings_app_language">Język aplikacji</string>
+    <string name="settings_app_language_summary">Wybierz język używany przez motd</string>
+    <string name="settings_app_language_device_summary">Zmień używany przez motd język urządzenia</string>
     <string name="settings_chat_summary">Zarządzaj podglądem wiadomości, opcjami pisania, dźwiękami, znajomymi i głupcami.</string>
     <string name="settings_security">Bezpieczeństwo i prywatność</string>
     <string name="settings_security_summary">Zarządzaj wskaźnikami pisania, treściami zdalnymi, przesyłaniem plików i szyfrowaniem.</string>

@@ -1070,6 +1070,9 @@
     <string name="settings_managed_networks_section">受管理的網路</string>
     <string name="settings_about">關於</string>
     <string name="settings_appearance_summary">自訂主題、文字大小、聊天版面配置、頭像和桌布。</string>
+    <string name="settings_app_language">應用程式語言</string>
+    <string name="settings_app_language_summary">選擇 motd 使用的語言</string>
+    <string name="settings_app_language_device_summary">變更 motd 使用的裝置語言</string>
     <string name="settings_chat_summary">管理訊息預覽、訊息輸入選項、音效、好友和傻瓜。</string>
     <string name="settings_security">安全性與隱私權</string>
     <string name="settings_security_summary">管理輸入狀態、遠端內容、傳輸和加密。</string>

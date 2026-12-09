@@ -1100,6 +1100,9 @@
     <string name="settings_managed_networks_section">Hanterade nätverk</string>
     <string name="settings_about">Om appen</string>
     <string name="settings_appearance_summary">Anpassa teman, textstorlek, chattlayout, profilbilder och bakgrund.</string>
+    <string name="settings_app_language">Appspråk</string>
+    <string name="settings_app_language_summary">Välj språket som motd använder</string>
+    <string name="settings_app_language_device_summary">Ändra det enhetsspråk som motd använder</string>
     <string name="settings_chat_summary">Ställ in förhandsvisningar av meddelanden, meddelandefält och ljud samt hantera vänner och dårar.</string>
     <string name="settings_security">Säkerhet och integritet</string>
     <string name="settings_security_summary">Hantera skrivindikatorer, externt innehåll, överföringar och kryptering.</string>
