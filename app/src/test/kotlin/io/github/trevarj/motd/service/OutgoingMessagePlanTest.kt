@@ -67,6 +67,38 @@ class OutgoingMessagePlanTest {
     }
 
     @Test
+    fun `single line admission keeps complete invite and rejects any split`() {
+        val invite = "Call link: https://zoom.us/j/1234?pwd=a%2Bb Café 😀"
+        val bytes = invite.toByteArray(Charsets.UTF_8).size
+        val accepted = prepareOutgoingMessageChunks(invite, isBouncerServ = false, maxBytes = bytes, requireSingleLine = true)
+        assertEquals(OutgoingMessageChunk(invite, invite, MessageKind.PRIVMSG), accepted.single())
+        assertTrue(
+            prepareOutgoingMessageChunks(
+                invite,
+                isBouncerServ = false,
+                maxBytes = bytes - 1,
+                preferLogicalMultiline = true,
+                requireSingleLine = true,
+            ).isEmpty(),
+        )
+        assertTrue(prepareOutgoingMessageChunks("$invite\r\nanother", isBouncerServ = false, requireSingleLine = true).isEmpty())
+    }
+
+    @Test
+    fun `single line invitation budget includes the IRC target and framing`() {
+        val prefix = "Call link: https://meet.example.org/"
+        val invite = prefix + "x".repeat(400 - prefix.length)
+        val exactTarget = "é".repeat(50)
+        assertEquals(
+            invite,
+            prepareOutgoingMessageChunks(invite, false, singleLinePayloadBudget(exactTarget), requireSingleLine = true).single().wireText,
+        )
+        assertTrue(
+            prepareOutgoingMessageChunks(invite, false, singleLinePayloadBudget("${exactTarget}a"), requireSingleLine = true).isEmpty(),
+        )
+    }
+
+    @Test
     fun `formatted chunks keep plain projection and independent wire state`() {
         val raw = "$IRC_BOLD${IRC_COLOR}04" + "alpha beta gamma delta$IRC_BOLD"
         val chunks = prepareOutgoingMessageChunks(raw, isBouncerServ = false, maxBytes = 14)

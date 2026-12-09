@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_invite_action">Invite to voice…</string>
+    <string name="call_invite_tooltip">Share a call link with this chat or send it in direct messages.</string>
+    <string name="call_invite_title">Invite to voice</string>
+    <string name="call_invite_url">Call link</string>
+    <string name="call_invite_note">Note (optional)</string>
+    <string name="call_invite_paste">Paste link</string>
+    <string name="call_invite_choose_provider">Choose provider…</string>
+    <string name="call_invite_provider_needs_link">Paste a Mumble server link</string>
+    <string name="call_invite_provider_needs_host">Set up a host in Settings</string>
+    <string name="call_invite_provider_unavailable">No app could open this provider.</string>
+    <string name="call_invite_new_jitsi">New Jitsi link</string>
+    <string name="call_invite_jitsi_not_live">Creating a link does not start the call.</string>
+    <string name="call_invite_audience">Audience</string>
+    <string name="call_invite_network">Network: %1$s</string>
+    <string name="call_invite_channel">One post to %1$s</string>
+    <string name="call_invite_current_dm">Direct message to %1$s</string>
+    <string name="call_invite_selected_dms">Separate direct messages to selected nicks</string>
+    <string name="call_invite_filter">Find a nick</string>
+    <string name="call_invite_no_nicks">No matching nicks.</string>
+    <string name="call_invite_privacy">Anyone with the link may be able to join. IRC messages can be logged or forwarded.</string>
+    <string name="call_invite_invalid_url">Enter a guest call link or a Mumble address without credentials.</string>
+    <string name="call_invite_empty_clipboard">There is no link text to paste.</string>
+    <string name="call_invite_unavailable">This conversation can’t send invitations right now.</string>
+    <string name="call_invite_send_channel">Post invite to %1$s</string>
+    <string name="call_invite_send_dm">Send invite to %1$s</string>
+    <string name="call_invite_choose_nicks">Select nicks to send to</string>
+    <plurals name="call_invite_send_dms">
+        <item quantity="one">Send invite to %1$d nick by DM</item>
+        <item quantity="other">Send invite to %1$d nicks by DM</item>
+    </plurals>
+    <string name="call_invite_too_long">The invite doesn’t fit in one IRC message. Shorten the note or use a shorter guest link.</string>
+    <string name="call_invite_failed">Couldn’t queue the invite. Try again.</string>
+    <string name="call_invite_uncertain">Couldn’t confirm which invites were queued. Check the conversations before trying again.</string>
+    <string name="call_invite_close">Close</string>
+    <string name="call_invite_wire_failed">Sending failed for %1$s. Review the recipient before sending a new invite.</string>
+    <string name="call_invite_sending">Sending invite…</string>
+    <string name="call_invite_open_room">Open room (%1$s)</string>
+    <plurals name="call_invite_partial">
+        <item quantity="one">%1$d invite queued. Only the nicks that couldn’t be queued remain selected.</item>
+        <item quantity="other">%1$d invites queued. Only the nicks that couldn’t be queued remain selected.</item>
+    </plurals>
+</resources>

@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.ui.share
 
 import android.net.Uri
+import io.github.trevarj.motd.ui.chat.ComposerPrefill
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -68,14 +69,42 @@ class PendingShareStoreTest {
     @Test fun handoffUsesIdentityAndPushesTextOnlyOnce() {
         val first = PendingShare.Text("same")
         val latest = first.copy()
-        val pushed = mutableListOf<String>()
+        val pushed = mutableListOf<ComposerPrefill>()
         store.set(first)
         store.set(latest)
-        assertFalse(store.handOff(7L, first, pushed::add))
-        assertTrue(store.handOff(7L, latest, pushed::add))
-        assertFalse(store.handOff(7L, latest, pushed::add))
-        assertEquals(listOf("same"), pushed)
+        assertFalse(store.handOff(7L, first, emptyMap(), pushed::add))
+        assertTrue(store.handOff(7L, latest, emptyMap(), pushed::add))
+        assertFalse(store.handOff(7L, latest, emptyMap(), pushed::add))
+        assertEquals(listOf(ComposerPrefill("same")), pushed)
         assertNull(store.peekAttachment(7L))
+    }
+
+    @Test fun canceledOrReplacedCallShareCannotStageAnInvite() {
+        val call = PendingShare.Text("Call link: https://calls.example.org/room#key=untouched")
+        val replacement = call.copy()
+        val pushed = mutableListOf<ComposerPrefill>()
+        store.set(call)
+        store.set(replacement)
+
+        assertFalse(store.consumeIfUnchanged(call))
+        assertFalse(store.handOff(7L, call, emptyMap(), pushed::add))
+        assertTrue(store.consumeIfUnchanged(replacement))
+        assertFalse(store.handOff(7L, replacement, emptyMap(), pushed::add))
+        assertTrue(pushed.isEmpty())
+
+        store.set(replacement)
+        assertTrue(store.handOff(7L, replacement, emptyMap(), pushed::add))
+        assertEquals(listOf(ComposerPrefill(replacement.text, callInvite = true)), pushed)
+        assertNull(store.peek())
+    }
+
+    @Test fun handoffWithoutCallRecognitionPreservesTheExactSharedText() {
+        val call = PendingShare.Text(" Join us!\nCall link: https://calls.example.org/room#key=untouched ")
+        val pushed = mutableListOf<ComposerPrefill>()
+        store.set(call)
+
+        assertTrue(store.handOff(7L, call, pushText = pushed::add))
+        assertEquals(listOf(ComposerPrefill(call.text)), pushed)
     }
 
     @Test fun batchReservationStartsBeforeRoomConsumesAndBlocksAnotherAssignment() {

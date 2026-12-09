@@ -12,7 +12,10 @@ import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.irc.event.IrcEvent
 import io.github.trevarj.motd.irc.event.MessageContext
 import io.github.trevarj.motd.irc.event.ServerTimeSource
+import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.irc.proto.Prefix
+import io.github.trevarj.motd.service.SingleLineDestination
+import io.github.trevarj.motd.service.matches
 import io.github.trevarj.motd.service.outgoingClientTags
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -803,6 +806,31 @@ class EchoFlowTest {
                     assertTrue(cursor.moveToFirst())
                     assertEquals(3, cursor.getInt(0))
                 }
+        }
+
+    @Test
+    fun singleLineInviteCannotRetargetThroughACanonicalQueryAlias() =
+        runTest {
+            val current = db.bufferDao().insert(BufferEntity(networkId = networkId, name = "new", displayName = "New", type = BufferType.QUERY))
+            val retired =
+                db.bufferDao().insert(
+                    BufferEntity(networkId = networkId, name = "old", displayName = "Old", type = BufferType.QUERY, redirectToRoomId = current),
+                )
+            val text = "Call link: https://meet.example.org/Room"
+            val events = listOf(OutgoingEventPlan("motd-pinned-query", text, MessageKind.PRIVMSG))
+            val old = SingleLineDestination(BufferType.QUERY, "Old")
+            val result =
+                runCatching {
+                    processor.persistOutgoingPlan(retired, "me", events, null, null, destinationMatches = { old.matches(it, IrcIdentityRules()) })
+                }
+            assertTrue(result.exceptionOrNull() is OutgoingChannelNotJoinedException)
+            assertTrue(rows(current).isEmpty())
+
+            val selected = SingleLineDestination(BufferType.QUERY, "NEW")
+            val accepted =
+                processor.persistOutgoingPlan(current, "me", events, null, null, destinationMatches = { selected.matches(it, IrcIdentityRules()) })
+            assertEquals(current, accepted.single().bufferId)
+            assertEquals(text, rows(current).single().text)
         }
 
     @Test

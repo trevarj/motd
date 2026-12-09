@@ -53,6 +53,13 @@ class ContentPreviewPrefsTest {
                 ),
                 prefs.config.first(),
             )
+
+            prefs.setShowCallCards(false)
+            prefs.setShowLinkPreviews(true)
+            assertEquals(
+                ContentPreviewConfig(autoLoadOnUnmetered = false, autoLoadOnMetered = false, showCallCards = false),
+                prefs.config.first(),
+            )
         }
 
     @Test

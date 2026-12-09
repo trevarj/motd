@@ -45,6 +45,7 @@ fun LabsScreen(
         onGlobalFeedChanged = viewModel::setGlobalFeedEnabled,
         onDickordChanged = viewModel::setDickordEnabled,
         onEbooksChanged = viewModel::setEbooksEnabled,
+        onVoiceInvitesChanged = viewModel::setVoiceInvitesEnabled,
         onOpenGestureMenu = onOpenGestureMenu,
         onOpenAi = onOpenAi,
         target = target,
@@ -59,6 +60,7 @@ fun LabsContent(
     onGlobalFeedChanged: (Boolean) -> Unit = {},
     onDickordChanged: (Boolean) -> Unit,
     onEbooksChanged: (Boolean) -> Unit = {},
+    onVoiceInvitesChanged: (Boolean) -> Unit,
     onOpenGestureMenu: () -> Unit = {},
     onOpenAi: () -> Unit = {},
     target: SettingsTarget? = null,
@@ -113,6 +115,17 @@ fun LabsContent(
                 switchTag = "labs_ebooks_switch",
             )
         }
+        SettingsTargetAnchor(target?.name, SettingsTarget.VOICE_INVITES.name) { targetModifier ->
+            SettingsGroup(modifier = targetModifier) {
+                SwitchRow(
+                    title = stringResource(R.string.labs_voice_invites),
+                    subtitle = stringResource(R.string.labs_voice_invites_desc),
+                    checked = state.voiceInvitesEnabled,
+                    onCheckedChange = onVoiceInvitesChanged,
+                    modifier = Modifier.testTag("labs_voice_invites"),
+                )
+            }
+        }
         SettingsTargetAnchor(
             if (target == SettingsTarget.LABS) SettingsTarget.GESTURES.name else target?.name,
             SettingsTarget.GESTURES.name,
@@ -161,6 +174,7 @@ private fun LabsScreenPreview() {
             onGlobalFeedChanged = {},
             onDickordChanged = {},
             onEbooksChanged = {},
+            onVoiceInvitesChanged = {},
         )
     }
 }

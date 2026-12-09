@@ -124,6 +124,7 @@ class OnboardingViewModelTest {
             replyToEventId: Long?,
             channelContext: String?,
             singleRowLabel: String?,
+            singleLineDestination: io.github.trevarj.motd.service.SingleLineDestination?,
         ) = SendAcceptance.Accepted(emptyList())
 
         override suspend fun ensureQueryBuffer(

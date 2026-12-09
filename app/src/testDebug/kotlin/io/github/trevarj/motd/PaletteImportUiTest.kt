@@ -44,6 +44,7 @@ import androidx.navigation.toRoute
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.buffer
 import io.github.trevarj.motd.data.db.inMemoryDb
@@ -52,10 +53,12 @@ import io.github.trevarj.motd.data.prefs.*
 import io.github.trevarj.motd.invite.JoinInviteCodec
 import io.github.trevarj.motd.invite.JoinInviteV1
 import io.github.trevarj.motd.service.NotificationPreview
+import io.github.trevarj.motd.ui.chat.ChatCallOptions
 import io.github.trevarj.motd.ui.chat.ChatContent
 import io.github.trevarj.motd.ui.chat.ChatState
 import io.github.trevarj.motd.ui.chat.ComposerDraftState
 import io.github.trevarj.motd.ui.chat.ComposerDraftStore
+import io.github.trevarj.motd.ui.chat.ComposerPrefill
 import io.github.trevarj.motd.ui.nav.ChatListRoute
 import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.JoinInviteRoute
@@ -98,6 +101,7 @@ class PaletteImportUiTest {
     private val context = ApplicationProvider.getApplicationContext<ShareGrantTestApplication>()
     private val prefs = AppearancePrefsImpl(context)
     private val settings = DataStoreSettingsRepository(context)
+    private val callPrefs = CallPrefs(context)
     private val models = ViewModelStore()
     private val shares = PendingShareStore()
     private val provider = ImportProvider()
@@ -534,21 +538,30 @@ class PaletteImportUiTest {
 
     @Test
     @Config(sdk = [34])
-    fun suggestedTextNeedsAPublishedRoomAndExplicitConsentBeforePrefill() {
+    fun suggestedCallTextNeedsConsentAndFollowsLabsEvenWithStaleChatOptions() {
         val db = inMemoryDb()
+        val originalCallsEnabled = runBlocking { callPrefs.enabled.first() }
         try {
+            runBlocking { callPrefs.setEnabled(false) }
             val room = runBlocking { db.bufferDao().insert(buffer(db.networkDao().insert(network()), "#open")) }
             val drafts = ComposerDraftStore(db)
             runBlocking { drafts.saveDraft(room, "unsent", null) }
-            mount(ShareDestinations(context, db, settings, shares, drafts)) { ComposerDraftState("unsent", hydrated = true) }
+            val text = "Join us!\nCall link: https://calls.example.org/room#key=untouched"
+            mount(
+                ShareDestinations(context, db, settings, shares, drafts, callPrefs),
+                callOptions =
+                    ChatCallOptions(enabled = true, providerBases = emptyMap(), showCards = false, network = null) { _, _, _ ->
+                        error("Direct Share must not send a call invite automatically")
+                    },
+            ) { ComposerDraftState("unsent", hydrated = true) }
             val incoming =
                 Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
                     .putExtra(Intent.EXTRA_SHORTCUT_ID, "motd:chat:$room")
-                    .putExtra(Intent.EXTRA_TEXT, "suggested")
+                    .putExtra(Intent.EXTRA_TEXT, text)
             receive(incoming)
             await { nav.currentDestination?.hasRoute<SharePickerRoute>() == true }
-            assertEquals(PendingShare.Text("suggested"), shares.consume())
+            assertEquals(PendingShare.Text(text), shares.consume())
             compose.runOnIdle { nav.popBackStack() }
 
             publishShareTargets(room)
@@ -566,8 +579,16 @@ class PaletteImportUiTest {
                 }
                 await { consumed.size == attempt + 2 }
             }
-            assertEquals(listOf("suggested"), drafts.consume(room)?.map { it.text })
+            assertEquals(listOf(ComposerPrefill(text)), drafts.consume(room))
+
+            runBlocking { callPrefs.setEnabled(true) }
+            receive(Intent(incoming))
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("call_invite_fields").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("call_invite_fields").assertIsDisplayed()
+            compose.onNodeWithTag("direct_share_add_to_draft").assertDoesNotExist()
+            assertNull(drafts.consume(room))
         } finally {
+            runBlocking { callPrefs.setEnabled(originalCallsEnabled) }
             db.close()
         }
     }
@@ -581,7 +602,7 @@ class PaletteImportUiTest {
             publishShareTargets(room)
             val drafts = ComposerDraftStore(db)
             var draft by mutableStateOf(ComposerDraftState())
-            mount(ShareDestinations(context, db, settings, shares, drafts)) { draft }
+            mount(ShareDestinations(context, db, settings, shares, drafts, callPrefs)) { draft }
             val incoming =
                 Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
@@ -629,7 +650,7 @@ class PaletteImportUiTest {
             val room = runBlocking { db.bufferDao().insert(buffer(db.networkDao().insert(network()), "#open")) }
             publishShareTargets(room)
             val drafts = ComposerDraftStore(db)
-            mount(ShareDestinations(context, db, heldSettings, shares, drafts))
+            mount(ShareDestinations(context, db, heldSettings, shares, drafts, callPrefs))
 
             fun targeted(
                 id: Long,
@@ -666,7 +687,7 @@ class PaletteImportUiTest {
                     listOf("#one", "#two").map { db.bufferDao().insert(buffer(networkId, it)) }
                 }
             publishShareTargets(*rooms.toLongArray())
-            mount(ShareDestinations(context, db, settings, shares, ComposerDraftStore(db)))
+            mount(ShareDestinations(context, db, settings, shares, ComposerDraftStore(db), callPrefs))
             val first = source(byteArrayOf(1), "first.png")
             val second = source(byteArrayOf(2), "second.png")
             val files = arrayListOf(second, first, second)
@@ -817,6 +838,7 @@ class PaletteImportUiTest {
 
     private fun mount(
         destinations: ShareDestinations? = null,
+        callOptions: ChatCallOptions? = null,
         directDraft: (() -> ComposerDraftState)? = null,
     ) {
         restoration.setContent {
@@ -860,6 +882,7 @@ class PaletteImportUiTest {
                                     onRetry = {},
                                     loadPreview = { _, _ -> null },
                                     composerDraft = draft,
+                                    callOptions = callOptions,
                                     directShareReview = review,
                                     onDraftChanged = { error("Temporary share must not change the saved draft") },
                                 )

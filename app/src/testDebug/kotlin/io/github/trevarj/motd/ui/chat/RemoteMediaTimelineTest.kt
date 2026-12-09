@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.ui.chat
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
@@ -70,6 +72,87 @@ class RemoteMediaTimelineTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun localCallCardOpensExactInviteAndOptOutStillDoesNotProbeTheNetwork() {
+        val url = "https://voice.example.test/room?pass=one%2Ftwo#secret!"
+        val showCards = mutableStateOf(true)
+        val density = mutableStateOf(LayoutDensity.COMFORTABLE)
+        val opened = mutableListOf<String>()
+        var metadataRequests = 0
+        var headRequests = 0
+        render(
+            automatic = true,
+            text = "Call link: $url",
+            layoutDensity = { density.value },
+            showCallCards = { showCards.value },
+            loadPreview = { _, _ ->
+                metadataRequests++
+                null
+            },
+            loadAudioMetadata = { _, _ ->
+                headRequests++
+                null
+            },
+            onOpenLink = { opened += it },
+        )
+
+        awaitTag("call_link_card")
+        val card = compose.onNodeWithTag("call_link_card")
+        card.assertIsDisplayed().performClick()
+        compose.onNodeWithText(url, substring = true).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf(url), opened)
+            density.value = LayoutDensity.COMPACT
+        }
+        card.assertIsDisplayed()
+        compose.runOnIdle { showCards.value = false }
+        card.assertDoesNotExist()
+        compose.onNodeWithText(url, substring = true).assertExists()
+        compose.runOnIdle {
+            assertEquals(0, metadataRequests)
+            assertEquals(0, headRequests)
+        }
+    }
+
+    @Test
+    fun missingCallHandlerKeepsClipboardUntilExplicitCopy() {
+        val url = "mumble://voice.example.test:64738/Channel%20Name"
+        val context = RuntimeEnvironment.getApplication()
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newPlainText("existing", "untouched"))
+        render(
+            automatic = true,
+            text = url,
+            loadPreview = { _, _ -> error("Call links must not fetch previews") },
+            onOpenLink = { throw ActivityNotFoundException() },
+        )
+
+        awaitTag("call_link_card")
+        compose.onNodeWithTag("call_link_card").performClick()
+        val copy = compose.onNodeWithText(context.getString(R.string.call_card_copy))
+        copy.assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(
+                "untouched",
+                clipboard.primaryClip
+                    ?.getItemAt(0)
+                    ?.text
+                    ?.toString(),
+            )
+        }
+        copy.performClick()
+        compose.runOnIdle {
+            assertEquals(
+                url,
+                clipboard.primaryClip
+                    ?.getItemAt(0)
+                    ?.text
+                    ?.toString(),
+            )
+            assertTrue(clipboard.primaryClipDescription?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true)
+        }
+    }
 
     @Test
     fun manualLinkPreviewWaitsForTapLoadsOnceThenOpens() {
@@ -754,6 +837,7 @@ class RemoteMediaTimelineTest {
         onLongPress: (MessageEntity) -> Unit = {},
         uriHandler: UriHandler? = null,
         openIrcLink: ((IrcChannelLink) -> Unit)? = null,
+        showCallCards: () -> Boolean = { true },
     ) {
         val initialMessage = message(text)
         compose.setContent {
@@ -762,6 +846,7 @@ class RemoteMediaTimelineTest {
             MotdTheme(dynamicColor = false, layoutDensity = layoutDensity()) {
                 CompositionLocalProvider(
                     LocalAutomaticRemoteMedia provides automatic,
+                    LocalCallCardOptions provides CallCardOptions(enabled = showCallCards()),
                     LocalNetworkMediaHttp provides networkMediaHttp,
                     LocalOpenIrcChannelLink provides openIrcLink,
                     LocalUriHandler provides (uriHandler ?: LocalUriHandler.current),

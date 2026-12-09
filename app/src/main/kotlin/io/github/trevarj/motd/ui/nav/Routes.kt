@@ -124,6 +124,8 @@ enum class SettingsTarget {
     KEYWORD_HIGHLIGHTS,
     IMAGES,
     LINK_PREVIEWS,
+    CALL_CARDS,
+    CALL_PROVIDERS,
     MEDIA_UNMETERED,
     MEDIA_METERED,
     SHARED_AVATARS,
@@ -170,6 +172,7 @@ enum class SettingsTarget {
     PROJECT,
     HIDE_RECENTS_PREVIEWS,
     SEASONAL_WORDMARKS,
+    VOICE_INVITES,
 }
 
 /** Optional search anchors must not prevent restoring a screen after an anchor is removed. */

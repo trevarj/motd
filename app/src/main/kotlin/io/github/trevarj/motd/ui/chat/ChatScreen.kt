@@ -338,6 +338,8 @@ import io.github.trevarj.motd.ui.share.DirectShareDraftConfirmation
 import io.github.trevarj.motd.ui.share.DirectShareTextComposer
 import io.github.trevarj.motd.ui.share.DirectShareTextReview
 import io.github.trevarj.motd.ui.share.PendingShare
+import io.github.trevarj.motd.ui.share.callInviteFromSharedText
+import io.github.trevarj.motd.ui.share.sharedCallDraft
 import io.github.trevarj.motd.ui.theme.ConversationTypography
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
 import io.github.trevarj.motd.ui.theme.LocalCompactNickBrackets
@@ -531,7 +533,11 @@ internal fun ChatScreen(
             }
         }
     var mentionRequest by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    var composerPrefillRequest by remember { mutableStateOf<Pair<Long, List<ComposerPrefill>>?>(null) }
+    var composerPrefillRequest by remember(bufferId) { mutableStateOf<Pair<Long, List<ComposerPrefill>>?>(null) }
+
+    fun enqueueComposerPrefills(prefills: List<ComposerPrefill>) {
+        composerPrefillRequest = System.nanoTime() to (composerPrefillRequest?.second.orEmpty() + prefills)
+    }
     var avatarEditorOpen by rememberSaveable { mutableStateOf(false) }
     var avatarUploadOpen by rememberSaveable { mutableStateOf(false) }
     var inviteNick by rememberSaveable { mutableStateOf<String?>(null) }
@@ -663,7 +669,7 @@ internal fun ChatScreen(
     val composerDraft by viewModel.composerDraft.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel, composerDraft.hydrated) {
         if (composerDraft.hydrated) {
-            viewModel.composerPrefills.collect { composerPrefillRequest = System.nanoTime() to it }
+            viewModel.composerPrefills.collect(::enqueueComposerPrefills)
         }
     }
     val composerUpload by viewModel.composerUpload.collectAsStateWithLifecycle()
@@ -679,6 +685,9 @@ internal fun ChatScreen(
     val hiddenFoolsRevealed by viewModel.hiddenFoolsRevealed.collectAsStateWithLifecycle()
     val expandAllFools by viewModel.expandAllFools.collectAsStateWithLifecycle()
     val contentPreviews by viewModel.contentPreviews.collectAsStateWithLifecycle()
+    val configuredCallProviders by viewModel.callProviderBases.collectAsStateWithLifecycle()
+    val callInvitesEnabled by viewModel.callInvitesEnabled.collectAsStateWithLifecycle(initialValue = null)
+    val callNetworkName by viewModel.callNetworkName.collectAsStateWithLifecycle()
     val audioPlaybackState by viewModel.audioPlaybackState.collectAsStateWithLifecycle()
     val audioWaveforms by viewModel.audioWaveforms.collectAsStateWithLifecycle()
     val audioCacheStatuses by viewModel.audioCacheStatuses.collectAsStateWithLifecycle()
@@ -788,8 +797,10 @@ internal fun ChatScreen(
         showComposerFormattingTools = settings.showComposerFormattingTools,
         visibleReplyPrefix = replyConfig.visibleChannelPrefix,
         swipeToReplyEnabled = replyConfig.swipeToReplyEnabled,
-        showImages = contentPreviews.showImages,
-        showLinkPreviews = contentPreviews.showLinkPreviews,
+        showImages = contentPreviews.showImages && configuredCallProviders != null,
+        showLinkPreviews = contentPreviews.showLinkPreviews && configuredCallProviders != null,
+        callOptions =
+            ChatCallOptions(callInvitesEnabled, configuredCallProviders, contentPreviews.showCallCards, callNetworkName, viewModel::sendCallInvite),
         reactionChips = reactionChipsForMessage,
         replyPreview = viewModel::replyPreview,
         onReplyPreviewClick = viewModel::jumpToRepliedMessage,
@@ -958,6 +969,9 @@ internal fun ChatScreen(
         stageDirectShareForSend = viewModel::stageDirectShareForSend,
         mentionPrefill = mentionRequest,
         composerPrefill = composerPrefillRequest,
+        onComposerPrefillHandled = { nonce ->
+            if (composerPrefillRequest?.first == nonce) composerPrefillRequest = null
+        },
         nicknameTapAction = settings.nicknameTapAction,
         jumpTarget = jumpTarget,
         hasPendingJump = { viewModel.hasPendingJump },
@@ -1206,6 +1220,15 @@ internal fun ChatScreen(
                 viewModel.dismissNickSheet()
                 inviteNick = sheet.nick
             },
+            onCallInvite =
+                state.buffer
+                    ?.takeIf { callInvitesEnabled == true && it.type != BufferType.SERVER && it.pendingCloseAt == null && !it.isBouncerConsole }
+                    ?.let {
+                        {
+                            viewModel.dismissNickSheet()
+                            enqueueComposerPrefills(listOf(ComposerPrefill("", callInvite = true, callInviteNick = sheet.nick)))
+                        }
+                    },
             onOp = { grant -> viewModel.setMemberMode(sheet.nick, 'o', grant) },
             onVoice = { grant -> viewModel.setMemberMode(sheet.nick, 'v', grant) },
             onKick = { reason ->
@@ -1524,6 +1547,7 @@ internal fun ChatContent(
     swipeToReplyEnabled: Boolean = true,
     showImages: Boolean = true,
     showLinkPreviews: Boolean = true,
+    callOptions: ChatCallOptions? = null,
     unreadEntrySnapshot: UnreadEntrySnapshot? = null,
     // Live buffer read marker (advances with markRead); drives the FAB unread badge count.
     readMarkerLive: io.github.trevarj.motd.data.db.TimelineAnchor? = null,
@@ -1577,6 +1601,7 @@ internal fun ChatContent(
     // Immediate raw-nickname request. The nonce permits mentioning the same nick repeatedly.
     mentionPrefill: Pair<Long, String>? = null,
     composerPrefill: Pair<Long, List<ComposerPrefill>>? = null,
+    onComposerPrefillHandled: (Long) -> Unit = {},
     nicknameTapAction: NicknameTapAction = NicknameTapAction.MENTION,
     jumpTarget: ChatPositionTarget? = null,
     hasPendingJump: () -> Boolean = { false },
@@ -1920,13 +1945,93 @@ internal fun ChatContent(
             mutableStateOf(TextFieldValue(""))
         }
         val composerReply = composerDraft.replyTo?.takeIf { it.bufferId == traceBufferId }
-        val shareReview = directShareReview?.takeIf { composerDraft.hydrated && it.room.id == traceBufferId }
+        val callConfigurationReady = callOptions == null || (callOptions.enabled != null && callOptions.providerBases != null)
+        val callCardOptions = CallCardOptions(callOptions?.enabled == true && callOptions.showCards, callOptions?.providerBases.orEmpty())
+        val shareReview = directShareReview?.takeIf { callConfigurationReady && composerDraft.hydrated && it.room.id == traceBufferId }
         val temporaryShare =
             shareReview?.takeIf {
                 composerDraft.text.isEmpty() && composerText.text.isEmpty() && composerReply == null && !composerDraft.submittingReply &&
                     voiceState.staged == null && voiceState.recording == null
             }
-        if (shareReview != null && temporaryShare == null) DirectShareDraftConfirmation(shareReview)
+        val callInviteRoom =
+            buffer?.takeIf {
+                callConfigurationReady && callOptions?.enabled == true &&
+                    it.type != BufferType.SERVER && it.pendingCloseAt == null && !it.isBouncerConsole
+            }
+        val directCallPrefill =
+            remember(shareReview?.token, shareReview?.callInvitesEnabled, callCardOptions.providerBases, callInviteRoom?.id) {
+                shareReview
+                    ?.takeIf { callInviteRoom != null && it.callInvitesEnabled }
+                    ?.let { callInviteFromSharedText(it.text, callCardOptions.providerBases) }
+            }
+        val directCallReview = shareReview?.takeIf { directCallPrefill != null }
+        var callInviteQueue by
+            key(traceBufferId) {
+                rememberSaveable(stateSaver = CallInviteQueueSaver) { mutableStateOf(emptyList<CallInviteSeed>()) }
+            }
+        var callInviteEntry by key(traceBufferId) { rememberSaveable { mutableLongStateOf(0L) } }
+        var directCallToken by key(traceBufferId) { rememberSaveable { mutableStateOf<Long?>(null) } }
+        LaunchedEffect(callOptions?.enabled) {
+            if (callOptions?.enabled == false) callInviteQueue = emptyList()
+        }
+
+        fun enqueueCallInvite(seed: CallInviteSeed = CallInviteSeed()) {
+            callInviteQueue = callInviteQueue + seed
+        }
+
+        val activeDirectCall =
+            directCallReview?.takeIf { callInviteQueue.isEmpty() || it.token == directCallToken }
+        SideEffect {
+            directCallToken = activeDirectCall?.token
+        }
+        val callInviteSeed =
+            if (activeDirectCall != null) {
+                directCallPrefill?.let { CallInviteSeed(it.text, it.callInviteNick) }
+            } else {
+                callInviteQueue.firstOrNull()
+            }
+        val callInviteOpen = callInviteRoom != null && callInviteSeed != null && callOptions != null
+        if (callInviteRoom != null && callInviteSeed != null && callOptions != null) {
+            key(callInviteRoom.id, activeDirectCall?.token, callInviteEntry) {
+                val channel = callInviteRoom.type == BufferType.CHANNEL
+                val ready = state.connState as? IrcClientState.Ready
+                val initial = remember { sharedCallDraft(callInviteSeed.text, callCardOptions.providerBases) }
+                LaunchedEffect(channel) {
+                    if (channel) onNeedMembers()
+                }
+                CallInviteSheet(
+                    conversation = callInviteRoom.ircTarget,
+                    channel = channel,
+                    network = activeDirectCall?.room?.network ?: callOptions.network,
+                    canSend = ready != null && composerEnabled && (!channel || callInviteRoom.joined),
+                    memberNicks = if (channel) memberNicks else emptyList(),
+                    selfNick = ready?.nick ?: state.composerNick,
+                    identityRules = identityRules,
+                    providerBases = callCardOptions.providerBases,
+                    initialUrl = initial?.url ?: callInviteSeed.text,
+                    initialNote = initial?.note.orEmpty(),
+                    initialNick = callInviteSeed.nick,
+                    onDismiss = {
+                        if (activeDirectCall != null) {
+                            activeDirectCall.dismiss()
+                        } else {
+                            callInviteQueue = callInviteQueue.drop(1)
+                            ++callInviteEntry
+                        }
+                    },
+                    onSend = { url, note, nicks ->
+                        if (activeDirectCall == null || activeDirectCall.canSubmitCallInvite(callInviteText(url, note))) {
+                            callOptions.send(url, note, nicks)
+                        } else {
+                            CallInviteResult()
+                        }
+                    },
+                )
+            }
+        }
+        if (shareReview != null && temporaryShare == null && directCallReview == null && !callInviteOpen) {
+            DirectShareDraftConfirmation(shareReview)
+        }
         var lastComposerReply by remember(traceBufferId) { mutableStateOf<MessageEntity?>(null) }
         SideEffect {
             if (composerReply != null) lastComposerReply = composerReply
@@ -2468,8 +2573,24 @@ internal fun ChatContent(
 
         var prefillConsumed by remember(traceBufferId) { mutableStateOf(false) }
 
+        fun applyComposerPrefills(prefills: List<ComposerPrefill>) {
+            for (prefill in prefills) {
+                if (prefill.callInvite && callOptions?.enabled == true) {
+                    enqueueCallInvite(CallInviteSeed(prefill.text, prefill.callInviteNick))
+                } else if (!prefill.callInvite || prefill.text.isNotEmpty()) {
+                    composerText =
+                        if (prefill.isNickname) {
+                            insertNickname(composerText, prefill.text)
+                        } else {
+                            appendPrefill(composerText, prefill.text)
+                        }
+                    onDraftChanged(composerText.text)
+                }
+            }
+        }
+
         // Apply hydration/accepted-send clears without re-saving the same value from the screen.
-        LaunchedEffect(traceBufferId, composerDraft.hydrated, composerDraft.revision) {
+        LaunchedEffect(traceBufferId, composerDraft.hydrated, composerDraft.revision, callConfigurationReady) {
             if (traceBufferId == null || !composerDraft.hydrated) return@LaunchedEffect
             // Saving a Request immediately before submitting creates a draft revision that must not
             // rehydrate the optimistically cleared field. A rejection republishes a newer revision.
@@ -2482,17 +2603,9 @@ internal fun ChatContent(
                         TextRange(composerDraft.text.length),
                     )
             }
-            if (!prefillConsumed) {
+            if (!prefillConsumed && callConfigurationReady) {
                 prefillConsumed = true
-                consumePrefill()?.forEach { prefill ->
-                    composerText =
-                        if (prefill.isNickname) {
-                            insertNickname(composerText, prefill.text)
-                        } else {
-                            appendPrefill(composerText, prefill.text)
-                        }
-                    onDraftChanged(composerText.text)
-                }
+                consumePrefill()?.let(::applyComposerPrefills)
             }
         }
         LaunchedEffect(mentionPrefill) {
@@ -2501,15 +2614,11 @@ internal fun ChatContent(
                 onDraftChanged(composerText.text)
             }
         }
-        LaunchedEffect(composerPrefill) {
-            composerPrefill?.second?.forEach { prefill ->
-                composerText =
-                    if (prefill.isNickname) {
-                        insertNickname(composerText, prefill.text)
-                    } else {
-                        appendPrefill(composerText, prefill.text)
-                    }
-                onDraftChanged(composerText.text)
+        LaunchedEffect(traceBufferId, composerDraft.hydrated, composerPrefill, callConfigurationReady) {
+            if (traceBufferId == null || !composerDraft.hydrated || !callConfigurationReady) return@LaunchedEffect
+            composerPrefill?.let { (nonce, prefills) ->
+                applyComposerPrefills(prefills)
+                onComposerPrefillHandled(nonce)
             }
         }
         // An eligibility/reply change must not rehydrate an optimistic send's old draft. Only the
@@ -4097,7 +4206,7 @@ internal fun ChatContent(
                 if (travelEnabled) SendTravel() else null
             }
         val travelMayStart by rememberUpdatedState(ordinaryChat && timelineVisible && initialPositionSettled && payloadAllowed)
-        val keyboardBlocked = !ordinaryChat || composerOverlayOpen
+        val keyboardBlocked = !ordinaryChat || composerOverlayOpen || callInviteOpen
         DisposableEffect(keyboardBlocked, onKeyboardBlockedChange) {
             onKeyboardBlockedChange(keyboardBlocked)
             onDispose { if (keyboardBlocked) onKeyboardBlockedChange(false) }
@@ -4173,6 +4282,19 @@ internal fun ChatContent(
                         onClick = {
                             overflowOpen = false
                             onOpenConversationLinks()
+                        },
+                    )
+                }
+                if (callInviteRoom != null) {
+                    DropdownMenuItem(
+                        modifier = Modifier.testTag("chat_call_invite"),
+                        text = { Text(stringResource(R.string.call_invite_action)) },
+                        leadingIcon = { Icon(Icons.Outlined.RecordVoiceOver, contentDescription = null) },
+                        onClick = {
+                            overflowOpen = false
+                            scheduleKeyboard?.hide()
+                            scheduleFocus.clearFocus()
+                            enqueueCallInvite()
                         },
                     )
                 }
@@ -4823,6 +4945,7 @@ internal fun ChatContent(
                                             onRejoin = onRejoin,
                                         )
                                     }
+                                    if (directCallReview != null && temporaryShare != null) return@composerHost
                                     if (temporaryShare != null) {
                                         DirectShareTextComposer(temporaryShare, composerEnabled, composerStyle) { text ->
                                             val plain = plainIrcText(text).trimStart()
@@ -4971,6 +5094,7 @@ internal fun ChatContent(
                                         placeholder = stringResource(if (isServerBuffer) R.string.chat_server_composer_hint else R.string.chat_composer_placeholder),
                                         showEmojiTool = showComposerEmoji,
                                         showFormattingTools = showComposerFormattingTools,
+                                        onCallInvite = callInviteRoom?.let { { enqueueCallInvite() } },
                                         knownNicks = knownNicks,
                                         identityRules = identityRules,
                                         commandContextIsChannel =
@@ -5032,6 +5156,7 @@ internal fun ChatContent(
                                     LocalTwoLineMessageBorders provides (conversationLayout.twoLineMessageBordersOverride ?: LocalTwoLineMessageBorders.current),
                                     LocalMessageWallpaperBackdrop provides wallpaperBackdrop,
                                     LocalWallpaperNeedsReadableBacking provides wallpaperBacking,
+                                    LocalCallCardOptions provides callCardOptions,
                                 ) {
                                     Box(
                                         modifier =
@@ -5082,7 +5207,14 @@ internal fun ChatContent(
                                         // Link-preview tap opens the URL in the system browser.
                                         val onOpenLink =
                                             remember(ctx) {
-                                                { url: String -> ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+                                                { url: String ->
+                                                    val uri = url.toUri()
+                                                    ctx.startActivity(
+                                                        Intent(Intent.ACTION_VIEW, uri).apply {
+                                                            if (uri.scheme == "mumble") addCategory(Intent.CATEGORY_BROWSABLE)
+                                                        },
+                                                    )
+                                                }
                                             }
                                         // Effective expansion: global expand-all default, minus rows the user
                                         // re-collapsed; otherwise only individually expanded rows show (bug #9).

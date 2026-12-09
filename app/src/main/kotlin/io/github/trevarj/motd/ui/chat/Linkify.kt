@@ -3,6 +3,10 @@ package io.github.trevarj.motd.ui.chat
 import io.github.trevarj.motd.audio.AudioAttachment
 import io.github.trevarj.motd.audio.isImmediateAudioUrl
 import io.github.trevarj.motd.audio.parseAudioAttachments
+import io.github.trevarj.motd.call.CALL_LINK_PREFIX
+import io.github.trevarj.motd.call.CallLink
+import io.github.trevarj.motd.call.CallProvider
+import io.github.trevarj.motd.call.recognizeCallLink
 import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreviewKind
 import io.github.trevarj.motd.irc.format.containsIrcFormatting
@@ -58,27 +62,74 @@ internal object MessageUrlCache {
 }
 
 /** All http(s) URLs in [text], in order of appearance. */
-fun extractUrls(text: String): List<String> =
-    plainBodyUriTokens(text)
-        .mapNotNull { match ->
-            val token = match.value
-            if (token.isHttpLink()) trimUrl(token).takeIf(String::isHttpLink) else null
-        }.toList()
+fun extractUrls(text: String): List<String> = plainBodyUrls(text).filter(String::isHttpLink).toList()
 
 /** Link occurrences in the rendered conversation body, without preview or media resolution. */
 internal fun conversationBodyLinks(text: String): List<String> {
     if (':' !in text) return emptyList()
     val visibleText = if (containsIrcFormatting(text)) plainIrcText(text) else text
-    return plainBodyUriTokens(visibleText)
-        .mapNotNull { trimUrl(it.value).takeIf { url -> chatLinkKind(url) != null } }
-        .toList()
+    return plainBodyUrls(visibleText).filter { chatLinkKind(it) != null }.toList()
 }
 
-private fun plainBodyUriTokens(text: String): Sequence<MatchGroup> =
-    parseInlineCode(text)
-        .asSequence()
-        .filterIsInstance<InlineTextSegment.Plain>()
-        .flatMap { segment -> uriTokens(segment.text) }
+private fun plainBodySegments(text: String): Sequence<InlineTextSegment.Plain> = parseInlineCode(text).asSequence().filterIsInstance<InlineTextSegment.Plain>()
+
+private fun plainBodyUrls(text: String): Sequence<String> = plainBodySegments(text).flatMap { (segment) -> uriTokens(segment).map { bodyUriUrl(segment, it) } }
+
+internal fun detectedCallLinks(
+    text: String,
+    providerBases: Map<CallProvider, String>,
+): Map<String, CallLink> {
+    var calls: MutableMap<String, CallLink>? = null
+    for ((index, part) in parseInlineCode(text).withIndex()) {
+        val segment = (part as? InlineTextSegment.Plain)?.text ?: continue
+        for (token in uriTokens(segment)) {
+            val url = bodyUriUrl(segment, token)
+            if (!url.canBeCallUrl()) continue
+            val explicit =
+                hasExplicitCallPrefix(segment, token.range.first) &&
+                    (index == 0 || segment.lastIndexOf('\n', token.range.first - 1) >= 0)
+            val call = recognizeCallLink(url, providerBases, explicit) ?: continue
+            (calls ?: mutableMapOf<String, CallLink>().also { calls = it }).putIfAbsent(url, call)
+        }
+    }
+    return calls.orEmpty()
+}
+
+private fun String.canBeCallUrl(): Boolean = startsWith("https://", ignoreCase = true) || startsWith("mumble://", ignoreCase = true)
+
+private fun hasExplicitCallPrefix(
+    text: String,
+    urlStart: Int,
+): Boolean {
+    val prefixStart = urlStart - CALL_LINK_PREFIX.length
+    if (prefixStart < 0 || !text.startsWith(CALL_LINK_PREFIX, prefixStart)) return false
+    var before = prefixStart - 1
+    while (before >= 0 && text[before] != '\n' && text[before].isWhitespace()) before--
+    return before < 0 || text[before] == '\n'
+}
+
+/** Leave invite wire tokens and standalone query strings/fragments intact. */
+internal fun bodyUriUrl(
+    text: String,
+    token: MatchGroup,
+): String {
+    val raw = token.value
+    val trimmed = trimUrl(raw)
+    if (trimmed == raw || !raw.canBeCallUrl()) return trimmed
+    if (hasExplicitCallPrefix(text, token.range.first)) return raw
+    if ('?' !in raw && '#' !in raw) return trimmed
+    val start = text.lastIndexOf('\n', token.range.first - 1) + 1
+    val end = text.indexOf('\n', token.range.last + 1).let { if (it == -1) text.length else it }
+    if (!(start until token.range.first).all { text[it].isWhitespace() } || !(token.range.last + 1 until end).all { text[it].isWhitespace() }) {
+        return trimmed
+    }
+    return try {
+        URI(raw)
+        raw
+    } catch (_: URISyntaxException) {
+        trimmed
+    }
+}
 
 internal fun uriTokens(text: String): Sequence<MatchGroup> = URI_TOKEN.findAll(text).mapNotNull { it.groups[1]?.takeIf { token -> "://" in token.value } }
 
@@ -107,6 +158,10 @@ internal fun chatLinkKind(url: String): ChatLinkKind? {
             val match = TELEGRAM_RESOLVE.matchEntire(url.substringAfter(':')) ?: return null
             val post = match.groups[1]?.value
             if (post == null || (post.toIntOrNull() ?: 0) > 0) ChatLinkKind.EXTERNAL else null
+        }
+
+        "mumble" -> {
+            if (recognizeCallLink(url) != null) ChatLinkKind.EXTERNAL else null
         }
 
         else -> {
@@ -189,15 +244,24 @@ fun firstLinkUrl(text: String): String? = messageUrls(text).linkUrl
  * Resolve rich-content URLs in one pass. Chat rows call this off the UI thread once scrolling
  * is idle, avoiding separate regex walks for every row first composed during a fling.
  */
-fun messageUrls(text: String): MessageUrls {
+fun messageUrls(text: String): MessageUrls = messageUrls(text, emptyMap())
+
+internal fun messageUrls(
+    text: String,
+    callLinks: Map<String, CallLink>,
+): MessageUrls {
     val media = mutableListOf<String>()
     var link: String? = null
     // WebM can carry either format. An explicit video suffix belongs to the inline video preview,
     // rather than creating competing audio and video controls for the same attachment.
-    val audio = parseAudioAttachments(text).filterNot { isVideoUrl(it.url) }
+    val audio = parseAudioAttachments(text).filterNot { it.url in callLinks || isVideoUrl(it.url) }
     val audioUrls = audio.asSequence().map { it.url }.toSet()
-    for (url in extractUrls(text)) {
-        if (isImageUrl(url) || isVideoUrl(url)) {
+    for (url in plainBodyUrls(text)) {
+        if (url in callLinks) {
+            if (link == null) link = url
+        } else if (!url.isHttpLink()) {
+            continue
+        } else if (isImageUrl(url) || isVideoUrl(url)) {
             media.add(url)
         } else if (link == null && url !in audioUrls && !isImmediateAudioUrl(url)) {
             link = url

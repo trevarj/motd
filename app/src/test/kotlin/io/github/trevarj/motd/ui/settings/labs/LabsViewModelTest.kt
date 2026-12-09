@@ -2,6 +2,7 @@ package io.github.trevarj.motd.ui.settings.labs
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.data.prefs.EbooksLabsPrefs
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefs
 import io.github.trevarj.motd.dickord.DickordLabsPrefs
@@ -32,6 +33,7 @@ class LabsViewModelTest {
     private val globalFeed = FakeGlobalFeedPrefs()
     private val dickord = FakeDickordLabsPrefs()
     private val ebooks = FakeEbooksLabsPrefs()
+    private val calls = CallPrefs(ApplicationProvider.getApplicationContext<Context>())
 
     @Before fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -41,7 +43,7 @@ class LabsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm() = LabsViewModel(gestures, globalFeed, dickord, ebooks)
+    private fun vm() = LabsViewModel(gestures, globalFeed, dickord, ebooks, calls)
 
     @Test fun everyLabStartsOff() =
         runTest {
@@ -99,6 +101,16 @@ class LabsViewModelTest {
             assertEquals(false, model.state.first { !it.ebooksEnabled }.ebooksEnabled)
             assertEquals(false, ebooks.enabled.first())
             assertEquals(true, dickord.enabled.first())
+        }
+
+    @Test fun voiceInvitesToggleUsesThePersistedOptInWithoutEnablingOtherLabs() =
+        runTest {
+            val model = vm()
+            model.setVoiceInvitesEnabled(true)
+            assertEquals(LabsUiState(voiceInvitesEnabled = true), model.state.first { it.voiceInvitesEnabled })
+
+            model.setVoiceInvitesEnabled(false)
+            assertEquals(false, calls.enabled.first { !it })
         }
 
     @Test fun gestureToggle_writesOnlyTheGestureStore() =

@@ -24,7 +24,6 @@ import io.github.trevarj.motd.data.prefs.ChatSoundConfig
 import io.github.trevarj.motd.data.prefs.ChatSoundPrefs
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
-import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.DEFAULT_WALLPAPER_INTENSITY
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
@@ -428,7 +427,16 @@ class ConfigurationBackupRepositoryImpl
                     PortableSettings(
                         general = settingsRepository.settings.first(),
                         appearance = appearance,
-                        contentPreviews = contentPreviewPrefs.config.first(),
+                        contentPreviews =
+                            contentPreviewPrefs.config.first().let {
+                                PortableContentPreviews(
+                                    showCallCards = it.showCallCards,
+                                    showImages = it.showImages,
+                                    showLinkPreviews = it.showLinkPreviews,
+                                    autoLoadOnUnmetered = it.autoLoadOnUnmetered,
+                                    autoLoadOnMetered = it.autoLoadOnMetered,
+                                )
+                            },
                         chatSounds = chatSoundPrefs.config.first(),
                         replies = replyPrefs.config.first(),
                         attachments =
@@ -1095,6 +1103,7 @@ class ConfigurationBackupRepositoryImpl
                 contentPreviewPrefs.setShowLinkPreviews(it.showLinkPreviews)
                 contentPreviewPrefs.setAutoLoadOnUnmetered(it.autoLoadOnUnmetered)
                 contentPreviewPrefs.setAutoLoadOnMetered(it.autoLoadOnMetered)
+                it.showCallCards?.let { show -> contentPreviewPrefs.setShowCallCards(show) }
             }
             settings.chatSounds?.let { chatSoundPrefs.replace(it) }
             settings.replies?.let {
@@ -1329,7 +1338,7 @@ private data class PortableIgnoredAutoGroupPattern(
 private data class PortableSettings(
     val general: Settings? = null,
     val appearance: AppearanceConfig? = null,
-    val contentPreviews: ContentPreviewConfig? = null,
+    val contentPreviews: PortableContentPreviews? = null,
     val chatSounds: ChatSoundConfig? = null,
     val replies: ReplyConfig? = null,
     val attachments: PasteBackendConfig? = null,
@@ -1351,6 +1360,15 @@ private data class PortableSettings(
             if (gestureMenu != null) add("gesture menu")
         }
 }
+
+@Serializable
+private data class PortableContentPreviews(
+    val showCallCards: Boolean? = null,
+    val showImages: Boolean = true,
+    val showLinkPreviews: Boolean = true,
+    val autoLoadOnUnmetered: Boolean = true,
+    val autoLoadOnMetered: Boolean = true,
+)
 
 @Serializable
 private data class PortableSelfAvatar(

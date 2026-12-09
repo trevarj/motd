@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.settings
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.attachment.AttachmentPrefsImpl
+import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.inMemoryDb
@@ -48,6 +49,7 @@ class SettingsScreenViewModelsTest {
                         NetworkRepositoryImpl(db.networkDao()),
                         AppearancePrefsImpl(context),
                         AttachmentPrefsImpl(context),
+                        CallPrefs(context),
                     )
                 vm.setQuery("presence")
                 val state = vm.state.first { it.query == "presence" && it.networks.isNotEmpty() }

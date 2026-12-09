@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.attachment.AttachmentBackend
@@ -43,27 +44,35 @@ class SecuritySettingsScreenTest {
         var uploadsOpened = false
         compose.setContent {
             MotdTheme(dynamicColor = false) {
-                SecuritySettingsContent(
-                    state = state,
-                    onOpenDirectConnections = {},
-                    onOpenUploads = { uploadsOpened = true },
-                    onHideRecentsPreviews = {},
-                    onSendTypingIndicators = { state = state.copy(settings = state.settings.copy(sendTypingIndicators = it)) },
-                    onShowTypingIndicators = { state = state.copy(settings = state.settings.copy(showTypingIndicators = it)) },
-                    onShowImages = {},
-                    onShowLinkPreviews = {},
-                    onAutoLoadOnUnmetered = {},
-                    onAutoLoadOnMetered = {},
-                    onShowSharedAvatars = {},
-                    onVoiceEncryptionDefault = {},
-                    onUpdateUploads = {},
-                )
+                SettingsScaffold(title = "Privacy", onBack = {}) {
+                    SecuritySettingsContent(
+                        state = state,
+                        onOpenDirectConnections = {},
+                        onOpenUploads = { uploadsOpened = true },
+                        onHideRecentsPreviews = {},
+                        onSendTypingIndicators = { state = state.copy(settings = state.settings.copy(sendTypingIndicators = it)) },
+                        onShowTypingIndicators = { state = state.copy(settings = state.settings.copy(showTypingIndicators = it)) },
+                        onShowImages = {},
+                        onShowLinkPreviews = {},
+                        onShowCallCards = {},
+                        onSetCallProviderBase = { _, _ -> },
+                        onAutoLoadOnUnmetered = {},
+                        onAutoLoadOnMetered = {},
+                        onShowSharedAvatars = {},
+                        onVoiceEncryptionDefault = {},
+                        onUpdateUploads = {},
+                    )
+                }
             }
         }
 
         compose.onNodeWithTag("settings_switch_send_typing_indicators_row").assertIsDisplayed()
         compose.onNodeWithTag("settings_switch_show_typing_indicators_row").assertIsDisplayed()
-        compose.onNodeWithTag("settings_upload_privacy_unavailable").assertIsDisplayed().performClick()
+        compose
+            .onNodeWithTag("settings_upload_privacy_unavailable")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.runOnIdle { assertTrue(uploadsOpened) }
     }
 
@@ -80,6 +89,8 @@ class SecuritySettingsScreenTest {
                     onShowTypingIndicators = {},
                     onShowImages = {},
                     onShowLinkPreviews = {},
+                    onShowCallCards = {},
+                    onSetCallProviderBase = { _, _ -> },
                     onAutoLoadOnUnmetered = {},
                     onAutoLoadOnMetered = {},
                     onShowSharedAvatars = {},
@@ -95,19 +106,21 @@ class SecuritySettingsScreenTest {
 
     @Test
     fun remoteContentSwitchesRenderWithTheirConfiguredStates() {
+        var voiceInvitesEnabled by mutableStateOf(false)
+        var previews by mutableStateOf(
+            ContentPreviewConfig(
+                showImages = true,
+                autoLoadOnUnmetered = false,
+                autoLoadOnMetered = true,
+                showLinkPreviews = true,
+                showCallCards = false,
+            ),
+        )
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 SecuritySettingsContent(
-                    state =
-                        SecuritySettingsUiState(
-                            contentPreviews =
-                                ContentPreviewConfig(
-                                    showImages = true,
-                                    autoLoadOnUnmetered = false,
-                                    autoLoadOnMetered = true,
-                                    showLinkPreviews = true,
-                                ),
-                        ),
+                    state = SecuritySettingsUiState(contentPreviews = previews),
+                    voiceInvitesEnabled = voiceInvitesEnabled,
                     onOpenDirectConnections = {},
                     onOpenUploads = {},
                     onHideRecentsPreviews = {},
@@ -115,6 +128,8 @@ class SecuritySettingsScreenTest {
                     onShowTypingIndicators = {},
                     onShowImages = {},
                     onShowLinkPreviews = {},
+                    onShowCallCards = { previews = previews.copy(showCallCards = it) },
+                    onSetCallProviderBase = { _, _ -> },
                     onAutoLoadOnUnmetered = {},
                     onAutoLoadOnMetered = {},
                     onShowSharedAvatars = {},
@@ -130,6 +145,23 @@ class SecuritySettingsScreenTest {
         compose.onNodeWithTag("settings_switch_show_link_previews_row").assertIsOn()
         compose.onNodeWithTag("settings_switch_show_shared_avatars_row").assertIsOn()
         compose.onNodeWithTag("settings_switch_voice_encryption_row").assertIsOff()
+
+        val cards = compose.onNodeWithTag("settings_switch_show_call_cards_row")
+        val providers = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.settings_call_providers))
+        cards.assertDoesNotExist()
+        providers.assertDoesNotExist()
+
+        compose.runOnIdle { voiceInvitesEnabled = true }
+        providers.assertExists()
+        cards.assertIsOff().performClick().assertIsOn()
+
+        compose.runOnIdle { voiceInvitesEnabled = false }
+        cards.assertDoesNotExist()
+        providers.assertDoesNotExist()
+        compose.onNodeWithTag("settings_switch_show_link_previews_row").assertIsOn()
+
+        compose.runOnIdle { voiceInvitesEnabled = true }
+        cards.assertIsOn()
     }
 
     @Test
@@ -167,6 +199,8 @@ class SecuritySettingsScreenTest {
                         onShowTypingIndicators = {},
                         onShowImages = {},
                         onShowLinkPreviews = {},
+                        onShowCallCards = {},
+                        onSetCallProviderBase = { _, _ -> },
                         onAutoLoadOnUnmetered = {},
                         onAutoLoadOnMetered = {},
                         onShowSharedAvatars = {},

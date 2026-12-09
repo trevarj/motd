@@ -16,6 +16,7 @@ import io.github.trevarj.motd.avatar.METADATA_V3_CAP
 import io.github.trevarj.motd.avatar.metadataVersion
 import io.github.trevarj.motd.bouncer.isBouncerConsole
 import io.github.trevarj.motd.bouncer.redactBouncerServCommand
+import io.github.trevarj.motd.call.CALL_LINK_PREFIX
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.HistorySyncOverrideRow
@@ -161,6 +162,17 @@ internal fun scheduledDestinationMatches(
             else -> false
         }
 
+internal fun SingleLineDestination.matches(
+    buffer: BufferEntity,
+    rules: IrcIdentityRules,
+): Boolean =
+    type == buffer.type &&
+        !buffer.dismissed && buffer.pendingCloseAt == null &&
+        (type == BufferType.QUERY || (type == BufferType.CHANNEL && buffer.joined)) &&
+        rules.normalize(target) == rules.normalize(buffer.ircTarget)
+
+internal fun singleLinePayloadBudget(target: String): Int = minOf(ConnectionManagerImpl.MAX_BYTES, 512 - "PRIVMSG  :\r\n".length - target.toByteArray(Charsets.UTF_8).size)
+
 internal data class OutgoingMessageChunk(
     val wireText: String,
     val displayText: String,
@@ -202,7 +214,15 @@ internal fun prepareOutgoingMessageChunks(
     isBouncerServ: Boolean,
     maxBytes: Int = ConnectionManagerImpl.MAX_BYTES,
     preferLogicalMultiline: Boolean = false,
+    requireSingleLine: Boolean = false,
 ): List<OutgoingMessageChunk> {
+    if (requireSingleLine) {
+        if (isBouncerServ || text.isBlank() || '\r' in text || '\n' in text || text.toByteArray(Charsets.UTF_8).size > maxBytes) {
+            return emptyList()
+        }
+        val plain = plainIrcText(text)
+        return listOf(OutgoingMessageChunk(text, plain, MessageKind.PRIVMSG, text.takeIf { it != plain }))
+    }
     if (isBouncerServ && ('\r' in text || '\n' in text || text.toByteArray(Charsets.UTF_8).size > maxBytes)) {
         return emptyList()
     }
@@ -415,7 +435,8 @@ internal fun isGenericRetryEligible(
     message.isSelf && message.failed && message.msgid == null &&
         // SERVER covers the bouncer console; a user merely nicked BouncerServ elsewhere may retry.
         buffer.type != BufferType.SERVER &&
-        !message.text.contains("<redacted>")
+        !message.text.contains("<redacted>") &&
+        !message.text.startsWith(CALL_LINK_PREFIX)
 
 internal data class CurrentReadTarget(
     val buffer: BufferEntity,
@@ -2990,7 +3011,17 @@ class ConnectionManagerImpl
             replyToEventId: Long?,
             channelContext: String?,
             singleRowLabel: String?,
-        ): SendAcceptance = sendMessageInternal(bufferId, text, replyToEventId, channelContext, notificationClient = null, singleRowLabel = singleRowLabel)
+            singleLineDestination: SingleLineDestination?,
+        ): SendAcceptance =
+            sendMessageInternal(
+                bufferId,
+                text,
+                replyToEventId,
+                channelContext,
+                notificationClient = null,
+                singleRowLabel = singleRowLabel,
+                singleLineDestination = singleLineDestination,
+            )
 
         override suspend fun sendNotificationReply(
             bufferId: Long,
@@ -3234,6 +3265,7 @@ class ConnectionManagerImpl
             notificationClient: IrcClient?,
             scheduled: ScheduledAttempt? = null,
             singleRowLabel: String? = null,
+            singleLineDestination: SingleLineDestination? = null,
         ): SendAcceptance =
             sendLifecycle.sending {
                 ensurePendingRecovered()
@@ -3246,6 +3278,16 @@ class ConnectionManagerImpl
                 val buffer =
                     bufferDao.observeById(bufferId)
                         ?: return@sending SendAcceptance.Rejected(SendRejectionReason.BUFFER_NOT_FOUND)
+                val requireSingleLine = singleLineDestination != null
+                val pinnedRecipientMatches =
+                    singleLineDestination?.let { expected ->
+                        val rules = identityRules(buffer.networkId)
+                        val matches: (BufferEntity) -> Boolean = { expected.matches(it, rules) }
+                        matches
+                    }
+                if (pinnedRecipientMatches?.invoke(buffer) == false) {
+                    return@sending SendAcceptance.Rejected(SendRejectionReason.BUFFER_NOT_FOUND)
+                }
                 // The soju console is the one SERVER-typed room that accepts writes.
                 if (buffer.type == BufferType.SERVER && !buffer.isBouncerConsole) {
                     return@sending SendAcceptance.Rejected(SendRejectionReason.UNSUPPORTED_BUFFER)
@@ -3283,6 +3325,7 @@ class ConnectionManagerImpl
                 val bouncerServConsole = buffer.isBouncerConsole
                 val preferLogicalMultiline =
                     scheduled == null &&
+                        !requireSingleLine &&
                         client != null &&
                         ready != null &&
                         !bouncerServConsole &&
@@ -3295,7 +3338,9 @@ class ConnectionManagerImpl
                     prepareOutgoingMessageChunks(
                         delivery.text,
                         bouncerServConsole,
+                        maxBytes = if (requireSingleLine) singleLinePayloadBudget(buffer.ircTarget) else MAX_BYTES,
                         preferLogicalMultiline = preferLogicalMultiline,
+                        requireSingleLine = requireSingleLine,
                     )
                 if (chunks.isEmpty()) {
                     return@sending SendAcceptance.Rejected(SendRejectionReason.INVALID_CONTENT)
@@ -3331,8 +3376,8 @@ class ConnectionManagerImpl
                                 replyToMsgid = parent?.msgid,
                                 channelContext = channelContext,
                                 requireChannelMembership = notificationClient != null,
-                                scheduledDestinationMatches =
-                                    scheduled?.let { attempt ->
+                                destinationMatches =
+                                    pinnedRecipientMatches ?: scheduled?.let { attempt ->
                                         { destination -> scheduledDestinationMatches(attempt.message, destination) }
                                     },
                             )
@@ -3350,18 +3395,23 @@ class ConnectionManagerImpl
                     networkId = buffer.networkId,
                     eventIds = eventIds,
                     committedRows = durable,
-                    transition = {
+                    transition = transition@{
                         // Serialize only the wire, inside post-commit cancellation protection.
                         sendLocks.getOrPut(buffer.networkId) { Mutex() }.withLock {
+                            val currentBuffer = bufferDao.observeById(bufferId)
+                            if (pinnedRecipientMatches != null && (currentBuffer == null || !pinnedRecipientMatches(currentBuffer))) {
+                                eventProcessor.failPendingEvents(eventIds)
+                                return@transition ImmediateWireAcceptance.FAILED
+                            }
                             writeDurablePlan(
-                                buffer = bufferDao.observeById(bufferId) ?: buffer,
+                                buffer = currentBuffer ?: buffer,
                                 client = client,
                                 ready = ready,
                                 planned = planned,
                                 eventIds = eventIds,
                                 replyToMsgid = delivery.wireReplyToMsgid,
                                 channelContext = channelContext,
-                                forceLegacy = scheduled != null,
+                                forceLegacy = scheduled != null || requireSingleLine,
                                 scheduled = scheduled,
                             )
                         }

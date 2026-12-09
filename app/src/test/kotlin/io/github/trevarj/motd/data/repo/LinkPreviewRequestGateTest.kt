@@ -446,6 +446,8 @@ class LinkPreviewRequestGateTest {
             state.value = state.value.copy(showLinkPreviews = show)
         }
 
+        override suspend fun setShowCallCards(show: Boolean) = Unit
+
         override suspend fun setAutoLoadOnUnmetered(enabled: Boolean) = Unit
 
         override suspend fun setAutoLoadOnMetered(enabled: Boolean) = Unit

@@ -1755,7 +1755,7 @@ class ConfigurationBackupRepositoryTest {
         }
 
     @Test
-    fun contentPreviewAutomaticLoadingRoundTripsAndOldBackupsDefaultOn() =
+    fun contentPreviewsRoundTripAndOldBackupsKeepTheLocalCallCardChoice() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val prefs = ContentPreviewPrefsImpl(context)
@@ -1763,14 +1763,17 @@ class ConfigurationBackupRepositoryTest {
 
             prefs.setShowImages(false)
             prefs.setShowLinkPreviews(false)
+            prefs.setShowCallCards(false)
             prefs.setAutoLoadOnUnmetered(false)
             prefs.setAutoLoadOnMetered(false)
             val raw = backup.exportToString(mode = BackupExportMode.CREDENTIALS_EXCLUDED, nowEpochMillis = 1_000L)
             assertFalse(raw.contains("directMediaOnProxiedNetworks"))
 
+            prefs.setShowCallCards(true)
             prefs.setAutoLoadOnUnmetered(true)
             prefs.setAutoLoadOnMetered(true)
             backup.import(raw, importMode = BackupImportMode.MERGE)
+            assertFalse(prefs.config.first().showCallCards)
             assertFalse(prefs.config.first().autoLoadOnUnmetered)
             assertFalse(prefs.config.first().autoLoadOnMetered)
 
@@ -1791,6 +1794,7 @@ class ConfigurationBackupRepositoryTest {
                     showLinkPreviews = false,
                     autoLoadOnUnmetered = false,
                     autoLoadOnMetered = false,
+                    showCallCards = false,
                 ),
                 prefs.config.first(),
             )
@@ -1799,6 +1803,7 @@ class ConfigurationBackupRepositoryTest {
 
             val oldRaw =
                 legacyRaw
+                    .replace(Regex("""\s*\"showCallCards\": false,"""), "")
                     .replace(Regex("""\s*\"autoLoadOnUnmetered\": false,"""), "")
                     .replace(Regex("""\s*\"autoLoadOnMetered\": false,"""), "")
             prefs.setAutoLoadOnUnmetered(false)
@@ -1806,6 +1811,7 @@ class ConfigurationBackupRepositoryTest {
             backup.import(oldRaw, importMode = BackupImportMode.MERGE)
             assertTrue(prefs.config.first().autoLoadOnUnmetered)
             assertTrue(prefs.config.first().autoLoadOnMetered)
+            assertFalse(prefs.config.first().showCallCards)
         }
 
     @Test

@@ -2,6 +2,8 @@ package io.github.trevarj.motd.ui.share
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.trevarj.motd.call.CallPrefs
+import io.github.trevarj.motd.call.CallProvider
 import io.github.trevarj.motd.data.db.DirectShareRoomRow
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.prefs.SettingsRepository
@@ -62,11 +64,23 @@ class PendingShareStore
         internal fun handOff(
             bufferId: Long,
             share: PendingShare,
-            pushText: (String) -> Unit,
+            providerBases: Map<CallProvider, String>? = null,
+            pushText: (ComposerPrefill) -> Unit,
         ): Boolean =
             when (share) {
-                is PendingShare.Attachment -> assignPendingAttachment(bufferId, share)
-                is PendingShare.Text -> consumeIfUnchanged(share).also { claimed -> if (claimed) pushText(share.text) }
+                is PendingShare.Attachment -> {
+                    assignPendingAttachment(bufferId, share)
+                }
+
+                // Only an enabled picker hands off call recognition; direct reviews choose their own action.
+                is PendingShare.Text -> {
+                    consumeIfUnchanged(share).also { claimed ->
+                        if (claimed) {
+                            val prefill = providerBases?.let { callInviteFromSharedText(share.text, it) }
+                            pushText(prefill ?: ComposerPrefill(share.text))
+                        }
+                    }
+                }
             }
 
         /** Return and clear the un-assigned payload. */
@@ -128,7 +142,10 @@ class ShareDestinations
         private val settings: SettingsRepository,
         private val shares: PendingShareStore,
         private val drafts: ComposerDraftStore,
+        private val callPrefs: CallPrefs,
     ) {
+        internal val callInvitesEnabled get() = callPrefs.enabled
+
         suspend fun directTarget(roomId: Long): DirectShareRoomRow? =
             try {
                 if (settings.notificationPreview.first() == NotificationPreview.GENERIC ||
@@ -148,8 +165,9 @@ class ShareDestinations
                 null
             }
 
-        fun pick(
+        internal fun pick(
             roomId: Long,
             share: PendingShare,
-        ): Boolean = shares.handOff(roomId, share) { drafts.push(roomId, ComposerPrefill(it)) }
+            providerBases: Map<CallProvider, String>? = null,
+        ): Boolean = shares.handOff(roomId, share, providerBases) { drafts.push(roomId, it) }
     }

@@ -273,6 +273,7 @@ class AiLabsScreenUiTest {
                         onBack = {},
                         onGesturesChanged = {},
                         onDickordChanged = {},
+                        onVoiceInvitesChanged = {},
                         onOpenAi = { opened = true },
                         target = SettingsTarget.AI,
                     )
@@ -316,6 +317,7 @@ class AiLabsScreenUiTest {
                     onBack = {},
                     onGesturesChanged = {},
                     onDickordChanged = { changed = it },
+                    onVoiceInvitesChanged = {},
                     target = SettingsTarget.DICKORD,
                 )
             }
@@ -344,6 +346,7 @@ class AiLabsScreenUiTest {
                     onGlobalFeedChanged = { toggleRequests++ },
                     onDickordChanged = { toggleRequests++ },
                     onEbooksChanged = { toggleRequests++ },
+                    onVoiceInvitesChanged = { toggleRequests++ },
                     target = SettingsTarget.DICKORD,
                 )
             }
@@ -359,6 +362,29 @@ class AiLabsScreenUiTest {
             if (modeEnabled) toggle.assertIsOn() else toggle.assertIsOff()
             assertEquals(0, toggleRequests)
         }
+    }
+
+    @Test
+    fun `voice invites search highlights the Labs switch and it starts off`() {
+        var state by mutableStateOf(LabsUiState())
+        compose.setContent {
+            MotdTheme {
+                LabsContent(
+                    state = state,
+                    onBack = {},
+                    onGesturesChanged = {},
+                    onDickordChanged = {},
+                    onVoiceInvitesChanged = { state = state.copy(voiceInvitesEnabled = it) },
+                    target = SettingsTarget.VOICE_INVITES,
+                )
+            }
+        }
+
+        compose.onNodeWithTag("settings_target_highlight_VOICE_INVITES", useUnmergedTree = true).assertExists()
+        val toggle = compose.onNodeWithTag("labs_voice_invites").performScrollTo()
+        toggle.assertIsOff().performClick()
+        toggle.assertIsOn().performClick()
+        toggle.assertIsOff()
     }
 
     @Test

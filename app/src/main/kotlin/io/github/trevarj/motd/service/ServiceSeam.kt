@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.service
 
+import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.db.TimelineEventId
@@ -19,6 +20,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 enum class DeliveryMode { PERSISTENT_SOCKET, UNIFIED_PUSH }
+
+data class SingleLineDestination(
+    val type: BufferType,
+    val target: String,
+)
 
 enum class SendRejectionReason {
     BUFFER_NOT_FOUND,
@@ -243,6 +249,7 @@ interface ConnectionManager {
         replyToEventId: TimelineEventId? = null,
         channelContext: String? = null,
         singleRowLabel: String? = null,
+        singleLineDestination: SingleLineDestination? = null,
     ): SendAcceptance
 
     /** Prepare the current connection before accepting a notification reply into the timeline. */

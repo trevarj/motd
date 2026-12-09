@@ -9,6 +9,8 @@ import android.os.Parcel
 import android.os.Process
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.call.CallProvider
+import io.github.trevarj.motd.ui.chat.ComposerPrefill
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -66,6 +68,41 @@ class ParseSharedContentTest {
     @Test fun plainTextShareBecomesText() {
         val share = parseSharedContent(sendIntent(type = "text/plain", text = "hello"))
         assertEquals(PendingShare.Text("hello"), share)
+    }
+
+    @Test fun shareRecognizesGuestLinkWithoutRewritingItsKeyOrNote() {
+        val url = "https://signal.link/call/#key=ZX%2F9_-%21"
+        val text = "Tonight's room:\n$url\nBring headphones."
+        val share = parseSharedContent(sendIntent(type = "text/plain", text = text)) as PendingShare.Text
+        assertEquals(ComposerPrefill(text, callInvite = true), callInviteFromSharedText(share.text))
+        assertEquals(SharedCallDraft(url, "Tonight's room: Bring headphones."), sharedCallDraft(share.text, emptyMap()))
+    }
+
+    @Test fun anUnknownHttpsShareNeedsAnExplicitLabelOrConfiguredProvider() {
+        val url = "https://calls.example.org/rooms/Friday?guest=a%2Bb#key=opaque."
+        assertNull(callInviteFromSharedText("Join us at $url"))
+        val labeled = "Call link: $url Join us"
+        assertEquals(ComposerPrefill(labeled, callInvite = true), callInviteFromSharedText(labeled))
+        assertEquals(SharedCallDraft(url, "Join us"), sharedCallDraft(labeled, emptyMap()))
+
+        val providerBases = mapOf(CallProvider.JITSI to "https://calls.example.org/rooms")
+        val configured = "Join us at <$url>"
+        assertEquals(ComposerPrefill(configured, callInvite = true), callInviteFromSharedText(configured, providerBases))
+        assertEquals(SharedCallDraft(url, "Join us at"), sharedCallDraft(configured, providerBases))
+    }
+
+    @Test fun multiLinkCodeAndJoinSharesStayOrdinaryText() {
+        val url = "https://meet.google.com/abc-defg-hij"
+        listOf(
+            "$url https://example.org",
+            "$url $url",
+            "$url ircs://irc.example.org/channel",
+            "`$url`",
+            "```\n$url\n```",
+            "Call link: ircs://irc.example.org/channel",
+            "Call link: motd://invite?v=payload",
+            "Call link: https://github.com/trevarj/motd/releases/latest#motd-invite=payload",
+        ).forEach { text -> assertNull(text, callInviteFromSharedText(text)) }
     }
 
     @Test fun streamShareBecomesFileWithDeclaredMime() {

@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -136,12 +138,17 @@ fun ChannelInfoScreen(
     onOpenNetworkSettings: (Long) -> Unit = {},
     onOpenNetworkTools: ((Long) -> Unit)? = null,
     viewModel: ChannelInfoViewModel = hiltViewModel(),
+    returnToChat: Boolean = false,
 ) {
     LaunchedEffect(bufferId) { viewModel.init(bufferId) }
     DisposableEffect(viewModel, bufferId) {
         onDispose { viewModel.closeBanList() }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val callInvitesEnabled by viewModel.callInvitesEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val joinedChannel =
+        state.buffer?.let { it.id == bufferId && it.type == BufferType.CHANNEL && it.joined && it.pendingCloseAt == null } == true
+    val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val nickSheet by viewModel.nickSheet.collectAsStateWithLifecycle()
     val topicMutation by viewModel.topicMutation.collectAsStateWithLifecycle()
@@ -364,10 +371,11 @@ fun ChannelInfoScreen(
 
     // Nick sheet: shared with the chat timeline. Moderation shown only when op.
     nickSheet?.let { sheet ->
+        val isSelf = state.selfNick?.let { state.identityRules.normalize(it) == state.identityRules.normalize(sheet.nick) } == true
         NickActionSheet(
             nick = sheet.nick,
             networkId = state.buffer?.networkId,
-            isSelf = state.selfNick?.let { state.identityRules.normalize(it) == state.identityRules.normalize(sheet.nick) } == true,
+            isSelf = isSelf,
             isFriend = state.identityRules.matchesConfiguredNick(sheet.nick, state.friends),
             isFool = state.identityRules.matchesConfiguredNick(sheet.nick, state.fools),
             canModerate = state.canModerate,
@@ -411,6 +419,19 @@ fun ChannelInfoScreen(
                 viewModel.dismissNickSheet()
                 inviteNick = sheet.nick
             },
+            onCallInvite =
+                if (callInvitesEnabled && joinedChannel && !isSelf && !isDickordRelayNick(sheet.nick)) {
+                    {
+                        scope.launch {
+                            viewModel.startCallInvite(sheet.nick) { id ->
+                                viewModel.dismissNickSheet()
+                                if (returnToChat) onBack() else onOpenBuffer(id)
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
             onOp = { grant -> viewModel.setMemberMode(sheet.nick, 'o', grant) },
             onVoice = { grant -> viewModel.setMemberMode(sheet.nick, 'v', grant) },
             onKick = { reason ->
@@ -470,7 +491,7 @@ fun ChannelInfoScreen(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
-fun ChannelInfoContent(
+internal fun ChannelInfoContent(
     state: ChannelInfoUiState,
     onBack: () -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },

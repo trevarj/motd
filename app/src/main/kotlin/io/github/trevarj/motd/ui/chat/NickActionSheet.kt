@@ -148,6 +148,7 @@ internal fun NickActionSheet(
     onEditConversationAvatar: () -> Unit = {},
     relayIdentity: Boolean = false,
     onPrivateNote: (suspend () -> Unit)? = null,
+    onCallInvite: (() -> Unit)? = null,
 ) {
     var kickTarget by remember { mutableStateOf(false) }
     var banTarget by remember { mutableStateOf(false) }
@@ -274,6 +275,14 @@ internal fun NickActionSheet(
                         stringResource(R.string.nick_sheet_invite_to_channel),
                         invite,
                         tag = "nick_sheet_invite_to_channel",
+                    )
+                }
+                onCallInvite?.takeUnless { isDickordRelayNick(nick) }?.let { invite ->
+                    NickAction(
+                        Icons.Filled.RecordVoiceOver,
+                        stringResource(R.string.call_invite_action),
+                        invite,
+                        tag = "nick_sheet_call_invite",
                     )
                 }
             }

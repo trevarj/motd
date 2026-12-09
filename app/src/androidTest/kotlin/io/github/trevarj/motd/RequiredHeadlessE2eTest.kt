@@ -14,6 +14,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -25,6 +26,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
@@ -62,6 +65,7 @@ import io.github.trevarj.motd.attachment.assertVideoPipeFailureRemovesStagedInpu
 import io.github.trevarj.motd.attachment.forBackend
 import io.github.trevarj.motd.audio.VoiceSendProgress
 import io.github.trevarj.motd.audio.VoiceSendRequest
+import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.ObfsMode
@@ -1322,6 +1326,7 @@ class RequiredHeadlessE2eTest {
             }
             exerciseStructuredSearch(bootstrap, network, keyword, word)
             exerciseConversationGallery(shared, tail)
+            exerciseCallInvite(bootstrap, bufferId, probe)
             requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
             chats.awaitTag("chatlist_row_$bufferId")
             val keywordRow = "activity_row_${keyword.id}"
@@ -1473,6 +1478,78 @@ class RequiredHeadlessE2eTest {
                 networks.updateNetwork(record.copy(name = originalName))
             }
         }
+    }
+
+    private fun exerciseCallInvite(
+        bootstrap: E2eBootstrap,
+        bufferId: Long,
+        probe: MessageLifecycleProbe,
+    ) {
+        val chat = ChatRobot(compose)
+        val timeline = TimelineRobot(compose)
+        val url = "https://meet.google.com/xyz-abcd-efg"
+        val message = "Call link: $url"
+        val chats = ChatListRobot(compose)
+        val settings = SettingsRobot(compose)
+        val prefs = CallPrefs(InstrumentationRegistry.getInstrumentation().targetContext)
+        val incoming = "https://meet.google.com/abc-defg-hij"
+        FixtureIrcClient.connect(bootstrap.args).use { peer -> peer.sendMessage(bootstrap.args.channel, incoming) }
+        val incomingRow = runBlocking { probe.awaitCanonicalFromAnySender(incoming, bufferId) }
+        if (timeline.isPresent("chat_scroll_to_bottom_fab")) timeline.scrollToBottom()
+        timeline.assertMessageVisible(incomingRow.tag())
+        compose.onNodeWithTag("call_link_card", useUnmergedTree = true).assertDoesNotExist()
+        chat.click("chat_overflow")
+        chat.awaitTag("chat_open_links")
+        compose.onNodeWithTag("chat_call_invite", useUnmergedTree = true).assertDoesNotExist()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        chat.awaitTagGone("chat_open_links")
+        requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        chats.awaitTag("chatlist_row_$bufferId")
+        settings.open()
+        settings.scrollToAndClick("settings_category_labs")
+        settings.awaitTag("labs_voice_invites")
+        val labsSwitch = compose.onNodeWithTag("labs_voice_invites", useUnmergedTree = true)
+        labsSwitch.performScrollTo().assertIsOff().performClick()
+        runBlocking { withTimeout(10_000) { prefs.enabled.first { it } } }
+        labsSwitch.assertIsOn()
+        settings.click("settings_back")
+        settings.returnToRoot()
+        settings.click("settings_back")
+        chats.open(bufferId)
+        timeline.awaitTag("chat_timeline")
+        timeline.awaitEntryVeilLifted()
+        if (timeline.isPresent("chat_scroll_to_bottom_fab")) timeline.scrollToBottom()
+        timeline.awaitTag("call_link_card")
+        chat.click("chat_overflow")
+        chat.click("chat_call_invite")
+        chat.replace("call_invite_url", url)
+        chat.click("call_invite_cancel")
+        chat.awaitTagGone("call_invite_url")
+        assertTrue(
+            runBlocking {
+                bootstrap.seams
+                    .search()
+                    .search(url, bufferId)
+                    .first()
+                    .hits
+                    .isEmpty()
+            },
+        )
+        if (timeline.isPresent("chat_scroll_to_bottom_fab")) timeline.scrollToBottom()
+        FixtureIrcClient.connect(bootstrap.args).use { peer ->
+            chat.click("chat_overflow")
+            chat.click("chat_call_invite")
+            chat.replace("call_invite_url", url)
+            chat.click("call_invite_send")
+            chat.awaitTagGone("call_invite_url")
+            peer.awaitMessage(bootstrap.args.channel, message)
+        }
+        val canonical = runBlocking { probe.awaitCanonical(message, bufferId) }
+        timeline.assertMessageVisible(canonical.tag())
+        timeline.awaitTag("call_link_card")
+        milestones.record("channel_call_invite_card", "buffer=$bufferId event=${canonical.id}")
+        runBlocking { prefs.setEnabled(false) }
+        timeline.awaitTagGone("call_link_card")
     }
 
     private fun exerciseConversationGallery(

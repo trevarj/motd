@@ -75,6 +75,7 @@ internal open class NoopConnectionManager(
         replyToEventId: TimelineEventId?,
         channelContext: String?,
         singleRowLabel: String?,
+        singleLineDestination: io.github.trevarj.motd.service.SingleLineDestination?,
     ): SendAcceptance = SendAcceptance.Accepted(emptyList())
 
     override suspend fun sendNotificationReply(

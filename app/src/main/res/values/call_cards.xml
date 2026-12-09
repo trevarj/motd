@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="call_card_title">Call link</string>
+    <string name="call_card_open">Open</string>
+    <string name="call_card_open_discord">Open in Discord</string>
+    <string name="call_card_inline">%1$s · %2$s · %3$s</string>
+    <string name="call_card_no_handler">No app could open this call link</string>
+    <string name="call_card_copy_title">Copy this call link?</string>
+    <string name="call_card_copy">Copy original link</string>
+</resources>

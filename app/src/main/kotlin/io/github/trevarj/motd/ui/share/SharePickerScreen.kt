@@ -29,16 +29,22 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.call.CallPrefs
+import io.github.trevarj.motd.call.CallProvider
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.repo.BufferRepository
 import io.github.trevarj.motd.ui.chatlist.ChatListRowItem
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
@@ -62,6 +68,12 @@ internal fun filterShareTargets(
     }
 }
 
+@JvmInline
+private value class PickerCallRecognition(
+    val providerBases: Map<CallProvider, String>?,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SharePickerViewModel
     @Inject
@@ -69,20 +81,30 @@ class SharePickerViewModel
         private val bufferRepository: BufferRepository,
         private val store: PendingShareStore,
         private val destinations: ShareDestinations,
+        callPrefs: CallPrefs,
     ) : ViewModel() {
         private val queryState = MutableStateFlow("")
         val query: StateFlow<String> = queryState.asStateFlow()
         private val share = store.peek()
+        private val callRecognition =
+            (
+                if (share is PendingShare.Text) {
+                    callPrefs.enabled.flatMapLatest { enabled ->
+                        if (enabled) callPrefs.providerBases.map(::PickerCallRecognition) else flowOf(PickerCallRecognition(null))
+                    }
+                } else {
+                    flowOf(PickerCallRecognition(null))
+                }
+            ).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         // Set once the payload leaves this screen (picked or explicitly dismissed) so teardown never
         // discards someone else's parked share.
         private var handled = false
 
         val targets: StateFlow<List<ChatListRow>> =
-            bufferRepository
-                .observeChatList()
-                .combine(queryState, ::filterShareTargets)
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            combine(bufferRepository.observeChatList(), queryState, callRecognition) { rows, query, recognition ->
+                if (recognition == null) emptyList() else filterShareTargets(rows, query)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
         fun onQueryChange(value: String) {
             queryState.value = value
@@ -91,7 +113,8 @@ class SharePickerViewModel
         /** Picking only hands off a draft or files; it never sends a message. */
         fun pick(bufferId: Long): Boolean {
             val current = share ?: return false
-            handled = destinations.pick(bufferId, current)
+            val recognition = callRecognition.value ?: return false
+            handled = destinations.pick(bufferId, current, recognition.providerBases)
             return handled
         }
 

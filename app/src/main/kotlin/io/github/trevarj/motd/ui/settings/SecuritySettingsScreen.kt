@@ -8,9 +8,14 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -32,6 +37,10 @@ import io.github.trevarj.motd.audio.VoicePrefs
 import io.github.trevarj.motd.avatar.AvatarConfig
 import io.github.trevarj.motd.avatar.AvatarController
 import io.github.trevarj.motd.avatar.AvatarPrefs
+import io.github.trevarj.motd.call.CallPrefs
+import io.github.trevarj.motd.call.CallProvider
+import io.github.trevarj.motd.call.configurableCallProviders
+import io.github.trevarj.motd.call.validCallProviderBase
 import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
@@ -39,6 +48,7 @@ import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
+import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -65,6 +75,7 @@ class SecuritySettingsViewModel
         private val avatarPrefs: AvatarPrefs,
         private val avatarController: AvatarController,
         private val attachmentPrefs: AttachmentPrefs,
+        private val callPrefs: CallPrefs,
     ) : ViewModel() {
         val state =
             combine(
@@ -76,6 +87,11 @@ class SecuritySettingsViewModel
                 ::SecuritySettingsUiState,
             ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SecuritySettingsUiState())
 
+        internal val voiceInvitesEnabled = callPrefs.enabled
+
+        internal val callProviderBases =
+            callPrefs.providerBases.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
         fun setHideRecentsPreviews(value: Boolean) = launch { settingsRepository.setHideRecentsPreviews(value) }
 
         fun setSendTypingIndicators(value: Boolean) = launch { settingsRepository.setSendTypingIndicators(value) }
@@ -85,6 +101,13 @@ class SecuritySettingsViewModel
         fun setShowImages(value: Boolean) = launch { contentPreviewPrefs.setShowImages(value) }
 
         fun setShowLinkPreviews(value: Boolean) = launch { contentPreviewPrefs.setShowLinkPreviews(value) }
+
+        fun setShowCallCards(value: Boolean) = launch { contentPreviewPrefs.setShowCallCards(value) }
+
+        internal fun setCallProviderBase(
+            provider: CallProvider,
+            base: String?,
+        ) = launch { callPrefs.setProviderBase(provider, base) }
 
         fun setAutoLoadOnUnmetered(value: Boolean) = launch { contentPreviewPrefs.setAutoLoadOnUnmetered(value) }
 
@@ -108,6 +131,8 @@ fun SecuritySettingsScreen(
     viewModel: SecuritySettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val voiceInvitesEnabled by viewModel.voiceInvitesEnabled.collectAsStateWithLifecycle(initialValue = false)
+    val callProviderBases by viewModel.callProviderBases.collectAsStateWithLifecycle()
     SettingsScaffold(
         title = stringResource(R.string.settings_security),
         onBack = onBack,
@@ -115,6 +140,8 @@ fun SecuritySettingsScreen(
     ) {
         SecuritySettingsContent(
             state = state,
+            voiceInvitesEnabled = voiceInvitesEnabled,
+            callProviderBases = callProviderBases,
             target = target,
             onOpenDirectConnections = onOpenDirectConnections,
             onOpenUploads = onOpenUploads,
@@ -123,6 +150,8 @@ fun SecuritySettingsScreen(
             onShowTypingIndicators = viewModel::setShowTypingIndicators,
             onShowImages = viewModel::setShowImages,
             onShowLinkPreviews = viewModel::setShowLinkPreviews,
+            onShowCallCards = viewModel::setShowCallCards,
+            onSetCallProviderBase = viewModel::setCallProviderBase,
             onAutoLoadOnUnmetered = viewModel::setAutoLoadOnUnmetered,
             onAutoLoadOnMetered = viewModel::setAutoLoadOnMetered,
             onShowSharedAvatars = viewModel::setShowSharedAvatars,
@@ -133,9 +162,11 @@ fun SecuritySettingsScreen(
 }
 
 @Composable
-fun SecuritySettingsContent(
+internal fun SecuritySettingsContent(
     state: SecuritySettingsUiState,
     target: SettingsTarget? = null,
+    voiceInvitesEnabled: Boolean = false,
+    callProviderBases: Map<CallProvider, String> = emptyMap(),
     onOpenDirectConnections: () -> Unit,
     onOpenUploads: () -> Unit,
     onHideRecentsPreviews: (Boolean) -> Unit,
@@ -143,6 +174,8 @@ fun SecuritySettingsContent(
     onShowTypingIndicators: (Boolean) -> Unit,
     onShowImages: (Boolean) -> Unit,
     onShowLinkPreviews: (Boolean) -> Unit,
+    onShowCallCards: (Boolean) -> Unit,
+    onSetCallProviderBase: (CallProvider, String?) -> Unit,
     onAutoLoadOnUnmetered: (Boolean) -> Unit,
     onAutoLoadOnMetered: (Boolean) -> Unit,
     onShowSharedAvatars: (Boolean) -> Unit,
@@ -227,6 +260,18 @@ fun SecuritySettingsContent(
             requestedTarget = target?.name,
             targetName = SettingsTarget.LINK_PREVIEWS.name,
         )
+        if (voiceInvitesEnabled) {
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SwitchRow(
+                title = stringResource(R.string.settings_show_call_cards),
+                subtitle = stringResource(R.string.settings_show_call_cards_desc),
+                checked = state.contentPreviews.showCallCards,
+                onCheckedChange = onShowCallCards,
+                switchTag = "settings_switch_show_call_cards",
+                requestedTarget = target?.name,
+                targetName = SettingsTarget.CALL_CARDS.name,
+            )
+        }
         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
         SwitchRow(
             title = stringResource(R.string.settings_show_shared_avatars),
@@ -266,6 +311,98 @@ fun SecuritySettingsContent(
             onClick = onOpenDirectConnections,
         )
     }
+    if (voiceInvitesEnabled) {
+        CallProviderControls(callProviderBases, target, onSetCallProviderBase)
+    }
+}
+
+@Composable
+private fun CallProviderControls(
+    bases: Map<CallProvider, String>,
+    target: SettingsTarget?,
+    onSetBase: (CallProvider, String?) -> Unit,
+) {
+    var editing by rememberSaveable { mutableStateOf<CallProvider?>(null) }
+    SettingsTarget(target?.name, SettingsTarget.CALL_PROVIDERS.name) { modifier ->
+        SettingsGroup(modifier = modifier, title = stringResource(R.string.settings_call_providers)) {
+            configurableCallProviders.forEachIndexed { index, provider ->
+                if (index != 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                SettingsNavigationRow(
+                    title = callProviderTitle(provider),
+                    value = bases[provider] ?: stringResource(R.string.settings_call_provider_unset),
+                    onClick = { editing = provider },
+                )
+            }
+        }
+    }
+
+    editing?.let { provider ->
+        CallProviderBaseDialog(
+            provider = provider,
+            initialBase = bases[provider].orEmpty(),
+            onSave = { base ->
+                onSetBase(provider, base)
+                editing = null
+            },
+            onDismiss = { editing = null },
+        )
+    }
+}
+
+@Composable
+private fun callProviderTitle(provider: CallProvider): String = if (provider == CallProvider.LIVEKIT) stringResource(R.string.settings_call_provider_livekit) else provider.label
+
+@Composable
+private fun CallProviderBaseDialog(
+    provider: CallProvider,
+    initialBase: String,
+    onSave: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by rememberSaveable(provider, initialBase) { mutableStateOf(initialBase) }
+    val base = text.trim()
+    val valid = base.isEmpty() || validCallProviderBase(base)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(callProviderTitle(provider)) },
+        text = {
+            OutlinedTextField(
+                colors = readableOutlinedTextFieldColors(),
+                value = text,
+                onValueChange = { text = it },
+                label = { Text(stringResource(R.string.settings_call_provider_base)) },
+                supportingText = {
+                    Text(
+                        stringResource(
+                            when {
+                                !valid -> R.string.settings_call_provider_invalid
+                                provider == CallProvider.LIVEKIT -> R.string.settings_call_provider_livekit_desc
+                                else -> R.string.settings_call_provider_base_desc
+                            },
+                        ),
+                    )
+                },
+                isError = !valid,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                colors = readableTextButtonColors(),
+                onClick = { onSave(base.ifEmpty { null }) },
+                enabled = valid,
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(colors = readableTextButtonColors(), onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Composable

@@ -123,11 +123,11 @@ import io.github.trevarj.motd.profile.ProfileKey
 import io.github.trevarj.motd.ui.chat.ChatLinkKind
 import io.github.trevarj.motd.ui.chat.InlineTextSegment
 import io.github.trevarj.motd.ui.chat.LocalWallpaperNeedsReadableBacking
+import io.github.trevarj.motd.ui.chat.bodyUriUrl
 import io.github.trevarj.motd.ui.chat.chatLinkKind
 import io.github.trevarj.motd.ui.chat.isHttpLink
 import io.github.trevarj.motd.ui.chat.parseColorHex
 import io.github.trevarj.motd.ui.chat.parseInlineCode
-import io.github.trevarj.motd.ui.chat.trimUrl
 import io.github.trevarj.motd.ui.chat.uriTokens
 import io.github.trevarj.motd.ui.profile.rememberIrcProfile
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
@@ -997,16 +997,7 @@ fun MessageBubble(
                 }
             }
 
-            if (shouldShowLinkPreview(linkPreview, linkPreviewLoading, linkPreviewResolved)) {
-                Box(Modifier.padding(top = 4.dp)) {
-                    LinkPreviewCard(
-                        preview = linkPreview,
-                        networkId = networkId,
-                        loading = linkPreviewLoading,
-                        onClick = onLinkPreviewClick,
-                    )
-                }
-            }
+            MessageLinkPreviewSlot(linkPreview, networkId, linkPreviewLoading, linkPreviewResolved, onLinkPreviewClick)
 
             Row(
                 modifier =
@@ -1349,16 +1340,7 @@ private fun ComfortableActionBubble(
                 }
             }
 
-            if (shouldShowLinkPreview(linkPreview, linkPreviewLoading, linkPreviewResolved)) {
-                Box(Modifier.padding(top = 4.dp)) {
-                    LinkPreviewCard(
-                        preview = linkPreview,
-                        networkId = networkId,
-                        loading = linkPreviewLoading,
-                        onClick = onLinkPreviewClick,
-                    )
-                }
-            }
+            MessageLinkPreviewSlot(linkPreview, networkId, linkPreviewLoading, linkPreviewResolved, onLinkPreviewClick)
 
             ReactionRow(
                 reactions = reactions,
@@ -1607,16 +1589,7 @@ private fun ActionMessageRow(
                 }
             }
 
-            if (shouldShowLinkPreview(linkPreview, linkPreviewLoading, linkPreviewResolved)) {
-                Box(Modifier.padding(top = 4.dp)) {
-                    LinkPreviewCard(
-                        preview = linkPreview,
-                        networkId = networkId,
-                        loading = linkPreviewLoading,
-                        onClick = onLinkPreviewClick,
-                    )
-                }
-            }
+            MessageLinkPreviewSlot(linkPreview, networkId, linkPreviewLoading, linkPreviewResolved, onLinkPreviewClick, compact = spacing.compact)
 
             ReactionRow(reactions = reactions, onReact = onReact, isSelf = isSelf, onOpenReactions = onOpenReactions)
         }
@@ -2281,16 +2254,7 @@ private fun TwoLineMessageRow(
                 }
             }
 
-            if (shouldShowLinkPreview(linkPreview, linkPreviewLoading, linkPreviewResolved)) {
-                Box(Modifier.padding(top = 4.dp)) {
-                    LinkPreviewCard(
-                        preview = linkPreview,
-                        networkId = networkId,
-                        loading = linkPreviewLoading,
-                        onClick = onLinkPreviewClick,
-                    )
-                }
-            }
+            MessageLinkPreviewSlot(linkPreview, networkId, linkPreviewLoading, linkPreviewResolved, onLinkPreviewClick)
 
             ReactionRow(reactions = reactions, onReact = onReact, isSelf = isSelf, onOpenReactions = onOpenReactions)
         }
@@ -2859,7 +2823,7 @@ private fun androidx.compose.ui.text.AnnotatedString.Builder.appendPlainLinksAnd
     var cursor = 0
     for (match in uriTokens(text)) {
         val start = match.range.first
-        val url = trimUrl(match.value)
+        val url = bodyUriUrl(text, match)
         appendPlain(cursor, start)
         when (if (includeNonWebLinks) chatLinkKind(url) else ChatLinkKind.WEB.takeIf { url.isHttpLink() }) {
             ChatLinkKind.WEB -> {

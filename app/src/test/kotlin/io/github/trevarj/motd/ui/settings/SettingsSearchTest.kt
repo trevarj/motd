@@ -207,6 +207,23 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun voiceInviteSearchFindsLabsWhileOffAndExposesCallControlsOnlyWhileOn() {
+        val off = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle)
+        val on = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle, voiceInvitesEnabled = true)
+        val lab = SettingsSearchDestination.Page(SettingsSearchPage.LABS, SettingsTarget.VOICE_INVITES)
+        val cards = SettingsSearchDestination.Page(SettingsSearchPage.SECURITY, SettingsTarget.CALL_CARDS)
+        val providers = SettingsSearchDestination.Page(SettingsSearchPage.SECURITY, SettingsTarget.CALL_PROVIDERS)
+
+        assertTrue(searchSettings("Voice and video invites", off).any { it.destination == lab })
+        assertTrue(searchSettings("Voice and video invites", on).any { it.destination == lab })
+        assertTrue(searchSettings("call cards", off).any { it.destination == lab })
+        assertTrue(searchSettings("LiveKit", off).any { it.destination == lab })
+        assertFalse(off.any { it.destination == cards || it.destination == providers })
+        assertTrue(searchSettings("call cards", on).any { it.destination == cards })
+        assertTrue(searchSettings("LiveKit", on).any { it.destination == providers })
+    }
+
+    @Test
     fun `notification policy searches open the notifications page rather than delivery`() {
         val entries = buildSettingsSearchEntries(emptyList(), ::resolve, ::networkTitle)
         val destination = SettingsSearchDestination.Page(SettingsSearchPage.NOTIFICATIONS, SettingsTarget.NOTIFICATIONS)

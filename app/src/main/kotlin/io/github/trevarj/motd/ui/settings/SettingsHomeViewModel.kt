@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.trevarj.motd.attachment.AttachmentPrefs
 import io.github.trevarj.motd.attachment.PasteBackendConfig
+import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.AppearancePrefs
@@ -34,8 +35,11 @@ class SettingsHomeViewModel
         networkRepository: NetworkRepository,
         appearancePrefs: AppearancePrefs,
         attachmentPrefs: AttachmentPrefs,
+        callPrefs: CallPrefs,
     ) : ViewModel() {
         private val query = MutableStateFlow("")
+
+        internal val voiceInvitesEnabled = callPrefs.enabled
 
         val state: StateFlow<SettingsHomeUiState> =
             combine(

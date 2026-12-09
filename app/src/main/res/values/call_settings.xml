@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="labs_voice_invites">Voice and video invites</string>
+    <string name="labs_voice_invites_desc">Share links to voice and video calls, and show call cards in chat when link previews and call cards are on.</string>
+    <string name="settings_search_keywords_voice_invites">call cards meeting invitations guest links self-hosted call providers %1$s %2$s %3$s %4$s</string>
+    <string name="settings_show_call_cards">Show call cards</string>
+    <string name="settings_show_call_cards_desc">Show a card for call links when link previews are on, without fetching a preview.</string>
+    <string name="settings_search_keywords_call_cards">call cards voice video meeting guest invitation previews</string>
+    <string name="settings_call_providers">Self-hosted call providers</string>
+    <string name="settings_call_providers_desc">Set optional HTTPS addresses for call providers you host.</string>
+    <string name="settings_search_keywords_call_providers">self hosted voice video call provider HTTPS URL origin base path guest web frontend %1$s %2$s %3$s %4$s</string>
+    <string name="settings_call_provider_unset">Not configured</string>
+    <string name="settings_call_provider_base">HTTPS base URL</string>
+    <string name="settings_call_provider_base_desc">Use the public HTTPS address and any shared base path, not a room link. Leave blank to clear.</string>
+    <string name="settings_call_provider_livekit">LiveKit guest web frontend</string>
+    <string name="settings_call_provider_livekit_desc">Use the HTTPS guest website, not a WSS server address, room name, or access token. Leave blank to clear.</string>
+    <string name="settings_call_provider_invalid">Enter an HTTPS origin or base path without a username, password, query, or fragment.</string>
+</resources>

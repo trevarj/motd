@@ -18,6 +18,8 @@ import javax.inject.Singleton
 data class ComposerPrefill(
     val text: String,
     val isNickname: Boolean = false,
+    val callInvite: Boolean = false,
+    val callInviteNick: String? = null,
 )
 
 /** Room-backed composer state; only transient navigation prefills remain process-local. */

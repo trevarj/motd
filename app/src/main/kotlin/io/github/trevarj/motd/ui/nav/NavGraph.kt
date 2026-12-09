@@ -777,11 +777,13 @@ fun MotdNavGraph(
         }
         composable<ChannelInfoRoute> { entry ->
             val route = entry.toRoute<ChannelInfoRoute>()
+            val previous = navController.previousBackStackEntry
             ChannelInfoScreen(
                 bufferId = route.bufferId,
                 onBack = { navController.popBackStack() },
                 // Member "Message" action opens the DM's QUERY buffer.
                 onOpenBuffer = { navController.navigate(ChatRoute(it)) },
+                returnToChat = previous?.destination?.hasRoute<ChatRoute>() == true && previous.toRoute<ChatRoute>().bufferId == route.bufferId,
                 onCreateInvite = { navController.navigate(CreateInviteRoute(it)) },
                 onOpenChannelProfile = { navController.navigate(ChannelProfileRoute(it)) },
                 onOpenNetworkSettings = {

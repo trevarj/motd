@@ -217,6 +217,9 @@ class ChatViewModelTest {
             val processor = EventProcessor(db, TypingTrackerImpl(), io.github.trevarj.motd.data.sync.MessageNotifier.Noop)
             return ChatViewModel(
                 savedStateHandle = savedStateHandle,
+                callPrefs =
+                    io.github.trevarj.motd.call
+                        .CallPrefs(ApplicationProvider.getApplicationContext()),
                 ioDispatcher = Dispatchers.Main,
                 messageRepository =
                     messages ?: MessageRepositoryImpl(
@@ -773,6 +776,42 @@ class ChatViewModelTest {
         }
         assertFalse(canForwardMessage(source.copy(text = "", ircFormattedText = "Nonblank rendering payload"), BufferType.CHANNEL))
     }
+
+    @Test
+    fun voiceInviteSendsOnlyToSelectedQueriesAndRetriesOnlyRejectedRecipients() =
+        runTest {
+            db.bufferDao().setJoined(channel.id, true)
+            val manager =
+                FakeConnectionManager(network.id).apply {
+                    callInviteQueryBuffers = mapOf("Alice" to query.id, "Bob" to 987L)
+                    rejectSingleLineIn = 987L
+                }
+            val prefs =
+                io.github.trevarj.motd.call
+                    .CallPrefs(ApplicationProvider.getApplicationContext())
+            prefs.setEnabled(false)
+            val vm = viewModel(channel, manager, messages = seamRepository(), buffers = roomBuffers(), callPrefs = prefs)
+            try {
+                vm.state.first { it.buffer?.joined == true }
+                val url = "https://zoom.us/j/1234?pwd=a%2Bb"
+                assertEquals(0, vm.sendCallInvite(url, "Come talk", listOf("Alice")).accepted)
+                assertTrue(manager.messageAttempts.isEmpty())
+                prefs.setEnabled(true)
+                val result = vm.sendCallInvite(url, "Come talk\nif free", listOf("Alice", "ALICE", "Bob", "#not-a-nick", "me"))
+                assertEquals(1, result.accepted)
+                assertEquals(listOf("Bob", "#not-a-nick", "me"), result.failed)
+                assertEquals(listOf(query.id, 987L), manager.messageAttempts.map { it.bufferId })
+                assertEquals(listOf("Call link: $url Come talk if free"), manager.messages.map { it.text })
+
+                manager.rejectSingleLineIn = null
+                val retry = vm.sendCallInvite(url, "Come talk if free", result.failed)
+                assertEquals(1, retry.accepted)
+                assertEquals(listOf(query.id, 987L), manager.messages.map { it.bufferId })
+            } finally {
+                prefs.setEnabled(false)
+                vm.viewModelScope.cancel()
+            }
+        }
 
     @Test
     fun forwardPreviewUsesOptionalSenderAndNeverTouchesDrafts() =
@@ -8007,6 +8046,9 @@ class ChatViewModelTest {
         notificationSettings: NotificationSettings = NotificationSettings.Noop,
         clock: AppClock = AppClock(System::currentTimeMillis),
         reader: ReadAloudController? = null,
+        callPrefs: io.github.trevarj.motd.call.CallPrefs =
+            io.github.trevarj.motd.call
+                .CallPrefs(ApplicationProvider.getApplicationContext()),
         identities: NetworkIdentityDao = db.networkIdentityDao(),
     ): ChatViewModel {
         val routeState = mutableMapOf<String, Any>("bufferId" to routeBufferId)
@@ -8017,6 +8059,7 @@ class ChatViewModelTest {
         routeState.forEach { (key, value) -> savedStateHandle[key] = value }
         return ChatViewModel(
             savedStateHandle = savedStateHandle,
+            callPrefs = callPrefs,
             ioDispatcher = dispatcher,
             messageRepository = messages,
             bufferRepository = buffers,
@@ -8190,6 +8233,8 @@ class ChatViewModelTest {
         var markReadGate: CompletableDeferred<Unit>? = null
         val messageStarted = CompletableDeferred<Unit>()
         val messageAttempts = mutableListOf<SentMessage>()
+        var callInviteQueryBuffers: Map<String, Long> = emptyMap()
+        var rejectSingleLineIn: Long? = null
         val typingSent = CompletableDeferred<Unit>()
         val memberRequests = mutableListOf<Long>()
         val memberRequestEvents = Channel<Long>(Channel.UNLIMITED)
@@ -8235,10 +8280,16 @@ class ChatViewModelTest {
             replyToEventId: Long?,
             channelContext: String?,
             singleRowLabel: String?,
+            singleLineDestination: io.github.trevarj.motd.service.SingleLineDestination?,
         ): io.github.trevarj.motd.service.SendAcceptance {
             lastSingleRowLabel = singleRowLabel
             messageAttempts += SentMessage(bufferId, text, replyToEventId, channelContext)
             onSendMessage?.invoke(bufferId, text, replyToEventId, channelContext)
+            if (singleLineDestination != null && bufferId == rejectSingleLineIn) {
+                return io.github.trevarj.motd.service.SendAcceptance.Rejected(
+                    io.github.trevarj.motd.service.SendRejectionReason.PERSISTENCE_FAILED,
+                )
+            }
             messageStarted.complete(Unit)
             sendGate?.await()
             sendException?.let { throw it }
@@ -8348,7 +8399,7 @@ class ChatViewModelTest {
         override suspend fun ensureQueryBuffer(
             networkId: Long,
             nick: String,
-        ): Long = 2L
+        ): Long = callInviteQueryBuffers[nick] ?: 2L
 
         override suspend fun ensureServerBuffer(networkId: Long): Long = 3L
 
@@ -8872,6 +8923,8 @@ class ChatViewModelTest {
         override suspend fun setShowImages(show: Boolean) = Unit
 
         override suspend fun setShowLinkPreviews(show: Boolean) = Unit
+
+        override suspend fun setShowCallCards(show: Boolean) = Unit
 
         override suspend fun setAutoLoadOnUnmetered(enabled: Boolean) = Unit
 

@@ -73,8 +73,10 @@ fun SettingsScreen(
     viewModel: SettingsHomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val voiceInvitesEnabled by viewModel.voiceInvitesEnabled.collectAsStateWithLifecycle(initialValue = false)
     SettingsContent(
         state = state,
+        voiceInvitesEnabled = voiceInvitesEnabled,
         onQueryChange = viewModel::setQuery,
         onBack = onBack,
         onOpenAppearance = onOpenAppearance,
@@ -109,6 +111,7 @@ fun SettingsContent(
     onOpenAbout: () -> Unit,
     onOpenSearchResult: (SettingsSearchDestination) -> Unit,
     onOpenHistory: () -> Unit = {},
+    voiceInvitesEnabled: Boolean = false,
 ) {
     var searching by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
     var searchFocusRequested by rememberSaveable(searching) { mutableStateOf(false) }
@@ -161,13 +164,14 @@ fun SettingsContent(
                 val configuration = LocalConfiguration.current
                 val locale = configuration.locales[0] ?: Locale.ROOT
                 val entries =
-                    remember(resources, configuration, state.networks, state.uploads) {
+                    remember(resources, configuration, state.networks, state.uploads, voiceInvitesEnabled) {
                         buildSettingsSearchEntries(
                             networks = state.networks,
                             uploads = state.uploads,
                             resolve = resources::getString,
                             networkTitle = { network, section -> resources.getString(R.string.settings_search_network_title, network, section) },
                             locale = locale,
+                            voiceInvitesEnabled = voiceInvitesEnabled,
                         )
                     }
                 val results = remember(state.query, entries, locale) { searchSettings(state.query, entries, locale) }

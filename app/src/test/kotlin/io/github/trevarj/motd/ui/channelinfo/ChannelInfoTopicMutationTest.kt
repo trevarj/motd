@@ -2,6 +2,7 @@ package io.github.trevarj.motd.ui.channelinfo
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
@@ -115,6 +116,34 @@ class ChannelInfoTopicMutationTest {
                 listOf(ComposerPrefill("bob", isNickname = true), ComposerPrefill("bob", isNickname = true)),
                 drafts.consume(BUFFER_ID),
             )
+            assertNull(drafts.consume(BUFFER_ID))
+        }
+
+    @Test
+    fun `voice invite hands off the selected nick once and only while enabled`() =
+        runTest {
+            val drafts = ComposerDraftStore(database)
+            val callPrefs = CallPrefs(ApplicationProvider.getApplicationContext())
+            callPrefs.setEnabled(false)
+            val buffers = FakeBufferRepository(BufferEntity(BUFFER_ID, 1, "#room", "#room", BufferType.CHANNEL, joined = true))
+            val viewModel = viewModel(FakeConnectionManager(), buffers = buffers, drafts = drafts, callPrefs = callPrefs)
+            viewModel.init(BUFFER_ID)
+            viewModel.state.first { it.buffer?.joined == true }
+
+            viewModel.startCallInvite("alice") { error("Disabled voice invites must not open chat") }
+            assertNull(drafts.consume(BUFFER_ID))
+
+            callPrefs.setEnabled(true)
+            val navigated = mutableListOf<Long>()
+            viewModel.startCallInvite("alice") { bufferId ->
+                navigated += bufferId
+                assertEquals(listOf(ComposerPrefill("", callInvite = true, callInviteNick = "alice")), drafts.consume(bufferId))
+            }
+            assertEquals(listOf(BUFFER_ID), navigated)
+            assertNull(drafts.consume(BUFFER_ID))
+
+            callPrefs.setEnabled(false)
+            viewModel.startCallInvite("alice") { error("Disabled voice invites must not open chat") }
             assertNull(drafts.consume(BUFFER_ID))
         }
 
@@ -637,6 +666,7 @@ class ChannelInfoTopicMutationTest {
         clock: AppClock = AppClock(System::currentTimeMillis),
         settings: SettingsRepository = FakeSettingsRepository(),
         drafts: ComposerDraftStore = ComposerDraftStore(database),
+        callPrefs: CallPrefs = CallPrefs(ApplicationProvider.getApplicationContext()),
     ) = ChannelInfoViewModel(
         bufferRepository = buffers,
         connectionManager = manager,
@@ -647,6 +677,7 @@ class ChannelInfoTopicMutationTest {
         networkDao = database.networkDao(),
         networkIgnoreRepository =
             NetworkIgnoreRepositoryImpl(database, database.networkIgnoreDao(), database.bufferDao(), NetworkIgnoreCache(database.networkIgnoreDao())),
+        callPrefs = callPrefs,
         notificationSettings = notificationSettings,
         clock = clock,
     )

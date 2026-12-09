@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.settings.labs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.data.prefs.EbooksLabsPrefs
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefs
 import io.github.trevarj.motd.dickord.DickordLabsPrefs
@@ -20,6 +21,7 @@ data class LabsUiState(
     val globalFeedEnabled: Boolean = false,
     val dickordEnabled: Boolean = false,
     val ebooksEnabled: Boolean = false,
+    val voiceInvitesEnabled: Boolean = false,
 )
 
 @HiltViewModel
@@ -30,6 +32,7 @@ class LabsViewModel
         private val globalFeedPrefs: GlobalFeedPrefs,
         private val dickordLabsPrefs: DickordLabsPrefs,
         private val ebooksLabsPrefs: EbooksLabsPrefs,
+        private val callPrefs: CallPrefs,
     ) : ViewModel() {
         val state: StateFlow<LabsUiState> =
             combine(
@@ -37,12 +40,14 @@ class LabsViewModel
                 globalFeedPrefs.enabled,
                 dickordLabsPrefs.enabled,
                 ebooksLabsPrefs.enabled,
-            ) { gestures, globalFeed, dickord, ebooks ->
+                callPrefs.enabled,
+            ) { gestures, globalFeed, dickord, ebooks, voiceInvites ->
                 LabsUiState(
                     gesturesEnabled = gestures,
                     globalFeedEnabled = globalFeed,
                     dickordEnabled = dickord,
                     ebooksEnabled = ebooks,
+                    voiceInvitesEnabled = voiceInvites,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LabsUiState())
 
@@ -60,5 +65,9 @@ class LabsViewModel
 
         fun setEbooksEnabled(enabled: Boolean) {
             viewModelScope.launch { ebooksLabsPrefs.setEnabled(enabled) }
+        }
+
+        fun setVoiceInvitesEnabled(enabled: Boolean) {
+            viewModelScope.launch { callPrefs.setEnabled(enabled) }
         }
     }

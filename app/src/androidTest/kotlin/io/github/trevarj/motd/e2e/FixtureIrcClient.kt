@@ -81,6 +81,16 @@ class FixtureIrcClient private constructor(
         send("PRIVMSG $target :$text")
     }
 
+    fun awaitMessage(
+        target: String,
+        text: String,
+    ) {
+        await("chat message to $target") {
+            val message = IrcMessage.parse(it)
+            message.command == "PRIVMSG" && message.params == listOf(target, text)
+        }
+    }
+
     fun sendReaction(
         target: String,
         msgid: String,

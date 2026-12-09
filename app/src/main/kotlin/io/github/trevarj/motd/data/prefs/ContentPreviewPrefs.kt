@@ -11,13 +11,14 @@ import kotlinx.serialization.Serializable
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Independent network-content gates. Both display gates default on for existing and fresh installs. */
+/** Display and automatic-loading preferences for media, link previews, and local call cards. */
 @Serializable
 data class ContentPreviewConfig(
     val showImages: Boolean = true,
     val showLinkPreviews: Boolean = true,
     val autoLoadOnUnmetered: Boolean = true,
     val autoLoadOnMetered: Boolean = true,
+    val showCallCards: Boolean = true,
 )
 
 interface ContentPreviewPrefs {
@@ -27,6 +28,8 @@ interface ContentPreviewPrefs {
 
     suspend fun setShowLinkPreviews(show: Boolean)
 
+    suspend fun setShowCallCards(show: Boolean)
+
     suspend fun setAutoLoadOnUnmetered(enabled: Boolean)
 
     suspend fun setAutoLoadOnMetered(enabled: Boolean)
@@ -35,6 +38,7 @@ interface ContentPreviewPrefs {
 private val Context.contentPreviewDataStore by preferencesDataStore("content_previews")
 private val SHOW_IMAGES = booleanPreferencesKey("show_images")
 private val SHOW_LINK_PREVIEWS = booleanPreferencesKey("show_link_previews")
+private val SHOW_CALL_CARDS = booleanPreferencesKey("show_call_cards")
 private val AUTO_LOAD_ON_UNMETERED = booleanPreferencesKey("auto_load_on_unmetered")
 private val AUTO_LOAD_ON_METERED = booleanPreferencesKey("auto_load_on_metered")
 
@@ -53,6 +57,7 @@ class ContentPreviewPrefsImpl
                     showLinkPreviews = prefs[SHOW_LINK_PREVIEWS] ?: true,
                     autoLoadOnUnmetered = prefs[AUTO_LOAD_ON_UNMETERED] ?: true,
                     autoLoadOnMetered = prefs[AUTO_LOAD_ON_METERED] ?: true,
+                    showCallCards = prefs[SHOW_CALL_CARDS] ?: true,
                 )
             }
 
@@ -62,6 +67,10 @@ class ContentPreviewPrefsImpl
 
         override suspend fun setShowLinkPreviews(show: Boolean) {
             store.edit { it[SHOW_LINK_PREVIEWS] = show }
+        }
+
+        override suspend fun setShowCallCards(show: Boolean) {
+            store.edit { it[SHOW_CALL_CARDS] = show }
         }
 
         override suspend fun setAutoLoadOnUnmetered(enabled: Boolean) {

@@ -80,9 +80,13 @@ fun buildSettingsSearchEntries(
     networkTitle: (String, String) -> String,
     uploads: PasteBackendConfig = PasteBackendConfig(),
     locale: Locale = Locale.ROOT,
+    voiceInvitesEnabled: Boolean = false,
 ): List<SettingsSearchEntry> =
     (STATIC_SEARCH_SPECS + uploadSearchSpecs(uploads.backend)).mapNotNull { spec ->
         if (spec.target == SettingsTarget.HIDE_RECENTS_PREVIEWS && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return@mapNotNull null
+        }
+        if (!voiceInvitesEnabled && (spec.target == SettingsTarget.CALL_CARDS || spec.target == SettingsTarget.CALL_PROVIDERS)) {
             return@mapNotNull null
         }
         SettingsSearchEntry(
@@ -238,6 +242,8 @@ private val STATIC_SEARCH_SPECS =
         spec(R.string.settings_hide_recents_previews, R.string.settings_hide_recents_previews_desc, R.string.settings_search_keywords_hide_recents_previews, SettingsSearchPage.SECURITY, SettingsTarget.HIDE_RECENTS_PREVIEWS),
         spec(R.string.settings_show_images, R.string.settings_show_images_desc, R.string.settings_search_keywords_images, SettingsSearchPage.SECURITY, SettingsTarget.IMAGES),
         spec(R.string.settings_show_link_previews, R.string.settings_show_link_previews_desc, R.string.settings_search_keywords_link_previews, SettingsSearchPage.SECURITY, SettingsTarget.LINK_PREVIEWS, "url"),
+        spec(R.string.settings_show_call_cards, R.string.settings_show_call_cards_desc, R.string.settings_search_keywords_call_cards, SettingsSearchPage.SECURITY, SettingsTarget.CALL_CARDS),
+        spec(R.string.settings_call_providers, R.string.settings_call_providers_desc, R.string.settings_search_keywords_call_providers, SettingsSearchPage.SECURITY, SettingsTarget.CALL_PROVIDERS, "Jitsi", "Nextcloud Talk", "Element Call", "LiveKit"),
         spec(R.string.settings_auto_media_unmetered, R.string.settings_auto_media_unmetered_desc, R.string.settings_search_keywords_media_unmetered, SettingsSearchPage.SECURITY, SettingsTarget.MEDIA_UNMETERED, "wifi"),
         spec(R.string.settings_auto_media_metered, R.string.settings_auto_media_metered_desc, R.string.settings_search_keywords_media_metered, SettingsSearchPage.SECURITY, SettingsTarget.MEDIA_METERED),
         spec(R.string.settings_show_shared_avatars, R.string.settings_show_shared_avatars_desc, R.string.settings_search_keywords_shared_avatars, SettingsSearchPage.SECURITY, SettingsTarget.SHARED_AVATARS),
@@ -281,6 +287,7 @@ private val STATIC_SEARCH_SPECS =
         spec(R.string.labs_gestures, R.string.labs_gestures_desc, R.string.settings_search_keywords_gestures, SettingsSearchPage.LABS, SettingsTarget.GESTURES),
         spec(R.string.labs_dickord, R.string.labs_dickord_desc, R.string.settings_search_keywords_dickord, SettingsSearchPage.LABS, SettingsTarget.DICKORD, "dickord", "discord", "filehost"),
         spec(R.string.labs_global_feed, R.string.labs_global_feed_desc, R.string.settings_search_keywords_global_feed, SettingsSearchPage.LABS, SettingsTarget.GLOBAL_FEED),
+        spec(R.string.labs_voice_invites, R.string.labs_voice_invites_desc, R.string.settings_search_keywords_voice_invites, SettingsSearchPage.LABS, SettingsTarget.VOICE_INVITES, "Jitsi", "Nextcloud Talk", "Element Call", "LiveKit"),
         spec(R.string.ai_model_library, R.string.ai_model_library_summary, R.string.settings_search_keywords_ai_models, SettingsSearchPage.AI_LABS, SettingsTarget.AI_MODELS, "whisper", "ggml", "GGUF", "Qwen"),
         spec(R.string.ai_transcription, R.string.ai_transcription_summary, R.string.settings_search_keywords_ai_transcription, SettingsSearchPage.AI_LABS, SettingsTarget.AI_TRANSCRIPTION, "whisper"),
         spec(R.string.ai_text_tools, R.string.ai_text_tools_summary, R.string.settings_search_keywords_ai_text_tools, SettingsSearchPage.AI_LABS, SettingsTarget.AI_TEXT_TOOLS, "GGUF", "Qwen"),

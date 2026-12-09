@@ -91,6 +91,7 @@ import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Mood
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -540,6 +541,7 @@ fun Composer(
     commandContextIsChannel: Boolean? = true,
     caretTrailStyle: ComposerCaretTrailStyle? = null,
     focusOnEnter: Boolean = false,
+    onCallInvite: (() -> Unit)? = null,
 ) {
     val editorScrollState = rememberScrollState()
     val initialEditor = remember { IrcEditorDocument.fromRaw(value.text, value.selection.start, value.selection.end) }
@@ -679,13 +681,21 @@ fun Composer(
     val formattingToolsVisible = ircFormattingEnabled && (showFormattingTools || expanded)
     val expandAvailable = ircFormattingEnabled && (hasDraftText || expanded)
     val toolbarHasActions =
-        showEmojiTool || formattingToolsVisible || ircFormattingEnabled && onUploadDraft != null ||
+        onCallInvite != null || showEmojiTool || formattingToolsVisible || ircFormattingEnabled && onUploadDraft != null ||
             attachmentInToolbar || relocatedTools && (onAi != null || expandAvailable)
     val showToolsButton =
         when (composerStyle) {
-            ComposerStyle.COMFORTABLE -> attachmentInToolbar || composerToolsAvailable(showEmojiTool, showFormattingTools, ircFormattingEnabled)
-            ComposerStyle.LARGE -> false
-            ComposerStyle.COMPACT -> toolbarHasActions
+            ComposerStyle.COMFORTABLE -> {
+                onCallInvite != null || attachmentInToolbar || composerToolsAvailable(showEmojiTool, showFormattingTools, ircFormattingEnabled)
+            }
+
+            ComposerStyle.LARGE -> {
+                false
+            }
+
+            ComposerStyle.COMPACT -> {
+                toolbarHasActions
+            }
         }
     val transientToolsVisible = toolsOpen || ircFormattingEnabled && expanded
     val toolsSurfaceVisible = toolbarHasActions && (composerStyle == ComposerStyle.LARGE || transientToolsVisible)
@@ -1455,6 +1465,15 @@ fun Composer(
                                     },
                                 onAttachment = attachmentAction.takeIf { attachmentInToolbar },
                                 onAi = if (relocatedTools) onAi else null,
+                                onCallInvite =
+                                    onCallInvite?.let { invite ->
+                                        {
+                                            toolsOpen = false
+                                            keyboard?.hide()
+                                            focusManager.clearFocus(force = true)
+                                            invite()
+                                        }
+                                    },
                                 onToggleExpanded = if (relocatedTools) toggleExpandedAction else null,
                                 expanded = expanded,
                                 contentColor = composerInk,
@@ -1754,6 +1773,7 @@ private fun ComposerToolsToolbar(
     onUploadDraft: (() -> Unit)?,
     onAttachment: (() -> Unit)?,
     onAi: (() -> Unit)?,
+    onCallInvite: (() -> Unit)?,
     onToggleExpanded: (() -> Unit)?,
     expanded: Boolean,
     contentColor: Color,
@@ -1846,6 +1866,16 @@ private fun ComposerToolsToolbar(
                 enabled = selection != null,
                 isSelected = style?.let(::selected) == true,
                 onClick = onClick,
+            )
+        }
+
+        onCallInvite?.let { invite ->
+            ToolButton(
+                label = stringResource(R.string.call_invite_action),
+                description = stringResource(R.string.call_invite_tooltip),
+                icon = Icons.Outlined.RecordVoiceOver,
+                tag = "chat_composer_call_invite",
+                onClick = invite,
             )
         }
 

@@ -73,6 +73,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -364,9 +365,11 @@ internal class DirectShareTextReview(
     val token: Long,
     val room: DirectShareRoomRow,
     val text: String,
+    val callInvitesEnabled: Boolean,
     val dismiss: () -> Unit,
     val addToDraft: () -> Unit,
     val submit: (String, () -> Boolean) -> Unit,
+    val canSubmitCallInvite: suspend (String) -> Boolean,
 )
 
 @Composable
@@ -474,35 +477,45 @@ internal fun incomingContentNavigation(
                 intake.consume(next.token)?.let(onConsumed)
             }
 
+            suspend fun ensureEligible(edited: PendingShare.Text): Boolean {
+                val stillEligible = destinations.directTarget(room.id) == room
+                if (!intake.isCurrent(next.token) || navController.currentBackStackEntry !== entry) return false
+                if (!stillEligible) {
+                    openPicker(edited)
+                    dismiss()
+                }
+                return stillEligible
+            }
+
             fun apply(
                 edited: PendingShare.Text,
                 action: () -> Boolean,
             ) {
                 scope.launch {
-                    val stillEligible = destinations.directTarget(room.id) == room
-                    if (!intake.isCurrent(next.token) || navController.currentBackStackEntry !== entry) return@launch
-                    if (!stillEligible) {
-                        openPicker(edited)
-                        dismiss()
-                    } else if (action()) {
-                        dismiss()
-                    }
+                    if (ensureEligible(edited) && action()) dismiss()
                 }
             }
             if (inRoom) {
-                DirectShareTextReview(
-                    token = next.token,
-                    room = room,
-                    text = text.text,
-                    dismiss = ::dismiss,
-                    addToDraft = {
-                        apply(text) {
-                            shares.set(text)
-                            destinations.pick(room.id, text)
-                        }
-                    },
-                    submit = { edited, action -> apply(PendingShare.Text(edited), action) },
-                )
+                val callInvitesEnabled by destinations.callInvitesEnabled.collectAsStateWithLifecycle<Boolean?>(initialValue = null)
+                callInvitesEnabled?.let { enabled ->
+                    DirectShareTextReview(
+                        token = next.token,
+                        room = room,
+                        text = text.text,
+                        callInvitesEnabled = enabled,
+                        dismiss = ::dismiss,
+                        addToDraft = {
+                            apply(text) {
+                                shares.set(text)
+                                destinations.pick(room.id, text)
+                            }
+                        },
+                        submit = { edited, action -> apply(PendingShare.Text(edited), action) },
+                        canSubmitCallInvite = { edited ->
+                            destinations.callInvitesEnabled.first() && ensureEligible(PendingShare.Text(edited))
+                        },
+                    )
+                }
             } else {
                 LaunchedEffect(room, entry) {
                     if (navController.currentBackStackEntry === entry) dismiss()

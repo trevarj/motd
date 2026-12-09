@@ -88,6 +88,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -155,8 +156,10 @@ import io.github.trevarj.motd.ui.components.DccDownloadMenu
 import io.github.trevarj.motd.ui.components.HistoryGapDivider
 import io.github.trevarj.motd.ui.components.LinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
+import io.github.trevarj.motd.ui.components.LocalCallInvitePreview
 import io.github.trevarj.motd.ui.components.LocalChatLinksEnabled
 import io.github.trevarj.motd.ui.components.LocalDayLabelFormatter
+import io.github.trevarj.motd.ui.components.LocalFoolBodyConcealment
 import io.github.trevarj.motd.ui.components.LocalLinkMediaConsent
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewAwaiting
@@ -173,6 +176,7 @@ import io.github.trevarj.motd.ui.components.SystemEventPill
 import io.github.trevarj.motd.ui.components.botDisplayName
 import io.github.trevarj.motd.ui.components.dayStart
 import io.github.trevarj.motd.ui.components.linkifiedBody
+import io.github.trevarj.motd.ui.components.rememberCallLinkOpener
 import io.github.trevarj.motd.ui.components.rememberDayLabelFormatter
 import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
 import io.github.trevarj.motd.ui.components.withoutPreviewUrls
@@ -2074,20 +2078,34 @@ private fun MessageRow(
     // URL discovery is unnecessary for the overwhelming majority of IRC lines. Completed parses
     // come from a bounded process cache first; only a genuine miss waits for the fling to settle.
     val mayContainUrl = remember(msg.text) { mayContainWebUrl(msg.text) }
+    val callOptions = LocalCallCardOptions.current
+    // Calls must claim their slot before either remote request, even with cards turned off.
+    val callLinks =
+        remember(msg.text, callOptions.providerBases) {
+            if (mayContainUrl || msg.text.contains("mumble://", ignoreCase = true)) {
+                detectedCallLinks(msg.text, callOptions.providerBases)
+            } else {
+                emptyMap()
+            }
+        }
+    val localUrls = remember(msg.text, callLinks) { if (callLinks.isEmpty()) null else messageUrls(msg.text, callLinks) }
     var richUrls by remember(msg.id, msg.text) {
         mutableStateOf(if (mayContainUrl) MessageUrlCache.get(msg.text) else MessageUrls.Empty)
     }
     val latestRichContentGate by rememberUpdatedState(richContentGate)
-    LaunchedEffect(msg.id, msg.text, mayContainUrl) {
-        if (!mayContainUrl || richUrls != null) return@LaunchedEffect
+    LaunchedEffect(msg.id, msg.text, mayContainUrl, localUrls != null) {
+        if (!mayContainUrl || richUrls != null || localUrls != null) return@LaunchedEffect
         snapshotFlow { latestRichContentGate?.value == true }.first { it }
         val parsed = withContext(Dispatchers.Default) { messageUrls(msg.text) }
         MessageUrlCache.put(msg.text, parsed)
         richUrls = parsed
     }
-    val visibleUrls = richUrls?.gated(showImages, showLinkPreviews)
+    val visibleUrls = (localUrls ?: richUrls)?.gated(showImages, showLinkPreviews)
     val mediaUrls = visibleUrls?.mediaUrls.orEmpty()
-    val linkUrl = visibleUrls?.linkUrl
+    val linkUrl = visibleUrls?.metadataPreviewUrl(callLinks)
+    val bodyConcealment = LocalFoolBodyConcealment.current
+    val callPreview = visibleUrls?.callPreview(callLinks, callOptions.enabled && !bodyConcealment.concealed)
+    val openCall = if (callPreview != null) rememberCallLinkOpener(onOpenLink) else null
     val immediateAudio = visibleUrls?.audio.orEmpty()
     val automaticRemoteMedia = LocalAutomaticRemoteMedia.current
     var manualLinkMediaConsent by rememberSaveable(msg.id, linkUrl, networkId) { mutableStateOf(false) }
@@ -2097,8 +2115,12 @@ private fun MessageRow(
             RemoteMediaConsent(manualLinkMediaConsent) { manualLinkMediaConsent = true }
         }
     val headCandidates =
-        remember(msg.id, msg.text, showLinkPreviews) {
-            if (showLinkPreviews && mayContainUrl) extensionlessAudioCandidates(msg.text).filter { paletteLinkTarget(it) == null } else emptyList()
+        remember(msg.id, msg.text, showLinkPreviews, callLinks) {
+            if (showLinkPreviews && mayContainUrl) {
+                extensionlessAudioCandidates(msg.text).filterNot { it in callLinks || paletteLinkTarget(it) != null }
+            } else {
+                emptyList()
+            }
         }
     var headAudio by remember(msg.id, headCandidates) {
         mutableStateOf(
@@ -2144,6 +2166,8 @@ private fun MessageRow(
     val renderedMessageText =
         if (selecting) {
             msg.ircFormattedText ?: msg.text
+        } else if (callPreview?.replacesBody(msg.text) == true) {
+            ""
         } else if (messageText == msg.text) {
             msg.ircFormattedText ?: messageText
         } else {
@@ -2244,7 +2268,6 @@ private fun MessageRow(
             semanticsTestTag = messageTag(msg)
             mentionDescription?.let { stateDescription = it }
         }
-    val bodyConcealment = io.github.trevarj.motd.ui.components.LocalFoolBodyConcealment.current
     val sourceSwipeEnabled = swipeToReplyEnabled && !bodyConcealment.concealed && !selecting
     val measureBody = contentMetrics.takeUnless { bodyConcealment.concealed }
     if (measureBody == null && contentMetrics != null) {
@@ -2322,6 +2345,7 @@ private fun MessageRow(
         ) {
             val messageBubble: @Composable () -> Unit = {
                 CompositionLocalProvider(
+                    LocalCallInvitePreview provides callPreview,
                     LocalChatLinksEnabled provides linksEnabled,
                     LocalLinkMediaConsent provides linkMediaConsent,
                     LocalLinkPreviewActions provides linkUrl?.let { LinkPreviewActions(it, onReadClick) },
@@ -2383,7 +2407,11 @@ private fun MessageRow(
                         onReact = { emoji -> onReact(msg, emoji) },
                         onOpenReactions = openReactions,
                         onOpenMedia = onOpenMedia,
-                        onLinkPreviewClick = {
+                        onLinkPreviewClick = openPreview@{
+                            if (openCall != null && callPreview != null) {
+                                openCall(callPreview.url)
+                                return@openPreview
+                            }
                             when (previewState) {
                                 PreviewState.Awaiting -> {
                                     linkMediaConsent.grant()

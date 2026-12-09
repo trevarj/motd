@@ -7,6 +7,7 @@ import io.github.trevarj.motd.attachment.advertisedSojuFileHostUrl
 import io.github.trevarj.motd.avatar.AvatarController
 import io.github.trevarj.motd.avatar.ConversationAvatarOutcome
 import io.github.trevarj.motd.avatar.NoopAvatarController
+import io.github.trevarj.motd.call.CallPrefs
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.JoinedChannelRow
@@ -207,6 +208,7 @@ class ChannelInfoViewModel
         private val networkIdentityDao: NetworkIdentityDao,
         private val networkDao: NetworkDao,
         private val networkIgnoreRepository: NetworkIgnoreRepository,
+        private val callPrefs: CallPrefs,
         private val avatarController: AvatarController = NoopAvatarController,
         private val notificationSettings: NotificationSettings = NotificationSettings.Noop,
         private val clock: AppClock = AppClock(System::currentTimeMillis),
@@ -214,6 +216,20 @@ class ChannelInfoViewModel
         private val bufferIdFlow = MutableStateFlow<Long?>(null)
         private val foolPreferencesEditor = FoolPreferencesEditor(settingsRepository)
         val presenceStates = connectionManager.presenceStates
+        internal val callInvitesEnabled = callPrefs.enabled
+
+        internal suspend fun startCallInvite(
+            nick: String,
+            onOpen: (Long) -> Unit,
+        ) {
+            if (!callInvitesEnabled.first()) return
+            val buffer = currentChannel()?.takeIf { it.joined && it.pendingCloseAt == null } ?: return
+            draftStore.push(buffer.id, ComposerPrefill(text = "", callInvite = true, callInviteNick = nick))
+            onOpen(buffer.id)
+        }
+
+        private fun currentChannel(): BufferEntity? = state.value.buffer?.takeIf { it.id == bufferIdFlow.value && it.type == BufferType.CHANNEL }
+
         private val _topicMutation = MutableStateFlow<TopicMutationState>(TopicMutationState.Idle)
         val topicMutation: StateFlow<TopicMutationState> = _topicMutation
         private val _leaveMutation = MutableStateFlow<LeaveMutationState>(LeaveMutationState.Idle)

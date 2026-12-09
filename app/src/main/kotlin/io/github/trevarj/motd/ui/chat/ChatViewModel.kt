@@ -26,6 +26,10 @@ import io.github.trevarj.motd.avatar.AvatarController
 import io.github.trevarj.motd.avatar.ConversationAvatarOutcome
 import io.github.trevarj.motd.avatar.NoopAvatarController
 import io.github.trevarj.motd.bouncer.isBouncerConsole
+import io.github.trevarj.motd.call.CALL_LINK_PREFIX
+import io.github.trevarj.motd.call.CallPrefs
+import io.github.trevarj.motd.call.CallProvider
+import io.github.trevarj.motd.call.recognizeCallLink
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
@@ -98,11 +102,13 @@ import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.service.ForegroundBufferTracker
 import io.github.trevarj.motd.service.HistoryResyncController
 import io.github.trevarj.motd.service.HistorySyncStatus
+import io.github.trevarj.motd.service.ImmediateWireAcceptance
 import io.github.trevarj.motd.service.NotificationMode
 import io.github.trevarj.motd.service.NotificationSettings
 import io.github.trevarj.motd.service.RosterLoadState
 import io.github.trevarj.motd.service.SendAcceptance
 import io.github.trevarj.motd.service.SendRejectionReason
+import io.github.trevarj.motd.service.SingleLineDestination
 import io.github.trevarj.motd.service.TypingTracker
 import io.github.trevarj.motd.ui.ai.AiComposerDraftSnapshot
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
@@ -119,6 +125,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -170,6 +177,24 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
+
+internal data class CallInviteResult(
+    val accepted: Int = 0,
+    val failed: List<String> = emptyList(),
+    val tooLong: Boolean = false,
+    val uncertain: Boolean = false,
+    val wireFailures: List<String> = emptyList(),
+)
+
+private val callNoteControls = Regex("[\\p{Cc}\\p{Zl}\\p{Zp}]+")
+
+internal fun callInviteText(
+    url: String,
+    note: String,
+): String {
+    val cleanNote = note.replace(callNoteControls, " ").trim()
+    return if (cleanNote.isEmpty()) "$CALL_LINK_PREFIX$url" else "$CALL_LINK_PREFIX$url $cleanNote"
+}
 
 /** CTCP wraps its request text in this delimiter inside an ordinary PRIVMSG. */
 private const val CTCP_DELIMITER = "\u0001"
@@ -371,6 +396,7 @@ class ChatViewModel
         private val readAloudController: ReadAloudController,
         internal val receiveSoundPresentation: ChatReceiveSoundPresentation = ChatReceiveSoundPresentation(),
         internal val liveMentionArrivals: LiveMentionArrivals = LiveMentionArrivals(),
+        private val callPrefs: CallPrefs,
     ) : ViewModel() {
         private val foolPreferencesEditor = FoolPreferencesEditor(settingsRepository)
         internal val shownMentionShimmers = mutableSetOf<Long>()
@@ -1153,6 +1179,93 @@ class ChatViewModel
                 .map { it?.id ?: bufferId }
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, SharingStarted.Eagerly, bufferId)
+
+        internal val callInvitesEnabled = callPrefs.enabled
+
+        internal val callProviderBases: StateFlow<Map<CallProvider, String>?> =
+            callPrefs.providerBases.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        internal val callNetworkName =
+            buffer
+                .map { it?.networkId }
+                .distinctUntilChanged()
+                .flatMapLatest { id -> id?.let { networkDao.observeById(it).map { network -> network?.name } } ?: flowOf(null) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+        internal suspend fun sendCallInvite(
+            url: String,
+            note: String,
+            nicks: List<String>,
+        ): CallInviteResult {
+            if (!callPrefs.enabled.first()) return CallInviteResult(failed = nicks)
+            val link =
+                recognizeCallLink(url.trim(), callProviderBases.value.orEmpty(), explicit = true)
+                    ?: return CallInviteResult(failed = nicks)
+            val room = buffer.value ?: return CallInviteResult(failed = nicks)
+            val ready = connectionManager.connectionStates.value[room.networkId] as? IrcClientState.Ready
+            if (ready == null || room.id != operationalBufferId.value ||
+                (room.type != BufferType.CHANNEL && room.type != BufferType.QUERY) ||
+                (room.type == BufferType.CHANNEL && (!room.joined || room.pendingCloseAt != null))
+            ) {
+                return CallInviteResult(failed = nicks)
+            }
+            val text = callInviteText(link.url, note)
+            val rules = identityRules.value
+            val ownNick = rules.normalize(ready.nick)
+            val recipients: List<String?> = nicks.distinctBy(rules::normalize).ifEmpty { listOf(null) }
+            return withContext(ioDispatcher) {
+                val failed = mutableListOf<String>()
+                val accepted = mutableListOf<Pair<String, Deferred<ImmediateWireAcceptance>>>()
+                var uncertain = false
+                var tooLong = false
+                for (nick in recipients) {
+                    if (operationalBufferId.value != room.id) {
+                        if (nick != null) failed += nick
+                        continue
+                    }
+                    if (nick != null && (
+                            nick.isEmpty() || rules.isChannel(nick) || rules.normalize(nick) == ownNick ||
+                                nick.any { !it.isLetterOrDigit() && it !in "-[]\\`_^{|}" }
+                        )
+                    ) {
+                        failed += nick
+                        continue
+                    }
+                    try {
+                        val destination = if (nick == null) room.id else connectionManager.ensureQueryBuffer(room.networkId, nick)
+                        if (operationalBufferId.value != room.id) {
+                            if (nick != null) failed += nick
+                            continue
+                        }
+                        val target =
+                            if (nick == null) SingleLineDestination(room.type, room.ircTarget) else SingleLineDestination(BufferType.QUERY, nick)
+                        when (val result = connectionManager.sendMessage(destination, text, singleLineDestination = target)) {
+                            is SendAcceptance.Accepted -> {
+                                accepted += (nick ?: room.displayName) to result.wireOutcome
+                            }
+
+                            is SendAcceptance.Rejected -> {
+                                if (nick != null) failed += nick
+                                tooLong = tooLong || result.reason == SendRejectionReason.INVALID_CONTENT
+                            }
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        uncertain = true
+                    }
+                }
+                CallInviteResult(
+                    accepted.size,
+                    failed,
+                    tooLong,
+                    uncertain,
+                    accepted.mapNotNull { (target, outcome) ->
+                        target.takeIf { outcome.await() != ImmediateWireAcceptance.ACCEPTED }
+                    },
+                )
+            }
+        }
 
         private val _forwardState = MutableStateFlow<MessageForwardState?>(null)
         internal val forwardState: StateFlow<MessageForwardState?> = _forwardState.asStateFlow()

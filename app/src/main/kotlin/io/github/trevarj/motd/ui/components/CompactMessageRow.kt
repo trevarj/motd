@@ -1,7 +1,6 @@
 package io.github.trevarj.motd.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -296,11 +295,7 @@ internal fun CompactMessageRow(
             }
         }
 
-        if (shouldShowLinkPreview(linkPreview, linkPreviewLoading, linkPreviewResolved)) {
-            Box(Modifier.padding(top = 2.dp)) {
-                LinkPreviewCard(preview = linkPreview, networkId = networkId, loading = linkPreviewLoading, onClick = onLinkPreviewClick)
-            }
-        }
+        MessageLinkPreviewSlot(linkPreview, networkId, linkPreviewLoading, linkPreviewResolved, onLinkPreviewClick, compact = true)
 
         // Reactions on the next line (kept, just compact).
         ReactionRow(reactions = reactions, onReact = onReact, isSelf = isSelf, onOpenReactions = onOpenReactions)
