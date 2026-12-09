@@ -46,6 +46,7 @@ private data class AvatarPreviewSnapshot(
 internal fun CurrentAvatarInspection(
     name: String,
     isChannel: Boolean,
+    networkId: Long?,
     currentModel: String?,
     modifier: Modifier = Modifier,
 ) {
@@ -56,7 +57,7 @@ internal fun CurrentAvatarInspection(
         Column(modifier) {
             Text(stringResource(if (remote) R.string.settings_avatar_current_remote else R.string.settings_avatar_current))
             if (hidden) Text(stringResource(R.string.settings_avatar_inspection_hidden), style = MaterialTheme.typography.bodySmall)
-            Avatar(name, isChannel = isChannel, size = 88.dp, conversationModel = currentModel?.takeIf { it.startsWith("file://") })
+            Avatar(name, isChannel = isChannel, networkId = networkId, size = 88.dp, conversationModel = currentModel?.takeIf { it.startsWith("file://") })
         }
     }
 }

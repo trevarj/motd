@@ -3041,7 +3041,7 @@
     <string name="settings_avatar_monogram">モノグラム</string>
     <string name="settings_avatar_initials">イニシャル</string>
     <string name="settings_avatar_irc_sprite">IRC スプライト</string>
-    <string name="settings_avatar_irc_sprite_desc">ニックネームに合わせて各パーツに色が付くドット絵のロボットオペレーターと、統一感のある Devicons のチャンネルマーク。</string>
+    <string name="settings_avatar_irc_sprite_desc">ニックネームの色に合わせたドット絵のロボットと、Libera.Chat の一部のチャンネルのロゴ。</string>
     <string name="settings_avatar_none">なし</string>
     <string name="settings_avatar_none_desc">アバターを非表示にします。通知には引き続きイニシャルが表示されます。</string>
     <plurals name="badge_unread">

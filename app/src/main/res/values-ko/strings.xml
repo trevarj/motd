@@ -3041,7 +3041,7 @@
     <string name="settings_avatar_monogram">모노그램</string>
     <string name="settings_avatar_initials">이니셜</string>
     <string name="settings_avatar_irc_sprite">IRC 스프라이트</string>
-    <string name="settings_avatar_irc_sprite_desc">닉네임에 맞춘 색상의 픽셀 로봇 운영자와 그에 어울리는 Devicons 채널 아이콘입니다.</string>
+    <string name="settings_avatar_irc_sprite_desc">닉네임 색상을 입힌 픽셀 로봇과 일부 Libera.Chat 채널의 로고입니다.</string>
     <string name="settings_avatar_none">없음</string>
     <string name="settings_avatar_none_desc">아바타를 숨깁니다. 알림에는 이니셜이 계속 표시됩니다.</string>
     <plurals name="badge_unread">

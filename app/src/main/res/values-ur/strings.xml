@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">مونوگرام</string>
     <string name="settings_avatar_initials">ابتدائی حروف</string>
     <string name="settings_avatar_irc_sprite">IRC اسپرائٹس</string>
-    <string name="settings_avatar_irc_sprite_desc">پکسل روبوٹ آپریٹرز، جن کے حصوں کا رنگ عرف کے مطابق ہے اور چینلز کے لیے مماثل Devicons نشان ہیں۔</string>
+    <string name="settings_avatar_irc_sprite_desc">عرف کے رنگوں میں پکسل روبوٹ اور Libera.Chat کے منتخب چینلز کے لوگو۔</string>
     <string name="settings_avatar_none">کوئی نہیں</string>
     <string name="settings_avatar_none_desc">اوتار چھپائیں؛ اطلاعات میں ابتدائی حروف پھر بھی دکھائی دیں گے۔</string>
     <plurals name="badge_unread">

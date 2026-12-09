@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">Монограм</string>
     <string name="settings_avatar_initials">Инициали</string>
     <string name="settings_avatar_irc_sprite">Спрайтове IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">Пикселни роботи оператори с елементи, оцветени според псевдонима, и съответстващи икони от Devicons за каналите.</string>
+    <string name="settings_avatar_irc_sprite_desc">Пикселни роботи в цветове според псевдонима и лога за избрани канали в Libera.Chat.</string>
     <string name="settings_avatar_none">Без аватари</string>
     <string name="settings_avatar_none_desc">Аватарите са скрити, но в известията продължават да се показват инициали.</string>
     <plurals name="badge_unread">

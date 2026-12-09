@@ -857,6 +857,14 @@ internal class AccountRegistrationGuardException(
     }
 }
 
+/** A live connection and the route/account used to create its actor. */
+internal class ConnectionRouteOwner(
+    private val fingerprint: String,
+    val bouncerNetworks: StateFlow<Map<String, Map<String, String>>>?,
+) {
+    fun matches(expectedFingerprint: String): Boolean = fingerprint == expectedFingerprint
+}
+
 /**
  * Hilt @Singleton connection subsystem. Outlives the foreground service — the service
  * is merely its keeper. Spawns one [ConnectionActor] per connectable network row (BOUNCER_ROOT
@@ -1066,6 +1074,20 @@ class ConnectionManagerImpl
                 registry.snapshot.value.actors[networkId]
                     ?.connection as? IrcClientConnection
             )?.client
+
+        internal val activeRouteOwners: Flow<Map<Long, ConnectionRouteOwner>> =
+            registry.snapshot
+                .map { it.actors }
+                .distinctUntilChanged()
+                .map { actors ->
+                    buildMap {
+                        for ((id, actor) in actors) {
+                            val connection = actor.connection ?: continue
+                            val cache = (connection as? IrcClientConnection)?.client?.bouncerNetworks
+                            put(id, ConnectionRouteOwner(actor.fingerprint, cache))
+                        }
+                    }
+                }
 
         override fun readyClientForRoute(
             networkId: Long,

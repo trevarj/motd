@@ -3041,7 +3041,7 @@
     <string name="settings_avatar_monogram">字母組合</string>
     <string name="settings_avatar_initials">字首</string>
     <string name="settings_avatar_irc_sprite">IRC 像素角色</string>
-    <string name="settings_avatar_irc_sprite_desc">像素風機器人操作員的各個部件會依暱稱上色，並搭配相襯的 Devicons 頻道圖示。</string>
+    <string name="settings_avatar_irc_sprite_desc">依暱稱上色的像素風機器人，以及特定 Libera.Chat 頻道的標誌。</string>
     <string name="settings_avatar_none">無</string>
     <string name="settings_avatar_none_desc">隱藏頭像，通知仍會顯示字首。</string>
     <plurals name="badge_unread">

@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">Monogram</string>
     <string name="settings_avatar_initials">Initialen</string>
     <string name="settings_avatar_irc_sprite">IRC-sprites</string>
-    <string name="settings_avatar_irc_sprite_desc">Pixelrobots als operators, met onderdelen in de kleur van de bijnaam en bijpassende Devicons-symbolen voor kanalen.</string>
+    <string name="settings_avatar_irc_sprite_desc">Pixelrobots in de kleuren van de bijnamen, met logo’s voor een aantal kanalen op Libera.Chat.</string>
     <string name="settings_avatar_none">Geen</string>
     <string name="settings_avatar_none_desc">Avatars verbergen. Meldingen tonen nog wel initialen.</string>
     <plurals name="badge_unread">

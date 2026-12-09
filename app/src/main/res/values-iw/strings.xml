@@ -3159,7 +3159,7 @@
     <string name="settings_avatar_monogram">מונוגרמה</string>
     <string name="settings_avatar_initials">ראשי תיבות</string>
     <string name="settings_avatar_irc_sprite">דמויות פיקסל של IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">רובוטים קטנים בסגנון פיקסל, עם חלקים בגוון הכינוי וסמלי ערוצים תואמים של Devicons.</string>
+    <string name="settings_avatar_irc_sprite_desc">רובוטים בסגנון פיקסל בצבעי הכינויים, עם סמלי לוגו לערוצים נבחרים ב־Libera.Chat.</string>
     <string name="settings_avatar_none">ללא</string>
     <string name="settings_avatar_none_desc">הסתרת תמונות פרופיל; בהתראות עדיין יופיעו ראשי תיבות.</string>
     <plurals name="badge_unread">

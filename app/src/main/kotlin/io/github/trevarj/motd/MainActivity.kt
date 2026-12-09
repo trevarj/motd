@@ -58,7 +58,6 @@ import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.gesture.radial.GestureOrbHost
 import io.github.trevarj.motd.invite.JoinInviteCodec
 import io.github.trevarj.motd.profile.IrcProfileRepository
-import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.service.ConnectionManagerImpl
 import io.github.trevarj.motd.service.DeliveryMode
 import io.github.trevarj.motd.service.IrcForegroundService
@@ -68,12 +67,14 @@ import io.github.trevarj.motd.ui.chat.PreloadWallpaperPatternTile
 import io.github.trevarj.motd.ui.components.CertPromptViewModel
 import io.github.trevarj.motd.ui.components.CertTrustDialog
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
+import io.github.trevarj.motd.ui.components.LocalLiberaLogoNetworks
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
 import io.github.trevarj.motd.ui.components.RemoteMediaNetwork
 import io.github.trevarj.motd.ui.components.RemoteMediaNetworkMonitor
 import io.github.trevarj.motd.ui.components.automaticRemoteMediaAllowed
+import io.github.trevarj.motd.ui.components.observeLiberaLogoNetworks
 import io.github.trevarj.motd.ui.nav.MotdNavGraph
 import io.github.trevarj.motd.ui.nav.NotificationTarget
 import io.github.trevarj.motd.ui.profile.LocalIrcProfileRepository
@@ -128,7 +129,7 @@ class MainActivity :
 
     @Inject lateinit var db: MotdDatabase
 
-    @Inject lateinit var connectionManager: ConnectionManager
+    @Inject lateinit var connectionManager: ConnectionManagerImpl
 
     @Inject lateinit var ircProfileRepository: IrcProfileRepository
 
@@ -181,6 +182,14 @@ class MainActivity :
             scope = lifecycleScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = MainActivityUiState(),
+        )
+    }
+
+    private val liberaLogoNetworks by lazy {
+        observeLiberaLogoNetworks(
+            db.networkDao().observeAll(),
+            connectionManager.connectionActivity,
+            connectionManager.activeRouteOwners,
         )
     }
 
@@ -293,9 +302,11 @@ class MainActivity :
                     sentBubbleColor = appearance.sentBubbleColor,
                     receivedBubbleColor = appearance.receivedBubbleColor,
                 ) {
+                    val liberaLogoNetworkIds by liberaLogoNetworks.collectAsStateWithLifecycle(initialValue = emptySet())
                     CompositionLocalProvider(
                         LocalDickordLabsEnabled provides dickordEnabled,
                         LocalAutomaticRemoteMedia provides automaticRemoteMedia,
+                        LocalLiberaLogoNetworks provides liberaLogoNetworkIds,
                         LocalNetworkMediaHttp provides networkMediaHttp,
                         LocalIrcProfileRepository provides ircProfileRepository,
                         LocalProfileDisplayNameFirst provides settings.profileDisplayNameFirst,

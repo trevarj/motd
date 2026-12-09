@@ -1,11 +1,12 @@
 package io.github.trevarj.motd.ui.components
 
-import androidx.compose.foundation.Canvas
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -243,28 +244,23 @@ private fun channelTokens(channelName: String): List<String> {
 }
 
 /**
- * Contextual channel badge: #motd uses the bundled logo, named technical channels get a
- * Devicons mark, and ordinary channels keep a quiet IRC sigil. The selected channel shape is
- * filled with the vivid mid tone of the deterministic channel hue.
+ * Channel badge with a bundled room mark or the deterministic IRC sigil.
  */
 @Composable
 internal fun IrcChannelBadge(
     name: String,
     size: Dp,
-    modifier: Modifier = Modifier,
+    @DrawableRes logo: Int?,
 ) {
-    val isMotd = name.equals("#motd", ignoreCase = true)
-    val glyph = remember(name) { if (isMotd) null else matchedChannelDevicon(name) }
-    val background = LocalNickColors.current.avatar(name)
-    // The identity fill is the tile, its highlight step is the border, and the mark takes
-    // whichever of black/white reads on the tile.
-    val border = remember(background) { identityRamp(background).highlight }
-    val mark = onColorFor(background)
+    val isMotd = logo == R.drawable.motd_logo_mark
+    val branded = logo != null && !isMotd
+    val background = if (branded) Color.White else LocalNickColors.current.avatar(name)
+    val border = if (branded) MaterialTheme.colorScheme.outlineVariant else remember(background) { identityRamp(background).highlight }
     val shape = LocalAvatarShape.current.shape(isChannel = true)
 
     Box(
         modifier =
-            modifier
+            Modifier
                 .size(size)
                 .clip(shape)
                 .background(background)
@@ -272,6 +268,7 @@ internal fun IrcChannelBadge(
         contentAlignment = Alignment.Center,
     ) {
         if (isMotd) {
+            val mark = onColorFor(background)
             Image(
                 painter = painterResource(R.drawable.motd_logo_mark),
                 contentDescription = null,
@@ -279,21 +276,24 @@ internal fun IrcChannelBadge(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(size * 0.70f).testTag("motd_channel_logo"),
             )
-        } else if (glyph == null) {
+        } else if (logo == null) {
             // ponytail: the decorative mark follows the tile, not the header's text metrics.
             val glyphSize = with(LocalDensity.current) { (size * 0.48f).toSp() }
             Text(
                 text = "#",
-                color = mark,
+                color = onColorFor(background),
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Medium,
                 fontSize = glyphSize,
                 lineHeight = glyphSize,
             )
         } else {
-            Canvas(modifier = Modifier.size(size)) {
-                drawChannelDevicon(glyph, mark)
-            }
+            Image(
+                painter = painterResource(logo),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(size * 0.70f).testTag("curated_channel_logo"),
+            )
         }
     }
 }

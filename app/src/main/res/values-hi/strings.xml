@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">मोनोग्राम</string>
     <string name="settings_avatar_initials">नाम के पहले अक्षर</string>
     <string name="settings_avatar_irc_sprite">IRC स्प्राइट</string>
-    <string name="settings_avatar_irc_sprite_desc">पिक्सेल रोबोट ऑपरेटर, जिनके हिस्से निकनेम के रंग में हैं और चैनल के निशान मेल खाते Devicons से बने हैं।</string>
+    <string name="settings_avatar_irc_sprite_desc">निकनेम के रंगों में पिक्सेल रोबोट और Libera.Chat के चुनिंदा चैनलों के लोगो।</string>
     <string name="settings_avatar_none">कोई नहीं</string>
     <string name="settings_avatar_none_desc">अवतार छिपाएं। सूचनाओं में नाम के पहले अक्षर अब भी दिखेंगे।</string>
     <plurals name="badge_unread">

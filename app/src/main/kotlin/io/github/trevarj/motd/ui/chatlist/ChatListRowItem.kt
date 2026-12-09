@@ -345,6 +345,7 @@ fun ChatListRowItem(
                 isChannel = avatarIsChannel,
                 networkId = row.networkId,
                 conversationModel = avatarModel,
+                channelTarget = row.displayName,
                 presence = queryPresence,
                 size = spacing.chatListAvatar,
             )
@@ -615,6 +616,7 @@ private fun PresenceAvatar(
     isChannel: Boolean,
     networkId: Long,
     conversationModel: String?,
+    channelTarget: String,
     presence: PresenceState?,
     size: Dp,
 ) {
@@ -624,6 +626,7 @@ private fun PresenceAvatar(
             isChannel = isChannel,
             networkId = networkId,
             conversationModel = conversationModel,
+            channelTarget = channelTarget,
             size = size,
             modifier = Modifier.align(Alignment.Center),
         )

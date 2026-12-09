@@ -1329,6 +1329,148 @@ class IrcClientTest {
         }
 
     @Test
+    fun `bouncer notifications patch known attrs and honor explicit removals`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft, caps = "batch soju.im/bouncer-networks soju.im/bouncer-networks-notify")
+
+            ft.feed(":srv BATCH +initial soju.im/bouncer-networks")
+            ft.feed("@batch=initial :srv BOUNCER NETWORK 42 name=Libera;host=irc.libera.chat;tls=1;port=6697;error=timeout;state=disconnected")
+            ft.feed(":srv BATCH -initial")
+            runCurrent()
+            val original = client.bouncerNetworks.value.getValue("42")
+
+            ft.feed(":srv BOUNCER NETWORK 42 state=connecting")
+            runCurrent()
+            assertEquals(original + ("state" to "connecting"), client.bouncerNetworks.value.getValue("42"))
+
+            ft.feed(":srv BOUNCER NETWORK 42 state=connected;error;port=")
+            runCurrent()
+            assertEquals(
+                mapOf("name" to "Libera", "host" to "irc.libera.chat", "tls" to "1", "state" to "connected"),
+                client.bouncerNetworks.value.getValue("42"),
+            )
+
+            ft.feed(":srv BOUNCER NETWORK 42 *")
+            runCurrent()
+            assertTrue(client.bouncerNetworks.value.isEmpty())
+        }
+
+    @Test
+    fun `bouncer list refresh waits for its complete authoritative batch`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft, caps = "batch soju.im/bouncer-networks soju.im/bouncer-networks-notify")
+
+            val refresh = async { client.bouncerListNetworks() }
+            runCurrent()
+            assertEquals("BOUNCER LISTNETWORKS", ft.sent.last())
+            ft.feed(":srv BATCH +initial soju.im/bouncer-networks")
+            ft.feed("@batch=initial :srv BOUNCER NETWORK 42 name=Old;host=irc.old.example;tls=1")
+            ft.feed("@batch=initial :srv BOUNCER NETWORK 43 name=Removed")
+            ft.feed(":srv BATCH -initial")
+            ft.feed(":srv BOUNCER NETWORK 42 state=disconnected")
+            ft.feed(":srv BATCH +incomplete soju.im/bouncer-networks")
+            ft.feed("@batch=incomplete :srv BOUNCER NETWORK 99 name=Uncommitted")
+            ft.feed(":srv BATCH -incomplete extra")
+            runCurrent()
+            val beforeRefresh = client.bouncerNetworks.value
+            assertEquals(setOf("42", "43"), beforeRefresh.keys)
+            assertFalse(refresh.isCompleted)
+
+            ft.feed(":srv BATCH +list soju.im/bouncer-networks")
+            ft.feed("@batch=list :srv BOUNCER NETWORK 42 name=New;state=connected;host=irc.list.example;tls=1;error=timeout")
+            ft.feed("@batch=list :srv BOUNCER NETWORK 45 host=irc.libera.chat;tls=1")
+            runCurrent()
+            assertEquals(beforeRefresh, client.bouncerNetworks.value)
+            assertFalse(refresh.isCompleted)
+
+            ft.feed(":srv BOUNCER NETWORK 42 host=irc.updated.example;error")
+            ft.feed(":srv BOUNCER NETWORK 45 *")
+            ft.feed(":srv BOUNCER NETWORK 44 host=irc.old.example;tls=0")
+            ft.feed("@batch=list :srv BOUNCER NETWORK 44 name=Later;host=irc.libera.chat")
+
+            ft.feed(":srv BATCH -list")
+            val updated = mapOf("name" to "New", "state" to "connected", "host" to "irc.updated.example", "tls" to "1")
+            val later = mapOf("name" to "Later", "host" to "irc.libera.chat")
+            assertEquals(listOf(BouncerNetwork("42", updated), BouncerNetwork("44", later)), refresh.await())
+            assertEquals(mapOf("42" to updated, "44" to later), client.bouncerNetworks.value)
+
+            val empty = async { client.bouncerListNetworks() }
+            runCurrent()
+            ft.feed(":srv BATCH +empty soju.im/bouncer-networks")
+            ft.feed(":srv BATCH -empty")
+            assertTrue(empty.await().isEmpty())
+            assertTrue(client.bouncerNetworks.value.isEmpty())
+        }
+
+    @Test
+    fun `bouncer list reply from cancelled refresh cannot complete the next caller`() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft, caps = "batch soju.im/bouncer-networks")
+
+            val first = async { client.bouncerListNetworks() }
+            runCurrent()
+            assertEquals("BOUNCER LISTNETWORKS", ft.sent.last())
+            first.cancelAndJoin()
+
+            val second = async { client.bouncerListNetworks() }
+            runCurrent()
+            val fence = IrcMessage.parse(ft.sent.last())
+            assertEquals("PING", fence.command)
+            ft.feed(":srv PONG srv :unrelated")
+            ft.feed(":srv BATCH +old soju.im/bouncer-networks")
+            ft.feed("@batch=old :srv BOUNCER NETWORK 42 name=Old")
+            ft.feed(":srv BATCH -old")
+            runCurrent()
+            assertEquals(1, ft.sent.count { it == "BOUNCER LISTNETWORKS" })
+            assertFalse(second.isCompleted)
+
+            ft.feed(":srv PONG srv :${fence.params.single()}")
+            runCurrent()
+            assertEquals(2, ft.sent.count { it == "BOUNCER LISTNETWORKS" })
+            assertFalse(second.isCompleted)
+            ft.feed(":srv BATCH +current soju.im/bouncer-networks")
+            ft.feed("@batch=current :srv BOUNCER NETWORK 43 name=Current")
+            ft.feed(":srv BATCH -current")
+            assertEquals(listOf(BouncerNetwork("43", mapOf("name" to "Current"))), second.await())
+        }
+
+    @Test
+    fun `bouncer snapshotted rows and unfinished batches do not survive reconnect`() =
+        runTest {
+            val ft = FakeTransport()
+            val next = FakeTransport()
+            val caps = "batch soju.im/bouncer-networks soju.im/bouncer-networks-notify"
+            val transports = ArrayDeque(listOf(ft, next))
+            val client = registered(ft, caps = caps, factory = TransportFactory { _, _, _, _, _ -> transports.removeFirst() })
+
+            ft.feed(":srv BATCH +initial soju.im/bouncer-networks")
+            ft.feed("@batch=initial :srv BOUNCER NETWORK 42 host=irc.old.example;tls=1")
+            ft.feed(":srv BATCH -initial")
+            ft.feed(":srv BATCH +list soju.im/bouncer-networks")
+            ft.feed("@batch=list :srv BOUNCER NETWORK 99 name=Uncommitted")
+            runCurrent()
+            assertEquals(setOf("42"), client.bouncerNetworks.value.keys)
+
+            ft.eof()
+            client.awaitTermination()
+            assertTrue(client.bouncerNetworks.value.isEmpty())
+
+            client.start()
+            runCurrent()
+            next.feed(":srv CAP * LS :$caps")
+            next.feed(":srv CAP motd ACK :$caps")
+            next.feed(":srv 001 motd :Welcome")
+            next.feed(":srv BATCH +list soju.im/bouncer-networks")
+            next.feed("@batch=list :srv BOUNCER NETWORK 42 state=connected")
+            next.feed(":srv BATCH -list")
+            runCurrent()
+            assertEquals(mapOf("42" to mapOf("state" to "connected")), client.bouncerNetworks.value)
+        }
+
+    @Test
     fun `bouncer list reports a disconnected or failed transport`() =
         runTest {
             val disconnected = IrcClient(config(), FakeTransport().factory(), clientScope())

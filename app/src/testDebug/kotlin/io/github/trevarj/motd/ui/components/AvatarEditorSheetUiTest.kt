@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -150,22 +151,25 @@ class AvatarEditorSheetUiTest {
         var resets = 0
         var savedUrl: String? = null
         compose.setContent {
-            MotdTheme {
-                AvatarEditorSheet(
-                    open = true,
-                    currentModel = null,
-                    isChannel = true,
-                    identity = "example-channel",
-                    name = "#garden",
-                    networkId = null,
-                    onDismiss = {},
-                    onImport = {},
-                    onUpload = {},
-                    onUrl = { savedUrl = it },
-                    onReset = { resets += 1 },
-                )
+            MotdTheme(avatarStyle = AvatarStyle.IRC_SPRITE) {
+                CompositionLocalProvider(LocalLiberaLogoNetworks provides setOf(7L)) {
+                    AvatarEditorSheet(
+                        open = true,
+                        currentModel = null,
+                        isChannel = true,
+                        identity = "example-channel",
+                        name = "#debian",
+                        networkId = 7L,
+                        onDismiss = {},
+                        onImport = {},
+                        onUpload = {},
+                        onUrl = { savedUrl = it },
+                        onReset = { resets += 1 },
+                    )
+                }
             }
         }
+        compose.onNodeWithTag("curated_channel_logo", useUnmergedTree = true).assertIsDisplayed()
 
         compose.onNodeWithTag("avatar_editor_url").performScrollTo().performTextInput("http://avatar.invalid/proposed.png")
         compose.onNodeWithTag("avatar_editor_url_save").performScrollTo().performClick()

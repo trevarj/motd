@@ -83,6 +83,7 @@ internal class BatchAssembler(
             val tree: BatchTree,
             val liveNetworkEvents: List<IrcEvent>? = null,
             val responseLabel: String? = null,
+            val complete: Boolean,
         ) : Outcome
 
         data class LiveMessage(
@@ -145,7 +146,7 @@ internal class BatchAssembler(
                 if (index >= 0) parent.children.removeAt(index)
             }
             bufferedMessages -= closed.streamedMessages + tree.messageCount()
-            return Outcome.Closed(tree, closed.liveNetworkEvents?.let { if (complete) it else emptyList() }, closed.responseLabel)
+            return Outcome.Closed(tree, closed.liveNetworkEvents?.let { if (complete) it else emptyList() }, closed.responseLabel, complete)
         }
 
         msg.tags["batch"]?.let { ref ->

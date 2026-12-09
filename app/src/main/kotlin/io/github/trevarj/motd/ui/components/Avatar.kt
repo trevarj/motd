@@ -118,12 +118,12 @@ fun avatarsHidden(): Boolean = LocalAvatarStyle.current == AvatarStyle.NONE
  * rounded-square and people circular. [AvatarStyle.MONOGRAM] is a quiet theme-tinted disc with a
  * single initial; [AvatarStyle.INITIALS] is the bolder solid nick-color
  * chip with two initials; and [AvatarStyle.IRC_SPRITE] (default) renders deterministic IRC robot
- * sprites for people. #motd uses the bundled logo, other project-named channels use matched
- * Devicons marks, and unmatched channels keep a neutral IRC fallback. [AvatarStyle.NONE] renders
- * nothing and occupies no space. All other styles take their identity color from [name] via
- * the current LocalNickColors scheme.
+ * sprites for people. Curated Libera rooms use bundled logos; other channels keep a neutral IRC
+ * fallback. [AvatarStyle.NONE] renders nothing and occupies no space. Other styles take
+ * their identity color from [name] via the current LocalNickColors scheme.
  *
  * [isChannel] uses the name as-is (channels keep the leading `#`); queries fall back to their nick.
+ * [channelTarget] is the actual IRC target if [name] is a presentation label.
  */
 @Composable
 fun Avatar(
@@ -135,6 +135,7 @@ fun Avatar(
     account: String? = null,
     conversationModel: String? = null,
     profileColor: Color? = null,
+    channelTarget: String = name,
 ) {
     // Avatars keep their generated/override color even when nick coloring is disabled (an all-gray
     // avatar column would be unusable, a confirmed design decision); avatar() ignores the flag.
@@ -148,7 +149,7 @@ fun Avatar(
     val avatarShape = LocalAvatarShape.current
     val shape: Shape = if (!isChannel && avatarShape == AvatarShape.DEFAULT) CircleShape else avatarShape.shape(isChannel)
     val override = conversationAvatarModel(conversationModel, null, size.value.toInt())
-    val record = if (override == null) LocalRemoteAvatars.current.record(networkId, name, account) else null
+    val record = if (override == null) LocalRemoteAvatars.current.record(networkId, if (isChannel) channelTarget else name, account) else null
     val owner = if (override != null) networkId else record?.networkId
     val url = override ?: record?.url?.let { expandAvatarUrl(it, size.value.toInt()) }
     var imageLoaded by remember(url, owner) { mutableStateOf(false) }
@@ -165,7 +166,9 @@ fun Avatar(
 
                 AvatarStyle.IRC_SPRITE -> {
                     if (isChannel) {
-                        IrcChannelBadge(name, size, Modifier)
+                        val onLibera = networkId != null && networkId in LocalLiberaLogoNetworks.current
+                        val logo = remember(channelTarget, onLibera) { if (onLibera) liberaChannelLogo(channelTarget) else null }
+                        IrcChannelBadge(name, size, logo)
                     } else {
                         IrcSpriteV2Avatar(name, size, Modifier)
                         if (profileAccent != null) Box(Modifier.size(size).border(1.dp, profileAccent, shape))

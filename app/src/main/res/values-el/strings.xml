@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">Μονόγραμμα</string>
     <string name="settings_avatar_initials">Αρχικά</string>
     <string name="settings_avatar_irc_sprite">Sprites IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">Χειριστές-ρομπότ από pixel με εξαρτήματα χρωματισμένα ανάλογα με το ψευδώνυμο και αντίστοιχα εικονίδια Devicons για τα κανάλια.</string>
+    <string name="settings_avatar_irc_sprite_desc">Ρομπότ από pixel με χρώματα ανάλογα με το ψευδώνυμο και λογότυπα για επιλεγμένα κανάλια στο Libera.Chat.</string>
     <string name="settings_avatar_none">Κανένα</string>
     <string name="settings_avatar_none_desc">Αποκρύπτει τα άβαταρ. Τα αρχικά εξακολουθούν να εμφανίζονται στις ειδοποιήσεις.</string>
     <plurals name="badge_unread">

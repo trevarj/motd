@@ -3159,7 +3159,7 @@
     <string name="settings_avatar_monogram">Monogram</string>
     <string name="settings_avatar_initials">Inicijali</string>
     <string name="settings_avatar_irc_sprite">IRC roboti</string>
-    <string name="settings_avatar_irc_sprite_desc">Operateri u obliku pikselnih robota s dijelovima obojenim prema nadimku i odgovarajućim oznakama kanala iz skupa Devicons.</string>
+    <string name="settings_avatar_irc_sprite_desc">Pikselni roboti u bojama nadimaka i logotipi za odabrane kanale na mreži Libera.Chat.</string>
     <string name="settings_avatar_none">Bez avatara</string>
     <string name="settings_avatar_none_desc">Sakrij avatare; obavještenja i dalje prikazuju inicijale.</string>
     <plurals name="badge_unread">

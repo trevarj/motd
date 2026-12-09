@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">Monogram</string>
     <string name="settings_avatar_initials">Mga inisyal</string>
     <string name="settings_avatar_irc_sprite">Mga IRC sprite</string>
-    <string name="settings_avatar_irc_sprite_desc">Mga robot operator na pixel art, na may mga bahaging kulay ng nickname at katugmang icon ng Devicons para sa mga channel.</string>
+    <string name="settings_avatar_irc_sprite_desc">Mga pixel art na robot na kinukulayan ayon sa nickname, kasama ang mga logo para sa mga piling channel ng Libera.Chat.</string>
     <string name="settings_avatar_none">Wala</string>
     <string name="settings_avatar_none_desc">Itago ang mga avatar; ipapakita pa rin ang mga inisyal sa mga abiso.</string>
     <plurals name="badge_unread">

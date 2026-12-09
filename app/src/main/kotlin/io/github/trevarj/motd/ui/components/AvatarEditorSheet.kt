@@ -88,7 +88,7 @@ fun AvatarEditorSheet(
                 color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            CurrentAvatarInspection(name, isChannel, currentModel, Modifier.padding(horizontal = 16.dp))
+            CurrentAvatarInspection(name, isChannel, networkId, currentModel, Modifier.padding(horizontal = 16.dp))
             if (localImportError) Text(stringResource(R.string.settings_local_media_required), color = androidx.compose.material3.MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp).testTag("avatar_editor_import_error"))
             localProposal?.let { uri ->
                 LocalAvatarProposal(uri, isChannel, Modifier.padding(horizontal = 16.dp))

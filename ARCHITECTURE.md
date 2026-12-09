@@ -82,6 +82,9 @@ flowchart TD
   Deleting a network from the bouncer removes its local child only after the
   bouncer confirms deletion of that stable ID. A service reply or stale
   discovery snapshot is not confirmation.
+  Soju network notifications patch only the advertised attributes. A complete
+  list batch replaces the cache; an interrupted list does not. This preserves
+  upstream identity across status-only changes without retaining removed routes.
 - A `+channel-context` hint can redirect a private user message only into an
   existing channel on the owning network. Status-targeted channel traffic keeps
   its original destination.
@@ -105,6 +108,12 @@ flowchart TD
   and topics locally, and explicit name searches never send JOIN. Switching networks invalidates directory
   and pending action state without mixing results. Room's canonical self-JOIN confirms membership and
   authorizes Open; only an explicit exact-name join opens the chat automatically.
+- IRC Sprite channel avatars match exact IRC targets on recognized Libera.Chat
+  connections. A direct endpoint or the exact Soju child's advertised upstream
+  determines scope. A child cache is usable only for the current root route and
+  account; conflicting live network or binding claims suppress the logo.
+  Custom and published avatars take precedence; other rooms keep the `#` badge.
+  The independent folder icon catalog retains its existing keys and suggestions.
 - New conversation keeps a window-constrained sheet of the same height across Join and Message,
   with a scrollable form and fixed submit position. Both modes share one full-width row.
   Browse sits with the network selector; returning restores the selected network, form and

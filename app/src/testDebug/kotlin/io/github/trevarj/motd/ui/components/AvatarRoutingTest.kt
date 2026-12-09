@@ -139,7 +139,7 @@ class AvatarRoutingTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertTrue("This fixture must use the real sprite catalog", IrcSpriteV2Renderer.available(context))
         val people = listOf("sprite", "initials", "monogram")
-        val channels = listOf("motd", "devicon", "channel", "channel_initials", "channel_monogram", "network")
+        val channels = listOf("motd", "curated", "channel", "channel_initials", "channel_monogram", "network")
         compose.setContent {
             MotdTheme(dynamicColor = false, themePreset = ColorThemePreset.LIGHT, avatarShape = shape.value) {
                 Column(Modifier.background(Color.Magenta)) {
@@ -153,8 +153,10 @@ class AvatarRoutingTest {
                         }
                     }
                     Row {
-                        Avatar("#motd", isChannel = true, size = 64.dp, modifier = Modifier.testTag("motd"))
-                        Avatar("#kotlin", isChannel = true, size = 64.dp, modifier = Modifier.testTag("devicon"))
+                        CompositionLocalProvider(LocalLiberaLogoNetworks provides setOf(LIBERA_NETWORK_ID)) {
+                            Avatar("#motd", isChannel = true, size = 64.dp, networkId = LIBERA_NETWORK_ID, modifier = Modifier.testTag("motd"))
+                            Avatar("#debian", isChannel = true, size = 64.dp, networkId = LIBERA_NETWORK_ID, modifier = Modifier.testTag("curated"))
+                        }
                         Avatar("#ordinary", isChannel = true, size = 64.dp, modifier = Modifier.testTag("channel"))
                     }
                     Row {
@@ -177,6 +179,7 @@ class AvatarRoutingTest {
             compose.onAllNodes(hasAnyAncestor(hasTestTag("sprite")) and hasText("AL"), useUnmergedTree = true).fetchSemanticsNodes().size,
         )
         compose.onNodeWithTag("motd_channel_logo", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("curated_channel_logo", useUnmergedTree = true).assertIsDisplayed()
         val defaults = (people + channels).associateWith { compose.onNodeWithTag(it).captureToImage().asAndroidBitmap() }
         val bounds = (people + channels).associateWith { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
         for (choice in listOf(AvatarShape.DEFAULT, AvatarShape.SQUARE, AvatarShape.SOFT, AvatarShape.ROUNDED, AvatarShape.CIRCLE, AvatarShape.DEFAULT)) {
@@ -199,7 +202,7 @@ class AvatarRoutingTest {
         compose.setContent {
             MotdTheme(dynamicColor = false, themePreset = ColorThemePreset.LIGHT, avatarShape = shape.value) {
                 Box(Modifier.size(64.dp).background(Color.Magenta).testTag("border_sample")) {
-                    val name = if (channel.value) "#kotlin" else "alice"
+                    val name = if (channel.value) "#ordinary" else "alice"
                     if (!reference.value) {
                         CompositionLocalProvider(LocalAvatarStyle provides if (channel.value) AvatarStyle.IRC_SPRITE else AvatarStyle.MONOGRAM) {
                             Avatar(name, isChannel = channel.value, size = 64.dp)
@@ -483,6 +486,46 @@ class AvatarRoutingTest {
             compose.onNodeWithTag("failed_shape").assertDoesNotExist()
             compose.onNodeWithText("AL", useUnmergedTree = true).assertDoesNotExist()
             assertEquals(requests, fixture.started.size)
+            assertEquals(0, fixture.server.requestCount)
+        }
+    }
+
+    @Test
+    fun channelLogoReturnsIfLocalOverrideFailsButNoneHidesBoth() {
+        Fixture().use { fixture ->
+            val local = Uri.fromFile(temporaryFolder.newFile("channel-avatar.png").apply { writeBytes(PNG) }).toString()
+            val broken = Uri.fromFile(temporaryFolder.newFile("broken-channel-avatar.png").apply { writeText("not an image") }).toString()
+            val model = mutableStateOf(local)
+            val style = mutableStateOf(AvatarStyle.IRC_SPRITE)
+            compose.setContent {
+                MotdTheme(dynamicColor = false, avatarStyle = style.value) {
+                    CompositionLocalProvider(LocalLiberaLogoNetworks provides setOf(LIBERA_NETWORK_ID)) {
+                        Avatar(
+                            "#debian",
+                            isChannel = true,
+                            networkId = LIBERA_NETWORK_ID,
+                            conversationModel = model.value,
+                            modifier = Modifier.testTag("channel_avatar"),
+                        )
+                    }
+                }
+            }
+            val logo = compose.onNodeWithTag("curated_channel_logo", useUnmergedTree = true)
+            compose.waitUntil(10_000) { compose.runOnIdle { fixture.loaded.contains(local) } }
+            compose.onNodeWithTag("channel_avatar").assertIsDisplayed()
+            logo.assertDoesNotExist()
+
+            compose.runOnIdle { model.value = broken }
+            compose.waitUntil(10_000) { compose.runOnIdle { fixture.errors.isNotEmpty() } }
+            logo.assertIsDisplayed()
+
+            compose.runOnIdle {
+                style.value = AvatarStyle.NONE
+                model.value = local
+            }
+            compose.onNodeWithTag("channel_avatar").assertDoesNotExist()
+            logo.assertDoesNotExist()
+            assertEquals(listOf(local, broken), fixture.started.toList())
             assertEquals(0, fixture.server.requestCount)
         }
     }
@@ -954,6 +997,33 @@ class AvatarRoutingTest {
     }
 
     @Test
+    fun channelPublishedAvatarUsesTheWireTargetNotTheDisplayLabel() {
+        Fixture().use { fixture ->
+            val records =
+                listOf(
+                    AvatarRecord(LIBERA_NETWORK_ID, "nick:#debian", "#debian", null, fixture.url("correct"), 1),
+                    AvatarRecord(LIBERA_NETWORK_ID, "nick:#other-room", "#other-room", null, fixture.url("wrong"), 1),
+                )
+            fixture.server.enqueue(fixture.imageResponse())
+            compose.setContent {
+                MotdTheme(dynamicColor = false, avatarStyle = AvatarStyle.IRC_SPRITE) {
+                    CompositionLocalProvider(
+                        LocalLiberaLogoNetworks provides setOf(LIBERA_NETWORK_ID),
+                        LocalAutomaticRemoteMedia provides true,
+                        LocalRemoteAvatars provides RemoteAvatarState(true, records),
+                    ) {
+                        Avatar("#other-room", networkId = LIBERA_NETWORK_ID, isChannel = true, channelTarget = "#debian")
+                    }
+                }
+            }
+            compose.waitUntil(10_000) { compose.runOnIdle { fixture.loaded.size == 1 || fixture.errors.isNotEmpty() } }
+            assertEquals(emptyList<String>(), fixture.errors.toList())
+            assertEquals("/correct.png", fixture.server.takeRequest(5, TimeUnit.SECONDS)?.path)
+            compose.onNodeWithTag("curated_channel_logo", useUnmergedTree = true).assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun missingBrokenAndAmbiguousOwnersNeverFetchRemoteAvatarsOrIcons() {
         Fixture().use { fixture ->
             val avatar = fixture.avatar()
@@ -1385,6 +1455,8 @@ class AvatarRoutingTest {
     }
 
     private companion object {
+        const val LIBERA_NETWORK_ID = 7L
+
         val PNG: ByteArray =
             Base64.getDecoder().decode(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",

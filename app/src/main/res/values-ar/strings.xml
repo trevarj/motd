@@ -3336,7 +3336,7 @@
     <string name="settings_avatar_monogram">حروف متداخلة</string>
     <string name="settings_avatar_initials">الأحرف الأولى</string>
     <string name="settings_avatar_irc_sprite">رسومات IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">روبوتات تشغيل مرسومة بالبكسل، بأجزاء ملوّنة بحسب الأسماء المستعارة ورموز Devicons متناسقة للقنوات.</string>
+    <string name="settings_avatar_irc_sprite_desc">روبوتات مرسومة بالبكسل بألوان الأسماء المستعارة، مع شعارات لقنوات مختارة على Libera.Chat.</string>
     <string name="settings_avatar_none">بلا صورة رمزية</string>
     <string name="settings_avatar_none_desc">إخفاء الصور الرمزية مع استمرار عرض الأحرف الأولى من الأسماء في الإشعارات.</string>
     <plurals name="badge_unread">

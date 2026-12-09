@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">نشان حروف</string>
     <string name="settings_avatar_initials">حروف اول نام</string>
     <string name="settings_avatar_irc_sprite">شخصیت‌های پیکسلی IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">اپراتورهای ربات پیکسلی با اجزایی به رنگ نام مستعار و نشان‌های هماهنگ Devicons برای کانال‌ها.</string>
+    <string name="settings_avatar_irc_sprite_desc">ربات‌های پیکسلی به رنگ نام مستعار، همراه با لوگوی کانال‌های برگزیده در Libera.Chat.</string>
     <string name="settings_avatar_none">هیچ‌کدام</string>
     <string name="settings_avatar_none_desc">آواتارها پنهان می‌شوند؛ اعلان‌ها همچنان حروف اول نام را نشان می‌دهند.</string>
     <plurals name="badge_unread">

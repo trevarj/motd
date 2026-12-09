@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zig Project official logomark, CC BY-SA 4.0; see THIRD_PARTY_NOTICES.md. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="21.961dp"
+    android:viewportWidth="153"
+    android:viewportHeight="140">
+    <path android:fillColor="#F7A41D" android:pathData="M3,140 102,22 150,0 51,118Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M56,22 102,22 102,44 37,44 56,35Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M56,22 65,39 37,44Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M97,118 51,118 51,96 116,96 97,105Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M97,118 88,101 116,96Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M0,22 47,22 28,31 28,44 22,44 22,96 30.6,96 12.1,105 12.1,118 0,118Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M47,22 28,44 12.1,31Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M30.6,96 12.1,118 0,105Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M153,118 106,118 125,109 125,96 131,96 131,44 122.4,44 140.9,35 140.9,22 153,22Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M106,118 125,96 140.9,109Z" />
+    <path android:fillColor="#F7A41D" android:pathData="M122.4,44 140.9,22 153,35Z" />
+</vector>

@@ -3041,7 +3041,7 @@
     <string name="settings_avatar_monogram">Monogram</string>
     <string name="settings_avatar_initials">Inisial</string>
     <string name="settings_avatar_irc_sprite">Sprite IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">Operator robot bergaya piksel dengan komponen yang diwarnai berdasarkan nama panggilan dan ikon kanal Devicons yang serasi.</string>
+    <string name="settings_avatar_irc_sprite_desc">Robot bergaya piksel dengan warna sesuai nama panggilan, serta logo untuk kanal tertentu di Libera.Chat.</string>
     <string name="settings_avatar_none">Tidak ada</string>
     <string name="settings_avatar_none_desc">Sembunyikan avatar; notifikasi tetap menampilkan inisial.</string>
     <plurals name="badge_unread">

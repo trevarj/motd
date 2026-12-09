@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">Monogram</string>
     <string name="settings_avatar_initials">Baş harfler</string>
     <string name="settings_avatar_irc_sprite">IRC piksel karakterleri</string>
-    <string name="settings_avatar_irc_sprite_desc">Parçaları takma ada göre renklendirilen piksel robot operatörler ve kanallara uygun Devicons simgeleri.</string>
+    <string name="settings_avatar_irc_sprite_desc">Takma ad renklerinde piksel robotlar ve seçili Libera.Chat kanallarının logoları.</string>
     <string name="settings_avatar_none">Yok</string>
     <string name="settings_avatar_none_desc">Avatarları gizler; bildirimlerde baş harfler görünmeye devam eder.</string>
     <plurals name="badge_unread">

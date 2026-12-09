@@ -1,21 +1,28 @@
 package io.github.trevarj.motd.ui.components
 
 import android.graphics.Color
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.ui.theme.LocalNickColors
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -35,21 +42,53 @@ class ChannelLogoBadgeTest {
     @get:Rule val composeRule = createComposeRule()
 
     @Test
-    fun motd_channel_renders_the_bundled_logo_without_matching_other_channels() {
+    fun channel_logos_require_a_verified_network_and_exact_wire_target() {
         composeRule.setContent {
-            MotdTheme(dynamicColor = false) {
-                Row {
-                    Avatar(name = "#motd", isChannel = true)
-                    Avatar(name = "#MOTD", isChannel = true)
-                    Avatar(name = "#motd-help", isChannel = true)
-                    Avatar(name = "#notmotd", isChannel = true)
-                    Avatar(name = "#general", isChannel = true)
+            MotdTheme(dynamicColor = false, avatarStyle = AvatarStyle.IRC_SPRITE) {
+                Column {
+                    CompositionLocalProvider(LocalLiberaLogoNetworks provides setOf(LIBERA_NETWORK_ID)) {
+                        Row {
+                            Avatar("#MOTD", isChannel = true, networkId = LIBERA_NETWORK_ID, modifier = Modifier.testTag("motd_exact"))
+                            Avatar(
+                                name = "Debian on Libera",
+                                channelTarget = "#DEBIAN",
+                                isChannel = true,
+                                networkId = LIBERA_NETWORK_ID,
+                                modifier = Modifier.testTag("debian_exact"),
+                            )
+                        }
+                        Row {
+                            Avatar("#debian", channelTarget = "#debian-logo-test", isChannel = true, networkId = LIBERA_NETWORK_ID)
+                            Avatar("#notdebian", isChannel = true, networkId = LIBERA_NETWORK_ID)
+                            Avatar("##debian", isChannel = true, networkId = LIBERA_NETWORK_ID)
+                            Avatar("#motd-help", isChannel = true, networkId = LIBERA_NETWORK_ID)
+                            Avatar("#notmotd", isChannel = true, networkId = LIBERA_NETWORK_ID)
+                        }
+                        Row {
+                            Avatar("#motd", isChannel = true, networkId = 8L)
+                            Avatar("#debian", isChannel = true, networkId = 8L)
+                            Avatar("#motd", isChannel = true)
+                            Avatar("#debian", isChannel = true)
+                        }
+                    }
+                    Row {
+                        Avatar("#motd", isChannel = true, networkId = LIBERA_NETWORK_ID)
+                        Avatar("#debian", isChannel = true, networkId = LIBERA_NETWORK_ID)
+                        Avatar("#kotlin", isChannel = true)
+                    }
                 }
             }
         }
 
-        composeRule.onAllNodesWithTag("motd_channel_logo").assertCountEquals(2)
-        composeRule.onAllNodesWithTag("motd_channel_logo")[0].assertIsDisplayed()
+        composeRule
+            .onNodeWithTag("motd_channel_logo", useUnmergedTree = true)
+            .assert(hasAnyAncestor(hasTestTag("motd_exact")))
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithTag("curated_channel_logo", useUnmergedTree = true)
+            .assert(hasAnyAncestor(hasTestTag("debian_exact")))
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithText("#", useUnmergedTree = true).assertCountEquals(12)
     }
 
     @Test
@@ -72,11 +111,14 @@ class ChannelLogoBadgeTest {
                                 .compositeOver(background)
                                 .toArgb()
                         Surface(modifier = Modifier.padding(12.dp)) {
-                            Avatar(
-                                name = "#motd",
-                                isChannel = true,
-                                modifier = Modifier.testTag("motd_badge_$theme"),
-                            )
+                            CompositionLocalProvider(LocalLiberaLogoNetworks provides setOf(LIBERA_NETWORK_ID)) {
+                                Avatar(
+                                    name = "#motd",
+                                    isChannel = true,
+                                    networkId = LIBERA_NETWORK_ID,
+                                    modifier = Modifier.testTag("motd_badge_$theme"),
+                                )
+                            }
                         }
                     }
                 }
@@ -103,5 +145,9 @@ class ChannelLogoBadgeTest {
             assertTrue("actual #motd mark retains ceramic nuance", ceramicTones.size > 8)
             assertTrue("actual #motd mark is not flat tint", ceramicTones.max() - ceramicTones.min() > 15)
         }
+    }
+
+    private companion object {
+        const val LIBERA_NETWORK_ID = 7L
     }
 }

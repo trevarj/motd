@@ -330,12 +330,25 @@ class IrcClient(
     val criticalEvents: ReceiveChannel<IrcEvent>
         get() = criticalEventChannel
 
-    // Live snapshot of the bouncer's networks (netId -> attrs), fed by BOUNCER NETWORK
-    // notifications. soju advertises no labeled-response, so the LISTNETWORKS reply and the
-    // passive soju.im/bouncer-networks-notify pushes both arrive as ordinary events; we
-    // accumulate them here so bouncerListNetworks() has real data to return.
+    // Authoritative batches replace this snapshot; unbatched NETWORK notifications patch it.
     private val _bouncerNetworks = MutableStateFlow<Map<String, Map<String, String>>>(emptyMap())
     val bouncerNetworks: StateFlow<Map<String, Map<String, String>>> = _bouncerNetworks.asStateFlow()
+    private val bouncerListLock = Mutex()
+    private val bouncerListRevision = MutableStateFlow(0L)
+    private var bouncerInitialListPending = false
+    private val unconfirmedBouncerList = AtomicReference<IrcTransport?>(null)
+    private var bouncerListFenceSequence = 0L
+
+    @Volatile private var bouncerListFence: Pair<String, CompletableDeferred<Unit>>? = null
+
+    // Per-list patches since the last row for each network; a later row supersedes a patch.
+    private val openBouncerLists = mutableMapOf<String, MutableMap<String, BouncerListPatch>>()
+
+    private class BouncerListPatch(
+        val deleted: Boolean,
+        val attrs: MutableMap<String, String> = mutableMapOf(),
+        var added: Boolean = false,
+    )
 
     private val selfNick = AtomicReference(config.nick)
     private val _isupport = AtomicReference(Isupport())
@@ -466,6 +479,8 @@ class IrcClient(
         negotiatedCaps = emptySet()
         runtimeAdvertisedCaps.clear()
         _bouncerNetworks.value = emptyMap()
+        bouncerInitialListPending = false
+        openBouncerLists.clear()
         postRegistrationActivity = CompletableDeferred()
     }
 
@@ -664,6 +679,13 @@ class IrcClient(
                 // Correlate our own lag probes; an unmatched PONG (e.g. the watchdog's keepalive
                 // echo or an unsolicited server PONG) falls through to dispatch as before.
                 if (msg.command == "PONG" && lm.onPong(msg.params)) return@collect
+                if (msg.command == "PONG" && "batch" !in msg.tags && "draft/chathistory-context" !in msg.tags) {
+                    val fence = bouncerListFence
+                    if (fence != null && transport === t && msg.params.lastOrNull() == fence.first) {
+                        fence.second.complete(Unit)
+                        return@collect
+                    }
+                }
                 if (msg.command == "CAP") {
                     val valid =
                         if (registered) msg.isLiveCapReply(selfNick.get(), isupport, allowWildcard = false) else reg.acceptsCap(msg)
@@ -795,8 +817,13 @@ class IrcClient(
             }
             cancelWhoxRequests("connection closed")
             batches.reset()
+            openBouncerLists.clear()
             eventMapper.reset()
-            if (transport === t) transport = null
+            if (transport === t) {
+                transport = null
+                _bouncerNetworks.value = emptyMap()
+            }
+            unconfirmedBouncerList.compareAndSet(t, null)
         }
     }
 
@@ -879,6 +906,7 @@ class IrcClient(
                     a.isupport["CHANTYPES"] != null || "CHANTYPES" in removedIsupport || a.assumeDefaultTargetClassification
                 ackedCaps.set(a.caps)
                 negotiatedCaps = a.ackedCaps
+                bouncerInitialListPending = hasCap("batch") && hasCap("$BOUNCER_NETWORKS-notify")
                 _pendingFeatureCaps.value = a.deferredCaps
                 registered = true
                 val isupportMap = isupportToMap(a.isupport)
@@ -957,6 +985,7 @@ class IrcClient(
 
         when (val outcome = batches.route(msg)) {
             BatchAssembler.Outcome.Buffered -> {
+                trackBouncerListFrame(msg)
                 return
             }
 
@@ -1009,6 +1038,7 @@ class IrcClient(
             }
         }
         val live = "batch" !in msg.tags
+        if (live && networkLeaf == null && event is IrcEvent.BouncerNetworkState) updateBouncerNetwork(event)
         if (live) applySelfNickChange(event, t)
         event = observeRegainReply(msg, event, t)
         emitEvent(if (live) correlateJoinRejection(t, event) else event, criticalEvents)
@@ -1098,19 +1128,65 @@ class IrcClient(
         }
     }
 
-    /** Emit an event, accumulating bouncer-network snapshots as a side effect. */
+    private fun trackBouncerListFrame(message: IrcMessage) {
+        val batchRef = message.tags["batch"]
+        when (message.command) {
+            "BATCH" -> {
+                if ("batch" !in message.tags && "draft/chathistory-context" !in message.tags &&
+                    message.params.size == 2 && message.params[1] == BOUNCER_NETWORKS && message.params[0].startsWith("+")
+                ) {
+                    openBouncerLists[message.params[0].substring(1)] = mutableMapOf()
+                }
+            }
+
+            "BOUNCER" -> {
+                // The assembler's close path validates the rows before committing the list.
+                if (batchRef != null && message.params.size == 3 && message.params[0] == "NETWORK") {
+                    openBouncerLists[batchRef]?.remove(message.params[1])
+                }
+            }
+        }
+    }
+
+    private fun updateBouncerNetwork(event: IrcEvent.BouncerNetworkState) {
+        for (patches in openBouncerLists.values) {
+            if (event.attrs.isEmpty()) {
+                patches[event.netId] = BouncerListPatch(deleted = true)
+            } else {
+                val patch = patches.getOrPut(event.netId) { BouncerListPatch(deleted = false) }
+                patch.attrs.putAll(event.attrs)
+                patch.added = patch.added || event.attrs.values.any(String::isNotEmpty)
+            }
+        }
+        _bouncerNetworks.update { current ->
+            val previous = current[event.netId]
+            val attrs = patchBouncerAttrs(previous, event.attrs)
+            when {
+                attrs == previous -> current
+                attrs == null -> current - event.netId
+                else -> current + (event.netId to attrs)
+            }
+        }
+    }
+
+    private fun patchBouncerAttrs(
+        previous: Map<String, String>?,
+        patch: Map<String, String>,
+    ): Map<String, String>? {
+        if (patch.isEmpty()) return null // Literal "*".
+        val attrs = previous?.toMutableMap() ?: mutableMapOf()
+        for ((key, value) in patch) {
+            if (value.isEmpty()) attrs.remove(key) else attrs[key] = value
+        }
+        return attrs.takeUnless { previous == null && it.isEmpty() }
+    }
+
     private suspend fun emitEvent(
         ev: IrcEvent,
         criticalEvents: Channel<IrcEvent>,
     ) {
         selfPrivileges.apply(ev, isupport, selfNick.get(), _joinedChannels.value)
         updateJoinedChannels(ev)
-        if (ev is IrcEvent.BouncerNetworkState) {
-            _bouncerNetworks.update { cur ->
-                // Empty attrs is soju's `BOUNCER NETWORK <id> *` deletion marker.
-                if (ev.attrs.isEmpty()) cur - ev.netId else cur + (ev.netId to ev.attrs)
-            }
-        }
         publish(criticalEvents, ev)
     }
 
@@ -1180,6 +1256,30 @@ class IrcClient(
                 inheritedLabel = closed.responseLabel,
                 liveNetworkBatch = liveEvents != null,
             )
+        val tree = closed.tree
+        val patches = openBouncerLists.remove(tree.ref)
+        if (closed.complete && patches != null &&
+            tree.children.all { it is BatchChild.Message } && events.size == tree.children.size &&
+            events.all { it is IrcEvent.BouncerNetworkState && it.attrs.isNotEmpty() }
+        ) {
+            val snapshot =
+                events.associateTo(linkedMapOf()) { event ->
+                    event as IrcEvent.BouncerNetworkState
+                    event.netId to event.attrs.filterValues(String::isNotEmpty)
+                }
+            for ((netId, patch) in patches) {
+                val attrs =
+                    patchBouncerAttrs(snapshot[netId].takeUnless { patch.deleted }, patch.attrs)
+                        ?: emptyMap<String, String>().takeIf { patch.added }
+                if (attrs == null) snapshot.remove(netId) else snapshot[netId] = attrs
+            }
+            _bouncerNetworks.value = snapshot
+            if (bouncerInitialListPending) {
+                bouncerInitialListPending = false
+            } else {
+                bouncerListRevision.update { it + 1 }
+            }
+        }
         for (event in events) {
             // Batch mapping carries an outer response label down to its replies.
             emitEvent(if (event.messageContextOrNull()?.label == null) event else correlateJoinRejection(t, event), criticalEvents)
@@ -2591,30 +2691,60 @@ class IrcClient(
 
     // -- soju bouncer-networks --
 
-    suspend fun bouncerListNetworks(): List<BouncerNetwork> {
-        val t = transport ?: throw IrcDisconnectedException("BOUNCER LISTNETWORKS", null)
-        // soju advertises no labeled-response, so sendLabeled would return empty. It instead
-        // pushes BOUNCER NETWORK notifications (soju.im/bouncer-networks-notify) that we already
-        // accumulate in _bouncerNetworks. Send an explicit LISTNETWORKS to force a refresh for
-        // servers that do not push, then return the snapshot once it settles (notifications
-        // usually arrive by the time the caller reaches Ready).
-        // A failed write is materially different from an empty bouncer account. Do not swallow it
-        // into the snapshot: callers need to offer a retryable discovery error. soju does not
-        // negotiate labeled-response, so an unlabelled server-side LIST rejection cannot be
-        // correlated; an accepted request that produces no NETWORK notifications is Loaded(empty).
-        sendSerialized(t, BouncerCommands.listNetworks())
-        if (_bouncerNetworks.value.isEmpty()) {
-            withTimeoutOrNull(2000) { while (_bouncerNetworks.value.isEmpty()) delay(50) }
+    suspend fun bouncerListNetworks(): List<BouncerNetwork> =
+        bouncerListLock.withLock {
+            val command = "BOUNCER LISTNETWORKS"
+            val t = transport ?: throw IrcDisconnectedException(command, null)
+            val expectBatch = hasCap("batch") && hasCap(BOUNCER_NETWORKS)
+            if (expectBatch && unconfirmedBouncerList.get() === t) {
+                drainBouncerList(t, command)
+            }
+            if (transport !== t) throw IrcDisconnectedException(command, null)
+            val before = bouncerListRevision.value
+            if (expectBatch) unconfirmedBouncerList.set(t)
+            try {
+                sendSerialized(t, BouncerCommands.listNetworks())
+            } finally {
+                if (transport !== t) unconfirmedBouncerList.compareAndSet(t, null)
+            }
+            if (expectBatch) {
+                // Soju's initial notify batch is not the reply to a refresh started at Ready.
+                val completed = withTimeoutOrNull(BOUNCER_LIST_PROBE_GRACE_MS) { bouncerListRevision.first { it != before } }
+                if (transport !== t) throw IrcDisconnectedException(command, null)
+                if (completed != null) {
+                    unconfirmedBouncerList.compareAndSet(t, null)
+                    return@withLock snapshotBouncerNetworks()
+                }
+            } else if (_bouncerNetworks.value.isEmpty()) {
+                // Without batch framing, Soju's list rows are indistinguishable from deltas.
+                withTimeoutOrNull(2000) { bouncerNetworks.first { it.isNotEmpty() } }
+            }
+            // A successful write into a dead socket must not return previously cached rows.
+            if (transport !== t || !probeLiveness(BOUNCER_LIST_PROBE_GRACE_MS) || transport !== t) {
+                throw IrcDisconnectedException(command, "no reply to a liveness probe")
+            }
+            if (expectBatch) throw IrcProtocolException(command, "no complete bouncer networks batch")
+            snapshotBouncerNetworks()
         }
-        // A write into a socket the OS has not yet failed does not throw, and an already-populated
-        // snapshot needs no notification to answer with. An explicit refresh against a bouncer that
-        // has gone away would therefore report success and hand back stale rows. Confirm the link
-        // with the watchdog's own PING/grace first; a timeout also transitions the socket to
-        // Disconnected, so the owning actor starts reconnecting instead of waiting for the OS.
-        if (!probeLiveness(BOUNCER_LIST_PROBE_GRACE_MS)) {
-            throw IrcDisconnectedException("BOUNCER LISTNETWORKS", "no reply to a liveness probe")
+
+    // Soju processes LISTNETWORKS and PING in receive order. A matching PONG fences
+    // any response to a previous write whose caller cancelled or timed out.
+    private suspend fun drainBouncerList(
+        t: IrcTransport,
+        command: String,
+    ) {
+        val token = "motd-bouncer-list-${++bouncerListFenceSequence}"
+        val reply = CompletableDeferred<Unit>()
+        bouncerListFence = token to reply
+        try {
+            sendSerialized(t, "PING :$token")
+            val drained = withTimeoutOrNull(BOUNCER_LIST_PROBE_GRACE_MS) { reply.await() }
+            if (transport !== t) throw IrcDisconnectedException(command, null)
+            if (drained == null) throw IrcProtocolException(command, "no PONG to drain the previous list reply")
+            unconfirmedBouncerList.compareAndSet(t, null)
+        } finally {
+            bouncerListFence = null
         }
-        return snapshotBouncerNetworks()
     }
 
     private fun snapshotBouncerNetworks(): List<BouncerNetwork> = _bouncerNetworks.value.map { (id, attrs) -> BouncerNetwork(id, attrs) }
@@ -3321,6 +3451,8 @@ class IrcClient(
     private companion object {
         const val CONSUMED_REGAIN_OPPORTUNITY = -1L
         const val LABEL_TIMEOUT_MS = 30_000L
+
+        const val BOUNCER_NETWORKS = "soju.im/bouncer-networks"
 
         // Generous enough that a slow link answering a PING is not mistaken for a dead bouncer.
         const val BOUNCER_LIST_PROBE_GRACE_MS = 5_000L

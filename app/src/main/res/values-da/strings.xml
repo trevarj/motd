@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">Monogram</string>
     <string name="settings_avatar_initials">Initialer</string>
     <string name="settings_avatar_irc_sprite">IRC-pixelfigurer</string>
-    <string name="settings_avatar_irc_sprite_desc">Små pixelrobotter i kaldenavnets farver og passende Devicons-ikoner til kanaler.</string>
+    <string name="settings_avatar_irc_sprite_desc">Pixelrobotter i kaldenavnets farver og logoer for udvalgte kanaler på Libera.Chat.</string>
     <string name="settings_avatar_none">Ingen</string>
     <string name="settings_avatar_none_desc">Skjul avatarer. Notifikationer viser stadig initialer.</string>
     <plurals name="badge_unread">

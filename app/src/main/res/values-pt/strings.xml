@@ -3159,7 +3159,7 @@
     <string name="settings_avatar_monogram">Monograma</string>
     <string name="settings_avatar_initials">Iniciais</string>
     <string name="settings_avatar_irc_sprite">Sprites IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">Robôs operadores em pixel art, com componentes na cor do nick e ícones Devicons a condizer para os canais.</string>
+    <string name="settings_avatar_irc_sprite_desc">Robôs em pixel art nas cores dos nicks, com logótipos para alguns canais da Libera.Chat.</string>
     <string name="settings_avatar_none">Nenhum</string>
     <string name="settings_avatar_none_desc">Oculta os avatares. As notificações continuam a mostrar as iniciais.</string>
     <plurals name="badge_unread">

@@ -3100,7 +3100,7 @@
     <string name="settings_avatar_monogram">Monogrammi</string>
     <string name="settings_avatar_initials">Nimikirjaimet</string>
     <string name="settings_avatar_irc_sprite">IRC-pikselihahmot</string>
-    <string name="settings_avatar_irc_sprite_desc">Pikselirobotit, joiden osat saavat värinsä nimimerkistä, sekä yhteensopivat Devicons-kanavakuvakkeet.</string>
+    <string name="settings_avatar_irc_sprite_desc">Pikselirobotit nimimerkin väreissä sekä valikoitujen Libera.Chat-kanavien logot.</string>
     <string name="settings_avatar_none">Ei mitään</string>
     <string name="settings_avatar_none_desc">Piilota avatarit. Ilmoituksissa näkyvät edelleen nimikirjaimet.</string>
     <plurals name="badge_unread">

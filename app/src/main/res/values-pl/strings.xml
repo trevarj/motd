@@ -3218,7 +3218,7 @@
     <string name="settings_avatar_monogram">Monogram</string>
     <string name="settings_avatar_initials">Inicjały</string>
     <string name="settings_avatar_irc_sprite">Sprite’y IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">Pikselowe roboty-operatorzy z elementami w kolorach pseudonimów i dopasowanymi ikonami kanałów z Devicons.</string>
+    <string name="settings_avatar_irc_sprite_desc">Pikselowe roboty w kolorach pseudonimów oraz logotypy wybranych kanałów w sieci Libera.Chat.</string>
     <string name="settings_avatar_none">Brak</string>
     <string name="settings_avatar_none_desc">Ukrywa awatary. W powiadomieniach nadal widać inicjały.</string>
     <plurals name="badge_unread">

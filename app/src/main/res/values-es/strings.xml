@@ -3159,7 +3159,7 @@
     <string name="settings_avatar_monogram">Monograma</string>
     <string name="settings_avatar_initials">Iniciales</string>
     <string name="settings_avatar_irc_sprite">Sprites de IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">Operadores robot hechos de píxeles, con piezas del color del apodo e íconos de canal de Devicons a juego.</string>
+    <string name="settings_avatar_irc_sprite_desc">Robots de píxeles con colores según el apodo y logotipos para algunos canales de Libera.Chat.</string>
     <string name="settings_avatar_none">Ninguno</string>
     <string name="settings_avatar_none_desc">Oculta los avatares. Las notificaciones siguen mostrando las iniciales.</string>
     <plurals name="badge_unread">

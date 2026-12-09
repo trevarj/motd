@@ -3,13 +3,16 @@ import com.android.build.api.variant.BuiltArtifactsLoader
 import com.google.devtools.ksp.gradle.KspAATask
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -74,6 +77,21 @@ val libboxE2eAar =
         isPreserveFileTimestamps = false
         isReproducibleFileOrder = true
     }
+
+abstract class BundleThirdPartyNotices : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val documents: ConfigurableFileCollection
+
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        for (document in documents.files) {
+            document.copyTo(assets.file(document.name).get().asFile, overwrite = true)
+        }
+    }
+}
 
 abstract class VerifyLibboxArtifact : DefaultTask() {
     @get:InputFile abstract val aar: RegularFileProperty
@@ -499,6 +517,14 @@ tasks.register<VerifyAiNativeArtifacts>("verifyAiNativeArtifacts") {
     textAar.set(rootProject.layout.projectDirectory.file("ai-text/build/outputs/aar/ai-text-debug.aar"))
     debugApk.set(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
     e2eApk.set(layout.buildDirectory.file("outputs/apk/e2e/app-e2e.apk"))
+}
+
+androidComponents.onVariants { variant ->
+    val bundleNotices =
+        tasks.register<BundleThirdPartyNotices>("bundle${variant.name.replaceFirstChar(Char::uppercaseChar)}ThirdPartyNotices") {
+            documents.from(rootProject.file("THIRD_PARTY_NOTICES.md"), rootProject.file("LICENSE"))
+        }
+    variant.sources.assets?.addGeneratedSourceDirectory(bundleNotices, BundleThirdPartyNotices::assets)
 }
 
 androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->

@@ -3041,7 +3041,7 @@
     <string name="settings_avatar_monogram">字母组合</string>
     <string name="settings_avatar_initials">首字母</string>
     <string name="settings_avatar_irc_sprite">IRC 像素角色</string>
-    <string name="settings_avatar_irc_sprite_desc">像素风机器人操作员，部件按昵称着色，并搭配相应的 Devicons 频道图标。</string>
+    <string name="settings_avatar_irc_sprite_desc">按昵称着色的像素风机器人，以及特定 Libera.Chat 频道的标志。</string>
     <string name="settings_avatar_none">无</string>
     <string name="settings_avatar_none_desc">隐藏头像；通知仍会显示首字母。</string>
     <plurals name="badge_unread">
