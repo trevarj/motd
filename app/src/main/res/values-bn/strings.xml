@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="chat_dialog_close">বন্ধ করুন</string>
     <string name="chat_long_draft_title">দীর্ঘ খসড়া</string>
-    <string name="chat_long_draft_prompt">খসড়াটি পেস্ট হিসেবে আপলোড করবেন, নাকি IRCটি সাধারণ বার্তা হিসেবে পাঠাবেন?</string>
+    <string name="chat_long_draft_prompt">খসড়াটি পেস্ট হিসেবে আপলোড করবেন, নাকি সাধারণ IRC বার্তা হিসেবে পাঠাবেন?</string>
     <string name="chat_long_draft_upload">পেস্ট হিসেবে আপলোড করুন</string>
     <string name="chat_long_draft_send">বার্তা হিসেবে পাঠান</string>
     <string name="chat_composer_collapse_editor">ফরম্যাটিং এডিটর গুটিয়ে নিন</string>
@@ -29,8 +29,8 @@
     <string name="chat_color_extended">বর্ধিত %1$d–%2$d</string>
     <string name="chat_color_remove">রং সরান</string>
     <string name="upload_destination_custom">কাস্টম</string>
-    <string name="upload_clear_history_failed">ইতিহাস মুছতে ব্যর্থ হয়েছে</string>
-    <string name="upload_delete_failed">মুছতে ব্যর্থ হয়েছে</string>
+    <string name="upload_clear_history_failed">ইতিহাস মোছা যায়নি</string>
+    <string name="upload_delete_failed">মোছা যায়নি</string>
     <string name="upload_privacy_cnet_title">লিংক অনুমান করা যায় না, তবে মুছে ফেলা যায়</string>
     <string name="upload_privacy_public_title">সবার জন্য উন্মুক্ত লিংক</string>
     <string name="upload_privacy_catbox">লিংকটি থাকলে যে কেউ এটি অ্যাক্সেস করতে পারবেন। পরিচয় গোপন রেখে আপলোড করা ফাইল মুছে ফেলা যায় না।</string>
@@ -58,7 +58,7 @@
     <string name="chat_size_gibibytes">%1$.1f GiB</string>
     <string name="chat_count_plus">%1$d+</string>
     <string name="audio_player_more">+%1$d</string>
-    <string name="audio_player_retry">অডিও চালানোর আবার চেষ্টা করুন</string>
+    <string name="audio_player_retry">অডিওটি আবার চালানোর চেষ্টা করুন</string>
     <string name="audio_player_pause">অডিও থামিয়ে রাখুন</string>
     <string name="audio_player_play">অডিও চালান</string>
     <string name="audio_player_error">চালানো যায়নি</string>
@@ -88,8 +88,8 @@
     <string name="audio_details_encryption_off">বন্ধ</string>
     <string name="audio_details_open">খুলুন</string>
     <string name="voice_review_network_host">এই IRC নেটওয়ার্ক যে ফাইল হোস্টের কথা জানিয়েছে, সেটি ব্যবহার করুন</string>
-    <string name="chat_dcc_incoming_file">আসছে এমন ফাইল</string>
-    <string name="chat_dcc_outgoing_file">পাঠানো হচ্ছে এমন ফাইল</string>
+    <string name="chat_dcc_incoming_file">আগত ফাইল</string>
+    <string name="chat_dcc_outgoing_file">বহির্গামী ফাইল</string>
     <string name="chat_dcc_plain_send">এনক্রিপশন ছাড়া DCC SEND</string>
     <string name="chat_dcc_secure_send">সুরক্ষিত DCC SSEND · পরিচয় যাচাই করা হয়নি</string>
     <string name="chat_dcc_endpoint_warning">ব্যক্তিগত বা লোকাল এন্ডপয়েন্ট: %1$s। এই সংযোগসঙ্গী ও নেটওয়ার্ককে বিশ্বাস করলেই শুধু অনুমতি দিন।</string>
@@ -169,10 +169,10 @@
     <string name="chat_ebooks_help_body">খালি খসড়া @Search দিয়ে শুরু হয়। বই বা লেখকের নাম যোগ করে নিজেই পাঠানোর বোতামে ট্যাপ করুন।\nবই বা লেখকের নামসহ @Search বা @Searchook চ্যানেলের সাধারণ বার্তা হিসেবেই যায়।\n@TEXTBOOKS চ্যানেলের পাঠ্যবই-সংক্রান্ত নির্দেশনা দেখায়।\nনতুন বইয়ের জন্য @Oatmeal ব্যবহার করুন।\n@sbclient হলো mIRC-এর সহায়তা। ফাইলের জন্য DCC প্রয়োজন।\n\nচ্যানেলের বর্তমান বিষয় পড়তে ওপরে #ebooks-এ ট্যাপ করুন।\n\nনেটওয়ার্কে আসা অফারগুলো দেখতে এখানে DCC অফারে ট্যাপ করুন (অফারগুলো কোনো সার্চের সঙ্গে যুক্ত নয়)। শুধু এই অ্যাপের জন্য বরাদ্দ অস্থায়ী স্টোরেজ ব্যবহার করতে (সীমা ১৬ MiB), ZIP অফারে ‘ব্যক্তিগতভাবে ফলাফল গ্রহণ করুন’ বেছে নিন। ব্যক্তিগত বা লোকাল এন্ডপয়েন্টের জন্য তবু ‘একবার অনুমতি দিন’ বেছে নিতে হবে। অন্য সেভ বিকল্পে কোথায় সেভ করবেন তা বেছে নিন। প্রেরকের সঙ্গে চ্যাটেও একই অফার থাকবে।\n\nফলাফলের ZIP পাওয়ার পর, সম্পন্ন অফারে ‘ফলাফল দেখুন’-এ ট্যাপ করুন, অথবা নিজে ফাইল বেছে নিতে ‘ফলাফলের ZIP খুলুন’ ব্যবহার করুন। ‘অনুরোধ করুন’-এ ট্যাপ করলে এই বার্তাটি সঙ্গে সঙ্গে চ্যানেলে পাঠানো হবে। পরে আসা বইয়ের DCC-ও এখানকার DCC অফার থেকে সেভ করুন।</string>
     <string name="chat_ebooks_open_results">ফলাফলের ZIP খুলুন</string>
     <plurals name="chat_ebooks_offers">
-        <item quantity="one">DCCটি অফার (%1$d)</item>
-        <item quantity="other">DCCটি অফার (%1$d)</item>
+        <item quantity="one">DCC অফার (%1$d)</item>
+        <item quantity="other">DCC অফার (%1$d)</item>
     </plurals>
-    <string name="chat_ebooks_offers_empty">DCCটি অফার (%1$d) · এখনও কোনো অফার আসেনি</string>
+    <string name="chat_ebooks_offers_empty">DCC অফার (%1$d) · এখনও কোনো অফার আসেনি</string>
     <string name="chat_ebooks_offers_explanation">এই নেটওয়ার্কে আসা অফারগুলো কোনো সার্চের সঙ্গে মেলানো হয় না। সেভ করার আগে প্রেরক ও এন্ডপয়েন্ট দেখে নিন।</string>
     <string name="chat_ebooks_offers_hint">এখনও কোনো অফার আসেনি। #ebooks-এ সার্চ বা অনুরোধ পাঠিয়ে এখানে দেখুন। অফার পরে আসতে পারে।</string>
     <string name="chat_ebooks_offer_from">প্রেরক: %1$s</string>
@@ -210,7 +210,7 @@
     <string name="voice_record_start_failed">রেকর্ডিং শুরু করা যায়নি।</string>
     <string name="voice_record_already_active">একটি ভয়েস রেকর্ডিং ইতিমধ্যেই চলছে।</string>
     <string name="voice_record_noise_fallback">ডিভাইসের নয়েজ কমানোর সুবিধা পাওয়া যাচ্ছে না। মাইক্রোফোনের শব্দ অপরিবর্তিত অবস্থায় রেকর্ড হবে।</string>
-    <string name="voice_record_finalize_failed">ভয়েস রেকর্ডিং চূড়ান্ত করা যায়নি।</string>
+    <string name="voice_record_finalize_failed">ভয়েস রেকর্ডিং শেষ করা যায়নি।</string>
     <string name="voice_record_too_short">রেকর্ডিংয়ের সময়কাল খুব কম ছিল।</string>
     <string name="voice_record_permission_denied">ভয়েস মেসেজ রেকর্ড করতে মাইক্রোফোন ব্যবহারের অনুমতি প্রয়োজন। সিস্টেম সেটিংসে অনুমতি দিয়ে আবার চেষ্টা করুন।</string>
     <string name="voice_send_failed">ভয়েস মেসেজ পাঠানো যায়নি।</string>
@@ -222,7 +222,7 @@
     <string name="voice_send_upload_incomplete">আপলোড সম্পূর্ণ হয়নি।</string>
     <string name="read_aloud_headphones_disconnected">হেডফোনের সংযোগ বিচ্ছিন্ন হওয়ায় পড়ে শোনানো বন্ধ হয়েছে।</string>
     <string name="read_aloud_room_unavailable">এই চ্যাটটি পাওয়া যাচ্ছে না বা মিউট করা আছে, তাই পড়ে শোনানো বন্ধ হয়েছে।</string>
-    <string name="read_aloud_sender_hidden">এই প্রেরকের মেসেজ অডিও থেকে লুকানো আছে, তাই পড়ে শোনানো বন্ধ হয়েছে।</string>
+    <string name="read_aloud_sender_hidden">এই প্রেরকের মেসেজ পড়ে শোনানোর সুবিধা বন্ধ আছে, তাই পড়ে শোনানো থেমে গেছে।</string>
     <string name="read_aloud_other_audio">নতুন মেসেজ পড়ে শোনানোর আগে রেকর্ডিং বা অন্য অডিও বন্ধ করুন।</string>
     <string name="read_aloud_options_changed">কণ্ঠস্বরের বিকল্পগুলো বদলেছে। সেগুলো আবার খুলুন।</string>
     <string name="read_aloud_save_failed">কণ্ঠস্বরের বিকল্পগুলো সেভ করা যায়নি।</string>
@@ -271,7 +271,7 @@
     </plurals>
     <plurals name="connection_notification_connecting_count">
         <item quantity="one">%dটিতে সংযোগ করা হচ্ছে</item>
-        <item quantity="other">%dটি সংযোগের অপেক্ষায় নেই</item>
+        <item quantity="other">%dটিতে সংযোগ করা হচ্ছে</item>
     </plurals>
     <plurals name="connection_notification_waiting_count">
         <item quantity="one">%dটি অপেক্ষায়</item>
@@ -378,7 +378,7 @@
     <string name="notification_projection_invitation_to">%1$s-এ যোগ দেওয়ার আমন্ত্রণ</string>
     <string name="notification_projection_join">যোগ দিন</string>
     <string name="notification_projection_invitation_from">%1$s থেকে</string>
-    <string name="notification_projection_dismiss">ফাইল পাঠানোর নতুন প্রস্তাব</string>
+    <string name="notification_projection_dismiss">সরিয়ে দিন</string>
     <string name="notification_projection_offer">ফাইল পাঠানোর নতুন প্রস্তাব</string>
     <string name="notification_projection_offer_from">%1$s ফাইল পাঠাতে চান</string>
     <string name="notification_projection_open_to_save">সেভ করতে খুলুন</string>
@@ -450,7 +450,7 @@
     <string name="palette_editor_hue">বর্ণ</string>
     <string name="palette_editor_saturation">রঙের ঘনত্ব</string>
     <string name="palette_editor_brightness">উজ্জ্বলতা</string>
-    <string name="palette_editor_done">হয়ে গেছে</string>
+    <string name="palette_editor_done">শেষ করুন</string>
     <string name="palette_title">প্যালেট</string>
     <string name="palette_preview_action">প্যালেটের প্রিভিউ দেখুন</string>
     <string name="palette_color_mode">রঙের মোড</string>
@@ -511,7 +511,7 @@
     <string name="profile_editor_status">স্ট্যাটাস</string>
     <string name="profile_editor_bot_help">বট অ্যাকাউন্টের সফটওয়্যারের নাম। আপনি বট না হলে এই ঘরটি সরিয়ে দিন।</string>
     <string name="profile_editor_color_help">হেক্স কোডে রং লিখুন (যেমন #3F51B5)।</string>
-    <string name="profile_editor_homepage_help">https:// বা http://. দিয়ে শুরু হওয়া সম্পূর্ণ URL লিখুন</string>
+    <string name="profile_editor_homepage_help">https:// বা http:// দিয়ে শুরু হওয়া সম্পূর্ণ URL লিখুন।</string>
     <string name="profile_editor_upload_help">URL পূরণ করতে একটি ছবি আপলোড করুন। প্রকাশ না করা পর্যন্ত IRC-এ কিছুই শেয়ার হবে না।</string>
     <string name="profile_editor_managed_avatar_help">এখানে অ্যাভাটার প্রকাশ করলে বা সরালে এই ডিভাইস আগের পরিচালিত অ্যাভাটারটি আর প্রয়োগ করবে না। নেটওয়ার্ক সেটিংসে নতুন পরিচালিত অ্যাভাটার সেট করতে পারবেন।</string>
     <string name="settings_profile_display_name_first">প্রদর্শিত নাম আগে</string>
@@ -533,7 +533,7 @@
     <string name="palette_catalog_cached">ক্যাশে রাখা ক্যাটালগ দেখানো হচ্ছে</string>
     <string name="palette_catalog_choose_installed">ইনস্টল করা প্যালেট বেছে নিন</string>
     <string name="palette_catalog_installed">ইনস্টল করা আছে</string>
-    <string name="palette_catalog_installed_details">�‌%1$s · সংশোধন %2$d · %3$s</string>
+    <string name="palette_catalog_installed_details">%1$s · সংশোধন %2$d · %3$s</string>
     <string name="palette_catalog_network_disclosure">কমিউনিটি ক্যাটালগ রিফ্রেশ করলে এই ডিভাইস থেকে HTTPS দিয়ে সরাসরি GitHub-এ সংযোগ করা হয়, IRC নেটওয়ার্ক প্রক্সির মাধ্যমে নয়।</string>
     <string name="palette_catalog_no_matches">মেলে এমন কোনো প্যালেট নেই</string>
     <string name="palette_catalog_retry">আবার চেষ্টা করুন</string>
@@ -780,7 +780,7 @@
     <string name="network_activity_current">নেটওয়ার্ক</string>
     <string name="network_activity_active">বর্তমান সমস্যা · %1$d</string>
     <string name="network_activity_recent">সাম্প্রতিক কার্যকলাপ · %1$d</string>
-    <string name="network_activity_no_issues">স্বীকার করা হয়নি এমন কোনো সমস্যা নেই</string>
+    <string name="network_activity_no_issues">দেখা বাকি আছে এমন কোনো সমস্যা নেই</string>
     <string name="network_activity_session_note">শুধু এই সেশনের জন্য। মুছলে সাম্প্রতিক কার্যকলাপ সরে যাবে, চলমান সমস্যা নয়।</string>
     <string name="network_activity_show">দেখান</string>
     <string name="network_activity_hide">লুকান</string>
@@ -794,8 +794,8 @@
     <string name="network_activity_hide_details_target">%1$s-এর সমস্যার বিস্তারিত লুকান</string>
     <string name="network_activity_more_target">%1$s-এর নেটওয়ার্ক সংক্রান্ত বিকল্প</string>
     <plurals name="network_activity_acknowledged_count">
-        <item quantity="one">স্বীকার করা %1$dটি সমস্যা এখনও রয়েছে</item>
-        <item quantity="other">স্বীকার করা %1$dটি সমস্যা এখনও রয়েছে</item>
+        <item quantity="one">দেখা হয়েছে এমন %1$dটি সমস্যা এখনও রয়েছে</item>
+        <item quantity="other">দেখা হয়েছে এমন %1$dটি সমস্যা এখনও রয়েছে</item>
     </plurals>
     <plurals name="network_activity_issue_count">
         <item quantity="one">নেটওয়ার্কের সমস্যা (%1$d)</item>
@@ -835,8 +835,8 @@
     <string name="network_activity_open_chat_target">%1$s চ্যাট খুলুন</string>
     <string name="network_activity_retry_history">মেসেজের ইতিহাস আবার সিঙ্ক করুন</string>
     <string name="network_activity_retry_target">%1$s-এর মেসেজের ইতিহাস আবার সিঙ্ক করুন</string>
-    <string name="network_activity_acknowledge">সমস্যা স্বীকার করুন</string>
-    <string name="network_activity_acknowledge_target">%1$s-এর সমস্যা স্বীকার করুন</string>
+    <string name="network_activity_acknowledge">দেখা হয়েছে বলে চিহ্নিত করুন</string>
+    <string name="network_activity_acknowledge_target">%1$s-এর সমস্যাটি দেখা হয়েছে বলে চিহ্নিত করুন</string>
     <string name="chatlist_empty_title">এখনও কোনো কথোপকথন নেই</string>
     <string name="chatlist_empty_message">চ্যাট শুরু করতে একটি নেটওয়ার্কে সংযোগ করুন।</string>
     <string name="chatlist_no_networks_title">কোনো নেটওয়ার্ক সেট আপ করা হয়নি</string>
@@ -934,7 +934,7 @@
     <string name="network_guidance_title">%1$s অ্যাকাউন্ট সেটআপ</string>
     <string name="network_guidance_libera">নতুন অ্যাকাউন্ট: প্রমাণীকরণে ‘কোনোটিই নয়’ বেছে নিয়ে সংযোগ করুন, নিবন্ধন করুন ও ইমেল যাচাই করুন। তারপর নেটওয়ার্ক সেটিংসে ফিরে আসুন। বিদ্যমান অ্যাকাউন্ট: SASL PLAIN বেছে নিন। SASL ব্যবহারকারীর নাম হলো আপনার অ্যাকাউন্টের নাম (মূল নিবন্ধিত ডাকনাম); পাসওয়ার্ড হলো আপনার অ্যাকাউন্টের পাসওয়ার্ড।</string>
     <string name="network_guidance_oftc">OFTC SASL সমর্থন করে না। সংযোগের পর NickServ দিয়ে নিবন্ধন করুন। তারপর এখানে ফিরে ‘কোনোটিই নয়’, ‘NickServ পাসওয়ার্ড’ ও ‘ডাকনাম, তারপর পাসওয়ার্ড’ ব্যবহার করুন। অফিসিয়াল নির্দেশিকায় উন্নত বিকল্প হিসেবে CertFP দেওয়া আছে।</string>
-    <string name="network_guidance_efnet">EFnet-এ নেটওয়ার্ক অ্যাকাউন্ট বা ডাকনাম নিবন্ধনের ব্যবস্থা নেই। একটি খালি ডাকনাম ব্যবহার করুন, প্রমাণীকরণ ‘কোনোটিই নয়’ হিসেবে রাখুন এবং সাইন-ইন তথ্যের ঘরগুলো ফাঁকা রাখুন।</string>
+    <string name="network_guidance_efnet">EFnet-এ নেটওয়ার্ক অ্যাকাউন্ট বা ডাকনাম নিবন্ধনের ব্যবস্থা নেই। অন্য কেউ ব্যবহার করছেন না এমন একটি ডাকনাম নিন। প্রমাণীকরণে ‘কোনোটিই নয়’ বেছে নিয়ে সাইন-ইন তথ্যের ঘরগুলো ফাঁকা রাখুন।</string>
     <string name="network_guidance_ircnet">IRCnet-এর ডাকনাম অ্যাকাউন্ট থেকে আলাদা। একটি ওয়েব SASL অ্যাকাউন্ট ও PLAIN ক্রেডেনশিয়াল তৈরি করুন। তারপর SASL PLAIN বেছে নিন। SASL ব্যবহারকারীর নাম হলো আপনার ওয়েব লগইন আইডি, ডাকনাম নয়; পাসওয়ার্ড হলো ক্রেডেনশিয়ালের পাসওয়ার্ড।</string>
     <string name="network_guidance_dalnet">DALnet SASL সমর্থন করে না। ‘কোনোটিই নয়’ বেছে নিয়ে সংযোগ করুন, ডাকনাম নিবন্ধন করুন ও ইমেল নিশ্চিত করুন। তারপর এখানে ফিরে ‘NickServ পাসওয়ার্ড’-এর সঙ্গে ‘ডাকনাম, তারপর পাসওয়ার্ড’ ব্যবহার করুন।</string>
     <string name="network_guidance_rizon">নতুন অ্যাকাউন্ট: প্রমাণীকরণে ‘কোনোটিই নয়’ বেছে নিয়ে সংযোগ করুন, ডাকনাম নিবন্ধন করুন ও ইমেল নিশ্চিত করুন। তারপর নেটওয়ার্ক সেটিংসে ফিরে আসুন। বিদ্যমান অ্যাকাউন্ট: SASL PLAIN বেছে নিন। SASL ব্যবহারকারীর নাম হলো আপনার নিবন্ধিত ডাকনাম বা অ্যাকাউন্ট; পাসওয়ার্ড হলো আপনার NickServ পাসওয়ার্ড।</string>
@@ -1000,8 +1000,8 @@
     <string name="settings_show_folder_chats_in_all">‘সব’ তালিকায় ফোল্ডারের চ্যাটও দেখান</string>
     <string name="settings_show_folder_chats_in_all_desc">ফোল্ডারে রাখা চ্যাটগুলো ‘সব’ ট্যাবে দেখান।</string>
     <string name="settings_show_folder_chats_in_all_disabled_explanation">এই সেটিং বদলাতে ‘চ্যাট তালিকার ফোল্ডার’-এ ‘ট্যাব’ বেছে নিন।</string>
-    <string name="settings_seasonal_wordmarks">মৌসুমি ইস্টার এগ</string>
-    <string name="settings_seasonal_wordmarks_desc">চ্যাট তালিকার নামলোগোতে উৎসবের ছবি দেখান, যাতে ট্যাপ করা যায়।</string>
+    <string name="settings_seasonal_wordmarks">উৎসবের চমক</string>
+    <string name="settings_seasonal_wordmarks_desc">চ্যাট তালিকায় motd লোগোতে উৎসবের ছবি দেখান। ছবিতে ট্যাপ করা যায়।</string>
     <string name="settings_delivery">বার্তা পৌঁছানো</string>
     <string name="settings_notifications">নোটিফিকেশন</string>
     <string name="settings_notifications_summary">সতর্কতা, নজরদারি ও বার্তার প্রিভিউ</string>
@@ -1042,7 +1042,7 @@
     <string name="notification_watch_forever">সব বার্তার নোটিফিকেশন: সব সময়</string>
     <string name="notification_settings_loading">নোটিফিকেশন সেটিং লোড হচ্ছে…</string>
     <string name="notification_settings_unavailable_short">নোটিফিকেশন সেটিং পাওয়া যাচ্ছে না</string>
-    <string name="notification_settings_unavailable">নোটিফিকেশন সেটিং লোড করা যায়নি। আবার চেষ্টা করে সফল না হওয়া পর্যন্ত বার্তার সতর্কতা বন্ধ থাকবে।</string>
+    <string name="notification_settings_unavailable">নোটিফিকেশন সেটিং লোড করা যায়নি। আবার চেষ্টা করুন। সেটিং লোড না হওয়া পর্যন্ত বার্তার সতর্কতা বন্ধ থাকবে।</string>
     <string name="notification_channel_unavailable">নোটিফিকেশন সেটিং পাওয়া যাচ্ছে না। সেটিংস → নোটিফিকেশন থেকে আবার চেষ্টা করুন।</string>
     <string name="notification_settings_retry">আবার চেষ্টা করুন</string>
     <string name="notification_settings_save_failed">নোটিফিকেশন সেটিং সেভ করা যায়নি।</string>
@@ -1103,7 +1103,7 @@
     <string name="settings_app_language">অ্যাপের ভাষা</string>
     <string name="settings_app_language_summary">motd কোন ভাষা ব্যবহার করবে তা বেছে নিন</string>
     <string name="settings_app_language_device_summary">ডিভাইসের যে ভাষা motd ব্যবহার করে, সেটি বদলান</string>
-    <string name="settings_chat_summary">বার্তার প্রিভিউ, বার্তা লেখার অপশন, শব্দ, বন্ধু ও বোকাদের সেটিং নিয়ন্ত্রণ করুন।</string>
+    <string name="settings_chat_summary">বার্তার প্রিভিউ, বার্তা লেখার বিকল্প, শব্দ, বন্ধু ও উপেক্ষার তালিকা নিজের মতো সাজান।</string>
     <string name="settings_security">নিরাপত্তা ও গোপনীয়তা</string>
     <string name="settings_security_summary">টাইপিং, দূরবর্তী কনটেন্ট, ফাইল স্থানান্তর ও এনক্রিপশন নিয়ন্ত্রণ করুন।</string>
     <string name="settings_device_privacy_section">ডিভাইসের গোপনীয়তা</string>
@@ -1151,9 +1151,9 @@
     <string name="labs_gestures_configure_desc">গোল বোতাম থেকে খুলে যাওয়া মেনুর বলয়, ভাগ ও কাজগুলো বদলান।</string>
     <string name="labs_dickord_section">ব্রিজ</string>
     <string name="labs_dickord">Dickord মোড</string>
-    <string name="labs_dickord_desc">Dickord-এর Discord থেকে IRC ব্রিজের মাধ্যমে সংযুক্ত Discord সার্ভার ও সরাসরি বার্তা আপনার Motd থিমে দেখুন।</string>
+    <string name="labs_dickord_desc">আপনার motd থিমে সেই Discord সার্ভার ও সরাসরি বার্তাগুলো দেখুন, যেগুলো Dickord ব্রিজের মাধ্যমে IRC-তে যুক্ত আছে।</string>
     <string name="labs_dickord_project">Dickord প্রকল্প</string>
-    <string name="labs_ebooks">বই খোঁজ (#ebooks)</string>
+    <string name="labs_ebooks">বই খোঁজা (#ebooks)</string>
     <string name="labs_ebooks_desc">IRC Highway #ebooks-এ খোঁজার নির্দেশনা দেখান। অনুরোধ সাধারণ চ্যাট বার্তা হিসেবে পাঠানো হয়; ফাইলের প্রস্তাব এলে এখনও DCC দিয়ে নিজে সেভ করতে হবে।</string>
     <string name="dickord_badge">Discord</string>
     <string name="dickord_dms">ডিএম</string>
@@ -1163,7 +1163,7 @@
     <string name="dickord_portal_refresh_requested">রিফ্রেশের অনুরোধ পাঠানো হয়েছে</string>
     <string name="dickord_portal_refresh_unavailable">ব্রিজের বিবরণ রিফ্রেশ করা যায়নি</string>
     <string name="dickord_portal_channels">চ্যানেল</string>
-    <string name="dickord_portal_exit">Motd-এ ফিরুন</string>
+    <string name="dickord_portal_exit">motd-এ ফিরুন</string>
     <string name="dickord_portal_pending">ব্রিজের বিবরণ</string>
     <string name="dickord_portal_waiting">ব্রিজের বিবরণের জন্য অপেক্ষা করা হচ্ছে</string>
     <string name="dickord_portal_conversation_pending">কথোপকথন %1$d</string>
@@ -1195,7 +1195,7 @@
     <string name="voice_message_file_details">ফাইলের বিবরণ</string>
     <string name="voice_message_hide_file_details">ফাইলের বিবরণ লুকান</string>
     <string name="ai_transcription">কথা থেকে লেখা</string>
-    <string name="ai_transcription_summary">আপনি অনুরোধ করলে এই ডিভাইসেই ভয়েস মেসেজকে লেখায় রূপান্তর করুন।</string>
+    <string name="ai_transcription_summary">চাইলে এই ডিভাইসেই ভয়েস মেসেজকে লেখায় রূপান্তর করতে পারেন।</string>
     <string name="voice_transcription_title">ডিভাইসে কথা থেকে লেখা</string>
     <string name="voice_transcription_setup">এই ডিভাইসেই ভয়েস মেসেজকে লেখায় রূপান্তর করতে ল্যাবস &gt; এআই থেকে একটি মডেল বেছে নিন।</string>
     <string name="voice_transcription_start">এই ডিভাইসেই লেখায় রূপান্তর করুন</string>
@@ -1206,7 +1206,7 @@
     <string name="voice_transcription_no_speech">কোনো কথাবার্তা শনাক্ত হয়নি।</string>
     <string name="voice_transcription_cached">ডিভাইসে থাকা লিখিত রূপের ক্যাশ থেকে লোড করা হয়েছে।</string>
     <string name="voice_transcription_again">আবার লেখায় রূপান্তর করুন</string>
-    <string name="voice_transcription_http_title">HTTP দিয়ে লেখায় রূপান্তর করবেন?</string>
+    <string name="voice_transcription_http_title">HTTP থেকে অডিও নিয়ে লেখায় রূপান্তর করবেন?</string>
     <string name="voice_transcription_http_message">এই লিঙ্কটি HTTP ব্যবহার করে। নেটওয়ার্কের পথে আদান-প্রদান করা ডেটা দেখা বা বদলানো যেতে পারে।</string>
     <string name="voice_transcription_http_confirm">লেখায় রূপান্তর করুন</string>
     <string name="voice_transcription_error_unavailable">এই ডিভাইসে আর কথাকে লেখায় রূপান্তর করা যাচ্ছে না। ল্যাবস &gt; এআই দেখুন।</string>
@@ -1270,7 +1270,7 @@
     <string name="ai_delete_model">মডেল মুছুন</string>
     <string name="ai_delete_model_summary">ডিভাইসের স্টোরেজ থেকে এই মডেল মুছুন।</string>
     <string name="ai_delete_model_title">মডেল মুছবেন?</string>
-    <string name="ai_delete_model_message">“%1$s” মুছবেন? এই মডেল ব্যবহারকারী ফিচারগুলো বন্ধ হয়ে যাবে। এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
+    <string name="ai_delete_model_message">“%1$s” মুছবেন? যেসব ফিচার এই মডেল ব্যবহার করে, সেগুলো বন্ধ হয়ে যাবে। একবার মুছে ফেললে আর ফেরানো যাবে না।</string>
     <string name="ai_transcription_settings">কথা থেকে লেখার সেটিংস</string>
     <string name="ai_transcription_settings_summary">ভাষা %1$s · থ্রেড %2$d</string>
     <string name="ai_cpu_threads">CPU থ্রেড</string>
@@ -1312,7 +1312,7 @@
     <string name="ai_error_runtime">ডিভাইসে AI রানটাইম কাজ করতে পারেনি।</string>
     <string name="ai_error_atomic_install">মডেলটি নিরাপদে ইনস্টল করা যায়নি।</string>
     <string name="ai_error_deletion">মডেলটি মুছে ফেলা যায়নি।</string>
-    <string name="ai_error_model_not_found">বেছে নেওয়া মডেলটি আর উপলভ্য নেই।</string>
+    <string name="ai_error_model_not_found">বেছে নেওয়া মডেলটি আর পাওয়া যাচ্ছে না।</string>
     <string name="ai_error_model_not_ready">বেছে নেওয়া মডেলটি এই ফিচারের জন্য প্রস্তুত নয়।</string>
     <string name="ai_error_invalid_settings">মডেলের সেটিংস সঠিক নয়।</string>
     <string name="ai_error_persistence">AI সেটিংস সেভ করা যায়নি।</string>
@@ -1425,7 +1425,7 @@
     <string name="action_enable">চালু করুন</string>
     <string name="action_disable">বন্ধ করুন</string>
     <string name="action_select_all">সব বেছে নিন</string>
-    <string name="action_unselect_all">কোনোটিই বেছে রাখবেন না</string>
+    <string name="action_unselect_all">সব নির্বাচন বাতিল করুন</string>
     <string name="action_send">পাঠান</string>
     <string name="search_hint">বার্তা খুঁজুন</string>
     <string name="search_clear">সার্চ মুছুন</string>
@@ -1460,17 +1460,17 @@
     <string name="search_buffer_matches_title">মিলেছে এমন চ্যাট</string>
     <string name="search_buffer_matches_empty">কোনো চ্যাট মেলেনি</string>
     <string name="feed_title">সব চ্যাটের ফিড</string>
-    <string name="mentions_title">উল্লেখ</string>
+    <string name="mentions_title">মেনশন</string>
     <string name="activity_title">কার্যকলাপ</string>
     <string name="activity_filter_all">সব</string>
-    <string name="activity_filter_mentions">উল্লেখ</string>
+    <string name="activity_filter_mentions">মেনশন</string>
     <string name="activity_filter_keywords">কীওয়ার্ড</string>
     <string name="activity_filter_reactions">প্রতিক্রিয়া</string>
     <string name="activity_empty">এখনও কোনো কার্যকলাপ নেই</string>
-    <string name="activity_mentions_empty">এখনও কোনো উল্লেখ নেই</string>
+    <string name="activity_mentions_empty">এখনও কেউ আপনাকে মেনশন করেননি</string>
     <string name="activity_keywords_empty">এখনও কোনো কীওয়ার্ড মেলেনি</string>
-    <string name="activity_empty_message">উল্লেখ, উত্তর এবং কীওয়ার্ডের মিল এখানে দেখা যায়।</string>
-    <string name="activity_all_empty_message">উল্লেখ, উত্তর, কীওয়ার্ডের মিল এবং আপনার মেসেজে দেওয়া প্রতিক্রিয়া এখানে দেখা যায়।</string>
+    <string name="activity_empty_message">মেনশন, উত্তর ও আপনার কীওয়ার্ডের সঙ্গে মেলে এমন বার্তা এখানে দেখা যায়।</string>
+    <string name="activity_all_empty_message">মেনশন, উত্তর, আপনার কীওয়ার্ডের সঙ্গে মেলে এমন বার্তা এবং আপনার মেসেজে অন্যদের প্রতিক্রিয়া এখানে দেখা যায়।</string>
     <string name="activity_reactions_empty">এখনও কোনো প্রতিক্রিয়া নেই</string>
     <string name="activity_reactions_empty_message">আপনার মেসেজে অন্যদের নতুন প্রতিক্রিয়া এখানে দেখা যায়।</string>
     <string name="activity_error_title">কার্যকলাপ লোড করা যায়নি</string>
@@ -1484,7 +1484,7 @@
     <string name="mentions_scroll_down">নিচে স্ক্রল করুন</string>
     <string name="activity_jump_to_top">সর্বশেষ কার্যকলাপে যান</string>
     <string name="feed_empty_title">এখানে এখনও কিছু নেই</string>
-    <string name="feed_empty_message">সব চ্যানেল ও ডিএমের কথোপকথনের লাইন আসামাত্র এখানে দেখা যায়।</string>
+    <string name="feed_empty_message">সব চ্যানেল ও সরাসরি চ্যাটের নতুন বার্তা আসামাত্র এখানে দেখা যায়।</string>
     <string name="feed_error_title">সব চ্যাটের ফিড লোড করা যায়নি</string>
     <string name="feed_error_message">স্ট্রিমটি পড়া যায়নি। আবার চেষ্টা করুন।</string>
     <string name="feed_retry">আবার চেষ্টা করুন</string>
@@ -1618,8 +1618,8 @@
     <string name="chat_command_list">চ্যানেলগুলো দেখুন</string>
     <string name="chat_command_kick">এই চ্যানেল থেকে কাউকে বের করে দিন</string>
     <string name="chat_command_ban">এই চ্যানেলে কাউকে নিষিদ্ধ করুন</string>
-    <string name="chat_command_op">চ্যানেল অপারেটরের মর্যাদা দিন (ডাকনাম না দিলে নিজেকে)</string>
-    <string name="chat_command_deop">চ্যানেল অপারেটরের মর্যাদা সরান (ডাকনাম না দিলে নিজেরটা)</string>
+    <string name="chat_command_op">চ্যানেলের অপারেটর অধিকার দিন (ডাকনাম না দিলে নিজেকে)</string>
+    <string name="chat_command_deop">চ্যানেলের অপারেটর অধিকার সরান (ডাকনাম না দিলে নিজের)</string>
     <string name="chat_command_invite">কাউকে চ্যানেলে আমন্ত্রণ জানান</string>
     <string name="chat_command_knock">চ্যানেলে যোগ দেওয়ার আমন্ত্রণ চান</string>
     <string name="chat_command_ctcp">CTCP অনুরোধ পাঠান</string>
@@ -1675,7 +1675,7 @@
     <string name="dcc_send_failure_body">ফাইলটি প্রস্তুত করা যায়নি বা পাঠানো যায়নি। আবার চেষ্টা করুন।</string>
     <string name="upload_draft">বর্তমান খসড়া</string>
     <string name="upload_draft_desc">এর বদলে একটি লিংক দিন</string>
-    <string name="upload_text">পেস্ট করা টেক্সট</string>
+    <string name="upload_text">টেক্সট পেস্ট</string>
     <string name="upload_text_desc">নতুন একটি টেক্সট পেস্ট লিখুন</string>
     <string name="upload_recent">সাম্প্রতিক আপলোড</string>
     <string name="upload_library">আপলোড লাইব্রেরি</string>
@@ -1756,7 +1756,7 @@
     <string name="upload_batch_add_links">লিংক যোগ করুন</string>
     <string name="upload_batch_saving_links">খসড়ায় লিংক সেভ হচ্ছে…</string>
     <string name="upload_batch_draft_save_failed">খসড়ায় লিঙ্কগুলো সেভ করা যায়নি। আবার ‘লিঙ্ক যোগ করুন’ বেছে নিন। আপলোড করা ফাইলগুলো এখানেই আছে।</string>
-    <string name="upload_batch_done">হয়ে গেছে</string>
+    <string name="upload_batch_done">শেষ করুন</string>
     <string name="upload_batch_close_without_adding">লিঙ্ক যোগ না করে বন্ধ করুন</string>
     <string name="upload_batch_stop">বর্তমান ফাইলের পর থামান</string>
     <string name="upload_batch_stopping">বর্তমান ফাইলের আপলোড শেষ করা হচ্ছে…</string>
@@ -1807,7 +1807,7 @@
     <string name="chat_reply_open">যে মেসেজের উত্তর দেওয়া হয়েছে, সেটিতে যান</string>
     <string name="chat_action_copy">কপি করুন</string>
     <string name="chat_action_save_message">সেভ করুন</string>
-    <string name="chat_action_unsave_message">সেভ করা থেকে সরান</string>
+    <string name="chat_action_unsave_message">সেভ করা মেসেজের তালিকা থেকে সরান</string>
     <string name="chat_action_select_text">টেক্সট নির্বাচন করুন</string>
     <string name="chat_action_quote">উদ্ধৃত করুন</string>
     <string name="chat_action_forward">ফরওয়ার্ড করুন</string>
@@ -1861,9 +1861,9 @@
     <string name="gallery_media">মিডিয়া</string>
     <string name="gallery_files">ফাইল</string>
     <string name="gallery_links">লিঙ্ক</string>
-    <string name="gallery_media_empty">দেখানো সেভ করা মেসেজগুলোতে কোনো মিডিয়া নেই।</string>
-    <string name="gallery_files_empty">দেখানো সেভ করা মেসেজগুলোতে কোনো ফাইল নেই।</string>
-    <string name="gallery_links_empty">দেখানো সেভ করা মেসেজগুলোতে কোনো লিঙ্ক নেই।</string>
+    <string name="gallery_media_empty">এখানে দেখানো সেভ করা মেসেজগুলোতে কোনো মিডিয়া নেই।</string>
+    <string name="gallery_files_empty">এখানে দেখানো সেভ করা মেসেজগুলোতে কোনো ফাইল নেই।</string>
+    <string name="gallery_links_empty">এখানে দেখানো সেভ করা মেসেজগুলোতে কোনো লিঙ্ক নেই।</string>
     <string name="chat_jump_date">তারিখে যান</string>
     <string name="chat_date_empty">এই তারিখের কোনো মেসেজ সংরক্ষিত নেই।</string>
     <string name="search_from_date">শুরুর তারিখ</string>
@@ -1902,7 +1902,7 @@
     <string name="chat_history_footer_more">পুরোনো মেসেজ</string>
     <string name="chat_history_start">মেসেজের ইতিহাসের শুরু</string>
     <string name="chat_history_gap_failed">মাঝের অনুপস্থিত মেসেজগুলো লোড করা যায়নি — আবার চেষ্টা করতে ট্যাপ করুন</string>
-    <string name="chat_history_gap_retry_action">অনুপস্থিত মেসেজগুলো লোড করার আবার চেষ্টা করুন</string>
+    <string name="chat_history_gap_retry_action">বাদ পড়া মেসেজগুলো আবার লোড করার চেষ্টা করুন</string>
     <string name="chat_history_gap_loading">অনুপস্থিত মেসেজগুলো লোড হচ্ছে…</string>
     <string name="chat_history_gap_load">পুরোনো মেসেজ লোড করতে ট্যাপ করুন</string>
     <string name="chat_history_gap_load_action">পুরোনো বার্তা লোড করুন</string>
@@ -2022,7 +2022,7 @@
     <string name="notification_watch_ended">%1$s-এ এখন আর প্রতিটি বার্তার বিজ্ঞপ্তি দেওয়া হচ্ছে না</string>
     <string name="notification_watch_ended_title">সব বার্তার বিজ্ঞপ্তির মেয়াদ শেষ</string>
     <string name="channelinfo_notifications">বিজ্ঞপ্তি</string>
-    <string name="channelinfo_notify_mentions">শুধু উল্লেখ</string>
+    <string name="channelinfo_notify_mentions">শুধু মেনশন</string>
     <string name="chat_layout_title">চ্যাটের বিন্যাস</string>
     <string name="chat_layout_use_global">সাধারণ সেটিং ব্যবহার করুন</string>
     <string name="chat_layout_use_server_default">সার্ভারের বিন্যাস (দুই লাইন)</string>
@@ -2207,13 +2207,13 @@
     <string name="avatar_url_desc">পিক্সেলে ছবির মাপ বোঝাতে {size} ব্যবহার করতে পারেন।</string>
     <string name="avatar_url_invalid">একটি বৈধ HTTPS URL লিখুন।</string>
     <string name="avatar_url_save">URL ব্যবহার করুন</string>
-    <string name="avatar_reset_local">এই ডিভাইসের অবতার রিসেট করুন</string>
+    <string name="avatar_reset_local">এই ডিভাইসের অ্যাভাটার রিসেট করুন</string>
     <string name="avatar_image_file">ছবির ফাইল</string>
     <string name="avatar_image_file_desc">ছবির ফাইল বেছে নিন</string>
-    <string name="avatar_result_local_only">অবতার শুধু এই ডিভাইসে সেভ হয়েছে।</string>
-    <string name="avatar_result_reset">এই ডিভাইসের অবতার রিসেট হয়েছে।</string>
-    <string name="avatar_result_invalid">ওই অবতারটি ব্যবহার করা যায়নি।</string>
-    <string name="avatar_result_failed">অবতার সেভ করা যায়নি।</string>
+    <string name="avatar_result_local_only">অ্যাভাটার শুধু এই ডিভাইসে সেভ হয়েছে।</string>
+    <string name="avatar_result_reset">এই ডিভাইসের অ্যাভাটার রিসেট হয়েছে।</string>
+    <string name="avatar_result_invalid">ওই অ্যাভাটারটি ব্যবহার করা যায়নি।</string>
+    <string name="avatar_result_failed">অ্যাভাটার সেভ করা যায়নি।</string>
     <string name="settings_composer_emoji">ইমোজি টুল</string>
     <string name="settings_composer_emoji_desc">বার্তা লেখার টুলে ইমোজি দেখান।</string>
     <string name="settings_composer_formatting_tools">ফরম্যাটিং টুল</string>
@@ -2222,7 +2222,7 @@
     <string name="settings_voice_message_button_desc">ভয়েস মেসেজ পাঠানো যায় এমন IRC চ্যাটে রেকর্ডিং বোতাম দেখান।</string>
     <string name="settings_nickname_tap_action">ডাকনামে ট্যাপের কাজ</string>
     <string name="settings_nickname_tap_action_desc">বার্তা প্রেরকের ডাকনামে ট্যাপ করলে কী হবে, তা বেছে নিন।</string>
-    <string name="settings_nickname_tap_mention">উল্লেখ করুন</string>
+    <string name="settings_nickname_tap_mention">মেনশন করুন</string>
     <string name="settings_nickname_tap_user_menu">ব্যবহারকারীর মেনু</string>
     <string name="settings_chat_sounds">চ্যাটের শব্দ</string>
     <string name="settings_chat_sounds_desc">খোলা চ্যাটে বার্তা পাঠালে বা এলে মৃদু শব্দ বাজান।</string>
@@ -2287,7 +2287,7 @@
     <string name="settings_chat_list_swipe_mute">মিউট/আনমিউট করুন</string>
     <string name="settings_chat_list_swipe_pin">পিন করুন/খুলুন</string>
     <string name="settings_chat_list_swipe_none">কিছুই নয়</string>
-    <string name="settings_mentions_desc">সব চ্যাট থেকে আপনাকে করা উল্লেখ, আপনার বার্তার উত্তর এবং কীওয়ার্ডের মিল এক ফিডে দেখান।</string>
+    <string name="settings_mentions_desc">সব চ্যাটের মেনশন, আপনার বার্তার উত্তর এবং কীওয়ার্ডের সঙ্গে মেলে এমন বার্তা এক ফিডে দেখান।</string>
     <string name="settings_mentions_location">কার্যকলাপ কোথায় দেখাবে</string>
     <string name="settings_mentions_drawer">পপ-আউট ড্রয়ার</string>
     <string name="settings_mentions_chat_list">চ্যাট তালিকার শীর্ষে</string>
@@ -2311,7 +2311,7 @@
         <item quantity="other">সর্বোচ্চ %1$dটি কীওয়ার্ড নিয়ম যোগ করতে পারবেন।</item>
     </plurals>
     <string name="settings_keyword_highlight_alerts">মিল পেলে সতর্কতা দিন</string>
-    <string name="settings_keyword_highlight_alerts_desc">নোটিফিকেশনের ক্ষেত্রে কীওয়ার্ডের মিলকে উল্লেখের মতো গণ্য করুন।</string>
+    <string name="settings_keyword_highlight_alerts_desc">কীওয়ার্ড মিললে মেনশনের মতোই নোটিফিকেশন দিন।</string>
     <string name="settings_keyword_highlight_alerts_on">সতর্কতা চালু</string>
     <string name="settings_keyword_highlight_alerts_off">নীরব হাইলাইট</string>
     <string name="settings_keyword_highlight_save_failed">কীওয়ার্ডের পরিবর্তন সেভ করা যায়নি। আবার চেষ্টা করুন।</string>
@@ -2347,7 +2347,7 @@
     <string name="settings_history_db_size">ডেটাবেস</string>
     <string name="settings_history_messages">সংরক্ষিত সারি</string>
     <string name="settings_history_projected">ছাঁটাইয়ের পর</string>
-    <string name="settings_history_projected_off">কখনো ছাঁটাই করা হয় না</string>
+    <string name="settings_history_projected_off">এখনও ছাঁটাই করা হয়নি</string>
     <string name="settings_history_apply">প্রয়োগ করুন</string>
     <string name="settings_local_history_section">স্টোরেজ</string>
     <string name="network_settings_stored_messages">এই ডিভাইসে থাকা বার্তা</string>
@@ -2370,7 +2370,7 @@
         <item quantity="one">%dটি চ্যাট</item>
         <item quantity="other">%dটি চ্যাট</item>
     </plurals>
-    <string name="network_settings_resync_up_to_date">ইতিমধ্যেই হালনাগাদ আছে</string>
+    <string name="network_settings_resync_up_to_date">ইতিমধ্যেই হালনাগাদ</string>
     <string name="network_settings_resync_unsupported">এই নেটওয়ার্কে বার্তার ইতিহাস পাওয়া যায় না</string>
     <string name="network_settings_resync_failed">বার্তার ইতিহাস সিঙ্ক করা যায়নি</string>
     <string name="settings_history_retention">এই ডিভাইসে রাখুন</string>
@@ -2453,9 +2453,9 @@
     <string name="settings_wallpaper_none">কোনোটিই নয়</string>
     <string name="settings_people">ব্যক্তি</string>
     <string name="settings_friends">বন্ধু</string>
-    <string name="settings_fools">বোকা</string>
-    <string name="settings_fools_mode">বোকাদের বার্তা দেখানোর ডিফল্ট ধরন</string>
-    <string name="settings_fools_mode_desc">যেসব বোকা অ্যাপের ডিফল্ট সেটিং অনুসরণ করে, তাদের ক্ষেত্রে এটি প্রযোজ্য।</string>
+    <string name="settings_fools">উপেক্ষার তালিকা</string>
+    <string name="settings_fools_mode">উপেক্ষার তালিকায় থাকা ব্যক্তিদের বার্তা দেখানোর ডিফল্ট ধরন</string>
+    <string name="settings_fools_mode_desc">এই তালিকায় যাঁদের জন্য আলাদা সেটিং নেই, তাঁদের বার্তা এভাবেই দেখানো হবে।</string>
     <string name="settings_fools_dimmed">ম্লান</string>
     <string name="settings_fools_dimmed_desc">বার্তা ম্লান করে দেখান, তবে যাতে পড়া যায়।</string>
     <string name="settings_fools_blur">ট্যাপ না করা পর্যন্ত ঝাপসা</string>
@@ -2465,7 +2465,7 @@
     <string name="settings_fools_collapse_desc">বার্তার বদলে ট্যাপ করা যায় এমন একটি চিহ্ন দেখান।</string>
     <string name="settings_fools_hide">লুকানো</string>
     <string name="settings_fools_hide_desc">বার্তা সংরক্ষণ করুন, তবে সাধারণ বার্তার ধারায় দেখাবেন না।</string>
-    <string name="fool_settings_title">বোকা সেটিংস · %1$s</string>
+    <string name="fool_settings_title">উপেক্ষার সেটিংস · %1$s</string>
     <string name="fool_visibility">দেখানোর ধরন</string>
     <string name="fool_visibility_inherit">অ্যাপের ডিফল্ট অনুসরণ করুন (%1$s)</string>
     <string name="fool_notify_mentions">উল্লেখ ও উত্তরের বিজ্ঞপ্তি দিন</string>
@@ -2476,7 +2476,7 @@
     <string name="fool_notifications_direct">উল্লেখ ও উত্তরের বিজ্ঞপ্তি বন্ধ · সরাসরি বার্তার বিজ্ঞপ্তি চালু</string>
     <string name="fool_notifications_both">উল্লেখ ও উত্তরের বিজ্ঞপ্তি চালু · সরাসরি বার্তার বিজ্ঞপ্তি চালু</string>
     <string name="friends_title">বন্ধু</string>
-    <string name="fools_title">বোকা</string>
+    <string name="fools_title">উপেক্ষার তালিকা</string>
     <string name="nick_colors_title">ডাকনামের রং</string>
     <string name="manage_add_nick_hint">ডাকনাম</string>
     <string name="manage_add">যোগ করুন</string>
@@ -2484,17 +2484,17 @@
     <string name="manage_color_auto">স্বয়ংক্রিয় (আলাদা রং নয়)</string>
     <string name="dialog_cancel">বাতিল করুন</string>
     <string name="manage_empty_friends">এখনও কোনো বন্ধু নেই। ওপরে ডাকনাম যোগ করুন অথবা কোনো সদস্যের প্রোফাইল থেকে যোগ করুন।</string>
-    <string name="manage_empty_fools">বোকাদের তালিকা এখনও খালি। ওপরে ডাকনাম যোগ করুন অথবা কোনো সদস্যের প্রোফাইল থেকে যোগ করুন।</string>
+    <string name="manage_empty_fools">উপেক্ষার তালিকা এখনও খালি। ওপরে ডাকনাম যোগ করুন অথবা কোনো সদস্যের প্রোফাইল থেকে যোগ করুন।</string>
     <string name="manage_empty_colors">এখনও কোনো ডাকনামের জন্য আলাদা রং সেট করা হয়নি। রং বাছতে একটি ডাকনাম যোগ করুন।</string>
     <string name="chat_fool_hidden">%1$s · লুকানো</string>
-    <string name="chat_fool_collapse">%1$s · বোকাদের বার্তা দেখানোর আগের ধরন ফেরান</string>
+    <string name="chat_fool_collapse">%1$s · উপেক্ষার তালিকার বার্তা আগের মতো দেখান</string>
     <string name="chat_fool_show_normally">%1$s · স্বাভাবিকভাবে দেখান</string>
-    <string name="chat_fool_expand_all">বোকাদের বার্তা দেখান</string>
-    <string name="chat_fool_collapse_all">বোকাদের বার্তা দেখানোর আগের ধরন ফেরান</string>
+    <string name="chat_fool_expand_all">উপেক্ষার তালিকায় থাকা ব্যক্তিদের বার্তা দেখান</string>
+    <string name="chat_fool_collapse_all">উপেক্ষার তালিকার বার্তা আগের মতো দেখান</string>
     <string name="chatlist_friends">বন্ধু</string>
     <string name="chatlist_recent">সাম্প্রতিক</string>
-    <string name="chatlist_fools">বোকা (%1$d)</string>
-    <string name="channelinfo_fools_section">বোকা (%1$d)</string>
+    <string name="chatlist_fools">উপেক্ষার তালিকা (%1$d)</string>
+    <string name="channelinfo_fools_section">উপেক্ষার তালিকা (%1$d)</string>
     <plurals name="settings_nick_count">
         <item quantity="one">%dটি ডাকনাম</item>
         <item quantity="other">%dটি ডাকনাম</item>
@@ -2552,7 +2552,7 @@
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · %2$s-এর মাধ্যমে</string>
     <string name="network_settings_managed_by">%1$s দ্বারা পরিচালিত</string>
-    <string name="network_settings_managed_by_desc">ট্রান্সপোর্ট ও লগইন soju সংযোগ থেকে আসে</string>
+    <string name="network_settings_managed_by_desc">ট্রান্সপোর্ট ও লগইনের জন্য soju সংযোগের সেটিংস ব্যবহার করা হয়</string>
     <string name="network_settings_server_messages">সার্ভারের মেসেজ</string>
     <string name="network_settings_network_tools">গোপনীয়তা ও অপারেটর টুল</string>
     <string name="network_settings_network_tools_desc">উপেক্ষার নিয়ম, মিউট করা চ্যাট ও উন্নত IRC অপারেটর কমান্ড পরিচালনা করুন</string>
@@ -2560,7 +2560,7 @@
     <string name="network_tools_privacy_section">গোপনীয়তা</string>
     <string name="network_tools_ignore_hint">নিক বা মাস্ক</string>
     <string name="network_tools_ignore_help">উদাহরণ: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">MOTD-তে এই নেটওয়ার্কের নতুন মেসেজের সঙ্গে নিয়ম মিললেই শুধু তা প্রযোজ্য হবে। একই মোডে একই মাস্ক যোগ করলে পুরোনো নিয়মটি বদলে নতুনটি চালু হবে।</string>
+    <string name="network_tools_ignore_scope">motd-এ এই নিয়মগুলো শুধু এই নেটওয়ার্কের নতুন মেসেজে প্রযোজ্য, যদি সেগুলো নিয়মের সঙ্গে মেলে। একই মোডে একই মাস্ক যোগ করলে পুরোনো নিয়মের জায়গায় নতুনটি চালু হবে।</string>
     <string name="network_tools_ignore_selective_choice">মেসেজ দৃশ্যমান রাখুন</string>
     <string name="network_tools_ignore_hard_help">নিয়মের সঙ্গে মেলে এমন মেসেজ লুকানো হয়।</string>
     <string name="network_tools_ignore_selective_help">কী বাদ দেবেন তা বেছে নিন। লুকানোর কোনো নিয়ম মিললে সেটিই অগ্রাধিকার পাবে।</string>
@@ -2629,7 +2629,7 @@
     <string name="add_network_details_section">সার্ভার ও লগইন</string>
     <string name="add_network_preset_section">নেটওয়ার্ক</string>
     <string name="add_network_preset_custom">কাস্টম</string>
-    <string name="add_network_preset_custom_desc">যেকোনো IRC সার্ভার নিজে লিখুন</string>
+    <string name="add_network_preset_custom_desc">যেকোনো IRC সার্ভারের ঠিকানা নিজে লিখুন</string>
     <string name="add_network_preset_secure">সুরক্ষিত নেটওয়ার্ক</string>
     <string name="add_network_preset_legacy">পুরোনো, এনক্রিপশনবিহীন</string>
     <string name="add_network_preset_unencrypted">এনক্রিপশনবিহীন</string>
@@ -2718,7 +2718,7 @@
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
     <string name="bouncer_reset">রিসেট করুন</string>
     <string name="bouncer_sasl_reset_title">আপস্ট্রিম প্রমাণীকরণ রিসেট করবেন?</string>
-    <string name="bouncer_sasl_reset_message">এতে %1$s-এর SASL ও CertFP শংসাপত্র সরিয়ে দেওয়া হবে।</string>
+    <string name="bouncer_sasl_reset_message">এতে %1$s-এর SASL ও CertFP প্রমাণীকরণের তথ্য সরিয়ে দেওয়া হবে।</string>
     <string name="bouncer_certfp_help">CertFP soju-এ একটি ব্যক্তিগত কী তৈরি করে এবং এই নেটওয়ার্ককে SASL EXTERNAL-এ বদলে দেয়।</string>
     <string name="bouncer_certfp_generate">CertFP তৈরি করুন</string>
     <string name="bouncer_certfp_show">ফিঙ্গারপ্রিন্ট দেখান</string>
@@ -2810,12 +2810,12 @@
     <string name="nick_sheet_invite_to_channel">চ্যানেলে আমন্ত্রণ জানান</string>
     <string name="nick_sheet_add_friend">বন্ধু তালিকায় যোগ করুন</string>
     <string name="nick_sheet_remove_friend">বন্ধু তালিকা থেকে সরান</string>
-    <string name="nick_sheet_add_fool">বোকাদের তালিকায় যোগ করুন</string>
-    <string name="nick_sheet_remove_fool">বোকাদের তালিকা থেকে সরান</string>
-    <string name="nick_sheet_fool_settings">বোকাদের তালিকার সেটিংস</string>
+    <string name="nick_sheet_add_fool">উপেক্ষার তালিকায় যোগ করুন</string>
+    <string name="nick_sheet_remove_fool">উপেক্ষার তালিকা থেকে সরান</string>
+    <string name="nick_sheet_fool_settings">উপেক্ষার তালিকার সেটিংস</string>
     <string name="nick_sheet_ignore_network">এই নেটওয়ার্কে উপেক্ষা করুন</string>
     <string name="nick_sheet_unignore_network">এই নেটওয়ার্কে উপেক্ষা বন্ধ করুন</string>
-    <string name="nick_sheet_ignore_help">শুধু MOTD-তে ঠিক এই ডাকনাম থেকে আসা নতুন বার্তাগুলো ছেঁকে বাদ দেয়। উপেক্ষা বন্ধ করলেও অন্য নিয়ম প্রযোজ্য হতে পারে। বাদ দেওয়া বার্তা ফেরত আসে না।</string>
+    <string name="nick_sheet_ignore_help">শুধু motd-এ এই ডাকনাম থেকে আসা নতুন বার্তা বাদ দেওয়া হয়। উপেক্ষা বন্ধ করলেও অন্য নিয়ম প্রযোজ্য হতে পারে। বাদ দেওয়া বার্তা ফেরত আসে না।</string>
     <string name="nick_sheet_ignore_failed">উপেক্ষার নিয়ম বদলানো যায়নি। আবার চেষ্টা করুন।</string>
     <string name="nick_sheet_manage_ignore_rules">উপেক্ষার নিয়ম পরিচালনা করুন</string>
     <string name="nick_sheet_give_op">অপ অধিকার দিন</string>
@@ -2888,7 +2888,7 @@
     <string name="channelinfo_mode_no_external">শুধু সদস্যদের বার্তা</string>
     <string name="channelinfo_mode_no_external_desc">চ্যানেলের বাইরের কারও বার্তা আটকান</string>
     <string name="channelinfo_mode_topic_lock">বিষয় লক</string>
-    <string name="channelinfo_mode_topic_lock_desc">শুধু অপরা বিষয় বদলাতে পারবেন</string>
+    <string name="channelinfo_mode_topic_lock_desc">শুধু অপারেটররা বিষয় বদলাতে পারবেন</string>
     <string name="channelinfo_mode_secret">লুকানো চ্যানেল</string>
     <string name="channelinfo_mode_secret_desc">নেটওয়ার্কের সর্বজনীন চ্যানেল তালিকা থেকে এই চ্যানেল লুকান</string>
     <string name="channelinfo_key_row">যোগ দেওয়ার পাসওয়ার্ড</string>
@@ -2938,10 +2938,10 @@
     <string name="chatlist_delete_confirm_title">চ্যাট মুছবেন?</string>
     <string name="chatlist_delete_confirm_channel">%1$s সঙ্গে সঙ্গেই লুকিয়ে যাবে। আপনি অফলাইনে থাকলে, আবার সংযোগ হলে চ্যানেল ছাড়ার প্রক্রিয়া সম্পন্ন হবে। সার্ভার চ্যানেল ছাড়ার অনুরোধ গ্রহণ করার পর বার্তার ইতিহাস মুছে যাবে।</string>
     <string name="chatlist_delete_confirm_message">এই ডিভাইস থেকে %1$s ও এর বার্তার ইতিহাস স্থায়ীভাবে মুছে যাবে।</string>
-    <string name="chatlist_forget">চ্যাট ভুলে যান</string>
-    <string name="chatlist_forget_confirm_title">চ্যাট ভুলে যাবেন?</string>
+    <string name="chatlist_forget">ডিভাইস থেকে চ্যাট সরান</string>
+    <string name="chatlist_forget_confirm_title">ডিভাইস থেকে চ্যাট সরাবেন?</string>
     <string name="chatlist_forget_confirm_message">এই ডিভাইস থেকে চ্যাটটি ও এর ডাউনলোড করা বার্তাগুলো সরান। আপনার বাউন্সার নিজের বার্তার ইতিহাস রেখে দিতে পারে। নতুন কথোপকথন শুরু করলে বা নতুন বার্তা পেলেই শুধু চ্যাটটি ফিরে আসবে।</string>
-    <string name="chatlist_forget_action">ভুলে যান</string>
+    <string name="chatlist_forget_action">সরান</string>
     <string name="settings_density_compact_desc">ক্লাসিক IRC: এক লাইনে, বাবল ছাড়া।</string>
     <string name="settings_density_comfortable_desc">অ্যাভাটারসহ আধুনিক চ্যাট বাবল।</string>
     <string name="settings_density_two_line_desc">কমপ্যাক্ট সারি: বার্তার উপরে অ্যাভাটার, ডাকনাম ও সময়।</string>
@@ -2977,7 +2977,7 @@
     <string name="folders_none">কোনো ফোল্ডার নেই</string>
     <string name="folders_expand">ফোল্ডার প্রসারিত করুন</string>
     <string name="folders_collapse">ফোল্ডার সংকুচিত করুন</string>
-    <string name="folders_auto_group">স্বয়ংক্রিয়ভাবে গোষ্ঠীবদ্ধ করুন</string>
+    <string name="folders_auto_group">স্বয়ংক্রিয়ভাবে ফোল্ডারে সাজান</string>
     <string name="folders_auto_group_empty">কোনো পরামর্শ নেই</string>
     <string name="folders_matched_prefix">মিলে যাওয়া উপসর্গ: %1$s</string>
     <string name="folders_new_destination">নতুন ফোল্ডার</string>
@@ -2992,8 +2992,8 @@
         <item quantity="other">%dটি নির্বাচিত</item>
     </plurals>
     <string name="chatlist_selection_close">নির্বাচন বন্ধ করুন</string>
-    <string name="chatlist_clear_activity_dot">অনুপস্থিত মেসেজ ইতিহাস আনুন</string>
-    <string name="chatlist_clear_activity_dot_supporting">মেসেজগুলো পঠিত হিসেবে চিহ্নিত না করেই অনুপস্থিত মেসেজ ইতিহাস লোড করে</string>
+    <string name="chatlist_clear_activity_dot">বাদ পড়া মেসেজগুলো আনুন</string>
+    <string name="chatlist_clear_activity_dot_supporting">মেসেজ পঠিত হিসেবে চিহ্নিত না করেই বাদ পড়া মেসেজগুলো লোড করে</string>
     <string name="chatlist_remove">সরান</string>
     <plurals name="chatlist_remove_confirm_title">
         <item quantity="one">%dটি চ্যাট সরাবেন?</item>
@@ -3052,7 +3052,7 @@
     <string name="settings_wallpaper_japanese_countryside">জাপানের পল্লি</string>
     <string name="settings_wallpaper_japanese_countryside_desc">পাহাড়ি এক গ্রাম, যা আপনার ফোনের ঋতু অনুযায়ী বদলায়।</string>
     <string name="settings_wallpaper_rainy_cafe">বৃষ্টিভেজা ক্যাফে</string>
-    <string name="settings_wallpaper_rainy_cafe_desc">জানালায় উষ্ণ আলো, ভেজা পাথুরে পথ আর একটুখানি স্থির জমা জল।</string>
+    <string name="settings_wallpaper_rainy_cafe_desc">জানালায় উষ্ণ আলো, ভেজা পাথুরে পথ আর পথের ধারে জমে থাকা জল।</string>
     <string name="settings_wallpaper_motd_arcade">MOTD আর্কেড</string>
     <string name="settings_wallpaper_motd_arcade_desc">পুরোনো দিনের আর্কেডের সাইনবোর্ড, যার পুরো নিয়ন আলো মাঝে মাঝে ঝিলমিল করে।</string>
     <string name="settings_wallpaper_midnight_terminal">মধ্যরাতের টার্মিনাল</string>
@@ -3066,7 +3066,7 @@
     <string name="settings_wallpaper_intensity">ওয়ালপেপারের তীব্রতা</string>
     <string name="settings_wallpaper_preview_incoming">পটভূমি শান্তই থাকে।</string>
     <string name="settings_wallpaper_preview_outgoing">তবু IRC-এর অনুভূতি থাকে।</string>
-    <string name="settings_wallpaper_done">হয়ে গেছে</string>
+    <string name="settings_wallpaper_done">শেষ করুন</string>
     <string name="settings_wallpaper_custom">নিজের ছবি</string>
     <string name="settings_wallpaper_import">ছবি ইমপোর্ট করুন</string>
     <string name="settings_wallpaper_change">ছবি বদলান</string>
@@ -3137,13 +3137,13 @@
     <string name="contact_invite_no_connected_networks">যোগাযোগের আমন্ত্রণ তৈরি করার আগে একটি IRC নেটওয়ার্কে সংযোগ করুন।</string>
     <string name="contact_invite_network_label">সংযুক্ত নেটওয়ার্ক</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
-    <string name="contact_invite_create_explanation">আপনার বন্ধু এই নেটওয়ার্কে সংযোগ করে আপনার বর্তমান ডাকনামে একটি ব্যক্তিগত বার্তা খুলবেন।</string>
+    <string name="contact_invite_create_explanation">আপনার বন্ধু এই নেটওয়ার্কে সংযোগ করবেন। তারপর আপনার বর্তমান ডাকনামে বার্তা পাঠানোর জন্য একটি ব্যক্তিগত চ্যাট খুলবে।</string>
     <string name="contact_invite_scan_compact">motd ইনস্টল করতে বা খুলতে একবার স্ক্যান করুন, তারপর আমন্ত্রণ গ্রহণ করতে আবার স্ক্যান করুন।</string>
     <string name="contact_invite_qr_description">%2$s নেটওয়ার্কে %1$s-এর সঙ্গে যোগাযোগের QR আমন্ত্রণ</string>
     <string name="contact_invite_share_qr">QR শেয়ার করুন</string>
     <string name="contact_invite_review_title">যাঁর সঙ্গে যোগাযোগ করবেন</string>
-    <string name="contact_invite_review_explanation">এতে নেটওয়ার্কে সংযোগ হবে এবং %1$s-এর সঙ্গে একটি ব্যক্তিগত বার্তা খুলবে। এই আমন্ত্রণ দিয়ে ডাকনামটি কার, তা যাচাই করা হয় না।</string>
-    <string name="contact_invite_opening">%1$s-এর সঙ্গে ব্যক্তিগত বার্তা খোলা হচ্ছে…</string>
+    <string name="contact_invite_review_explanation">এতে নেটওয়ার্কে সংযোগ হবে এবং %1$s-এর সঙ্গে একটি ব্যক্তিগত চ্যাট খুলবে। এই আমন্ত্রণ দিয়ে ডাকনামটি কার, তা যাচাই করা হয় না।</string>
+    <string name="contact_invite_opening">%1$s-এর সঙ্গে ব্যক্তিগত চ্যাট খোলা হচ্ছে…</string>
     <string name="invite_scan_title">আমন্ত্রণ স্ক্যান করুন</string>
     <string name="invite_scan_permission_help">আমন্ত্রণ স্ক্যান করতে ক্যামেরা ব্যবহারের অনুমতি দিন। ক্যামেরার ফ্রেম এই ডিভাইসেই থাকে; সেগুলো কখনো রেকর্ড, সংরক্ষণ বা আপলোড করা হয় না।</string>
     <string name="invite_scan_no_camera">কোনো ক্যামেরা উপলব্ধ নেই। নিচে একটি motd আমন্ত্রণের লিঙ্ক পেস্ট করুন।</string>
@@ -3184,7 +3184,7 @@
     <string name="invite_connected_as">%1$s নামে সংযুক্ত</string>
     <string name="invite_ready">আপনি এখন চ্যাট করতে পারবেন</string>
     <string name="invite_failed">যোগ দেওয়া যায়নি</string>
-    <string name="invite_ask_sender">যিনি আমন্ত্রণ পাঠিয়েছেন, তাঁকে %1$s ডাকনামটি আমন্ত্রণ জানাতে বলুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="invite_ask_sender">যিনি আমন্ত্রণ পাঠিয়েছেন, তাঁকে %1$s ডাকনামে আমন্ত্রণ পাঠাতে বলুন। তারপর আবার চেষ্টা করুন।</string>
     <string name="invite_account_preprovisioned">এই চ্যাটে যোগ দিতে আগে থেকেই একটি অ্যাকাউন্ট থাকতে হবে। যিনি আপনাকে আমন্ত্রণ জানিয়েছেন, তাঁর সাহায্য নিন।</string>
     <string name="invite_contains_key">এই আমন্ত্রণে ব্যক্তিগত চ্যানেলে প্রবেশাধিকার রয়েছে।</string>
     <string name="account_setup_title">এই নামটি রাখুন</string>
@@ -3260,7 +3260,7 @@
     <string name="upload_backend_zero_x_zero_desc">ফাইল, ছবি ও টেক্সট · সবার জন্য উন্মুক্ত পরিষেবা</string>
     <string name="upload_backend_x0_at_desc">ফাইল, ছবি ও টেক্সট · আকার অনুযায়ী ৩–১০০ দিন · মুছে ফেলা যায় না</string>
     <string name="upload_backend_custom_desc">0x0-সামঞ্জস্যপূর্ণ HTTPS এন্ডপয়েন্ট · লগইন তথ্য ঐচ্ছিক</string>
-    <string name="upload_backend_cnet_desc">ফাইল, ছবি ও টেক্সট · মেয়াদ চলমান ১৮০ দিন · মুছে ফেলা যায়</string>
+    <string name="upload_backend_cnet_desc">ফাইল, ছবি ও টেক্সট · শেষবার খোলার পর থেকে ১৮০ দিন · মুছে ফেলা যায়</string>
     <string name="upload_backend_uguu_desc">ফাইল, ছবি ও টেক্সট · ৩ ঘণ্টা</string>
     <string name="upload_backend_litterbox_desc">ফাইল, ছবি ও টেক্সট · ১–৭২ ঘণ্টা</string>
     <string name="upload_backend_catbox_desc">ফাইল, ছবি ও টেক্সট · দীর্ঘ মেয়াদ</string>
@@ -3287,9 +3287,9 @@
     <string name="backup_preview_action">প্রিভিউ</string>
     <string name="backup_import_mode">ইম্পোর্টের ধরন</string>
     <string name="backup_import_merge">একত্র করুন</string>
-    <string name="backup_import_merge_desc">মিলে যাওয়া নেটওয়ার্ক আপডেট করুন এবং শুধু লোকালেই আছে এমন নেটওয়ার্ক রেখে দিন।</string>
+    <string name="backup_import_merge_desc">মিলে যাওয়া নেটওয়ার্কগুলো আপডেট করুন। যেগুলো শুধু এই ডিভাইসে আছে, সেগুলো রেখে দিন।</string>
     <string name="backup_import_replace">প্রতিস্থাপন করুন</string>
-    <string name="backup_import_replace_desc">শুধু লোকালেই আছে এমন নেটওয়ার্ক ও সেগুলোর লোকাল ইতিহাস মুছে ফেলুন।</string>
+    <string name="backup_import_replace_desc">শুধু এই ডিভাইসে থাকা নেটওয়ার্কগুলো এবং সেগুলোর বার্তার ইতিহাস মুছে ফেলুন।</string>
     <string name="backup_apply_action">ইম্পোর্ট প্রয়োগ করুন</string>
     <string name="backup_replace_action">কনফিগারেশন প্রতিস্থাপন করুন</string>
     <string name="backup_preview_progress">ব্যাকআপ পড়া হচ্ছে ও প্রিভিউ তৈরি হচ্ছে…</string>
@@ -3387,7 +3387,7 @@
     <string name="gesture_icon_star">তারা</string>
     <string name="gesture_icon_unread">অপঠিত</string>
     <string name="gesture_icon_mark_read">পঠিত হিসেবে চিহ্নিত করুন</string>
-    <string name="gesture_icon_people">ব্যক্তিরা</string>
+    <string name="gesture_icon_people">মানুষ</string>
     <string name="gesture_icon_person">ব্যক্তি</string>
     <string name="gesture_icon_mention">মেনশন</string>
     <string name="gesture_icon_search">খুঁজুন</string>
@@ -3425,7 +3425,7 @@
     <string name="ai_text_correct_summary">যত কম সম্ভব বদলে ব্যাকরণ ও বানান ঠিক করুন।</string>
     <string name="ai_text_formal_summary">পরিমার্জিত, আনুষ্ঠানিক ভাষা।</string>
     <string name="ai_text_business_summary">স্পষ্ট, পেশাদার ভাষা।</string>
-    <string name="ai_text_silly_summary">আরও খুনসুটির সুর।</string>
+    <string name="ai_text_silly_summary">হালকা, মজার ভাষা।</string>
     <string name="ai_text_source">উৎস</string>
     <string name="ai_text_original">মূল লেখা</string>
     <string name="ai_text_result">ফলাফল</string>
@@ -3462,8 +3462,8 @@
     <string name="read_aloud_settings_summary">Android-এ ইনস্টল করা কণ্ঠ বেছে নিন এবং গতি, স্বরের উচ্চতা ও বার্তার মাঝের বিরতি ঠিক করুন। নমুনা শুনলে চ্যাট পড়া চালু হয় না।</string>
     <string name="read_aloud_waiting">নতুন বার্তার অপেক্ষায়</string>
     <string name="read_aloud_preparing">অফলাইনে পড়ার প্রস্তুতি চলছে…</string>
-    <string name="read_aloud_playing">সশব্দে পড়া হচ্ছে</string>
-    <string name="read_aloud_paused">পড়া বিরতিতে আছে</string>
+    <string name="read_aloud_playing">পড়ে শোনানো হচ্ছে</string>
+    <string name="read_aloud_paused">পড়ে শোনানো আপাতত থামানো আছে</string>
     <string name="read_aloud_gap">বার্তার মাঝের বিরতি</string>
     <plurals name="read_aloud_position">
         <item quantity="one">%2$dটি বার্তার মধ্যে %1$d নম্বরটি · %3$s</item>
@@ -3477,19 +3477,19 @@
         <item quantity="one">%1$dটি বার্তা এড়িয়ে যাওয়া হয়েছে</item>
         <item quantity="other">%1$dটি বার্তা এড়িয়ে যাওয়া হয়েছে</item>
     </plurals>
-    <string name="read_aloud_previous">সেশনের আগের বার্তাটি আবার পড়ুন</string>
+    <string name="read_aloud_previous">এই সেশনের আগের বার্তাটি আবার শুনুন</string>
     <string name="read_aloud_skip">বার্তা এড়িয়ে যান</string>
-    <string name="read_aloud_latest">সেশনের সর্বশেষ বার্তাটি পড়ুন</string>
-    <string name="read_aloud_message">এই বার্তাটি সশব্দে পড়ুন</string>
-    <string name="read_aloud_pause">পড়ায় বিরতি দিন</string>
-    <string name="read_aloud_resume">আবার পড়া শুরু করুন</string>
+    <string name="read_aloud_latest">এই সেশনের সর্বশেষ বার্তাটি শুনুন</string>
+    <string name="read_aloud_message">এই বার্তাটি পড়ে শোনান</string>
+    <string name="read_aloud_pause">পড়ে শোনানো থামান</string>
+    <string name="read_aloud_resume">আবার পড়ে শোনানো শুরু করুন</string>
     <string name="read_aloud_voice">কণ্ঠ ও ভাষা</string>
     <string name="read_aloud_default_voice">ডিভাইসের ভাষার কণ্ঠ</string>
     <string name="read_aloud_voice_disclosure">এই চ্যাটে ফিরে এলে নতুন আসা বার্তাগুলো স্বয়ংক্রিয়ভাবে পড়ে শোনানো হয়। পড়া চালু থাকলে স্ক্রিনে দেখা যাচ্ছে এমন যেকোনো বার্তায় ট্যাপ করে সেটি সঙ্গে সঙ্গে শুনতে পারেন, এমনকি নিজের বা আগের বার্তাও। শুধু যে বার্তায় ট্যাপ করেছেন সেটিই সেশনে যোগ হবে, তার আগের বা পরের বার্তাগুলো নয়। চ্যাট থেকে বের হলে বা অ্যাপ ব্যাকগ্রাউন্ডে গেলে পড়া বন্ধ হয় এবং সেশন মুছে যায়। ইনস্টল করা স্পিচ ইঞ্জিন Android পরিচালনা করে। Android-এর সেটিংস থেকে ইঞ্জিন বেছে নিন। ইঞ্জিন বার্তার লেখা পায়। কোনো কণ্ঠকে অফলাইন হিসেবে দেখালেও সেটি গোপনীয়তার জন্য আলাদা সুরক্ষিত পরিবেশ নয়। বিকল্প হিসেবে ক্লাউডের কণ্ঠ ব্যবহার, ডাউনলোড বা ইনস্টল করা হয় না।</string>
     <string name="read_aloud_gender_disclosure">Android-এর কণ্ঠগুলোর লিঙ্গ সম্পর্কে নির্ভরযোগ্য মেটাডেটা নেই। পুরুষালি বা নারীসুলভ কণ্ঠ বেছে নিতে তালিকায় নাম দেওয়া কণ্ঠগুলোর নমুনা শুনুন।</string>
     <string name="read_aloud_rate">গতি · %1$d%%</string>
     <string name="read_aloud_pitch">স্বরের উচ্চতা · %1$d%%</string>
-    <string name="read_aloud_gap_option">পড়া শেষের বিরতি · %1$d মি.সে.</string>
+    <string name="read_aloud_gap_option">বার্তা পড়া শেষ হলে বিরতি · %1$d মি.সে.</string>
     <string name="read_aloud_preview">কণ্ঠের নমুনা শুনুন</string>
     <string name="read_aloud_stop_preview">নমুনা শোনানো বন্ধ করুন</string>
     <string name="read_aloud_save">কণ্ঠের বিকল্প সেভ করুন</string>
@@ -3504,11 +3504,11 @@
     <string name="settings_example_hidden_row">উদাহরণের সারিটি লুকানো আছে। তার আগের ও পরের বার্তাগুলো দেখা যাবে।</string>
     <string name="settings_reply_example_fallback">সার্ভারের রিপ্লাই ট্যাগসহ উদাহরণ। রিপ্লাই ট্যাগ না থাকলে প্রেরকের নাম শুরুতে দেওয়া এখনও দরকার।</string>
     <string name="settings_deleted_example_text">Sam বার্তাটি মুছে দিয়েছেন</string>
-    <string name="settings_fool_global_scope">আপনার বোকাদের তালিকায় থাকা সবার জন্য সাধারণ ডিফল্ট।</string>
-    <string name="settings_fool_person_scope">এই ব্যক্তির জন্য সব চ্যাটে প্রযোজ্য। ‘বোকাদের দেখান’ বিকল্পটি শুধু চ্যাটে এইবার থাকাকালীন সাময়িকভাবে তাঁদের দেখায়।</string>
+    <string name="settings_fool_global_scope">উপেক্ষার তালিকায় থাকা সবার জন্য ডিফল্ট সেটিং।</string>
+    <string name="settings_fool_person_scope">সব চ্যাটে এই ব্যক্তির জন্য প্রযোজ্য। উপেক্ষার তালিকার বার্তা সাময়িকভাবে দেখানোর বিকল্পটি শুধু এইবার চ্যাটে থাকা পর্যন্ত কাজ করে।</string>
     <string name="settings_presence_inherited_scope">এই চ্যাটে উপস্থিতির সাধারণ সেটিং প্রযোজ্য। বেছে নেওয়া বিকল্প সঙ্গে সঙ্গে সেভ হয়।</string>
     <string name="settings_presence_chat_scope">এই চ্যাটের জন্য উপস্থিতির আলাদা সেটিং। বেছে নেওয়া বিকল্প সঙ্গে সঙ্গে সেভ হয়।</string>
-    <string name="settings_mentions_example_feed">কার্যকলাপের উদাহরণ: Alex #garden চ্যানেলে আপনাকে উল্লেখ করেছেন।</string>
+    <string name="settings_mentions_example_feed">কার্যকলাপের উদাহরণ: Alex #garden চ্যানেলে আপনাকে মেনশন করেছেন।</string>
     <string name="settings_swipe_example_archive">সোয়াইপ করলে চ্যাটটি আর্কাইভে যায়। এটি শুধু উদাহরণ।</string>
     <string name="settings_swipe_example_read">সোয়াইপ করলে অপঠিত বার্তার গণনা শূন্য হয়। এটি শুধু উদাহরণ।</string>
     <string name="settings_swipe_example_mute">সোয়াইপ করলে এই চ্যাট মিউট হয়। মিউট বন্ধ করতে আবার সোয়াইপ করুন। এটি শুধু উদাহরণ।</string>
@@ -3533,12 +3533,12 @@
     <string name="settings_avatar_local_preview_failed">ডিভাইসে থাকা এই ছবির প্রিভিউ দেখানো যায়নি। অন্য ছবি বেছে নিন। আপনার বর্তমান অ্যাভাটার বদলায়নি।</string>
     <string name="settings_gesture_preview_empty">এই খসড়ায় কোনো আইটেম নেই। এডিটরে কোনো অ্যাকশন, সাবমেনু বা প্রোভাইডার যোগ করুন।</string>
     <string name="settings_device_preferences_scope">এই পছন্দগুলো ডিভাইসে থাকে এবং সব চ্যাটে প্রযোজ্য।</string>
-    <string name="settings_chat_visit_scope">শুধু এইবার চ্যাটে থাকাকালীন</string>
+    <string name="settings_chat_visit_scope">এবার চ্যাট থেকে বের হওয়া পর্যন্ত</string>
     <string name="settings_local_media_required">বেছে নেওয়া আইটেমটি ডিভাইসে থাকা ফাইল নয়। ফাইল বাছাইয়ের স্ক্রিন থেকে অন্য ফাইল বা ছবি বেছে নিন।</string>
     <string name="settings_local_image_preview_failed">ডিভাইসে থাকা এই ছবির প্রিভিউ দেখানো যায়নি। অন্য ছবি বেছে নিন।</string>
     <string name="read_aloud_rate_name">গতি</string>
     <string name="read_aloud_pitch_name">স্বরের উচ্চতা</string>
-    <string name="read_aloud_gap_name">পড়া শেষের বিরতি</string>
+    <string name="read_aloud_gap_name">বার্তা পড়া শেষ হলে বিরতি</string>
     <string name="read_aloud_gap_value">%1$d মি.সে.</string>
     <string name="upload_metadata_warning_title">মূল ফাইল পাঠাবেন?</string>
     <string name="upload_metadata_warning_body">এই ফাইলের মেটাডেটা সরানোর সুবিধা নেই। মূল ফাইলে অবস্থান, লেখক বা ডিভাইসের বিবরণের মতো ব্যক্তিগত তথ্য থাকতে পারে।</string>
@@ -3578,7 +3578,7 @@
     <string name="irc_link_join">%1$s-এ যোগ দিন</string>
     <string name="irc_link_connect">সংযোগ করে যোগ দিন</string>
     <string name="irc_link_connecting">সংযোগ করা হচ্ছে…</string>
-    <string name="irc_link_joining">যোগ দেওয়ার বিষয়টি সার্ভারের নিশ্চিত করার অপেক্ষায়…</string>
+    <string name="irc_link_joining">চ্যানেলে যোগ দেওয়ার বিষয়ে সার্ভারের উত্তরের অপেক্ষায়…</string>
     <string name="saved_messages_title">সেভ করা বার্তা</string>
     <string name="saved_messages_empty_title">কোনো সেভ করা বার্তা নেই</string>
     <string name="saved_messages_empty_message">সেভ করা বার্তা এই ডিভাইসেই থাকে। চ্যাটের পুরোনো বার্তা ছাঁটাই করা হলে সেভ করা কপি এখানে থাকবে, তবে মূল বার্তাটি আর খোলা নাও যেতে পারে।</string>
@@ -3621,7 +3621,7 @@
     <string name="scheduled_status_due">সারিতে আছে · পাঠানোর অপেক্ষায়</string>
     <string name="scheduled_status_sending">পাঠানো হচ্ছে</string>
     <string name="scheduled_status_overdue">সময় পেরিয়েছে · যাচাইয়ের জন্য আটকে রাখা হয়েছে</string>
-    <string name="scheduled_status_unavailable">উপলভ্য নয় · চ্যাট বদলেছে বা আর উপলভ্য নেই</string>
+    <string name="scheduled_status_unavailable">পাঠানো যাচ্ছে না · চ্যাট বদলে গেছে বা আর পাওয়া যাচ্ছে না</string>
     <string name="scheduled_status_uncertain">অনিশ্চিত · পাঠানো হয়ে থাকতে পারে</string>
     <string name="scheduled_edit">সম্পাদনা করুন বা সময় বদলান</string>
     <string name="scheduled_save_changes">সেভ করুন ও সময় নির্ধারণ করুন</string>
@@ -3679,7 +3679,7 @@
     </plurals>
     <string name="wallpaper_workshop_icon_limit">আইকনের সংখ্যা সর্বোচ্চ সীমায় পৌঁছেছে। আরেকটি যোগ করতে একটি আইকনের নির্বাচন বাতিল করুন।</string>
     <string name="wallpaper_workshop_no_icons">মিল আছে এমন আইকন পাওয়া যায়নি।</string>
-    <string name="wallpaper_workshop_done">হয়ে গেছে</string>
+    <string name="wallpaper_workshop_done">শেষ করুন</string>
     <string name="wallpaper_workshop_import_svg">SVG ইম্পোর্ট করুন</string>
     <string name="wallpaper_workshop_importing">SVG যাচাই করা হচ্ছে…</string>
     <string name="wallpaper_workshop_remove_icon">%1$s সরান</string>
@@ -3743,7 +3743,7 @@
     <string name="wallpaper_workshop_library_invalid">ওয়ালপেপার লাইব্রেরি পড়া যায়নি। এটি ফিরে পেতে কনফিগারেশনের একটি বৈধ ব্যাকআপ পুনরুদ্ধার করুন।</string>
     <string name="wallpaper_workshop_too_large">এই পরিবর্তনের জন্য ওয়ালপেপার লাইব্রেরিতে যথেষ্ট জায়গা নেই।</string>
     <string name="wallpaper_workshop_conflict">সম্পাদনার সময় এই ডিজাইনটি বদলেছে বা মুছে গেছে। আপনার কাজ নতুন ডিজাইন হিসেবে রাখতে খসড়ার একটি কপি তৈরি করুন।</string>
-    <string name="wallpaper_workshop_target_unavailable">এই কথোপকথনটি আর উপলভ্য নেই।</string>
+    <string name="wallpaper_workshop_target_unavailable">এই চ্যাটটি আর পাওয়া যাচ্ছে না।</string>
     <string name="wallpaper_workshop_saved_not_applied">সেভ হয়েছে, কিন্তু প্রয়োগ করা হয়নি। আবার প্রয়োগ করে দেখতে পারেন।</string>
     <string name="wallpaper_workshop_svg_unreadable">বেছে নেওয়া SVG ফাইলটি পড়া যায়নি।</string>
     <string name="wallpaper_workshop_svg_too_large">১৬ KiB বা তার চেয়ে ছোট একটি SVG বেছে নিন।</string>
@@ -3751,15 +3751,15 @@
     <string name="wallpaper_workshop_svg_not_outline">এমন একটি আউটলাইন SVG বেছে নিন যার রেখাগুলো দেখা যায়, কিন্তু ভরাট অংশ দেখা যায় না।</string>
     <string name="wallpaper_workshop_writing">ওয়ালপেপার আপডেট হচ্ছে…</string>
     <string name="system_channel_messages">বার্তা</string>
-    <string name="system_channel_mentions">উল্লেখ</string>
+    <string name="system_channel_mentions">মেনশন</string>
     <string name="system_channel_invitations">আমন্ত্রণ</string>
     <string name="system_channel_transfers">ফাইল আদান-প্রদান</string>
-    <string name="system_channel_send_failures">বার্তা পাঠাতে ব্যর্থতা</string>
+    <string name="system_channel_send_failures">যেসব বার্তা পাঠানো যায়নি</string>
     <string name="system_channel_playback">এখন চলছে</string>
     <string name="system_invitation_body">%1$s আপনাকে %2$s-এ আমন্ত্রণ জানিয়েছেন</string>
     <string name="system_invitation_unknown_sender">কেউ একজন</string>
-    <string name="system_transfer_offer_body">DCC ফাইল পাঠাতে চান: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">DCC ফাইল পাঠাতে চান: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">DCC-তে ফাইল পাঠানোর প্রস্তাব: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">DCC-তে ফাইল পাঠানোর প্রস্তাব: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d B</string>
     <string name="system_transfer_size_kib">%1$d KiB</string>
     <string name="system_transfer_size_mib">%1$d MiB</string>

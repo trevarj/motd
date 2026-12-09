@@ -2,8 +2,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="chat_dialog_close">Закрыть</string>
     <string name="chat_long_draft_title">Длинный черновик</string>
-    <string name="chat_long_draft_prompt">Загрузить черновик как текст по ссылке или отправить обычными сообщениями (IRC)?</string>
-    <string name="chat_long_draft_upload">Загрузить текст по ссылке</string>
+    <string name="chat_long_draft_prompt">Опубликовать черновик по ссылке или отправить его обычными сообщениями в IRC?</string>
+    <string name="chat_long_draft_upload">Опубликовать по ссылке</string>
     <string name="chat_long_draft_send">Отправить сообщениями</string>
     <string name="chat_composer_collapse_editor">Свернуть редактор форматирования</string>
     <string name="chat_composer_expand_editor">Развернуть редактор форматирования</string>
@@ -18,7 +18,7 @@
     <string name="chat_format_color">Цвет</string>
     <string name="chat_format_clear">Очистить форматирование</string>
     <string name="chat_format_markdown">Форматировать как Markdown</string>
-    <string name="chat_color_title">Цвет: IRC</string>
+    <string name="chat_color_title">Цвет IRC</string>
     <string name="chat_color_apply">Применить</string>
     <string name="chat_color_text">Текст</string>
     <string name="chat_color_background">Фон</string>
@@ -92,7 +92,7 @@
     <string name="audio_details_expiry">Срок действия</string>
     <string name="audio_details_encryption">Шифрование</string>
     <string name="audio_details_unknown">Неизвестно</string>
-    <string name="audio_details_host_blind">Ключ во фрагменте URL недоступен хосту</string>
+    <string name="audio_details_host_blind">Ключ находится во фрагменте URL и не передаётся серверу</string>
     <string name="audio_details_encryption_off">Выключено</string>
     <string name="audio_details_open">Открыть</string>
     <string name="voice_review_network_host">Использовать файловый хостинг, указанный сетью IRC</string>
@@ -200,23 +200,23 @@
     </plurals>
     <string name="chat_ebooks_help">Поиск книг · Как это работает</string>
     <string name="chat_ebooks_help_title">Поиск книг в #ebooks</string>
-    <string name="chat_ebooks_help_body">Пустой черновик начинается с @Search. Добавьте название или автора и сами нажмите «Отправить».\n@Search или @Searchook с названием или автором — это обычное сообщение в канале.\n@TEXTBOOKS указывает, где найти инструкции канала по поиску учебников.\n@Oatmeal — для поиска новых книг.\n@sbclient — справка по mIRC. Для получения файлов требуется DCC.\n\nЧтобы прочитать текущую тему, нажмите #ebooks вверху.\n\nНажмите здесь «DCC предложений», чтобы просмотреть входящие предложения в этой сети. Они не привязаны к поиску. В предложении ZIP выберите «Получить результаты приватно», чтобы сохранить их во временном закрытом хранилище приложения (до 16 МиБ). Для частных и локальных адресов всё равно нужно выбрать «Разрешить один раз». При других действиях сохранения нужно выбрать место. То же предложение останется в чате с отправителем.\n\nПолучив ZIP с результатами, нажмите «Посмотреть результаты» в карточке завершённой передачи или выберите архив вручную через «Открыть ZIP с результатами». Кнопка «Запросить» сразу отправляет это сообщение в канал. Когда поступит DCC с книгой, сохраните его здесь же из списка «DCC предложений».</string>
+    <string name="chat_ebooks_help_body">Пустой черновик начинается с @Search. Введите название книги или имя автора и нажмите «Отправить».\n@Search или @Searchook с названием или автором — это обычное сообщение в канале.\n@TEXTBOOKS указывает, где найти инструкции канала по поиску учебников.\n@Oatmeal — для поиска новых книг.\n@sbclient — справка по mIRC. Для получения файлов требуется DCC.\n\nЧтобы прочитать текущую тему, нажмите #ebooks вверху.\n\nНажмите здесь «Предложения DCC», чтобы просмотреть входящие предложения в этой сети. Они не привязаны к поиску. В предложении принять ZIP выберите «Получить в хранилище приложения», чтобы сохранить их во временном закрытом хранилище приложения (до 16 МиБ). Для частных и локальных адресов всё равно нужно выбрать «Разрешить один раз». При других способах сохранения вы сами выбираете папку. То же предложение останется в чате с отправителем.\n\nПолучив ZIP с результатами, нажмите «Посмотреть результаты» в карточке завершённой передачи или выберите архив вручную через «Открыть ZIP с результатами». Кнопка «Запросить» сразу отправляет это сообщение в канал. Когда вам предложат получить книгу по DCC, сохраните её в том же списке «Предложения DCC».</string>
     <string name="chat_ebooks_open_results">Открыть ZIP с результатами</string>
     <plurals name="chat_ebooks_offers">
-        <item quantity="one">DCC предложение (%1$d)</item>
-        <item quantity="few">DCC предложения (%1$d)</item>
-        <item quantity="many">DCC предложений (%1$d)</item>
-        <item quantity="other">DCC предложения (%1$d)</item>
+        <item quantity="one">Предложения DCC (%1$d)</item>
+        <item quantity="few">Предложения DCC (%1$d)</item>
+        <item quantity="many">Предложения DCC (%1$d)</item>
+        <item quantity="other">Предложения DCC (%1$d)</item>
     </plurals>
-    <string name="chat_ebooks_offers_empty">Предложения: DCC (%1$d) · Пока нет предложений</string>
+    <string name="chat_ebooks_offers_empty">Предложения DCC (%1$d) · Пока нет предложений</string>
     <string name="chat_ebooks_offers_explanation">Входящие предложения в этой сети не привязаны к поиску. Перед сохранением проверьте отправителя и адрес подключения.</string>
     <string name="chat_ebooks_offers_hint">Пока нет предложений. Отправьте поисковый запрос или запрос файла в #ebooks, а затем проверьте этот список. Предложения могут поступить позже.</string>
     <string name="chat_ebooks_offer_from">Отправитель: %1$s</string>
-    <string name="chat_ebooks_receive_privately">Получить результаты приватно</string>
-    <string name="chat_ebooks_allow_receive_privately">Разрешить один раз и получить результаты приватно</string>
+    <string name="chat_ebooks_receive_privately">Получить в хранилище приложения</string>
+    <string name="chat_ebooks_allow_receive_privately">Разрешить один раз и получить в хранилище приложения</string>
     <string name="chat_ebooks_view_results">Посмотреть результаты</string>
     <string name="chat_ebooks_results_title">Результаты поиска книг</string>
-    <string name="chat_ebooks_results_explanation">Входящие предложения доступны здесь в списке «DCC предложений» и в чате с отправителем. Ни одно предложение не привязано к этому поиску. Кнопка «Запросить» сразу отправляет это сообщение в канал.</string>
+    <string name="chat_ebooks_results_explanation">Входящие предложения доступны здесь в списке «Предложения DCC» и в чате с отправителем. Ни одно предложение не привязано к этому поиску. Кнопка «Запросить» сразу отправляет это сообщение в канал.</string>
     <string name="chat_ebooks_request">Запросить</string>
     <string name="chat_ebooks_cannot_open">Не удалось открыть ZIP с результатами</string>
     <string name="chat_ebooks_invalid_zip">Недопустимый ZIP-файл с результатами</string>
@@ -237,7 +237,7 @@
     <string name="audio_input_missing_key">В ссылке на зашифрованное аудио нет ключа</string>
     <string name="audio_input_invalid_key">Недействительный ключ зашифрованного аудио</string>
     <string name="audio_input_authentication">Не удалось проверить подлинность зашифрованного аудио</string>
-    <string name="audio_input_route">Сетевой маршрут к аудио недоступен</string>
+    <string name="audio_input_route">Аудиофайл недоступен по этому сетевому маршруту</string>
     <string name="audio_input_tls">Не удалось установить защищённое соединение для получения аудио</string>
     <string name="audio_input_host_authentication">Сервер отклонил запрос на доступ к аудио</string>
     <string name="audio_input_http">Сервер не смог предоставить аудиофайл</string>
@@ -267,20 +267,20 @@
     <string name="read_aloud_failed">Не удалось прочитать сообщение вслух. Выберите установленный офлайн-голос и повторите попытку.</string>
     <string name="read_aloud_audio_interruption">Чтение вслух остановлено: звук нужен другому приложению.</string>
     <string name="read_aloud_no_longer_eligible">Чтение вслух больше недоступно.</string>
-    <string name="read_aloud_focus_denied">Не удалось получить аудиофокус. Приостановите воспроизведение другого аудио и повторите попытку.</string>
+    <string name="read_aloud_focus_denied">Не удалось получить доступ к звуку. Приостановите другое воспроизведение и попробуйте снова.</string>
     <string name="read_aloud_start_failed">Не удалось начать озвучивание.</string>
     <string name="read_aloud_play_failed">Не удалось воспроизвести синтезированную речь.</string>
     <string name="read_aloud_pause_failed">Не удалось приостановить озвучивание.</string>
     <string name="read_aloud_resume_failed">Не удалось возобновить озвучивание.</string>
     <string name="read_aloud_installed_unavailable">Установленное средство синтеза речи недоступно. Выберите установленный офлайн-голос.</string>
     <string name="read_aloud_init_failed">Не удалось запустить установленное средство синтеза речи.</string>
-    <string name="read_aloud_no_offline_voice">Нет доступных установленных офлайн-голосов.</string>
+    <string name="read_aloud_no_offline_voice">Нет установленных голосов для работы без интернета.</string>
     <string name="read_aloud_selected_unavailable">Выбранный офлайн-голос недоступен. Выберите другой установленный голос.</string>
     <string name="read_aloud_no_device_language">Ни один установленный офлайн-голос не поддерживает язык устройства. Выберите голос и язык вручную.</string>
     <string name="read_aloud_language_unsupported">Язык выбранного голоса не поддерживается.</string>
     <string name="read_aloud_select_failed">Не удалось выбрать установленный голос.</string>
     <string name="read_aloud_configure_failed">Не удалось настроить установленный голос.</string>
-    <string name="read_aloud_synthesis_failed">Установленному средству синтеза речи не удалось синтезировать речь.</string>
+    <string name="read_aloud_synthesis_failed">Установленный синтезатор речи не смог озвучить текст.</string>
     <string name="read_aloud_synthesis_interrupted">Работа установленного средства синтеза речи прервана.</string>
     <string name="read_aloud_synthesis_rejected">Установленное средство синтеза речи не смогло озвучить это сообщение.</string>
     <string name="read_aloud_synthesis_timeout">Истекло время ожидания ответа от установленного средства синтеза речи.</string>
@@ -347,8 +347,8 @@
     <string name="invite_error_bouncer_invalid_host">Баунсер передал недопустимый адрес вышестоящего сервера</string>
     <string name="invite_error_bouncer_invalid_tls">Баунсер передал недопустимые метаданные TLS</string>
     <string name="invite_error_bouncer_invalid_port">Баунсер передал недопустимый порт вышестоящего сервера</string>
-    <string name="invite_error_not_direct">Прямые конечные точки есть только у записей сетей с прямым подключением</string>
-    <string name="invite_error_bouncer_hidden_endpoint">Этот баунсер не раскрывает конечную точку IRC вышестоящего сервера</string>
+    <string name="invite_error_not_direct">Адрес сервера доступен только для сетей с прямым подключением</string>
+    <string name="invite_error_bouncer_hidden_endpoint">Баунсер не сообщает адрес IRC-сервера, к которому подключён</string>
     <string name="invite_error_server_password_required">Этот сервер требует пароль, который не передаётся в приглашениях</string>
     <string name="invite_error_nickname">Выберите ник без пробелов, запятых и символов каналов</string>
     <string name="invite_error_leave">Не удалось выйти из приглашения</string>
@@ -356,7 +356,7 @@
     <string name="invite_error_connection_closed">Соединение закрыто до входа в канал</string>
     <string name="invite_error_join_failed">Не удалось воспользоваться приглашением</string>
     <string name="invite_error_join_timeout">Время ожидания входа в канал истекло</string>
-    <string name="invite_error_certificate_conflict">Сертификат в приглашении не совпадает с уже доверенным сертификатом</string>
+    <string name="invite_error_certificate_conflict">Сертификат в приглашении не совпадает с сертификатом, которому вы уже доверяете</string>
     <string name="invite_error_too_large">Приглашение слишком большое</string>
     <string name="invite_error_invalid_size">Недопустимый размер приглашения</string>
     <string name="invite_error_invalid_encoding">Недопустимая кодировка приглашения</string>
@@ -398,8 +398,8 @@
     <string name="account_setup_error_password_control">Пароль не должен содержать управляющих символов</string>
     <string name="account_setup_error_nickserv_password_space">Пароли NickServ не должны содержать пробельных символов</string>
     <string name="account_setup_error_password_byte_limit">Пароль должен занимать не более 300 байт в кодировке UTF-8</string>
-    <string name="account_setup_error_password_server_min">Пароль короче минимальной длины, заданной сервером</string>
-    <string name="account_setup_error_password_server_max">Пароль длиннее максимальной длины, заданной сервером</string>
+    <string name="account_setup_error_password_server_min">Пароль слишком короткий по правилам сервера</string>
+    <string name="account_setup_error_password_server_max">Пароль слишком длинный по правилам сервера</string>
     <string name="onboarding_connection_failed">Сбой</string>
     <string name="onboarding_connection_failed_detail">Сбой: %1$s</string>
     <string name="onboarding_connection_starting">Запуск…</string>
@@ -441,7 +441,7 @@
     <string name="direct_share_confirm_title">Добавить полученный текст в %1$s?</string>
     <string name="direct_share_add_to_draft">Добавить в черновик</string>
     <string name="direct_share_temporary_label">Полученный текст</string>
-    <string name="palette_editor_title">Редактирование палитры</string>
+    <string name="palette_editor_title">Изменить палитру</string>
     <string name="palette_editor_cancel">Отмена</string>
     <string name="palette_editor_save">Сохранить</string>
     <string name="palette_editor_save_apply">Сохранить и применить</string>
@@ -449,7 +449,7 @@
     <string name="palette_editor_light">Светлый</string>
     <string name="palette_editor_dark">Тёмный</string>
     <string name="palette_editor_compact">Компактный</string>
-    <string name="palette_editor_comfortable">Удобный</string>
+    <string name="palette_editor_comfortable">Комфортный</string>
     <string name="palette_editor_two_line">Двухстрочный</string>
     <string name="palette_editor_duplicate">Создать копию</string>
     <string name="palette_editor_name">Название палитры</string>
@@ -458,13 +458,13 @@
     <string name="palette_editor_add_light">Добавить светлый режим</string>
     <string name="palette_editor_add_dark">Добавить тёмный режим</string>
     <string name="palette_editor_remove_mode">Удалить этот режим</string>
-    <string name="palette_editor_mode_seed">Для новых режимов используются фирменные цвета MOTD. Должен остаться хотя бы один режим.</string>
-    <string name="palette_editor_neutral_mask">Параметр «Цвета текста из темы» отключён: вместо заданных вами цветов текста могут отображаться нейтральные. При сохранении этот параметр не меняется.</string>
-    <string name="palette_editor_black_mask">В режиме предпросмотра с применёнными настройками чистый чёрный заменяет цвета фона и поверхностей тёмной темы. Файл палитры не меняется.</string>
-    <string name="palette_editor_nick_mask">Текущая настройка цветов ников не позволяет использовать эти образцы. Чтобы использовать их, выберите «Цвета ников из темы» в разделе «Внешний вид». При сохранении эта настройка не меняется.</string>
+    <string name="palette_editor_mode_seed">Для новых режимов используются фирменные цвета motd. Должен остаться хотя бы один режим.</string>
+    <string name="palette_editor_neutral_mask">Параметр «Использовать цвета текста из темы» отключён: вместо заданных вами цветов текста могут отображаться нейтральные. При сохранении этот параметр не меняется.</string>
+    <string name="palette_editor_black_mask">В предпросмотре тёмной темы чистый чёрный заменяет цвета фона и поверхностей. В файле палитры цвета остаются прежними.</string>
+    <string name="palette_editor_nick_mask">Сейчас для ников используются другие цвета. Чтобы выбрать эти образцы, откройте «Внешний вид» и выберите «Цвета ников из темы». Сохранение палитры не меняет эту настройку.</string>
     <string name="palette_editor_primary">Основной акцент</string>
     <string name="palette_editor_secondary">Дополнительный акцент</string>
-    <string name="palette_editor_tertiary">Третичный акцент</string>
+    <string name="palette_editor_tertiary">Третий акцент</string>
     <string name="palette_editor_background">Фон</string>
     <string name="palette_editor_surface">Фон панели</string>
     <string name="palette_editor_container">Фон контейнера</string>
@@ -510,13 +510,13 @@
     <string name="palette_create">Создать палитру</string>
     <string name="palette_import">Импортировать</string>
     <string name="palette_device_colors">Цвета устройства</string>
-    <string name="palette_brand">MOTD</string>
-    <string name="palette_empty_yours">Нет сохранённых палитр. Создайте палитру или импортируйте файл палитры MOTD.</string>
+    <string name="palette_brand">motd</string>
+    <string name="palette_empty_yours">Нет сохранённых палитр. Создайте палитру или импортируйте файл палитры motd.</string>
     <string name="palette_empty_community">Палитр от сообщества пока нет. Если хотите поделиться своей палитрой, создайте её в светлом и тёмном режимах.</string>
-    <string name="palette_contribution">Экспортируйте палитру со светлым и тёмным режимами, а затем отправьте её файл через репозиторий палитр MOTD. Ничего не загружается автоматически.</string>
+    <string name="palette_contribution">Экспортируйте палитру со светлым и тёмным режимами, а затем отправьте её файл через репозиторий палитр motd. Ничего не загружается автоматически.</string>
     <string name="palette_contribute">Предложить палитру</string>
     <string name="palette_delete_title">Удалить палитру?</string>
-    <string name="palette_delete_active">Эта палитра выбрана. При удалении только в тех режимах, где она назначена, будут восстановлены «Цвета устройства». Цветовой режим не изменится.</string>
+    <string name="palette_delete_active">Эта палитра выбрана. После удаления в тех режимах, где она используется, снова будут действовать «Цвета устройства». Сам цветовой режим не изменится.</string>
     <string name="palette_delete">Удалить</string>
     <string name="palette_cancel">Отмена</string>
     <string name="palette_edit">Редактировать</string>
@@ -535,7 +535,7 @@
     <string name="profile_editor_channel_scope">Эти поля видны другим пользователям IRC в этой сети. Публикация не изменит название канала в IRC или аватар, заданный только на этом устройстве.</string>
     <string name="profile_editor_offline">Подключитесь к этой сети, чтобы просмотреть или изменить значения на сервере.</string>
     <string name="profile_editor_unsupported">Это подключение не поддерживает метаданные профиля IRCv3.</string>
-    <string name="profile_editor_read_only">Только чтение. Чтобы изменить профиль канала, войдите в канал с правами оператора или выше.</string>
+    <string name="profile_editor_read_only">Только для чтения. Чтобы изменить профиль, нужно быть в канале и иметь права оператора или выше.</string>
     <string name="profile_editor_unavailable_value">Недоступно</string>
     <string name="profile_editor_not_set">Не задано</string>
     <string name="profile_editor_current_value">Текущее значение на сервере</string>
@@ -563,7 +563,7 @@
     <string name="settings_profile_display_name_first">Сначала отображаемые имена</string>
     <string name="settings_profile_display_name_first_summary">Показывать отображаемые имена из профилей IRC перед никами и названиями каналов. Оба имени остаются видимыми.</string>
     <string name="nick_profile_heading">Профиль</string>
-    <string name="nick_profile_irc_details">Сведения о IRC</string>
+    <string name="nick_profile_irc_details">Сведения об IRC</string>
     <string name="bouncer_command_completed">Команда выполнена</string>
     <string name="bouncer_command_disconnected">Подключите аккаунт soju, чтобы выполнять команды</string>
     <string name="bouncer_command_failed">Не удалось выполнить команду BouncerServ</string>
@@ -592,7 +592,7 @@
     <string name="palette_dark_only">Только тёмная</string>
     <string name="palette_editor_add_dark_before_apply">Добавьте тёмный вариант, прежде чем применять палитру к тёмной теме</string>
     <string name="palette_editor_add_light_before_apply">Добавьте светлый вариант, прежде чем применять палитру к светлой теме</string>
-    <string name="palette_editor_assignment_value">Применить палитру к: %1$s</string>
+    <string name="palette_editor_assignment_value">Режим для палитры: %1$s</string>
     <string name="palette_editor_color_value">%1$s · %2$s</string>
     <string name="palette_editor_draft_missing">Черновик палитры отсутствует</string>
     <string name="palette_editor_fields_too_large">Поля черновика слишком большие</string>
@@ -609,7 +609,7 @@
     <string name="palette_light_only">Только светлая</string>
     <string name="palette_new_name">Новая палитра</string>
     <string name="palette_numbered_nick_swatch_description">Ник %1$d %2$s</string>
-    <string name="palette_preview_adjusted">Применяются коррекция для удобства чтения и сохранённая настройка текста. Настройки чистого чёрного и ников остаются независимыми.</string>
+    <string name="palette_preview_adjusted">Цвета корректируются для удобства чтения с учётом ваших настроек текста. Чистый чёрный и цвета ников настраиваются отдельно.</string>
     <string name="palette_preview_apply">Применить</string>
     <string name="palette_preview_authored">Цвета палитры, заданные автором, сохраняются. При этом учитывается сохранённая настройка текста, а надписи и значки на элементах управления остаются различимыми. Настройки чистого чёрного и ников остаются независимыми.</string>
     <string name="palette_preview_authored_nick_colors">Цвета ников, заданные автором</string>
@@ -742,7 +742,7 @@
     <string name="settings_search_keywords_nickname_tap_action">ник упоминание вставка меню пользователя нажатие</string>
     <string name="settings_search_keywords_notification_mute_while_away">отключение уведомлений при отсутствии статус <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="settings_search_keywords_notification_quiet_hours">тихие часы ночное расписание тишина время сна</string>
-    <string name="settings_search_keywords_notifications">уведомления оповещения упоминания без звука отслеживание все сообщения конфиденциальность предпросмотр экран блокировки <xliff:g id="technical_term_1">%1$s</xliff:g> Авто</string>
+    <string name="settings_search_keywords_notifications">уведомления оповещения упоминания без звука отслеживание все сообщения конфиденциальность предпросмотр экран блокировки <xliff:g id="technical_term_1">%1$s</xliff:g> Auto</string>
     <string name="settings_search_keywords_persistent_delivery">постоянное подключение</string>
     <string name="settings_search_keywords_presence">вход на канал выход с канала отключение отсутствие</string>
     <string name="settings_search_keywords_profile_display_name_first"><xliff:g id="technical_term_1">%1$s</xliff:g> идентификация профиль ник название канала порядок</string>
@@ -767,7 +767,7 @@
     <string name="settings_search_keywords_typing_indicator_placement">индикатор набора текста расположение позиция шапка над полем ввода набор текста</string>
     <string name="settings_search_keywords_ui_font_size">масштаб текста интерфейса</string>
     <string name="settings_search_keywords_ui_icon_set">значки интерфейса набор значков Material <xliff:g id="technical_term_1">%1$s</xliff:g> символы глифы интерфейс панель инструментов меню</string>
-    <string name="settings_search_keywords_unified_push">UnifiedPush поставщик доставки уведомлений</string>
+    <string name="settings_search_keywords_unified_push">UnifiedPush служба доставки push-уведомлений</string>
     <string name="settings_search_keywords_upload_connection"><xliff:g id="technical_term_1">%1$s</xliff:g> имя пользователя пароль</string>
     <string name="settings_search_keywords_upload_limit">размер <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="settings_search_keywords_upload_metadata">метаданные <xliff:g id="technical_term_1">%1$s</xliff:g> местоположение конфиденциальность</string>
@@ -788,7 +788,7 @@
     <string name="settings_surface_effects_master">Включить прозрачность и размытие</string>
     <string name="settings_link_global_opacity">Связать все ползунки непрозрачности</string>
     <string name="settings_link_global_blur">Связать все ползунки размытия</string>
-    <string name="settings_link_global_effects_desc">Следующее изменение ползунка применяется ко всем элементам интерфейса и общим фонам сообщений. Индивидуальные настройки чатов не меняются.</string>
+    <string name="settings_link_global_effects_desc">Когда вы в следующий раз передвинете ползунок, значение изменится для всех элементов интерфейса и общих фонов сообщений. Настройки отдельных чатов останутся независимыми.</string>
     <string name="settings_surface_opacity">Непрозрачность</string>
     <string name="settings_surface_blur">Размытие</string>
     <string name="settings_surface_chat_header">Шапка и заголовок чата</string>
@@ -813,8 +813,8 @@
     </plurals>
     <string name="chatlist_pinned">Закреплённые</string>
     <string name="anchored_chats">Приоритетные чаты</string>
-    <string name="anchor_chat">Закрепить с приоритетом</string>
-    <string name="unanchor_chat">Снять приоритетное закрепление</string>
+    <string name="anchor_chat">Сделать чат приоритетным</string>
+    <string name="unanchor_chat">Снять приоритет</string>
     <string name="move_anchor_up">Переместить выше</string>
     <string name="move_anchor_down">Переместить ниже</string>
     <string name="reorder_anchor">Переместить приоритетный чат</string>
@@ -823,31 +823,31 @@
     <string name="chatlist_sync_waiting">Ожидание подключения для синхронизации истории</string>
     <string name="chatlist_sync_unavailable">История этого чата недоступна</string>
     <string name="chatlist_sync_error">Не удалось завершить синхронизацию истории</string>
-    <string name="network_activity_title">Активность сетей</string>
-    <string name="network_activity_new">Новая активность в сети</string>
+    <string name="network_activity_title">События в сетях</string>
+    <string name="network_activity_new">Новое событие в сети</string>
     <string name="network_activity_history_sync_progress">Ход синхронизации истории</string>
     <string name="network_activity_close">Закрыть</string>
     <string name="network_activity_current">Сети</string>
     <string name="network_activity_active">Текущие проблемы · %1$d</string>
-    <string name="network_activity_recent">Недавняя активность · %1$d</string>
-    <string name="network_activity_no_issues">Нет проблем, требующих отметки об ознакомлении</string>
+    <string name="network_activity_recent">Недавние события · %1$d</string>
+    <string name="network_activity_no_issues">Непросмотренных проблем нет</string>
     <string name="network_activity_session_note">Только в текущем сеансе. Очистка удаляет недавние события, но не текущие проблемы.</string>
     <string name="network_activity_show">Показать</string>
     <string name="network_activity_hide">Скрыть</string>
-    <string name="network_activity_show_recent">Показать недавнюю активность сетей</string>
-    <string name="network_activity_hide_recent">Скрыть недавнюю активность сетей</string>
+    <string name="network_activity_show_recent">Показать недавние события в сетях</string>
+    <string name="network_activity_hide_recent">Скрыть недавние события в сетях</string>
     <string name="network_activity_clear">Очистить</string>
-    <string name="network_activity_clear_recent">Очистить недавнюю активность сетей</string>
+    <string name="network_activity_clear_recent">Очистить список недавних событий</string>
     <string name="network_activity_details">Подробности</string>
     <string name="network_activity_hide_details">Скрыть подробности</string>
     <string name="network_activity_details_target">Показать подробности проблемы: %1$s</string>
     <string name="network_activity_hide_details_target">Скрыть подробности проблемы: %1$s</string>
     <string name="network_activity_more_target">Действия с сетью %1$s</string>
     <plurals name="network_activity_acknowledged_count">
-        <item quantity="one">Всё ещё актуальна %1$d отмеченная проблема</item>
-        <item quantity="few">Всё ещё актуальны %1$d отмеченные проблемы</item>
-        <item quantity="many">Всё ещё актуальны %1$d отмеченных проблем</item>
-        <item quantity="other">Всё ещё актуально %1$d отмеченной проблемы</item>
+        <item quantity="one">Просмотренные, но не устранённые проблемы: %1$d</item>
+        <item quantity="few">Просмотренные, но не устранённые проблемы: %1$d</item>
+        <item quantity="many">Просмотренные, но не устранённые проблемы: %1$d</item>
+        <item quantity="other">Просмотренные, но не устранённые проблемы: %1$d</item>
     </plurals>
     <plurals name="network_activity_issue_count">
         <item quantity="one">%1$d проблема с сетью</item>
@@ -865,20 +865,20 @@
     <string name="chatlist_seasonal_halloween">Заставить летучую мышь взмахнуть крыльями</string>
     <string name="chatlist_seasonal_christmas">Встряхнуть, чтобы посыпались снежинки</string>
     <string name="chatlist_seasonal_new_year">Отпраздновать %1$s</string>
-    <string name="chatlist_seasonal_orthodox_easter">Зажечь крест к православной Пасхе</string>
+    <string name="chatlist_seasonal_orthodox_easter">Подсветить крест в честь православной Пасхи</string>
     <string name="network_activity_unavailable">История недоступна</string>
-    <string name="network_activity_certificate_pending">В окне безопасности ожидается решение по сертификату</string>
+    <string name="network_activity_certificate_pending">В диалоге безопасности нужно решить, доверять ли сертификату</string>
     <string name="network_activity_connection_issue">Не удалось подключиться</string>
     <string name="network_activity_history_failed">Не удалось синхронизировать историю</string>
     <string name="network_activity_history_partial">История может быть неполной</string>
     <string name="network_activity_chat_target">%1$s в сети %2$s</string>
-    <string name="network_activity_times">Впервые: %1$s · Последний раз: %2$s · Повторов: %3$d</string>
-    <string name="network_activity_retrying">Идёт восстановление · исходная проблема сохранена</string>
+    <string name="network_activity_times">Впервые: %1$s · Последний раз: %2$s · Всего случаев: %3$d</string>
+    <string name="network_activity_retrying">Идёт восстановление · запись об исходной проблеме сохранена</string>
     <string name="network_activity_unresolved">Не устранено · пока не отмечено как окончательный сбой</string>
     <string name="network_activity_stopped">Остановлено</string>
     <string name="network_activity_removed">Объект удалён · действия недоступны</string>
     <string name="network_activity_no_longer_reported">Больше не регистрируется</string>
-    <string name="network_activity_superseded">Заменено более новой причиной</string>
+    <string name="network_activity_superseded">Теперь указана другая причина</string>
     <string name="network_activity_connect">Подключиться</string>
     <string name="network_activity_connect_target">Подключиться к %1$s</string>
     <string name="network_activity_settings">Настройки</string>
@@ -889,8 +889,8 @@
     <string name="network_activity_open_chat_target">Открыть чат %1$s</string>
     <string name="network_activity_retry_history">Повторить синхронизацию истории</string>
     <string name="network_activity_retry_target">Повторить синхронизацию истории для %1$s</string>
-    <string name="network_activity_acknowledge">Отметить как замеченную</string>
-    <string name="network_activity_acknowledge_target">Отметить проблему с %1$s как замеченную</string>
+    <string name="network_activity_acknowledge">Отметить как просмотренную</string>
+    <string name="network_activity_acknowledge_target">Отметить проблему как просмотренную: %1$s</string>
     <string name="chatlist_empty_title">Пока нет чатов</string>
     <string name="chatlist_empty_message">Подключитесь к сети, чтобы начать общение.</string>
     <string name="chatlist_no_networks_title">Нет настроенных сетей</string>
@@ -913,7 +913,7 @@
     <string name="new_sheet_channel_no_prefixes">Эта сеть не сообщает, какие префиксы каналов поддерживает.</string>
     <string name="new_sheet_joining">Вход на канал…</string>
     <string name="chatlist_join_invalid_channel">Введите название одного канала с префиксом, который поддерживает эта сеть.</string>
-    <string name="chatlist_join_connection_lost">Сеть не готова ко входу на канал. Подключитесь и попробуйте ещё раз.</string>
+    <string name="chatlist_join_connection_lost">Пока не удалось войти на канал. Подключитесь к сети и попробуйте ещё раз.</string>
     <string name="new_sheet_channel_key_optional">Ключ канала (необязательно)</string>
     <string name="new_sheet_channel_key">Ключ канала</string>
     <string name="new_sheet_hide_channel_key">Скрыть поле ключа канала</string>
@@ -977,13 +977,13 @@
     <string name="onboarding_auth_nickserv_nick_password">Сначала ник, затем пароль</string>
     <string name="onboarding_auth_nickserv_password_nick">Сначала пароль, затем ник</string>
     <string name="onboarding_auth_nickserv_password_only">Только пароль</string>
-    <string name="onboarding_auth_nickserv_recovery">Автоматически восстанавливать предпочитаемый ник</string>
+    <string name="onboarding_auth_nickserv_recovery">Автоматически возвращать основной ник</string>
     <string name="onboarding_auth_nickserv_sequence">Команды восстановления</string>
     <string name="onboarding_auth_nickserv_sequence_desc">Имена команд через запятую, например REGAIN или GHOST,REGAIN.</string>
     <string name="onboarding_auth_import_cert">Импортировать файл сертификата</string>
     <string name="onboarding_auth_use_installed_cert">Использовать установленный сертификат</string>
-    <string name="onboarding_auth_cert_import_guidance">Выберите файл PKCS#12 (.p12 или .pfx) с закрытым ключом и сертификатом. Android предоставит доступ к выбранному файлу без запроса разрешения на доступ к хранилищу, а затем попросит разрешить использование сертификата.</string>
-    <string name="onboarding_auth_cert_unavailable">Android не удалось открыть настройки сертификата. Проверьте настройки учётных данных устройства, затем выберите «Использовать установленный сертификат».</string>
+    <string name="onboarding_auth_cert_import_guidance">Выберите файл PKCS#12 (.p12 или .pfx) с закрытым ключом и сертификатом. Для выбранного файла не нужен доступ ко всему хранилищу. Затем Android попросит разрешить использование сертификата.</string>
+    <string name="onboarding_auth_cert_unavailable">Не удалось открыть настройки сертификата в Android. Проверьте настройки учётных данных устройства и выберите «Использовать установленный сертификат».</string>
     <string name="onboarding_auth_cert_selected">Сертификат: %1$s</string>
     <string name="network_guidance_title">Настройка аккаунта %1$s</string>
     <string name="network_guidance_libera">Новый аккаунт: выберите «Нет» в разделе «Аутентификация», подключитесь, зарегистрируйтесь и подтвердите адрес электронной почты, затем вернитесь к настройкам сети. Существующий аккаунт: выберите SASL PLAIN. В поле «Имя пользователя SASL» укажите имя аккаунта (основной зарегистрированный ник), а в поле «Пароль» — пароль аккаунта.</string>
@@ -994,7 +994,7 @@
     <string name="network_guidance_rizon">Новый аккаунт: выберите «Нет» в разделе «Аутентификация», подключитесь, зарегистрируйте ник и подтвердите адрес электронной почты, затем вернитесь к настройкам сети. Существующий аккаунт: выберите SASL PLAIN. В поле «Имя пользователя SASL» укажите зарегистрированный ник или имя аккаунта, а в поле «Пароль» — пароль NickServ.</string>
     <string name="network_guidance_snoonet">Новый аккаунт: выберите «Нет» в разделе «Аутентификация», подключитесь, зарегистрируйте и подтвердите ник, затем вернитесь к настройкам сети. Существующий аккаунт: выберите SASL PLAIN. В поле «Имя пользователя SASL» укажите имя основного аккаунта NickServ, а в поле «Пароль» — пароль аккаунта.</string>
     <string name="network_guidance_irchighway">IRCHighWay не поддерживает SASL. После подключения зарегистрируйте ник, затем вернитесь сюда, выберите «Нет», укажите пароль NickServ и выберите «Только пароль».</string>
-    <string name="network_guidance_quakenet">Аккаунты Q в QuakeNet не являются аккаунтами SASL или NickServ. Оставьте для аутентификации motd значение «Нет», зарегистрируйте аккаунт Q, а после подключения войдите вручную по официальной инструкции /auth.</string>
+    <string name="network_guidance_quakenet">В QuakeNet аккаунт Q не используется для входа через SASL или NickServ. В motd выберите «Нет» в разделе «Аутентификация». Зарегистрируйте аккаунт Q и после подключения войдите вручную с помощью команды /auth по официальной инструкции.</string>
     <string name="network_guidance_undernet">В Undernet ники не регистрируются, а имя пользователя CService задаётся отдельно. Оставьте значение «Нет» в разделе «Аутентификация». Если хотите входить при подключении, заполните поле «Пароль сервера» в официальном формате PASS, например +x! username password. В этой конфигурации шифрование не используется.</string>
     <string name="network_guidance_registration_link">Руководство по регистрации</string>
     <string name="network_guidance_login_link">Руководство по входу и SASL</string>
@@ -1016,7 +1016,7 @@
     <string name="onboarding_connect_add_network">Добавить сеть</string>
     <string name="onboarding_connect_add_name">Название сети</string>
     <string name="onboarding_connect_add_host">Хост</string>
-    <string name="onboarding_history_depth_title">Синхронизация истории</string>
+    <string name="onboarding_history_depth_title">За какой период загрузить историю?</string>
     <string name="onboarding_history_depth_hint">Более ранние сообщения загружаются при прокрутке.</string>
     <string name="onboarding_history_depth_week">За последние 7 дней</string>
     <string name="onboarding_history_depth_month">За последние 30 дней (рекомендуется)</string>
@@ -1024,8 +1024,8 @@
     <string name="onboarding_history_depth_everything">Вся история</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_appearance">Внешний вид</string>
-    <string name="palette_assignment">Применить палитру к</string>
-    <string name="palette_both">Оба варианта</string>
+    <string name="palette_assignment">Для каких тем использовать палитру?</string>
+    <string name="palette_both">Для обеих</string>
     <string name="palette_preview_mode">Режим предпросмотра</string>
     <string name="settings_true_black">Чисто чёрный фон</string>
     <string name="settings_true_black_desc">Чисто чёрный фон и элементы интерфейса с оттенками палитры для OLED-экранов.</string>
@@ -1036,8 +1036,8 @@
     <string name="settings_dynamic_color">Использовать цвета обоев</string>
     <string name="settings_dynamic_color_desc">Используются цвета обоев телефона, а не фона чата (Android 12 и новее).</string>
     <string name="settings_dynamic_color_unavailable">Чтобы использовать цвета обоев телефона, выберите «Как на устройстве» в настройке «Тема» (Android 12 и новее).</string>
-    <string name="settings_theme_text_colors">Цвет текста по теме</string>
-    <string name="settings_theme_text_colors_desc">Использовать цвета текста из темы вместо почти чёрного или почти белого текста независимо от настройки палитры. Во встроенных темах при необходимости используется цвет, с которым текст легко читать.</string>
+    <string name="settings_theme_text_colors">Использовать цвета текста из темы</string>
+    <string name="settings_theme_text_colors_desc">Цвет текста берётся из темы, а не задаётся как почти чёрный или почти белый. Это не зависит от настройки палитры. Если текст плохо виден, встроенная тема подберёт контрастный цвет.</string>
     <string name="settings_adjust_palette_readability">Корректировать палитру для читаемости</string>
     <string name="settings_adjust_palette_readability_desc">При необходимости корректировать цвета палитры, чтобы текст и элементы управления были контрастными. Если настройка выключена, сохраняются исходные цвета палитры, но во встроенных темах текст и элементы управления остаются различимыми.</string>
     <string name="settings_theme_section">Тема</string>
@@ -1058,7 +1058,7 @@
     <string name="settings_seasonal_wordmarks_desc">Показывать на логотипе в списке чатов праздничные иллюстрации, на которые можно нажать.</string>
     <string name="settings_delivery">Доставка сообщений</string>
     <string name="settings_notifications">Уведомления</string>
-    <string name="settings_notifications_summary">Оповещения, отслеживания и предпросмотр сообщений</string>
+    <string name="settings_notifications_summary">Оповещения, отслеживание чатов и предпросмотр сообщений</string>
     <string name="notification_global_default">Общие настройки уведомлений</string>
     <string name="notification_quiet_group">Когда отключать оповещения</string>
     <string name="notification_quiet_hours">Тихие часы</string>
@@ -1095,12 +1095,12 @@
     <string name="notification_chat_muted">Оповещения для чата отключены</string>
     <string name="notification_channel_policy">Правила уведомлений для канала</string>
     <string name="notification_watch_override">Оповещать обо всех сообщениях независимо от настроек</string>
-    <string name="notification_watch_explanation">Пока отслеживание не истечёт или не будет остановлено, оповещения приходят независимо от правил канала и отключения оповещений для чата.</string>
+    <string name="notification_watch_explanation">Пока действует отслеживание, вам будут приходить оповещения обо всех сообщениях, даже если правила канала или настройки чата их отключают. Чтобы прекратить их раньше, остановите отслеживание.</string>
     <string name="notification_watch_remaining">Оповещать обо всех сообщениях: осталось %1$d мин</string>
     <string name="notification_watch_forever">Оповещать обо всех сообщениях: бессрочно</string>
     <string name="notification_settings_loading">Загрузка настроек уведомлений…</string>
     <string name="notification_settings_unavailable_short">Настройки уведомлений недоступны</string>
-    <string name="notification_settings_unavailable">Не удалось загрузить настройки уведомлений. Оповещения о сообщениях отключены до успешной повторной загрузки.</string>
+    <string name="notification_settings_unavailable">Не удалось загрузить настройки уведомлений. Оповещения о сообщениях отключены, пока настройки не удастся загрузить.</string>
     <string name="notification_channel_unavailable">Настройки уведомлений недоступны. Повторите попытку в разделе «Настройки → Уведомления».</string>
     <string name="notification_settings_retry">Повторить</string>
     <string name="notification_settings_save_failed">Не удалось сохранить настройки уведомлений.</string>
@@ -1121,12 +1121,12 @@
     <string name="settings_delivery_notifications_blocked">Уведомления заблокированы</string>
     <string name="settings_delivery_notifications_blocked_desc">Синхронизация может продолжаться, даже если оповещения о сообщениях и состоянии заблокированы. Чтобы получать оповещения, включите уведомления в настройках Android.</string>
     <string name="settings_test_alert">Проверить оповещение</string>
-    <string name="settings_test_alert_explanation">Отправить локальное уведомление Android на это устройство. Проверка не затрагивает IRC, push-доставку и звук.</string>
+    <string name="settings_test_alert_explanation">Показать тестовое уведомление Android на этом устройстве. Подключение к IRC, доставка push-уведомлений и звук не проверяются.</string>
     <string name="settings_test_alert_messages">Сообщения</string>
     <string name="settings_test_alert_sent">Тестовое оповещение отправлено в Android. Проверьте панель уведомлений: Android может не показать его.</string>
     <string name="settings_test_alert_app_blocked">Тестовое оповещение не отправлено. Уведомления этого приложения заблокированы в настройках Android.</string>
     <string name="settings_test_alert_category_blocked">Тестовое оповещение не отправлено. Категория уведомлений «%1$s» заблокирована в настройках Android.</string>
-    <string name="settings_test_alert_unavailable">Тестовое оповещение недоступно. Android не удалось его показать или разрешение на уведомления изменилось. Повторите попытку.</string>
+    <string name="settings_test_alert_unavailable">Не удалось отправить тестовое оповещение. Возможно, Android не смог его показать или изменились разрешения на уведомления. Попробуйте ещё раз.</string>
     <string name="settings_test_alert_category_settings">Открыть настройки категории</string>
     <string name="settings_test_alert_settings_unavailable">Не удалось открыть настройки уведомлений Android на этом устройстве.</string>
     <string name="notification_local_test_title">Локальное тестовое оповещение</string>
@@ -1139,21 +1139,21 @@
     <string name="settings_delivery_push_status_partial">UnifiedPush работает с резервным подключением через сокет</string>
     <string name="settings_delivery_push_status_attention">UnifiedPush: требуется внимание</string>
     <plurals name="settings_delivery_push_coverage">
-        <item quantity="one">Защищена %1$d сеть из %2$d</item>
-        <item quantity="few">Защищены %1$d сети из %2$d</item>
-        <item quantity="many">Защищено %1$d сетей из %2$d</item>
-        <item quantity="other">Защищено %1$d сети из %2$d</item>
+        <item quantity="one">Сети с доставкой через UnifiedPush: %1$d из %2$d</item>
+        <item quantity="few">Сети с доставкой через UnifiedPush: %1$d из %2$d</item>
+        <item quantity="many">Сети с доставкой через UnifiedPush: %1$d из %2$d</item>
+        <item quantity="other">Сети с доставкой через UnifiedPush: %1$d из %2$d</item>
     </plurals>
     <string name="settings_delivery_push_last_success">Последняя успешная доставка: %1$s</string>
-    <string name="settings_delivery_push_scope">Push-уведомления доставляют личные сообщения и важные сообщения из каналов. Остальная история каналов синхронизируется при открытии приложения.</string>
+    <string name="settings_delivery_push_scope">Push-уведомления приходят о личных сообщениях и сообщениях, отмеченных подсветкой в каналах. Остальная история каналов загружается при открытии приложения.</string>
     <string name="settings_delivery_push_error">Состояние: %1$s</string>
     <string name="settings_delivery_push_distributor_url">https://f-droid.org/packages/io.heckel.ntfy/</string>
     <string name="settings_battery">Оптимизация расхода заряда</string>
     <string name="settings_start_on_boot">Запуск при загрузке</string>
     <string name="settings_start_on_boot_desc">Восстанавливать подключение после перезапуска устройства.</string>
-    <string name="settings_battery_desc">Добавьте motd в исключения оптимизации расхода заряда, чтобы подключения работали стабильно.</string>
+    <string name="settings_battery_desc">Чтобы соединение не прерывалось, отключите оптимизацию расхода заряда для motd.</string>
     <string name="settings_battery_push_desc">Добавьте службу доставки push-уведомлений в исключения, чтобы сообщения быстрее приходили в фоновом режиме.</string>
-    <string name="settings_battery_hybrid_desc">Одни сети используют push-уведомления, другие сохраняют подключения через сокеты. Добавьте в исключения и службу доставки, и motd.</string>
+    <string name="settings_battery_hybrid_desc">Одни сети используют push-уведомления, другие поддерживают постоянное подключение через сокет. Отключите оптимизацию расхода заряда и для службы доставки, и для motd.</string>
     <string name="settings_networks">Сети</string>
     <string name="settings_bouncers_section">Баунсеры</string>
     <string name="settings_direct_networks_section">Сети с прямым подключением</string>
@@ -1161,9 +1161,9 @@
     <string name="settings_about">О приложении</string>
     <string name="settings_appearance_summary">Настройте темы, размер текста, оформление чатов, аватары и обои.</string>
     <string name="settings_app_language">Язык приложения</string>
-    <string name="settings_app_language_summary">Выберите язык, который использует motd</string>
+    <string name="settings_app_language_summary">Выберите язык интерфейса motd</string>
     <string name="settings_app_language_device_summary">Измените язык устройства, который использует motd</string>
-    <string name="settings_chat_summary">Настройте предпросмотр сообщений, параметры ввода, звуки, списки друзей и глупцов.</string>
+    <string name="settings_chat_summary">Настройте предпросмотр сообщений, параметры ввода, звуки, список друзей и список игнорирования.</string>
     <string name="settings_security">Безопасность и конфиденциальность</string>
     <string name="settings_security_summary">Настройте индикаторы набора текста, внешний контент, передачу файлов и шифрование.</string>
     <string name="settings_device_privacy_section">Конфиденциальность на устройстве</string>
@@ -1184,7 +1184,7 @@
     <string name="settings_direct_connections_mode_desc">В автоматическом режиме используется активный приём и прямая активная отправка. Для предложений передачи с частных или локальных адресов либо из локальной сети нужно выбрать «Разрешить один раз». Подключения к сетям через прокси никогда не обходят прокси-сервер. Прямая отправка через SEND в таких сетях недоступна, пока не настроен обратный режим.</string>
     <string name="settings_direct_connections_recent">Недавние передачи</string>
     <string name="settings_direct_connections_empty">Прямых передач файлов пока нет</string>
-    <string name="settings_direct_connections_empty_desc">Здесь появятся предложения передать файл, когда кто-то пришлёт вам такое предложение или когда вы отправите файл напрямую из личного чата.</string>
+    <string name="settings_direct_connections_empty_desc">Здесь появятся предложения о передаче файлов: когда кто-нибудь предложит вам файл или вы сами отправите его напрямую из личного чата.</string>
     <string name="dcc_direction_incoming">Входящие</string>
     <string name="dcc_direction_outgoing">Исходящие</string>
     <string name="dcc_remove_record">Удалить запись</string>
@@ -1197,7 +1197,7 @@
     <string name="settings_delivery_summary">Выберите способ получения сообщений и настройте надёжную доставку в фоновом режиме.</string>
     <string name="settings_networks_summary">Добавляйте сети IRC и баунсеры и управляйте параметрами подключения.</string>
     <string name="settings_uploads">Отправка файлов</string>
-    <string name="settings_uploads_summary">Выберите, куда отправлять файлы, и задайте параметры конфиденциальности, срок действия и ограничения размера.</string>
+    <string name="settings_uploads_summary">Выберите, куда отправлять файлы, кто сможет их видеть, сколько они будут храниться и какого размера могут быть.</string>
     <string name="settings_backup_restore">Резервное копирование и восстановление</string>
     <string name="settings_backup_restore_summary">Экспортируйте сети и настройки или импортируйте их на это устройство.</string>
     <string name="settings_about_summary">Версия %1$s · Диагностика, лицензия и ссылки проекта.</string>
@@ -1211,7 +1211,7 @@
     <string name="labs_gestures_configure_desc">Настройте кольца, секторы и действия в круговом меню кнопки.</string>
     <string name="labs_dickord_section">Мосты</string>
     <string name="labs_dickord">Режим Dickord</string>
-    <string name="labs_dickord_desc">Просматривайте серверы Discord и личные переписки, подключённые через мост Dickord между Discord и IRC, в своей теме Motd.</string>
+    <string name="labs_dickord_desc">Открывайте серверы и личные чаты Discord через мост Dickord между Discord и IRC. Для них используется выбранная вами тема motd.</string>
     <string name="labs_dickord_project">Проект Dickord</string>
     <string name="labs_ebooks">Поиск книг (#ebooks)</string>
     <string name="labs_ebooks_desc">Показывать подсказки по поиску в канале #ebooks сети IRC Highway. Запросы отправляются как обычные сообщения в чате. Предложенные файлы по-прежнему нужно сохранять вручную через DCC.</string>
@@ -1223,7 +1223,7 @@
     <string name="dickord_portal_refresh_requested">Запрос на обновление отправлен</string>
     <string name="dickord_portal_refresh_unavailable">Не удалось обновить сведения о мосте</string>
     <string name="dickord_portal_channels">Каналы</string>
-    <string name="dickord_portal_exit">Вернуться в Motd</string>
+    <string name="dickord_portal_exit">Вернуться в motd</string>
     <string name="dickord_portal_pending">Сведения о мосте</string>
     <string name="dickord_portal_waiting">Ожидание сведений о мосте</string>
     <string name="dickord_portal_conversation_pending">Чат %1$d</string>
@@ -1268,8 +1268,8 @@
     <string name="voice_transcription_no_speech">Речь не обнаружена.</string>
     <string name="voice_transcription_cached">Расшифровка загружена из локального кеша.</string>
     <string name="voice_transcription_again">Расшифровать заново</string>
-    <string name="voice_transcription_http_title">Расшифровать по HTTP?</string>
-    <string name="voice_transcription_http_message">Эта ссылка использует HTTP. Передаваемые данные могут быть перехвачены или изменены по пути.</string>
+    <string name="voice_transcription_http_title">Скачать аудио по HTTP для расшифровки?</string>
+    <string name="voice_transcription_http_message">Аудио передаётся по HTTP без шифрования. При передаче по сети его могут перехватить или изменить.</string>
     <string name="voice_transcription_http_confirm">Расшифровать</string>
     <string name="voice_transcription_error_unavailable">Локальная расшифровка больше недоступна. Проверьте раздел «Экспериментальные функции» → «ИИ».</string>
     <string name="voice_transcription_error_scheme">Этот источник аудио не поддерживается.</string>
@@ -1320,15 +1320,15 @@
     <string name="ai_import_progress_of">Импорт: %1$s из %2$s</string>
     <string name="ai_import_progress_unknown">Импорт: %1$s</string>
     <string name="ai_model_library_empty">Локальные модели не установлены. Импортируйте модель расшифровки или скачайте одну из поддерживаемых моделей.</string>
-    <string name="ai_model_responsibility">Вы несёте ответственность за импортированные веса. Размеры и контрольные суммы SHA-256 файлов, скачанных из поддерживаемых источников, сверяются с заранее заданными значениями. Это не гарантирует безопасность модели.</string>
-    <string name="ai_model_imported">Модель установлена. Чтобы использовать её, назначьте её для функции и включите эту функцию вручную.</string>
+    <string name="ai_model_responsibility">За файлы моделей, которые вы импортируете сами, отвечаете вы. При скачивании поддерживаемых моделей приложение сверяет размер файла и контрольную сумму SHA-256 с эталонными значениями. Это не гарантирует безопасность модели.</string>
+    <string name="ai_model_imported">Модель установлена. Чтобы ей пользоваться, выберите её в настройках нужной функции и включите эту функцию вручную.</string>
     <string name="ai_model_assigned">Активная модель назначена. Включите функцию, когда будете готовы.</string>
     <string name="ai_settings_saved">Настройки модели сохранены.</string>
     <string name="ai_model_deleted">Модель удалена. Функции, которые её использовали, выключены.</string>
     <string name="ai_model_imported_at">Дата импорта: %1$s</string>
     <string name="ai_model_sha256">SHA-256: %1$s</string>
     <string name="ai_model_not_assigned">Не назначена ни для одной функции.</string>
-    <string name="ai_model_assigned_to">Назначена для: %1$s</string>
+    <string name="ai_model_assigned_to">Назначение модели: %1$s</string>
     <string name="ai_delete_model">Удалить модель</string>
     <string name="ai_delete_model_summary">Удалить эту модель из памяти устройства.</string>
     <string name="ai_delete_model_title">Удалить модель?</string>
@@ -1359,7 +1359,7 @@
     <string name="ai_text_model_information">Сведения о текстовой модели</string>
     <string name="ai_link_qwen">Сведения о модели <xliff:g id="text_model_name">Qwen3.5-2B</xliff:g></string>
     <string name="ai_link_qwen_summary">Apache-2.0 · Карточка исходной текстовой модели Qwen.</string>
-    <string name="ai_link_qwen_gguf">Сведения о готовой сборке <xliff:g id="text_model_name">Qwen3.5-2B</xliff:g> GGUF</string>
+    <string name="ai_link_qwen_gguf">Сведения о сборке <xliff:g id="text_model_name">Qwen3.5-2B</xliff:g> в формате GGUF</string>
     <string name="ai_link_qwen_gguf_summary">Apache-2.0 · Карточка модели Unsloth GGUF, которую используют инструменты для работы с текстом.</string>
     <string name="ai_error_source_permission">Нет разрешения на чтение выбранной модели.</string>
     <string name="ai_error_source_open">Не удалось открыть выбранную модель.</string>
@@ -1368,7 +1368,7 @@
     <string name="ai_error_too_large">Размер выбранной модели превышает 8 ГиБ.</string>
     <string name="ai_error_insufficient_space">Недостаточно места в хранилище для импорта модели.</string>
     <string name="ai_error_truncated_model">Файл модели неполный.</string>
-    <string name="ai_error_invalid_format">Файл не является поддерживаемой моделью.</string>
+    <string name="ai_error_invalid_format">В этом файле нет модели поддерживаемого формата.</string>
     <string name="ai_error_corrupt_model">Файл модели повреждён.</string>
     <string name="ai_error_unsupported_role">Модель не поддерживает эту функцию.</string>
     <string name="ai_error_unsupported_architecture">Архитектура модели не поддерживается.</string>
@@ -1388,17 +1388,17 @@
     <string name="upload_photos_browse">Обзор</string>
     <string name="settings_upload_destination">Сервис по умолчанию</string>
     <string name="settings_upload_termbin_warning">Termbin принимает только текст и отправляет его без шифрования в общедоступный сервис. Никогда не загружайте пароли или личные данные.</string>
-    <string name="settings_upload_endpoint">Конечная точка сервиса</string>
-    <string name="settings_upload_custom_url">Пользовательский URL HTTPS</string>
-    <string name="settings_upload_custom_desc">Укажите совместимую с 0x0 конечную точку HTTPS с поддержкой multipart. Данные для входа необязательны.</string>
-    <string name="settings_upload_custom_error">Введите действительный URL HTTPS без данных для входа.</string>
-    <string name="upload_custom_unavailable">Перед загрузкой укажите пользовательский URL HTTPS в разделе «Настройки › Загрузки».</string>
+    <string name="settings_upload_endpoint">Адрес сервиса</string>
+    <string name="settings_upload_custom_url">Свой HTTPS-адрес</string>
+    <string name="settings_upload_custom_desc">Укажите HTTPS-адрес сервиса, совместимого с 0x0 и поддерживающего запросы multipart. Данные для входа необязательны.</string>
+    <string name="settings_upload_custom_error">Введите корректный HTTPS-адрес без данных для входа.</string>
+    <string name="upload_custom_unavailable">Перед загрузкой укажите свой HTTPS-адрес в разделе «Настройки › Загрузки».</string>
     <string name="settings_upload_custom_username">Имя пользователя (необязательно)</string>
     <string name="settings_upload_custom_password">Пароль (необязательно)</string>
     <string name="settings_upload_privacy">Конфиденциальность и срок хранения</string>
     <string name="settings_upload_privacy_unavailable">Этот сервис не позволяет настроить конфиденциальность или срок хранения. Выберите другой сервис в разделе «Загрузки».</string>
     <string name="settings_upload_secret">Секретная ссылка</string>
-    <string name="settings_upload_secret_desc">Запрашивать скрытие загрузки из общедоступного списка сервиса.</string>
+    <string name="settings_upload_secret_desc">Просить сервис не показывать загруженные файлы в общем списке.</string>
     <string name="settings_upload_expiry">Срок хранения по умолчанию</string>
     <string name="settings_upload_expiry_desc">Максимальный срок хранения, например 7 дней. Если оставить поле пустым, будет использован срок по умолчанию для сервиса.</string>
     <plurals name="settings_upload_expiry_days">
@@ -1409,7 +1409,7 @@
     </plurals>
     <string name="settings_upload_litterbox_expiry_desc">По истечении этого срока ссылка удаляется автоматически.</string>
     <string name="settings_upload_uguu_warning">Загрузки в Uguu доступны всем, у кого есть ссылка, и хранятся 3 часа.</string>
-    <string name="settings_upload_cnet_warning">paste.c-net.org использует ссылку, которую невозможно угадать, и позволяет удалять файлы. При каждом обращении к файлу срок хранения заново отсчитывается с 180 дней.</string>
+    <string name="settings_upload_cnet_warning">paste.c-net.org выдаёт ссылку, которую невозможно угадать, и позволяет удалить файл. При каждом обращении к файлу срок хранения в 180 дней отсчитывается заново.</string>
     <string name="settings_upload_catbox_warning">Загрузки в Catbox хранятся долго. Их нельзя удалить анонимно, и они могут оставаться доступными до 2 лет без обращений.</string>
     <string name="settings_upload_x0at_warning">Загрузки в x0.at доступны всем, у кого есть ссылка. Их нельзя удалить, а срок хранения составляет от 3 до 100 дней в зависимости от размера файла: чем больше файл, тем короче срок.</string>
     <string name="settings_upload_soju_warning">Используется файловый хостинг, указанный активной сетью IRC. Загружать файлы можно только в подключённых чатах, для которых баунсер предоставляет файловый хостинг Soju.</string>
@@ -1419,9 +1419,9 @@
     <string name="settings_upload_limit_error">Введите целое число от 1 до %1$d МиБ. Сохранённое ограничение не изменилось.</string>
     <string name="settings_upload_crafterbin_guidance">CrafterBin хранит файлы, фото и текст. Настройте секретные ссылки и срок хранения в разделе «Безопасность и конфиденциальность».</string>
     <string name="settings_upload_litterbox_guidance">Litterbox временно хранит файлы, фото и текст. Выберите срок хранения загрузок в разделе «Безопасность и конфиденциальность».</string>
-    <string name="settings_upload_custom_guidance">Файлы загружаются в указанный вами сервис. Параметры запроса секретных ссылок и срока хранения находятся в разделе «Безопасность и конфиденциальность». Их поддержка зависит от конечной точки.</string>
+    <string name="settings_upload_custom_guidance">Файлы загружаются в указанный вами сервис. В разделе «Безопасность и конфиденциальность» можно запросить секретную ссылку и задать срок хранения, если сервис поддерживает эти возможности.</string>
     <string name="settings_upload_about_soju">О сервисе Soju</string>
-    <string name="settings_upload_open_endpoint">Открыть конечную точку</string>
+    <string name="settings_upload_open_endpoint">Открыть адрес сервиса</string>
     <string name="settings_github">GitHub</string>
     <string name="settings_github_url">https://github.com/trevarj/motd</string>
     <string name="network_settings_title">Сеть</string>
@@ -1436,7 +1436,7 @@
     <string name="network_settings_obfs_proxy_host">Хост прокси</string>
     <string name="network_settings_obfs_proxy_port">Порт прокси</string>
     <string name="network_settings_obfs_tor_desc">Настраивает прокси SOCKS5 по адресу 127.0.0.1:9050. На устройстве должен быть запущен Orbot.</string>
-    <string name="network_settings_obfs_reality_desc">Вставьте ссылку для общего доступа VLESS с TCP + REALITY или WebSocket + TLS, без параметра flow. motd запускает встроенный туннель и ограничивает доступ к прокси локальным интерфейсом.</string>
+    <string name="network_settings_obfs_reality_desc">Вставьте ссылку VLESS с TCP + REALITY или WebSocket + TLS без параметра flow. motd запустит встроенный туннель. Прокси будет доступен только на этом устройстве.</string>
     <string name="network_settings_obfs_reality_link">Ссылка VLESS</string>
     <string name="network_settings_obfs_dns_note">Запросы DNS выполняются удалённо через прокси: утечек нет, адреса .onion работают.</string>
     <string name="network_settings_delete">Удалить сеть</string>
@@ -1451,12 +1451,12 @@
     <string name="network_settings_trusted_filehost_error">Введите только имя хоста, без схемы, пути, порта или IP-адреса.</string>
     <string name="network_settings_on_connect_commands">Команды после подключения</string>
     <string name="network_settings_on_connect_commands_placeholder">/mode +i\n/delay 2\n/msg Gatekeeper hello</string>
-    <string name="network_settings_on_connect_commands_desc">При каждом подключении команды выполняются после регистрации, по одной строке за раз. Допустимы необработанные команды IRC или команды с косой чертой. В /delay время указывается в секундах. Команды, которым нужен чат, пропускаются. Команды могут содержать конфиденциальные данные, поэтому сохраняются только в зашифрованной резервной копии.</string>
+    <string name="network_settings_on_connect_commands_desc">При каждом подключении команды выполняются после регистрации, строка за строкой. Можно вводить команды протокола IRC или команды с косой чертой. Для /delay укажите задержку в секундах. Команды, для которых нужен открытый чат, пропускаются. В командах могут быть секретные данные, поэтому они попадают только в зашифрованные резервные копии.</string>
     <string name="network_settings_on_connect_commands_root">Только основной сеанс баунсера</string>
     <string name="network_settings_on_connect_commands_child">Только эта сеть баунсера.</string>
     <string name="network_settings_identity_section">Профиль и аутентификация</string>
-    <string name="network_auto_regain_preferred_nick">Возвращать предпочитаемый ник</string>
-    <string name="network_auto_regain_preferred_nick_desc">Если вы вошли с запасным ником, предпочитаемый ник будет восстановлен, как только освободится. Требуется IRC MONITOR, периодические запросы не выполняются.</string>
+    <string name="network_auto_regain_preferred_nick">Возвращаться к основному нику</string>
+    <string name="network_auto_regain_preferred_nick_desc">Если вы вошли с запасным ником, приложение вернёт вам основной, как только он освободится. Для этого нужна поддержка IRC MONITOR. Периодические запросы не отправляются.</string>
     <string name="network_route_private_notices_to_server">Показывать личные уведомления в разделе «Сообщения сервера»</string>
     <string name="network_route_private_notices_to_server_desc">Если у вас нет личного чата с отправителем, его уведомление появится в разделе «Сообщения сервера» без открытия чата.</string>
     <string name="network_settings_presence_section">Статус</string>
@@ -1520,7 +1520,7 @@
     <string name="search_server_retry">Повторить</string>
     <string name="search_server_truncated">Сервер возвращает не более 100 совпадений. Уточните запрос, чтобы увидеть остальные.</string>
     <string name="search_prompt_title">Поиск по истории</string>
-    <string name="search_prompt_message">Введите запрос или откройте «Справка по фильтрам поиска», чтобы посмотреть примеры.</string>
+    <string name="search_prompt_message">Введите поисковый запрос. Примеры есть в справке по фильтрам поиска.</string>
     <string name="search_section_buffers">Каналы и личные чаты</string>
     <string name="search_buffer_matches_see_all">Показать все найденные чаты</string>
     <string name="search_buffer_matches_title">Найденные чаты</string>
@@ -1532,18 +1532,18 @@
     <string name="activity_filter_mentions">Упоминания</string>
     <string name="activity_filter_keywords">Ключевые слова</string>
     <string name="activity_filter_reactions">Реакции</string>
-    <string name="activity_empty">Активности пока нет</string>
+    <string name="activity_empty">Событий пока нет</string>
     <string name="activity_mentions_empty">Упоминаний пока нет</string>
     <string name="activity_keywords_empty">Совпадений по ключевым словам пока нет</string>
     <string name="activity_empty_message">Здесь появляются упоминания, ответы и совпадения по ключевым словам.</string>
     <string name="activity_all_empty_message">Здесь появляются упоминания, ответы, совпадения по ключевым словам и реакции на ваши сообщения.</string>
     <string name="activity_reactions_empty">Реакций пока нет</string>
     <string name="activity_reactions_empty_message">Здесь появляются новые реакции других пользователей на ваши сообщения.</string>
-    <string name="activity_error_title">Не удалось загрузить активность</string>
+    <string name="activity_error_title">Не удалось загрузить список событий</string>
     <string name="activity_open_message">Открыть сообщение в чате</string>
     <string name="activity_open_reacted_message">Открыть своё сообщение в чате</string>
-    <string name="activity_reaction_summary">%1$s — реакция %2$s</string>
-    <string name="activity_reaction_concealed_summary">%1$s — реакция на сообщение</string>
+    <string name="activity_reaction_summary">Реакция от %1$s: %2$s</string>
+    <string name="activity_reaction_concealed_summary">Реакция от %1$s</string>
     <string name="activity_reaction_preview_hidden">Предпросмотр сообщения скрыт</string>
     <string name="activity_reaction_reveal">Показать реакцию и предпросмотр</string>
     <string name="mentions_scroll_up">Прокрутить вверх</string>
@@ -1552,7 +1552,7 @@
     <string name="feed_empty_title">Здесь пока ничего нет</string>
     <string name="feed_empty_message">Здесь появляются новые сообщения из всех каналов и личных чатов по мере поступления.</string>
     <string name="feed_error_title">Не удалось загрузить общую ленту</string>
-    <string name="feed_error_message">Не удалось прочитать поток. Повторите попытку.</string>
+    <string name="feed_error_message">Не удалось получить сообщения ленты. Попробуйте ещё раз.</string>
     <string name="feed_retry">Повторить</string>
     <string name="feed_open_message">Открыть в чате</string>
     <string name="channelinfo_title">О канале</string>
@@ -1563,7 +1563,7 @@
         <item quantity="other">%1$d участника</item>
     </plurals>
     <string name="channelinfo_members_loading">Загрузка списка участников…</string>
-    <string name="channelinfo_members_stale">Список участников из кеша · устарел</string>
+    <string name="channelinfo_members_stale">Сохранённый список участников устарел</string>
     <string name="channelinfo_members_failed">Список участников недоступен</string>
     <string name="channelinfo_members_retry">Повторить</string>
     <string name="presence_online">В сети</string>
@@ -1573,7 +1573,7 @@
     <string name="channelinfo_unmute">Включить уведомления</string>
     <string name="channelinfo_pin">Закрепить</string>
     <string name="channelinfo_unpin">Открепить</string>
-    <string name="channelinfo_leave">Покинуть</string>
+    <string name="channelinfo_leave">Выйти с канала</string>
     <string name="channelinfo_leave_confirm_title">Покинуть канал?</string>
     <string name="channelinfo_leave_confirm_message">Вы больше не будете получать сообщения из этого канала.</string>
     <string name="channelinfo_leave_failed">Не удалось покинуть канал. Проверьте подключение и повторите попытку.</string>
@@ -1614,7 +1614,7 @@
     <string name="about_emoji_notices_summary">Сведения об авторах данных эмодзи и загружаемых наборов включены в приложение.</string>
     <string name="about_emoji_notices_loading">Загрузка сведений об эмодзи…</string>
     <string name="about_emoji_notices_error">Не удалось загрузить сведения об эмодзи.</string>
-    <string name="about_blurb">Современный клиент IRCv3 для Android с поддержкой прямых подключений к сетям и подключений через баунсеры soju.</string>
+    <string name="about_blurb">Современный IRCv3-клиент для Android. Подключайтесь к IRC-сетям напрямую или через баунсер soju.</string>
     <string name="about_legal_notice">Свободное ПО без гарантий. Его можно распространять и изменять на условиях GNU GPL версии 3 или более поздней.</string>
     <string name="about_diagnostic_logging">Ведение журнала диагностики</string>
     <string name="about_diagnostic_logging_summary">Записывает технические данные о подключениях, синхронизации, push-уведомлениях и обработке сообщений. Объём записей ограничен. Содержимое сообщений, учётные данные и личные идентификаторы не записываются. При включении создаётся новый журнал.</string>
@@ -1635,7 +1635,7 @@
     <string name="chat_composer_tools_close">Закрыть инструменты ввода</string>
     <string name="chat_composer_emoji">Вставить эмодзи</string>
     <string name="chat_composer_emoji_close">Закрыть панель эмодзи</string>
-    <string name="chat_composer_replying_to">Ответ для %1$s</string>
+    <string name="chat_composer_replying_to">Ответ на сообщение от %1$s</string>
     <string name="chat_composer_cancel_reply">Отменить ответ</string>
     <string name="chat_composer_attachment">Добавить вложение</string>
     <string name="chat_composer_emoji_help">Чтобы добавить эмодзи, откройте панель эмодзи.</string>
@@ -1669,8 +1669,8 @@
     <string name="chat_composer_expand_help">Расширить поле ввода, чтобы удобнее редактировать черновик с помощью инструментов форматирования.</string>
     <string name="chat_composer_collapse_help">Свернуть поле ввода, не меняя черновик.</string>
     <string name="chat_format_markdown_help">Преобразовать разметку Markdown в тексте сообщения в форматирование IRC, например **полужирный текст**.</string>
-    <string name="chat_composer_upload_draft_help">Проверить текущий черновик, загрузить его как текст и заменить ссылкой на загруженный текст.</string>
-    <string name="chat_command_me">Отправить действие</string>
+    <string name="chat_composer_upload_draft_help">Проверить черновик, загрузить его как текст и заменить содержимое поля ввода ссылкой.</string>
+    <string name="chat_command_me">Отправить описание действия</string>
     <string name="chat_command_join">Войти на канал</string>
     <string name="chat_command_part">Выйти с этого канала</string>
     <string name="chat_command_hop">Выйти с этого канала и снова войти</string>
@@ -1687,7 +1687,7 @@
     <string name="chat_command_kick">Выгнать пользователя с этого канала</string>
     <string name="chat_command_ban">Заблокировать пользователю доступ к этому каналу</string>
     <string name="chat_command_op">Дать права оператора канала (себе, если ник не указан)</string>
-    <string name="chat_command_deop">Снять права оператора канала (с себя, если ник не указан)</string>
+    <string name="chat_command_deop">Снять права оператора канала (если ник не указан — у себя)</string>
     <string name="chat_command_invite">Пригласить пользователя на канал</string>
     <string name="chat_command_knock">Запросить приглашение на канал</string>
     <string name="chat_command_ctcp">Отправить запрос CTCP</string>
@@ -1713,8 +1713,8 @@
     <string name="voice_stop_recording">Остановить запись</string>
     <string name="voice_recording">Идёт запись</string>
     <string name="voice_recording_locked">Запись без удержания</string>
-    <string name="voice_recording_hold_status">Идёт запись. Смахните влево, чтобы отменить, или вверх, чтобы продолжить без удерживания.</string>
-    <string name="voice_recording_locked_status">Запись продолжится без удерживания. Отмените её или остановите, чтобы прослушать.</string>
+    <string name="voice_recording_hold_status">Идёт запись. Проведите пальцем влево, чтобы отменить её, или вверх, чтобы продолжить запись без удержания кнопки.</string>
+    <string name="voice_recording_locked_status">Запись идёт без удержания кнопки. Её можно отменить или остановить и прослушать.</string>
     <string name="voice_recording_hold_hint">%1$s · Смахните влево, чтобы отменить</string>
     <string name="voice_recording_locked_hint">%1$s · Нажмите «Стоп», чтобы прослушать</string>
     <string name="voice_recording_cancel">Отменить запись</string>
@@ -1729,7 +1729,7 @@
     <string name="dcc_send_file">Прямая отправка файла</string>
     <string name="dcc_send_file_desc">DCC SEND напрямую получателю</string>
     <string name="dcc_send_preparing">Подготовка файла к проверке…</string>
-    <string name="dcc_send_review_title">Проверка прямой передачи файла</string>
+    <string name="dcc_send_review_title">Проверьте данные перед прямой передачей файла</string>
     <string name="dcc_send_review_file">Файл: %1$s</string>
     <string name="dcc_send_review_size">Размер в байтах: %1$d</string>
     <string name="dcc_send_review_peer">Получатель: %1$s</string>
@@ -1749,7 +1749,7 @@
     <string name="upload_library">Библиотека загрузок</string>
     <string name="upload_library_search">Поиск по названию или URL</string>
     <string name="upload_library_favorites">Только избранное</string>
-    <string name="upload_library_favorite">В избранное: %1$s</string>
+    <string name="upload_library_favorite">Добавить в избранное: %1$s</string>
     <string name="upload_library_favorite_failed">Не удалось изменить отметку «Избранное».</string>
     <string name="upload_library_empty">На этом устройстве пока нет сохранённых загрузок.</string>
     <string name="upload_library_no_results">Подходящих загрузок нет.</string>
@@ -1789,7 +1789,7 @@
     <string name="upload_review_image">Открыть изображение для просмотра на весь экран</string>
     <string name="upload_review_close">Закрыть просмотр изображения</string>
     <string name="upload_destination">Куда отправить</string>
-    <string name="upload_destination_change">Изменить место отправки</string>
+    <string name="upload_destination_change">Выбрать другое место загрузки</string>
     <string name="upload_destination_size_limit">До %1$s</string>
     <string name="upload_over_size_limit">Размер вложения: %1$s. Сюда можно загрузить файл размером до %2$s.</string>
     <string name="upload_over_size_limit_minimum">Размер вложения (в байтах): не менее %1$,d. Сюда можно загрузить файл размером до %2$s.</string>
@@ -1810,19 +1810,19 @@
     <string name="upload_compression_failed">Не удалось сжать видео до выбранного лимита. Оригинал не изменился.</string>
     <string name="upload_compression_settings_unavailable">Не удалось проверить настройки загрузки. Ничего не загружено.</string>
     <string name="upload_compression_upload">Загрузить сжатую копию</string>
-    <string name="upload_compression_batch_upload">Загрузить файлы со сжатыми копиями</string>
+    <string name="upload_compression_batch_upload">Использовать сжатые копии при загрузке файлов</string>
     <string name="upload_compression_send_unstripped">Загрузить сжатую копию без удаления метаданных</string>
     <string name="upload_compression_metadata_warning">Из этой сжатой копии нельзя удалить метаданные. В ней могут быть личные сведения.</string>
     <string name="upload_action">Загрузить</string>
     <string name="share_batch_error_title">Не удалось поделиться файлами</string>
     <string name="share_batch_error_invalid">Не получен корректный список файлов.</string>
-    <string name="share_batch_error_limit">Слишком много файлов. За один раз можно поделиться не более чем %1$d.</string>
+    <string name="share_batch_error_limit">Слишком много файлов. Максимум за одну отправку: %1$d.</string>
     <string name="share_batch_error_unsupported">Среди полученных файлов есть файл с неподдерживаемым адресом.</string>
     <string name="share_batch_error_permission">Получен доступ не ко всем файлам. Поделитесь ими ещё раз из исходного приложения.</string>
     <string name="share_batch_error_expired">Переданные файлы больше недоступны. Поделитесь ими ещё раз из исходного приложения.</string>
     <string name="share_batch_error_review_active">Завершите или отмените текущую проверку файлов, прежде чем делиться ими снова.</string>
     <string name="upload_batch_review">Проверить полученные файлы</string>
-    <string name="upload_batch_consent">После проверки типа файлы будут загружены туда, куда указано ниже. При добавлении ссылок черновик обновится, но сообщение не отправится.</string>
+    <string name="upload_batch_consent">Приложение проверит тип файлов и загрузит их по указанному ниже адресу. Ссылки появятся в черновике, но сообщение не отправится.</string>
     <string name="upload_batch_upload">Загрузить файлы</string>
     <string name="upload_batch_upload_remaining">Загрузить оставшиеся файлы</string>
     <string name="upload_batch_add_links">Добавить ссылки</string>
@@ -1854,7 +1854,7 @@
     <string name="upload_termbin_unencrypted">Общедоступная загрузка без шифрования</string>
     <string name="upload_soju_unavailable">Этот чат не подключён к файловому хостингу Soju.</string>
     <string name="upload_soju_private_title">Файловый хостинг сети</string>
-    <string name="upload_soju_private_desc">Файл загружается на файловый хостинг Soju сети этого чата с аутентификацией. Срок хранения определяется правилами сервера.</string>
+    <string name="upload_soju_private_desc">Для загрузки файлов используется хостинг Soju этой сети. Для доступа к нему нужна аутентификация. Срок хранения файлов зависит от правил сервера.</string>
     <string name="upload_soju_off_host_override">Если вы доверяете указанному хосту, добавьте его в поле «Доверенный файловый хост» в настройках подключения этой сети. Это разрешит отправку ваших учётных данных для этой сети на указанный хост.</string>
     <string name="upload_soju_open_network_settings">Открыть настройки подключения этой сети</string>
     <string name="upload_uploading">Загрузка…</string>
@@ -1889,7 +1889,7 @@
     <string name="chat_forward_empty">Нет доступных чатов</string>
     <string name="chat_forward_source_unavailable">Сообщение изменилось или больше недоступно. Снова выберите «Переслать».</string>
     <string name="chat_forward_target_unavailable">В этот чат больше нельзя пересылать сообщения. Выберите другой чат.</string>
-    <string name="chat_forward_send_failed">Не удалось подтвердить пересылку. Прежде чем повторить попытку, проверьте чат назначения.</string>
+    <string name="chat_forward_send_failed">Не удалось подтвердить пересылку. Перед повторной попыткой проверьте, появилось ли сообщение в выбранном чате.</string>
     <string name="chat_action_share">Поделиться</string>
     <string name="chat_action_share_chooser">Поделиться сообщением</string>
     <string name="chat_action_translate">Перевести</string>
@@ -1935,18 +1935,18 @@
     <string name="gallery_media">Медиа</string>
     <string name="gallery_files">Файлы</string>
     <string name="gallery_links">Ссылки</string>
-    <string name="gallery_media_empty">В показанных сохранённых сообщениях нет медиа.</string>
+    <string name="gallery_media_empty">В показанных сохранённых сообщениях нет медиафайлов.</string>
     <string name="gallery_files_empty">В показанных сохранённых сообщениях нет файлов.</string>
     <string name="gallery_links_empty">В показанных сохранённых сообщениях нет ссылок.</string>
     <string name="chat_jump_date">Перейти к дате</string>
     <string name="chat_date_empty">За эту дату нет сохранённых сообщений.</string>
-    <string name="search_from_date">С даты</string>
-    <string name="search_through_date">По дату</string>
+    <string name="search_from_date">Дата начала</string>
+    <string name="search_through_date">Дата окончания</string>
     <string name="search_date_value">%1$s: %2$s</string>
     <string name="search_reversed_dates">Дата окончания не может быть раньше даты начала.</string>
     <string name="search_run_server">Искать на сервере</string>
     <string name="chat_links_failed">Не удалось прочитать сохранённые сообщения.</string>
-    <string name="chat_links_load_older">Загрузить более ранние</string>
+    <string name="chat_links_load_older">Загрузить более ранние сообщения</string>
     <string name="chat_links_jump">Перейти к сообщению</string>
     <string name="chat_links_message_unavailable">Исходное сообщение больше недоступно.</string>
     <string name="chat_jump_to_newest">Перейти к последним сообщениям</string>
@@ -1974,7 +1974,7 @@
     <string name="chat_history_partial_dismiss">Скрыть</string>
     <string name="chat_history_footer_offline">Подключитесь снова, чтобы загрузить более ранние сообщения</string>
     <string name="chat_history_footer_negotiating">Ожидание подтверждения поддержки истории…</string>
-    <string name="chat_history_footer_unsupported">Этот сервер не предоставляет более раннюю историю</string>
+    <string name="chat_history_footer_unsupported">На этом сервере более ранние сообщения недоступны.</string>
     <string name="chat_history_footer_more">Более ранние сообщения</string>
     <string name="chat_history_start">Начало истории</string>
     <string name="chat_history_gap_failed">Не удалось загрузить пропущенные сообщения. Нажмите, чтобы повторить</string>
@@ -2018,7 +2018,7 @@
     <string name="settings_compact_nick_brackets_none">Без скобок</string>
     <string name="chat_layout_global_brackets">Как в общих настройках</string>
     <string name="settings_nickname_backgrounds">Цвет фона по нику</string>
-    <string name="settings_nickname_backgrounds_desc">Окрашивать фон сообщений по отправителю в режимах «Компактный» и «В две строки». Цвета ников и подсветка упоминаний не меняются.</string>
+    <string name="settings_nickname_backgrounds_desc">В режимах «Компактный» и «В две строки» цвет фона сообщения зависит от отправителя. Цвета ников и подсветка упоминаний не меняются.</string>
     <string name="settings_nick_mention_style">Оформление упоминаний ников</string>
     <string name="settings_nick_mention_style_desc">Оформление ников в тексте сообщений, включая упоминания вашего ника. Плашка окрашивается в цвет ника, даже если цвета ников отключены.</string>
     <string name="settings_nick_mention_style_none">Без оформления</string>
@@ -2062,8 +2062,8 @@
     <string name="settings_avatar_shape_desc">Форма аватаров пользователей, каналов и сетей.</string>
     <string name="settings_chat_card_shape">Форма карточек чатов</string>
     <string name="settings_chat_card_shape_desc">Скругление углов карточек чатов и архива.</string>
-    <string name="settings_media_shape">Форма предпросмотра медиа</string>
-    <string name="settings_media_shape_desc">Скругление углов изображений, видео, ссылок и аудиосообщений.</string>
+    <string name="settings_media_shape">Форма миниатюр и карточек</string>
+    <string name="settings_media_shape_desc">Скругление углов при показе изображений, видео, карточек ссылок и аудиосообщений.</string>
     <string name="settings_shape_radius">Скругление · %1$d dp</string>
     <string name="settings_input_shape_baseline_desc">Зависит от вида поля ввода: 28 dp для вариантов «Плавающее» и «С ником», 16 dp для варианта «Большое».</string>
     <string name="settings_avatar_shape_baseline">Пользователи: круги · Каналы: скруглённые квадраты</string>
@@ -2090,7 +2090,7 @@
     <string name="settings_font_size_percent">%1$d%%</string>
     <string name="settings_font_size_reset">Вернуть 100%</string>
     <string name="settings_density_compact">Компактный</string>
-    <string name="settings_density_comfortable">Удобный</string>
+    <string name="settings_density_comfortable">Комфортный</string>
     <string name="settings_density_two_line">В две строки</string>
     <string name="chat_watch_15">Уведомлять обо всех сообщениях 15 минут</string>
     <string name="chat_watch_30">Уведомлять обо всех сообщениях 30 минут</string>
@@ -2103,35 +2103,35 @@
     <string name="channelinfo_notify_mentions">Только упоминания</string>
     <string name="chat_layout_title">Вид чата</string>
     <string name="chat_layout_use_global">Использовать общую настройку</string>
-    <string name="chat_layout_use_server_default">Вид на сервере (в две строки)</string>
+    <string name="chat_layout_use_server_default">Вид для сервера (в две строки)</string>
     <string name="chat_layout_source_global">Общая настройка: %1$s. Изменения сохраняются только для этого чата.</string>
     <string name="chat_layout_overflow_global">Общая настройка: %1$s</string>
-    <string name="chat_layout_overflow_server">Вид на сервере: %1$s</string>
+    <string name="chat_layout_overflow_server">Вид для сервера: %1$s</string>
     <string name="chat_layout_overflow_override">Этот чат: %1$s</string>
     <string name="chat_layout_write_failed">Не удалось сохранить вид чата</string>
-    <string name="chat_layout_source_server">Вид на сервере: %1$s. Изменения сохраняются только для этого чата.</string>
+    <string name="chat_layout_source_server">Вид для сервера: %1$s. Изменения сохраняются только для этого чата.</string>
     <string name="chat_layout_source_override">Этот чат: %1$s. Изменения сохраняются сразу.</string>
     <string name="settings_chat">Чат</string>
     <string name="settings_nick_colors">Цветные ники</string>
     <string name="settings_nick_colors_desc">Выделять цветом ники отправителей в чатах.</string>
     <string name="settings_channel_prefixes">Префиксы прав на канале</string>
-    <string name="settings_channel_prefixes_desc">Показывать рядом с ником отправителя префикс его наивысшего текущего уровня прав на канале</string>
+    <string name="settings_channel_prefixes_desc">Показывать рядом с ником отправителя префикс, соответствующий его самым высоким правам на канале</string>
     <string name="settings_palette_theme">Палитра темы</string>
     <string name="settings_palette_classic">Классическая палитра</string>
     <string name="settings_palette_vivid">Яркая палитра</string>
     <string name="settings_nick_color_overrides">Свои цвета ников</string>
     <string name="settings_nick_color_overrides_desc">Выбирайте цвета для отдельных ников и их аватаров.</string>
-    <string name="settings_presence_title">Изменения присутствия</string>
+    <string name="settings_presence_title">События присутствия</string>
     <string name="settings_show_redacted_messages">Показывать удалённые сообщения</string>
     <string name="settings_show_redacted_messages_desc">Оставлять отметки на месте удалённых сообщений</string>
-    <string name="settings_chat_list_messages_only">Только сообщения в списке чатов</string>
+    <string name="settings_chat_list_messages_only">Только сообщения в предпросмотре чатов</string>
     <string name="settings_chat_list_messages_only_desc">Показывать в предпросмотре только сообщения чата. Отключите эту настройку, чтобы, как и раньше, видеть и системные события.</string>
     <string name="settings_presence_all">Показывать все</string>
     <string name="settings_presence_all_desc">Все входы, выходы, смены ников, переходы в статус «Нет на месте» и возвращения.</string>
     <string name="settings_presence_smart">Умный выбор</string>
-    <string name="settings_presence_smart_desc">Показываются ваши изменения и изменения тех, кто писал здесь за предыдущие 5 минут либо отправил сюда не менее 5 сообщений за предыдущие 7 дней и писал здесь за предыдущий час. Вход также отображается, если участник напишет здесь в течение следующих 5 минут. Старые изменения со временем не исчезают.</string>
+    <string name="settings_presence_smart_desc">Показывать ваши события и события тех, кто писал здесь за последние 5 минут или выполнил оба условия: отправил сюда не менее 5 сообщений за последние 7 дней и писал здесь за последний час. Вход на канал тоже будет показан, если участник напишет здесь в течение 5 минут после входа. Уже показанные события со временем не исчезают.</string>
     <string name="settings_presence_custom">Выбор вручную</string>
-    <string name="settings_presence_custom_desc">Выберите, какие изменения присутствия показывать.</string>
+    <string name="settings_presence_custom_desc">Выберите, какие события присутствия показывать.</string>
     <string name="settings_presence_hidden">Скрыть все</string>
     <string name="settings_presence_hidden_desc">Не показывать события присутствия.</string>
     <string name="settings_presence_kind_join">Входы на канал</string>
@@ -2142,11 +2142,11 @@
     <string name="settings_presence_kind_back">Возвращения</string>
     <string name="settings_presence_kind_netsplit">Разделения сети</string>
     <string name="settings_presence_kind_netjoin">Восстановления связи в сети</string>
-    <string name="chat_presence_title">Изменения присутствия</string>
+    <string name="chat_presence_title">События присутствия</string>
     <string name="chat_presence_use_global">Использовать общую настройку</string>
     <string name="chat_presence_global_summary">Текущая общая настройка: %1$s</string>
     <string name="chat_presence_overflow_summary">Текущая настройка: %1$s</string>
-    <string name="chat_presence_write_failed">Не удалось сохранить настройку присутствия</string>
+    <string name="chat_presence_write_failed">Не удалось сохранить настройку показа событий присутствия</string>
     <string name="settings_auto_away_section">Автостатус «Нет на месте»</string>
     <string name="settings_auto_away">Статус «Нет на месте» в фоновом режиме</string>
     <string name="settings_auto_away_desc">Через некоторое время после сворачивания приложения устанавливать статус «Нет на месте» во всех подключённых сетях и снимать его при возвращении в приложение.</string>
@@ -2165,7 +2165,7 @@
     <string name="gesture_network_leaf_disconnect">%1$s · отключиться</string>
     <string name="gesture_orb_open">Меню жестов</string>
     <string name="gesture_menu_more">Ещё…</string>
-    <string name="gesture_away_leaf_back">Вернуться</string>
+    <string name="gesture_away_leaf_back">Снять статус «Нет на месте»</string>
     <string name="gesture_menu_a11y_title">Меню жестов</string>
     <string name="gesture_menu_a11y_up">На уровень выше</string>
     <string name="gesture_menu_a11y_close">Закрыть</string>
@@ -2218,7 +2218,7 @@
     <string name="gesture_editor_violation_duplicate">Повторяющийся идентификатор</string>
     <string name="gesture_action_open_chat">Открыть чат</string>
     <string name="gesture_action_open_chat_list">Список чатов</string>
-    <string name="gesture_action_next_unread">Следующий непрочитанный</string>
+    <string name="gesture_action_next_unread">Следующий непрочитанный чат</string>
     <string name="gesture_action_mark_all_read">Отметить всё как прочитанное</string>
     <string name="gesture_action_open_search">Поиск</string>
     <string name="gesture_action_channel_info">Сведения о канале</string>
@@ -2261,7 +2261,7 @@
     <string name="chat_link_open_with">Открыть с помощью</string>
     <string name="chat_link_no_app">Нет приложения, которое может открыть эту ссылку.</string>
     <string name="chat_link_no_browser">Нет браузера, который может открыть эту ссылку.</string>
-    <string name="settings_show_shared_avatars">Показывать общие аватары пользователей</string>
+    <string name="settings_show_shared_avatars">Показывать аватары, которыми делятся пользователи</string>
     <string name="settings_show_shared_avatars_desc">Экспериментальная функция · Получать HTTPS-адреса аватаров, которыми делятся через метаданные IRCv3</string>
     <string name="network_settings_avatar_section">Управление синхронизацией аватара с этого устройства</string>
     <string name="network_settings_avatar_url">HTTPS-адрес изображения</string>
@@ -2269,14 +2269,14 @@
     <string name="network_settings_avatar_loading">Загрузка сохранённого аватара…</string>
     <string name="network_settings_avatar_unsaved">Адрес аватара не сохранён</string>
     <string name="network_settings_avatar_saved">Адрес аватара сохранён на этом устройстве</string>
-    <string name="network_settings_avatar_removal_saved">Удаление аватара сохранено на этом устройстве</string>
+    <string name="network_settings_avatar_removal_saved">Запрос на удаление аватара сохранён на этом устройстве</string>
     <string name="network_settings_avatar_saving">Сохранение аватара…</string>
-    <string name="network_settings_avatar_sharing_available">При сохранении адрес записывается и отправляется запрос серверу, чтобы он поделился адресом, если это позволяют его ограничения. motd не загружает изображения на сервер.</string>
+    <string name="network_settings_avatar_sharing_available">motd сохранит адрес и попросит сервер опубликовать его, если сервер это разрешает. Само изображение motd на сервер не загружает.</string>
     <string name="network_settings_avatar_unavailable">Это подключение не поддерживает обмен аватарами. Вы всё равно можете сохранить адрес для подключения, которое его поддерживает.</string>
     <string name="network_settings_avatar_offline">Адрес можно сохранить без подключения. motd попытается поделиться им, когда вы подключитесь к серверу с поддержкой обмена аватарами.</string>
     <string name="network_settings_avatar_save">Сохранить аватар</string>
     <string name="network_settings_avatar_done">Готово</string>
-    <string name="network_settings_avatar_clear">Сохранить удаление аватара</string>
+    <string name="network_settings_avatar_clear">Сохранить запрос на удаление аватара</string>
     <string name="network_settings_avatar_unmanage">Перестать управлять аватаром</string>
     <string name="network_settings_avatar_unmanage_desc">Удалить сохранённую настройку, не меняя аватар на сервере.</string>
     <string name="avatar_editor_title">Локальный аватар чата</string>
@@ -2297,7 +2297,7 @@
     <string name="avatar_result_invalid">Не удалось использовать этот аватар.</string>
     <string name="avatar_result_failed">Не удалось сохранить аватар.</string>
     <string name="settings_composer_emoji">Эмодзи</string>
-    <string name="settings_composer_emoji_desc">Показывать эмодзи в инструментах ввода сообщения.</string>
+    <string name="settings_composer_emoji_desc">Показывать кнопку эмодзи среди инструментов ввода сообщения.</string>
     <string name="settings_composer_formatting_tools">Инструменты форматирования</string>
     <string name="settings_composer_formatting_tools_desc">Показывать команды форматирования в инструментах ввода сообщения.</string>
     <string name="settings_voice_message_button">Показывать кнопку голосового сообщения</string>
@@ -2317,7 +2317,7 @@
     <string name="settings_chat_sounds_voice">Тембр</string>
     <string name="settings_chat_sounds_tone">Тон</string>
     <string name="settings_chat_sounds_tuning">Настройка звучания</string>
-    <string name="settings_chat_sounds_receive_phrase">Звуковая фраза при получении</string>
+    <string name="settings_chat_sounds_receive_phrase">Мелодия входящего сообщения</string>
     <string name="settings_chat_sounds_preview">Прослушать</string>
     <string name="settings_chat_sounds_reset_desc">Восстановить настройки воспроизведения и звуки по умолчанию.</string>
     <string name="settings_chat_sounds_volume_value">%1$d%%</string>
@@ -2334,7 +2334,7 @@
     <string name="settings_chat_sounds_variation_musical">Музыкальный</string>
     <string name="settings_chat_sounds_variation_musical_desc">Воспроизводить выбранную мелодию при получении сообщения.</string>
     <string name="settings_chat_sounds_variation_natural">Естественный</string>
-    <string name="settings_chat_sounds_variation_natural_desc">Чередовать короткие записи в случайном порядке для лёгкого разнообразия.</string>
+    <string name="settings_chat_sounds_variation_natural_desc">Воспроизводить короткие варианты звука в случайном порядке, чтобы он не всегда звучал одинаково.</string>
     <string name="settings_chat_sounds_variation_fixed">Фиксированный</string>
     <string name="settings_chat_sounds_variation_fixed_desc">Всегда использовать одну и ту же запись.</string>
     <string name="settings_chat_sounds_send">Отправка</string>
@@ -2350,7 +2350,7 @@
     <string name="settings_chat_sounds_voice_soft_vibes">Мягкий вибрафон</string>
     <string name="settings_chat_sounds_voice_wire_zither">Цитра с металлическими струнами</string>
     <string name="settings_chat_sounds_voice_mallet_xylophone">Ксилофон с колотушками</string>
-    <string name="settings_chat_sounds_voice_dry_woodblock">Сухой деревянный блок</string>
+    <string name="settings_chat_sounds_voice_dry_woodblock">Сухой стук деревянного блока</string>
     <string name="settings_chat_sounds_voice_recommended">Рекомендуемые</string>
     <string name="settings_chat_sounds_voice_soft_glass">Мягкое стекло</string>
     <string name="settings_chat_sounds_voice_terminal_tick">Щелчок терминала</string>
@@ -2367,18 +2367,18 @@
     <string name="action_stop">Остановить</string>
     <string name="action_reset">Сбросить</string>
     <string name="settings_chat_list_swipe">Действие при смахивании чата</string>
-    <string name="settings_chat_list_swipe_desc">Выберите действие при смахивании чата. Чаты в архиве при смахивании всегда возвращаются из архива.</string>
+    <string name="settings_chat_list_swipe_desc">Выберите действие при смахивании чата. Если чат в архиве, смахивание всегда возвращает его в список чатов.</string>
     <string name="settings_chat_list_swipe_mute">Выключить или включить уведомления</string>
     <string name="settings_chat_list_swipe_pin">Закрепить или открепить</string>
     <string name="settings_chat_list_swipe_none">Ничего</string>
-    <string name="settings_mentions_desc">Показывать в одной ленте упоминания, ответы на ваши сообщения и совпадения по ключевым словам из всех чатов.</string>
+    <string name="settings_mentions_desc">Показывать в одной ленте упоминания, ответы на ваши сообщения и сообщения с ключевыми словами из всех чатов.</string>
     <string name="settings_mentions_location">Расположение ленты активности</string>
     <string name="settings_mentions_drawer">Выдвижная панель</string>
     <string name="settings_mentions_chat_list">Вверху списка чатов</string>
     <string name="settings_mentions_folder_tab">Вкладка папки</string>
     <string name="settings_keyword_highlights">Выделение ключевых слов</string>
     <string name="settings_keyword_highlights_summary">Выделять целые слова и фразы во входящих сообщениях.</string>
-    <string name="settings_keyword_highlights_help">Совпадения ищутся по точному тексту без учёта регистра. Сообщения с совпадениями появляются в ленте активности.</string>
+    <string name="settings_keyword_highlights_help">Слова и фразы ищутся по точному совпадению без учёта регистра. Найденные сообщения появляются в ленте активности.</string>
     <string name="settings_keyword_highlights_empty">Правил выделения ключевых слов пока нет.</string>
     <string name="settings_keyword_highlight_add">Добавить ключевое слово</string>
     <string name="settings_keyword_highlight_edit">Изменить ключевое слово</string>
@@ -2393,10 +2393,10 @@
     </plurals>
     <string name="settings_keyword_highlight_duplicate">Для этой фразы уже есть правило.</string>
     <plurals name="settings_keyword_highlight_limit">
-        <item quantity="one">Можно добавить правила для ключевых слов. Лимит — %1$d правило.</item>
-        <item quantity="few">Можно добавить правила для ключевых слов. Лимит — %1$d правила.</item>
-        <item quantity="many">Можно добавить правила для ключевых слов. Лимит — %1$d правил.</item>
-        <item quantity="other">Можно добавить правила для ключевых слов. Лимит — %1$d правила.</item>
+        <item quantity="one">Можно добавить максимум %1$d правило для ключевых слов.</item>
+        <item quantity="few">Можно добавить максимум %1$d правила для ключевых слов.</item>
+        <item quantity="many">Можно добавить максимум %1$d правил для ключевых слов.</item>
+        <item quantity="other">Можно добавить максимум %1$d правила для ключевых слов.</item>
     </plurals>
     <string name="settings_keyword_highlight_alerts">Уведомлять о совпадениях</string>
     <string name="settings_keyword_highlight_alerts_desc">Уведомлять о совпадениях так же, как об упоминаниях.</string>
@@ -2408,7 +2408,7 @@
     <string name="settings_swipe_to_reply">Ответ смахиванием</string>
     <string name="settings_swipe_to_reply_desc">Смахните сообщение, чтобы ответить на него. Пункт «Ответить» по-прежнему доступен при долгом нажатии.</string>
     <string name="settings_voice_encryption">Шифровать голосовые сообщения по умолчанию</string>
-    <string name="settings_voice_encryption_desc">При загрузке используется AES-GCM, а ключ недоступен хостингу. Серверы IRC и баунсеры по-прежнему видят ключ в ссылке.</string>
+    <string name="settings_voice_encryption_desc">Файлы шифруются с помощью AES-GCM. Файловый хостинг не получает ключ, но IRC-серверам и баунсерам он виден в ссылке.</string>
     <string name="settings_voice_section">Голосовые сообщения</string>
     <string name="chatlist_voice_message">Голосовое сообщение</string>
     <string name="settings_voice_quality">Качество записи</string>
@@ -2447,8 +2447,8 @@
     <string name="network_settings_resync_running">Загружается более ранняя история… Ход загрузки виден над списком чатов. Нажмите, чтобы остановить.</string>
     <string name="network_settings_resync_stop">Остановить синхронизацию истории</string>
     <string name="network_settings_resync_cancelled">Синхронизация истории остановлена</string>
-    <string name="network_settings_resync_history_window">Синхронизировать историю начиная с</string>
-    <string name="network_settings_resync_fetched">Загружено %1$s · охвачено %2$s</string>
+    <string name="network_settings_resync_history_window">Период синхронизации истории</string>
+    <string name="network_settings_resync_fetched">Загружено: %1$s (%2$s)</string>
     <plurals name="network_settings_resync_fetched_messages">
         <item quantity="one">%d сообщение</item>
         <item quantity="few">%d сообщения</item>
@@ -2479,7 +2479,7 @@
     <string name="settings_history_retention_custom_desc">Укажите свой лимит в полях ниже</string>
     <string name="settings_history_retention_custom_value">Свой лимит · %1$s на канал</string>
     <string name="settings_retention_planner_analyzing">Оценка размера базы данных…</string>
-    <string name="settings_retention_planner_note">В личных чатах хранится в %1$d раза больше записей каждой категории, чем в каналах. Размеры указаны приблизительно.</string>
+    <string name="settings_retention_planner_note">Лимит записей каждой категории в личном чате равен лимиту на канал, умноженному на %1$d. Размеры указаны приблизительно.</string>
     <string name="settings_retention_rows_label">Лимит записей на канал без учёта событий присутствия</string>
     <string name="settings_retention_size_label">Целевой размер базы данных (МБ)</string>
     <string name="settings_auto_compact">Сжимать автоматически</string>
@@ -2500,7 +2500,7 @@
     <string name="settings_chat_preview_sender">Alex</string>
     <string name="settings_chat_preview_self">Вы</string>
     <string name="settings_chat_preview_message">Увидимся в канале!</string>
-    <string name="settings_chat_preview_followup">Ответ нашёлся. Давайте сравним с более длинным сообщением, которое переносится на новую строку.</string>
+    <string name="settings_chat_preview_followup">Ответ нашёлся! А вот сообщение подлиннее — посмотрим, как оно переносится на следующую строку.</string>
     <string name="settings_chat_preview_reply">Спасибо, Alex!</string>
     <string name="settings_chat_preview_action">машет рукой в знак приветствия</string>
     <string name="settings_show_timestamps">Показывать время сообщений</string>
@@ -2545,19 +2545,19 @@
     <string name="settings_wallpaper_none">Без обоев</string>
     <string name="settings_people">Люди</string>
     <string name="settings_friends">Друзья</string>
-    <string name="settings_fools">Дураки</string>
-    <string name="settings_fools_mode">Показ сообщений от дураков по умолчанию</string>
-    <string name="settings_fools_mode_desc">Применяется к дуракам, для которых выбрана общая настройка показа.</string>
+    <string name="settings_fools">Игнорируемые пользователи</string>
+    <string name="settings_fools_mode">Показ сообщений игнорируемых пользователей по умолчанию</string>
+    <string name="settings_fools_mode_desc">Используется для всех в списке игнорирования, если для них не выбрана отдельная настройка.</string>
     <string name="settings_fools_dimmed">Приглушены</string>
     <string name="settings_fools_dimmed_desc">Сообщения менее заметны, но остаются читаемыми.</string>
     <string name="settings_fools_blur">Размыты до нажатия</string>
     <string name="settings_fools_blur_desc">Текст сообщения размыт до нажатия. Имена, аватары и кнопки остаются чёткими. Если эффекты отключены или размытие недоступно, текст закрывается непрозрачной плашкой.</string>
     <string name="chat_fool_reveal">Нажмите, чтобы увидеть сообщение</string>
     <string name="settings_fools_collapse">Свёрнуты</string>
-    <string name="settings_fools_collapse_desc">Вместо сообщения отображается заглушка, на которую можно нажать.</string>
+    <string name="settings_fools_collapse_desc">Вместо сообщения показывается плашка. Нажмите на неё, чтобы прочитать сообщение.</string>
     <string name="settings_fools_hide">Скрыты</string>
     <string name="settings_fools_hide_desc">Сообщения сохраняются, но не отображаются в обычной ленте.</string>
-    <string name="fool_settings_title">Настройки для дурака · %1$s</string>
+    <string name="fool_settings_title">Настройки игнорирования · %1$s</string>
     <string name="fool_visibility">Видимость</string>
     <string name="fool_visibility_inherit">По общей настройке (%1$s)</string>
     <string name="fool_notify_mentions">Уведомлять об упоминаниях и ответах</string>
@@ -2568,7 +2568,7 @@
     <string name="fool_notifications_direct">Упоминания и ответы: выкл. · Личные сообщения: вкл.</string>
     <string name="fool_notifications_both">Упоминания и ответы: вкл. · Личные сообщения: вкл.</string>
     <string name="friends_title">Друзья</string>
-    <string name="fools_title">Дураки</string>
+    <string name="fools_title">Игнорируемые пользователи</string>
     <string name="nick_colors_title">Цвета ников</string>
     <string name="manage_add_nick_hint">Ник</string>
     <string name="manage_add">Добавить</string>
@@ -2576,17 +2576,17 @@
     <string name="manage_color_auto">Автоматически (без переопределения)</string>
     <string name="dialog_cancel">Отмена</string>
     <string name="manage_empty_friends">Пока нет друзей. Добавьте ник выше или воспользуйтесь профилем участника.</string>
-    <string name="manage_empty_fools">Пока нет дураков. Добавьте ник выше или воспользуйтесь профилем участника.</string>
+    <string name="manage_empty_fools">Список игнорирования пока пуст. Добавьте ник выше или откройте профиль участника.</string>
     <string name="manage_empty_colors">Пользовательские цвета ещё не заданы. Добавьте ник, чтобы выбрать для него цвет.</string>
     <string name="chat_fool_hidden">%1$s · скрыто</string>
-    <string name="chat_fool_collapse">%1$s · Вернуть прежнюю видимость дураков</string>
+    <string name="chat_fool_collapse">%1$s · Вернуть обычный режим показа сообщений</string>
     <string name="chat_fool_show_normally">%1$s · Показывать как обычно</string>
-    <string name="chat_fool_expand_all">Показать дураков</string>
-    <string name="chat_fool_collapse_all">Вернуть прежнюю видимость дураков</string>
+    <string name="chat_fool_expand_all">Показать игнорируемых</string>
+    <string name="chat_fool_collapse_all">Вернуть обычный режим показа сообщений от игнорируемых пользователей</string>
     <string name="chatlist_friends">Друзья</string>
     <string name="chatlist_recent">Недавние</string>
-    <string name="chatlist_fools">Дураки (%1$d)</string>
-    <string name="channelinfo_fools_section">Дураки (%1$d)</string>
+    <string name="chatlist_fools">Игнорируемые (%1$d)</string>
+    <string name="channelinfo_fools_section">Игнорируемые (%1$d)</string>
     <plurals name="settings_nick_count">
         <item quantity="one">%d ник</item>
         <item quantity="few">%d ника</item>
@@ -2603,12 +2603,12 @@
     <string name="drawer_settings">Настройки</string>
     <string name="drawer_mark_all_read">Отметить всё как прочитанное</string>
     <string name="mark_all_read_dialog_title_all">Отметить все чаты как прочитанные?</string>
-    <string name="mark_all_read_dialog_title_network">Отметить «%1$s» как прочитанное?</string>
+    <string name="mark_all_read_dialog_title_network">Отметить все чаты в сети «%1$s» как прочитанные?</string>
     <plurals name="mark_all_read_dialog_message">
-        <item quantity="one">%1$d непрочитанное сообщение будет отмечено как прочитанное. Статус прочтения синхронизируется с другими клиентами, если они это поддерживают.</item>
-        <item quantity="few">%1$d непрочитанных сообщения будут отмечены как прочитанные. Статус прочтения синхронизируется с другими клиентами, если они это поддерживают.</item>
-        <item quantity="many">%1$d непрочитанных сообщений будут отмечены как прочитанные. Статус прочтения синхронизируется с другими клиентами, если они это поддерживают.</item>
-        <item quantity="other">%1$d непрочитанного сообщения будет отмечено как прочитанное. Статус прочтения синхронизируется с другими клиентами, если они это поддерживают.</item>
+        <item quantity="one">Все непрочитанные сообщения (%1$d) будут отмечены как прочитанные. Отметка появится и в других клиентах, если они поддерживают синхронизацию.</item>
+        <item quantity="few">Все непрочитанные сообщения (%1$d) будут отмечены как прочитанные. Отметка появится и в других клиентах, если они поддерживают синхронизацию.</item>
+        <item quantity="many">Все непрочитанные сообщения (%1$d) будут отмечены как прочитанные. Отметка появится и в других клиентах, если они поддерживают синхронизацию.</item>
+        <item quantity="other">Все непрочитанные сообщения (%1$d) будут отмечены как прочитанные. Отметка появится и в других клиентах, если они поддерживают синхронизацию.</item>
     </plurals>
     <string name="mark_all_read_confirm">Отметить как прочитанное</string>
     <string name="drawer_connect">Подключиться</string>
@@ -2656,16 +2656,16 @@
     <string name="network_tools_privacy_section">Конфиденциальность</string>
     <string name="network_tools_ignore_hint">Ник или маска</string>
     <string name="network_tools_ignore_help">Примеры: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">Правила действуют только на новые сообщения в этой сети в MOTD, которые им соответствуют. Если добавить ту же маску в том же режиме, правило будет заменено и включено.</string>
+    <string name="network_tools_ignore_scope">В motd эти правила применяются только к новым сообщениям из этой сети, которые подходят под маску. Если снова добавить ту же маску в том же режиме, новое правило заменит старое и сразу начнёт действовать.</string>
     <string name="network_tools_ignore_selective_choice">Оставлять сообщения видимыми</string>
     <string name="network_tools_ignore_hard_help">Сообщения, соответствующие правилу, скрываются.</string>
     <string name="network_tools_ignore_selective_help">Выберите, что отключить. Если сообщение также подпадает под правило скрытия, оно будет скрыто.</string>
     <string name="network_tools_ignore_unread">Счётчики непрочитанных сообщений</string>
-    <string name="network_tools_ignore_highlights">Подсветка и активность</string>
+    <string name="network_tools_ignore_highlights">Подсветка и лента активности</string>
     <string name="network_tools_ignore_notifications">Уведомления</string>
     <string name="network_tools_ignore_hard_mode">Скрывать сообщения</string>
     <string name="network_tools_ignore_selective_mode">Выборочно</string>
-    <string name="network_tools_ignore_selective_summary">Выборочно: отключить %1$s</string>
+    <string name="network_tools_ignore_selective_summary">Выборочно: отключено — %1$s</string>
     <string name="network_tools_toggle_ignore">Включить правило для %1$s (%2$s)</string>
     <string name="network_tools_delete_ignore">Удалить правило для %1$s (%2$s)</string>
     <string name="network_tools_ignore_rule_status">%1$s · %2$s</string>
@@ -2674,7 +2674,7 @@
     <string name="network_tools_enabled">Включено</string>
     <string name="network_tools_disabled">Отключено</string>
     <string name="network_tools_mutes_section">Чаты без уведомлений</string>
-    <string name="network_tools_mutes_empty">В этой сети нет буферов каналов или личных чатов.</string>
+    <string name="network_tools_mutes_empty">В этой сети нет открытых каналов или личных чатов.</string>
     <string name="network_tools_operator_section">Инструменты IRC-оператора</string>
     <string name="network_tools_operator_help">Требуются права оператора сервера. Ответы сервера отображаются в разделе «Сообщения сервера».</string>
     <string name="network_tools_disconnected">Подключитесь к этой сети, прежде чем отправлять команды оператора.</string>
@@ -2703,8 +2703,8 @@
     <string name="network_tools_kill_reason">Причина отключения пользователя</string>
     <string name="network_tools_squit_reason">Причина отключения сервера</string>
     <string name="network_tools_confirm_kill_title">Отключить %1$s от сети?</string>
-    <string name="network_tools_confirm_kill_body">Это отключит %1$s от всей сети, а не только от канала. Обычно можно сразу подключиться снова, если не установлен запрет.</string>
-    <string name="network_tools_confirm_rehash_title">Перезагрузить конфигурацию сервера?</string>
+    <string name="network_tools_confirm_kill_body">%1$s потеряет связь со всей сетью, а не только с этим каналом. Если пользователю не запрещён вход в сеть, обычно он может сразу подключиться снова.</string>
+    <string name="network_tools_confirm_rehash_title">Перечитать конфигурацию сервера?</string>
     <string name="network_tools_confirm_rehash_body">Конфигурация сервера будет загружена заново. Пользователи останутся подключёнными, но ошибка в конфигурации может привести к остановке сервера.</string>
     <string name="network_tools_confirm_connect_title">Установить связь с %1$s?</string>
     <string name="network_tools_confirm_connect_body">Сервер установит новое межсерверное соединение с %1$s. Если указать не тот сервер, маршрутизация в сети может нарушиться.</string>
@@ -2725,7 +2725,7 @@
     <string name="add_network_details_section">Сервер и данные для входа</string>
     <string name="add_network_preset_section">Сеть</string>
     <string name="add_network_preset_custom">Другая сеть</string>
-    <string name="add_network_preset_custom_desc">Введите любой сервер IRC вручную</string>
+    <string name="add_network_preset_custom_desc">Введите адрес IRC-сервера вручную.</string>
     <string name="add_network_preset_secure">Защищённые сети</string>
     <string name="add_network_preset_legacy">Устаревшие сети без шифрования</string>
     <string name="add_network_preset_unencrypted">Без шифрования</string>
@@ -2738,13 +2738,13 @@
     <string name="community_confirm_unknown">Войти в #motd через это подключение (убедитесь, что оно ведёт в сеть Libera.Chat)</string>
     <string name="community_connect">Нет подключения — открыть настройки подключения</string>
     <string name="community_setup">Добавить подключение к сети или баунсеру</string>
-    <string name="community_joining">Ожидание подтверждения входа в #motd от сервера…</string>
-    <string name="community_connection_error">Подключение было закрыто до подтверждения входа. Подключитесь снова в настройках подключения и повторите попытку.</string>
+    <string name="community_joining">Ждём, пока сервер подтвердит вход в #motd…</string>
+    <string name="community_connection_error">Соединение прервалось до того, как сервер подтвердил вход. Восстановите соединение в настройках подключения и попробуйте ещё раз.</string>
     <string name="community_timeout">Сервер не подтвердил вход вовремя. Проверьте подключение и повторите попытку.</string>
     <string name="community_rejected">Сервер отклонил запрос на вход.</string>
     <string name="community_failed">Не удалось войти в сообщество. Проверьте подключение и повторите попытку.</string>
     <string name="add_network_plaintext_title">Подключиться без шифрования?</string>
-    <string name="add_network_plaintext_message">Ваш пароль и сообщения могут быть видны в сети. Продолжайте, только если этот сервер не поддерживает TLS.</string>
+    <string name="add_network_plaintext_message">Ваш пароль и сообщения могут перехватить при передаче по сети. Продолжайте, только если этот сервер не поддерживает TLS.</string>
     <string name="add_network_plaintext_continue">Всё равно подключиться</string>
     <string name="add_network_kind_network">Сеть IRC</string>
     <string name="add_network_kind_bouncer">Баунсер</string>
@@ -2790,7 +2790,7 @@
     <string name="bouncer_network_create_help">Укажите полный URL IRC, например ircs://irc.libera.chat:6697. Пароли и команды при подключении никогда не сохраняются в истории приложения.</string>
     <string name="bouncer_network_update_help">Отправляются только заполненные поля. Остальные значения на сервере не меняются.</string>
     <string name="bouncer_field_address">Адрес сервера</string>
-    <string name="bouncer_field_auto_away">Автоотметка об отсутствии</string>
+    <string name="bouncer_field_auto_away">Автоматический статус «Нет на месте»</string>
     <string name="bouncer_field_enabled">Включено</string>
     <string name="bouncer_field_connect_commands">Команды при подключении</string>
     <string name="bouncer_field_connect_commands_help">По одной команде IRC в исходном виде на строку. Команды считаются секретными.</string>
@@ -2805,7 +2805,7 @@
     <string name="bouncer_channel_detach_after">Отсоединять через</string>
     <string name="bouncer_channel_detach_on">Отсоединять при</string>
     <string name="bouncer_channel_filter_help"><xliff:g id="default_value">default</xliff:g>, <xliff:g id="none_value">none</xliff:g>, <xliff:g id="highlight_value">highlight</xliff:g> или <xliff:g id="message_value">message</xliff:g></string>
-    <string name="bouncer_channel_duration_help">Длительность Soju, например <xliff:g id="hour_example">1h</xliff:g> или <xliff:g id="minute_example">30m</xliff:g></string>
+    <string name="bouncer_channel_duration_help">Интервал в формате Soju, например <xliff:g id="hour_example">1h</xliff:g> или <xliff:g id="minute_example">30m</xliff:g></string>
     <string name="bouncer_channel_delete_title">Удалить настройки канала?</string>
     <string name="bouncer_channel_delete_message">Удалить %1$s из сети %2$s на баунсере?</string>
     <string name="bouncer_account_identity">Данные профиля по умолчанию</string>
@@ -2826,9 +2826,9 @@
     <string name="bouncer_admin_users_help">Создавайте аккаунты soju и управляйте ими. Действия, приводящие к потере данных, нужно подтвердить отдельно.</string>
     <string name="bouncer_user_create">Добавить пользователя</string>
     <string name="bouncer_user_create_title">Добавить пользователя soju</string>
-    <string name="bouncer_user_update_title">Изменить пользователя soju</string>
+    <string name="bouncer_user_update_title">Изменить настройки пользователя soju</string>
     <string name="bouncer_user_target">Имя нужного пользователя</string>
-    <string name="bouncer_user_target_help">Оставьте поле пустым, чтобы изменить %1$s.</string>
+    <string name="bouncer_user_target_help">Чтобы изменить настройки пользователя %1$s, оставьте поле пустым.</string>
     <string name="bouncer_user_admin">Администратор</string>
     <string name="bouncer_user_disable_password">Запретить вход по паролю</string>
     <string name="bouncer_user_max_networks">Максимум сетей</string>
@@ -2836,7 +2836,7 @@
     <string name="bouncer_user_delete_help">Введите имя пользователя дважды. Затем Soju выдаст собственный одноразовый токен подтверждения.</string>
     <string name="bouncer_user_delete_type_name">Введите имя пользователя ещё раз</string>
     <string name="bouncer_user_delete_final_title">Окончательное подтверждение удаления</string>
-    <string name="bouncer_user_delete_final_message">Soju: запрос подтверждён. Удалить %1$s без возможности восстановления? Если удалить свой аккаунт, этот клиент отключится, но чаты из кеша останутся на устройстве.</string>
+    <string name="bouncer_user_delete_final_message">Soju подтвердил запрос. Удалить аккаунт %1$s без возможности восстановления? Если вы удалите свой аккаунт, этот клиент отключится, но сохранённые в кеше чаты останутся на устройстве.</string>
     <string name="bouncer_user_run">Выполнить от имени пользователя</string>
     <string name="bouncer_user_run_title">Выполнить команду BouncerServ от имени пользователя</string>
     <string name="bouncer_admin_server">Сервер</string>
@@ -2852,11 +2852,11 @@
     <string name="bouncer_console_command">Одна команда BouncerServ</string>
     <string name="bouncer_console_help">Команды отправляются ровно один раз. Конфиденциальные аргументы скрываются в локальной истории.</string>
     <string name="bouncer_console_unverified">Справка по командам не проверена. Неподдерживаемые команды завершаются ошибкой без последствий.</string>
-    <string name="bouncer_console_empty">В кэше пока нет вывода BouncerServ.</string>
+    <string name="bouncer_console_empty">В кеше пока нет ответов BouncerServ.</string>
     <string name="channel_list_title">Обзор каналов</string>
     <string name="channel_list_network">Сеть</string>
     <string name="channel_list_search_hint">Фильтр по названиям и темам</string>
-    <string name="channel_list_root_cant_browse">Из этой учётной записи soju нельзя просматривать каналы. Откройте одну из её сетей.</string>
+    <string name="channel_list_root_cant_browse">Чтобы просмотреть каналы, откройте одну из сетей этого аккаунта soju.</string>
     <string name="channel_list_empty">Каналы не найдены</string>
     <string name="channel_list_search_action">Искать в сети</string>
     <string name="channel_list_refresh">Обновить список каналов</string>
@@ -2867,7 +2867,7 @@
     <string name="channel_list_last_fetch">Последняя загрузка: %1$s</string>
     <string name="channel_list_matched">Получено подходящих каналов: %1$d</string>
     <string name="channel_list_popular">С наибольшим числом участников</string>
-    <string name="channel_list_include_smaller">Включить малочисленные каналы</string>
+    <string name="channel_list_include_smaller">Показывать и каналы с небольшим числом участников</string>
     <string name="channel_list_smaller">Сначала малочисленные каналы</string>
     <string name="channel_list_local">Локальные результаты</string>
     <string name="channel_list_local_scope">Только уже загруженные каналы. Чтобы найти другие каналы по названию, воспользуйтесь поиском в сети.</string>
@@ -2910,18 +2910,18 @@
     <string name="nick_sheet_invite_to_channel">Пригласить в канал</string>
     <string name="nick_sheet_add_friend">Добавить в друзья</string>
     <string name="nick_sheet_remove_friend">Удалить из друзей</string>
-    <string name="nick_sheet_add_fool">Добавить в список дураков</string>
-    <string name="nick_sheet_remove_fool">Удалить из списка дураков</string>
-    <string name="nick_sheet_fool_settings">Настройки списка дураков</string>
+    <string name="nick_sheet_add_fool">Добавить в список игнорирования</string>
+    <string name="nick_sheet_remove_fool">Убрать из списка игнорирования</string>
+    <string name="nick_sheet_fool_settings">Настроить показ сообщений и уведомления</string>
     <string name="nick_sheet_ignore_network">Игнорировать в этой сети</string>
     <string name="nick_sheet_unignore_network">Не игнорировать в этой сети</string>
-    <string name="nick_sheet_ignore_help">Отфильтровывает новые входящие сообщения именно от этого ника и только в MOTD. После отмены игнорирования могут по-прежнему действовать другие правила. Отфильтрованные сообщения не восстанавливаются.</string>
+    <string name="nick_sheet_ignore_help">Фильтр действует только в motd и только для новых сообщений с этого ника. После отмены игнорирования другие правила могут по-прежнему действовать. Пропущенные сообщения не восстанавливаются.</string>
     <string name="nick_sheet_ignore_failed">Не удалось изменить правило игнорирования. Попробуйте ещё раз.</string>
     <string name="nick_sheet_manage_ignore_rules">Управление правилами игнорирования</string>
     <string name="nick_sheet_give_op">Назначить оператором</string>
     <string name="nick_sheet_take_op">Снять права оператора</string>
-    <string name="nick_sheet_give_voice">Дать голос</string>
-    <string name="nick_sheet_take_voice">Забрать голос</string>
+    <string name="nick_sheet_give_voice">Дать право голоса</string>
+    <string name="nick_sheet_take_voice">Лишить права голоса</string>
     <string name="nick_sheet_kick">Выгнать</string>
     <string name="nick_sheet_ban">Забанить</string>
     <string name="nick_sheet_kick_title">Выгнать %1$s?</string>
@@ -2963,7 +2963,7 @@
     <string name="irc_invite_action">Отправить приглашение</string>
     <string name="irc_invite_friends">Друзья</string>
     <string name="irc_invite_no_friends">Друзей пока нет. Введите ник выше.</string>
-    <string name="irc_invite_no_other_channels">В этой сети нет других каналов, в которые вы вошли.</string>
+    <string name="irc_invite_no_other_channels">В этой сети вы не состоите в других каналах.</string>
     <string name="irc_invite_disconnected">Подключитесь заново, чтобы отправить приглашение.</string>
     <string name="irc_invite_already_here">Уже в этом канале</string>
     <string name="irc_invite_tap_channel">Нажмите, чтобы отправить приглашение</string>
@@ -2990,7 +2990,7 @@
     <string name="channelinfo_mode_topic_lock">Защита темы</string>
     <string name="channelinfo_mode_topic_lock_desc">Менять тему могут только операторы</string>
     <string name="channelinfo_mode_secret">Скрытый канал</string>
-    <string name="channelinfo_mode_secret_desc">Скрыть этот канал из общедоступного списка каналов сети</string>
+    <string name="channelinfo_mode_secret_desc">Не показывать этот канал в общедоступном списке каналов сети</string>
     <string name="channelinfo_key_row">Пароль для входа</string>
     <string name="channelinfo_key_row_desc">Для входа в канал нужно ввести пароль</string>
     <string name="channelinfo_key_set">Задать…</string>
@@ -3096,8 +3096,8 @@
         <item quantity="other">Выбрано: %d</item>
     </plurals>
     <string name="chatlist_selection_close">Выйти из режима выбора</string>
-    <string name="chatlist_clear_activity_dot">Загрузить недостающую историю</string>
-    <string name="chatlist_clear_activity_dot_supporting">Загружает недостающую историю, не отмечая сообщения как прочитанные</string>
+    <string name="chatlist_clear_activity_dot">Загрузить недостающие сообщения</string>
+    <string name="chatlist_clear_activity_dot_supporting">Загружает недостающие сообщения, не отмечая их как прочитанные</string>
     <string name="chatlist_remove">Убрать</string>
     <plurals name="chatlist_remove_confirm_title">
         <item quantity="one">Убрать %d чат?</item>
@@ -3139,7 +3139,7 @@
         <item quantity="other">Приглашения (%1$d)</item>
     </plurals>
     <plurals name="chatlist_invitations_pending_count">
-        <item quantity="one">Ожидают ответа: %1$d</item>
+        <item quantity="one">Ожидает ответа: %1$d</item>
         <item quantity="few">Ожидают ответа: %1$d</item>
         <item quantity="many">Ожидают ответа: %1$d</item>
         <item quantity="other">Ожидают ответа: %1$d</item>
@@ -3154,9 +3154,9 @@
     <string name="chatlist_invitation_ignored">Проигнорировано</string>
     <string name="chatlist_invitation_failed">Не удалось войти</string>
     <string name="chatlist_invitation_failed_hint">Не удалось войти. Можно повторить попытку или проигнорировать приглашение.</string>
-    <string name="bouncer_network_preset">Предустановка сети</string>
+    <string name="bouncer_network_preset">Готовые настройки сети</string>
     <string name="channel_list_joining">Вход…</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">motd</string>
     <string name="settings_wallpaper_deep_space">Дальний космос</string>
     <string name="settings_wallpaper_retro_gaming">Ретроигры</string>
     <string name="settings_wallpaper_radio_club">Радиоклуб</string>
@@ -3169,8 +3169,8 @@
     <string name="settings_wallpaper_japanese_countryside_desc">Горная деревня, где времена года сменяются вместе с сезоном на телефоне.</string>
     <string name="settings_wallpaper_rainy_cafe">Кафе под дождём</string>
     <string name="settings_wallpaper_rainy_cafe_desc">Тёплый свет в окнах, мокрая мостовая и тихая лужа.</string>
-    <string name="settings_wallpaper_motd_arcade">Зал игровых автоматов MOTD</string>
-    <string name="settings_wallpaper_motd_arcade_desc">Ретровывеска зала игровых автоматов, которая изредка вспыхивает всем неоном.</string>
+    <string name="settings_wallpaper_motd_arcade">Зал игровых автоматов motd</string>
+    <string name="settings_wallpaper_motd_arcade_desc">Неоновая вывеска старого зала игровых автоматов время от времени мигает целиком.</string>
     <string name="settings_wallpaper_midnight_terminal">Полуночный терминал</string>
     <string name="settings_wallpaper_midnight_terminal_desc">Стол с ЭЛТ-монитором на фоне меняющегося городского неба.</string>
     <string name="settings_wallpaper_cyberpunk_canal">Канал в стиле киберпанк</string>
@@ -3218,7 +3218,7 @@
     <string name="settings_avatar_monogram">Монограмма</string>
     <string name="settings_avatar_initials">Инициалы</string>
     <string name="settings_avatar_irc_sprite">Спрайты IRC</string>
-    <string name="settings_avatar_irc_sprite_desc">Пиксельные роботы-операторы с деталями в цвет ника и подобранные к ним значки каналов из Devicons.</string>
+    <string name="settings_avatar_irc_sprite_desc">У пользователей — пиксельные роботы-операторы с деталями в цвет ника, у каналов — соответствующие значки Devicons.</string>
     <string name="settings_avatar_none">Без аватаров</string>
     <string name="settings_avatar_none_desc">Аватары скрыты, но в уведомлениях по-прежнему видны инициалы.</string>
     <plurals name="badge_unread">
@@ -3234,16 +3234,16 @@
         <item quantity="other">%1$d упоминания</item>
     </plurals>
     <plurals name="badge_unread_at_least">
-        <item quantity="one">Не менее %1$d непрочитанного сообщения</item>
-        <item quantity="few">Не менее %1$d непрочитанных сообщений</item>
-        <item quantity="many">Не менее %1$d непрочитанных сообщений</item>
-        <item quantity="other">Не менее %1$d непрочитанного сообщения</item>
+        <item quantity="one">Непрочитанных сообщений: не менее %1$d</item>
+        <item quantity="few">Непрочитанных сообщений: не менее %1$d</item>
+        <item quantity="many">Непрочитанных сообщений: не менее %1$d</item>
+        <item quantity="other">Непрочитанных сообщений: не менее %1$d</item>
     </plurals>
     <plurals name="badge_mention_at_least">
-        <item quantity="one">Не менее %1$d упоминания</item>
-        <item quantity="few">Не менее %1$d упоминаний</item>
-        <item quantity="many">Не менее %1$d упоминаний</item>
-        <item quantity="other">Не менее %1$d упоминания</item>
+        <item quantity="one">Упоминаний: не менее %1$d</item>
+        <item quantity="few">Упоминаний: не менее %1$d</item>
+        <item quantity="many">Упоминаний: не менее %1$d</item>
+        <item quantity="other">Упоминаний: не менее %1$d</item>
     </plurals>
     <string name="badge_unread_pending">Непрочитанные сообщения ещё не загружены</string>
     <string name="chat_workspace_resize">Изменить размер списка чатов</string>
@@ -3259,13 +3259,13 @@
     <string name="settings_font_custom_none">Шрифт не импортирован. Нажмите, чтобы выбрать файл.</string>
     <string name="settings_font_custom_change">Заменить</string>
     <string name="settings_font_custom_invalid">Не удалось загрузить файл шрифта</string>
-    <string name="contact_invite_create_title">Поделиться приглашением к личному общению</string>
-    <string name="contact_invite_no_connected_networks">Прежде чем создать приглашение к личному общению, подключитесь к сети IRC.</string>
+    <string name="contact_invite_create_title">Поделиться приглашением в личный чат</string>
+    <string name="contact_invite_no_connected_networks">Чтобы создать приглашение в личный чат, подключитесь к сети IRC.</string>
     <string name="contact_invite_network_label">Подключённая сеть</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
-    <string name="contact_invite_create_explanation">Ваш друг подключится к этой сети и откроет личный чат с вашим текущим ником.</string>
+    <string name="contact_invite_create_explanation">Ваш друг подключится к этой сети и откроет личный чат с вами. Для этого используется ваш текущий ник.</string>
     <string name="contact_invite_scan_compact">Отсканируйте код, чтобы установить или открыть motd, а затем отсканируйте его ещё раз, чтобы принять приглашение.</string>
-    <string name="contact_invite_qr_description">QR-код приглашения к личному общению с %1$s в сети %2$s</string>
+    <string name="contact_invite_qr_description">QR-код приглашения в личный чат с %1$s в сети %2$s</string>
     <string name="contact_invite_share_qr">Поделиться QR-кодом</string>
     <string name="contact_invite_review_title">Начать общение с</string>
     <string name="contact_invite_review_explanation">Приложение подключится к сети и откроет личный чат с %1$s. Приглашение не подтверждает, кому принадлежит этот ник.</string>
@@ -3275,8 +3275,8 @@
     <string name="invite_scan_no_camera">Камера недоступна. Вставьте ниже ссылку на приглашение motd.</string>
     <string name="invite_scan_allow_camera">Разрешить доступ к камере</string>
     <string name="invite_scan_permission_denied">Нет доступа к камере. Можно повторить попытку или вставить ссылку на приглашение.</string>
-    <string name="invite_scan_paste_title">Вместо этого вставить приглашение</string>
-    <string name="invite_scan_hide_paste">Скрыть поле вставки</string>
+    <string name="invite_scan_paste_title">Вставить ссылку или код приглашения</string>
+    <string name="invite_scan_hide_paste">Скрыть поле ввода</string>
     <string name="invite_scan_paste_label">Ссылка или код приглашения</string>
     <string name="invite_scan_continue">Продолжить</string>
     <string name="invite_scan_invalid">Это недействительное приглашение motd.</string>
@@ -3320,7 +3320,7 @@
     <string name="invite_create_guest_warning">Ваш друг подключится как гость и сам выберет себе ник.</string>
     <string name="invite_channel_key_optional">Пароль закрытого канала (необязательно)</string>
     <string name="invite_add_channel_key">Добавить пароль закрытого канала</string>
-    <string name="invite_include_key">Включить пароль</string>
+    <string name="invite_include_key">Добавить пароль в приглашение</string>
     <string name="invite_qr_description">QR-приглашение в %1$s</string>
     <string name="invite_how_it_works">Как это работает</string>
     <string name="invite_step_scan">Попросите друга отсканировать этот код, чтобы открыть страницу скачивания motd.</string>
@@ -3337,12 +3337,12 @@
     <string name="account_setup_account">Ваш ник</string>
     <string name="account_setup_email_required">Почта для восстановления</string>
     <string name="account_setup_email_optional">Почта для восстановления (необязательно)</string>
-    <string name="account_setup_libera_email_help">Укажите действующий адрес электронной почты, а не одноразовый. Libera.Chat отправит на него команду подтверждения и удалит неподтверждённые учётные записи примерно через 24 часа.</string>
+    <string name="account_setup_libera_email_help">Укажите действующий адрес электронной почты. Одноразовые адреса не подходят. Libera.Chat пришлёт команду подтверждения. Без подтверждения аккаунт будет удалён примерно через 24 часа.</string>
     <string name="account_setup_create">Создать учётную запись</string>
     <string name="account_setup_verify_help">Проверьте почту и вставьте код подтверждения или команду VERIFY REGISTER без изменений.</string>
     <string name="account_setup_code">Код подтверждения</string>
     <string name="account_setup_verify">Подтвердить учётную запись</string>
-    <string name="account_setup_oftc_verify_help">Чтобы активировать учётную запись, нужно пройти быструю проверку CAPTCHA в OFTC. Откройте страницу проверки, пройдите её и вернитесь сюда.</string>
+    <string name="account_setup_oftc_verify_help">Для активации учётной записи в OFTC пройдите проверку CAPTCHA. Откройте страницу проверки, выполните задание и вернитесь сюда.</string>
     <string name="account_setup_open_verification">Открыть страницу проверки</string>
     <string name="account_setup_new_verification">Получить новую ссылку для проверки</string>
     <string name="account_setup_oftc_verified">Проверка пройдена</string>
@@ -3417,7 +3417,7 @@
     <string name="backup_preview_action">Предпросмотр</string>
     <string name="backup_import_mode">Режим импорта</string>
     <string name="backup_import_merge">Объединить</string>
-    <string name="backup_import_merge_desc">Обновить совпадающие сети и сохранить сети, которые есть только на устройстве.</string>
+    <string name="backup_import_merge_desc">Обновить сети, которые есть и на устройстве, и в резервной копии. Остальные сети на устройстве сохранятся.</string>
     <string name="backup_import_replace">Заменить</string>
     <string name="backup_import_replace_desc">Удалить сети, которые есть только на устройстве, и их локальную историю.</string>
     <string name="backup_apply_action">Применить изменения</string>
@@ -3433,7 +3433,7 @@
         <item quantity="other">%1$d сети</item>
     </plurals>
     <string name="backup_preview_changes">Изменения: +%1$d · ~%2$d · −%3$d</string>
-    <string name="backup_preview_folders">Папки: %1$d · привязки чатов к папкам: %2$d</string>
+    <string name="backup_preview_folders">Папок: %1$d · чатов в папках: %2$d</string>
     <string name="backup_preview_settings">Настройки: %1$s</string>
     <string name="backup_settings_general">Общие</string>
     <string name="backup_settings_appearance">Внешний вид</string>
@@ -3448,16 +3448,16 @@
     <string name="backup_none">нет</string>
     <string name="backup_preview_credentials_included">Эта зашифрованная резервная копия содержит данные для входа.</string>
     <plurals name="backup_preview_credentials_retained">
-        <item quantity="one">Для %1$d сети сохранятся локальные данные для входа.</item>
-        <item quantity="few">Для %1$d сетей сохранятся локальные данные для входа.</item>
-        <item quantity="many">Для %1$d сетей сохранятся локальные данные для входа.</item>
-        <item quantity="other">Для %1$d сети сохранятся локальные данные для входа.</item>
+        <item quantity="one">Сети, для которых сохранятся данные для входа с этого устройства: %1$d.</item>
+        <item quantity="few">Сети, для которых сохранятся данные для входа с этого устройства: %1$d.</item>
+        <item quantity="many">Сети, для которых сохранятся данные для входа с этого устройства: %1$d.</item>
+        <item quantity="other">Сети, для которых сохранятся данные для входа с этого устройства: %1$d.</item>
     </plurals>
     <plurals name="backup_preview_credentials_missing">
-        <item quantity="one">Для подключения к %1$d сети нужны данные для входа.</item>
-        <item quantity="few">Для подключения к %1$d сетям нужны данные для входа.</item>
-        <item quantity="many">Для подключения к %1$d сетям нужны данные для входа.</item>
-        <item quantity="other">Для подключения потребуется указать данные для входа. Сетей без этих данных: %1$d.</item>
+        <item quantity="one">Сети, для подключения к которым нужны данные для входа: %1$d.</item>
+        <item quantity="few">Сети, для подключения к которым нужны данные для входа: %1$d.</item>
+        <item quantity="many">Сети, для подключения к которым нужны данные для входа: %1$d.</item>
+        <item quantity="other">Сети, для подключения к которым нужны данные для входа: %1$d.</item>
     </plurals>
     <string name="backup_replace_confirm_title">Заменить локальную конфигурацию?</string>
     <plurals name="backup_replace_confirm_message">
@@ -3467,7 +3467,7 @@
         <item quantity="other">Будут удалены локальные сети и их локальная история сообщений. Число удаляемых сетей: %1$d. Это действие нельзя отменить.</item>
     </plurals>
     <string name="backup_replace_confirm_action">Заменить и удалить</string>
-    <string name="backup_import_success">Импорт завершён: +%1$d · ~%2$d · −%3$d. Нужны данные для входа: %4$d.</string>
+    <string name="backup_import_success">Импорт завершён: +%1$d · ~%2$d · −%3$d. Сетей без данных для входа: %4$d.</string>
     <string name="backup_review_networks">Проверить сети</string>
     <string name="backup_error_password_corrupt">Неверный пароль или зашифрованная резервная копия повреждена.</string>
     <string name="backup_error_invalid">Резервная копия недействительна или имеет неподдерживаемый формат.</string>
@@ -3517,7 +3517,7 @@
     <string name="settings_auto_away_disabled_explanation">Чтобы изменить этот параметр, включите «Отсутствие в фоновом режиме».</string>
     <string name="add_network_preset_tls_endpoint">%1$s:%2$d · TLS</string>
     <string name="add_network_preset_plain_endpoint">%1$s:%2$d · %3$s</string>
-    <string name="manage_color_hue">Цветовой тон: %1$d°</string>
+    <string name="manage_color_hue">Оттенок: %1$d°</string>
     <string name="gesture_editor_provider_summary">%1$s · %2$s</string>
     <string name="gesture_icon_unknown">Неизвестный значок</string>
     <string name="gesture_icon_menu">Меню</string>
@@ -3543,7 +3543,7 @@
     <string name="gesture_icon_power">Питание</string>
     <string name="gesture_icon_link">Ссылка</string>
     <string name="gesture_icon_more">Ещё</string>
-    <string name="ai_text_tools">Инструменты для текста сообщения</string>
+    <string name="ai_text_tools">Инструменты для работы с текстом</string>
     <string name="ai_text_tools_summary">Экспериментальные функции на устройстве: исправление текста, смена стиля и перевод. Проверяйте результат: факты и форматирование могут измениться.</string>
     <string name="ai_import_text_model">Импортировать текстовую модель Qwen</string>
     <string name="ai_import_text_model_summary">Выберите именно файл <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Другие файлы GGUF не поддерживаются.</string>
@@ -3556,7 +3556,7 @@
     <string name="ai_error_invalid_output">Модель выдала недопустимый текст</string>
     <string name="ai_error_no_text">Нет текста для перевода</string>
     <string name="ai_text_translate_message">Перевести сообщение</string>
-    <string name="ai_text_quality_caveat">Экспериментальная функция. Проверьте результат: возможны ошибки в смысле, фактах и языке. Результат выдаётся обычным текстом; исходное форматирование IRC теряется.</string>
+    <string name="ai_text_quality_caveat">Экспериментальная функция. Проверьте результат: модель может исказить смысл, ошибиться в фактах или выборе языка. Результат — обычный текст без исходного форматирования IRC.</string>
     <string name="ai_text_composer_context">Проверьте новый вариант, прежде чем заменить текст черновика.</string>
     <string name="ai_text_message_context">Перевод выполняется на устройстве и не меняет исходное сообщение.</string>
     <string name="ai_text_edit">Исправление текста</string>
@@ -3587,12 +3587,12 @@
     <string name="ai_text_other">Другой…</string>
     <string name="ai_text_other_language">Другой язык</string>
     <string name="ai_text_language_name">Название языка</string>
-    <string name="ai_text_other_bounds">От 2 до 48 символов: буквы, пробелы, дефисы, апострофы или скобки. Экспериментальная функция: этот язык не проверен.</string>
+    <string name="ai_text_other_bounds">От 2 до 48 символов: буквы, пробелы, дефисы, апострофы или круглые скобки. Поддержка этого языка экспериментальная и пока не проверена.</string>
     <string name="ai_text_custom_styles">Пользовательские стили</string>
     <string name="ai_text_add_style">Добавить стиль</string>
     <string name="ai_text_writing_style">Стиль текста</string>
     <string name="ai_text_style_name">Название (1–40 символов)</string>
-    <string name="ai_text_style_instruction">Описание стиля (до 4096 байт в UTF-8)</string>
+    <string name="ai_text_style_instruction">Инструкция для модели о стиле текста (до 4096 байт в UTF-8)</string>
     <string name="ai_text_preferences">Настройки текста</string>
     <string name="ai_text_model_license">Лицензия Apache-2.0</string>
     <string name="read_aloud_title">Чтение вслух</string>
@@ -3606,10 +3606,10 @@
     <string name="read_aloud_paused">Чтение приостановлено</string>
     <string name="read_aloud_gap">Пауза между сообщениями</string>
     <plurals name="read_aloud_position">
-        <item quantity="one">%1$d из %2$d сообщения · %3$s</item>
-        <item quantity="few">%1$d из %2$d сообщений · %3$s</item>
-        <item quantity="many">%1$d из %2$d сообщений · %3$s</item>
-        <item quantity="other">%1$d из %2$d сообщения · %3$s</item>
+        <item quantity="one">Сообщение %1$d из %2$d · %3$s</item>
+        <item quantity="few">Сообщение %1$d из %2$d · %3$s</item>
+        <item quantity="many">Сообщение %1$d из %2$d · %3$s</item>
+        <item quantity="other">Сообщение %1$d из %2$d · %3$s</item>
     </plurals>
     <plurals name="read_aloud_pending">
         <item quantity="one">В очереди: %1$d сообщение</item>
@@ -3631,7 +3631,7 @@
     <string name="read_aloud_resume">Продолжить чтение</string>
     <string name="read_aloud_voice">Голос и язык</string>
     <string name="read_aloud_default_voice">Голос для языка устройства</string>
-    <string name="read_aloud_voice_disclosure">Пока чтение в этом чате возобновлено, новые входящие сообщения читаются автоматически. Если чтение включено, нажмите на любое видимое сообщение, чтобы сразу его озвучить. Это работает и для ваших, и для более ранних сообщений. В сеанс добавляется только выбранное сообщение, а не соседние сообщения из истории. При выходе из чата или сворачивании приложения сеанс останавливается и очищается. Установленным синтезатором речи управляет Android. Выбрать синтезатор можно в настройках Android. Синтезатор получает текст сообщений. Даже если голос отмечен как офлайн, это не гарантирует конфиденциальность. Облачные голоса, скачивание и установка не используются даже в качестве запасного варианта.</string>
+    <string name="read_aloud_voice_disclosure">При открытом чате новые входящие сообщения озвучиваются автоматически. Если чтение включено, нажмите на любое видимое сообщение, чтобы сразу его озвучить. Это работает и для ваших, и для более ранних сообщений. В сеанс добавляется только выбранное сообщение, а не соседние сообщения из истории. При выходе из чата или сворачивании приложения сеанс останавливается и очищается. Установленным синтезатором речи управляет Android. Выбрать синтезатор можно в настройках Android. Синтезатор получает текст сообщений. Даже если голос отмечен как офлайн, это не гарантирует конфиденциальность. Облачные голоса, скачивание и установка не используются даже в качестве запасного варианта.</string>
     <string name="read_aloud_gender_disclosure">В Android нет надёжных данных о том, мужской голос или женский. Чтобы выбрать подходящее звучание, прослушайте образцы доступных голосов.</string>
     <string name="read_aloud_rate">Скорость · %1$d%%</string>
     <string name="read_aloud_pitch">Высота голоса · %1$d%%</string>
@@ -3659,7 +3659,7 @@
     <string name="settings_swipe_example_read">Смахивание сбрасывает счётчики непрочитанных сообщений. Это только пример.</string>
     <string name="settings_swipe_example_mute">Смахивание отключает уведомления этого чата, повторное смахивание включает их. Это только пример.</string>
     <string name="settings_swipe_example_pin">Смахивание закрепляет чат, повторное смахивание открепляет его. Это только пример.</string>
-    <string name="settings_swipe_example_delete">Смахивание открывает окно подтверждения удаления. В этом примере чат не удаляется и выход из него не выполняется.</string>
+    <string name="settings_swipe_example_delete">Смахните чат, чтобы увидеть запрос на подтверждение удаления. В этом примере вы не выйдете из чата и не удалите его.</string>
     <string name="settings_swipe_example_none">Смахивание ничего не делает.</string>
     <string name="settings_topic_preview">Отображение темы · в этом примере ссылки неактивны</string>
     <string name="settings_preview">Предпросмотр</string>
@@ -3674,8 +3674,8 @@
     <string name="settings_avatar_preview_loading">Загрузка изображения для предпросмотра…</string>
     <string name="settings_avatar_preview_failed">Не удалось загрузить изображение через эту сеть. Проверьте маршрут для медиафайлов или повторите предпросмотр.</string>
     <string name="settings_avatar_use_image">Использовать изображение</string>
-    <string name="settings_avatar_inspection_hidden">Аватары в чатах остаются скрытыми. Здесь можно только посмотреть, как выглядит форма изображения.</string>
-    <string name="settings_voice_profile_scope">Профиль голоса хранится на этом устройстве и действует во всех чатах. Чтобы применить настройки, сохраните их. Предпросмотр не включает озвучивание сообщений в текущем чате.</string>
+    <string name="settings_avatar_inspection_hidden">Аватары по-прежнему скрыты в чатах. Здесь можно только посмотреть, какой формы будет изображение.</string>
+    <string name="settings_voice_profile_scope">Профиль голоса хранится на этом устройстве и действует во всех чатах. Чтобы применить настройки, сохраните их. Прослушивание образца не включает озвучивание сообщений в текущем чате.</string>
     <string name="settings_avatar_local_preview_failed">Не удалось показать это локальное изображение. Выберите другое. Текущий аватар не изменился.</string>
     <string name="settings_gesture_preview_empty">В этом черновике нет пунктов. Добавьте в редакторе действие, подменю или поставщика.</string>
     <string name="settings_device_preferences_scope">Настройки хранятся на этом устройстве и действуют во всех чатах.</string>
@@ -3689,7 +3689,7 @@
     <string name="upload_metadata_warning_title">Отправить исходный файл?</string>
     <string name="upload_metadata_warning_body">Удаление метаданных для этого файла не поддерживается. Исходный файл может содержать личные сведения, например данные о местоположении, авторе или устройстве.</string>
     <string name="upload_strip_metadata">Удалять метаданные</string>
-    <string name="upload_strip_metadata_description">Удалять поддерживаемые метаданные перед загрузкой файлов, кроме изображений, прямой передачей файлов и отправкой голосовых сообщений.</string>
+    <string name="upload_strip_metadata_description">Удалять метаданные, которые приложение умеет распознавать, перед загрузкой файлов (кроме изображений), прямой передачей файлов и отправкой голосовых сообщений.</string>
     <string name="upload_strip_metadata_off_warning">Если отключено, в файлах могут остаться данные о местоположении, авторе или устройстве.</string>
     <string name="upload_send_original">Отправить исходный файл</string>
     <string name="upload_strip_image_metadata">Удалять метаданные загружаемых изображений</string>
@@ -3699,7 +3699,7 @@
     <string name="settings_emoji_scope">Меняет эмодзи во всём приложении независимо от шрифта текста. Установленные наборы работают без интернета.</string>
     <string name="settings_emoji_system">Системные</string>
     <string name="settings_emoji_system_desc">Используются эмодзи устройства. Скачивать ничего не нужно.</string>
-    <string name="settings_emoji_privacy">Автоматически ничего не скачивается. Проверенный шрифт скачивается с GitHub и его серверов загрузки, которым при этом становится доступен ваш IP-адрес. Содержимое чатов не передаётся.</string>
+    <string name="settings_emoji_privacy">Загрузка начнётся только по вашему запросу. Проверенный шрифт скачивается с GitHub и его серверов загрузки. Эти серверы видят ваш IP-адрес, но не получают содержимое чатов.</string>
     <string name="settings_emoji_loading">Проверка установленных эмодзи…</string>
     <string name="settings_emoji_fallback_summary">Системные (сохранённый набор недоступен)</string>
     <string name="settings_emoji_fallback">Сохранённый набор эмодзи отсутствует, недействителен или не распознан. Используются системные эмодзи. Переустановите один из наборов в списке или выберите «Системные».</string>
@@ -3736,8 +3736,8 @@
     <string name="scheduled_open">Запланировать сообщение</string>
     <string name="scheduled_when_connected">При подключении</string>
     <string name="scheduled_at_time">В указанное время</string>
-    <string name="scheduled_when_connected_help">Сообщение отправится, когда в этом чате можно будет отправлять сообщения. Этот вариант не запускает подключение.</string>
-    <string name="scheduled_timing_help">Подключение в фоне не гарантируется и не отменяет команды «Отключиться» и «Остановить». Сообщения, запланированное время отправки которых прошло 24 часа назад или раньше, задерживаются до проверки.</string>
+    <string name="scheduled_when_connected_help">Сообщение отправится, когда чат будет доступен для отправки. Приложение не будет подключаться специально для этого.</string>
+    <string name="scheduled_timing_help">Фоновое подключение не гарантируется. Если вы выбрали «Отключиться» или «Остановить», приложение не станет подключаться. Если с назначенного времени прошло 24 часа или больше, сообщение останется на проверке.</string>
     <string name="scheduled_date">Дата: %1$s</string>
     <string name="scheduled_time">Время: %1$s</string>
     <string name="scheduled_zone">Часовой пояс: %1$s</string>
@@ -3811,7 +3811,7 @@
     <string name="wallpaper_workshop_add_icons">Добавить значки</string>
     <string name="wallpaper_workshop_search">Поиск значков</string>
     <string name="wallpaper_workshop_all">Все</string>
-    <string name="wallpaper_workshop_category_motd">MOTD</string>
+    <string name="wallpaper_workshop_category_motd">motd</string>
     <string name="wallpaper_workshop_category_tech">Технологии</string>
     <string name="wallpaper_workshop_category_computer">Компьютерное оборудование</string>
     <string name="wallpaper_workshop_category_emoji">Эмодзи и мемы</string>
@@ -3845,7 +3845,7 @@
     <string name="wallpaper_workshop_size">Размер</string>
     <string name="wallpaper_workshop_size_mode">Режим размера</string>
     <string name="wallpaper_workshop_density">Плотность</string>
-    <string name="wallpaper_workshop_density_hint">Если в дизайне есть заполняющие значки, повышение плотности добавляет больше элементов в промежутки, не уменьшая основные значки.</string>
+    <string name="wallpaper_workshop_density_hint">Если есть заполняющие значки, при большей плотности их поместится больше между основными. Размер основных значков не изменится.</string>
     <string name="wallpaper_workshop_rotation">Поворот</string>
     <string name="wallpaper_workshop_rotation_mode">Режим поворота</string>
     <string name="wallpaper_workshop_auto">Авто</string>
@@ -3853,11 +3853,11 @@
     <string name="wallpaper_workshop_variation">Разброс</string>
     <string name="wallpaper_workshop_frequency">Частота</string>
     <string name="wallpaper_workshop_shuffle">Перемешать</string>
-    <string name="wallpaper_workshop_shuffle_description">Перемешать позиции значков</string>
+    <string name="wallpaper_workshop_shuffle_description">Изменить расположение значков случайным образом</string>
     <string name="wallpaper_workshop_background">Фон</string>
     <string name="wallpaper_workshop_texture">Текстура</string>
     <string name="wallpaper_workshop_texture_specks">Крапинки</string>
-    <string name="wallpaper_workshop_texture_comic_paper">Бумага комиксов</string>
+    <string name="wallpaper_workshop_texture_comic_paper">Бумага для комиксов</string>
     <string name="wallpaper_workshop_texture_grain">Зерно</string>
     <string name="wallpaper_workshop_texture_linen">Лён</string>
     <string name="wallpaper_workshop_texture_scanline">Строки развёртки</string>
@@ -3881,7 +3881,7 @@
         <item quantity="one">Используется в %d чате</item>
         <item quantity="few">Используется в %d чатах</item>
         <item quantity="many">Используется в %d чатах</item>
-        <item quantity="other">Используется в %d чата</item>
+        <item quantity="other">Число чатов с этими обоями: %d</item>
     </plurals>
     <string name="wallpaper_workshop_discard_title">Отменить изменения?</string>
     <string name="wallpaper_workshop_keep_editing">Продолжить редактирование</string>
@@ -3908,8 +3908,8 @@
     <string name="system_channel_playback">Сейчас воспроизводится</string>
     <string name="system_invitation_body">Приглашение в %2$s от %1$s</string>
     <string name="system_invitation_unknown_sender">Кто-то</string>
-    <string name="system_transfer_offer_body">DCC предлагает принять файл: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">DCC предлагает принять файл: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">Вам предлагают файл по DCC: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">Вам предлагают файл по DCC: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d Б</string>
     <string name="system_transfer_size_kib">%1$d КиБ</string>
     <string name="system_transfer_size_mib">%1$d МиБ</string>

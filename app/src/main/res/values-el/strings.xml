@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="chat_dialog_close">Κλείσιμο</string>
     <string name="chat_long_draft_title">Εκτενές πρόχειρο</string>
-    <string name="chat_long_draft_prompt">Να μεταφορτωθεί το πρόχειρο ως απόσπασμα κειμένου ή να σταλεί ως IRC κανονικά μηνύματα;</string>
+    <string name="chat_long_draft_prompt">Να μεταφορτωθεί το πρόχειρο ως απόσπασμα κειμένου ή να σταλεί ως κανονικά μηνύματα IRC;</string>
     <string name="chat_long_draft_upload">Μεταφόρτωση ως απόσπασμα κειμένου</string>
     <string name="chat_long_draft_send">Αποστολή ως μηνύματα</string>
     <string name="chat_composer_collapse_editor">Σύμπτυξη επεξεργαστή εμπλουτισμένου κειμένου</string>
@@ -31,7 +31,7 @@
     <string name="upload_destination_custom">Προσαρμοσμένος</string>
     <string name="upload_clear_history_failed">Δεν ήταν δυνατή η εκκαθάριση του ιστορικού</string>
     <string name="upload_delete_failed">Η διαγραφή απέτυχε</string>
-    <string name="upload_privacy_cnet_title">Σύνδεσμος που δεν μπορεί να μαντέψει κανείς και μπορεί να διαγραφεί</string>
+    <string name="upload_privacy_cnet_title">Σύνδεσμος που δεν μαντεύεται, με δυνατότητα διαγραφής</string>
     <string name="upload_privacy_public_title">Δημόσιος σύνδεσμος</string>
     <string name="upload_privacy_catbox">Πρόσβαση έχει όποιος διαθέτει τον σύνδεσμο. Τα αρχεία που μεταφορτώνονται ανώνυμα δεν μπορούν να διαγραφούν.</string>
     <string name="upload_retention_server_default">προεπιλογή διακομιστή</string>
@@ -209,10 +209,10 @@
     <string name="audio_input_too_large">Το αρχείο ήχου υπερβαίνει τα 100 MiB</string>
     <string name="voice_record_start_failed">Δεν ήταν δυνατή η έναρξη της εγγραφής.</string>
     <string name="voice_record_already_active">Υπάρχει ήδη φωνητική εγγραφή σε εξέλιξη.</string>
-    <string name="voice_record_noise_fallback">Η μείωση θορύβου της συσκευής δεν είναι διαθέσιμη. Η εγγραφή γίνεται με τον φυσικό ήχο του μικροφώνου.</string>
+    <string name="voice_record_noise_fallback">Η μείωση θορύβου της συσκευής δεν είναι διαθέσιμη. Η εγγραφή γίνεται χωρίς μείωση θορύβου.</string>
     <string name="voice_record_finalize_failed">Δεν ήταν δυνατή η ολοκλήρωση της φωνητικής εγγραφής.</string>
     <string name="voice_record_too_short">Η εγγραφή ήταν πολύ σύντομη.</string>
-    <string name="voice_record_permission_denied">Για την εγγραφή φωνητικών μηνυμάτων απαιτείται άδεια πρόσβασης στο μικρόφωνο. Χορηγήστε την στις ρυθμίσεις συστήματος και δοκιμάστε ξανά.</string>
+    <string name="voice_record_permission_denied">Για την εγγραφή φωνητικών μηνυμάτων απαιτείται άδεια πρόσβασης στο μικρόφωνο. Δώστε την άδεια από τις ρυθμίσεις της συσκευής και δοκιμάστε ξανά.</string>
     <string name="voice_send_failed">Η αποστολή του φωνητικού μηνύματος απέτυχε.</string>
     <string name="voice_send_conversation_gone">Η συνομιλία δεν υπάρχει πια.</string>
     <string name="voice_send_irc_rejected">Η μεταφόρτωση ολοκληρώθηκε, αλλά το μήνυμα απορρίφθηκε από το IRC (%1$s).</string>
@@ -222,7 +222,7 @@
     <string name="voice_send_upload_incomplete">Η μεταφόρτωση δεν ολοκληρώθηκε.</string>
     <string name="read_aloud_headphones_disconnected">Η εκφώνηση σταμάτησε επειδή αποσυνδέθηκαν τα ακουστικά.</string>
     <string name="read_aloud_room_unavailable">Η εκφώνηση σταμάτησε επειδή η συνομιλία δεν είναι διαθέσιμη ή βρίσκεται σε σίγαση.</string>
-    <string name="read_aloud_sender_hidden">Η εκφώνηση σταμάτησε επειδή τα μηνύματα αυτού του αποστολέα εξαιρούνται από την εκφώνηση.</string>
+    <string name="read_aloud_sender_hidden">Η εκφώνηση σταμάτησε επειδή τα μηνύματα αυτού του αποστολέα δεν διαβάζονται δυνατά.</string>
     <string name="read_aloud_other_audio">Διακόψτε την εγγραφή ή οποιαδήποτε άλλη αναπαραγωγή ήχου πριν από την εκφώνηση των εισερχόμενων μηνυμάτων.</string>
     <string name="read_aloud_options_changed">Οι επιλογές φωνής άλλαξαν. Ανοίξτε τις ξανά.</string>
     <string name="read_aloud_save_failed">Δεν ήταν δυνατή η αποθήκευση των επιλογών φωνής.</string>
@@ -246,7 +246,7 @@
     <string name="read_aloud_configure_failed">Δεν ήταν δυνατή η ρύθμιση της εγκατεστημένης φωνής.</string>
     <string name="read_aloud_synthesis_failed">Η σύνθεση ομιλίας με την εγκατεστημένη μηχανή απέτυχε.</string>
     <string name="read_aloud_synthesis_interrupted">Η σύνθεση ομιλίας με την εγκατεστημένη μηχανή διακόπηκε.</string>
-    <string name="read_aloud_synthesis_rejected">Η εγκατεστημένη μηχανή ομιλίας δεν μπόρεσε να συνθέσει ομιλία για αυτό το μήνυμα.</string>
+    <string name="read_aloud_synthesis_rejected">Η εγκατεστημένη μηχανή σύνθεσης ομιλίας δεν μπόρεσε να εκφωνήσει αυτό το μήνυμα.</string>
     <string name="read_aloud_synthesis_timeout">Έληξε ο χρόνος αναμονής για τη σύνθεση ομιλίας με την εγκατεστημένη μηχανή.</string>
     <string name="read_aloud_synthesis_no_audio">Η εγκατεστημένη μηχανή δεν επέστρεψε ήχο.</string>
     <string name="read_aloud_position_with_skipped">%1$s · %2$s</string>
@@ -255,7 +255,7 @@
     <string name="connection_notification_channel">Κατάσταση σύνδεσης</string>
     <string name="connection_notification_starting">Έναρξη συνδέσεων…</string>
     <string name="connection_notification_empty">Δεν υπάρχουν ενεργά δίκτυα</string>
-    <string name="connection_notification_public">Υπηρεσία σύνδεσης του IRC</string>
+    <string name="connection_notification_public">Υπηρεσία σύνδεσης στο IRC</string>
     <string name="connection_notification_disconnect">Αποσύνδεση</string>
     <string name="connection_notification_network">Δίκτυο</string>
     <string name="connection_notification_network_state">%1$s: %2$s</string>
@@ -302,7 +302,7 @@
     <string name="invite_error_bouncer_invalid_tls">Ο bouncer επέστρεψε μη έγκυρα μεταδεδομένα TLS</string>
     <string name="invite_error_bouncer_invalid_port">Ο bouncer επέστρεψε μη έγκυρη θύρα ανάντη διακομιστή</string>
     <string name="invite_error_not_direct">Μόνο οι καταχωρίσεις δικτύων με απευθείας σύνδεση έχουν απευθείας τελικά σημεία</string>
-    <string name="invite_error_bouncer_hidden_endpoint">Αυτός ο bouncer δεν διαθέτει προς χρήση το ανάντη τελικό σημείο IRC του</string>
+    <string name="invite_error_bouncer_hidden_endpoint">Αυτός ο bouncer δεν κοινοποιεί τη διεύθυνση σύνδεσης του ανάντη διακομιστή IRC</string>
     <string name="invite_error_server_password_required">Αυτός ο διακομιστής απαιτεί κωδικό πρόσβασης που δεν κοινοποιείται μέσω προσκλήσεων</string>
     <string name="invite_error_nickname">Επιλέξτε ψευδώνυμο χωρίς κενά, κόμματα ή σύμβολα καναλιών</string>
     <string name="invite_error_leave">Δεν ήταν δυνατή η αποχώρηση από την πρόσκληση</string>
@@ -320,7 +320,7 @@
     <string name="invite_error_invalid_server_host">Μη έγκυρη διεύθυνση διακομιστή</string>
     <string name="invite_error_invalid_server_port">Μη έγκυρη θύρα διακομιστή</string>
     <string name="invite_error_invalid_certificate_pin">Μη έγκυρο αποτύπωμα πιστοποιητικού</string>
-    <string name="invite_error_plaintext_certificate_pin">Μια πρόσκληση απλού κειμένου δεν μπορεί να περιέχει αποτύπωμα πιστοποιητικού</string>
+    <string name="invite_error_plaintext_certificate_pin">Μια πρόσκληση για μη κρυπτογραφημένη σύνδεση δεν μπορεί να περιέχει αποτύπωμα πιστοποιητικού</string>
     <string name="invite_error_invalid_channel">Μη έγκυρο κανάλι</string>
     <string name="invite_error_invalid_channel_key">Μη έγκυρο κλειδί καναλιού</string>
     <string name="invite_error_invalid_contact_nickname">Μη έγκυρο ψευδώνυμο επαφής</string>
@@ -390,7 +390,7 @@
     <string name="notification_projection_send_no_connection">Δεν ήταν δυνατή η σύνδεση. Ανοίξτε το motd και δοκιμάστε ξανά.</string>
     <string name="notification_projection_send_no_chat">Αυτή η συνομιλία δεν είναι πλέον διαθέσιμη</string>
     <string name="notification_projection_send_unsupported">Αυτή η συνομιλία δεν μπορεί να λάβει μηνύματα</string>
-    <string name="notification_projection_retry">Δοκιμή ξανά</string>
+    <string name="notification_projection_retry">Νέα προσπάθεια</string>
     <string name="notification_projection_shortcut_on_network">%1$s στο %2$s</string>
     <string name="direct_share_confirm_title">Να προστεθεί το κοινοποιημένο κείμενο στο %1$s;</string>
     <string name="direct_share_add_to_draft">Προσθήκη στο πρόχειρο</string>
@@ -413,9 +413,9 @@
     <string name="palette_editor_add_dark">Προσθήκη σκούρας λειτουργίας</string>
     <string name="palette_editor_remove_mode">Κατάργηση αυτής της λειτουργίας</string>
     <string name="palette_editor_mode_seed">Οι νέες λειτουργίες χρησιμοποιούν αρχικά τα χρώματα του MOTD. Πρέπει να παραμείνει τουλάχιστον μία λειτουργία.</string>
-    <string name="palette_editor_neutral_mask">Η επιλογή Χρήση χρωμάτων κειμένου του θέματος είναι απενεργοποιημένη: τα ουδέτερα χρώματα κειμένου ενδέχεται να υπερισχύουν των χρωμάτων που έχετε ορίσει. Η αποθήκευση δεν αλλάζει αυτή τη ρύθμιση.</string>
-    <string name="palette_editor_black_mask">Το Απόλυτο μαύρο υπερισχύει των σκούρων χρωμάτων φόντου και επιφανειών μόνο στην προεπισκόπηση με τις ενεργές ρυθμίσεις, όχι στο αρχείο της παλέτας σας.</string>
-    <string name="palette_editor_nick_mask">Με την τρέχουσα ρύθμιση για τα ψευδώνυμα, αυτά τα χρώματα δεν χρησιμοποιούνται. Για να τα χρησιμοποιήσετε, επιλέξτε Χρώματα ψευδωνύμων του θέματος στην Εμφάνιση. Η αποθήκευση δεν αλλάζει αυτή τη ρύθμιση.</string>
+    <string name="palette_editor_neutral_mask">Η επιλογή «Χρήση χρωμάτων κειμένου του θέματος» είναι απενεργοποιημένη: τα ουδέτερα χρώματα κειμένου ενδέχεται να υπερισχύουν των χρωμάτων που έχετε ορίσει. Η αποθήκευση δεν αλλάζει αυτή τη ρύθμιση.</string>
+    <string name="palette_editor_black_mask">Η επιλογή «Απόλυτο μαύρο» υπερισχύει των σκούρων χρωμάτων φόντου και επιφανειών μόνο στην προεπισκόπηση με τις ενεργές ρυθμίσεις, όχι στο αρχείο της παλέτας σας.</string>
+    <string name="palette_editor_nick_mask">Με την τρέχουσα ρύθμιση για τα ψευδώνυμα, αυτά τα χρώματα δεν χρησιμοποιούνται. Για να τα χρησιμοποιήσετε, στην ενότητα «Εμφάνιση» επιλέξτε «Χρώματα ψευδωνύμων του θέματος». Η αποθήκευση δεν αλλάζει αυτή τη ρύθμιση.</string>
     <string name="palette_editor_primary">Κύριο χρώμα έμφασης</string>
     <string name="palette_editor_secondary">Δευτερεύον χρώμα έμφασης</string>
     <string name="palette_editor_tertiary">Τριτεύον χρώμα έμφασης</string>
@@ -470,7 +470,7 @@
     <string name="palette_contribution">Εξαγάγετε μια παλέτα με φωτεινή και σκούρα λειτουργία και έπειτα υποβάλετε το αρχείο της μέσω του αποθετηρίου παλετών του MOTD. Δεν μεταφορτώνεται τίποτα αυτόματα.</string>
     <string name="palette_contribute">Συνεισφορά</string>
     <string name="palette_delete_title">Να διαγραφεί η παλέτα;</string>
-    <string name="palette_delete_active">Αυτή η παλέτα είναι επιλεγμένη. Αν τη διαγράψετε, η παλέτα επανέρχεται στα Χρώματα συσκευής μόνο για τις λειτουργίες στις οποίες έχει αντιστοιχιστεί. Η λειτουργία χρωμάτων παραμένει αμετάβλητη.</string>
+    <string name="palette_delete_active">Αυτή η παλέτα είναι επιλεγμένη. Αν τη διαγράψετε, μόνο οι λειτουργίες που τη χρησιμοποιούν θα επανέλθουν στην επιλογή «Χρώματα συσκευής». Η λειτουργία χρωμάτων παραμένει αμετάβλητη.</string>
     <string name="palette_delete">Διαγραφή</string>
     <string name="palette_cancel">Ακύρωση</string>
     <string name="palette_edit">Επεξεργασία</string>
@@ -480,7 +480,7 @@
     <string name="palette_storage_error">Δεν ήταν δυνατή η ανάγνωση των αποθηκευμένων παλετών. Μπορείτε να επιλέξετε με ασφάλεια μια ενσωματωμένη παλέτα ή να κάνετε επαναφορά από ένα ελεγμένο αντίγραφο ασφαλείας των ρυθμίσεων.</string>
     <string name="profile_user_title">Προφίλ χρήστη</string>
     <string name="profile_channel_title">Προφίλ καναλιού</string>
-    <string name="profile_network_entry_summary">Δείτε και δημοσιεύστε το προφίλ σας στο IRCv3 σε αυτό το δίκτυο</string>
+    <string name="profile_network_entry_summary">Δείτε και δημοσιεύστε το προφίλ IRCv3 σας σε αυτό το δίκτυο</string>
     <string name="profile_entry_unavailable">Απαιτείται σύνδεση που να υποστηρίζει μεταδεδομένα προφίλ IRCv3</string>
     <string name="profile_editor_loading">Φόρτωση προφίλ…</string>
     <string name="profile_editor_identity">Ταυτότητα IRC: %1$s</string>
@@ -544,8 +544,8 @@
     <string name="palette_contribute_open_repo">Άνοιγμα αποθετηρίου</string>
     <string name="palette_copy_suffix">" (αντίγραφο)"</string>
     <string name="palette_dark_only">Μόνο σκοτεινή</string>
-    <string name="palette_editor_add_dark_before_apply">Προσθέστε μια σκοτεινή παραλλαγή πριν εφαρμόσετε την παλέτα στο σκοτεινό θέμα</string>
-    <string name="palette_editor_add_light_before_apply">Προσθέστε μια φωτεινή παραλλαγή πριν εφαρμόσετε την παλέτα στο φωτεινό θέμα</string>
+    <string name="palette_editor_add_dark_before_apply">Προσθέστε μια σκούρα παραλλαγή πριν εφαρμόσετε την παλέτα στη σκούρα λειτουργία</string>
+    <string name="palette_editor_add_light_before_apply">Προσθέστε μια φωτεινή παραλλαγή πριν εφαρμόσετε την παλέτα στη φωτεινή λειτουργία</string>
     <string name="palette_editor_assignment_value">Εφαρμογή παλέτας σε: %1$s</string>
     <string name="palette_editor_color_value">%1$s · %2$s</string>
     <string name="palette_editor_draft_missing">Δεν βρέθηκε το πρόχειρο της παλέτας</string>
@@ -590,9 +590,9 @@
     <string name="palette_preview_update_missing">Η παλέτα προς ενημέρωση δεν είναι πλέον εγκατεστημένη</string>
     <string name="palette_preview_update_newer">Έχει ήδη εγκατασταθεί νεότερη αναθεώρηση</string>
     <string name="palette_preview_update_notice">Ενημερώστε αυτή την εγκατεστημένη παλέτα χωρίς να αλλάξετε την επιλεγμένη παλέτα ή τη λειτουργία χρωμάτων.</string>
-    <string name="palette_preview_update_tracking_changed">Η παλέτα προς ενημέρωση δεν παρακολουθεί πλέον αυτή την παλέτα του καταλόγου</string>
+    <string name="palette_preview_update_tracking_changed">Η παλέτα προς ενημέρωση δεν είναι πλέον συνδεδεμένη με αυτή την παλέτα του καταλόγου</string>
     <string name="palette_preview_update_untrusted">Η ενημέρωση απαιτεί αξιόπιστο στιγμιότυπο του καταλόγου</string>
-    <string name="palette_preview_update_wrong_palette">Η παλέτα προς ενημέρωση δεν παρακολουθεί αυτή την παλέτα του καταλόγου</string>
+    <string name="palette_preview_update_wrong_palette">Η παλέτα προς ενημέρωση δεν είναι συνδεδεμένη με αυτή την παλέτα του καταλόγου</string>
     <string name="palette_revision">Αναθεώρηση %1$d</string>
     <string name="palette_save_failed">Δεν ήταν δυνατή η αποθήκευση της παλέτας</string>
     <string name="palette_catalog_refresh_failed">Δεν ήταν δυνατή η ανανέωση του καταλόγου της κοινότητας. Δοκιμάστε ξανά.</string>
@@ -694,7 +694,7 @@
     <string name="settings_search_keywords_nickname_tap_action">ψευδώνυμο αναφορά εισαγωγή μενού χρήστη πάτημα</string>
     <string name="settings_search_keywords_notification_mute_while_away">σίγαση ειδοποιήσεων κατά την απουσία κατάσταση <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="settings_search_keywords_notification_quiet_hours">ώρες ησυχίας νυχτερινό πρόγραμμα σίγαση ώρα ύπνου</string>
-    <string name="settings_search_keywords_notifications">ειδοποιήσεις ειδοποιήσεις αναφορών σίγαση παρακολούθηση όλα τα μηνύματα απόρρητο προεπισκοπήσεις οθόνη κλειδώματος <xliff:g id="technical_term_1">%1$s</xliff:g> Auto</string>
+    <string name="settings_search_keywords_notifications">ειδοποιήσεις αναφορές σίγαση παρακολούθηση όλα τα μηνύματα απόρρητο προεπισκοπήσεις οθόνη κλειδώματος <xliff:g id="technical_term_1">%1$s</xliff:g> Auto</string>
     <string name="settings_search_keywords_persistent_delivery">μόνιμη σύνδεση</string>
     <string name="settings_search_keywords_presence">είσοδος στο κανάλι αποχώρηση από το κανάλι αποσύνδεση απουσία</string>
     <string name="settings_search_keywords_profile_display_name_first"><xliff:g id="technical_term_1">%1$s</xliff:g> ταυτότητα προφίλ ψευδώνυμο σειρά ονομάτων καναλιών</string>
@@ -734,7 +734,7 @@
     <string name="palette_pair_summary">Φωτεινή: %1$s · Σκούρα: %2$s</string>
     <string name="skip_splash_screen">Παράλειψη οθόνης εκκίνησης</string>
     <string name="settings_surface_effects">Διαφάνεια και θόλωση</string>
-    <string name="settings_surface_effects_desc">Η αδιαφάνεια και η θόλωση των επιφανειών ρυθμίζονται ανεξάρτητα. Η απενεργοποίηση καταργεί τη θόλωση και κάνει αδιαφανή τα φόντα με μη μηδενική αδιαφάνεια, χωρίς να αλλάζει τις αποθηκευμένες τιμές. Στο Android 12 και νεότερες εκδόσεις θολώνει το ζωντανό φόντο. Στις παλαιότερες συσκευές διατηρείται η απόχρωση.</string>
+    <string name="settings_surface_effects_desc">Η αδιαφάνεια και η θόλωση των επιφανειών ρυθμίζονται ανεξάρτητα. Η απενεργοποίηση καταργεί τη θόλωση και κάνει αδιαφανή τα φόντα με μη μηδενική αδιαφάνεια, χωρίς να αλλάζει τις αποθηκευμένες τιμές. Στο Android 12 και σε νεότερες εκδόσεις, η θόλωση εφαρμόζεται σε πραγματικό χρόνο στο περιεχόμενο πίσω από την επιφάνεια. Στις παλαιότερες συσκευές διατηρείται η απόχρωση.</string>
     <string name="settings_surface_effects_on">Ενεργό</string>
     <string name="settings_surface_effects_off">Ανενεργό</string>
     <string name="settings_surface_effects_master">Ενεργοποίηση διαφάνειας και θόλωσης</string>
@@ -780,7 +780,7 @@
     <string name="network_activity_current">Δίκτυα</string>
     <string name="network_activity_active">Τρέχοντα προβλήματα · %1$d</string>
     <string name="network_activity_recent">Πρόσφατη δραστηριότητα · %1$d</string>
-    <string name="network_activity_no_issues">Δεν υπάρχουν προβλήματα χωρίς επιβεβαίωση</string>
+    <string name="network_activity_no_issues">Δεν υπάρχουν προβλήματα που να μην έχετε δει</string>
     <string name="network_activity_session_note">Μόνο για την τρέχουσα συνεδρία. Η εκκαθάριση διαγράφει την πρόσφατη δραστηριότητα, όχι τα ενεργά προβλήματα.</string>
     <string name="network_activity_show">Εμφάνιση</string>
     <string name="network_activity_hide">Απόκρυψη</string>
@@ -794,8 +794,8 @@
     <string name="network_activity_hide_details_target">Απόκρυψη λεπτομερειών προβλήματος για %1$s</string>
     <string name="network_activity_more_target">Ενέργειες δικτύου για %1$s</string>
     <plurals name="network_activity_acknowledged_count">
-        <item quantity="one">%1$d επιβεβαιωμένο πρόβλημα παραμένει ενεργό</item>
-        <item quantity="other">%1$d επιβεβαιωμένα προβλήματα παραμένουν ενεργά</item>
+        <item quantity="one">%1$d πρόβλημα που έχετε ήδη δει παραμένει ενεργό</item>
+        <item quantity="other">%1$d προβλήματα που έχετε ήδη δει παραμένουν ενεργά</item>
     </plurals>
     <plurals name="network_activity_issue_count">
         <item quantity="one">Πρόβλημα δικτύου (%1$d)</item>
@@ -811,7 +811,7 @@
     <string name="chatlist_seasonal_halloween">Κάντε τη νυχτερίδα να φτερουγίσει</string>
     <string name="chatlist_seasonal_christmas">Τινάξτε τις νιφάδες χιονιού</string>
     <string name="chatlist_seasonal_new_year">Γιορτάστε το %1$s</string>
-    <string name="chatlist_seasonal_orthodox_easter">Ανάψτε τον σταυρό του Ορθόδοξου Πάσχα</string>
+    <string name="chatlist_seasonal_orthodox_easter">Φωτίστε τον σταυρό του ορθόδοξου Πάσχα</string>
     <string name="network_activity_unavailable">Το ιστορικό δεν είναι διαθέσιμο</string>
     <string name="network_activity_certificate_pending">Εκκρεμεί απόφαση για το πιστοποιητικό στο παράθυρο ασφαλείας</string>
     <string name="network_activity_connection_issue">Η σύνδεση απέτυχε</string>
@@ -835,8 +835,8 @@
     <string name="network_activity_open_chat_target">Άνοιγμα συνομιλίας %1$s</string>
     <string name="network_activity_retry_history">Νέα προσπάθεια συγχρονισμού ιστορικού</string>
     <string name="network_activity_retry_target">Νέα προσπάθεια συγχρονισμού ιστορικού για %1$s</string>
-    <string name="network_activity_acknowledge">Επιβεβαίωση προβλήματος</string>
-    <string name="network_activity_acknowledge_target">Επιβεβαίωση προβλήματος για %1$s</string>
+    <string name="network_activity_acknowledge">Σήμανση ως αναγνωσμένου</string>
+    <string name="network_activity_acknowledge_target">Σήμανση του προβλήματος για %1$s ως αναγνωσμένου</string>
     <string name="chatlist_empty_title">Δεν υπάρχουν ακόμη συνομιλίες</string>
     <string name="chatlist_empty_message">Συνδεθείτε σε ένα δίκτυο για να ξεκινήσετε μια συνομιλία.</string>
     <string name="chatlist_no_networks_title">Δεν έχουν ρυθμιστεί δίκτυα</string>
@@ -863,8 +863,8 @@
     <string name="new_sheet_channel_key_optional">Κλειδί καναλιού (προαιρετικό)</string>
     <string name="new_sheet_channel_key">Κλειδί καναλιού</string>
     <string name="new_sheet_hide_channel_key">Απόκρυψη πεδίου κλειδιού καναλιού</string>
-    <string name="new_sheet_expanded">Σε ανάπτυξη</string>
-    <string name="new_sheet_collapsed">Σε σύμπτυξη</string>
+    <string name="new_sheet_expanded">Ανοιχτό</string>
+    <string name="new_sheet_collapsed">Κλειστό</string>
     <string name="new_sheet_nick_hint">Ψευδώνυμο</string>
     <string name="new_sheet_nick_guidance">Πληκτρολογήστε ένα ψευδώνυμο. Τα γνωστά ψευδώνυμα εμφανίζονται ως προτάσεις.</string>
     <string name="new_sheet_browse">Περιήγηση στα κανάλια</string>
@@ -898,8 +898,8 @@
     <string name="onboarding_certificate_help">Σχετικά με τα αρχεία πιστοποιητικών</string>
     <string name="onboarding_nickserv_options">Σύνδεση μέσω NickServ (προαιρετική)</string>
     <string name="onboarding_connection_details">Στοιχεία σύνδεσης</string>
-    <string name="onboarding_disclosure_expanded">Σε ανάπτυξη</string>
-    <string name="onboarding_disclosure_collapsed">Σε σύμπτυξη</string>
+    <string name="onboarding_disclosure_expanded">Ανοιχτό</string>
+    <string name="onboarding_disclosure_collapsed">Κλειστό</string>
     <string name="onboarding_field_host">Κεντρικός υπολογιστής</string>
     <string name="onboarding_field_port">Θύρα</string>
     <string name="onboarding_field_tls">Χρήση TLS</string>
@@ -932,13 +932,13 @@
     <string name="onboarding_auth_cert_unavailable">Το Android δεν μπόρεσε να ανοίξει τη ρύθμιση πιστοποιητικού. Ελέγξτε τις ρυθμίσεις διαπιστευτηρίων της συσκευής σας και δοκιμάστε την επιλογή «Χρήση εγκατεστημένου πιστοποιητικού».</string>
     <string name="onboarding_auth_cert_selected">Πιστοποιητικό: %1$s</string>
     <string name="network_guidance_title">Ρύθμιση λογαριασμού %1$s</string>
-    <string name="network_guidance_libera">Νέος λογαριασμός: συνδεθείτε με την «Ταυτοποίηση» στην επιλογή «Καμία», εγγραφείτε και επαληθεύστε τη διεύθυνση email σας. Έπειτα επιστρέψτε στις ρυθμίσεις δικτύου. Υπάρχων λογαριασμός: επιλέξτε SASL PLAIN. Στο «Όνομα χρήστη SASL» εισαγάγετε το όνομα του λογαριασμού σας (το κύριο καταχωρισμένο ψευδώνυμο) και στο «Κωδικός πρόσβασης» τον κωδικό του λογαριασμού σας.</string>
+    <string name="network_guidance_libera">Νέος λογαριασμός: επιλέξτε «Καμία» στη ρύθμιση «Ταυτοποίηση», συνδεθείτε, εγγραφείτε και επαληθεύστε τη διεύθυνση email σας. Έπειτα επιστρέψτε στις ρυθμίσεις δικτύου. Υπάρχων λογαριασμός: επιλέξτε SASL PLAIN. Στο πεδίο «Όνομα χρήστη SASL» εισαγάγετε το όνομα του λογαριασμού σας (το κύριο καταχωρισμένο ψευδώνυμο) και στο πεδίο «Κωδικός πρόσβασης» τον κωδικό του λογαριασμού σας.</string>
     <string name="network_guidance_oftc">Το OFTC δεν υποστηρίζει SASL. Αφού συνδεθείτε, εγγραφείτε μέσω NickServ. Έπειτα επιστρέψτε εδώ και χρησιμοποιήστε τις επιλογές «Καμία», «Κωδικός πρόσβασης NickServ» και «Πρώτα το ψευδώνυμο, μετά ο κωδικός πρόσβασης». Το CertFP είναι διαθέσιμο ως επιλογή για προχωρημένους στον επίσημο οδηγό.</string>
     <string name="network_guidance_efnet">Το EFnet δεν διαθέτει λογαριασμούς δικτύου ούτε καταχώριση ψευδωνύμων. Χρησιμοποιήστε ένα διαθέσιμο ψευδώνυμο, αφήστε την «Ταυτοποίηση» στην επιλογή «Καμία» και μην συμπληρώσετε τα πεδία διαπιστευτηρίων.</string>
-    <string name="network_guidance_ircnet">Τα ψευδώνυμα στο IRCnet είναι ανεξάρτητα από τους λογαριασμούς. Δημιουργήστε έναν λογαριασμό SASL στον ιστό και διαπιστευτήριο PLAIN και, στη συνέχεια, επιλέξτε SASL PLAIN. Στο «Όνομα χρήστη SASL» εισαγάγετε το αναγνωριστικό σύνδεσης στον ιστό, όχι το ψευδώνυμό σας. Στο «Κωδικός πρόσβασης» εισαγάγετε τον κωδικό του διαπιστευτηρίου.</string>
+    <string name="network_guidance_ircnet">Τα ψευδώνυμα στο IRCnet είναι ανεξάρτητα από τους λογαριασμούς. Δημιουργήστε έναν λογαριασμό SASL στον ιστό και διαπιστευτήριο PLAIN και, στη συνέχεια, επιλέξτε SASL PLAIN. Στο πεδίο «Όνομα χρήστη SASL» εισαγάγετε το αναγνωριστικό σύνδεσης στον ιστό, όχι το ψευδώνυμό σας. Στο πεδίο «Κωδικός πρόσβασης» εισαγάγετε τον κωδικό του διαπιστευτηρίου.</string>
     <string name="network_guidance_dalnet">Το DALnet δεν υποστηρίζει SASL. Συνδεθείτε με την επιλογή «Καμία», καταχωρίστε το ψευδώνυμό σας και επιβεβαιώστε τη διεύθυνση email σας. Έπειτα επιστρέψτε εδώ και χρησιμοποιήστε τον «Κωδικό πρόσβασης NickServ» με την επιλογή «Πρώτα το ψευδώνυμο, μετά ο κωδικός πρόσβασης».</string>
-    <string name="network_guidance_rizon">Νέος λογαριασμός: συνδεθείτε με την «Ταυτοποίηση» στην επιλογή «Καμία», καταχωρίστε το ψευδώνυμό σας και επιβεβαιώστε τη διεύθυνση email σας. Έπειτα επιστρέψτε στις ρυθμίσεις δικτύου. Υπάρχων λογαριασμός: επιλέξτε SASL PLAIN. Στο «Όνομα χρήστη SASL» εισαγάγετε το καταχωρισμένο ψευδώνυμο ή τον λογαριασμό σας και στο «Κωδικός πρόσβασης» τον κωδικό σας στο NickServ.</string>
-    <string name="network_guidance_snoonet">Νέος λογαριασμός: συνδεθείτε με την «Ταυτοποίηση» στην επιλογή «Καμία», καταχωρίστε και επαληθεύστε το ψευδώνυμό σας. Έπειτα επιστρέψτε στις ρυθμίσεις δικτύου. Υπάρχων λογαριασμός: επιλέξτε SASL PLAIN. Στο «Όνομα χρήστη SASL» εισαγάγετε τον κύριο λογαριασμό σας στο NickServ και στο «Κωδικός πρόσβασης» τον κωδικό του λογαριασμού σας.</string>
+    <string name="network_guidance_rizon">Νέος λογαριασμός: επιλέξτε «Καμία» στη ρύθμιση «Ταυτοποίηση», συνδεθείτε, καταχωρίστε το ψευδώνυμό σας και επιβεβαιώστε τη διεύθυνση email σας. Έπειτα επιστρέψτε στις ρυθμίσεις δικτύου. Υπάρχων λογαριασμός: επιλέξτε SASL PLAIN. Στο πεδίο «Όνομα χρήστη SASL» εισαγάγετε το καταχωρισμένο ψευδώνυμο ή το όνομα του λογαριασμού σας και στο πεδίο «Κωδικός πρόσβασης» τον κωδικό σας στο NickServ.</string>
+    <string name="network_guidance_snoonet">Νέος λογαριασμός: επιλέξτε «Καμία» στη ρύθμιση «Ταυτοποίηση», συνδεθείτε, καταχωρίστε και επαληθεύστε το ψευδώνυμό σας. Έπειτα επιστρέψτε στις ρυθμίσεις δικτύου. Υπάρχων λογαριασμός: επιλέξτε SASL PLAIN. Στο πεδίο «Όνομα χρήστη SASL» εισαγάγετε το όνομα του κύριου λογαριασμού σας στο NickServ και στο πεδίο «Κωδικός πρόσβασης» τον κωδικό του λογαριασμού σας.</string>
     <string name="network_guidance_irchighway">Το IRCHighWay δεν υποστηρίζει SASL. Αφού συνδεθείτε, καταχωρίστε το ψευδώνυμό σας. Έπειτα επιστρέψτε εδώ και χρησιμοποιήστε τις επιλογές «Καμία», «Κωδικός πρόσβασης NickServ» και «Μόνο κωδικός πρόσβασης».</string>
     <string name="network_guidance_quakenet">Οι λογαριασμοί Q του QuakeNet δεν είναι λογαριασμοί SASL ή NickServ. Αφήστε την ταυτοποίηση motd στην επιλογή «Καμία», δημιουργήστε έναν λογαριασμό Q και, αφού συνδεθείτε, ταυτοποιηθείτε μη αυτόματα ακολουθώντας την επίσημη διαδικασία /auth.</string>
     <string name="network_guidance_undernet">Στο Undernet δεν γίνεται καταχώριση ψευδωνύμων. Το όνομα χρήστη CService είναι ξεχωριστό. Αφήστε την «Ταυτοποίηση» στην επιλογή «Καμία». Για προαιρετική είσοδο κατά τη σύνδεση, συμπληρώστε το πεδίο «Κωδικός πρόσβασης διακομιστή» με την επίσημη σύνταξη PASS, όπως +x! username password. Αυτή η προεπιλογή δεν χρησιμοποιεί κρυπτογράφηση.</string>
@@ -949,7 +949,7 @@
     <string name="password_show">Εμφάνιση κωδικού πρόσβασης</string>
     <string name="password_hide">Απόκρυψη κωδικού πρόσβασης</string>
     <string name="onboarding_connect_title">Σύνδεση σε εξέλιξη</string>
-    <string name="onboarding_connect_retry">Δοκιμή ξανά</string>
+    <string name="onboarding_connect_retry">Νέα προσπάθεια</string>
     <string name="onboarding_connect_networks_title">Δίκτυα του bouncer</string>
     <string name="onboarding_connect_import_hint">Επιλέξτε τα δίκτυα που θέλετε να εισαγάγετε.</string>
     <string name="onboarding_bouncer_discovery_loading">Αναζήτηση δικτύων του bouncer…</string>
@@ -998,8 +998,8 @@
     <string name="settings_folder_layout_tabs">Καρτέλες</string>
     <string name="settings_folder_layout_tabs_desc">Εμφάνιση των φακέλων σε γραμμή καρτελών.</string>
     <string name="settings_show_folder_chats_in_all">Εμφάνιση των συνομιλιών των φακέλων στην προβολή «Όλες»</string>
-    <string name="settings_show_folder_chats_in_all_desc">Να εμφανίζονται στην καρτέλα «Όλα» και οι συνομιλίες που έχουν τοποθετηθεί σε φακέλους.</string>
-    <string name="settings_show_folder_chats_in_all_disabled_explanation">Επιλέξτε «Καρτέλες» στους «Φακέλους λίστας συνομιλιών» για να αλλάξετε αυτή τη ρύθμιση.</string>
+    <string name="settings_show_folder_chats_in_all_desc">Να εμφανίζονται στην καρτέλα «Όλες» και οι συνομιλίες που έχουν τοποθετηθεί σε φακέλους.</string>
+    <string name="settings_show_folder_chats_in_all_disabled_explanation">Στη ρύθμιση «Φάκελοι στη λίστα συνομιλιών», επιλέξτε «Καρτέλες» για να αλλάξετε αυτή τη ρύθμιση.</string>
     <string name="settings_seasonal_wordmarks">Κρυφές εποχιακές εκπλήξεις</string>
     <string name="settings_seasonal_wordmarks_desc">Εμφάνιση εορταστικών γραφικών στο λογότυπο της λίστας συνομιλιών, με δυνατότητα πατήματος.</string>
     <string name="settings_delivery">Παράδοση μηνυμάτων</string>
@@ -1042,9 +1042,9 @@
     <string name="notification_watch_forever">Ειδοποιήσεις για όλα τα μηνύματα: χωρίς λήξη</string>
     <string name="notification_settings_loading">Φόρτωση ρυθμίσεων ειδοποιήσεων…</string>
     <string name="notification_settings_unavailable_short">Οι ρυθμίσεις ειδοποιήσεων δεν είναι διαθέσιμες</string>
-    <string name="notification_settings_unavailable">Δεν ήταν δυνατή η φόρτωση των ρυθμίσεων ειδοποιήσεων. Οι ειδοποιήσεις μηνυμάτων παραμένουν απενεργοποιημένες μέχρι να ολοκληρωθεί επιτυχώς νέα προσπάθεια.</string>
+    <string name="notification_settings_unavailable">Δεν ήταν δυνατή η φόρτωση των ρυθμίσεων ειδοποιήσεων. Οι ειδοποιήσεις μηνυμάτων παραμένουν απενεργοποιημένες μέχρι να φορτωθούν οι ρυθμίσεις.</string>
     <string name="notification_channel_unavailable">Οι ρυθμίσεις ειδοποιήσεων δεν είναι διαθέσιμες. Δοκιμάστε ξανά από Ρυθμίσεις → Ειδοποιήσεις.</string>
-    <string name="notification_settings_retry">Δοκιμή ξανά</string>
+    <string name="notification_settings_retry">Νέα προσπάθεια</string>
     <string name="notification_settings_save_failed">Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων ειδοποιήσεων.</string>
     <string name="notification_unified_push_disclosure">Το UnifiedPush παραδίδει άμεσα μηνύματα και αναφορές όταν το motd βρίσκεται σε αναστολή λειτουργίας. Για τη συνήθη κίνηση των καναλιών, οι ειδοποιήσεις για όλα τα μηνύματα λειτουργούν μόνο όσο υπάρχει σύνδεση.</string>
     <string name="settings_delivery_method">Μέθοδος παράδοσης</string>
@@ -1058,7 +1058,7 @@
     <string name="settings_delivery_push_install_distributor">Εγκατάσταση διανομέα</string>
     <string name="settings_delivery_push_choose">Επιλογή διανομέα</string>
     <string name="settings_delivery_push_change">Αλλαγή διανομέα</string>
-    <string name="settings_delivery_push_retry">Δοκιμή ξανά</string>
+    <string name="settings_delivery_push_retry">Νέα προσπάθεια</string>
     <string name="settings_delivery_push_fix_notifications">Ενεργοποίηση ειδοποιήσεων</string>
     <string name="settings_delivery_notifications_blocked">Οι ειδοποιήσεις έχουν αποκλειστεί</string>
     <string name="settings_delivery_notifications_blocked_desc">Ο συγχρονισμός ενδέχεται να συνεχιστεί ακόμη κι αν έχουν αποκλειστεί οι ειδοποιήσεις μηνυμάτων και κατάστασης. Ενεργοποιήστε τις ειδοποιήσεις στις ρυθμίσεις Android για να τις λαμβάνετε.</string>
@@ -1081,11 +1081,11 @@
     <string name="settings_delivery_push_status_partial">UnifiedPush: ενεργό με εφεδρική σύνδεση μέσω socket</string>
     <string name="settings_delivery_push_status_attention">UnifiedPush: απαιτείται προσοχή</string>
     <plurals name="settings_delivery_push_coverage">
-        <item quantity="one">Προστατεύεται %1$d από %2$d δίκτυο</item>
-        <item quantity="other">Προστατεύονται %1$d από %2$d δίκτυα</item>
+        <item quantity="one">Δίκτυα με προστασία: %1$d από %2$d</item>
+        <item quantity="other">Δίκτυα με προστασία: %1$d από %2$d</item>
     </plurals>
     <string name="settings_delivery_push_last_success">Τελευταία επιτυχής παράδοση: %1$s</string>
-    <string name="settings_delivery_push_scope">Το push καλύπτει τα άμεσα μηνύματα και τα σημαντικά μηνύματα των καναλιών. Το υπόλοιπο ιστορικό των καναλιών συγχρονίζεται όταν ανοίγετε την εφαρμογή.</string>
+    <string name="settings_delivery_push_scope">Το push καλύπτει τα άμεσα μηνύματα και τα μηνύματα που επισημαίνονται στα κανάλια. Το υπόλοιπο ιστορικό των καναλιών συγχρονίζεται όταν ανοίγετε την εφαρμογή.</string>
     <string name="settings_delivery_push_error">Κατάσταση: %1$s</string>
     <string name="settings_delivery_push_distributor_url">https://f-droid.org/packages/io.heckel.ntfy/</string>
     <string name="settings_battery">Βελτιστοποίηση μπαταρίας</string>
@@ -1118,8 +1118,8 @@
     <string name="settings_transfers_section">Μεταφορές</string>
     <string name="settings_direct_connections">Απευθείας συνδέσεις</string>
     <string name="settings_direct_connections_summary">Μεταφορές αρχείων DCC και πολιτική ασφάλειας.</string>
-    <string name="settings_direct_connections_disclosure">Οι μεταφορές αρχείων DCC συνδέονται απευθείας με την άλλη πλευρά.</string>
-    <string name="settings_direct_connections_disclosure_desc">Το motd υποστηρίζει μόνο μεταφορές αρχείων DCC μέσω SEND και SSEND. Τα DCC CHAT και SCHAT δεν υποστηρίζονται σκόπιμα. Το απλό SEND δεν κρυπτογραφείται. Το SSEND κρυπτογραφείται, αλλά δεν επαληθεύεται η ταυτότητα της άλλης πλευράς.</string>
+    <string name="settings_direct_connections_disclosure">Κατά τη μεταφορά αρχείων μέσω DCC, η συσκευή σας συνδέεται απευθείας με την άλλη πλευρά.</string>
+    <string name="settings_direct_connections_disclosure_desc">Το motd υποστηρίζει μόνο μεταφορές αρχείων DCC μέσω SEND και SSEND. Το motd δεν υποστηρίζει τα DCC CHAT και SCHAT από επιλογή. Το απλό SEND δεν κρυπτογραφείται. Το SSEND κρυπτογραφείται, αλλά δεν επαληθεύεται η ταυτότητα της άλλης πλευράς.</string>
     <string name="settings_direct_connections_mode">Λειτουργία σύνδεσης</string>
     <string name="settings_direct_connections_mode_desc">Η επιλογή «Αυτόματα» χρησιμοποιεί ενεργή λήψη και απευθείας ενεργή αποστολή. Οι προσφορές μεταφοράς από ιδιωτικά ή τοπικά δίκτυα ή από LAN απαιτούν την επιλογή «Να επιτραπεί μία φορά». Τα δίκτυα που χρησιμοποιούν διακομιστή μεσολάβησης δεν τον παρακάμπτουν ποτέ. Σε αυτά, το απευθείας εξερχόμενο SEND δεν είναι διαθέσιμο μέχρι να ρυθμιστεί η αντίστροφη λειτουργία.</string>
     <string name="settings_direct_connections_recent">Πρόσφατες μεταφορές</string>
@@ -1137,7 +1137,7 @@
     <string name="settings_delivery_summary">Επιλέξτε πώς θα φτάνουν τα μηνύματα και διατηρήστε αξιόπιστη την παράδοση στο παρασκήνιο.</string>
     <string name="settings_networks_summary">Προσθέστε και διαχειριστείτε δίκτυα IRC, bouncers και στοιχεία σύνδεσης.</string>
     <string name="settings_uploads">Μεταφορτώσεις</string>
-    <string name="settings_uploads_summary">Επιλέξτε πού θα αποστέλλονται οι μεταφορτώσεις και ορίστε το απόρρητο, τη λήξη και τα όρια μεγέθους.</string>
+    <string name="settings_uploads_summary">Επιλέξτε πού θα ανεβαίνουν τα αρχεία και ρυθμίστε το απόρρητο, τον χρόνο λήξης και τα όρια μεγέθους.</string>
     <string name="settings_backup_restore">Δημιουργία αντιγράφων ασφαλείας και επαναφορά</string>
     <string name="settings_backup_restore_summary">Εξαγάγετε δίκτυα και ρυθμίσεις ή εισαγάγετέ τα σε αυτή τη συσκευή.</string>
     <string name="settings_about_summary">Έκδοση %1$s · Διαγνωστικά, άδεια χρήσης και σύνδεσμοι έργου.</string>
@@ -1151,10 +1151,10 @@
     <string name="labs_gestures_configure_desc">Επεξεργαστείτε τους δακτυλίους, τους τομείς και τις ενέργειες του μενού της σφαίρας.</string>
     <string name="labs_dickord_section">Γέφυρες</string>
     <string name="labs_dickord">Λειτουργία Dickord</string>
-    <string name="labs_dickord_desc">Περιηγηθείτε στους διακομιστές και στα άμεσα μηνύματα του Discord που συνδέονται μέσω της γέφυρας Dickord από το Discord στο IRC, με το θέμα του Motd σας.</string>
+    <string name="labs_dickord_desc">Περιηγηθείτε στους διακομιστές και στα άμεσα μηνύματα του Discord που συνδέονται μέσω της γέφυρας Dickord από το Discord στο IRC, με το θέμα που έχετε επιλέξει στο motd.</string>
     <string name="labs_dickord_project">Έργο Dickord</string>
     <string name="labs_ebooks">Αναζήτηση βιβλίων (#ebooks)</string>
-    <string name="labs_ebooks_desc">Εμφάνιση οδηγιών αναζήτησης στο #ebooks του IRC Highway. Τα αιτήματα αποστέλλονται ως απλά μηνύματα συνομιλίας. Για τις προσφορές αρχείων εξακολουθεί να απαιτείται ρητή αποθήκευση μέσω DCC.</string>
+    <string name="labs_ebooks_desc">Εμφάνιση οδηγιών αναζήτησης στο #ebooks του IRC Highway. Τα αιτήματα αποστέλλονται ως απλά μηνύματα συνομιλίας. Αν σας προσφέρουν αρχείο, θα χρειαστεί να επιλέξετε εσείς την αποθήκευσή του μέσω DCC.</string>
     <string name="dickord_badge">Discord</string>
     <string name="dickord_dms">Προσωπικά μηνύματα</string>
     <string name="dickord_channel_subtitle">Discord μέσω Dickord</string>
@@ -1195,9 +1195,9 @@
     <string name="voice_message_file_details">Στοιχεία αρχείου</string>
     <string name="voice_message_hide_file_details">Απόκρυψη στοιχείων αρχείου</string>
     <string name="ai_transcription">Μεταγραφή φωνής</string>
-    <string name="ai_transcription_summary">Μεταγράψτε φωνητικά μηνύματα τοπικά όταν το ζητήσετε.</string>
+    <string name="ai_transcription_summary">Η μεταγραφή των φωνητικών μηνυμάτων γίνεται στη συσκευή σας, μόνο όταν το ζητήσετε.</string>
     <string name="voice_transcription_title">Τοπική μεταγραφή</string>
-    <string name="voice_transcription_setup">Επιλέξτε μοντέλο από το Εργαστήρια &gt; ΤΝ για να μεταγράφετε φωνητικά μηνύματα τοπικά.</string>
+    <string name="voice_transcription_setup">Επιλέξτε μοντέλο στην ενότητα «Εργαστήρια &gt; ΤΝ» για να μεταγράφετε φωνητικά μηνύματα τοπικά.</string>
     <string name="voice_transcription_start">Τοπική μεταγραφή</string>
     <string name="voice_transcription_preparing">Προετοιμασία ήχου · %1$d%%</string>
     <string name="voice_transcription_waiting">Αναμονή για το τοπικό μοντέλο μεταγραφής…</string>
@@ -1209,7 +1209,7 @@
     <string name="voice_transcription_http_title">Μεταγραφή μέσω HTTP;</string>
     <string name="voice_transcription_http_message">Αυτός ο σύνδεσμος χρησιμοποιεί HTTP. Η κίνηση μπορεί να παρακολουθηθεί ή να τροποποιηθεί κατά τη διέλευσή της από το δίκτυο.</string>
     <string name="voice_transcription_http_confirm">Μεταγραφή</string>
-    <string name="voice_transcription_error_unavailable">Η τοπική μεταγραφή δεν είναι πλέον διαθέσιμη. Ελέγξτε το Εργαστήρια &gt; ΤΝ.</string>
+    <string name="voice_transcription_error_unavailable">Η τοπική μεταγραφή δεν είναι πλέον διαθέσιμη. Ελέγξτε τις ρυθμίσεις στην ενότητα «Εργαστήρια &gt; ΤΝ».</string>
     <string name="voice_transcription_error_scheme">Αυτή η πηγή ήχου δεν υποστηρίζεται.</string>
     <string name="voice_transcription_error_file">Το τοπικό αρχείο ήχου δεν είναι διαθέσιμο.</string>
     <string name="voice_transcription_error_expired">Ο σύνδεσμος ήχου έχει λήξει.</string>
@@ -1241,7 +1241,7 @@
     <string name="ai_choose_model_first">Επιλέξτε μοντέλο πριν αλλάξετε τις ρυθμίσεις του.</string>
     <string name="ai_choose_active_model">Επιλογή ενεργού μοντέλου</string>
     <string name="ai_advanced_settings">Σύνθετες ρυθμίσεις</string>
-    <string name="ai_advanced_settings_summary">Ρυθμίσεις αναγνώρισης φωνής για αυτό το μοντέλο.</string>
+    <string name="ai_advanced_settings_summary">Ρυθμίσεις αναγνώρισης ομιλίας για αυτό το μοντέλο.</string>
     <string name="ai_show">Εμφάνιση</string>
     <string name="ai_hide">Απόκρυψη</string>
     <string name="ai_open_model_library">Άνοιγμα βιβλιοθήκης μοντέλων</string>
@@ -1309,14 +1309,14 @@
     <string name="ai_error_unsupported_role">Το μοντέλο δεν υποστηρίζει αυτή τη λειτουργία.</string>
     <string name="ai_error_unsupported_architecture">Η αρχιτεκτονική του μοντέλου δεν υποστηρίζεται.</string>
     <string name="ai_error_native_out_of_memory">Δεν υπάρχει αρκετή μνήμη για την εκτέλεση αυτού του μοντέλου.</string>
-    <string name="ai_error_runtime">Το τοπικό περιβάλλον εκτέλεσης AI παρουσίασε σφάλμα.</string>
+    <string name="ai_error_runtime">Το τοπικό περιβάλλον εκτέλεσης ΤΝ παρουσίασε σφάλμα.</string>
     <string name="ai_error_atomic_install">Δεν ήταν δυνατή η ασφαλής εγκατάσταση του μοντέλου.</string>
     <string name="ai_error_deletion">Δεν ήταν δυνατή η διαγραφή του μοντέλου.</string>
     <string name="ai_error_model_not_found">Το επιλεγμένο μοντέλο δεν είναι πλέον διαθέσιμο.</string>
     <string name="ai_error_model_not_ready">Το επιλεγμένο μοντέλο δεν είναι έτοιμο για αυτή τη λειτουργία.</string>
     <string name="ai_error_invalid_settings">Οι ρυθμίσεις του μοντέλου δεν είναι έγκυρες.</string>
-    <string name="ai_error_persistence">Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων AI.</string>
-    <string name="ai_error_internal">Η λειτουργία του τοπικού μοντέλου AI απέτυχε.</string>
+    <string name="ai_error_persistence">Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων ΤΝ.</string>
+    <string name="ai_error_internal">Η λειτουργία του τοπικού μοντέλου ΤΝ απέτυχε.</string>
     <string name="upload_camera">Κάμερα</string>
     <string name="upload_camera_failed">Δεν ήταν δυνατή η εκκίνηση της κάμερας.</string>
     <string name="upload_photos_title">Φωτογραφίες</string>
@@ -1346,7 +1346,7 @@
     <string name="settings_upload_cnet_warning">Το paste.c-net.org χρησιμοποιεί σύνδεσμο που δεν μπορεί να μαντέψει κανείς και υποστηρίζει τη διαγραφή. Η περίοδος διατήρησης επανέρχεται στις 180 ημέρες κάθε φορά που κάποιος αποκτά πρόσβαση στο αρχείο.</string>
     <string name="settings_upload_catbox_warning">Οι μεταφορτώσεις στο Catbox διατηρούνται για μεγάλο διάστημα, δεν μπορούν να διαγραφούν ανώνυμα και ενδέχεται να παραμείνουν διαθέσιμες για έως 2 χρόνια χωρίς πρόσβαση.</string>
     <string name="settings_upload_x0at_warning">Οι μεταφορτώσεις στο x0.at είναι δημόσιες για όποιον έχει τον σύνδεσμο, δεν μπορούν να διαγραφούν και λήγουν μετά από 3 έως 100 ημέρες, ανάλογα με το μέγεθος του αρχείου (τα μεγαλύτερα αρχεία λήγουν νωρίτερα).</string>
-    <string name="settings_upload_soju_warning">Χρησιμοποιεί τον διακομιστή αρχείων που ανακοινώνει το ενεργό δίκτυο IRC. Οι μεταφορτώσεις λειτουργούν μόνο σε συνδεδεμένες συνομιλίες των οποίων το bouncer παρέχει πρόσβαση σε διακομιστή αρχείων Soju.</string>
+    <string name="settings_upload_soju_warning">Χρησιμοποιεί τον διακομιστή αρχείων που ανακοινώνει το ενεργό δίκτυο IRC. Οι μεταφορτώσεις λειτουργούν μόνο σε συνδεδεμένες συνομιλίες των οποίων ο bouncer παρέχει πρόσβαση σε διακομιστή αρχείων Soju.</string>
     <string name="settings_upload_limits">Όριο μεταφόρτωσης</string>
     <string name="settings_upload_limit">Μέγιστο μέγεθος (MiB)</string>
     <string name="settings_upload_limit_desc">Όριο εφαρμογής: 1–%1$d MiB. Η υπηρεσία μπορεί να έχει χαμηλότερο όριο.</string>
@@ -1361,7 +1361,7 @@
     <string name="network_settings_title">Δίκτυο</string>
     <string name="network_settings_display_name">Όνομα δικτύου</string>
     <string name="network_settings_ws_url">URL WebSocket (wss://)</string>
-    <string name="network_settings_ws_url_desc">Προαιρετικό. Διοχετεύει το IRC μέσω WebSocket (π.χ. wss://bnc.example.com:443/), ώστε η κίνηση να μοιάζει με συνηθισμένο HTTPS και να παρακάμπτει δίκτυα που αποκλείουν το IRC. Απαιτείται υπηρεσία ακρόασης WebSocket στον διακομιστή soju. Αφήστε το πεδίο κενό για κανονική σύνδεση TCP/TLS.</string>
+    <string name="network_settings_ws_url_desc">Προαιρετικό. Διοχετεύει το IRC μέσω WebSocket (π.χ. wss://bnc.example.com:443/), ώστε η κίνηση να μοιάζει με συνηθισμένη κίνηση HTTPS και να μπορείτε να συνδεθείτε ακόμη και από δίκτυα που αποκλείουν το IRC. Απαιτείται υπηρεσία ακρόασης WebSocket στον διακομιστή soju. Αφήστε το πεδίο κενό για κανονική σύνδεση TCP/TLS.</string>
     <string name="network_settings_obfs_section_desc">Δρομολογήστε αυτό το δίκτυο μέσω διακομιστή μεσολάβησης για να παρακάμψετε τη λογοκρισία. Η επιλογή είναι προαιρετική και μπορεί να αυξήσει την καθυστέρηση. Τα bouncer .onion του Tor και οι σήραγγες VLESS απαιτούν ρύθμιση στον δικό σας διακομιστή.</string>
     <string name="network_settings_obfs_mode_none">Απευθείας (χωρίς διακομιστή μεσολάβησης)</string>
     <string name="network_settings_obfs_mode_socks5">Διακομιστής μεσολάβησης SOCKS5</string>
@@ -1376,7 +1376,7 @@
     <string name="network_settings_delete">Διαγραφή δικτύου</string>
     <string name="network_settings_delete_confirm_title">Να διαγραφεί το δίκτυο;</string>
     <string name="network_settings_delete_confirm_message">Θα διαγραφούν το δίκτυο, όλα τα buffer του και το ιστορικό του.</string>
-    <string name="network_settings_delete_bouncer_confirm_message">Θα διαγραφούν το bouncer και όλα τα τοπικά εισαγόμενα δίκτυα, κανάλια, buffer και ιστορικά. Δεν θα διαγραφούν δίκτυα από το bouncer.</string>
+    <string name="network_settings_delete_bouncer_confirm_message">Από αυτή τη συσκευή θα διαγραφούν ο bouncer, όλα τα δίκτυα, τα κανάλια και οι συνομιλίες που έχουν εισαχθεί, καθώς και το ιστορικό τους. Δεν θα διαγραφούν δίκτυα από τον bouncer.</string>
     <string name="network_settings_save">Αποθήκευση</string>
     <string name="network_settings_general_section">Γενικά</string>
     <string name="network_settings_connection_section">Σύνδεση</string>
@@ -1451,10 +1451,10 @@
     <string name="search_server_error_title">Η αναζήτηση στον διακομιστή απέτυχε</string>
     <string name="search_server_error_rejected">Ο διακομιστής απέρριψε αυτή την αναζήτηση.</string>
     <string name="search_server_error_unavailable">Η αναζήτηση στον διακομιστή απέτυχε. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.</string>
-    <string name="search_server_retry">Δοκιμή ξανά</string>
+    <string name="search_server_retry">Νέα προσπάθεια</string>
     <string name="search_server_truncated">Ο διακομιστής εμφανίζει έως 100 αποτελέσματα. Περιορίστε την αναζήτηση για να δείτε τα υπόλοιπα.</string>
     <string name="search_prompt_title">Αναζήτηση στο ιστορικό σας</string>
-    <string name="search_prompt_message">Πληκτρολογήστε για αναζήτηση ή ανοίξτε τη Βοήθεια για τα φίλτρα αναζήτησης για να δείτε παραδείγματα.</string>
+    <string name="search_prompt_message">Πληκτρολογήστε για να ξεκινήσετε την αναζήτηση. Για παραδείγματα, ανοίξτε τη βοήθεια για τα φίλτρα αναζήτησης.</string>
     <string name="search_section_buffers">Κανάλια και προσωπικά μηνύματα</string>
     <string name="search_buffer_matches_see_all">Προβολή όλων των συνομιλιών που βρέθηκαν</string>
     <string name="search_buffer_matches_title">Συνομιλίες που βρέθηκαν</string>
@@ -1487,7 +1487,7 @@
     <string name="feed_empty_message">Εδώ εμφανίζονται τα μηνύματα από όλα τα κανάλια και τις ιδιωτικές συνομιλίες μόλις φτάσουν.</string>
     <string name="feed_error_title">Δεν ήταν δυνατή η φόρτωση της συνολικής ροής</string>
     <string name="feed_error_message">Δεν ήταν δυνατή η ανάγνωση της ροής. Δοκιμάστε ξανά.</string>
-    <string name="feed_retry">Δοκιμή ξανά</string>
+    <string name="feed_retry">Νέα προσπάθεια</string>
     <string name="feed_open_message">Άνοιγμα στη συνομιλία</string>
     <string name="channelinfo_title">Πληροφορίες καναλιού</string>
     <plurals name="channelinfo_members">
@@ -1497,7 +1497,7 @@
     <string name="channelinfo_members_loading">Φόρτωση μελών…</string>
     <string name="channelinfo_members_stale">Αποθηκευμένη λίστα μελών · μη ενημερωμένη</string>
     <string name="channelinfo_members_failed">Η λίστα μελών δεν είναι διαθέσιμη</string>
-    <string name="channelinfo_members_retry">Δοκιμή ξανά</string>
+    <string name="channelinfo_members_retry">Νέα προσπάθεια</string>
     <string name="presence_online">Σε σύνδεση</string>
     <string name="presence_offline">Εκτός σύνδεσης</string>
     <string name="presence_unknown">Άγνωστη κατάσταση σύνδεσης</string>
@@ -1549,7 +1549,7 @@
     <string name="about_blurb">Μια σύγχρονη εφαρμογή-πελάτης IRCv3 για Android, σχεδιασμένη για απευθείας σύνδεση σε δίκτυα και για χρήση με bouncer soju.</string>
     <string name="about_legal_notice">Ελεύθερο λογισμικό χωρίς εγγύηση. Μπορείτε να το διανείμετε και να το τροποποιήσετε σύμφωνα με τους όρους της άδειας GNU GPL v3 ή νεότερης.</string>
     <string name="about_diagnostic_logging">Διαγνωστική καταγραφή</string>
-    <string name="about_diagnostic_logging_summary">Καταγράφει τεχνικά ίχνη περιορισμένης έκτασης για τις συνδέσεις, τον συγχρονισμό, τις ειδοποιήσεις push και την επεξεργασία μηνυμάτων. Δεν καταγράφονται το περιεχόμενο των μηνυμάτων, τα διαπιστευτήρια ή τα προσωπικά αναγνωριστικά. Με την ενεργοποίηση ξεκινά νέα καταγραφή.</string>
+    <string name="about_diagnostic_logging_summary">Αποθηκεύει περιορισμένο όγκο τεχνικών στοιχείων για τις συνδέσεις, τον συγχρονισμό, τις ειδοποιήσεις push και την επεξεργασία μηνυμάτων. Δεν καταγράφονται το περιεχόμενο των μηνυμάτων, τα διαπιστευτήρια ή τα προσωπικά αναγνωριστικά. Με την ενεργοποίηση ξεκινά νέα καταγραφή.</string>
     <string name="about_export_diagnostics">Εξαγωγή διαγνωστικού αρχείου</string>
     <string name="about_export_diagnostics_summary">Αποθηκεύστε τα καταγεγραμμένα στοιχεία σε αρχείο κειμένου για να τα κοινοποιήσετε κατά την αναφορά προβλήματος.</string>
     <string name="about_export_diagnostics_success">Το διαγνωστικό αρχείο αποθηκεύτηκε.</string>
@@ -1646,9 +1646,9 @@
     <string name="voice_recording">Εγγραφή σε εξέλιξη</string>
     <string name="voice_recording_locked">Η εγγραφή κλειδώθηκε</string>
     <string name="voice_recording_hold_status">Εγγραφή σε εξέλιξη. Σύρετε προς τα αριστερά για ακύρωση ή προς τα πάνω για κλείδωμα.</string>
-    <string name="voice_recording_locked_status">Η εγγραφή κλειδώθηκε. Ακυρώστε την ή σταματήστε την για να την ελέγξετε.</string>
+    <string name="voice_recording_locked_status">Η εγγραφή κλειδώθηκε. Ακυρώστε την ή σταματήστε την για να την ακούσετε.</string>
     <string name="voice_recording_hold_hint">%1$s · Σύρετε προς τα αριστερά για ακύρωση</string>
-    <string name="voice_recording_locked_hint">%1$s · Πατήστε Διακοπή για έλεγχο</string>
+    <string name="voice_recording_locked_hint">%1$s · Πατήστε «Διακοπή» για να ακούσετε την εγγραφή</string>
     <string name="voice_recording_cancel">Ακύρωση εγγραφής</string>
     <string name="voice_recording_review">Διακοπή και έλεγχος εγγραφής</string>
     <string name="voice_recording_lock">Σύρετε προς τα πάνω</string>
@@ -1659,7 +1659,7 @@
     <string name="upload_file">Αρχείο</string>
     <string name="upload_file_desc">Επιλέξτε έγγραφο</string>
     <string name="dcc_send_file">Απευθείας αποστολή αρχείου</string>
-    <string name="dcc_send_file_desc">DCC SEND μεταξύ ομότιμων</string>
+    <string name="dcc_send_file_desc">Απευθείας μεταφορά μέσω DCC SEND</string>
     <string name="dcc_send_preparing">Προετοιμασία αρχείου για έλεγχο…</string>
     <string name="dcc_send_review_title">Έλεγχος απευθείας μεταφοράς αρχείου</string>
     <string name="dcc_send_review_file">Αρχείο: %1$s</string>
@@ -1685,7 +1685,7 @@
     <string name="upload_library_favorite_failed">Δεν ήταν δυνατή η ενημέρωση αυτού του αγαπημένου.</string>
     <string name="upload_library_empty">Δεν έχουν αποθηκευτεί ακόμη μεταφορτώσεις σε αυτή τη συσκευή.</string>
     <string name="upload_library_no_results">Δεν βρέθηκαν μεταφορτώσεις που να ταιριάζουν.</string>
-    <string name="upload_clear_recents">Εκκαθάριση πρόσφατων</string>
+    <string name="upload_clear_recents">Εκκαθάριση πρόσφατων μεταφορτώσεων</string>
     <string name="upload_clear_recents_title">Να γίνει εκκαθάριση των πρόσφατων μεταφορτώσεων;</string>
     <string name="upload_clear_recents_body">Αφαιρούνται από αυτή τη συσκευή όλοι οι σύνδεσμοι μεταφορτώσεων που δεν είναι στα αγαπημένα, μαζί με τα αποθηκευμένα διακριτικά διαγραφής τους. Τα αγαπημένα διατηρούνται. Τα αρχεία παραμένουν στους διακομιστές τους, αλλά δεν θα μπορείτε πλέον να τα διαγράψετε από αυτή τη βιβλιοθήκη. Οι μεταφορτώσεις που βρίσκονται σε εξέλιξη θα συνεχιστούν.</string>
     <string name="upload_insert_link">Εισαγωγή συνδέσμου</string>
@@ -1750,7 +1750,7 @@
     <string name="share_batch_error_expired">Αυτή η κοινοποίηση δεν είναι πλέον διαθέσιμη. Κοινοποιήστε την ξανά από την αρχική εφαρμογή.</string>
     <string name="share_batch_error_review_active">Ολοκληρώστε ή ακυρώστε τον τρέχοντα έλεγχο αρχείων πριν από νέα κοινοποίηση.</string>
     <string name="upload_batch_review">Έλεγχος κοινοποιημένων αρχείων</string>
-    <string name="upload_batch_consent">Τα αρχεία αποστέλλονται στον παρακάτω προορισμό αφού ελεγχθεί ο τύπος τους. Η προσθήκη συνδέσμων ενημερώνει το πρόχειρο του μηνύματος χωρίς να το στείλει.</string>
+    <string name="upload_batch_consent">Τα αρχεία αποστέλλονται στον παρακάτω προορισμό αφού ελεγχθεί ο τύπος τους. Οι σύνδεσμοι προστίθενται στο πρόχειρο χωρίς να σταλεί το μήνυμα.</string>
     <string name="upload_batch_upload">Μεταφόρτωση αρχείων</string>
     <string name="upload_batch_upload_remaining">Μεταφόρτωση υπόλοιπων αρχείων</string>
     <string name="upload_batch_add_links">Προσθήκη συνδέσμων</string>
@@ -1769,7 +1769,7 @@
     <string name="upload_batch_size_limit">Έως %1$s ανά αρχείο</string>
     <string name="upload_batch_file_changed">Τα στοιχεία αυτού του αρχείου άλλαξαν. Ελέγξτε τα ενημερωμένα στοιχεία πριν δοκιμάσετε ξανά.</string>
     <string name="upload_batch_destination_changed">Ο προορισμός ή η πολιτική μεταφόρτωσης άλλαξε. Ελέγξτε την αλλαγή πριν μεταφορτώσετε τα υπόλοιπα αρχεία.</string>
-    <string name="upload_batch_review_destination">Έλεγχος αλλαγμένου προορισμού</string>
+    <string name="upload_batch_review_destination">Έλεγχος νέου προορισμού</string>
     <string name="upload_batch_settings_unavailable">Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεων μεταφόρτωσης. Δεν μεταφορτώθηκε κανένα αρχείο.</string>
     <string name="upload_batch_image_policy">Εικόνες: %1$s</string>
     <string name="upload_batch_other_policy">Άλλα αρχεία: %1$s</string>
@@ -1777,7 +1777,7 @@
     <string name="upload_batch_policy_strip">αφαίρεση υποστηριζόμενων μεταδεδομένων</string>
     <string name="upload_batch_policy_original">διατήρηση αρχικών μεταδεδομένων</string>
     <string name="upload_privacy_title">Ζητήθηκε μυστικός σύνδεσμος</string>
-    <string name="upload_privacy_secret">Όποιος έχει τον σύνδεσμο έχει πρόσβαση. Λήξη: %1$s.</string>
+    <string name="upload_privacy_secret">Όποιος έχει τον σύνδεσμο μπορεί να ανοίξει το αρχείο. Λήξη: %1$s.</string>
     <string name="upload_privacy_public">Αυτή η μεταφόρτωση είναι δημόσια. Μην συμπεριλάβετε ευαίσθητες πληροφορίες. Λήξη: %1$s.</string>
     <string name="upload_termbin_unencrypted">Δημόσια μεταφόρτωση χωρίς κρυπτογράφηση</string>
     <string name="upload_soju_unavailable">Αυτή η συνομιλία δεν είναι συνδεδεμένη σε διακομιστή αρχείων Soju.</string>
@@ -1789,7 +1789,7 @@
     <string name="upload_progress_of">%1$s από %2$s</string>
     <string name="upload_failed">Η μεταφόρτωση απέτυχε</string>
     <string name="upload_content_unavailable">Δεν ήταν δυνατή η ανάγνωση του συνημμένου. Επικολλήστε το ή επιλέξτε το ξανά.</string>
-    <string name="upload_retry">Δοκιμή ξανά</string>
+    <string name="upload_retry">Νέα προσπάθεια</string>
     <string name="upload_delete_title">Διαγραφή μεταφόρτωσης;</string>
     <string name="upload_delete_body">Θα ζητηθεί από τον διακομιστή να διαγράψει οριστικά το «%1$s».</string>
     <string name="action_ok">OK</string>
@@ -1836,7 +1836,7 @@
     <string name="chat_action_more_reactions">Περισσότερες αντιδράσεις</string>
     <string name="chat_action_tab_actions">Ενέργειες</string>
     <string name="chat_action_tab_reactions">Αντιδράσεις</string>
-    <string name="chat_reaction_reactors_description">Ο χρήστης %1$s αντέδρασε: %2$s</string>
+    <string name="chat_reaction_reactors_description">Αντίδραση %1$s από %2$s</string>
     <plurals name="chat_reaction_overflow_description">
         <item quantity="one">Εμφάνιση %d ακόμη τύπου αντίδρασης</item>
         <item quantity="other">Εμφάνιση %d ακόμη τύπων αντίδρασης</item>
@@ -1882,7 +1882,7 @@
         <item quantity="one">%1$s νέο μήνυμα</item>
         <item quantity="other">%1$s νέα μηνύματα</item>
     </plurals>
-    <string name="chat_retry">Δοκιμή ξανά</string>
+    <string name="chat_retry">Νέα προσπάθεια</string>
     <string name="chat_delete_failed">Διαγραφή</string>
     <string name="chat_not_sent">Δεν στάλθηκε</string>
     <string name="chat_delete_failed_title">Διαγραφή μηνύματος που δεν στάλθηκε;</string>
@@ -1897,7 +1897,7 @@
     <string name="chat_history_partial_chip">Το ιστορικό ενδέχεται να μην είναι πλήρες</string>
     <string name="chat_history_partial_dismiss">Απόκρυψη</string>
     <string name="chat_history_footer_offline">Συνδεθείτε ξανά για να φορτώσετε παλαιότερα μηνύματα</string>
-    <string name="chat_history_footer_negotiating">Αναμονή επιβεβαίωσης υποστήριξης ιστορικού…</string>
+    <string name="chat_history_footer_negotiating">Έλεγχος αν ο διακομιστής υποστηρίζει ιστορικό…</string>
     <string name="chat_history_footer_unsupported">Αυτός ο διακομιστής δεν παρέχει παλαιότερα μηνύματα</string>
     <string name="chat_history_footer_more">Παλαιότερα μηνύματα</string>
     <string name="chat_history_start">Αρχή του ιστορικού</string>
@@ -1992,7 +1992,7 @@
     <string name="settings_avatar_shape_baseline_desc" formatted="false">Κύκλοι για χρήστες, στρογγυλοποίηση 30% για κανάλια και δίκτυα.</string>
     <string name="settings_chat_card_shape_baseline_desc">Γωνίες 16 dp για τις κάρτες συνομιλιών και την κάρτα αρχείου.</string>
     <string name="settings_media_shape_baseline">Διαφορετικές γωνίες · 8–16 dp</string>
-    <string name="settings_media_shape_baseline_desc">Εικόνες και βίντεο: %1$d dp σε αυτή τη διάταξη (ενέργειες: 10 dp). Σύνδεσμοι: κάρτες 12 dp και μικρογραφίες 8 dp. Ήχος: 16 dp.</string>
+    <string name="settings_media_shape_baseline_desc">Εικόνες και βίντεο: %1$d dp σε αυτή τη διάταξη (ενέργειες: 10 dp). Σύνδεσμοι: ακτίνα γωνίας 12 dp στις κάρτες και 8 dp στις μικρογραφίες. Ήχος: 16 dp.</string>
     <string name="settings_icon_set">Σετ εικονιδίων</string>
     <string name="settings_icon_set_desc">Επιλέξτε Material ή Lucide για τα εικονίδια της διεπαφής.</string>
     <string name="settings_icon_set_material">Material</string>
@@ -2051,7 +2051,7 @@
     <string name="settings_presence_all">Εμφάνιση όλων</string>
     <string name="settings_presence_all_desc">Όλα τα συμβάντα εισόδου, αποχώρησης, αλλαγής ψευδωνύμου, απουσίας και επιστροφής.</string>
     <string name="settings_presence_smart">Έξυπνη επιλογή</string>
-    <string name="settings_presence_smart_desc">Εμφανίζει τις δικές σας αλλαγές και όσων μίλησαν εδώ τα προηγούμενα 5 λεπτά ή έστειλαν εδώ τουλάχιστον 5 μηνύματα τις προηγούμενες 7 ημέρες και μίλησαν εδώ και την προηγούμενη ώρα. Εμφανίζει επίσης την είσοδο όσων μιλήσουν εδώ μέσα στα επόμενα 5 λεπτά από την είσοδό τους. Οι παλαιότερες αλλαγές δεν εξαφανίζονται με την πάροδο του χρόνου.</string>
+    <string name="settings_presence_smart_desc">Εμφανίζει τις δικές σας αλλαγές παρουσίας και τις αλλαγές όσων μίλησαν εδώ τα προηγούμενα 5 λεπτά ή έστειλαν εδώ τουλάχιστον 5 μηνύματα τις προηγούμενες 7 ημέρες και μίλησαν εδώ μέσα στην τελευταία ώρα. Εμφανίζει επίσης την είσοδο όσων μιλήσουν εδώ μέσα σε 5 λεπτά από την είσοδό τους. Οι παλαιότερες αλλαγές δεν εξαφανίζονται με την πάροδο του χρόνου.</string>
     <string name="settings_presence_custom">Προσαρμοσμένη</string>
     <string name="settings_presence_custom_desc">Επιλέξτε ποιες αλλαγές παρουσίας θα εμφανίζονται.</string>
     <string name="settings_presence_hidden">Απόκρυψη όλων</string>
@@ -2102,7 +2102,7 @@
     <string name="gesture_editor_icon">Εικονίδιο</string>
     <string name="gesture_editor_move_up">Μετακίνηση πάνω</string>
     <string name="gesture_editor_move_down">Μετακίνηση κάτω</string>
-    <string name="gesture_editor_indent">Μετακίνηση μέσα στο επάνω τμήμα</string>
+    <string name="gesture_editor_indent">Μετακίνηση μέσα στο αμέσως προηγούμενο τμήμα</string>
     <string name="gesture_editor_outdent">Μετακίνηση έναν δακτύλιο προς τα έξω</string>
     <string name="gesture_editor_add_submenu">Προσθήκη υπομενού</string>
     <string name="gesture_editor_add_leaf">Προσθήκη ενέργειας</string>
@@ -2202,18 +2202,18 @@
     <string name="avatar_import">Εισαγωγή εικόνας</string>
     <string name="avatar_import_desc">Διατήρηση της εικόνας μόνο σε αυτή τη συσκευή</string>
     <string name="avatar_upload">Μεταφόρτωση εικόνας</string>
-    <string name="avatar_upload_desc">Φιλοξενήστε την εικόνα και χρησιμοποιήστε το URL HTTPS που επιστρέφεται</string>
+    <string name="avatar_upload_desc">Ανεβάστε την εικόνα σε υπηρεσία φιλοξενίας και χρησιμοποιήστε το URL HTTPS που θα λάβετε</string>
     <string name="avatar_url">URL HTTPS</string>
     <string name="avatar_url_desc">Μπορείτε να χρησιμοποιήσετε το {size} ως σύμβολο κράτησης θέσης για το μέγεθος σε pixel.</string>
     <string name="avatar_url_invalid">Εισαγάγετε έγκυρο URL HTTPS.</string>
     <string name="avatar_url_save">Χρήση URL</string>
-    <string name="avatar_reset_local">Επαναφορά τοπικού avatar</string>
+    <string name="avatar_reset_local">Επαναφορά τοπικής εικόνας συνομιλίας</string>
     <string name="avatar_image_file">Αρχείο εικόνας</string>
     <string name="avatar_image_file_desc">Επιλέξτε αρχείο εικόνας</string>
-    <string name="avatar_result_local_only">Το avatar αποθηκεύτηκε μόνο σε αυτή τη συσκευή.</string>
-    <string name="avatar_result_reset">Έγινε επαναφορά του τοπικού avatar.</string>
-    <string name="avatar_result_invalid">Δεν ήταν δυνατή η χρήση αυτού του avatar.</string>
-    <string name="avatar_result_failed">Δεν ήταν δυνατή η αποθήκευση του avatar.</string>
+    <string name="avatar_result_local_only">Η εικόνα συνομιλίας αποθηκεύτηκε μόνο σε αυτή τη συσκευή.</string>
+    <string name="avatar_result_reset">Έγινε επαναφορά της τοπικής εικόνας συνομιλίας.</string>
+    <string name="avatar_result_invalid">Δεν ήταν δυνατή η χρήση αυτής της εικόνας.</string>
+    <string name="avatar_result_failed">Δεν ήταν δυνατή η αποθήκευση της εικόνας συνομιλίας.</string>
     <string name="settings_composer_emoji">Εργαλείο emoji</string>
     <string name="settings_composer_emoji_desc">Εμφάνιση της επιλογής Emoji στα εργαλεία σύνταξης.</string>
     <string name="settings_composer_formatting_tools">Εργαλεία μορφοποίησης</string>
@@ -2232,7 +2232,7 @@
     <string name="settings_chat_sounds_cues">Ήχοι</string>
     <string name="settings_chat_sounds_cue">Ήχος</string>
     <string name="settings_chat_sounds_cue_enabled_desc">Ενεργοποιήστε ή απενεργοποιήστε αυτόν τον ήχο ανεξάρτητα από τους υπόλοιπους.</string>
-    <string name="settings_chat_sounds_voice">Φωνή</string>
+    <string name="settings_chat_sounds_voice">Όργανο</string>
     <string name="settings_chat_sounds_tone">Χροιά</string>
     <string name="settings_chat_sounds_tuning">Μικρορύθμιση</string>
     <string name="settings_chat_sounds_receive_phrase">Φράση λήψης</string>
@@ -2360,7 +2360,7 @@
     <string name="network_settings_resync_stop">Διακοπή συγχρονισμού ιστορικού</string>
     <string name="network_settings_resync_cancelled">Ο συγχρονισμός ιστορικού διακόπηκε</string>
     <string name="network_settings_resync_history_window">Συγχρονισμός ιστορικού από</string>
-    <string name="network_settings_resync_fetched">Λήφθηκαν %1$s σε %2$s</string>
+    <string name="network_settings_resync_fetched">Λήψη: %1$s σε %2$s</string>
     <plurals name="network_settings_resync_fetched_messages">
         <item quantity="one">%d μήνυμα</item>
         <item quantity="other">%d μηνύματα</item>
@@ -2374,7 +2374,7 @@
     <string name="network_settings_resync_unsupported">Αυτό το δίκτυο δεν παρέχει ιστορικό</string>
     <string name="network_settings_resync_failed">Δεν ήταν δυνατός ο συγχρονισμός του ιστορικού</string>
     <string name="settings_history_retention">Διατήρηση σε αυτή τη συσκευή</string>
-    <string name="settings_history_retention_desc">Διατηρούνται έως τόσες εγγραφές μηνυμάτων και άλλων συμβάντων εκτός παρουσίας ανά συνομιλία, συν ισάριθμες εγγραφές παρουσίας σε πραγματικό χρόνο. Τα παλαιότερα μηνύματα μπορούν να ληφθούν ξανά μόνο όσο τα διατηρεί ο διακομιστής. Οι παλιές εγγραφές παρουσίας δεν επαναφέρονται. Ο καθαρισμός γίνεται μόνο σε δίκτυα που διατηρούν ιστορικό στον διακομιστή.</string>
+    <string name="settings_history_retention_desc">Το όριο ανά συνομιλία ισχύει για τα μηνύματα και τα άλλα συμβάντα που δεν αφορούν την παρουσία. Χωριστά διατηρούνται έως και άλλες τόσες εγγραφές αλλαγών παρουσίας που λαμβάνονται σε πραγματικό χρόνο. Τα παλαιότερα μηνύματα μπορούν να ληφθούν ξανά μόνο όσο τα διατηρεί ο διακομιστής. Οι παλιές εγγραφές παρουσίας δεν επαναφέρονται. Ο καθαρισμός γίνεται μόνο σε δίκτυα που διατηρούν ιστορικό στον διακομιστή.</string>
     <string name="settings_history_retention_off">Όλα</string>
     <string name="settings_history_retention_off_desc">Να μη διαγράφονται ποτέ παλιές εγγραφές από το τοπικό ιστορικό</string>
     <string name="settings_history_retention_compact">Περιορισμένη</string>
@@ -2387,8 +2387,8 @@
     <string name="settings_history_retention_custom_desc">Ορίστε τον δικό σας αριθμό στα παρακάτω πεδία</string>
     <string name="settings_history_retention_custom_value">Προσαρμοσμένη · %1$s ανά κανάλι</string>
     <string name="settings_retention_planner_analyzing">Μέτρηση μεγέθους της βάσης δεδομένων…</string>
-    <string name="settings_retention_planner_note">Στις συνομιλίες με άμεσα μηνύματα διατηρούνται %1$d× περισσότερες εγγραφές ανά κατηγορία από ό,τι στα κανάλια. Τα μεγέθη είναι κατά προσέγγιση.</string>
-    <string name="settings_retention_rows_label">Εγγραφές εκτός παρουσίας που διατηρούνται ανά κανάλι</string>
+    <string name="settings_retention_planner_note">Στις προσωπικές συνομιλίες το όριο εγγραφών ανά κατηγορία είναι %1$d φορές το αντίστοιχο όριο των καναλιών. Τα μεγέθη είναι κατά προσέγγιση.</string>
+    <string name="settings_retention_rows_label">Εγγραφές που διατηρούνται ανά κανάλι, εκτός από τις αλλαγές παρουσίας</string>
     <string name="settings_retention_size_label">Επιθυμητό μέγεθος βάσης δεδομένων (MB)</string>
     <string name="settings_auto_compact">Αυτόματη σύμπτυξη</string>
     <string name="settings_auto_compact_desc">Μετά τον καθαρισμό, το αρχείο της βάσης δεδομένων εγγράφεται ξανά όταν μπορεί να ελευθερωθεί τουλάχιστον τόσος χώρος. Η βάση δεδομένων κλειδώνεται για λίγο κατά την επανεγγραφή.</string>
@@ -2424,7 +2424,7 @@
     <string name="settings_message_spacing_compact">Μικρή</string>
     <string name="settings_message_spacing_default">Απόσταση 1×</string>
     <string name="settings_message_spacing_relaxed">Μεγάλη</string>
-    <string name="settings_bubble_corners">Σχήμα συννεφιών μηνυμάτων</string>
+    <string name="settings_bubble_corners">Σχήμα φυσαλίδων μηνυμάτων</string>
     <string name="settings_bubble_corner_rounded">Στρογγυλεμένες</string>
     <string name="settings_bubble_corner_subtle">Ελαφρώς στρογγυλεμένες</string>
     <string name="settings_bubble_corner_square">Τετράγωνες</string>
@@ -2457,7 +2457,7 @@
     <string name="settings_fools_mode">Προεπιλεγμένη εμφάνιση μηνυμάτων από ανόητους</string>
     <string name="settings_fools_mode_desc">Ισχύει για τους ανόητους που ακολουθούν τη γενική προεπιλογή εμφάνισης.</string>
     <string name="settings_fools_dimmed">Ξεθωριασμένα</string>
-    <string name="settings_fools_dimmed_desc">Εμφάνιση μηνυμάτων με μειωμένη ένταση, αλλά ευανάγνωστων.</string>
+    <string name="settings_fools_dimmed_desc">Τα μηνύματα εμφανίζονται πιο αχνά, αλλά παραμένουν ευανάγνωστα.</string>
     <string name="settings_fools_blur">Θολά μέχρι να τα πατήσετε</string>
     <string name="settings_fools_blur_desc">Το κείμενο των μηνυμάτων παραμένει θολό μέχρι να το πατήσετε. Τα ονόματα, οι εικόνες προφίλ και τα στοιχεία ελέγχου παραμένουν ευδιάκριτα. Αν τα εφέ είναι απενεργοποιημένα ή η θόλωση δεν είναι διαθέσιμη, το κείμενο καλύπτεται με αδιαφανές κάλυμμα.</string>
     <string name="chat_fool_reveal">Πατήστε για να δείτε το μήνυμα</string>
@@ -2505,11 +2505,11 @@
     <string name="drawer_add_network">Προσθήκη δικτύου</string>
     <string name="drawer_feed">Ροή όλων των δικτύων</string>
     <string name="drawer_go_offline">Μετάβαση εκτός σύνδεσης</string>
-    <string name="drawer_go_online">Μετάβαση σε λειτουργία σύνδεσης</string>
+    <string name="drawer_go_online">Σύνδεση στο δίκτυο</string>
     <string name="drawer_settings">Ρυθμίσεις</string>
     <string name="drawer_mark_all_read">Σήμανση όλων ως αναγνωσμένων</string>
     <string name="mark_all_read_dialog_title_all">Να σημανθούν όλες οι συνομιλίες ως αναγνωσμένες;</string>
-    <string name="mark_all_read_dialog_title_network">Να σημανθεί ως αναγνωσμένο: %1$s;</string>
+    <string name="mark_all_read_dialog_title_network">Να επισημανθούν όλες οι συνομιλίες στο δίκτυο %1$s ως αναγνωσμένες;</string>
     <plurals name="mark_all_read_dialog_message">
         <item quantity="one">Θα σημανθεί %1$d μη αναγνωσμένο μήνυμα ως αναγνωσμένο. Η κατάσταση ανάγνωσης θα συγχρονιστεί με άλλα προγράμματα-πελάτες, όπου υποστηρίζεται.</item>
         <item quantity="other">Θα σημανθούν %1$d μη αναγνωσμένα μηνύματα ως αναγνωσμένα. Η κατάσταση ανάγνωσης θα συγχρονιστεί με άλλα προγράμματα-πελάτες, όπου υποστηρίζεται.</item>
@@ -2560,7 +2560,7 @@
     <string name="network_tools_privacy_section">Απόρρητο</string>
     <string name="network_tools_ignore_hint">Ψευδώνυμο ή μάσκα</string>
     <string name="network_tools_ignore_help">Παραδείγματα: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">Οι κανόνες ισχύουν μόνο για νέα μηνύματα που ταιριάζουν σε αυτό το δίκτυο στο MOTD. Αν προσθέσετε την ίδια μάσκα στην ίδια λειτουργία, ο κανόνας αντικαθίσταται και ενεργοποιείται.</string>
+    <string name="network_tools_ignore_scope">Στο motd οι κανόνες εφαρμόζονται μόνο στα νέα μηνύματα αυτού του δικτύου που πληρούν τα κριτήριά τους. Αν προσθέσετε την ίδια μάσκα στην ίδια λειτουργία, ο κανόνας αντικαθίσταται και ενεργοποιείται.</string>
     <string name="network_tools_ignore_selective_choice">Διατήρηση μηνυμάτων ορατών</string>
     <string name="network_tools_ignore_hard_help">Τα μηνύματα που ταιριάζουν αποκρύπτονται.</string>
     <string name="network_tools_ignore_selective_help">Επιλέξτε τι θα αποκλείεται. Αν ταιριάζει και κανόνας απόκρυψης, αυτός έχει προτεραιότητα.</string>
@@ -2578,7 +2578,7 @@
     <string name="network_tools_enabled">Ενεργό</string>
     <string name="network_tools_disabled">Ανενεργό</string>
     <string name="network_tools_mutes_section">Συνομιλίες σε σίγαση</string>
-    <string name="network_tools_mutes_empty">Δεν υπάρχουν χώροι μηνυμάτων για κανάλια ή προσωπικά μηνύματα σε αυτό το δίκτυο.</string>
+    <string name="network_tools_mutes_empty">Δεν υπάρχουν ανοιχτές συνομιλίες σε κανάλια ούτε προσωπικές συνομιλίες σε αυτό το δίκτυο.</string>
     <string name="network_tools_operator_section">Εργαλεία IRCop</string>
     <string name="network_tools_operator_help">Απαιτούνται δικαιώματα χειριστή διακομιστή. Οι απαντήσεις του διακομιστή εμφανίζονται στα Μηνύματα διακομιστή.</string>
     <string name="network_tools_disconnected">Συνδεθείτε σε αυτό το δίκτυο πριν στείλετε εντολές χειριστή.</string>
@@ -2641,7 +2641,7 @@
     <string name="community_choose">Επιλέξτε σύνδεση για το #motd στο Libera.Chat. Δεν προστίθεται αυτόματα καμία σύνδεση.</string>
     <string name="community_confirm_unknown">Μπείτε στο #motd με αυτή τη σύνδεση (βεβαιωθείτε ότι συνδέεται στο Libera.Chat)</string>
     <string name="community_connect">Δεν υπάρχει σύνδεση — ανοίξτε τις ρυθμίσεις σύνδεσης</string>
-    <string name="community_setup">Προσθέστε σύνδεση δικτύου ή bouncer</string>
+    <string name="community_setup">Προσθέστε μια σύνδεση σε δίκτυο ή σε bouncer</string>
     <string name="community_joining">Αναμονή επιβεβαίωσης εισόδου στο #motd από τον διακομιστή…</string>
     <string name="community_connection_error">Η σύνδεση έκλεισε πριν επιβεβαιωθεί η είσοδος. Συνδεθείτε ξανά από τις ρυθμίσεις σύνδεσης και δοκιμάστε πάλι.</string>
     <string name="community_timeout">Ο διακομιστής δεν επιβεβαίωσε εγκαίρως την είσοδο. Ελέγξτε τη σύνδεσή σας πριν δοκιμάσετε ξανά.</string>
@@ -2657,7 +2657,7 @@
     <string name="add_network_testing">Δοκιμή σύνδεσης…</string>
     <string name="add_network_edit">Επεξεργασία</string>
     <string name="add_network_save_anyway">Αποθήκευση ούτως ή άλλως</string>
-    <string name="add_network_retry">Δοκιμή ξανά</string>
+    <string name="add_network_retry">Νέα προσπάθεια</string>
     <string name="add_network_failed">Δεν ήταν δυνατή η σύνδεση — %1$s</string>
     <string name="bouncer_control_title">Κέντρο ελέγχου Soju</string>
     <string name="bouncer_connect">Σύνδεση</string>
@@ -2702,12 +2702,12 @@
     <string name="bouncer_channels_empty">Δεν έχει φορτωθεί η κατάσταση των καναλιών.</string>
     <string name="bouncer_channel_editor">Ρυθμίσεις καναλιού</string>
     <string name="bouncer_channel_detached">Αποσυνδεδεμένο</string>
-    <string name="bouncer_channel_relay_detached">Προώθηση μηνυμάτων κατά την αποσύνδεση</string>
+    <string name="bouncer_channel_relay_detached">Προώθηση μηνυμάτων όσο το κανάλι είναι αποσυνδεδεμένο</string>
     <string name="bouncer_channel_reattach_on">Επανασύνδεση όταν</string>
     <string name="bouncer_channel_detach_after">Αποσύνδεση μετά από</string>
     <string name="bouncer_channel_detach_on">Αποσύνδεση όταν</string>
     <string name="bouncer_channel_filter_help"><xliff:g id="default_value">default</xliff:g>, <xliff:g id="none_value">none</xliff:g>, <xliff:g id="highlight_value">highlight</xliff:g> ή <xliff:g id="message_value">message</xliff:g></string>
-    <string name="bouncer_channel_duration_help">Διάρκεια Soju, για παράδειγμα <xliff:g id="hour_example">1h</xliff:g> ή <xliff:g id="minute_example">30m</xliff:g></string>
+    <string name="bouncer_channel_duration_help">Διάρκεια σε μορφή Soju, για παράδειγμα <xliff:g id="hour_example">1h</xliff:g> ή <xliff:g id="minute_example">30m</xliff:g></string>
     <string name="bouncer_channel_delete_title">Να διαγραφούν οι ρυθμίσεις του καναλιού;</string>
     <string name="bouncer_channel_delete_message">Να αφαιρεθεί το %1$s από το δίκτυο %2$s στον bouncer;</string>
     <string name="bouncer_account_identity">Εφεδρική ταυτότητα</string>
@@ -2730,7 +2730,7 @@
     <string name="bouncer_user_create_title">Προσθήκη χρήστη soju</string>
     <string name="bouncer_user_update_title">Ενημέρωση χρήστη soju</string>
     <string name="bouncer_user_target">Όνομα χρήστη προς ενημέρωση</string>
-    <string name="bouncer_user_target_help">Αφήστε το κενό για να ενημερώσετε το %1$s.</string>
+    <string name="bouncer_user_target_help">Αφήστε το πεδίο κενό για να ενημερώσετε τον λογαριασμό %1$s.</string>
     <string name="bouncer_user_admin">Διαχειριστής</string>
     <string name="bouncer_user_disable_password">Απενεργοποίηση σύνδεσης με κωδικό πρόσβασης</string>
     <string name="bouncer_user_max_networks">Μέγιστος αριθμός δικτύων</string>
@@ -2738,7 +2738,7 @@
     <string name="bouncer_user_delete_help">Εισαγάγετε το όνομα χρήστη δύο φορές. Στη συνέχεια, το Soju θα εκδώσει το δικό του διακριτικό επιβεβαίωσης μίας χρήσης.</string>
     <string name="bouncer_user_delete_type_name">Πληκτρολογήστε ξανά το όνομα χρήστη</string>
     <string name="bouncer_user_delete_final_title">Τελική επιβεβαίωση διαγραφής</string>
-    <string name="bouncer_user_delete_final_message">Το Soju επιβεβαίωσε το αίτημα. Να διαγραφεί οριστικά το %1$s; Αν διαγράψετε τον δικό σας λογαριασμό, η εφαρμογή θα αποσυνδεθεί. Οι προσωρινά αποθηκευμένες συνομιλίες θα παραμείνουν στη συσκευή.</string>
+    <string name="bouncer_user_delete_final_message">Το Soju επιβεβαίωσε το αίτημα. Να διαγραφεί οριστικά ο λογαριασμός %1$s; Αν διαγράψετε τον δικό σας λογαριασμό, η εφαρμογή θα αποσυνδεθεί. Οι προσωρινά αποθηκευμένες συνομιλίες θα παραμείνουν στη συσκευή.</string>
     <string name="bouncer_user_run">Εκτέλεση ως χρήστης</string>
     <string name="bouncer_user_run_title">Εκτέλεση εντολής BouncerServ ως χρήστης</string>
     <string name="bouncer_admin_server">Διακομιστής</string>
@@ -2750,7 +2750,7 @@
     <string name="bouncer_debug_enable">Ενεργοποίηση καταγραφής εντοπισμού σφαλμάτων</string>
     <string name="bouncer_debug_disable">Απενεργοποίηση καταγραφής εντοπισμού σφαλμάτων</string>
     <string name="bouncer_debug_enable_title">Να ενεργοποιηθεί η καταγραφή ευαίσθητων δεδομένων στον διακομιστή;</string>
-    <string name="bouncer_debug_enable_warning">Τα αρχεία καταγραφής εντοπισμού σφαλμάτων του Soju ενδέχεται να περιέχουν διαπιστευτήρια και περιεχόμενο μηνυμάτων. Ενεργοποιήστε την καταγραφή μόνο όσο διαγιγνώσκετε ένα πρόβλημα και έπειτα απενεργοποιήστε την.</string>
+    <string name="bouncer_debug_enable_warning">Τα αρχεία καταγραφής εντοπισμού σφαλμάτων του Soju ενδέχεται να περιέχουν διαπιστευτήρια και περιεχόμενο μηνυμάτων. Ενεργοποιήστε την καταγραφή μόνο όσο διερευνάτε ένα πρόβλημα και έπειτα απενεργοποιήστε την.</string>
     <string name="bouncer_console_command">Μία εντολή BouncerServ</string>
     <string name="bouncer_console_help">Οι εντολές αποστέλλονται ακριβώς μία φορά. Οι ευαίσθητες παράμετροι αποκρύπτονται από το τοπικό ιστορικό.</string>
     <string name="bouncer_console_unverified">Η βοήθεια για τις εντολές δεν έχει επαληθευτεί. Οι μη υποστηριζόμενες εντολές αποτυγχάνουν με ασφάλεια.</string>
@@ -2767,7 +2767,7 @@
     <string name="channel_list_sort_name">Όνομα</string>
     <string name="channel_list_sort_population">Αριθμός χρηστών</string>
     <string name="channel_list_last_fetch">Τελευταία ανάκτηση: %1$s</string>
-    <string name="channel_list_matched">Κανάλια που ελήφθησαν και ταιριάζουν: %1$d</string>
+    <string name="channel_list_matched">Κανάλια που ταιριάζουν από όσα ελήφθησαν: %1$d</string>
     <string name="channel_list_popular">Περισσότεροι χρήστες πρώτα</string>
     <string name="channel_list_include_smaller">Συμπερίληψη μικρότερων καναλιών</string>
     <string name="channel_list_smaller">Μικρότερα κανάλια πρώτα</string>
@@ -2791,7 +2791,7 @@
         <item quantity="one">%1$d χρήστης</item>
         <item quantity="other">%1$d χρήστες</item>
     </plurals>
-    <string name="channel_list_retry">Δοκιμή ξανά</string>
+    <string name="channel_list_retry">Νέα προσπάθεια</string>
     <string name="channel_list_load_failed">Δεν ήταν δυνατή η φόρτωση των καναλιών.</string>
     <string name="channel_list_checking">Έλεγχος δικτύου…</string>
     <string name="channel_list_checking_message">Αναζήτηση της ενεργής σύνδεσης IRC.</string>
@@ -2915,9 +2915,9 @@
     <string name="channelinfo_ban_scope_host_unknown">Η διεύθυνση του χρήστη δεν είναι γνωστή αυτή τη στιγμή</string>
     <string name="channelinfo_ban_scope_custom">Προσαρμοσμένη μάσκα</string>
     <string name="channelinfo_ban_mask_hint">Μάσκα</string>
-    <string name="channelinfo_ban_mask_help">Μορφή: ψευδώνυμο!χρήστης@κεντρικός_υπολογιστής — το * αντιστοιχεί σε οτιδήποτε</string>
+    <string name="channelinfo_ban_mask_help">Μορφή: nickname!user@host — το * αντιστοιχεί σε οτιδήποτε</string>
     <string name="channelinfo_ban_mask_examples">Παραδείγματα: alice!*@*, *!*@host.example.net</string>
-    <string name="channelinfo_ban_also_kick">Άμεση αποβολή του χρήστη επίσης</string>
+    <string name="channelinfo_ban_also_kick">Να αποβληθεί αμέσως και ο χρήστης</string>
     <string name="channelinfo_ban_persists">Οι αποκλεισμοί ισχύουν μέχρι να τους άρει κάποιος op.</string>
     <string name="channelinfo_excepts_row">Εξαιρέσεις αποκλεισμού</string>
     <string name="channelinfo_excepts_dialog_title">Προσθήκη εξαίρεσης αποκλεισμού</string>
@@ -2967,8 +2967,8 @@
     <string name="folders_choose_icon">Επιλογή εικονιδίου</string>
     <string name="folders_search_chats">Αναζήτηση συνομιλιών</string>
     <plurals name="folders_assigned_count">
-        <item quantity="one">Εκχωρήθηκε %1$d συνομιλία</item>
-        <item quantity="other">Εκχωρήθηκαν %1$d συνομιλίες</item>
+        <item quantity="one">%1$d συνομιλία στον φάκελο</item>
+        <item quantity="other">%1$d συνομιλίες στον φάκελο</item>
     </plurals>
     <string name="folders_move_up">Μετακίνηση πάνω</string>
     <string name="folders_move_down">Μετακίνηση κάτω</string>
@@ -3000,8 +3000,8 @@
         <item quantity="other">Να αφαιρεθούν %d συνομιλίες;</item>
     </plurals>
     <plurals name="chatlist_remove_channels">
-        <item quantity="one">%d κανάλι αποκρύπτεται αμέσως. Αν είστε εκτός σύνδεσης, η αποχώρηση ολοκληρώνεται μετά την επανασύνδεση. Το ιστορικό αφαιρείται κάθε φορά που γίνεται δεκτή μια αποχώρηση.</item>
-        <item quantity="other">%d κανάλια αποκρύπτονται αμέσως. Αν είστε εκτός σύνδεσης, η αποχώρηση ολοκληρώνεται μετά την επανασύνδεση. Το ιστορικό αφαιρείται κάθε φορά που γίνεται δεκτή μια αποχώρηση.</item>
+        <item quantity="one">%d κανάλι αποκρύπτεται αμέσως. Αν είστε εκτός σύνδεσης, η αποχώρηση ολοκληρώνεται μετά την επανασύνδεση. Το ιστορικό κάθε καναλιού διαγράφεται μόλις ο διακομιστής επιβεβαιώσει την αποχώρηση από αυτό.</item>
+        <item quantity="other">%d κανάλια αποκρύπτονται αμέσως. Αν είστε εκτός σύνδεσης, η αποχώρηση ολοκληρώνεται μετά την επανασύνδεση. Το ιστορικό κάθε καναλιού διαγράφεται μόλις ο διακομιστής επιβεβαιώσει την αποχώρηση από αυτό.</item>
     </plurals>
     <plurals name="chatlist_remove_queries">
         <item quantity="one">%d ιδιωτική συνομιλία και τα μηνύματά της που έχουν ληφθεί αφαιρούνται από αυτή τη συσκευή. Ο IRC bouncer σας ενδέχεται να διατηρεί δικό του ιστορικό.</item>
@@ -3137,13 +3137,13 @@
     <string name="contact_invite_no_connected_networks">Συνδεθείτε σε ένα δίκτυο IRC πριν δημιουργήσετε πρόσκληση επαφής.</string>
     <string name="contact_invite_network_label">Συνδεδεμένο δίκτυο</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
-    <string name="contact_invite_create_explanation">Το άτομο που προσκαλείτε θα συνδεθεί σε αυτό το δίκτυο και θα ανοίξει ένα ιδιωτικό μήνυμα προς το τρέχον ψευδώνυμό σας.</string>
+    <string name="contact_invite_create_explanation">Το άτομο που προσκαλείτε θα συνδεθεί σε αυτό το δίκτυο και θα ανοίξει ιδιωτική συνομιλία μαζί σας χρησιμοποιώντας το τρέχον ψευδώνυμό σας.</string>
     <string name="contact_invite_scan_compact">Σαρώστε μία φορά για να εγκαταστήσετε ή να ανοίξετε το motd και έπειτα σαρώστε ξανά για να αποδεχτείτε την πρόσκληση.</string>
     <string name="contact_invite_qr_description">Κωδικός QR πρόσκλησης επαφής για το ψευδώνυμο %1$s στο δίκτυο %2$s</string>
     <string name="contact_invite_share_qr">Κοινοποίηση κωδικού QR</string>
     <string name="contact_invite_review_title">Σύνδεση με</string>
-    <string name="contact_invite_review_explanation">Θα συνδεθείτε στο δίκτυο και θα ανοίξει ένα ιδιωτικό μήνυμα με τον χρήστη %1$s. Η πρόσκληση δεν επαληθεύει σε ποιον ανήκει αυτό το ψευδώνυμο.</string>
-    <string name="contact_invite_opening">Άνοιγμα ιδιωτικού μηνύματος με τον χρήστη %1$s…</string>
+    <string name="contact_invite_review_explanation">Θα συνδεθείτε στο δίκτυο και θα ανοίξει ιδιωτική συνομιλία με τον χρήστη %1$s. Η πρόσκληση δεν επαληθεύει σε ποιον ανήκει αυτό το ψευδώνυμο.</string>
+    <string name="contact_invite_opening">Άνοιγμα ιδιωτικής συνομιλίας με τον χρήστη %1$s…</string>
     <string name="invite_scan_title">Σάρωση πρόσκλησης</string>
     <string name="invite_scan_permission_help">Επιτρέψτε την πρόσβαση στην κάμερα για να σαρώσετε την πρόσκληση. Τα καρέ παραμένουν σε αυτή τη συσκευή και δεν καταγράφονται, δεν αποθηκεύονται ούτε μεταφορτώνονται ποτέ.</string>
     <string name="invite_scan_no_camera">Δεν υπάρχει διαθέσιμη κάμερα. Επικολλήστε παρακάτω έναν σύνδεσμο πρόσκλησης motd.</string>
@@ -3164,7 +3164,7 @@
     <string name="invite_step">Βήμα %1$d από %2$d</string>
     <string name="invite_review_title">Έχετε πρόσκληση για</string>
     <string name="invite_on_network">στο δίκτυο %1$s</string>
-    <string name="invite_review_warning">Αποδέχεστε προσκλήσεις μόνο από άτομα που εμπιστεύεστε.</string>
+    <string name="invite_review_warning">Να αποδέχεστε προσκλήσεις μόνο από άτομα που εμπιστεύεστε.</string>
     <string name="invite_review_continue">Επιλογή ονόματος</string>
     <string name="invite_identity_title">Επιλογή ονόματος</string>
     <string name="invite_identity_help">Τα άλλα άτομα στη συνομιλία θα βλέπουν αυτό το όνομα. Μπορείτε να το προστατεύσετε αφού μπείτε στη συνομιλία.</string>
@@ -3267,7 +3267,7 @@
     <string name="upload_backend_soju_desc">Αρχεία, φωτογραφίες και κείμενο · bouncer της τρέχουσας συνομιλίας</string>
     <string name="upload_backend_termbin_desc">Μόνο κείμενο · TCP χωρίς κρυπτογράφηση</string>
     <string name="backup_export_title">Εξαγωγή διαμόρφωσης</string>
-    <string name="backup_export_guidance">Εξάγονται τα δίκτυα, οι φάκελοι, η σειρά των αγκυρωμένων συνομιλιών και οι ρυθμίσεις. Τα μηνύματα, το ιστορικό, τα πρόχειρα, τα κλειδιά ειδοποιήσεων push που έχουν δημιουργηθεί, οι προσωρινά αποθηκευμένες προεπισκοπήσεις, το ιστορικό μεταφορτώσεων, τα καρφιτσώματα πιστοποιητικών, τα κλειδιά καναλιών και η κατάσταση εκτέλεσης παραμένουν σε αυτή τη συσκευή.</string>
+    <string name="backup_export_guidance">Εξάγονται τα δίκτυα, οι φάκελοι, η σειρά των αγκυρωμένων συνομιλιών και οι ρυθμίσεις. Τα μηνύματα, το ιστορικό, τα πρόχειρα, τα κλειδιά ειδοποιήσεων push που έχουν δημιουργηθεί, οι προσωρινά αποθηκευμένες προεπισκοπήσεις, το ιστορικό μεταφορτώσεων, τα αποτυπώματα πιστοποιητικών, τα κλειδιά καναλιών και η κατάσταση εκτέλεσης παραμένουν σε αυτή τη συσκευή.</string>
     <string name="backup_export_without_credentials">Χωρίς διαπιστευτήρια</string>
     <string name="backup_export_without_credentials_desc">Προτείνεται. Οι κωδικοί πρόσβασης και οι ιδιωτικοί σύνδεσμοι σύνδεσης εξαιρούνται. Τα πιστοποιητικά πελάτη παραμένουν πάντα στη συσκευή.</string>
     <string name="backup_export_with_credentials">Με διαπιστευτήρια και κρυπτογράφηση</string>
@@ -3287,7 +3287,7 @@
     <string name="backup_preview_action">Προεπισκόπηση</string>
     <string name="backup_import_mode">Τρόπος εισαγωγής</string>
     <string name="backup_import_merge">Συγχώνευση</string>
-    <string name="backup_import_merge_desc">Ενημερώνει τα δίκτυα που αντιστοιχούν και διατηρεί όσα υπάρχουν μόνο τοπικά.</string>
+    <string name="backup_import_merge_desc">Ενημερώνει τα δίκτυα που υπάρχουν τόσο στη συσκευή όσο και στο αντίγραφο ασφαλείας και διατηρεί όσα υπάρχουν μόνο τοπικά.</string>
     <string name="backup_import_replace">Αντικατάσταση</string>
     <string name="backup_import_replace_desc">Καταργεί τα δίκτυα που υπάρχουν μόνο τοπικά και το τοπικό ιστορικό τους.</string>
     <string name="backup_apply_action">Εφαρμογή εισαγωγής</string>
@@ -3313,7 +3313,7 @@
     <string name="backup_settings_gesture_menu">Μενού χειρονομιών</string>
     <string name="backup_settings_other">Άλλες ρυθμίσεις</string>
     <string name="backup_settings_separator">", "</string>
-    <string name="backup_none">κανένα</string>
+    <string name="backup_none">καμία</string>
     <string name="backup_preview_credentials_included">Αυτό το κρυπτογραφημένο αντίγραφο ασφαλείας περιλαμβάνει διαπιστευτήρια.</string>
     <plurals name="backup_preview_credentials_retained">
         <item quantity="one">%1$d δίκτυο θα διατηρήσει τα τοπικά διαπιστευτήριά του.</item>
@@ -3342,8 +3342,8 @@
     <string name="network_settings_initial_away_invalid">Εισαγάγετε ένα έγκυρο μήνυμα απουσίας IRC χωρίς αλλαγές γραμμής.</string>
     <string name="network_settings_bouncer_identity_title">Να ενημερωθεί η σύνδεση με τον bouncer;</string>
     <plurals name="network_settings_bouncer_identity_message">
-        <item quantity="one">Αυτό αλλάζει τη σύνδεση ή τα στοιχεία εισόδου που κληρονομεί %1$d τοπικό αντίγραφο του bouncer. Μπορείτε να το διατηρήσετε ή να καταργήσετε τις τοπικές προσωρινές μνήμες και το ιστορικό του. Η κατάργησή του δεν αλλάζει τίποτα στον bouncer.</item>
-        <item quantity="other">Αυτό αλλάζει τη σύνδεση ή τα στοιχεία εισόδου που κληρονομούν %1$d τοπικά αντίγραφα του bouncer. Μπορείτε να τα διατηρήσετε ή να καταργήσετε τις τοπικές προσωρινές μνήμες και το ιστορικό τους. Η κατάργησή τους δεν αλλάζει τίποτα στον bouncer.</item>
+        <item quantity="one">Αυτό αλλάζει τη σύνδεση ή τα στοιχεία εισόδου που κληρονομεί %1$d τοπικό αντίγραφο του bouncer. Μπορείτε να το διατηρήσετε ή να καταργήσετε τις τοπικές συνομιλίες και το ιστορικό του. Η κατάργησή του δεν αλλάζει τίποτα στον bouncer.</item>
+        <item quantity="other">Αυτό αλλάζει τη σύνδεση ή τα στοιχεία εισόδου που κληρονομούν %1$d τοπικά αντίγραφα του bouncer. Μπορείτε να τα διατηρήσετε ή να καταργήσετε τις τοπικές συνομιλίες και το ιστορικό τους. Η κατάργησή τους δεν αλλάζει τίποτα στον bouncer.</item>
     </plurals>
     <string name="network_settings_remove_local_mirrors">Κατάργηση τοπικών αντιγράφων</string>
     <string name="network_settings_keep_local_mirrors">Διατήρηση τοπικών αντιγράφων</string>
@@ -3373,7 +3373,7 @@
     <string name="dcc_state_removed">Καταργήθηκε</string>
     <string name="settings_conversation_section">Συνομιλία</string>
     <string name="settings_voice_audio_section">Φωνή και ήχος</string>
-    <string name="settings_media_disabled_explanation">Ενεργοποιήστε την «Εμφάνιση εικόνων» για να ρυθμίσετε την αυτόματη φόρτωση πολυμέσων.</string>
+    <string name="settings_media_disabled_explanation">Ενεργοποιήστε την «Εμφάνιση εικόνων και βίντεο» για να ρυθμίσετε την αυτόματη φόρτωση πολυμέσων.</string>
     <string name="settings_auto_away_disabled_explanation">Ενεργοποιήστε την «Απουσία στο παρασκήνιο» για να αλλάξετε αυτή τη ρύθμιση.</string>
     <string name="add_network_preset_tls_endpoint">%1$s:%2$d · TLS</string>
     <string name="add_network_preset_plain_endpoint">%1$s:%2$d · %3$s</string>
@@ -3420,8 +3420,8 @@
     <string name="ai_text_composer_context">Ελέγξτε τη νέα εκδοχή πριν την εφαρμόσετε στο πρόχειρό σας.</string>
     <string name="ai_text_message_context">Μεταφράστε στη συσκευή χωρίς να αλλάξετε αυτό το μήνυμα.</string>
     <string name="ai_text_edit">Διόρθωση</string>
-    <string name="ai_text_writing_styles">Ύφη γραφής</string>
-    <string name="ai_text_your_styles">Τα ύφη σας</string>
+    <string name="ai_text_writing_styles">Στιλ γραφής</string>
+    <string name="ai_text_your_styles">Τα στιλ σας</string>
     <string name="ai_text_correct_summary">Διόρθωση γραμματικής και ορθογραφίας με ελάχιστες αλλαγές.</string>
     <string name="ai_text_formal_summary">Προσεγμένο, επίσημο ύφος.</string>
     <string name="ai_text_business_summary">Σαφής, επαγγελματική διατύπωση.</string>
@@ -3433,11 +3433,11 @@
     <string name="ai_text_formal">Επίσημο</string>
     <string name="ai_text_business">Επαγγελματικό</string>
     <string name="ai_text_silly">Παιχνιδιάρικο</string>
-    <string name="ai_text_manage_styles">Διαχείριση υφών</string>
+    <string name="ai_text_manage_styles">Διαχείριση στιλ</string>
     <string name="ai_text_saving_target">Αποθήκευση γλώσσας-στόχου…</string>
     <string name="ai_text_translate">Μετάφραση</string>
     <string name="ai_text_working">Επεξεργασία στη συσκευή…</string>
-    <string name="ai_text_incomplete_notice">Ημιτελές αποτέλεσμα — εξαντλήθηκε το όριο παραγόμενου κειμένου. Η εφαρμογή και η αντιγραφή δεν είναι διαθέσιμες.</string>
+    <string name="ai_text_incomplete_notice">Ημιτελές αποτέλεσμα — το κείμενο έφτασε στο μέγιστο επιτρεπόμενο μήκος. Δεν μπορείτε να εφαρμόσετε ή να αντιγράψετε το αποτέλεσμα.</string>
     <string name="ai_text_apply">Εφαρμογή</string>
     <string name="ai_text_copy">Αντιγραφή</string>
     <string name="ai_text_close">Κλείσιμο</string>
@@ -3452,7 +3452,7 @@
     <string name="ai_text_add_style">Προσθήκη στιλ</string>
     <string name="ai_text_writing_style">Στιλ γραφής</string>
     <string name="ai_text_style_name">Όνομα (1–40 χαρακτήρες)</string>
-    <string name="ai_text_style_instruction">Οδηγία στιλ (έως 4096 UTF-8 byte)</string>
+    <string name="ai_text_style_instruction">Οδηγία για το στιλ γραφής (έως 4096 UTF-8 byte)</string>
     <string name="ai_text_preferences">Προτιμήσεις κειμένου</string>
     <string name="ai_text_model_license">Άδεια Apache-2.0</string>
     <string name="read_aloud_title">Εκφώνηση κειμένου</string>
@@ -3500,12 +3500,12 @@
     <string name="settings_time_preview_context">Παράδειγμα: 2 Ιανουαρίου 2024, 15:04:05 στην τοπική ζώνη ώρας σας</string>
     <string name="settings_time_preview_hidden">Οι χρονοσημάνσεις είναι κρυφές στα μηνύματα. Αυτό είναι παράδειγμα μορφοποίησης.</string>
     <string name="settings_time_preview_custom_fallback">Αν το προσαρμοσμένο μοτίβο δεν είναι έγκυρο, χρησιμοποιείται η μορφή ώρας του συστήματος, όπως και στα μηνύματα.</string>
-    <string name="settings_presence_example_context">Ο Alex έστειλε μήνυμα δύο λεπτά πριν αποχωρήσει. Ο Robin δεν έστειλε κανένα μήνυμα. Στην επιλογή «Έξυπνη εμφάνιση» εξακολουθούν να εμφανίζονται οι δικές σας είσοδοι και οι συνόψεις διαχωρισμών δικτύου. Η επιλογή «Απόκρυψη όλων» αποκρύπτει όλα τα συμβάντα παρουσίας.</string>
+    <string name="settings_presence_example_context">Ο Alex έστειλε μήνυμα δύο λεπτά πριν αποχωρήσει. Ο Robin δεν έστειλε κανένα μήνυμα. Στην επιλογή «Έξυπνη επιλογή» εξακολουθούν να εμφανίζονται οι δικές σας είσοδοι και οι συνόψεις διαχωρισμών δικτύου. Η επιλογή «Απόκρυψη όλων» αποκρύπτει όλα τα συμβάντα παρουσίας.</string>
     <string name="settings_example_hidden_row">Η γραμμή του παραδείγματος αποκρύπτεται. Τα γειτονικά μηνύματα παραμένουν ορατά.</string>
     <string name="settings_reply_example_fallback">Παράδειγμα με ετικέτες απάντησης του διακομιστή. Χωρίς ετικέτες απάντησης, το πρόθεμα του αποστολέα εξακολουθεί να είναι απαραίτητο.</string>
     <string name="settings_deleted_example_text">Το μήνυμα διαγράφηκε από τον Sam</string>
     <string name="settings_fool_global_scope">Γενική προεπιλογή για τα άτομα στη λίστα αγνόησης.</string>
-    <string name="settings_fool_person_scope">Ισχύει για αυτό το άτομο σε όλες τις συνομιλίες. Η επιλογή «Εμφάνιση αγνοημένων» ισχύει μόνο προσωρινά, όσο βρίσκεστε στη συνομιλία.</string>
+    <string name="settings_fool_person_scope">Ισχύει για αυτό το άτομο σε όλες τις συνομιλίες. Αν εμφανίσετε τα μηνύματα των ατόμων που αγνοείτε, θα παραμείνουν ορατά μόνο μέχρι να φύγετε από τη συνομιλία.</string>
     <string name="settings_presence_inherited_scope">Η συνομιλία χρησιμοποιεί τη γενική ρύθμιση παρουσίας. Οι επιλογές αποθηκεύονται αμέσως.</string>
     <string name="settings_presence_chat_scope">Ειδική ρύθμιση παρουσίας για αυτή τη συνομιλία. Οι επιλογές αποθηκεύονται αμέσως.</string>
     <string name="settings_mentions_example_feed">Παράδειγμα δραστηριότητας: Ο Alex σας ανέφερε στο #garden.</string>
@@ -3519,7 +3519,7 @@
     <string name="settings_preview">Προεπισκόπηση</string>
     <string name="settings_gesture_preview_scope">Η πραγματική ακτινική διάταξη αυτού του προσχεδίου. Τα αποτελέσματα των παρόχων είναι υποθετικά και δεν ελέγχεται η τρέχουσα κατάσταση σύνδεσης. Χρησιμοποιήστε τις παρακάτω ετικέτες για να δείτε τα στοιχεία και τα υπομενού. Δεν εκτελείται καμία ενέργεια και δεν αποθηκεύεται τίποτα.</string>
     <string name="settings_gesture_preview_inspecting">Έλεγχος: %1$s · δεν εκτελέστηκε καμία ενέργεια</string>
-    <string name="settings_avatar_current">Τρέχον avatar</string>
+    <string name="settings_avatar_current">Τρέχουσα εικόνα προφίλ</string>
     <string name="settings_avatar_proposed">Προτεινόμενη εικόνα</string>
     <string name="settings_avatar_current_remote">Η τρέχουσα απομακρυσμένη εικόνα ΔΕΝ φορτώνεται. Στη θέση της εμφανίζεται μια αυτόματα δημιουργημένη εικόνα. Πατήστε «Προεπισκόπηση» για να δείτε την εικόνα.</string>
     <string name="settings_avatar_preview_again">Νέα προεπισκόπηση</string>
@@ -3528,9 +3528,9 @@
     <string name="settings_avatar_preview_loading">Φόρτωση προεπισκόπησης εικόνας…</string>
     <string name="settings_avatar_preview_failed">Δεν ήταν δυνατή η φόρτωση της εικόνας μέσω αυτού του δικτύου. Ελέγξτε τη διαδρομή του δικτύου ή δοκιμάστε ξανά την προεπισκόπηση.</string>
     <string name="settings_avatar_use_image">Χρήση εικόνας</string>
-    <string name="settings_avatar_inspection_hidden">Τα avatar παραμένουν κρυφά στις συνομιλίες. Εδώ μπορείτε μόνο να δείτε το σχήμα της εικόνας.</string>
+    <string name="settings_avatar_inspection_hidden">Οι εικόνες προφίλ παραμένουν κρυφές στις συνομιλίες. Εδώ μπορείτε μόνο να δείτε το σχήμα της εικόνας.</string>
     <string name="settings_voice_profile_scope">Το προφίλ φωνής αποθηκεύεται στη συσκευή και ισχύει για όλες τις συνομιλίες. Πατήστε «Αποθήκευση» για να κρατήσετε αυτές τις επιλογές. Η προεπισκόπηση δεν ενεργοποιεί την εκφώνηση κειμένου για την τρέχουσα επίσκεψη στη συνομιλία.</string>
-    <string name="settings_avatar_local_preview_failed">Δεν ήταν δυνατή η προεπισκόπηση αυτής της τοπικής εικόνας. Επιλέξτε άλλη εικόνα. Το τρέχον avatar σας δεν άλλαξε.</string>
+    <string name="settings_avatar_local_preview_failed">Δεν ήταν δυνατή η προεπισκόπηση αυτής της τοπικής εικόνας. Επιλέξτε άλλη εικόνα. Η τρέχουσα εικόνα προφίλ σας δεν άλλαξε.</string>
     <string name="settings_gesture_preview_empty">Αυτό το προσχέδιο δεν έχει στοιχεία. Προσθέστε μια ενέργεια, ένα υπομενού ή έναν πάροχο στο πρόγραμμα επεξεργασίας.</string>
     <string name="settings_device_preferences_scope">Οι προτιμήσεις αποθηκεύονται στη συσκευή και ισχύουν για όλες τις συνομιλίες.</string>
     <string name="settings_chat_visit_scope">Μόνο όσο βρίσκεστε τώρα στη συνομιλία</string>
@@ -3546,7 +3546,7 @@
     <string name="upload_strip_metadata_description">Αφαίρεση υποστηριζόμενων μεταδεδομένων πριν από μεταφορτώσεις αρχείων εκτός εικόνων, απευθείας μεταφορές αρχείων και αποστολή φωνητικών μηνυμάτων.</string>
     <string name="upload_strip_metadata_off_warning">Απενεργοποιημένο: τα αρχεία ενδέχεται να διατηρούν την τοποθεσία ή τα στοιχεία δημιουργού ή συσκευής.</string>
     <string name="upload_send_original">Αποστολή αρχικού αρχείου</string>
-    <string name="upload_strip_image_metadata">Αφαίρεση μεταδεδομένων από μεταφορτωμένες εικόνες</string>
+    <string name="upload_strip_image_metadata">Αφαίρεση μεταδεδομένων εικόνων πριν από τη μεταφόρτωση</string>
     <string name="upload_strip_image_metadata_description">Αφαίρεση υποστηριζόμενων μεταδεδομένων από τις εικόνες πριν από τη μεταφόρτωση.</string>
     <string name="upload_strip_image_metadata_off_warning">Απενεργοποιημένο: αποστέλλονται οι αρχικές εικόνες, οι οποίες μπορεί να αποκαλύψουν την τοποθεσία ή στοιχεία της συσκευής.</string>
     <string name="settings_emoji_set">Σύνολο emoji</string>
@@ -3591,7 +3591,7 @@
     <string name="scheduled_when_connected">Μόλις συνδεθείτε</string>
     <string name="scheduled_at_time">Σε συγκεκριμένη ημερομηνία και ώρα</string>
     <string name="scheduled_when_connected_help">Το μήνυμα αποστέλλεται όταν η συνομιλία είναι έτοιμη. Αυτή η επιλογή δεν ξεκινά σύνδεση.</string>
-    <string name="scheduled_timing_help">Η σύνδεση στο παρασκήνιο επιχειρείται χωρίς εγγύηση και δεν παρακάμπτει την «Αποσύνδεση» ή τη «Διακοπή». Τα μηνύματα των οποίων η προγραμματισμένη ώρα αποστολής έχει παρέλθει κατά 24 ώρες ή περισσότερο παραμένουν σε αναμονή για έλεγχο.</string>
+    <string name="scheduled_timing_help">Η εφαρμογή προσπαθεί να συνδεθεί στο παρασκήνιο, εκτός αν έχετε επιλέξει «Αποσύνδεση» ή «Διακοπή». Αν περάσουν τουλάχιστον 24 ώρες από την προγραμματισμένη ώρα αποστολής, το μήνυμα παραμένει σε αναμονή για έλεγχο.</string>
     <string name="scheduled_date">Ημερομηνία: %1$s</string>
     <string name="scheduled_time">Ώρα: %1$s</string>
     <string name="scheduled_zone">Ζώνη ώρας: %1$s</string>
@@ -3603,7 +3603,7 @@
     <string name="scheduled_text_label">Μήνυμα</string>
     <string name="scheduled_text_required">Εισαγάγετε πρώτα ένα μήνυμα.</string>
     <string name="scheduled_text_unsupported">Μπορεί να προγραμματιστεί μόνο το κείμενο του μηνύματος με τη μορφοποίησή του. Δεν επιτρέπονται εντολές ή μη υποστηριζόμενοι χαρακτήρες ελέγχου.</string>
-    <string name="scheduled_reply_unsupported">Οι απαντήσεις δεν μπορούν να προγραμματιστούν. Καταργήστε την απάντηση πριν προγραμματίσετε το κείμενο.</string>
+    <string name="scheduled_reply_unsupported">Οι απαντήσεις δεν μπορούν να προγραμματιστούν. Βγείτε από τη λειτουργία απάντησης για να προγραμματίσετε την αποστολή του κειμένου.</string>
     <string name="scheduled_attachment_unsupported">Τα συνημμένα δεν μπορούν να προγραμματιστούν. Αφαιρέστε το συνημμένο ή την ηχογράφηση για να προγραμματίσετε μόνο το κείμενο.</string>
     <string name="scheduled_chat_unavailable">Αυτή η συνομιλία δεν είναι πλέον διαθέσιμη για προγραμματισμό μηνυμάτων.</string>
     <string name="scheduled_draft_changed">Το πρόχειρο άλλαξε. Ανοίξτε ξανά τον προγραμματισμό για να χρησιμοποιήσετε το τρέχον πρόχειρο.</string>
@@ -3697,7 +3697,7 @@
     <string name="wallpaper_workshop_size">Μέγεθος</string>
     <string name="wallpaper_workshop_size_mode">Ρύθμιση μεγέθους</string>
     <string name="wallpaper_workshop_density">Πυκνότητα</string>
-    <string name="wallpaper_workshop_density_hint">Αν το σχέδιο έχει συμπληρωματικά εικονίδια, η μεγαλύτερη πυκνότητα χωρά περισσότερα μοτίβα στα κενά χωρίς να μικραίνουν τα κύρια εικονίδια.</string>
+    <string name="wallpaper_workshop_density_hint">Αν το σχέδιο έχει συμπληρωματικά εικονίδια, αυξήστε την πυκνότητα για να χωρέσουν περισσότερα μοτίβα στα κενά χωρίς να μικρύνουν τα κύρια εικονίδια.</string>
     <string name="wallpaper_workshop_rotation">Περιστροφή</string>
     <string name="wallpaper_workshop_rotation_mode">Ρύθμιση περιστροφής</string>
     <string name="wallpaper_workshop_auto">Αυτόματα</string>
@@ -3744,7 +3744,7 @@
     <string name="wallpaper_workshop_too_large">Δεν υπάρχει αρκετός χώρος στη βιβλιοθήκη ταπετσαριών για αυτή την αλλαγή.</string>
     <string name="wallpaper_workshop_conflict">Αυτό το σχέδιο άλλαξε ή διαγράφηκε όσο το επεξεργαζόσασταν. Δημιουργήστε ένα αντίγραφο του προχείρου για να διατηρήσετε τη δουλειά σας ως νέο σχέδιο.</string>
     <string name="wallpaper_workshop_target_unavailable">Αυτή η συνομιλία δεν είναι πλέον διαθέσιμη.</string>
-    <string name="wallpaper_workshop_saved_not_applied">Αποθηκεύτηκε, αλλά δεν εφαρμόστηκε. Μπορείτε να δοκιμάσετε να την εφαρμόσετε ξανά.</string>
+    <string name="wallpaper_workshop_saved_not_applied">Αποθηκεύτηκε, αλλά δεν εφαρμόστηκε. Μπορείτε να δοκιμάσετε ξανά.</string>
     <string name="wallpaper_workshop_svg_unreadable">Δεν ήταν δυνατή η ανάγνωση του επιλεγμένου αρχείου SVG.</string>
     <string name="wallpaper_workshop_svg_too_large">Επιλέξτε ένα αρχείο SVG μεγέθους έως 16 KiB.</string>
     <string name="wallpaper_workshop_svg_unsupported">Αυτό το αρχείο χρησιμοποιεί μη υποστηριζόμενες δυνατότητες SVG. Επιλέξτε ένα αυτόνομο αρχείο SVG με απλά σχήματα ή διαδρομές.</string>
@@ -3758,8 +3758,8 @@
     <string name="system_channel_playback">Αναπαράγεται τώρα</string>
     <string name="system_invitation_body">Πρόσκληση από %1$s για συμμετοχή στο %2$s</string>
     <string name="system_invitation_unknown_sender">Κάποιος</string>
-    <string name="system_transfer_offer_body">Προσφορά αρχείου από DCC: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">Προσφορά αρχείου από DCC: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">Προσφορά αρχείου μέσω DCC: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">Προσφορά αρχείου μέσω DCC: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d B</string>
     <string name="system_transfer_size_kib">%1$d KiB</string>
     <string name="system_transfer_size_mib">%1$d MiB</string>

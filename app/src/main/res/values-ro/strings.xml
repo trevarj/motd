@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="chat_dialog_close">Închide</string>
     <string name="chat_long_draft_title">Ciornă lungă</string>
-    <string name="chat_long_draft_prompt">Încarci ciorna ca text partajat prin link sau o trimiți ca IRC mesaje obișnuite?</string>
+    <string name="chat_long_draft_prompt">Încarci ciorna ca text partajat prin link sau o trimiți ca mesaje IRC obișnuite?</string>
     <string name="chat_long_draft_upload">Încarcă drept text partajat</string>
     <string name="chat_long_draft_send">Trimite ca mesaje</string>
     <string name="chat_composer_collapse_editor">Restrânge editorul cu formatare</string>
@@ -42,9 +42,9 @@
         <item quantity="other">%1$d–%2$d de zile, în funcție de dimensiune</item>
     </plurals>
     <plurals name="upload_retention_rolling_days">
-        <item quantity="one">fereastră mobilă de %1$d zi</item>
-        <item quantity="few">fereastră mobilă de %1$d zile</item>
-        <item quantity="other">fereastră mobilă de %1$d de zile</item>
+        <item quantity="one">%1$d zi de la ultima accesare</item>
+        <item quantity="few">%1$d zile de la ultima accesare</item>
+        <item quantity="other">%1$d de zile de la ultima accesare</item>
     </plurals>
     <plurals name="upload_retention_without_access">
         <item quantity="one">până la %1$d an fără accesare</item>
@@ -183,14 +183,14 @@
     </plurals>
     <string name="chat_ebooks_help">Căutare de cărți · Cum funcționează</string>
     <string name="chat_ebooks_help_title">Căutare de cărți în #ebooks</string>
-    <string name="chat_ebooks_help_body">Într-o ciornă goală apare mai întâi @Search. Adaugă titlul sau autorul și apasă „Trimite”.\n@Search sau @Searchook, urmat de titlu sau autor, este un mesaj obișnuit pe canal.\n@TEXTBOOKS te îndrumă către instrucțiunile canalului pentru manuale.\nPentru cărți noi, folosește @Oatmeal.\n@sbclient oferă ajutor pentru mIRC. Pentru fișiere este necesar DCC.\n\nPentru a citi subiectul curent, apasă pe #ebooks mai sus.\n\nApasă aici pe „DCC oferte” pentru a verifica ofertele primite în rețea (acestea nu sunt asociate unei căutări). Pentru o ofertă ZIP, alege „Primește rezultatele în mod privat” ca să folosești spațiul de stocare temporar, accesibil doar aplicației (limită de 16 MiB). Pentru destinațiile private sau locale, tot trebuie să alegi „Permite o dată”. Celelalte acțiuni de salvare îți permit să alegi o destinație. Aceeași ofertă rămâne și în conversația cu expeditorul.\n\nDupă ce primești o arhivă ZIP cu rezultate, apasă „Vezi rezultatele” pe oferta finalizată sau folosește „Deschide arhiva ZIP cu rezultate” pentru a alege manual o arhivă. Butonul „Solicită” trimite imediat acest mesaj pe canal. Tot de aici, din „Oferte DCC”, salvează și fișierul DCC al cărții care sosește ulterior.</string>
+    <string name="chat_ebooks_help_body">Într-o ciornă goală apare mai întâi @Search. Adaugă titlul sau autorul și apasă „Trimite”.\n@Search sau @Searchook, urmat de titlu sau autor, este un mesaj obișnuit pe canal.\n@TEXTBOOKS te îndrumă către instrucțiunile canalului pentru manuale.\nPentru cărți noi, folosește @Oatmeal.\n@sbclient oferă ajutor pentru mIRC. Pentru fișiere este necesar DCC.\n\nPentru a citi subiectul curent, apasă pe #ebooks mai sus.\n\nApasă aici pe „Oferte DCC” pentru a verifica ofertele primite în rețea (acestea nu sunt asociate unei căutări). Pentru o ofertă ZIP, alege „Primește rezultatele în mod privat” ca să folosești spațiul de stocare temporar, accesibil doar aplicației (limită de 16 MiB). Pentru destinațiile private sau locale, tot trebuie să alegi „Permite o dată”. Celelalte acțiuni de salvare îți permit să alegi o destinație. Aceeași ofertă rămâne și în conversația cu expeditorul.\n\nDupă ce primești o arhivă ZIP cu rezultate, apasă „Vezi rezultatele” pe oferta finalizată sau folosește „Deschide arhiva ZIP cu rezultate” pentru a alege manual o arhivă. Butonul „Solicită” trimite imediat acest mesaj pe canal. Tot de aici, din „Oferte DCC”, salvează și fișierul DCC al cărții care sosește ulterior.</string>
     <string name="chat_ebooks_open_results">Deschide arhiva ZIP cu rezultate</string>
     <plurals name="chat_ebooks_offers">
-        <item quantity="one">DCC ofertă (%1$d)</item>
-        <item quantity="few">DCC oferte (%1$d)</item>
-        <item quantity="other">DCC de oferte (%1$d)</item>
+        <item quantity="one">Oferte DCC (%1$d)</item>
+        <item quantity="few">Oferte DCC (%1$d)</item>
+        <item quantity="other">Oferte DCC (%1$d)</item>
     </plurals>
-    <string name="chat_ebooks_offers_empty">DCC oferte (%1$d) · Nicio ofertă încă</string>
+    <string name="chat_ebooks_offers_empty">Oferte DCC (%1$d) · Nicio ofertă încă</string>
     <string name="chat_ebooks_offers_explanation">Ofertele primite în această rețea nu sunt asociate unei căutări. Verifică expeditorul și destinația înainte de a salva.</string>
     <string name="chat_ebooks_offers_hint">Nicio ofertă încă. Trimite o căutare sau o solicitare în #ebooks, apoi verifică aici. Ofertele pot sosi mai târziu.</string>
     <string name="chat_ebooks_offer_from">De la %1$s</string>
@@ -198,7 +198,7 @@
     <string name="chat_ebooks_allow_receive_privately">Permite o dată și primește rezultatele în mod privat</string>
     <string name="chat_ebooks_view_results">Vezi rezultatele</string>
     <string name="chat_ebooks_results_title">Rezultate pentru cărți</string>
-    <string name="chat_ebooks_results_explanation">Ofertele primite apar aici, în DCC oferte, și în conversația cu expeditorul; nicio ofertă nu este asociată cu această căutare. Butonul „Solicită” trimite imediat acest mesaj pe canal.</string>
+    <string name="chat_ebooks_results_explanation">Ofertele primite apar aici, la „Oferte DCC”, și în conversația cu expeditorul; nicio ofertă nu este asociată cu această căutare. Butonul „Solicită” trimite imediat acest mesaj pe canal.</string>
     <string name="chat_ebooks_request">Solicită</string>
     <string name="chat_ebooks_cannot_open">Arhiva ZIP cu rezultate nu poate fi deschisă</string>
     <string name="chat_ebooks_invalid_zip">Arhivă ZIP cu rezultate nevalidă</string>
@@ -327,7 +327,7 @@
     <string name="invite_error_not_direct">Doar intrările pentru rețele directe au puncte de conectare directe</string>
     <string name="invite_error_bouncer_hidden_endpoint">Acest bouncer nu dezvăluie punctul de conectare IRC din amonte</string>
     <string name="invite_error_server_password_required">Acest server necesită o parolă care nu este inclusă în invitații</string>
-    <string name="invite_error_nickname">Alege o poreclă fără spații, virgule sau simboluri de canal</string>
+    <string name="invite_error_nickname">Alege un pseudonim fără spații, virgule sau simboluri de canal</string>
     <string name="invite_error_leave">Nu s-a putut părăsi invitația</string>
     <string name="invite_error_connection_timeout">Timpul de conectare a expirat</string>
     <string name="invite_error_connection_closed">Conexiunea s-a închis înainte de intrarea pe canal</string>
@@ -346,7 +346,7 @@
     <string name="invite_error_plaintext_certificate_pin">O invitație necriptată nu poate include o amprentă fixată a certificatului</string>
     <string name="invite_error_invalid_channel">Canal nevalid</string>
     <string name="invite_error_invalid_channel_key">Cheia canalului nu este validă</string>
-    <string name="invite_error_invalid_contact_nickname">Porecla contactului nu este validă</string>
+    <string name="invite_error_invalid_contact_nickname">Pseudonimul contactului nu este valid</string>
     <string name="invite_instruction_number">%1$d.</string>
     <string name="account_setup_error_unsupported_network">Configurarea contului necesită o rețea directă fără autentificare</string>
     <string name="account_setup_error_already_open">Configurarea contului este deja deschisă pentru această rețea</string>
@@ -536,7 +536,7 @@
     <string name="profile_editor_color_help">Introdu o culoare în format hexazecimal (de exemplu, #3F51B5).</string>
     <string name="profile_editor_homepage_help">Introdu adresa URL completă, începând cu https:// sau http://.</string>
     <string name="profile_editor_upload_help">Încarcă o imagine pentru a completa adresa URL. Nimic nu este distribuit pe IRC până când nu publici.</string>
-    <string name="profile_editor_managed_avatar_help">Dacă publici sau elimini avatarul de aici, dispozitivul nu va mai aplica din nou avatarul gestionat anterior. Poți seta un nou avatar gestionat în setările rețelei.</string>
+    <string name="profile_editor_managed_avatar_help">Dacă publici sau elimini avatarul de aici, dispozitivul nu va mai aplica automat avatarul gestionat anterior. Poți seta un nou avatar gestionat în setările rețelei.</string>
     <string name="settings_profile_display_name_first">Numele afișate mai întâi</string>
     <string name="settings_profile_display_name_first_summary">Afișează numele din profilurile IRC înaintea pseudonimelor și a numelor de canale. Ambele nume rămân vizibile.</string>
     <string name="nick_profile_heading">Profil</string>
@@ -805,7 +805,7 @@
     <string name="network_activity_current">Rețele</string>
     <string name="network_activity_active">Probleme active · %1$d</string>
     <string name="network_activity_recent">Activitate recentă · %1$d</string>
-    <string name="network_activity_no_issues">Nicio problemă nemarcată ca luată la cunoștință</string>
+    <string name="network_activity_no_issues">Nicio problemă de marcat ca văzută</string>
     <string name="network_activity_session_note">Doar pentru sesiunea curentă. „Șterge” elimină activitatea recentă, nu problemele active.</string>
     <string name="network_activity_show">Afișează</string>
     <string name="network_activity_hide">Ascunde</string>
@@ -819,9 +819,9 @@
     <string name="network_activity_hide_details_target">Ascunde detaliile problemei pentru %1$s</string>
     <string name="network_activity_more_target">Acțiuni de rețea pentru %1$s</string>
     <plurals name="network_activity_acknowledged_count">
-        <item quantity="one">%1$d problemă luată la cunoștință este încă activă</item>
-        <item quantity="few">%1$d probleme luate la cunoștință sunt încă active</item>
-        <item quantity="other">%1$d de probleme luate la cunoștință sunt încă active</item>
+        <item quantity="one">%1$d problemă marcată ca văzută este încă activă</item>
+        <item quantity="few">%1$d probleme marcate ca văzute sunt încă active</item>
+        <item quantity="other">%1$d de probleme marcate ca văzute sunt încă active</item>
     </plurals>
     <plurals name="network_activity_issue_count">
         <item quantity="one">Problemă de rețea (%1$d)</item>
@@ -862,8 +862,8 @@
     <string name="network_activity_open_chat_target">Deschide conversația %1$s</string>
     <string name="network_activity_retry_history">Reîncearcă sincronizarea istoricului</string>
     <string name="network_activity_retry_target">Reîncearcă sincronizarea istoricului pentru %1$s</string>
-    <string name="network_activity_acknowledge">Ia la cunoștință</string>
-    <string name="network_activity_acknowledge_target">Ia la cunoștință problema pentru %1$s</string>
+    <string name="network_activity_acknowledge">Marchează ca văzută</string>
+    <string name="network_activity_acknowledge_target">Marchează ca văzută problema pentru %1$s</string>
     <string name="chatlist_empty_title">Nicio conversație încă</string>
     <string name="chatlist_empty_message">Conectează-te la o rețea pentru a începe o conversație.</string>
     <string name="chatlist_no_networks_title">Nicio rețea configurată</string>
@@ -942,10 +942,10 @@
     <string name="onboarding_auth_sasl_user">Nume de utilizator SASL</string>
     <string name="onboarding_auth_sasl_password">Parolă</string>
     <string name="onboarding_auth_server_password">Parola serverului (opțională)</string>
-    <string name="onboarding_auth_server_password_desc">Se trimite prin IRC PASS înainte de înregistrare. Pentru CLoak, folosește username/network:password și lasă SASL setat la „Niciuna”.</string>
-    <string name="onboarding_auth_nickserv_desc">Opțiune de rezervă facultativă pentru rețelele fără SASL. SASL este de preferat când este disponibil.</string>
+    <string name="onboarding_auth_server_password_desc">Se trimite prin IRC PASS înainte de înregistrare. Pentru CLoak, folosește username/network:password și lasă SASL setat la „Fără autentificare”.</string>
+    <string name="onboarding_auth_nickserv_desc">Metodă alternativă de autentificare pentru rețelele fără SASL. SASL este de preferat când este disponibil.</string>
     <string name="onboarding_auth_nickserv_password">Parolă NickServ (opțională)</string>
-    <string name="onboarding_auth_nickserv_invalid">Introdu o parolă fără spații albe și comenzi de recuperare valide.</string>
+    <string name="onboarding_auth_nickserv_invalid">Introdu o parolă fără spații sau alte caractere albe. Verifică și comenzile de recuperare.</string>
     <string name="onboarding_auth_nickserv_syntax">Sintaxa comenzii IDENTIFY</string>
     <string name="onboarding_auth_nickserv_nick_password">Pseudonim, apoi parolă</string>
     <string name="onboarding_auth_nickserv_password_nick">Parolă, apoi pseudonim</string>
@@ -1119,7 +1119,7 @@
     <string name="settings_delivery_push_error">Stare: %1$s</string>
     <string name="settings_delivery_push_distributor_url">https://f-droid.org/packages/io.heckel.ntfy/</string>
     <string name="settings_battery">Optimizarea bateriei</string>
-    <string name="settings_start_on_boot">Pornește la pornirea dispozitivului</string>
+    <string name="settings_start_on_boot">Lansare la pornirea dispozitivului</string>
     <string name="settings_start_on_boot_desc">Reconectează-te după ce dispozitivul repornește.</string>
     <string name="settings_battery_desc">Exclude motd de la optimizarea bateriei pentru a menține conexiunile stabile.</string>
     <string name="settings_battery_push_desc">Exclude distribuitorul push de la optimizarea bateriei pentru ca mesajele să ajungă rapid în fundal.</string>
@@ -1133,7 +1133,7 @@
     <string name="settings_app_language">Limba aplicației</string>
     <string name="settings_app_language_summary">Alege limba pe care o folosește motd</string>
     <string name="settings_app_language_device_summary">Schimbă limba dispozitivului pe care o folosește motd</string>
-    <string name="settings_chat_summary">Gestionează previzualizările mesajelor, opțiunile de redactare, sunetele, prietenii și nătărăii.</string>
+    <string name="settings_chat_summary">Gestionează previzualizările mesajelor, opțiunile de redactare, sunetele, lista de prieteni și lista de persoane filtrate.</string>
     <string name="settings_security">Securitate și confidențialitate</string>
     <string name="settings_security_summary">Gestionează indicatorii de tastare, conținutul la distanță, transferurile și criptarea.</string>
     <string name="settings_device_privacy_section">Confidențialitatea pe dispozitiv</string>
@@ -1148,7 +1148,7 @@
     <string name="settings_transfers_section">Transferuri</string>
     <string name="settings_direct_connections">Conexiuni directe</string>
     <string name="settings_direct_connections_summary">Transferuri de fișiere DCC și reguli de siguranță.</string>
-    <string name="settings_direct_connections_disclosure">Transferurile de fișiere DCC se conectează direct la ceilalți participanți.</string>
+    <string name="settings_direct_connections_disclosure">Prin DCC, transferi fișiere direct între dispozitivul tău și al celuilalt participant.</string>
     <string name="settings_direct_connections_disclosure_desc">motd acceptă doar transferuri de fișiere DCC SEND și SSEND. DCC CHAT și SCHAT nu sunt acceptate în mod intenționat. SEND simplu nu este criptat. SSEND este criptat, dar identitatea celuilalt participant nu este verificată.</string>
     <string name="settings_direct_connections_mode">Mod de conectare</string>
     <string name="settings_direct_connections_mode_desc">Modul Automat folosește recepția activă și trimiterea activă directă. Ofertele private, locale și din LAN necesită opțiunea Permite o singură dată. Rețelele care folosesc un proxy nu îl ocolesc niciodată. Trimiterea directă prin SEND nu este disponibilă în aceste rețele până când nu configurezi modul invers.</string>
@@ -1181,7 +1181,7 @@
     <string name="labs_gestures_configure_desc">Editează inelele, sectoarele și acțiunile din meniul radial al bilei.</string>
     <string name="labs_dickord_section">Punți</string>
     <string name="labs_dickord">Mod Dickord</string>
-    <string name="labs_dickord_desc">Explorează serverele Discord și mesajele directe conectate prin puntea Dickord dintre Discord și IRC, folosind tema Motd.</string>
+    <string name="labs_dickord_desc">Explorează serverele Discord și mesajele directe conectate prin puntea Dickord dintre Discord și IRC, folosind tema motd.</string>
     <string name="labs_dickord_project">Proiectul Dickord</string>
     <string name="labs_ebooks">Căutare de cărți (#ebooks)</string>
     <string name="labs_ebooks_desc">Afișează instrucțiuni de căutare în IRC Highway #ebooks. Cererile se trimit ca mesaje obișnuite, iar fișierele oferite trebuie în continuare salvate explicit cu DCC.</string>
@@ -1193,7 +1193,7 @@
     <string name="dickord_portal_refresh_requested">Solicitare de actualizare trimisă</string>
     <string name="dickord_portal_refresh_unavailable">Detaliile punții nu au putut fi actualizate</string>
     <string name="dickord_portal_channels">Canale</string>
-    <string name="dickord_portal_exit">Înapoi la Motd</string>
+    <string name="dickord_portal_exit">Înapoi la motd</string>
     <string name="dickord_portal_pending">Detaliile punții</string>
     <string name="dickord_portal_waiting">Se așteaptă detaliile punții</string>
     <string name="dickord_portal_conversation_pending">Conversația %1$d</string>
@@ -1208,7 +1208,7 @@
     <string name="labs_ai">IA</string>
     <string name="labs_ai_desc">Instrumente locale de transcriere și de prelucrare a textului. Dezactivate în mod prestabilit.</string>
     <string name="ai_labs_title">IA</string>
-    <string name="ai_local_disclosure">Instrumentele de transcriere și de prelucrare a textului rulează pe acest dispozitiv. Fișierele audio și schițele nu sunt încărcate pentru procesare cu IA. La configurarea modelelor, aplicația contactează Hugging Face doar când inițiezi explicit o descărcare.</string>
+    <string name="ai_local_disclosure">Instrumentele de transcriere și de prelucrare a textului rulează pe acest dispozitiv. Fișierele audio și ciornele nu sunt încărcate pentru procesare cu IA. La configurarea modelelor, aplicația contactează Hugging Face doar când inițiezi explicit o descărcare.</string>
     <string name="ai_model_library">Bibliotecă de modele</string>
     <string name="ai_model_library_summary">Configurează transcrierea locală cu Whisper și instrumentele de prelucrare a textului cu Qwen.</string>
     <plurals name="ai_model_count">
@@ -1228,7 +1228,7 @@
     <string name="ai_transcription">Transcriere vocală</string>
     <string name="ai_transcription_summary">Transcrie local mesajele vocale la cerere.</string>
     <string name="voice_transcription_title">Transcriere locală</string>
-    <string name="voice_transcription_setup">Alege un model în Laborator &gt; IA pentru a transcrie local mesajele vocale.</string>
+    <string name="voice_transcription_setup">Alege un model în Funcții experimentale &gt; IA pentru a transcrie local mesajele vocale.</string>
     <string name="voice_transcription_start">Transcrie local</string>
     <string name="voice_transcription_preparing">Se pregătește materialul audio · %1$d%%</string>
     <string name="voice_transcription_waiting">Se așteaptă modelul de transcriere locală…</string>
@@ -1240,7 +1240,7 @@
     <string name="voice_transcription_http_title">Transcrii prin HTTP?</string>
     <string name="voice_transcription_http_message">Acest link folosește HTTP. Traficul poate fi monitorizat sau modificat pe traseul prin rețea.</string>
     <string name="voice_transcription_http_confirm">Transcrie</string>
-    <string name="voice_transcription_error_unavailable">Transcrierea locală nu mai este disponibilă. Verifică Laborator &gt; IA.</string>
+    <string name="voice_transcription_error_unavailable">Transcrierea locală nu mai este disponibilă. Verifică Funcții experimentale &gt; IA.</string>
     <string name="voice_transcription_error_scheme">Această sursă audio nu este acceptată.</string>
     <string name="voice_transcription_error_file">Fișierul audio local nu este disponibil.</string>
     <string name="voice_transcription_error_expired">Acest link audio a expirat.</string>
@@ -1414,7 +1414,7 @@
     <string name="network_settings_general_section">General</string>
     <string name="network_settings_connection_section">Conexiune</string>
     <string name="network_settings_trusted_filehost">Gazdă de fișiere de încredere</string>
-    <string name="network_settings_trusted_filehost_desc">Opțional: numele exact al gazdei pentru o gazdă de fișiere Soju. La încărcarea pe această gazdă suplimentară se trimit datele de autentificare ale rețelei tale. Certificatul HTTPS și numele gazdei sunt verificate în continuare.</string>
+    <string name="network_settings_trusted_filehost_desc">Opțional: numele exact al serverului de fișiere Soju. La încărcarea pe această gazdă suplimentară se trimit datele de autentificare ale rețelei tale. Certificatul HTTPS și numele gazdei sunt verificate în continuare.</string>
     <string name="network_settings_trusted_filehost_error">Introdu doar numele gazdei, fără schemă, cale, port sau adresă IP.</string>
     <string name="network_settings_on_connect_commands">Comenzi după conectare</string>
     <string name="network_settings_on_connect_commands_placeholder">/mode +i\n/delay 2\n/msg Gatekeeper hello</string>
@@ -1422,8 +1422,8 @@
     <string name="network_settings_on_connect_commands_root">Doar pentru sesiunea principală a bouncerului</string>
     <string name="network_settings_on_connect_commands_child">Doar pentru această rețea a bouncerului.</string>
     <string name="network_settings_identity_section">Identitate și autentificare</string>
-    <string name="network_auto_regain_preferred_nick">Revino la porecla preferată</string>
-    <string name="network_auto_regain_preferred_nick_desc">Dacă te conectezi cu o poreclă de rezervă, revino la cea preferată când devine disponibilă. Necesită IRC MONITOR, fără verificări periodice.</string>
+    <string name="network_auto_regain_preferred_nick">Revino la pseudonimul preferat</string>
+    <string name="network_auto_regain_preferred_nick_desc">Dacă te conectezi cu un pseudonim de rezervă, revii la cel preferat când devine disponibil. Necesită IRC MONITOR, fără verificări periodice.</string>
     <string name="network_route_private_notices_to_server">Afișează notificările private în Mesaje de la server</string>
     <string name="network_route_private_notices_to_server_desc">Dacă nu ai o conversație directă cu expeditorul, afișează notificarea sa în Mesaje de la server în loc să deschizi o conversație.</string>
     <string name="network_settings_presence_section">Prezență</string>
@@ -1716,8 +1716,8 @@
     <string name="upload_library_search">Caută după nume sau adresă URL</string>
     <string name="upload_library_favorites">Doar favorite</string>
     <string name="upload_library_favorite">Adaugă la favorite: %1$s</string>
-    <string name="upload_library_favorite_failed">Nu s-a putut actualiza această favorită.</string>
-    <string name="upload_library_empty">Nu există încă încărcări salvate pe acest dispozitiv.</string>
+    <string name="upload_library_favorite_failed">Nu s-a putut actualiza acest element din favorite.</string>
+    <string name="upload_library_empty">Nu ai încă elemente încărcate și salvate pe acest dispozitiv.</string>
     <string name="upload_library_no_results">Nicio încărcare nu corespunde căutării.</string>
     <string name="upload_clear_recents">Șterge încărcările recente</string>
     <string name="upload_clear_recents_title">Ștergi încărcările recente?</string>
@@ -1780,9 +1780,9 @@
     <string name="upload_action">Încarcă</string>
     <string name="share_batch_error_title">Fișierele nu pot fi partajate</string>
     <string name="share_batch_error_invalid">Elementul partajat nu conține o listă validă de fișiere.</string>
-    <string name="share_batch_error_limit">Prea multe fișiere. Limită per partajare: %1$d.</string>
+    <string name="share_batch_error_limit">Prea multe fișiere. Poți partaja cel mult %1$d fișiere odată.</string>
     <string name="share_batch_error_unsupported">Unul dintre fișierele partajate are o adresă neacceptată.</string>
-    <string name="share_batch_error_permission">Partajarea nu a acordat acces la toate fișierele. Partajează-le din nou din aplicația de origine.</string>
+    <string name="share_batch_error_permission">Aplicația nu a primit acces la toate fișierele. Partajează-le din nou din aplicația de origine.</string>
     <string name="share_batch_error_expired">Fișierele partajate nu mai sunt disponibile. Partajează-le din nou din aplicația de origine.</string>
     <string name="share_batch_error_review_active">Termină sau anulează verificarea fișierelor înainte de a partaja din nou.</string>
     <string name="upload_batch_review">Verifică fișierele partajate</string>
@@ -1810,7 +1810,7 @@
     <string name="upload_batch_image_policy">Imagini: %1$s</string>
     <string name="upload_batch_other_policy">Alte fișiere: %1$s</string>
     <string name="upload_batch_unknown_policy">Fișierelor generice și imaginilor al căror tip nu poate fi verificat li se aplică politica mai strictă.</string>
-    <string name="upload_batch_policy_strip">elimină metadatele care pot fi eliminate</string>
+    <string name="upload_batch_policy_strip">elimină metadatele unde este posibil</string>
     <string name="upload_batch_policy_original">păstrează metadatele originale</string>
     <string name="upload_privacy_title">S-a solicitat un link secret</string>
     <string name="upload_privacy_secret">Oricine are linkul poate accesa conținutul. Expiră: %1$s.</string>
@@ -1838,7 +1838,7 @@
     <string name="chat_message_info_time">Ora: %1$s</string>
     <string name="chat_message_info_id">ID mesaj: %1$s</string>
     <string name="chat_action_reply">Răspunde</string>
-    <string name="chat_reply_sender_not_in_channel">%1$s nu este momentan în acest canal</string>
+    <string name="chat_reply_sender_not_in_channel">%1$s nu este momentan pe acest canal</string>
     <string name="chat_reply_target_unavailable">Mesajul inițial nu este disponibil</string>
     <string name="chat_reply_open">Accesează mesajul la care s-a răspuns</string>
     <string name="chat_action_copy">Copiază</string>
@@ -1898,11 +1898,11 @@
     <string name="gallery_media">Conținut media</string>
     <string name="gallery_files">Fișiere</string>
     <string name="gallery_links">Linkuri</string>
-    <string name="gallery_media_empty">Mesajele salvate afișate nu conțin conținut media.</string>
+    <string name="gallery_media_empty">Mesajele salvate afișate nu includ fișiere media.</string>
     <string name="gallery_files_empty">Mesajele salvate afișate nu conțin fișiere.</string>
     <string name="gallery_links_empty">Mesajele salvate afișate nu conțin linkuri.</string>
     <string name="chat_jump_date">Mergi la o dată</string>
-    <string name="chat_date_empty">Nu există mesaje păstrate din această dată.</string>
+    <string name="chat_date_empty">Nu există mesaje păstrate din ziua aleasă.</string>
     <string name="search_from_date">De la data</string>
     <string name="search_through_date">Până la data</string>
     <string name="search_date_value">%1$s: %2$s</string>
@@ -2084,7 +2084,7 @@
     <string name="settings_nick_color_overrides_desc">Alege culorile pentru fiecare pseudonim și avatarul său.</string>
     <string name="settings_presence_title">Schimbări de prezență</string>
     <string name="settings_show_redacted_messages">Afișează mesajele șterse</string>
-    <string name="settings_show_redacted_messages_desc">Păstrează un indicator în locul fiecărui mesaj șters, pentru a consemna ștergerea</string>
+    <string name="settings_show_redacted_messages_desc">Păstrează un indicator în locul fiecărui mesaj șters</string>
     <string name="settings_chat_list_messages_only">Doar mesaje în previzualizările din lista de conversații</string>
     <string name="settings_chat_list_messages_only_desc">Afișează doar mesajele conversației în previzualizări. Dezactivează opțiunea pentru a afișa și evenimentele de sistem, ca înainte.</string>
     <string name="settings_presence_all">Afișează tot</string>
@@ -2329,14 +2329,14 @@
     <string name="settings_chat_list_swipe_mute">Activează sau dezactivează notificările</string>
     <string name="settings_chat_list_swipe_pin">Fixează sau anulează fixarea</string>
     <string name="settings_chat_list_swipe_none">Nicio acțiune</string>
-    <string name="settings_mentions_desc">Afișează într-un singur flux mențiunile, răspunsurile la mesajele tale și potrivirile cu cuvintele-cheie din toate conversațiile.</string>
+    <string name="settings_mentions_desc">Afișează într-un singur flux mențiunile, răspunsurile la mesajele tale și mesajele care conțin cuvintele-cheie, din toate conversațiile.</string>
     <string name="settings_mentions_location">Locul de afișare a activității</string>
     <string name="settings_mentions_drawer">Panou glisant</string>
     <string name="settings_mentions_chat_list">În partea de sus a listei de conversații</string>
     <string name="settings_mentions_folder_tab">Filă de dosar</string>
     <string name="settings_keyword_highlights">Evidențiere după cuvinte-cheie</string>
     <string name="settings_keyword_highlights_summary">Evidențiază cuvinte întregi și expresii în mesajele primite.</string>
-    <string name="settings_keyword_highlights_help">Potrivirile sunt literale și nu țin cont de majuscule sau minuscule. Mesajele care se potrivesc apar în Activitate.</string>
+    <string name="settings_keyword_highlights_help">Se caută textul exact, fără a deosebi majusculele de minuscule. Mesajele care se potrivesc apar în Activitate.</string>
     <string name="settings_keyword_highlights_empty">Nu există încă reguli de evidențiere după cuvinte-cheie.</string>
     <string name="settings_keyword_highlight_add">Adaugă un cuvânt-cheie</string>
     <string name="settings_keyword_highlight_edit">Editează cuvântul-cheie</string>
@@ -2369,7 +2369,7 @@
     <string name="chatlist_voice_message">Mesaj vocal</string>
     <string name="settings_voice_quality">Calitatea înregistrării</string>
     <string name="settings_voice_noise_reduction">Reducerea zgomotului</string>
-    <string name="settings_voice_noise_reduction_desc">Folosește procesarea vocii de pe dispozitiv, dacă este disponibilă. Poate ajusta și volumul și tonalitatea.</string>
+    <string name="settings_voice_noise_reduction_desc">Folosește procesarea vocii de pe dispozitiv, dacă este disponibilă. Poate ajusta și volumul, și tonalitatea.</string>
     <string name="settings_clear_audio_cache">Golește memoria cache audio</string>
     <string name="settings_clear_audio_cache_desc">Șterge fișierele audio descărcate și fișierele temporare decriptate pentru redare.</string>
     <string name="settings_audio_cache_cleared">Memoria cache audio a fost golită</string>
@@ -2391,7 +2391,7 @@
     <string name="settings_history_db_size">Bază de date</string>
     <string name="settings_history_messages">Înregistrări stocate</string>
     <string name="settings_history_projected">După curățare</string>
-    <string name="settings_history_projected_off">Fără curățare</string>
+    <string name="settings_history_projected_off">Istoricul nu a fost curățat niciodată</string>
     <string name="settings_history_apply">Aplică</string>
     <string name="settings_local_history_section">Stocare</string>
     <string name="network_settings_stored_messages">Mesaje pe acest dispozitiv</string>
@@ -2499,9 +2499,9 @@
     <string name="settings_wallpaper_none">Niciunul</string>
     <string name="settings_people">Persoane</string>
     <string name="settings_friends">Prieteni</string>
-    <string name="settings_fools">Nătărăi</string>
-    <string name="settings_fools_mode">Vizibilitate prestabilită pentru nătărăi</string>
-    <string name="settings_fools_mode_desc">Se aplică nătărăilor care folosesc setarea globală de vizibilitate.</string>
+    <string name="settings_fools">Persoane filtrate</string>
+    <string name="settings_fools_mode">Vizibilitate prestabilită pentru persoanele filtrate</string>
+    <string name="settings_fools_mode_desc">Se aplică persoanelor filtrate pentru care nu ai ales o altă setare de vizibilitate.</string>
     <string name="settings_fools_dimmed">Estompate</string>
     <string name="settings_fools_dimmed_desc">Afișează mesajele estompat, dar lizibil.</string>
     <string name="settings_fools_blur">Neclare până la atingere</string>
@@ -2511,7 +2511,7 @@
     <string name="settings_fools_collapse_desc">Afișează un substitut pe care îl poți atinge.</string>
     <string name="settings_fools_hide">Ascunse</string>
     <string name="settings_fools_hide_desc">Păstrează mesajele stocate, dar nu le afișa în lista obișnuită de mesaje.</string>
-    <string name="fool_settings_title">Setări pentru nătărău · %1$s</string>
+    <string name="fool_settings_title">Setări de filtrare · %1$s</string>
     <string name="fool_visibility">Vizibilitate</string>
     <string name="fool_visibility_inherit">Folosește setarea globală (%1$s)</string>
     <string name="fool_notify_mentions">Notifică la mențiuni și răspunsuri</string>
@@ -2522,7 +2522,7 @@
     <string name="fool_notifications_direct">Mențiuni și răspunsuri: dezactivate · Mesaje directe: activate</string>
     <string name="fool_notifications_both">Mențiuni și răspunsuri: activate · Mesaje directe: activate</string>
     <string name="friends_title">Prieteni</string>
-    <string name="fools_title">Nătărăi</string>
+    <string name="fools_title">Persoane filtrate</string>
     <string name="nick_colors_title">Culorile pseudonimelor</string>
     <string name="manage_add_nick_hint">Pseudonim</string>
     <string name="manage_add">Adaugă</string>
@@ -2530,17 +2530,17 @@
     <string name="manage_color_auto">Automat (fără personalizare)</string>
     <string name="dialog_cancel">Anulează</string>
     <string name="manage_empty_friends">Niciun prieten încă. Adaugă un pseudonim mai sus sau folosește profilul unui membru.</string>
-    <string name="manage_empty_fools">Niciun prost încă. Adaugă un pseudonim mai sus sau folosește profilul unui membru.</string>
+    <string name="manage_empty_fools">Nu filtrezi încă pe nimeni. Adaugă un pseudonim mai sus sau folosește profilul unui membru.</string>
     <string name="manage_empty_colors">Nicio culoare personalizată încă. Adaugă un pseudonim pentru a-i alege culoarea.</string>
     <string name="chat_fool_hidden">%1$s · ascuns</string>
-    <string name="chat_fool_collapse">%1$s · Restabilește setarea de vizibilitate pentru proști</string>
+    <string name="chat_fool_collapse">%1$s · Restabilește setarea de vizibilitate pentru persoanele filtrate</string>
     <string name="chat_fool_show_normally">%1$s · Afișează normal</string>
-    <string name="chat_fool_expand_all">Afișează proștii</string>
-    <string name="chat_fool_collapse_all">Restabilește setarea de vizibilitate pentru proști</string>
+    <string name="chat_fool_expand_all">Afișează persoanele filtrate</string>
+    <string name="chat_fool_collapse_all">Restabilește setarea de vizibilitate pentru persoanele filtrate</string>
     <string name="chatlist_friends">Prieteni</string>
     <string name="chatlist_recent">Recente</string>
-    <string name="chatlist_fools">Proști (%1$d)</string>
-    <string name="channelinfo_fools_section">Proști (%1$d)</string>
+    <string name="chatlist_fools">Persoane filtrate (%1$d)</string>
+    <string name="channelinfo_fools_section">Persoane filtrate (%1$d)</string>
     <plurals name="settings_nick_count">
         <item quantity="one">%d pseudonim</item>
         <item quantity="few">%d pseudonime</item>
@@ -2584,7 +2584,7 @@
     <string name="chatlist_unread_clear">Elimină filtrul pentru conversații necitite</string>
     <string name="chatlist_unread_empty">Nicio conversație necitită aici</string>
     <string name="chatlist_show_all">Afișează toate conversațiile</string>
-    <string name="network_settings_status_ready">Gata: %1$s</string>
+    <string name="network_settings_status_ready">Conectat ca %1$s</string>
     <string name="network_settings_status_connecting">Se conectează…</string>
     <string name="network_settings_status_registering">Se înregistrează…</string>
     <string name="network_settings_status_disconnected">Deconectat</string>
@@ -2608,7 +2608,7 @@
     <string name="network_tools_privacy_section">Confidențialitate</string>
     <string name="network_tools_ignore_hint">Pseudonim sau mască</string>
     <string name="network_tools_ignore_help">Exemple: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">Regulile se aplică numai mesajelor noi din această rețea care corespund criteriilor, în MOTD. Dacă adaugi aceeași mască în același mod, regula este înlocuită și activată.</string>
+    <string name="network_tools_ignore_scope">Regulile se aplică numai mesajelor noi din această rețea care corespund criteriilor, în motd. Dacă adaugi aceeași mască în același mod, regula este înlocuită și activată.</string>
     <string name="network_tools_ignore_selective_choice">Lasă mesajele vizibile</string>
     <string name="network_tools_ignore_hard_help">Mesajele care corespund criteriilor sunt ascunse.</string>
     <string name="network_tools_ignore_selective_help">Alege ce vrei să suprimi. O regulă de ascundere aplicabilă are în continuare prioritate.</string>
@@ -2715,7 +2715,7 @@
     <string name="bouncer_delete_confirm_message">Această acțiune elimină definitiv rețeaua %1$s din bouncer.</string>
     <string name="bouncer_add_to_bouncer">Adaugă rețea în bouncer</string>
     <string name="bouncer_field_name">Nume</string>
-    <string name="bouncer_field_nick">Poreclă</string>
+    <string name="bouncer_field_nick">Pseudonim</string>
     <string name="bouncer_add">Adaugă</string>
     <string name="bouncer_tab_networks">Rețele</string>
     <string name="bouncer_tab_channels">Canale</string>
@@ -2760,7 +2760,7 @@
     <string name="bouncer_channel_delete_title">Ștergi configurația canalului?</string>
     <string name="bouncer_channel_delete_message">Elimini canalul %1$s din rețeaua %2$s de pe bouncer?</string>
     <string name="bouncer_account_identity">Identitate de rezervă</string>
-    <string name="bouncer_account_identity_help">Se folosește când o rețea nu are o poreclă proprie sau un nume real propriu.</string>
+    <string name="bouncer_account_identity_help">Se folosește dacă nu ai ales alt pseudonim sau nume real pentru rețeaua respectivă.</string>
     <string name="bouncer_account_upstream_auth">Autentificare la serverul IRC</string>
     <string name="bouncer_status">Stare</string>
     <string name="bouncer_sasl_set">Configurează SASL PLAIN</string>
@@ -2816,7 +2816,7 @@
     <string name="channel_list_sort_name">Nume</string>
     <string name="channel_list_sort_population">Număr de utilizatori</string>
     <string name="channel_list_last_fetch">Ultima preluare: %1$s</string>
-    <string name="channel_list_matched">Canale care corespund și au fost primite: %1$d</string>
+    <string name="channel_list_matched">Canale primite care corespund căutării: %1$d</string>
     <string name="channel_list_popular">Cele mai populate</string>
     <string name="channel_list_include_smaller">Include canalele cu mai puțini utilizatori</string>
     <string name="channel_list_smaller">Mai întâi canalele cu mai puțini utilizatori</string>
@@ -2860,12 +2860,12 @@
     <string name="nick_sheet_invite_to_channel">Invită pe canal</string>
     <string name="nick_sheet_add_friend">Adaugă la prieteni</string>
     <string name="nick_sheet_remove_friend">Elimină de la prieteni</string>
-    <string name="nick_sheet_add_fool">Adaugă la nesuferiți</string>
-    <string name="nick_sheet_remove_fool">Elimină de la nesuferiți</string>
-    <string name="nick_sheet_fool_settings">Setări pentru nesuferiți</string>
+    <string name="nick_sheet_add_fool">Adaugă la persoanele filtrate</string>
+    <string name="nick_sheet_remove_fool">Elimină din lista de persoane filtrate</string>
+    <string name="nick_sheet_fool_settings">Setări de filtrare</string>
     <string name="nick_sheet_ignore_network">Ignoră în această rețea</string>
     <string name="nick_sheet_unignore_network">Nu mai ignora în această rețea</string>
-    <string name="nick_sheet_ignore_help">Filtrează doar în MOTD mesajele noi primite de la acest pseudonim exact. După ce nu îl mai ignori, se pot aplica în continuare alte reguli. Mesajele eliminate nu se recuperează.</string>
+    <string name="nick_sheet_ignore_help">Doar motd filtrează mesajele noi primite de la acest pseudonim. Regula se aplică numai numelui exact. După ce nu îl mai ignori, se pot aplica în continuare alte reguli. Mesajele eliminate nu se recuperează.</string>
     <string name="nick_sheet_ignore_failed">Regula de ignorare nu a putut fi modificată. Încearcă din nou.</string>
     <string name="nick_sheet_manage_ignore_rules">Gestionează regulile de ignorare</string>
     <string name="nick_sheet_give_op">Acordă statutul de operator</string>
@@ -2972,8 +2972,8 @@
     <string name="channelinfo_excepts_row">Excepții de la interdicții</string>
     <string name="channelinfo_excepts_dialog_title">Adaugă o excepție de la interdicție</string>
     <string name="channelinfo_excepts_desc">Permite cuiva să intre chiar dacă i se aplică o interdicție</string>
-    <string name="channelinfo_invex_row">Excepții de la invitații</string>
-    <string name="channelinfo_invex_dialog_title">Adaugă o excepție de la invitații</string>
+    <string name="channelinfo_invex_row">Acces fără invitație</string>
+    <string name="channelinfo_invex_dialog_title">Permite accesul fără invitație</string>
     <string name="channelinfo_invex_desc">Permite cuiva să intre fără invitație atunci când canalul este accesibil doar pe bază de invitație</string>
     <string name="channelinfo_custom_mode_row">Mod personalizat</string>
     <string name="channelinfo_custom_mode_desc">Modurile diferă de la o rețea la alta. Cele care nu apar mai sus depind de acest server. Consultă documentația lui.</string>
@@ -2988,13 +2988,13 @@
     <string name="chatlist_delete_confirm_title">Ștergi conversația?</string>
     <string name="chatlist_delete_confirm_channel">%1$s se ascunde imediat. Dacă ești offline, vei părăsi canalul după reconectare. Istoricul se șterge după ce serverul confirmă ieșirea din canal.</string>
     <string name="chatlist_delete_confirm_message">%1$s și istoricul conversației vor fi șterse definitiv de pe acest dispozitiv.</string>
-    <string name="chatlist_forget">Uită conversația</string>
-    <string name="chatlist_forget_confirm_title">Uiți conversația?</string>
+    <string name="chatlist_forget">Elimină conversația de pe dispozitiv</string>
+    <string name="chatlist_forget_confirm_title">Elimini conversația de pe dispozitiv?</string>
     <string name="chatlist_forget_confirm_message">Elimină conversația și mesajele ei descărcate de pe acest dispozitiv. Bouncerul poate păstra propriul istoric. Conversația va reapărea doar dacă începi o conversație nouă sau primești un mesaj nou.</string>
-    <string name="chatlist_forget_action">Uită</string>
+    <string name="chatlist_forget_action">Elimină</string>
     <string name="settings_density_compact_desc">IRC clasic: pe un singur rând, fără bule.</string>
     <string name="settings_density_comfortable_desc">Bule de conversație moderne, cu avataruri.</string>
-    <string name="settings_density_two_line_desc">Rânduri compacte: avatarul, porecla și ora deasupra mesajului.</string>
+    <string name="settings_density_two_line_desc">Rânduri compacte: avatarul, pseudonimul și ora deasupra mesajului.</string>
     <string name="chatlist_pin">Fixează</string>
     <string name="chatlist_unpin">Anulează fixarea</string>
     <string name="chatlist_mute">Dezactivează notificările</string>
@@ -3007,13 +3007,13 @@
     <string name="chatlist_unarchived_snackbar">Conversație dezarhivată</string>
     <string name="chatlist_archive_undo">Anulează</string>
     <string name="folders_all">Toate</string>
-    <string name="folders_manage">Gestionează folderele</string>
-    <string name="folders_create">Creează un folder</string>
-    <string name="folders_edit">Editează folderul</string>
-    <string name="folders_delete">Șterge folderul</string>
-    <string name="folders_delete_confirm">Ștergi acest folder? Conversațiile revin în lista de conversații negrupate.</string>
-    <string name="folders_missing">Acest folder nu mai există</string>
-    <string name="folders_name">Numele folderului</string>
+    <string name="folders_manage">Gestionează dosarele</string>
+    <string name="folders_create">Creează un dosar</string>
+    <string name="folders_edit">Editează dosarul</string>
+    <string name="folders_delete">Șterge dosarul</string>
+    <string name="folders_delete_confirm">Ștergi acest dosar? Conversațiile revin în lista de conversații negrupate.</string>
+    <string name="folders_missing">Acest dosar nu mai există</string>
+    <string name="folders_name">Numele dosarului</string>
     <string name="folders_choose_icon">Alege o pictogramă</string>
     <string name="folders_search_chats">Caută conversații</string>
     <plurals name="folders_assigned_count">
@@ -3024,17 +3024,17 @@
     <string name="folders_move_up">Mută mai sus</string>
     <string name="folders_move_down">Mută mai jos</string>
     <string name="folders_reset_ignored">Resetează sugestiile ignorate</string>
-    <string name="folders_add_to">Adaugă în folder</string>
-    <string name="folders_none">Niciun folder</string>
-    <string name="folders_expand">Extinde folderul</string>
-    <string name="folders_collapse">Restrânge folderul</string>
+    <string name="folders_add_to">Adaugă în dosar</string>
+    <string name="folders_none">Niciun dosar</string>
+    <string name="folders_expand">Extinde dosarul</string>
+    <string name="folders_collapse">Restrânge dosarul</string>
     <string name="folders_auto_group">Grupează automat</string>
     <string name="folders_auto_group_empty">Nicio sugestie</string>
     <string name="folders_matched_prefix">Prefix comun: %1$s</string>
-    <string name="folders_new_destination">Folder nou</string>
+    <string name="folders_new_destination">Dosar nou</string>
     <string name="folders_approve">Aprobă</string>
     <string name="folders_reject">Respinge</string>
-    <string name="folders_operation_failed">Nu s-a putut salva folderul.</string>
+    <string name="folders_operation_failed">Nu s-a putut salva dosarul.</string>
     <string name="action_search">Caută</string>
     <string name="mute_backlog_dismissed">Mesajele mai vechi au fost marcate ca citite</string>
     <string name="mute_backlog_undo">Anulează</string>
@@ -3200,7 +3200,7 @@
     <string name="contact_invite_no_connected_networks">Conectează-te la o rețea IRC înainte de a crea o invitație de contact.</string>
     <string name="contact_invite_network_label">Rețeaua la care ești conectat</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
-    <string name="contact_invite_create_explanation">Prietenul tău se va conecta la această rețea și va deschide o conversație privată cu pseudonimul tău actual.</string>
+    <string name="contact_invite_create_explanation">Prietenul tău se va conecta la această rețea și va deschide o conversație privată cu tine, folosind pseudonimul tău actual.</string>
     <string name="contact_invite_scan_compact">Scanează o dată pentru a instala sau deschide motd, apoi scanează din nou pentru a accepta invitația.</string>
     <string name="contact_invite_qr_description">Cod QR al invitației de contact pentru %1$s pe %2$s</string>
     <string name="contact_invite_share_qr">Distribuie codul QR</string>
@@ -3325,7 +3325,7 @@
     <string name="upload_backend_zero_x_zero_desc">Fișiere, fotografii și text · serviciu public</string>
     <string name="upload_backend_x0_at_desc">Fișiere, fotografii și text · 3–100 de zile, în funcție de dimensiune · fără opțiune de ștergere</string>
     <string name="upload_backend_custom_desc">Adresă HTTPS compatibilă cu 0x0 · date de autentificare opționale</string>
-    <string name="upload_backend_cnet_desc">Fișiere, fotografii și text · fereastră mobilă de 180 de zile · se pot șterge</string>
+    <string name="upload_backend_cnet_desc">Fișiere, fotografii și text · 180 de zile de la ultima accesare · se pot șterge</string>
     <string name="upload_backend_uguu_desc">Fișiere, fotografii și text · 3 ore</string>
     <string name="upload_backend_litterbox_desc">Fișiere, fotografii și text · 1–72 de ore</string>
     <string name="upload_backend_catbox_desc">Fișiere, fotografii și text · păstrare pe termen lung</string>
@@ -3443,8 +3443,8 @@
     <string name="dcc_state_removed">Eliminat</string>
     <string name="settings_conversation_section">Conversație</string>
     <string name="settings_voice_audio_section">Voce și sunet</string>
-    <string name="settings_media_disabled_explanation">Activează „Afișează imaginile” pentru a configura încărcarea automată a conținutului media.</string>
-    <string name="settings_auto_away_disabled_explanation">Activează „Absent când aplicația este în fundal” pentru a configura această opțiune.</string>
+    <string name="settings_media_disabled_explanation">Activează „Afișează imagini și videoclipuri” pentru a configura încărcarea automată a conținutului media.</string>
+    <string name="settings_auto_away_disabled_explanation">Activează „Absență când aplicația rulează în fundal” pentru a configura această opțiune.</string>
     <string name="add_network_preset_tls_endpoint">%1$s:%2$d · TLS</string>
     <string name="add_network_preset_plain_endpoint">%1$s:%2$d · %3$s</string>
     <string name="manage_color_hue">Nuanță %1$d°</string>
@@ -3476,7 +3476,7 @@
     <string name="ai_text_tools">Instrumente pentru redactarea mesajelor</string>
     <string name="ai_text_tools_summary">Corectare, stiluri de scriere și traducere experimentale, direct pe dispozitiv. Verifică rezultatele: informațiile și formatarea se pot schimba.</string>
     <string name="ai_import_text_model">Importă modelul de text Qwen</string>
-    <string name="ai_import_text_model_summary">Selectează exact artefactul <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Alte fișiere GGUF nu sunt acceptate.</string>
+    <string name="ai_import_text_model_summary">Selectează fișierul <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Alte fișiere GGUF nu sunt acceptate.</string>
     <string name="ai_download_text_model">Descarcă modelul de text Qwen</string>
     <string name="ai_text_download_disclosure">Descărcare de 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, cuantizat de Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nNecesită 1,28 GB plus 256 MiB de spațiu de stocare liber, precum și memorie RAM suplimentară la rulare.\nÎn timpul configurării, aplicația se conectează la Hugging Face/CDN și dezvăluie metadatele obișnuite de rețea. Textul tău nu este trimis niciodată. Descărcarea nu activează funcția.</string>
     <string name="ai_error_network">Descărcarea modelului a eșuat</string>
@@ -3568,7 +3568,7 @@
     <string name="read_aloud_save">Salvează opțiunile pentru voce</string>
     <string name="read_aloud_unavailable_voice">Vocea selectată nu este disponibilă</string>
     <string name="settings_launcher_preview_mask">Pictogramele tematice folosesc culorile sistemului. Dacă pictograma se actualizează în lista de aplicații, dar nu și pe ecranul de pornire, elimină pictograma veche fără a dezinstala aplicația, apoi trage din nou motd din lista de aplicații pe ecranul de pornire.</string>
-    <string name="settings_avatar_preview_scope">Stilurile pentru persoane și canale se aplică în toate conversațiile. Notificările păstrează imaginile locale ale persoanelor (sau inițialele dacă alegi „Niciunul”). Forma finală este stabilită de Android.</string>
+    <string name="settings_avatar_preview_scope">Stilurile pentru persoane și canale se aplică în toate conversațiile. Notificările păstrează imaginile locale ale persoanelor (sau inițialele dacă alegi „Fără avatar”). Forma finală este stabilită de Android.</string>
     <string name="settings_palette_preview_disabled">Doar un exemplu de culoare: pseudonimele colorate sunt momentan dezactivate în conversații.</string>
     <string name="settings_time_preview_context">Exemplu: 2 ianuarie 2024, 15:04:05 în fusul tău orar local</string>
     <string name="settings_time_preview_hidden">Ora este ascunsă în mesaje. Acesta este doar un exemplu de format.</string>
@@ -3577,8 +3577,8 @@
     <string name="settings_example_hidden_row">Rândul din exemplu este ascuns, dar mesajele din jur rămân vizibile.</string>
     <string name="settings_reply_example_fallback">Exemplu cu etichete de răspuns de la server. Fără aceste etichete, prefixul expeditorului rămâne obligatoriu.</string>
     <string name="settings_deleted_example_text">Mesaj șters de Sam</string>
-    <string name="settings_fool_global_scope">Setarea prestabilită pentru persoanele din lista ta de nătărăi.</string>
-    <string name="settings_fool_person_scope">Se aplică acestei persoane în toate conversațiile. „Afișează nătărăii” îi afișează doar temporar, cât timp conversația este deschisă.</string>
+    <string name="settings_fool_global_scope">Setarea prestabilită pentru toate persoanele filtrate.</string>
+    <string name="settings_fool_person_scope">Se aplică acestei persoane în toate conversațiile. Opțiunea „Afișează persoanele filtrate” le face vizibile doar până când părăsești conversația.</string>
     <string name="settings_presence_inherited_scope">Această conversație preia setarea globală de prezență. Opțiunile se salvează imediat.</string>
     <string name="settings_presence_chat_scope">Setare de prezență proprie acestei conversații. Opțiunile se salvează imediat.</string>
     <string name="settings_mentions_example_feed">Exemplu de activitate: Alex te-a menționat pe #garden.</string>
@@ -3679,8 +3679,8 @@
     <string name="scheduled_reply_unsupported">Răspunsurile nu pot fi programate. Elimină referința la mesajul la care răspunzi înainte de a programa textul.</string>
     <string name="scheduled_attachment_unsupported">Atașamentele nu pot fi programate. Elimină atașamentul sau înregistrarea vocală pentru a programa doar textul.</string>
     <string name="scheduled_chat_unavailable">Nu mai poți programa mesaje în această conversație.</string>
-    <string name="scheduled_draft_changed">Schița s-a modificat. Deschide din nou opțiunea de programare pentru a folosi schița actuală.</string>
-    <string name="scheduled_save_failed">Mesajul nu a putut fi programat. Schița a fost păstrată.</string>
+    <string name="scheduled_draft_changed">Ciorna s-a modificat. Deschide din nou opțiunea de programare pentru a folosi textul actual.</string>
+    <string name="scheduled_save_failed">Mesajul nu a putut fi programat. Ciorna a fost păstrată.</string>
     <string name="scheduled_update_failed">Mesajul programat nu a putut fi actualizat.</string>
     <string name="scheduled_entry_changed">Mesajul a fost modificat sau trimiterea lui a început. Verifică lista și încearcă din nou.</string>
     <string name="scheduled_confirm">Programează</string>
@@ -3702,8 +3702,8 @@
     <string name="scheduled_cancel_prompt">Elimini acest mesaj din programare?</string>
     <string name="scheduled_cancel_uncertain">Elimini acest mesaj din programare? Este posibil să fi fost deja trimis. Eliminarea din programare nu poate anula livrarea.</string>
     <string name="scheduled_keep">Păstrează mesajul</string>
-    <string name="scheduled_duplicate_warning">Este posibil ca acest mesaj să fi fost deja trimis. Dacă îl programezi din nou, s-ar putea să trimiți un duplicat.</string>
-    <string name="scheduled_duplicate_acknowledge">Înțeleg că se poate trimite un duplicat</string>
+    <string name="scheduled_duplicate_warning">Este posibil ca acest mesaj să fi fost deja trimis. Dacă îl programezi din nou, destinatarul ar putea să-l primească de două ori.</string>
+    <string name="scheduled_duplicate_acknowledge">Înțeleg că mesajul ar putea fi trimis de două ori</string>
     <string name="scheduled_requeue">Programează din nou</string>
     <string name="scheduled_formatting_help">În timpul editării, codurile de formatare IRC sunt afișate ca simboluri.</string>
     <string name="chat_keyboard_shortcuts">Comenzi rapide de la tastatură</string>
@@ -3833,8 +3833,8 @@
     <string name="system_channel_playback">În redare</string>
     <string name="system_invitation_body">%1$s te-a invitat în %2$s</string>
     <string name="system_invitation_unknown_sender">Cineva</string>
-    <string name="system_transfer_offer_body">DCC îți oferă fișierul: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">DCC îți oferă fișierul: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">Ofertă de fișier prin DCC: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">Ofertă de fișier prin DCC: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d B</string>
     <string name="system_transfer_size_kib">%1$d KiB</string>
     <string name="system_transfer_size_mib">%1$d MiB</string>

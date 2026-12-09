@@ -2,8 +2,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="chat_dialog_close">Zavrieť</string>
     <string name="chat_long_draft_title">Dlhý koncept</string>
-    <string name="chat_long_draft_prompt">Nahrať koncept ako textový výstrižok alebo ho odoslať ako bežné správy cez IRC?</string>
-    <string name="chat_long_draft_upload">Nahrať ako textový výstrižok</string>
+    <string name="chat_long_draft_prompt">Nahrať koncept ako textový úryvok alebo ho odoslať ako bežné správy cez IRC?</string>
+    <string name="chat_long_draft_upload">Nahrať ako textový úryvok</string>
     <string name="chat_long_draft_send">Odoslať ako správy</string>
     <string name="chat_composer_collapse_editor">Zbaliť editor formátovania</string>
     <string name="chat_composer_expand_editor">Rozbaliť editor formátovania</string>
@@ -18,7 +18,7 @@
     <string name="chat_format_color">Farba</string>
     <string name="chat_format_clear">Odstrániť formátovanie</string>
     <string name="chat_format_markdown">Formátovať podľa Markdownu</string>
-    <string name="chat_color_title">Farba · IRC</string>
+    <string name="chat_color_title">Farba IRC</string>
     <string name="chat_color_apply">Použiť</string>
     <string name="chat_color_text">Text</string>
     <string name="chat_color_background">Pozadie</string>
@@ -95,7 +95,7 @@
     <string name="audio_details_host_blind">Kľúč vo fragmente adresy URL, ktorý hostiteľ nevidí</string>
     <string name="audio_details_encryption_off">Vypnuté</string>
     <string name="audio_details_open">Otvoriť</string>
-    <string name="voice_review_network_host">Použiť hostiteľa súborov, ktorého oznamuje táto sieť IRC</string>
+    <string name="voice_review_network_host">Použiť súborový server, ktorý ponúka táto sieť IRC</string>
     <string name="chat_dcc_incoming_file">Prichádzajúci súbor</string>
     <string name="chat_dcc_outgoing_file">Odchádzajúci súbor</string>
     <string name="chat_dcc_plain_send">Nešifrovaný prenos DCC SEND</string>
@@ -200,15 +200,15 @@
     </plurals>
     <string name="chat_ebooks_help">Vyhľadávanie kníh · Ako to funguje</string>
     <string name="chat_ebooks_help_title">Vyhľadávanie kníh v #ebooks</string>
-    <string name="chat_ebooks_help_body">Prázdny koncept sa začína príkazom @Search. Doplňte názov alebo autora a klepnite na Odoslať.\n@Search alebo @Searchook s názvom či autorom je obyčajný text v kanáli.\n@TEXTBOOKS odkazuje na pokyny kanála pre učebnice.\n@Oatmeal slúži na vyhľadávanie nových kníh.\n@sbclient otvorí pomocníka pre mIRC. Na príjem súborov treba DCC.\n\nAktuálnu tému zobrazíte klepnutím na #ebooks vyššie.\n\nKlepnutím na DCC ponúk tu zobrazíte prichádzajúce ponuky v sieti, ktoré nie sú prepojené s vyhľadávaním. Pri ponuke súboru ZIP vyberte Prijať výsledky súkromne. Súbor sa dočasne uloží do súkromného úložiska aplikácie (limit 16 MiB). Pri súkromných alebo lokálnych koncových bodoch aj tak treba vybrať Povoliť raz. Pri ostatných možnostiach uloženia vyberiete cieľ. Tá istá ponuka zostane aj v konverzácii s odosielateľom.\n\nPo prijatí súboru ZIP s výsledkami klepnite pri dokončenej ponuke na Zobraziť výsledky alebo vyberte súbor ručne cez Otvoriť ZIP s výsledkami. Klepnutím na Vyžiadať sa táto správa ihneď odošle do kanála. Keď neskôr dorazí kniha, uložte si jej DCC tiež odtiaľto, zo zoznamu DCC ponúk.</string>
+    <string name="chat_ebooks_help_body">Prázdny koncept sa začína príkazom @Search. Doplňte názov alebo autora a klepnite na Odoslať.\n@Search alebo @Searchook s názvom či autorom je obyčajný text v kanáli.\n@TEXTBOOKS odkazuje na pokyny kanála pre učebnice.\n@Oatmeal slúži na vyhľadávanie nových kníh.\n@sbclient otvorí pomocníka pre mIRC. Na príjem súborov treba DCC.\n\nAktuálnu tému zobrazíte klepnutím na #ebooks vyššie.\n\nKlepnutím na „Ponuky DCC“ zobrazíte prichádzajúce ponuky v sieti, ktoré nie sú prepojené s vyhľadávaním. Pri ponuke súboru ZIP vyberte Prijať výsledky súkromne. Súbor sa dočasne uloží do súkromného úložiska aplikácie (limit 16 MiB). Pri súkromných alebo lokálnych koncových bodoch aj tak treba vybrať Povoliť raz. Pri ostatných možnostiach uloženia vyberiete cieľ. Tá istá ponuka zostane aj v konverzácii s odosielateľom.\n\nPo prijatí súboru ZIP s výsledkami klepnite pri dokončenej ponuke na Zobraziť výsledky alebo vyberte súbor ručne cez Otvoriť ZIP s výsledkami. Klepnutím na Vyžiadať sa táto správa ihneď odošle do kanála. Keď neskôr dorazí kniha, uložte si ju tiež zo zoznamu ponúk DCC.</string>
     <string name="chat_ebooks_open_results">Otvoriť ZIP s výsledkami</string>
     <plurals name="chat_ebooks_offers">
-        <item quantity="one">DCC ponuka (%1$d)</item>
-        <item quantity="few">DCC ponuky (%1$d)</item>
-        <item quantity="many">DCC ponuky (%1$d)</item>
-        <item quantity="other">DCC ponúk (%1$d)</item>
+        <item quantity="one">Ponuky DCC (%1$d)</item>
+        <item quantity="few">Ponuky DCC (%1$d)</item>
+        <item quantity="many">Ponuky DCC (%1$d)</item>
+        <item quantity="other">Ponuky DCC (%1$d)</item>
     </plurals>
-    <string name="chat_ebooks_offers_empty">DCC ponúk (%1$d) · Zatiaľ žiadne ponuky</string>
+    <string name="chat_ebooks_offers_empty">Ponuky DCC (%1$d) · Zatiaľ žiadne ponuky</string>
     <string name="chat_ebooks_offers_explanation">Prichádzajúce ponuky v tejto sieti. Nie sú priradené k vyhľadávaniu. Pred uložením skontrolujte odosielateľa a koncový bod.</string>
     <string name="chat_ebooks_offers_hint">Zatiaľ žiadne ponuky. Odošlite vyhľadávanie alebo žiadosť v #ebooks a potom sa sem vráťte. Ponuky môžu prísť neskôr.</string>
     <string name="chat_ebooks_offer_from">Od: %1$s</string>
@@ -216,7 +216,7 @@
     <string name="chat_ebooks_allow_receive_privately">Povoliť raz a prijať výsledky súkromne</string>
     <string name="chat_ebooks_view_results">Zobraziť výsledky</string>
     <string name="chat_ebooks_results_title">Výsledky vyhľadávania kníh</string>
-    <string name="chat_ebooks_results_explanation">Prichádzajúce ponuky nájdete tu v zozname DCC ponúk aj v konverzácii s odosielateľom. K tomuto vyhľadávaniu nie je priradená žiadna ponuka. Klepnutím na Vyžiadať sa táto správa ihneď odošle do kanála.</string>
+    <string name="chat_ebooks_results_explanation">Prichádzajúce ponuky nájdete tu v zozname ponúk DCC aj v konverzácii s odosielateľom. K tomuto vyhľadávaniu nie je priradená žiadna ponuka. Klepnutím na Vyžiadať sa táto správa ihneď odošle do kanála.</string>
     <string name="chat_ebooks_request">Vyžiadať</string>
     <string name="chat_ebooks_cannot_open">ZIP s výsledkami sa nedá otvoriť</string>
     <string name="chat_ebooks_invalid_zip">Neplatný súbor ZIP s výsledkami</string>
@@ -427,7 +427,7 @@
     <string name="notification_projection_dismiss">Zavrieť</string>
     <string name="notification_projection_offer">Nová ponuka na prijatie súboru</string>
     <string name="notification_projection_offer_from">Ponuka na prijatie súboru od %1$s</string>
-    <string name="notification_projection_open_to_save">Otvorte na uloženie</string>
+    <string name="notification_projection_open_to_save">Ak chcete súbor uložiť, otvorte ponuku</string>
     <string name="notification_projection_watch_ended">Upozornenia na každú správu sú vypnuté</string>
     <string name="notification_projection_send_failed">Správa sa neodoslala</string>
     <string name="notification_projection_send_failed_to">Správa pre %1$s sa neodoslala</string>
@@ -458,7 +458,7 @@
     <string name="palette_editor_add_light">Pridať svetlý režim</string>
     <string name="palette_editor_add_dark">Pridať tmavý režim</string>
     <string name="palette_editor_remove_mode">Odstrániť tento režim</string>
-    <string name="palette_editor_mode_seed">Nové režimy vychádzajú z farieb značky MOTD. Aspoň jeden režim musí zostať.</string>
+    <string name="palette_editor_mode_seed">Nové režimy vychádzajú z farieb značky motd. Aspoň jeden režim musí zostať.</string>
     <string name="palette_editor_neutral_mask">Voľba Používať farby textu z motívu je vypnutá: neutrálne farby textu môžu prekryť vami nastavené farby textu. Uložením sa toto nastavenie nezmení.</string>
     <string name="palette_editor_black_mask">V použitej ukážke čistá čierna nahrádza tmavé farby pozadia a plôch. Súbor palety sa tým nemení.</string>
     <string name="palette_editor_nick_mask">Aktuálne nastavenie farieb prezývok prekrýva tieto vzorky. Ak ich chcete použiť, v časti Vzhľad vyberte Farby prezývok z motívu. Uložením sa toto nastavenie nezmení.</string>
@@ -510,10 +510,10 @@
     <string name="palette_create">Vytvoriť paletu</string>
     <string name="palette_import">Importovať</string>
     <string name="palette_device_colors">Farby zariadenia</string>
-    <string name="palette_brand">MOTD</string>
-    <string name="palette_empty_yours">Nemáte uložené žiadne palety. Vytvorte paletu alebo importujte súbor palety MOTD.</string>
+    <string name="palette_brand">motd</string>
+    <string name="palette_empty_yours">Nemáte uložené žiadne palety. Vytvorte paletu alebo importujte súbor palety motd.</string>
     <string name="palette_empty_community">Zatiaľ nie sú dostupné žiadne komunitné palety. Ak chcete prispieť, vytvorte paletu so svetlým aj tmavým režimom.</string>
-    <string name="palette_contribution">Exportujte paletu so svetlým aj tmavým režimom a potom odošlite jej súbor cez repozitár paliet MOTD. Nič sa nenahráva automaticky.</string>
+    <string name="palette_contribution">Exportujte paletu so svetlým aj tmavým režimom a potom odošlite jej súbor cez repozitár paliet motd. Nič sa nenahráva automaticky.</string>
     <string name="palette_contribute">Prispieť</string>
     <string name="palette_delete_title">Odstrániť paletu?</string>
     <string name="palette_delete_active">Táto paleta je vybraná. Po jej odstránení sa len v svetlom alebo tmavom režime, ku ktorému je priradená, obnovia farby zariadenia. Farebný režim sa nezmení.</string>
@@ -569,7 +569,7 @@
     <string name="bouncer_command_failed">Príkaz BouncerServ zlyhal</string>
     <string name="bouncer_command_partial_timeout">Čas na odpoveď od BouncerServ vypršal po prijatí časti výstupu</string>
     <string name="bouncer_command_timeout">BouncerServ neodpovedal včas</string>
-    <string name="bouncer_delete_completed">Sieť bola odstránená z soju</string>
+    <string name="bouncer_delete_completed">Sieť bola odstránená zo soju</string>
     <string name="bouncer_delete_disconnected">Znova sa pripojte k soju a pred ďalším pokusom o odstránenie obnovte zoznam.</string>
     <string name="bouncer_delete_rejected">%1$s. Pred ďalším pokusom obnovte zoznam.</string>
     <string name="bouncer_delete_unconfirmed">Soju nepotvrdil odstránenie. Pred ďalším pokusom obnovte zoznam.</string>
@@ -801,7 +801,7 @@
     <string name="settings_surface_floating_button">Plávajúce tlačidlá a guľa na ovládanie gestami</string>
     <string name="settings_surface_preview_backdrop">Živé pozadie\nPri posúvaní zostáva obsah za plochou</string>
     <string name="chatlist_search">Hľadať</string>
-    <string name="chatlist_feed">Globálny kanál aktivity</string>
+    <string name="chatlist_feed">Globálny prehľad</string>
     <string name="chatlist_settings">Nastavenia</string>
     <string name="chatlist_new_conversation">Nová konverzácia</string>
     <string name="chatlist_scroll_to_top">Posunúť na začiatok</string>
@@ -819,8 +819,8 @@
     <string name="move_anchor_down">Posunúť nadol</string>
     <string name="reorder_anchor">Zmeniť poradie ukotveného chatu</string>
     <string name="chatlist_sync_syncing">Synchronizuje sa história</string>
-    <string name="chatlist_sync_queued">História je v poradí na synchronizáciu</string>
-    <string name="chatlist_sync_waiting">Čaká sa na pripojenie na synchronizáciu histórie</string>
+    <string name="chatlist_sync_queued">História čaká na synchronizáciu</string>
+    <string name="chatlist_sync_waiting">Synchronizácia histórie čaká na pripojenie</string>
     <string name="chatlist_sync_unavailable">História tohto chatu nie je dostupná</string>
     <string name="chatlist_sync_error">Synchronizáciu histórie sa nepodarilo dokončiť</string>
     <string name="network_activity_title">Aktivita sietí</string>
@@ -862,10 +862,10 @@
     <string name="network_activity_offline">Offline</string>
     <string name="network_activity_syncing">Synchronizuje sa história</string>
     <string name="chatlist_sync_progress">Synchronizuje sa história · %1$d%%</string>
-    <string name="chatlist_seasonal_halloween">Rozmávaj netopierovi krídla</string>
-    <string name="chatlist_seasonal_christmas">Stras snehové vločky</string>
-    <string name="chatlist_seasonal_new_year">Osláv %1$s</string>
-    <string name="chatlist_seasonal_orthodox_easter">Rozsvieť pravoslávny veľkonočný kríž</string>
+    <string name="chatlist_seasonal_halloween">Rozhýbať netopierovi krídla</string>
+    <string name="chatlist_seasonal_christmas">Striasť snehové vločky</string>
+    <string name="chatlist_seasonal_new_year">Osláviť %1$s</string>
+    <string name="chatlist_seasonal_orthodox_easter">Rozsvietiť pravoslávny veľkonočný kríž</string>
     <string name="network_activity_unavailable">História nie je dostupná</string>
     <string name="network_activity_certificate_pending">V dialógovom okne zabezpečenia sa čaká na rozhodnutie o certifikáte</string>
     <string name="network_activity_connection_issue">Pripojenie zlyhalo</string>
@@ -1055,7 +1055,7 @@
     <string name="settings_show_folder_chats_in_all_desc">Na karte Všetky zobrazí aj chaty zaradené do priečinkov.</string>
     <string name="settings_show_folder_chats_in_all_disabled_explanation">Ak chcete zmeniť toto nastavenie, v nastavení Priečinky v zozname chatov vyberte Karty.</string>
     <string name="settings_seasonal_wordmarks">Skryté sezónne prekvapenia</string>
-    <string name="settings_seasonal_wordmarks_desc">V logotype nad zoznamom chatov zobrazí sviatočné ilustrácie, na ktoré sa dá ťuknúť.</string>
+    <string name="settings_seasonal_wordmarks_desc">V logu nad zoznamom chatov zobrazí sviatočné ilustrácie, na ktoré sa dá ťuknúť.</string>
     <string name="settings_delivery">Doručovanie správ</string>
     <string name="settings_notifications">Upozornenia</string>
     <string name="settings_notifications_summary">Upozornenia, sledovanie chatov a ukážky správ</string>
@@ -1163,7 +1163,7 @@
     <string name="settings_app_language">Jazyk aplikácie</string>
     <string name="settings_app_language_summary">Vyberte jazyk, ktorý motd používa</string>
     <string name="settings_app_language_device_summary">Zmeňte jazyk zariadenia, ktorý motd používa</string>
-    <string name="settings_chat_summary">Nastavte si ukážky správ, možnosti písania správ, zvuky, priateľov a hlupákov.</string>
+    <string name="settings_chat_summary">Nastavte si ukážky správ, možnosti písania a zvuky. Spravujte zoznamy priateľov a neželaných používateľov.</string>
     <string name="settings_security">Zabezpečenie a súkromie</string>
     <string name="settings_security_summary">Nastavte si indikátory písania, vzdialený obsah, prenosy a šifrovanie.</string>
     <string name="settings_device_privacy_section">Súkromie v zariadení</string>
@@ -1211,7 +1211,7 @@
     <string name="labs_gestures_configure_desc">Upravte kruhy, výseče a akcie v ponuke guľôčky.</string>
     <string name="labs_dickord_section">Premostenia</string>
     <string name="labs_dickord">Režim Dickord</string>
-    <string name="labs_dickord_desc">Prehliadajte servery a priame správy Discordu prepojené cez most Dickord medzi Discordom a IRC v motíve Motd.</string>
+    <string name="labs_dickord_desc">Prehliadajte servery a priame správy z Discordu vo svojom motíve motd. Prepojenie s IRC zabezpečuje Dickord.</string>
     <string name="labs_dickord_project">Projekt Dickord</string>
     <string name="labs_ebooks">Vyhľadávanie kníh (#ebooks)</string>
     <string name="labs_ebooks_desc">Zobrazí pokyny na vyhľadávanie v kanáli #ebooks siete IRC Highway. Požiadavky sa odosielajú ako bežné správy v chate. Ponúknuté súbory treba výslovne uložiť cez DCC.</string>
@@ -1223,7 +1223,7 @@
     <string name="dickord_portal_refresh_requested">Žiadosť o aktualizáciu bola odoslaná</string>
     <string name="dickord_portal_refresh_unavailable">Údaje o premostení sa nepodarilo aktualizovať</string>
     <string name="dickord_portal_channels">Kanály</string>
-    <string name="dickord_portal_exit">Späť do Motd</string>
+    <string name="dickord_portal_exit">Späť do motd</string>
     <string name="dickord_portal_pending">Údaje o premostení</string>
     <string name="dickord_portal_waiting">Čaká sa na údaje o premostení</string>
     <string name="dickord_portal_conversation_pending">Konverzácia %1$d</string>
@@ -1563,7 +1563,7 @@
         <item quantity="other">%1$d členov</item>
     </plurals>
     <string name="channelinfo_members_loading">Načítavajú sa členovia…</string>
-    <string name="channelinfo_members_stale">Členovia z vyrovnávacej pamäte · neaktuálni</string>
+    <string name="channelinfo_members_stale">Uložený zoznam členov · neaktuálny</string>
     <string name="channelinfo_members_failed">Zoznam členov nie je dostupný</string>
     <string name="channelinfo_members_retry">Skúsiť znova</string>
     <string name="presence_online">Online</string>
@@ -1852,10 +1852,10 @@
     <string name="upload_privacy_secret">Prístup má každý, kto má odkaz. Platnosť do: %1$s.</string>
     <string name="upload_privacy_public">Nahraný obsah je verejný. Neuvádzajte citlivé informácie. Platnosť do: %1$s.</string>
     <string name="upload_termbin_unencrypted">Nešifrované verejné nahrávanie</string>
-    <string name="upload_soju_unavailable">Táto konverzácia nie je pripojená k súborovému hostiteľovi Soju.</string>
-    <string name="upload_soju_private_title">Súborový hostiteľ siete</string>
-    <string name="upload_soju_private_desc">Na nahrávanie sa používa súborový hostiteľ Soju s overením identity v sieti tejto konverzácie. Doba uchovávania sa riadi pravidlami servera.</string>
-    <string name="upload_soju_off_host_override">Ak dôverujete hostiteľovi oznámenému serverom, pridajte ho v nastaveniach pripojenia tejto siete ako dôveryhodného súborového hostiteľa. Tým povolíte odosielanie prihlasovacích údajov tejto siete danému hostiteľovi.</string>
+    <string name="upload_soju_unavailable">Táto konverzácia nie je pripojená k súborovému serveru soju.</string>
+    <string name="upload_soju_private_title">Súborový server siete</string>
+    <string name="upload_soju_private_desc">Na nahrávanie sa používa súborový server soju s overením totožnosti v sieti tejto konverzácie. Dobu uchovávania určujú pravidlá servera.</string>
+    <string name="upload_soju_off_host_override">Ak dôverujete súborovému serveru, ktorý sieť ponúka, pridajte ho v nastaveniach pripojenia siete ako dôveryhodný súborový server. Povolíte tým odosielanie prihlasovacích údajov tejto siete na tento server.</string>
     <string name="upload_soju_open_network_settings">Otvoriť nastavenia pripojenia tejto siete</string>
     <string name="upload_uploading">Nahráva sa…</string>
     <string name="upload_progress_of">%1$s z %2$s</string>
@@ -1922,7 +1922,7 @@
     <string name="chat_redaction_send_failed">Žiadosť o odstránenie správy sa nepodarilo odoslať serveru.</string>
     <string name="chat_bubble_actions">Akcie so správou</string>
     <string name="chat_action_message">Správa o akcii</string>
-    <string name="chat_message_mentions_you">Zmieňuje vás</string>
+    <string name="chat_message_mentions_you">Spomína vás</string>
     <string name="share_picker_title">Zdieľať do…</string>
     <string name="share_picker_empty">Zatiaľ žiadne konverzácie</string>
     <string name="share_picker_search">Hľadať</string>
@@ -2055,7 +2055,7 @@
     <string name="settings_composer_caret_trail_style_lightning">Blesk</string>
     <string name="settings_composer_caret_trail_style_railgun">Elektromagnetické delo</string>
     <string name="settings_composer_caret_trail_style_torpedo">Torpédo</string>
-    <string name="settings_composer_caret_trail_style_pixiedust">Víí prach</string>
+    <string name="settings_composer_caret_trail_style_pixiedust">Vílí prach</string>
     <string name="settings_input_shape">Tvar poľa na správu</string>
     <string name="settings_input_shape_desc">Nastaví rohy poľa na správu.</string>
     <string name="settings_avatar_shape">Tvar avatarov</string>
@@ -2259,8 +2259,8 @@
     <string name="chat_link_open_default">Otvoriť v predvolenej aplikácii</string>
     <string name="chat_link_open_browser">Otvoriť v prehliadači</string>
     <string name="chat_link_open_with">Otvoriť v aplikácii…</string>
-    <string name="chat_link_no_app">Tento odkaz nemá k dispozícii žiadnu aplikáciu na otvorenie.</string>
-    <string name="chat_link_no_browser">Tento odkaz nemá k dispozícii žiadny prehliadač na otvorenie.</string>
+    <string name="chat_link_no_app">Žiadna dostupná aplikácia nedokáže otvoriť tento odkaz.</string>
+    <string name="chat_link_no_browser">Žiadny dostupný prehliadač nedokáže otvoriť tento odkaz.</string>
     <string name="settings_show_shared_avatars">Zobrazovať zdieľané avatary používateľov</string>
     <string name="settings_show_shared_avatars_desc">Experimentálne · Prijímať HTTPS adresy avatarov zdieľané prostredníctvom metadát IRCv3</string>
     <string name="network_settings_avatar_section">Synchronizácia avatara spravovaného zariadením</string>
@@ -2426,7 +2426,7 @@
     <string name="settings_history_sync_aggressive">Intenzívna</string>
     <string name="settings_history_sync_aggressive_desc">Najprv načíta najnovšie správy, potom doplní chýbajúcu históriu až po už načítané správy. Spotrebuje viac dát a energie.</string>
     <string name="settings_history_sync_lazy">Na požiadanie</string>
-    <string name="settings_history_sync_lazy_desc">Automaticky načíta najnovšie správy. Staršie medzery doplní len na požiadanie.</string>
+    <string name="settings_history_sync_lazy_desc">Automaticky načíta najnovšie správy. Chýbajúce staršie správy načíta len na požiadanie.</string>
     <string name="settings_history_sync_disclosure">Synchronizácia histórie nemení upozornenia na nové správy. Správy získané iba z histórie nevyvolajú upozornenia. Označenia chýbajúcej histórie zostanú, kým sa nezmení rozsah dostupnej histórie alebo stav prečítania.</string>
     <string name="settings_history_sync_unsupported">Tento server nepodporuje synchronizáciu histórie.</string>
     <string name="chat_history_sync_inherit">Použiť globálne nastavenie (%1$s)</string>
@@ -2545,9 +2545,9 @@
     <string name="settings_wallpaper_none">Žiadna</string>
     <string name="settings_people">Ľudia</string>
     <string name="settings_friends">Priatelia</string>
-    <string name="settings_fools">Blázni</string>
-    <string name="settings_fools_mode">Predvolená viditeľnosť správ od bláznov</string>
-    <string name="settings_fools_mode_desc">Platí pre bláznov, pri ktorých sa používa globálne nastavenie viditeľnosti.</string>
+    <string name="settings_fools">Neželaní používatelia</string>
+    <string name="settings_fools_mode">Predvolená viditeľnosť správ od neželaných používateľov</string>
+    <string name="settings_fools_mode_desc">Platí pre neželaných používateľov, pri ktorých ste viditeľnosť správ nenastavili osobitne.</string>
     <string name="settings_fools_dimmed">Stlmené</string>
     <string name="settings_fools_dimmed_desc">Zobrazí správy tlmene, no ponechá ich čitateľné.</string>
     <string name="settings_fools_blur">Rozmazané do klepnutia</string>
@@ -2557,7 +2557,7 @@
     <string name="settings_fools_collapse_desc">Namiesto správy sa zobrazí zástupný prvok, na ktorý sa dá klepnúť.</string>
     <string name="settings_fools_hide">Skryté</string>
     <string name="settings_fools_hide_desc">Správy zostanú uložené, ale nezobrazia sa v bežnom priebehu četu.</string>
-    <string name="fool_settings_title">Nastavenia pre blázna · %1$s</string>
+    <string name="fool_settings_title">Nastavenia neželaného používateľa · %1$s</string>
     <string name="fool_visibility">Viditeľnosť</string>
     <string name="fool_visibility_inherit">Podľa globálneho nastavenia (%1$s)</string>
     <string name="fool_notify_mentions">Upozorňovať na zmienky a odpovede</string>
@@ -2568,7 +2568,7 @@
     <string name="fool_notifications_direct">Zmienky a odpovede vypnuté · Priame správy zapnuté</string>
     <string name="fool_notifications_both">Zmienky a odpovede zapnuté · Priame správy zapnuté</string>
     <string name="friends_title">Priatelia</string>
-    <string name="fools_title">Blázni</string>
+    <string name="fools_title">Neželaní používatelia</string>
     <string name="nick_colors_title">Farby prezývok</string>
     <string name="manage_add_nick_hint">Prezývka</string>
     <string name="manage_add">Pridať</string>
@@ -2576,17 +2576,17 @@
     <string name="manage_color_auto">Automaticky (bez vlastnej farby)</string>
     <string name="dialog_cancel">Zrušiť</string>
     <string name="manage_empty_friends">Zatiaľ tu nie sú žiadni priatelia. Pridajte prezývku vyššie alebo použite profil člena.</string>
-    <string name="manage_empty_fools">Zatiaľ tu nie sú žiadni blázni. Pridajte prezývku vyššie alebo použite profil člena.</string>
+    <string name="manage_empty_fools">Zoznam neželaných používateľov je prázdny. Pridajte prezývku vyššie alebo použite profil člena.</string>
     <string name="manage_empty_colors">Zatiaľ žiadne vlastné farby. Pridajte prezývku a vyberte jej farbu.</string>
     <string name="chat_fool_hidden">%1$s · skryté</string>
-    <string name="chat_fool_collapse">%1$s · Obnoviť viditeľnosť hlupákov</string>
+    <string name="chat_fool_collapse">%1$s · Obnoviť nastavenú viditeľnosť neželaných používateľov</string>
     <string name="chat_fool_show_normally">%1$s · Zobraziť normálne</string>
-    <string name="chat_fool_expand_all">Zobraziť hlupákov</string>
-    <string name="chat_fool_collapse_all">Obnoviť viditeľnosť hlupákov</string>
+    <string name="chat_fool_expand_all">Zobraziť neželaných používateľov</string>
+    <string name="chat_fool_collapse_all">Obnoviť nastavenú viditeľnosť neželaných používateľov</string>
     <string name="chatlist_friends">Priatelia</string>
     <string name="chatlist_recent">Nedávne</string>
-    <string name="chatlist_fools">Hlupáci (%1$d)</string>
-    <string name="channelinfo_fools_section">Hlupáci (%1$d)</string>
+    <string name="chatlist_fools">Neželaní používatelia (%1$d)</string>
+    <string name="channelinfo_fools_section">Neželaní používatelia (%1$d)</string>
     <plurals name="settings_nick_count">
         <item quantity="one">%d prezývka</item>
         <item quantity="few">%d prezývky</item>
@@ -2651,12 +2651,12 @@
     <string name="network_settings_managed_by_desc">Prenos a prihlásenie zabezpečuje pripojenie soju</string>
     <string name="network_settings_server_messages">Správy servera</string>
     <string name="network_settings_network_tools">Súkromie a nástroje operátora</string>
-    <string name="network_settings_network_tools_desc">Spravujte ignorovania, stlmené konverzácie a pokročilé príkazy operátora IRC</string>
+    <string name="network_settings_network_tools_desc">Spravujte pravidlá ignorovania, stíšené konverzácie a pokročilé príkazy operátora IRC</string>
     <string name="network_tools_title">Nástroje siete</string>
     <string name="network_tools_privacy_section">Súkromie</string>
     <string name="network_tools_ignore_hint">Prezývka alebo maska</string>
     <string name="network_tools_ignore_help">Príklady: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">Pravidlá sa vzťahujú len na nové správy v MOTD, ktoré im v tejto sieti zodpovedajú. Pridaním rovnakej masky v rovnakom režime sa pôvodné pravidlo nahradí a zapne.</string>
+    <string name="network_tools_ignore_scope">Pravidlá sa vzťahujú len na nové správy v aplikácii motd, ktoré im v tejto sieti zodpovedajú. Pridaním rovnakej masky v rovnakom režime sa pôvodné pravidlo nahradí a zapne.</string>
     <string name="network_tools_ignore_selective_choice">Ponechať správy viditeľné</string>
     <string name="network_tools_ignore_hard_help">Správy zodpovedajúce pravidlu sa skryjú.</string>
     <string name="network_tools_ignore_selective_help">Vyberte, čo sa má potlačiť. Ak správa zodpovedá aj pravidlu na skrytie, prednosť má skrytie.</string>
@@ -2910,12 +2910,12 @@
     <string name="nick_sheet_invite_to_channel">Pozvať do kanála</string>
     <string name="nick_sheet_add_friend">Pridať medzi priateľov</string>
     <string name="nick_sheet_remove_friend">Odstrániť z priateľov</string>
-    <string name="nick_sheet_add_fool">Pridať medzi bláznov</string>
-    <string name="nick_sheet_remove_fool">Odstrániť zo zoznamu bláznov</string>
-    <string name="nick_sheet_fool_settings">Nastavenia bláznov</string>
+    <string name="nick_sheet_add_fool">Pridať medzi neželaných používateľov</string>
+    <string name="nick_sheet_remove_fool">Odstrániť zo zoznamu neželaných používateľov</string>
+    <string name="nick_sheet_fool_settings">Nastavenia neželaných používateľov</string>
     <string name="nick_sheet_ignore_network">Ignorovať v tejto sieti</string>
     <string name="nick_sheet_unignore_network">Zrušiť ignorovanie v tejto sieti</string>
-    <string name="nick_sheet_ignore_help">Filtruje nové prichádzajúce správy od používateľa s presne touto prezývkou, a to len v MOTD. Aj po zrušení ignorovania sa môžu na správy vzťahovať iné pravidlá. Zahodené správy sa neobnovia.</string>
+    <string name="nick_sheet_ignore_help">Filtruje nové prichádzajúce správy od používateľa s presne touto prezývkou, a to len v aplikácii motd. Aj po zrušení ignorovania sa môžu na správy vzťahovať iné pravidlá. Zahodené správy sa neobnovia.</string>
     <string name="nick_sheet_ignore_failed">Pravidlo ignorovania sa nepodarilo zmeniť. Skúste to znova.</string>
     <string name="nick_sheet_manage_ignore_rules">Spravovať pravidlá ignorovania</string>
     <string name="nick_sheet_give_op">Prideliť práva operátora</string>
@@ -3017,7 +3017,7 @@
     <string name="channelinfo_ban_mask_hint">Maska</string>
     <string name="channelinfo_ban_mask_help">Formát: nickname!user@host — * zastupuje ľubovoľný text</string>
     <string name="channelinfo_ban_mask_examples">Príklady: alice!*@*, *!*@host.example.net</string>
-    <string name="channelinfo_ban_also_kick">Aj hneď vyhodiť z kanála</string>
+    <string name="channelinfo_ban_also_kick">Zároveň vykázať z kanála</string>
     <string name="channelinfo_ban_persists">Zákazy vstupu platia, kým ich operátor kanála neodstráni.</string>
     <string name="channelinfo_excepts_row">Výnimky zo zákazov vstupu</string>
     <string name="channelinfo_excepts_dialog_title">Pridať výnimku zo zákazu vstupu</string>
@@ -3156,7 +3156,7 @@
     <string name="chatlist_invitation_failed_hint">Nepodarilo sa pripojiť. Môžete to skúsiť znova alebo pozvánku ignorovať.</string>
     <string name="bouncer_network_preset">Predvoľba siete</string>
     <string name="channel_list_joining">Pripája sa</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">motd</string>
     <string name="settings_wallpaper_deep_space">Hlboký vesmír</string>
     <string name="settings_wallpaper_retro_gaming">Retro hry</string>
     <string name="settings_wallpaper_radio_club">Rádioklub</string>
@@ -3169,7 +3169,7 @@
     <string name="settings_wallpaper_japanese_countryside_desc">Horská dedinka, ktorá sa mení podľa ročného obdobia v telefóne.</string>
     <string name="settings_wallpaper_rainy_cafe">Kaviareň v daždi</string>
     <string name="settings_wallpaper_rainy_cafe_desc">Teplé svetlo v oknách, mokrá dlažba a pokojná kaluž.</string>
-    <string name="settings_wallpaper_motd_arcade">Herňa MOTD</string>
+    <string name="settings_wallpaper_motd_arcade">Herňa motd</string>
     <string name="settings_wallpaper_motd_arcade_desc">Retro nápis herne, ktorého neón občas celý zabliká.</string>
     <string name="settings_wallpaper_midnight_terminal">Polnočný terminál</string>
     <string name="settings_wallpaper_midnight_terminal_desc">Stôl s CRT monitorom pod meniacou sa oblohou nad mestom.</string>
@@ -3345,7 +3345,7 @@
     <string name="account_setup_oftc_verify_help">Pred použitím účtu vyžaduje OFTC krátke overenie CAPTCHA. Otvorte stránku na overenie, dokončite ho a vráťte sa sem.</string>
     <string name="account_setup_open_verification">Otvoriť stránku na overenie</string>
     <string name="account_setup_new_verification">Získať nový odkaz na overenie</string>
-    <string name="account_setup_oftc_verified">Overenie som dokončil(a)</string>
+    <string name="account_setup_oftc_verified">Overenie je hotové</string>
     <string name="account_setup_creating">Vytvára sa účet…</string>
     <string name="account_setup_signing_in">Ukladá sa účet a prebieha prihlasovanie…</string>
     <string name="account_setup_success">Účet je pripravený</string>
@@ -3641,7 +3641,7 @@
     <string name="read_aloud_save">Uložiť nastavenia hlasu</string>
     <string name="read_aloud_unavailable_voice">Vybraný hlas nie je dostupný</string>
     <string name="settings_launcher_preview_mask">Ikony s motívom používajú systémové farby. Ak sa ikona aktualizuje v zozname aplikácií, ale nie na ploche, odstráňte z plochy starú ikonu bez odinštalovania aplikácie a potom na plochu znova presuňte motd zo zoznamu aplikácií.</string>
-    <string name="settings_avatar_preview_scope">Štýly osôb a kanálov platia vo všetkých četoch. V upozorneniach sa naďalej používajú miestne obrázky osôb (pri možnosti Žiadne iniciály). Ich výsledný tvar určuje Android.</string>
+    <string name="settings_avatar_preview_scope">Štýly avatarov ľudí a kanálov platia vo všetkých četoch. V upozorneniach sa naďalej zobrazujú miestne obrázky ľudí. Pri voľbe „Žiadny“ sa zobrazia iniciály. Výsledný tvar určuje Android.</string>
     <string name="settings_palette_preview_disabled">Len ukážka farieb: farebné prezývky sú v četoch momentálne vypnuté.</string>
     <string name="settings_time_preview_context">Príklad: 2. januára 2024 o 15:04:05 vo vašom miestnom časovom pásme</string>
     <string name="settings_time_preview_hidden">Časové údaje sú v správach skryté. Toto je len ukážka formátu.</string>
@@ -3650,8 +3650,8 @@
     <string name="settings_example_hidden_row">Ukážkový riadok je skrytý. Okolité správy zostávajú.</string>
     <string name="settings_reply_example_fallback">Ukážka so serverovými značkami odpovedí. Bez značiek odpovedí je stále potrebná predpona s menom odosielateľa.</string>
     <string name="settings_deleted_example_text">Správu odstránil Sam</string>
-    <string name="settings_fool_global_scope">Predvolené nastavenie pre všetkých ľudí v zozname ignorovaných.</string>
-    <string name="settings_fool_person_scope">Platí pre túto osobu vo všetkých četoch. Možnosť Zobraziť ignorovaných ich zobrazí len dočasne počas aktuálnej návštevy četu.</string>
+    <string name="settings_fool_global_scope">Predvolené nastavenie pre všetkých ľudí v zozname neželaných používateľov.</string>
+    <string name="settings_fool_person_scope">Platí pre túto osobu vo všetkých četoch. Voľba „Zobraziť neželaných používateľov“ ich zobrazí len dočasne, kým máte čet otvorený.</string>
     <string name="settings_presence_inherited_scope">Tento čet preberá globálne nastavenie prítomnosti. Zmeny sa ukladajú okamžite.</string>
     <string name="settings_presence_chat_scope">Vlastné nastavenie prítomnosti pre tento čet. Zmeny sa ukladajú okamžite.</string>
     <string name="settings_mentions_example_feed">Ukážka aktivity: Alex vás spomenul v kanáli #garden.</string>
@@ -3668,7 +3668,7 @@
     <string name="settings_avatar_current">Aktuálny avatar</string>
     <string name="settings_avatar_proposed">Navrhovaný obrázok</string>
     <string name="settings_avatar_current_remote">Aktuálny obrázok zo vzdialeného zdroja sa NENAČÍTAL. Zobrazuje sa vygenerovaný zástupný obrázok. Ak si chcete obrázok prezrieť, vyberte možnosť Ukážka.</string>
-    <string name="settings_avatar_preview_again">Ukážka znova</string>
+    <string name="settings_avatar_preview_again">Znova zobraziť ukážku</string>
     <string name="settings_avatar_preview_consent">Obrázok na ukážku sa stiahne cez túto sieť bez uloženia alebo zdieľania. Zobrazenie ukážky je voliteľné.</string>
     <string name="settings_avatar_preview_owner">Na stiahnutie ukážky musí byť uložená sieť, ku ktorej obrázok patrí, aj jej trasa pre médiá.</string>
     <string name="settings_avatar_preview_loading">Načítava sa ukážka obrázka…</string>
@@ -3737,7 +3737,7 @@
     <string name="scheduled_when_connected">Po pripojení</string>
     <string name="scheduled_at_time">V určený dátum a čas</string>
     <string name="scheduled_when_connected_help">Správa sa odošle, keď bude tento čet pripravený. Táto možnosť nespustí pripojenie.</string>
-    <string name="scheduled_timing_help">Pripojenie na pozadí nie je zaručené a nereaguje na úkor volieb Odpojiť alebo Zastaviť. Správy s určeným časom odoslania, ktoré meškajú aspoň 24 hodín, sa pozastavia na kontrolu.</string>
+    <string name="scheduled_timing_help">Pripojenie na pozadí nie je zaručené. Aplikácia sa nepripojí, ak vyberiete Odpojiť alebo Zastaviť. Naplánované správy, ktoré meškajú aspoň 24 hodín, počkajú na vašu kontrolu.</string>
     <string name="scheduled_date">Dátum: %1$s</string>
     <string name="scheduled_time">Čas: %1$s</string>
     <string name="scheduled_zone">Časové pásmo: %1$s</string>
@@ -3763,8 +3763,8 @@
     <string name="scheduled_chat_filter">Tento čet</string>
     <string name="scheduled_destination">%1$s · %2$s</string>
     <string name="scheduled_status_queued">Naplánované</string>
-    <string name="scheduled_status_waiting">Vo fronte · Čaká na pripojenie</string>
-    <string name="scheduled_status_due">Vo fronte · Čaká na odoslanie</string>
+    <string name="scheduled_status_waiting">V poradí · Čaká na pripojenie</string>
+    <string name="scheduled_status_due">V poradí · Čaká na odoslanie</string>
     <string name="scheduled_status_sending">Odosiela sa</string>
     <string name="scheduled_status_overdue">Po termíne · Čaká na kontrolu</string>
     <string name="scheduled_status_unavailable">Nedostupné · Čet sa zmenil alebo už nie je dostupný</string>
@@ -3811,7 +3811,7 @@
     <string name="wallpaper_workshop_add_icons">Pridať ikony</string>
     <string name="wallpaper_workshop_search">Hľadať ikony</string>
     <string name="wallpaper_workshop_all">Všetky</string>
-    <string name="wallpaper_workshop_category_motd">MOTD</string>
+    <string name="wallpaper_workshop_category_motd">motd</string>
     <string name="wallpaper_workshop_category_tech">Technológie</string>
     <string name="wallpaper_workshop_category_computer">Počítačová výbava</string>
     <string name="wallpaper_workshop_category_emoji">Emoji a mémy</string>
@@ -3908,8 +3908,8 @@
     <string name="system_channel_playback">Práve sa prehráva</string>
     <string name="system_invitation_body">Pozvánka od %1$s do %2$s</string>
     <string name="system_invitation_unknown_sender">Neznámy odosielateľ</string>
-    <string name="system_transfer_offer_body">Ponuka súboru od DCC: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">Ponuka súboru od DCC: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">Ponuka súboru cez DCC: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">Ponuka súboru cez DCC: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d B</string>
     <string name="system_transfer_size_kib">%1$d KiB</string>
     <string name="system_transfer_size_mib">%1$d MiB</string>

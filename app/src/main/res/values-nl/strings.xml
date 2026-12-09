@@ -101,7 +101,7 @@
     <string name="chat_dcc_progress">%1$s / %2$s</string>
     <string name="chat_dcc_allow_save">Eenmalig toestaan en opslaan</string>
     <string name="chat_dcc_reject">Weigeren</string>
-    <string name="chat_dcc_waiting">Bezig met wachten</string>
+    <string name="chat_dcc_waiting">Wachten</string>
     <string name="chat_dcc_starting">Wordt gestart</string>
     <string name="chat_dcc_partial">Gedeeltelijk voltooid</string>
     <string name="chat_dcc_complete">Voltooid</string>
@@ -137,8 +137,8 @@
         <item quantity="other">%1$d gebruikers vertrokken</item>
     </plurals>
     <plurals name="chat_system_run_kicked">
-        <item quantity="one">%1$d gebruiker eruit gezet</item>
-        <item quantity="other">%1$d gebruikers eruit gezet</item>
+        <item quantity="one">%1$d gebruiker eruitgezet</item>
+        <item quantity="other">%1$d gebruikers eruitgezet</item>
     </plurals>
     <plurals name="chat_system_run_renamed">
         <item quantity="one">%1$d gebruiker met een nieuwe bijnaam</item>
@@ -166,13 +166,13 @@
     </plurals>
     <string name="chat_ebooks_help">Boeken zoeken · Zo werkt het</string>
     <string name="chat_ebooks_help_title">Boeken zoeken in #ebooks</string>
-    <string name="chat_ebooks_help_body">Een leeg concept begint met @Search. Voeg de titel of auteur toe en tik zelf op Verzenden.\n@Search of @Searchook met een titel of auteur is gewone kanaaltekst.\n@TEXTBOOKS verwijst naar de instructies van het kanaal voor studieboeken.\nVia @Oatmeal vind je nieuwe boeken.\n@sbclient biedt hulp bij mIRC. Voor bestanden is DCC vereist.\n\nTik hierboven op #ebooks om het huidige kanaalonderwerp te lezen.\n\nTik hier op DCC aanbiedingen om inkomende aanbiedingen op dit netwerk te bekijken. Ze zijn niet aan een zoekopdracht gekoppeld. Kies bij een ZIP-aanbieding Privé resultaten ontvangen om tijdelijke opslag te gebruiken die alleen voor de app toegankelijk is (max. 16 MiB). Voor privé- of lokale eindpunten moet je nog steeds Eenmalig toestaan kiezen. Bij andere opslagacties kies je een bestemming. Dezelfde aanbieding blijft ook in het gesprek met de afzender staan.\n\nTik na ontvangst van een resultaten-ZIP op Resultaten bekijken bij de voltooide aanbieding, of kies handmatig een bestand via Resultaten-ZIP openen. Met Aanvragen verstuur je dit kanaalbericht direct. Sla later ook het boek DCC hier op via DCC aanbiedingen.</string>
+    <string name="chat_ebooks_help_body">Een leeg concept begint met @Search. Voeg de titel of auteur toe en tik zelf op Verzenden.\n@Search of @Searchook met een titel of auteur is gewone kanaaltekst.\n@TEXTBOOKS verwijst naar de instructies van het kanaal voor studieboeken.\nVia @Oatmeal vind je nieuwe boeken.\n@sbclient biedt hulp bij mIRC. Voor bestanden is DCC vereist.\n\nTik hierboven op #ebooks om het huidige kanaalonderwerp te lezen.\n\nTik hier op DCC-aanbiedingen om inkomende aanbiedingen op dit netwerk te bekijken. Ze zijn niet aan een zoekopdracht gekoppeld. Kies bij een ZIP-aanbieding Privé resultaten ontvangen om tijdelijke opslag te gebruiken die alleen voor de app toegankelijk is (max. 16 MiB). Voor privé- of lokale eindpunten moet je nog steeds Eenmalig toestaan kiezen. Bij andere opslagacties kies je een bestemming. Dezelfde aanbieding blijft ook in het gesprek met de afzender staan.\n\nTik na ontvangst van een resultaten-ZIP op Resultaten bekijken bij de voltooide aanbieding, of kies handmatig een bestand via Resultaten-ZIP openen. Met Aanvragen verstuur je dit kanaalbericht direct. Als het boek later via DCC binnenkomt, kun je het hier ook opslaan via DCC-aanbiedingen.</string>
     <string name="chat_ebooks_open_results">Resultaten-ZIP openen</string>
     <plurals name="chat_ebooks_offers">
-        <item quantity="one">DCC aanbieding (%1$d)</item>
-        <item quantity="other">DCC aanbiedingen (%1$d)</item>
+        <item quantity="one">DCC-aanbieding (%1$d)</item>
+        <item quantity="other">DCC-aanbiedingen (%1$d)</item>
     </plurals>
-    <string name="chat_ebooks_offers_empty">DCC aanbiedingen (%1$d) · Nog geen aanbiedingen</string>
+    <string name="chat_ebooks_offers_empty">DCC-aanbiedingen (%1$d) · Nog geen aanbiedingen</string>
     <string name="chat_ebooks_offers_explanation">Inkomende aanbiedingen op dit netwerk zijn niet aan een zoekopdracht gekoppeld. Controleer de afzender en het eindpunt voordat je iets opslaat.</string>
     <string name="chat_ebooks_offers_hint">Nog geen aanbiedingen. Verstuur een zoekopdracht of aanvraag in #ebooks en kijk daarna hier. Aanbiedingen kunnen later binnenkomen.</string>
     <string name="chat_ebooks_offer_from">Van %1$s</string>
@@ -180,7 +180,7 @@
     <string name="chat_ebooks_allow_receive_privately">Eenmalig toestaan en privé resultaten ontvangen</string>
     <string name="chat_ebooks_view_results">Resultaten bekijken</string>
     <string name="chat_ebooks_results_title">Gevonden boeken</string>
-    <string name="chat_ebooks_results_explanation">Inkomende aanbiedingen staan hier onder DCC aanbiedingen en in het gesprek met de afzender. Geen enkele aanbieding is aan deze zoekopdracht gekoppeld. Met Aanvragen verstuur je dit kanaalbericht direct.</string>
+    <string name="chat_ebooks_results_explanation">Inkomende aanbiedingen staan hier onder DCC-aanbiedingen en in het gesprek met de afzender. Geen enkele aanbieding is aan deze zoekopdracht gekoppeld. Met Aanvragen verstuur je dit kanaalbericht direct.</string>
     <string name="chat_ebooks_request">Aanvragen</string>
     <string name="chat_ebooks_cannot_open">Kan resultaten-ZIP niet openen</string>
     <string name="chat_ebooks_invalid_zip">Ongeldig ZIP-bestand met resultaten</string>
@@ -231,7 +231,7 @@
     <string name="read_aloud_failed">Voorlezen mislukt. Kies een geïnstalleerde offline stem en probeer het opnieuw.</string>
     <string name="read_aloud_audio_interruption">Het voorlezen is gestopt omdat een andere app audio nodig heeft.</string>
     <string name="read_aloud_no_longer_eligible">Voorlezen is niet langer mogelijk.</string>
-    <string name="read_aloud_focus_denied">Geen audiofocus gekregen. Pauzeer andere audio en probeer het opnieuw.</string>
+    <string name="read_aloud_focus_denied">motd kan nu geen audio afspelen. Pauzeer andere audio en probeer het opnieuw.</string>
     <string name="read_aloud_start_failed">De gesynthetiseerde spraak kon niet worden gestart.</string>
     <string name="read_aloud_play_failed">De gesynthetiseerde spraak kon niet worden afgespeeld.</string>
     <string name="read_aloud_pause_failed">De gesynthetiseerde spraak kon niet worden gepauzeerd.</string>
@@ -336,7 +336,7 @@
     <string name="account_setup_error_insecure">Voor het instellen van een account is een geverifieerde TLS-verbinding vereist</string>
     <string name="account_setup_error_connection_unavailable">Verbinding niet beschikbaar</string>
     <string name="account_setup_error_account_name">Kies een geldige accountnaam</string>
-    <string name="account_setup_error_email">Voer een geldig hersteladres in</string>
+    <string name="account_setup_error_email">Voer een geldig e-mailadres voor accountherstel in</string>
     <string name="account_setup_error_registration_unavailable">Accountregistratie is niet beschikbaar via deze verbinding</string>
     <string name="account_setup_error_registration_failed">Accountregistratie mislukt</string>
     <string name="account_setup_error_registration_expired">Registratiegegevens zijn verlopen. Begin opnieuw</string>
@@ -403,7 +403,7 @@
     <string name="palette_editor_light">Licht</string>
     <string name="palette_editor_dark">Donker</string>
     <string name="palette_editor_compact">Compact</string>
-    <string name="palette_editor_comfortable">Comfortabel</string>
+    <string name="palette_editor_comfortable">Ruim</string>
     <string name="palette_editor_two_line">Twee regels</string>
     <string name="palette_editor_duplicate">Dupliceren</string>
     <string name="palette_editor_name">Naam van palet</string>
@@ -485,8 +485,8 @@
     <string name="profile_editor_loading">Profiel laden…</string>
     <string name="profile_editor_identity">IRC-identiteit: %1$s</string>
     <string name="profile_editor_network">Netwerk: %1$s</string>
-    <string name="profile_editor_user_scope">Deze velden worden gedeeld met andere IRC-gebruikers op dit netwerk. Publiceren verandert je IRC-nick niet, en ook niet de avatarafwijkingen die alleen op dit apparaat gelden.</string>
-    <string name="profile_editor_channel_scope">Deze velden worden gedeeld met andere IRC-gebruikers op dit netwerk. Publiceren verandert de IRC-kanaalnaam niet, en ook niet de avatarafwijkingen die alleen op dit apparaat gelden.</string>
+    <string name="profile_editor_user_scope">Andere IRC-gebruikers op dit netwerk kunnen deze velden zien. Publiceren verandert niets aan je IRC-nick of aan avatars die je alleen op dit apparaat hebt ingesteld.</string>
+    <string name="profile_editor_channel_scope">Andere IRC-gebruikers op dit netwerk kunnen deze velden zien. Publiceren verandert niets aan de IRC-kanaalnaam of aan avatars die je alleen op dit apparaat hebt ingesteld.</string>
     <string name="profile_editor_offline">Maak verbinding met dit netwerk om serverwaarden te bekijken of te wijzigen.</string>
     <string name="profile_editor_unsupported">Deze verbinding ondersteunt geen IRCv3-profielmetadata.</string>
     <string name="profile_editor_read_only">Alleen-lezen. Neem deel aan het kanaal en zorg dat je operatorrechten of hogere rechten hebt om het profiel te bewerken.</string>
@@ -524,7 +524,7 @@
     <string name="bouncer_command_partial_timeout">Time-out nadat BouncerServ een deel van het antwoord had verzonden</string>
     <string name="bouncer_command_timeout">BouncerServ heeft niet op tijd geantwoord</string>
     <string name="bouncer_delete_completed">Netwerk verwijderd uit soju</string>
-    <string name="bouncer_delete_disconnected">Maak opnieuw verbinding met soju en vernieuw voordat je opnieuw probeert te verwijderen.</string>
+    <string name="bouncer_delete_disconnected">Maak opnieuw verbinding met soju en vernieuw de netwerklijst voordat je het netwerk opnieuw probeert te verwijderen.</string>
     <string name="bouncer_delete_rejected">%1$s. Vernieuw en probeer het opnieuw.</string>
     <string name="bouncer_delete_unconfirmed">Soju heeft de verwijdering niet bevestigd. Vernieuw en probeer het opnieuw.</string>
     <string name="bouncer_listing_changed">De verbinding met Soju is gewijzigd. Vernieuw om door te gaan.</string>
@@ -780,7 +780,7 @@
     <string name="network_activity_current">Netwerken</string>
     <string name="network_activity_active">Actuele problemen · %1$d</string>
     <string name="network_activity_recent">Recente activiteit · %1$d</string>
-    <string name="network_activity_no_issues">Geen problemen die nog niet zijn erkend</string>
+    <string name="network_activity_no_issues">Alle problemen zijn al bekeken</string>
     <string name="network_activity_session_note">Alleen voor deze sessie. Wissen verwijdert recente activiteit, niet de actuele problemen.</string>
     <string name="network_activity_show">Tonen</string>
     <string name="network_activity_hide">Verbergen</string>
@@ -794,8 +794,8 @@
     <string name="network_activity_hide_details_target">Probleemdetails voor %1$s verbergen</string>
     <string name="network_activity_more_target">Netwerkacties voor %1$s</string>
     <plurals name="network_activity_acknowledged_count">
-        <item quantity="one">%1$d erkend probleem is nog actief</item>
-        <item quantity="other">%1$d erkende problemen zijn nog actief</item>
+        <item quantity="one">%1$d als gezien gemarkeerd probleem is nog actief</item>
+        <item quantity="other">%1$d als gezien gemarkeerde problemen zijn nog actief</item>
     </plurals>
     <plurals name="network_activity_issue_count">
         <item quantity="one">Netwerkprobleem (%1$d)</item>
@@ -813,7 +813,7 @@
     <string name="chatlist_seasonal_new_year">Vier %1$s</string>
     <string name="chatlist_seasonal_orthodox_easter">Laat het orthodoxe paaskruis oplichten</string>
     <string name="network_activity_unavailable">Geschiedenis niet beschikbaar</string>
-    <string name="network_activity_certificate_pending">Beslissing over het certificaat in het beveiligingsvenster is nog in afwachting</string>
+    <string name="network_activity_certificate_pending">Controleer het certificaat in het beveiligingsvenster om verder te gaan</string>
     <string name="network_activity_connection_issue">Verbinding mislukt</string>
     <string name="network_activity_history_failed">Synchronisatie van geschiedenis mislukt</string>
     <string name="network_activity_history_partial">Geschiedenis is mogelijk onvolledig</string>
@@ -835,8 +835,8 @@
     <string name="network_activity_open_chat_target">Chat %1$s openen</string>
     <string name="network_activity_retry_history">Geschiedenis opnieuw synchroniseren</string>
     <string name="network_activity_retry_target">Geschiedenis voor %1$s opnieuw synchroniseren</string>
-    <string name="network_activity_acknowledge">Erkennen</string>
-    <string name="network_activity_acknowledge_target">Probleem voor %1$s erkennen</string>
+    <string name="network_activity_acknowledge">Markeren als gezien</string>
+    <string name="network_activity_acknowledge_target">Probleem voor %1$s markeren als gezien</string>
     <string name="chatlist_empty_title">Nog geen gesprekken</string>
     <string name="chatlist_empty_message">Maak verbinding met een netwerk om te chatten.</string>
     <string name="chatlist_no_networks_title">Geen netwerken ingesteld</string>
@@ -918,7 +918,7 @@
     <string name="onboarding_auth_server_password_desc">Wordt vóór registratie verstuurd met IRC PASS. Gebruik voor CLoak username/network:password en laat SASL op Geen staan.</string>
     <string name="onboarding_auth_nickserv_desc">Optioneel alternatief voor netwerken zonder SASL. Gebruik bij voorkeur SASL als dit beschikbaar is.</string>
     <string name="onboarding_auth_nickserv_password">NickServ-wachtwoord (optioneel)</string>
-    <string name="onboarding_auth_nickserv_invalid">Voer een wachtwoord zonder witruimte en geldige herstelopdrachten in.</string>
+    <string name="onboarding_auth_nickserv_invalid">Gebruik een wachtwoord zonder witruimte en controleer of de herstelopdrachten geldig zijn.</string>
     <string name="onboarding_auth_nickserv_syntax">IDENTIFY-syntaxis</string>
     <string name="onboarding_auth_nickserv_nick_password">Bijnaam, dan wachtwoord</string>
     <string name="onboarding_auth_nickserv_password_nick">Wachtwoord, dan bijnaam</string>
@@ -978,7 +978,7 @@
     <string name="settings_true_black_system_desc">Wordt toegepast wanneer je apparaat een donker thema gebruikt.</string>
     <string name="settings_true_black_saved_desc">Opgeslagen. Wordt toegepast zodra je weer een donker thema gebruikt.</string>
     <string name="settings_true_black_unavailable_desc">Beschikbaar bij donkere thema’s.</string>
-    <string name="settings_follow_system_desc">Schakel met je apparaat mee tussen de lichte en donkere variant van dit thema.</string>
+    <string name="settings_follow_system_desc">Volg de instelling van je apparaat voor de lichte of donkere variant van dit thema.</string>
     <string name="settings_dynamic_color">Kleuren van achtergrond gebruiken</string>
     <string name="settings_dynamic_color_desc">Gebruik de kleuren van de achtergrond van je telefoon, niet die van je chatachtergrond (Android 12 of hoger).</string>
     <string name="settings_dynamic_color_unavailable">Kies bij Thema voor Apparaatinstelling om de kleuren van je telefoonachtergrond te gebruiken (Android 12 of hoger).</string>
@@ -1037,7 +1037,7 @@
     <string name="notification_chat_muted">Chat gedempt</string>
     <string name="notification_channel_policy">Meldingsbeleid voor kanaal</string>
     <string name="notification_watch_override">Uitzondering: alle berichten melden</string>
-    <string name="notification_watch_explanation">Tijdens een volgperiode krijgen alle berichten een melding, ongeacht het kanaalbeleid of de dempinstelling van de chat, totdat de periode afloopt of wordt gestopt.</string>
+    <string name="notification_watch_explanation">Totdat de volgperiode afloopt of je die stopt, krijg je bij elk bericht een melding, ook als het kanaalbeleid anders is of de chat gedempt is.</string>
     <string name="notification_watch_remaining">Alle berichten melden: nog %1$d min</string>
     <string name="notification_watch_forever">Alle berichten melden: onbeperkt</string>
     <string name="notification_settings_loading">Meldingsinstellingen laden…</string>
@@ -1089,7 +1089,7 @@
     <string name="settings_delivery_push_error">Status: %1$s</string>
     <string name="settings_delivery_push_distributor_url">https://f-droid.org/packages/io.heckel.ntfy/</string>
     <string name="settings_battery">Batterijoptimalisatie</string>
-    <string name="settings_start_on_boot">Starten bij opstarten</string>
+    <string name="settings_start_on_boot">Starten bij inschakelen van apparaat</string>
     <string name="settings_start_on_boot_desc">Maak opnieuw verbinding nadat je apparaat opnieuw is opgestart.</string>
     <string name="settings_battery_desc">Sluit motd uit van batterijoptimalisatie om verbindingen betrouwbaar te houden.</string>
     <string name="settings_battery_push_desc">Sluit je pushdistributor uit van batterijoptimalisatie zodat berichten op de achtergrond snel aankomen.</string>
@@ -1151,7 +1151,7 @@
     <string name="labs_gestures_configure_desc">Bewerk de ringen, segmenten en acties van het menu van de gebarenbol.</string>
     <string name="labs_dickord_section">Bruggen</string>
     <string name="labs_dickord">Dickord-modus</string>
-    <string name="labs_dickord_desc">Bekijk Discord-servers en privéberichten die via de Discord-naar-IRC-brug van Dickord zijn verbonden, in je Motd-thema.</string>
+    <string name="labs_dickord_desc">Bekijk Discord-servers en privéberichten in je motd-thema via de bridge van Dickord tussen Discord en IRC.</string>
     <string name="labs_dickord_project">Dickord-project</string>
     <string name="labs_ebooks">Boeken zoeken (#ebooks)</string>
     <string name="labs_ebooks_desc">Toon zoektips in #ebooks op IRC Highway. Zoekverzoeken worden als gewone chatberichten verstuurd. Bij een bestandsaanbieding moet je nog steeds zelf op DCC tikken om het bestand op te slaan.</string>
@@ -1163,7 +1163,7 @@
     <string name="dickord_portal_refresh_requested">Vernieuwingsverzoek verzonden</string>
     <string name="dickord_portal_refresh_unavailable">Kan bridgegegevens niet vernieuwen</string>
     <string name="dickord_portal_channels">Kanalen</string>
-    <string name="dickord_portal_exit">Terug naar Motd</string>
+    <string name="dickord_portal_exit">Terug naar motd</string>
     <string name="dickord_portal_pending">Bridgegegevens</string>
     <string name="dickord_portal_waiting">Wachten op bridgegegevens</string>
     <string name="dickord_portal_conversation_pending">Gesprek %1$d</string>
@@ -1173,7 +1173,7 @@
     <string name="dickord_portal_list_hint">Discord-gesprekken staan op het tabblad Discord.</string>
     <string name="dickord_portal_info">Gespreksinfo</string>
     <string name="labs_feed_section">Feed</string>
-    <string name="labs_global_feed">Globale feed</string>
+    <string name="labs_global_feed">Algemene feed</string>
     <string name="labs_global_feed_desc">Voeg alle kanalen en DM’s samen in één feed. Open deze via het zijmenu of de chatlijst. Standaard uitgeschakeld.</string>
     <string name="labs_ai">AI</string>
     <string name="labs_ai_desc">Lokale transcriptie en tekstfuncties. Standaard uitgeschakeld.</string>
@@ -1296,7 +1296,7 @@
     <string name="ai_link_qwen">Modelinformatie over <xliff:g id="text_model_name">Qwen3.5-2B</xliff:g></string>
     <string name="ai_link_qwen_summary">Apache-2.0 · Modelkaart van het oorspronkelijke Qwen-tekstmodel.</string>
     <string name="ai_link_qwen_gguf">Informatie over de verpakte versie van <xliff:g id="text_model_name">Qwen3.5-2B</xliff:g> GGUF</string>
-    <string name="ai_link_qwen_gguf_summary">Apache-2.0 · Modelkaart van de Unsloth-versie van GGUF die de tekstfuncties gebruiken.</string>
+    <string name="ai_link_qwen_gguf_summary">Apache-2.0 · Modelkaart van het GGUF-model van Unsloth dat de tekstfuncties gebruiken.</string>
     <string name="ai_error_source_permission">Geen toestemming om het geselecteerde model te lezen.</string>
     <string name="ai_error_source_open">Het geselecteerde model kon niet worden geopend.</string>
     <string name="ai_error_source_read">Het geselecteerde model kon niet worden gelezen.</string>
@@ -1495,7 +1495,7 @@
         <item quantity="other">%1$d leden</item>
     </plurals>
     <string name="channelinfo_members_loading">Leden laden…</string>
-    <string name="channelinfo_members_stale">Leden uit cache · verouderd</string>
+    <string name="channelinfo_members_stale">Opgeslagen ledenlijst · niet actueel</string>
     <string name="channelinfo_members_failed">Leden niet beschikbaar</string>
     <string name="channelinfo_members_retry">Opnieuw proberen</string>
     <string name="presence_online">Online</string>
@@ -1529,7 +1529,7 @@
     <string name="chat_jump_not_loaded">Bericht niet geladen</string>
     <string name="cert_trust_title">Dit certificaat vertrouwen?</string>
     <string name="cert_trust_changed_title">Certificaat gewijzigd</string>
-    <string name="cert_trust_changed_warning">Het certificaat van deze server is gewijzigd sinds je het hebt vertrouwd. Dit kan betekenen dat het certificaat is vervangen of dat iemand de verbinding onderschept. Vertrouw het alleen als je deze wijziging verwachtte.</string>
+    <string name="cert_trust_changed_warning">Dit is een ander certificaat dan het certificaat dat je eerder voor deze server hebt vertrouwd. Misschien is het certificaat vervangen, maar het kan ook zijn dat iemand je verbinding onderschept. Vertrouw het nieuwe certificaat alleen als je deze wijziging verwachtte.</string>
     <string name="cert_trust_message">Deze server heeft een certificaat aangeboden dat niet door een vertrouwde certificeringsinstantie is geverifieerd. Controleer de details voordat je het vertrouwt.</string>
     <string name="cert_trust_host">Server</string>
     <string name="cert_trust_fingerprint">SHA-256-vingerafdruk</string>
@@ -1557,7 +1557,7 @@
     <string name="chat_typing_one">%1$s typt…</string>
     <string name="chat_typing_two">%1$s en %2$s typen…</string>
     <string name="chat_typing_many">%1$s, %2$s en anderen typen…</string>
-    <string name="chat_notice_label">kennisgeving</string>
+    <string name="chat_notice_label">notice</string>
     <string name="chat_failed">Mislukt</string>
     <string name="chat_day_today">Vandaag</string>
     <string name="chat_day_yesterday">Gisteren</string>
@@ -1608,7 +1608,7 @@
     <string name="chat_command_hop">Dit kanaal verlaten en opnieuw deelnemen</string>
     <string name="chat_command_msg">Een privébericht sturen</string>
     <string name="chat_command_query">Een privéchat openen</string>
-    <string name="chat_command_notice">Een kennisgeving sturen</string>
+    <string name="chat_command_notice">Een notice sturen</string>
     <string name="chat_command_nick">Je bijnaam wijzigen</string>
     <string name="chat_command_setname">Je echte naam wijzigen</string>
     <string name="chat_command_topic">Het kanaalonderwerp instellen</string>
@@ -1705,7 +1705,7 @@
     <string name="voice_review_time">%1$s / %2$s</string>
     <string name="voice_review_position">Afspeelpositie van het spraakbericht</string>
     <string name="voice_review_play">Spraakbericht vooraf beluisteren</string>
-    <string name="voice_review_pause">Vooraf afspelen pauzeren</string>
+    <string name="voice_review_pause">Afspelen pauzeren</string>
     <string name="voice_review_retry">Opnieuw proberen af te spelen</string>
     <string name="voice_review_discard">Spraakbericht verwijderen</string>
     <string name="voice_review_upload_options">Uploadopties voor spraakberichten</string>
@@ -1807,7 +1807,7 @@
     <string name="chat_reply_open">Naar het beantwoorde bericht</string>
     <string name="chat_action_copy">Kopiëren</string>
     <string name="chat_action_save_message">Opslaan</string>
-    <string name="chat_action_unsave_message">Niet meer opslaan</string>
+    <string name="chat_action_unsave_message">Uit opgeslagen berichten verwijderen</string>
     <string name="chat_action_select_text">Tekst selecteren</string>
     <string name="chat_action_quote">Citeren</string>
     <string name="chat_action_forward">Doorsturen</string>
@@ -2034,7 +2034,7 @@
     <string name="chat_layout_source_server">Serverindeling: %1$s. Wijzigingen hier worden opgeslagen voor deze chat.</string>
     <string name="chat_layout_source_override">Deze chat: %1$s. Wijzigingen worden direct opgeslagen.</string>
     <string name="settings_chat">Chat</string>
-    <string name="settings_nick_colors">Gekleurde nicknames</string>
+    <string name="settings_nick_colors">Gekleurde bijnamen</string>
     <string name="settings_nick_colors_desc">Geef afzenders in chats een kleur.</string>
     <string name="settings_channel_prefixes">Voorvoegsels voor kanaalrechten</string>
     <string name="settings_channel_prefixes_desc">Toon naast elke afzender het voorvoegsel van het hoogste kanaalrecht dat die op dat moment heeft</string>
@@ -2071,7 +2071,7 @@
     <string name="chat_presence_write_failed">Kan de statusinstelling niet opslaan</string>
     <string name="settings_auto_away_section">Automatisch afwezig</string>
     <string name="settings_auto_away">Afwezig op de achtergrond</string>
-    <string name="settings_auto_away_desc">Markeer jezelf als afwezig op alle verbonden netwerken als de app een tijdje op de achtergrond staat, en als terug wanneer je weer naar de app gaat.</string>
+    <string name="settings_auto_away_desc">Als de app een tijdje op de achtergrond staat, krijg je op alle verbonden netwerken de status Afwezig. Zodra je terugkomt, ben je weer beschikbaar.</string>
     <string name="settings_auto_away_delay">Wachttijd voordat je als afwezig wordt gemarkeerd</string>
     <plurals name="settings_auto_away_minutes">
         <item quantity="one">%1$d minuut</item>
@@ -2189,13 +2189,13 @@
     <string name="network_settings_avatar_saved">Avatar-URL opgeslagen op dit apparaat</string>
     <string name="network_settings_avatar_removal_saved">Verwijdering van avatar opgeslagen op dit apparaat</string>
     <string name="network_settings_avatar_saving">Avatar opslaan…</string>
-    <string name="network_settings_avatar_sharing_available">Bij het opslaan wordt de URL bewaard en wordt de server gevraagd die te delen als de serverlimieten dat toelaten. motd uploadt geen afbeeldingen.</string>
+    <string name="network_settings_avatar_sharing_available">motd slaat de URL op en vraagt de server die te delen als de serverlimieten dat toelaten. De afbeelding zelf wordt niet geüpload.</string>
     <string name="network_settings_avatar_unavailable">Deze verbinding ondersteunt het delen van avatars niet. Je kunt de URL wel opslaan voor een verbinding die dit ondersteunt.</string>
     <string name="network_settings_avatar_offline">Je kunt ook offline opslaan. motd probeert de URL te delen zodra je verbinding maakt met een server die dit ondersteunt.</string>
     <string name="network_settings_avatar_save">Avatar opslaan</string>
     <string name="network_settings_avatar_done">Gereed</string>
     <string name="network_settings_avatar_clear">Verwijdering van avatar opslaan</string>
-    <string name="network_settings_avatar_unmanage">Avatars niet meer beheren</string>
+    <string name="network_settings_avatar_unmanage">Deze avatar niet meer beheren</string>
     <string name="network_settings_avatar_unmanage_desc">Verwijder de opgeslagen instelling zonder de avatar op de server te wijzigen.</string>
     <string name="avatar_editor_title">Lokale chatavatar</string>
     <string name="avatar_editor_action">Lokale chatavatar bewerken</string>
@@ -2347,7 +2347,7 @@
     <string name="settings_history_db_size">Database</string>
     <string name="settings_history_messages">Opgeslagen rijen</string>
     <string name="settings_history_projected">Na opschonen</string>
-    <string name="settings_history_projected_off">Wordt nooit opgeschoond</string>
+    <string name="settings_history_projected_off">Nog niet opgeschoond</string>
     <string name="settings_history_apply">Toepassen</string>
     <string name="settings_local_history_section">Opslag</string>
     <string name="network_settings_stored_messages">Berichten op dit apparaat</string>
@@ -2410,7 +2410,7 @@
     <string name="settings_chat_preview_message">Tot in het kanaal!</string>
     <string name="settings_chat_preview_followup">Ik heb het antwoord gevonden. Laten we eens kijken hoe een langer bericht eruitziet als het op de volgende regel doorloopt.</string>
     <string name="settings_chat_preview_reply">Bedankt, Alex!</string>
-    <string name="settings_chat_preview_action">zwaait gedag</string>
+    <string name="settings_chat_preview_action">zwaait ter begroeting</string>
     <string name="settings_show_timestamps">Berichttijden tonen</string>
     <string name="settings_show_timestamps_desc">Toon de tijd naast elk bericht</string>
     <string name="settings_time_format">Tijdnotatie</string>
@@ -2428,9 +2428,9 @@
     <string name="settings_bubble_corner_rounded">Afgerond</string>
     <string name="settings_bubble_corner_subtle">Licht afgerond</string>
     <string name="settings_bubble_corner_square">Hoekig</string>
-    <string name="settings_bubble_corners_desc">Geldt voor de indeling Comfortabel</string>
+    <string name="settings_bubble_corners_desc">Geldt voor de indeling Ruim</string>
     <string name="settings_bubble_colors">Kleuren voor berichten en invoer</string>
-    <string name="settings_bubble_colors_desc">Kies de achtergrondkleuren voor verzonden en ontvangen berichten in de indeling Comfortabel. Het invoerveld gebruikt in elke indeling de kleur voor ontvangen berichten.</string>
+    <string name="settings_bubble_colors_desc">Kies de achtergrondkleuren voor verzonden en ontvangen berichten in de indeling Ruim. Het invoerveld gebruikt in elke indeling de kleur voor ontvangen berichten.</string>
     <string name="settings_bubble_color_composer_preview">Typ een bericht</string>
     <string name="settings_bubble_color_sent">Verzonden berichten</string>
     <string name="settings_bubble_color_received">Ontvangen berichten</string>
@@ -2448,7 +2448,7 @@
     <string name="settings_bubble_color_tertiary_container">Zacht tertiair</string>
     <string name="settings_bubble_color_custom">Aangepaste kleur</string>
     <string name="settings_chat_shadows">Schaduwen in chats</string>
-    <string name="settings_chat_shadows_desc">Geef berichtballonnen, avatars en reacties meer diepte in de indeling Comfortabel</string>
+    <string name="settings_chat_shadows_desc">Geef berichtballonnen, avatars en reacties meer diepte in de indeling Ruim</string>
     <string name="settings_wallpaper">Chatachtergrond</string>
     <string name="settings_wallpaper_none">Geen</string>
     <string name="settings_people">Personen</string>
@@ -2560,7 +2560,7 @@
     <string name="network_tools_privacy_section">Privacy</string>
     <string name="network_tools_ignore_hint">Bijnaam of masker</string>
     <string name="network_tools_ignore_help">Voorbeelden: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">Regels gelden alleen voor nieuwe overeenkomende berichten op dit netwerk in MOTD. Voeg je hetzelfde masker in dezelfde modus toe, dan wordt die regel vervangen en ingeschakeld.</string>
+    <string name="network_tools_ignore_scope">Deze regels gelden alleen in motd, voor nieuwe berichten op dit netwerk die aan de regel voldoen. Voeg je hetzelfde masker in dezelfde modus toe, dan wordt de bestaande regel vervangen en ingeschakeld.</string>
     <string name="network_tools_ignore_selective_choice">Berichten zichtbaar houden</string>
     <string name="network_tools_ignore_hard_help">Overeenkomende berichten worden verborgen.</string>
     <string name="network_tools_ignore_selective_help">Kies wat je wilt onderdrukken. Een overeenkomende regel om berichten te verbergen heeft altijd voorrang.</string>
@@ -2639,7 +2639,7 @@
     <string name="community_dismiss">Sluiten</string>
     <string name="community_cancel">Annuleren</string>
     <string name="community_choose">Kies een verbinding voor #motd op Libera.Chat. Er wordt niet automatisch een verbinding toegevoegd.</string>
-    <string name="community_confirm_unknown">Deelnemen aan #motd via deze verbinding (bevestig dat deze verbinding met Libera.Chat maakt)</string>
+    <string name="community_confirm_unknown">Via deze verbinding deelnemen aan #motd (controleer of je met Libera.Chat verbindt)</string>
     <string name="community_connect">Niet verbonden — open de verbindingsinstellingen</string>
     <string name="community_setup">Voeg een netwerk- of bouncerverbinding toe</string>
     <string name="community_joining">Wachten op bevestiging van de server voor deelname aan #motd…</string>
@@ -2648,7 +2648,7 @@
     <string name="community_rejected">De server heeft deelname geweigerd.</string>
     <string name="community_failed">Kan niet deelnemen aan de community. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="add_network_plaintext_title">Verbinden zonder versleuteling?</string>
-    <string name="add_network_plaintext_message">Je wachtwoord en berichten kunnen zichtbaar zijn voor het netwerk. Ga alleen verder als deze server TLS niet ondersteunt.</string>
+    <string name="add_network_plaintext_message">Anderen op het netwerk kunnen mogelijk je wachtwoord en berichten meelezen. Ga alleen verder als deze server TLS niet ondersteunt.</string>
     <string name="add_network_plaintext_continue">Toch verbinden</string>
     <string name="add_network_kind_network">IRC-netwerk</string>
     <string name="add_network_kind_bouncer">Bouncer</string>
@@ -2806,7 +2806,7 @@
     <string name="nick_sheet_message">Bericht sturen</string>
     <string name="nick_sheet_mention">Vermelden</string>
     <string name="nick_private_note">Privénotitie</string>
-    <string name="nick_private_note_verifying">Account van IRC controleren…</string>
+    <string name="nick_private_note_verifying">IRC-account controleren…</string>
     <string name="nick_sheet_invite_to_channel">Uitnodigen voor kanaal</string>
     <string name="nick_sheet_add_friend">Toevoegen aan vrienden</string>
     <string name="nick_sheet_remove_friend">Verwijderen uit vriendenlijst</string>
@@ -2815,7 +2815,7 @@
     <string name="nick_sheet_fool_settings">Instellingen voor dwazen</string>
     <string name="nick_sheet_ignore_network">Negeren op dit netwerk</string>
     <string name="nick_sheet_unignore_network">Niet meer negeren op dit netwerk</string>
-    <string name="nick_sheet_ignore_help">Filtert nieuwe inkomende berichten van precies deze bijnaam, alleen in MOTD. Na het opheffen kunnen andere regels nog steeds van toepassing zijn. Weggefilterde berichten worden niet hersteld.</string>
+    <string name="nick_sheet_ignore_help">Alleen motd filtert nieuwe berichten van precies deze bijnaam. Als je deze regel opheft, kunnen andere regels nog steeds van toepassing zijn. Eerder weggefilterde berichten komen niet terug.</string>
     <string name="nick_sheet_ignore_failed">Kan de negeerregel niet wijzigen. Probeer het opnieuw.</string>
     <string name="nick_sheet_manage_ignore_rules">Negeerregels beheren</string>
     <string name="nick_sheet_give_op">Opstatus geven</string>
@@ -2890,7 +2890,7 @@
     <string name="channelinfo_mode_topic_lock">Onderwerp vergrendelen</string>
     <string name="channelinfo_mode_topic_lock_desc">Alleen ops kunnen het onderwerp wijzigen</string>
     <string name="channelinfo_mode_secret">Verborgen kanaal</string>
-    <string name="channelinfo_mode_secret_desc">Verberg dit kanaal in de openbare kanalenlijst van het netwerk</string>
+    <string name="channelinfo_mode_secret_desc">Laat dit kanaal weg uit de openbare kanaallijst van het netwerk</string>
     <string name="channelinfo_key_row">Kanaalwachtwoord</string>
     <string name="channelinfo_key_row_desc">Wie wil deelnemen, moet een wachtwoord invoeren</string>
     <string name="channelinfo_key_set">Instellen…</string>
@@ -3000,8 +3000,8 @@
         <item quantity="other">%d chats verwijderen?</item>
     </plurals>
     <plurals name="chatlist_remove_channels">
-        <item quantity="one">%d kanaal wordt meteen verborgen. Als je offline bent, wordt het verlaten voltooid zodra je weer verbinding hebt. De geschiedenis wordt verwijderd zodra de server bevestigt dat je het kanaal hebt verlaten.</item>
-        <item quantity="other">%d kanalen worden meteen verborgen. Als je offline bent, wordt het verlaten voltooid zodra je weer verbinding hebt. Per kanaal wordt de geschiedenis verwijderd zodra de server bevestigt dat je het hebt verlaten.</item>
+        <item quantity="one">%d kanaal wordt meteen verborgen. Als je offline bent, verlaat je het kanaal zodra je weer verbinding hebt. De geschiedenis wordt verwijderd zodra de server bevestigt dat je het kanaal hebt verlaten.</item>
+        <item quantity="other">%d kanalen worden meteen verborgen. Als je offline bent, verlaat je deze kanalen zodra je weer verbinding hebt. Per kanaal wordt de geschiedenis verwijderd zodra de server bevestigt dat je het hebt verlaten.</item>
     </plurals>
     <plurals name="chatlist_remove_queries">
         <item quantity="one">%d privéchat en de bijbehorende gedownloade berichten worden van dit apparaat verwijderd. Je bouncer kan zijn eigen geschiedenis bewaren.</item>
@@ -3014,7 +3014,7 @@
     <string name="chatlist_archived_chats">Gearchiveerde chats</string>
     <string name="chatlist_archived_chats_count">Gearchiveerde chats (%1$d)</string>
     <string name="chatlist_archived_pull_hint">Trek verder om gearchiveerde chats te tonen</string>
-    <string name="chatlist_archived_pull_armed">Blijf vasthouden…</string>
+    <string name="chatlist_archived_pull_armed">Houd nog even vast…</string>
     <string name="chatlist_archived_reveal_action">Gearchiveerde chats tonen</string>
     <string name="chatlist_archived_revealed_announcement">Gearchiveerde chats zichtbaar</string>
     <string name="chatlist_archived_hidden_announcement">Gearchiveerde chats verborgen</string>
@@ -3050,7 +3050,7 @@
     <string name="settings_wallpaper_linux">Linux</string>
     <string name="settings_wallpaper_systemcrafters">System Crafters</string>
     <string name="settings_wallpaper_japanese_countryside">Japans platteland</string>
-    <string name="settings_wallpaper_japanese_countryside_desc">Een bergdorp dat met het seizoen op je telefoon mee verandert.</string>
+    <string name="settings_wallpaper_japanese_countryside_desc">Op je telefoon verandert dit bergdorp met de seizoenen mee.</string>
     <string name="settings_wallpaper_rainy_cafe">Café in de regen</string>
     <string name="settings_wallpaper_rainy_cafe_desc">Warm verlichte ramen, natte straatstenen en een stille plas.</string>
     <string name="settings_wallpaper_motd_arcade">MOTD-speelhal</string>
@@ -3137,7 +3137,7 @@
     <string name="contact_invite_no_connected_networks">Maak verbinding met een IRC-netwerk voordat je een contactuitnodiging maakt.</string>
     <string name="contact_invite_network_label">Verbonden netwerk</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
-    <string name="contact_invite_create_explanation">Je vriend maakt verbinding met dit netwerk en opent een privéchat met je huidige bijnaam.</string>
+    <string name="contact_invite_create_explanation">De ontvanger maakt verbinding met dit netwerk en opent een privéchat met jou via je huidige bijnaam.</string>
     <string name="contact_invite_scan_compact">Scan één keer om motd te installeren of te openen. Scan daarna opnieuw om de uitnodiging te accepteren.</string>
     <string name="contact_invite_qr_description">QR-code voor een contactuitnodiging voor %1$s op %2$s</string>
     <string name="contact_invite_share_qr">QR-code delen</string>
@@ -3209,8 +3209,8 @@
     <string name="account_reminder_not_now">Niet nu</string>
     <string name="account_setup_help">Maak een account zodat niemand anders je naam kan gebruiken. Kies een wachtwoord. motd bewaart het voor volgende aanmeldingen.</string>
     <string name="account_setup_account">Je naam</string>
-    <string name="account_setup_email_required">Herstel-e-mailadres</string>
-    <string name="account_setup_email_optional">Herstel-e-mailadres (optioneel)</string>
+    <string name="account_setup_email_required">E-mailadres voor accountherstel</string>
+    <string name="account_setup_email_optional">E-mailadres voor accountherstel (optioneel)</string>
     <string name="account_setup_libera_email_help">Gebruik een echt e-mailadres, geen wegwerpadres. Libera.Chat stuurt de verificatieopdracht naar dat adres en verwijdert niet-geverifieerde accounts na ongeveer 24 uur.</string>
     <string name="account_setup_create">Account maken</string>
     <string name="account_setup_verify_help">Controleer je e-mail en plak daarna de verificatiecode of de exacte opdracht VERIFY REGISTER.</string>
@@ -3270,7 +3270,7 @@
     <string name="backup_export_guidance">Exporteert netwerken, mappen, de volgorde van verankerde chats en instellingen. Berichten, berichtgeschiedenis, concepten, gegenereerde pushsleutels, gecachte voorbeelden, uploadgeschiedenis, certificaatpins, kanaalsleutels en de huidige appstatus blijven op dit apparaat.</string>
     <string name="backup_export_without_credentials">Zonder inloggegevens</string>
     <string name="backup_export_without_credentials_desc">Aanbevolen. Wachtwoorden en privéverbindingslinks worden niet geëxporteerd. Clientcertificaten blijven altijd op dit apparaat.</string>
-    <string name="backup_export_with_credentials">Versleuteld met inloggegevens</string>
+    <string name="backup_export_with_credentials">Met inloggegevens (versleuteld)</string>
     <string name="backup_export_with_credentials_desc">Bevat opgeslagen wachtwoorden en privéverbindingslinks in een bestand dat met een wachtwoord is versleuteld. Clientcertificaten blijven op dit apparaat.</string>
     <string name="backup_export_password">Exportwachtwoord</string>
     <string name="backup_password_requirements">Gebruik 12 tot 128 tekens.</string>
@@ -3434,7 +3434,7 @@
     <string name="ai_text_business">Zakelijk</string>
     <string name="ai_text_silly">Speels</string>
     <string name="ai_text_manage_styles">Stijlen beheren</string>
-    <string name="ai_text_saving_target">Doel opslaan…</string>
+    <string name="ai_text_saving_target">Doeltaal opslaan…</string>
     <string name="ai_text_translate">Vertalen</string>
     <string name="ai_text_working">Bezig op je apparaat…</string>
     <string name="ai_text_incomplete_notice">Onvolledig resultaat: de uitvoerlimiet is bereikt. Toepassen en Kopiëren zijn niet beschikbaar.</string>
@@ -3504,8 +3504,8 @@
     <string name="settings_example_hidden_row">De voorbeeldregel is verborgen. De omliggende berichten blijven zichtbaar.</string>
     <string name="settings_reply_example_fallback">Voorbeeld met antwoordtags van de server. Zonder antwoordtags blijft het afzendervoorvoegsel verplicht.</string>
     <string name="settings_deleted_example_text">Bericht verwijderd door Sam</string>
-    <string name="settings_fool_global_scope">Algemene standaardinstelling voor personen op je narrenlijst.</string>
-    <string name="settings_fool_person_scope">Geldt voor deze persoon in alle chats. Narren tonen maakt ze alleen tijdens dit chatbezoek zichtbaar.</string>
+    <string name="settings_fool_global_scope">Standaardinstelling voor iedereen op je dwazenlijst.</string>
+    <string name="settings_fool_person_scope">Geldt voor deze persoon in alle chats. Met Dwazen tonen maak je berichten alleen zichtbaar zolang je deze chat open hebt.</string>
     <string name="settings_presence_inherited_scope">Deze chat gebruikt de algemene aanwezigheidsinstelling. Wijzigingen worden meteen opgeslagen.</string>
     <string name="settings_presence_chat_scope">Afwijkende aanwezigheidsinstelling voor deze chat. Wijzigingen worden meteen opgeslagen.</string>
     <string name="settings_mentions_example_feed">Voorbeeldactiviteit: Alex heeft je genoemd in #garden.</string>
@@ -3546,7 +3546,7 @@
     <string name="upload_strip_metadata_description">Verwijder ondersteunde metadata voordat je andere bestanden dan afbeeldingen uploadt, bestanden rechtstreeks overdraagt of spraakberichten verstuurt.</string>
     <string name="upload_strip_metadata_off_warning">Uit: bestanden kunnen locatie-, auteurs- of apparaatgegevens behouden.</string>
     <string name="upload_send_original">Origineel verzenden</string>
-    <string name="upload_strip_image_metadata">Metadata uit geüploade afbeeldingen verwijderen</string>
+    <string name="upload_strip_image_metadata">Metadata uit afbeeldingen verwijderen vóór uploaden</string>
     <string name="upload_strip_image_metadata_description">Verwijder ondersteunde metadata uit afbeeldingen voordat je ze uploadt.</string>
     <string name="upload_strip_image_metadata_off_warning">Uit: originele afbeeldingen worden verzonden en kunnen locatie- of apparaatgegevens prijsgeven.</string>
     <string name="settings_emoji_set">Emojiset</string>
@@ -3687,7 +3687,7 @@
     <string name="wallpaper_workshop_lead">Hoofdmotief</string>
     <string name="wallpaper_workshop_filler">Vulmotief</string>
     <string name="wallpaper_workshop_missing_icon">Ontbrekend pictogram</string>
-    <string name="wallpaper_workshop_missing_assets">Verwijder of importeer de ontbrekende pictogrammen opnieuw voordat je het ontwerp opslaat of toepast.</string>
+    <string name="wallpaper_workshop_missing_assets">Verwijder de ontbrekende pictogrammen of importeer ze opnieuw voordat je het ontwerp opslaat of toepast.</string>
     <string name="wallpaper_workshop_layout">Indeling</string>
     <string name="wallpaper_workshop_layout_scattered">Verspreid</string>
     <string name="wallpaper_workshop_layout_rows">Rijen</string>
@@ -3758,8 +3758,8 @@
     <string name="system_channel_playback">Wordt nu afgespeeld</string>
     <string name="system_invitation_body">%1$s heeft je uitgenodigd voor %2$s</string>
     <string name="system_invitation_unknown_sender">Iemand</string>
-    <string name="system_transfer_offer_body">DCC biedt een bestand aan: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">DCC biedt een bestand aan: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">Bestand aangeboden via DCC: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">Bestand aangeboden via DCC: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d B</string>
     <string name="system_transfer_size_kib">%1$d KiB</string>
     <string name="system_transfer_size_mib">%1$d MiB</string>

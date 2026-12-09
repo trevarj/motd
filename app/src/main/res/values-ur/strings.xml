@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="chat_dialog_close">بند کریں</string>
     <string name="chat_long_draft_title">طویل مسودہ</string>
-    <string name="chat_long_draft_prompt">مسودہ بطور پیسٹ اپ لوڈ کریں یا IRC عام پیغامات کی صورت میں بھیجیں؟</string>
+    <string name="chat_long_draft_prompt">مسودہ بطور پیسٹ اپ لوڈ کریں یا IRC پر عام پیغامات کی صورت میں بھیجیں؟</string>
     <string name="chat_long_draft_upload">بطور پیسٹ اپ لوڈ کریں</string>
     <string name="chat_long_draft_send">بطور پیغامات بھیجیں</string>
     <string name="chat_composer_collapse_editor">فارمیٹنگ ایڈیٹر سمیٹیں</string>
@@ -24,7 +24,7 @@
     <string name="chat_color_background">پس منظر</string>
     <string name="chat_color_selected">%1$s ✓</string>
     <string name="chat_color_no_background">بغیر پس منظر</string>
-    <string name="chat_color_preview">فارمیٹنگ کی پیش منظر جھلک</string>
+    <string name="chat_color_preview">فارمیٹنگ کا پیش منظر</string>
     <string name="chat_color_basic">بنیادی %1$d</string>
     <string name="chat_color_extended">توسیعی %1$d–%2$d</string>
     <string name="chat_color_remove">رنگ ہٹائیں</string>
@@ -41,8 +41,8 @@
         <item quantity="other">سائز کے لحاظ سے %1$d–%2$d دن</item>
     </plurals>
     <plurals name="upload_retention_rolling_days">
-        <item quantity="one">%1$d دن کی متحرک مدت</item>
-        <item quantity="other">%1$d دن کی متحرک مدت</item>
+        <item quantity="one">آخری بار کھولنے کے بعد %1$d دن تک</item>
+        <item quantity="other">آخری بار کھولنے کے بعد %1$d دن تک</item>
     </plurals>
     <plurals name="upload_retention_without_access">
         <item quantity="one">رسائی کے بغیر %1$d سال تک</item>
@@ -72,7 +72,7 @@
     <string name="audio_player_close">آڈیو پلیئر بند کریں</string>
     <string name="audio_player_speed">%1$sx</string>
     <string name="audio_player_position">آڈیو میں موجودہ مقام</string>
-    <string name="audio_player_failed">آڈیو چلانے میں ناکامی</string>
+    <string name="audio_player_failed">آڈیو نہیں چل سکی</string>
     <string name="audio_player_service_unavailable">آڈیو سروس دستیاب نہیں</string>
     <string name="audio_details_title">آڈیو</string>
     <string name="audio_details_link">لنک</string>
@@ -195,7 +195,7 @@
     <string name="chat_ebooks_quiet_search">تلاش · %1$s</string>
     <string name="chat_ebooks_quiet_request">فائل کی درخواست · %1$s</string>
     <string name="chat_ebooks_quiet_sender">%1$s · %2$s</string>
-    <string name="audio_input_scheme">یہ آڈیو ذریعہ معاون نہیں ہے</string>
+    <string name="audio_input_scheme">اس ذریعے سے آڈیو نہیں چلائی جا سکتی</string>
     <string name="audio_input_file">مقامی آڈیو فائل دستیاب نہیں ہے</string>
     <string name="audio_input_expired">اس آڈیو لنک کی میعاد ختم ہو گئی ہے</string>
     <string name="audio_input_missing_key">خفیہ کردہ آڈیو لنک کی کلید موجود نہیں ہے</string>
@@ -241,7 +241,7 @@
     <string name="read_aloud_no_offline_voice">کوئی انسٹال شدہ آف لائن آواز دستیاب نہیں ہے۔</string>
     <string name="read_aloud_selected_unavailable">منتخب آف لائن آواز دستیاب نہیں ہے۔ کوئی دوسری انسٹال شدہ آواز منتخب کریں۔</string>
     <string name="read_aloud_no_device_language">کوئی انسٹال شدہ آف لائن آواز آلے کی زبان میں دستیاب نہیں ہے۔ آواز اور زبان خود منتخب کریں۔</string>
-    <string name="read_aloud_language_unsupported">منتخب آواز کی زبان معاون نہیں ہے۔</string>
+    <string name="read_aloud_language_unsupported">منتخب آواز کی زبان کے لیے سپورٹ دستیاب نہیں ہے۔</string>
     <string name="read_aloud_select_failed">انسٹال شدہ آواز منتخب نہیں کی جا سکی۔</string>
     <string name="read_aloud_configure_failed">انسٹال شدہ آواز کی ترتیب نہیں دی جا سکی۔</string>
     <string name="read_aloud_synthesis_failed">انسٹال شدہ سہولت متن کو آواز میں نہیں بدل سکی۔</string>
@@ -315,7 +315,7 @@
     <string name="invite_error_invalid_size">دعوت کا سائز درست نہیں</string>
     <string name="invite_error_invalid_encoding">دعوت کی انکوڈنگ درست نہیں</string>
     <string name="invite_error_invalid_data">دعوت کا ڈیٹا درست نہیں</string>
-    <string name="invite_error_unsupported_version">دعوت کا یہ ورژن معاونت یافتہ نہیں</string>
+    <string name="invite_error_unsupported_version">ایپ دعوت کا یہ ورژن نہیں کھول سکتی</string>
     <string name="invite_error_invalid_network_name">نیٹ ورک کا نام درست نہیں</string>
     <string name="invite_error_invalid_server_host">سرور کا ہوسٹ درست نہیں</string>
     <string name="invite_error_invalid_server_port">سرور کی پورٹ درست نہیں</string>
@@ -340,12 +340,12 @@
     <string name="account_setup_error_registration_unavailable">اس کنکشن پر اکاؤنٹ رجسٹریشن دستیاب نہیں</string>
     <string name="account_setup_error_registration_failed">اکاؤنٹ رجسٹریشن ناکام ہو گئی</string>
     <string name="account_setup_error_registration_expired">رجسٹریشن کی تفصیلات کی میعاد ختم ہو گئی۔ دوبارہ شروع کریں</string>
-    <string name="account_setup_error_verification_code">تصدیقی کوڈ یا تصدیقی کمانڈ بعینہٖ پیسٹ کریں</string>
+    <string name="account_setup_error_verification_code">تصدیقی کوڈ پیسٹ کریں یا تصدیقی کمانڈ جوں کی توں پیسٹ کریں</string>
     <string name="account_setup_error_verification_failed">تصدیق ناکام ہو گئی</string>
-    <string name="account_setup_error_find_link">تصدیقی لنک تلاش کرنے کے لیے NickServ گفتگو کھولیں۔</string>
+    <string name="account_setup_error_find_link">تصدیقی لنک کے لیے NickServ کے ساتھ اپنی گفتگو کھولیں۔</string>
     <string name="account_setup_error_request_link">دوسرے لنک کی درخواست نہیں کی جا سکی</string>
-    <string name="account_setup_error_nickserv_timeout">NickServ نے وقت پر جواب نہیں دیا۔ دوبارہ کوشش سے پہلے NickServ گفتگو دیکھیں۔</string>
-    <string name="account_setup_error_oftc_unverified">OFTC نے ابھی تصدیق مکمل ہونے کی توثیق نہیں کی۔ کیپچا مکمل کریں، پھر دوبارہ کوشش کریں۔</string>
+    <string name="account_setup_error_nickserv_timeout">NickServ نے وقت پر جواب نہیں دیا۔ دوبارہ کوشش سے پہلے NickServ کے ساتھ اپنی گفتگو دیکھیں۔</string>
+    <string name="account_setup_error_oftc_unverified">OFTC سے ابھی تصدیق کا جواب نہیں آیا۔ کیپچا مکمل کر کے دوبارہ کوشش کریں۔</string>
     <string name="account_setup_error_login_timeout">اکاؤنٹ میں لاگ ان کی مقررہ مدت ختم ہو گئی</string>
     <string name="account_setup_error_secure_connection_unavailable">تصدیق شدہ TLS کنکشن دستیاب نہیں</string>
     <string name="account_setup_error_choose_password">پاس ورڈ منتخب کریں</string>
@@ -412,7 +412,7 @@
     <string name="palette_editor_add_light">روشن موڈ شامل کریں</string>
     <string name="palette_editor_add_dark">تاریک موڈ شامل کریں</string>
     <string name="palette_editor_remove_mode">یہ موڈ ہٹائیں</string>
-    <string name="palette_editor_mode_seed">شامل کیے گئے موڈز میں ابتدا میں MOTD کے برانڈ کے رنگ استعمال ہوتے ہیں۔ کم از کم ایک موڈ باقی رہنا چاہیے۔</string>
+    <string name="palette_editor_mode_seed">نئے موڈز شروع میں motd کے رنگ استعمال کرتے ہیں۔ کم از کم ایک موڈ باقی رہنا چاہیے۔</string>
     <string name="palette_editor_neutral_mask">تھیم کے متنی رنگ استعمال کرنے کی ترتیب بند ہے: غیر جانبدار رنگ آپ کے مقرر کردہ متنی رنگوں کی جگہ دکھائی دے سکتے ہیں۔ محفوظ کرنے سے یہ ترتیب نہیں بدلے گی۔</string>
     <string name="palette_editor_black_mask">خالص سیاہ رنگ لاگو شدہ پیش منظر میں تاریک پس منظر اور سطح کے رنگوں کی جگہ دکھائی دیتا ہے، لیکن پیلیٹ کی فائل میں نہیں۔</string>
     <string name="palette_editor_nick_mask">عرفی ناموں کے لیے آپ کی موجودہ ترجیح کی وجہ سے رنگوں کے یہ نمونے استعمال نہیں ہوتے۔ انہیں استعمال کرنے کے لیے ظاہری شکل کی ترتیبات میں تھیم کے عرفی ناموں کے رنگ منتخب کریں۔ محفوظ کرنے سے یہ ترجیح نہیں بدلے گی۔</string>
@@ -437,7 +437,7 @@
     <string name="palette_editor_nick_add">عرفی نام کا رنگ شامل کریں</string>
     <string name="palette_editor_loading">مسودہ لوڈ ہو رہا ہے…</string>
     <string name="palette_editor_discard_title">تبدیلیاں مسترد کریں؟</string>
-    <string name="palette_editor_discard_message">پیلیٹ میں آپ کی غیر محفوظ تبدیلیاں ضائع ہو جائیں گی۔</string>
+    <string name="palette_editor_discard_message">پیلیٹ میں جو تبدیلیاں آپ نے محفوظ نہیں کیں وہ ضائع ہو جائیں گی۔</string>
     <string name="palette_editor_discard">مسترد کریں</string>
     <string name="palette_editor_keep_editing">ترمیم جاری رکھیں</string>
     <string name="palette_editor_remove_mode_message">اس موڈ کے لیے آپ کے مقرر کردہ تمام رنگ ہٹا دیں؟ دوسرا موڈ برقرار رہے گا۔</string>
@@ -477,7 +477,7 @@
     <string name="palette_duplicate">نقل بنائیں</string>
     <string name="palette_share">فائل شیئر کریں</string>
     <string name="palette_export">فائل محفوظ کریں</string>
-    <string name="palette_storage_error">محفوظ پیلیٹ پڑھے نہیں جا سکے۔ آپ محفوظ طریقے سے بلٹ اِن پیلیٹ منتخب کر سکتے ہیں، یا بحالی کے لیے ترتیبات کا تصدیق شدہ بیک اپ بحال کر سکتے ہیں۔</string>
+    <string name="palette_storage_error">محفوظ پیلیٹ پڑھے نہیں جا سکے۔ آپ بلٹ اِن پیلیٹ بلاخطر استعمال کر سکتے ہیں۔ اپنے پیلیٹ واپس لانے کے لیے ترتیبات کا تصدیق شدہ بیک اپ بحال کریں۔</string>
     <string name="profile_user_title">صارف کا پروفائل</string>
     <string name="profile_channel_title">چینل کا پروفائل</string>
     <string name="profile_network_entry_summary">اس نیٹ ورک پر اپنا IRCv3 پروفائل دیکھیں اور شائع کریں</string>
@@ -511,7 +511,7 @@
     <string name="profile_editor_status">حالت</string>
     <string name="profile_editor_bot_help">بوٹ اکاؤنٹ کے سافٹ ویئر کا نام۔ اگر آپ بوٹ نہیں ہیں تو یہ خانہ ہٹا دیں۔</string>
     <string name="profile_editor_color_help">رنگ کا ہیکس کوڈ درج کریں (مثلاً #3F51B5)۔</string>
-    <string name="profile_editor_homepage_help">مکمل یو آر ایل درج کریں جو https:// یا http://. سے شروع ہو۔</string>
+    <string name="profile_editor_homepage_help">مکمل یو آر ایل درج کریں جو https:// یا http:// سے شروع ہو۔</string>
     <string name="profile_editor_upload_help">یو آر ایل خود بخود درج کرنے کے لیے تصویر اپ لوڈ کریں۔ جب تک آپ شائع نہیں کرتے، IRC پر کچھ بھی شیئر نہیں ہوتا۔</string>
     <string name="profile_editor_managed_avatar_help">یہاں پروفائل تصویر شائع کرنے یا ہٹانے کے بعد یہ ڈیوائس اپنی سابقہ زیرِ انتظام پروفائل تصویر دوبارہ نہیں لگائے گی۔ آپ نیٹ ورک کی ترتیبات میں نئی زیرِ انتظام پروفائل تصویر مقرر کر سکتے ہیں۔</string>
     <string name="settings_profile_display_name_first">نمایشی نام پہلے دکھائیں</string>
@@ -588,7 +588,7 @@
     <string name="palette_preview_update">اپ ڈیٹ کریں</string>
     <string name="palette_preview_update_content_changed">اپ ڈیٹ کے لیے منتخب پیلیٹ بدل گئی ہے؛ اس کا پیش منظر دوبارہ کھولیں</string>
     <string name="palette_preview_update_missing">جس پیلیٹ کو اپ ڈیٹ کرنا ہے وہ اب انسٹال نہیں ہے</string>
-    <string name="palette_preview_update_newer">زیادہ نیا ترمیمی ورژن پہلے سے انسٹال ہے</string>
+    <string name="palette_preview_update_newer">اس سے نیا ورژن پہلے سے انسٹال ہے</string>
     <string name="palette_preview_update_notice">اپنی منتخب پیلیٹ یا رنگوں کا موڈ بدلے بغیر اس انسٹال شدہ پیلیٹ کو اپ ڈیٹ کریں۔</string>
     <string name="palette_preview_update_tracking_changed">اپ ڈیٹ کے لیے منتخب پیلیٹ کا تعلق اب کیٹلاگ کی اس پیلیٹ سے نہیں ہے</string>
     <string name="palette_preview_update_untrusted">اپ ڈیٹ کے لیے کیٹلاگ کی قابل اعتماد نقل درکار ہے</string>
@@ -654,8 +654,8 @@
     <string name="settings_search_keywords_export_backup">ترتیبات محفوظ کرنا اسناد رمز شدہ</string>
     <string name="settings_search_keywords_folder_layout">فولڈرز ٹیبز چیٹ کی فہرست کے اندر</string>
     <string name="settings_search_keywords_follow_system">سسٹم کی پیروی ڈیوائس گہرا ہلکا موڈ</string>
-    <string name="settings_search_keywords_fools">نظر انداز کرنا لوگ عرفی نام</string>
-    <string name="settings_search_keywords_fools_mode">ڈیفالٹ وراثت میں لینا مدھم کرنا مدھم دھندلا کرنا دکھانا دھندلا ٹیپ سمیٹنا سمٹا ہوا چھپانا پوشیدہ دکھائی دینا</string>
+    <string name="settings_search_keywords_fools">افراد لوگ فلٹر پیغامات عرفی نام</string>
+    <string name="settings_search_keywords_fools_mode">فلٹر پیغامات عمومی ترتیب مدھم دھندلا ٹیپ سمیٹنا چھپانا دکھانا پوشیدہ</string>
     <string name="settings_search_keywords_friends">لوگ عرفی نام</string>
     <string name="settings_search_keywords_gestures">گولا شعاعی مینیو</string>
     <string name="settings_search_keywords_global_feed">یکجا فیڈ</string>
@@ -694,7 +694,7 @@
     <string name="settings_search_keywords_nickname_tap_action">عرف تذکرہ شامل کریں صارف مینو ٹیپ</string>
     <string name="settings_search_keywords_notification_mute_while_away">غیر حاضری میں الرٹس خاموش کریں <xliff:g id="technical_term_1">%1$s</xliff:g> اسٹیٹس</string>
     <string name="settings_search_keywords_notification_quiet_hours">خاموشی کے اوقات رات بھر شیڈول خاموش سونے کا وقت</string>
-    <string name="settings_search_keywords_notifications">اطلاعات الرٹس تذکرے خاموش نگرانی تمام پیغامات رازداری پیش منظر لاک اسکرین <xliff:g id="technical_term_1">%1$s</xliff:g> خودکار</string>
+    <string name="settings_search_keywords_notifications">اطلاعات الرٹس تذکرے خاموش نگرانی تمام پیغامات رازداری پیش منظر لاک اسکرین <xliff:g id="technical_term_1">%1$s</xliff:g> Auto</string>
     <string name="settings_search_keywords_persistent_delivery">مسلسل کنکشن</string>
     <string name="settings_search_keywords_presence">شامل ہونا چینل چھوڑنا منقطع ہونا غیر حاضر</string>
     <string name="settings_search_keywords_profile_display_name_first"><xliff:g id="technical_term_1">%1$s</xliff:g> شناخت پروفائل عرف چینل نام ترتیب</string>
@@ -748,7 +748,7 @@
     <string name="settings_surface_chat_list">چیٹ فہرست کا عنوان اور فولڈرز</string>
     <string name="settings_surface_menu">مینوز اور تجاویز</string>
     <string name="settings_surface_sheet">نیچے سے کھلنے والے پینل</string>
-    <string name="settings_surface_drawer">درازیں</string>
+    <string name="settings_surface_drawer">سائیڈ پینل</string>
     <string name="settings_surface_mini_player">منی پلیئر</string>
     <string name="settings_surface_floating_button">تیرتے بٹن اور اشاروں کا گول کنٹرول</string>
     <string name="settings_surface_preview_backdrop">متحرک پس منظر\nاسکرول ہوتا مواد سطح کے پیچھے رہتا ہے</string>
@@ -772,10 +772,10 @@
     <string name="chatlist_sync_queued">پیغامات کی سرگزشت سنک کرنے کی قطار میں</string>
     <string name="chatlist_sync_waiting">پیغامات کی سرگزشت سنک کرنے کے لیے کنکشن کا انتظار ہے</string>
     <string name="chatlist_sync_unavailable">اس چیٹ کے پیغامات کی سرگزشت دستیاب نہیں</string>
-    <string name="chatlist_sync_error">پیغامات کی سرگزشت کا سنک مکمل نہیں ہو سکا</string>
+    <string name="chatlist_sync_error">پیغامات کی پوری سرگزشت سنک نہیں ہو سکی</string>
     <string name="network_activity_title">نیٹ ورک کی سرگرمی</string>
     <string name="network_activity_new">نیٹ ورک کی نئی سرگرمی</string>
-    <string name="network_activity_history_sync_progress">پیغامات کی سرگزشت کے سنک کی پیش رفت</string>
+    <string name="network_activity_history_sync_progress">سرگزشت سنک کرنے کی پیش رفت</string>
     <string name="network_activity_close">بند کریں</string>
     <string name="network_activity_current">نیٹ ورکس</string>
     <string name="network_activity_active">موجودہ مسائل · %1$d</string>
@@ -854,7 +854,7 @@
     <string name="new_sheet_network_selected">نیٹ ورک: %1$s</string>
     <string name="new_sheet_no_networks">کوئی موزوں نیٹ ورک دستیاب نہیں۔ گفتگو شروع کرنے سے پہلے کوئی نیٹ ورک شامل کریں۔</string>
     <string name="new_sheet_channel_hint">چینل</string>
-    <string name="new_sheet_channel_guidance">چینل کا پورا نام درج کریں، بشمول ابتدائی علامت۔</string>
+    <string name="new_sheet_channel_guidance">چینل کا پورا نام اس کی ابتدائی علامت سمیت درج کریں۔</string>
     <string name="new_sheet_channel_prefixes">درست ابتدائی علامات: %1$s</string>
     <string name="new_sheet_channel_no_prefixes">یہ نیٹ ورک چینل کے ناموں کی کوئی ابتدائی علامت نہیں بتاتا۔</string>
     <string name="new_sheet_joining">شامل ہو رہے ہیں…</string>
@@ -885,7 +885,7 @@
     <string name="bouncer_username">باؤنسر کا صارف نام</string>
     <string name="bouncer_password">باؤنسر کا پاس ورڈ</string>
     <string name="bouncer_znc_network">ZNC نیٹ ورک</string>
-    <string name="bouncer_znc_no_slash">“/” شامل نہ کریں؛ /motd، ZNC کے لیے صارف نام اور نیٹ ورک کو یکجا کرتا ہے۔</string>
+    <string name="bouncer_znc_no_slash">“/” شامل نہ کریں۔ /motd خود ZNC کے لیے صارف نام اور نیٹ ورک کو یکجا کرتا ہے۔</string>
     <string name="bouncer_soju_login_guidance">اپنے soju اکاؤنٹ کی سائن ان معلومات استعمال کریں۔ منسلک ہونے کے بعد آپ باؤنسر سے جڑنے والے نیٹ ورکس شامل اور منظم کر سکتے ہیں۔</string>
     <string name="bouncer_znc_login_guidance">ZNC کا صارف نام، نیٹ ورک شناخت کار اور پاس ورڈ استعمال کریں جو آپ کی ZNC کی ترتیبات میں درج ہیں۔</string>
     <string name="onboarding_choice_network_title">کسی IRC نیٹ ورک سے منسلک ہوں</string>
@@ -962,7 +962,7 @@
     <string name="onboarding_connect_add_network">نیٹ ورک شامل کریں</string>
     <string name="onboarding_connect_add_name">نیٹ ورک کا نام</string>
     <string name="onboarding_connect_add_host">ہوسٹ</string>
-    <string name="onboarding_history_depth_title">پیغامات کی کتنی ہسٹری سنک کریں</string>
+    <string name="onboarding_history_depth_title">کتنے پرانے پیغامات سنک کریں؟</string>
     <string name="onboarding_history_depth_hint">اسکرول کرنے پر پرانے پیغامات لوڈ ہوتے ہیں۔</string>
     <string name="onboarding_history_depth_week">گزشتہ 7 دن</string>
     <string name="onboarding_history_depth_month">گزشتہ 30 دن (تجویز کردہ)</string>
@@ -1052,7 +1052,7 @@
     <string name="settings_delivery_socket">مستقل کنکشن</string>
     <string name="settings_delivery_socket_desc">پیش منظر کا کنکشن برقرار رکھتا ہے۔</string>
     <string name="settings_delivery_push">UnifiedPush</string>
-    <string name="settings_delivery_push_desc">آپ کے باؤنسر کے ذریعے پُش، کم بیٹری خرچ کے ساتھ۔</string>
+    <string name="settings_delivery_push_desc">اپنے باؤنسر سے پُش اطلاعات پائیں اور بیٹری بچائیں۔</string>
     <string name="settings_delivery_push_unavailable">Web Push کی سہولت والا باؤنسر درکار ہے (پہلے اپنے soju باؤنسر سے جڑیں)۔</string>
     <string name="settings_delivery_push_needs_distributor">کوئی پُش ڈسٹری بیوٹر انسٹال نہیں۔ پُش وصول کرنے کے لیے ntfy جیسا ڈسٹری بیوٹر انسٹال کریں۔</string>
     <string name="settings_delivery_push_install_distributor">ڈسٹری بیوٹر انسٹال کریں</string>
@@ -1103,7 +1103,7 @@
     <string name="settings_app_language">ایپ کی زبان</string>
     <string name="settings_app_language_summary">وہ زبان منتخب کریں جو motd استعمال کرتا ہے</string>
     <string name="settings_app_language_device_summary">آلے کی وہ زبان بدلیں جو motd استعمال کرتا ہے</string>
-    <string name="settings_chat_summary">پیغامات کے پیش منظر، پیغام لکھنے کے اختیارات، آوازیں، دوست اور احمقوں کی فہرستیں منظم کریں۔</string>
+    <string name="settings_chat_summary">پیغامات کے پیش منظر، پیغام لکھنے کے اختیارات، آوازیں اور دوستوں اور فلٹر شدہ افراد کی فہرستیں منظم کریں۔</string>
     <string name="settings_security">سیکیورٹی اور رازداری</string>
     <string name="settings_security_summary">ٹائپنگ، بیرونی مواد، منتقلی اور خفیہ کاری کی ترتیبات بدلیں۔</string>
     <string name="settings_device_privacy_section">ڈیوائس کی رازداری</string>
@@ -1151,7 +1151,7 @@
     <string name="labs_gestures_configure_desc">گول بٹن سے کھلنے والے مینیو کے حلقے، حصے اور کام بدلیں۔</string>
     <string name="labs_dickord_section">برج</string>
     <string name="labs_dickord">Dickord موڈ</string>
-    <string name="labs_dickord_desc">Dickord کے Discord سے IRC برج کے ذریعے جڑے Discord سرور اور براہ راست پیغامات اپنی Motd تھیم میں دیکھیں۔</string>
+    <string name="labs_dickord_desc">Dickord کے Discord سے IRC برج کے ذریعے جڑے Discord سرور اور براہ راست پیغامات اپنی motd تھیم میں دیکھیں۔</string>
     <string name="labs_dickord_project">Dickord پروجیکٹ</string>
     <string name="labs_ebooks">کتابوں کی تلاش (#ebooks)</string>
     <string name="labs_ebooks_desc">IRC Highway #ebooks میں تلاش کی رہنمائی دکھائیں۔ درخواستیں عام چیٹ پیغامات کی طرح بھیجی جاتی ہیں؛ فائل کی پیشکش ملنے پر اب بھی DCC کے ذریعے خود فائل محفوظ کرنا ضروری ہے۔</string>
@@ -1163,7 +1163,7 @@
     <string name="dickord_portal_refresh_requested">تازہ کرنے کی درخواست بھیج دی گئی</string>
     <string name="dickord_portal_refresh_unavailable">برج کی تفصیلات تازہ نہیں ہو سکیں</string>
     <string name="dickord_portal_channels">چینلز</string>
-    <string name="dickord_portal_exit">Motd پر واپس جائیں</string>
+    <string name="dickord_portal_exit">motd پر واپس جائیں</string>
     <string name="dickord_portal_pending">برج کی تفصیلات</string>
     <string name="dickord_portal_waiting">برج کی تفصیلات کا انتظار ہے</string>
     <string name="dickord_portal_conversation_pending">گفتگو %1$d</string>
@@ -1173,7 +1173,7 @@
     <string name="dickord_portal_list_hint">Discord کی گفتگوئیں Discord ٹیب میں ہیں۔</string>
     <string name="dickord_portal_info">گفتگو کی معلومات</string>
     <string name="labs_feed_section">فیڈ</string>
-    <string name="labs_global_feed">جامع فیڈ</string>
+    <string name="labs_global_feed">مجموعی فیڈ</string>
     <string name="labs_global_feed_desc">تمام چینلز اور براہِ راست پیغامات کو ایک فیڈ میں دیکھیں۔ اسے سائیڈ مینو یا چیٹس کی فہرست سے کھولیں۔ یہ بطور ڈیفالٹ بند ہے۔</string>
     <string name="labs_ai">مصنوعی ذہانت</string>
     <string name="labs_ai_desc">اسی ڈیوائس پر آواز کو متن میں بدلنے اور متن پر کام کرنے کے ٹولز۔ یہ بطور ڈیفالٹ بند ہیں۔</string>
@@ -1197,20 +1197,20 @@
     <string name="ai_transcription">آواز کو متن میں بدلنا</string>
     <string name="ai_transcription_summary">آپ کی درخواست پر صوتی پیغامات کو اسی ڈیوائس پر متن میں بدلیں۔</string>
     <string name="voice_transcription_title">ڈیوائس پر آواز کو متن میں بدلنا</string>
-    <string name="voice_transcription_setup">صوتی پیغامات کو اسی ڈیوائس پر متن میں بدلنے کے لیے تجرباتی فیچرز &gt; مصنوعی ذہانت میں ماڈل منتخب کریں۔</string>
+    <string name="voice_transcription_setup">صوتی پیغامات کو اسی ڈیوائس پر متن میں بدلنے کے لیے لیبز &gt; مصنوعی ذہانت میں ماڈل منتخب کریں۔</string>
     <string name="voice_transcription_start">اسی ڈیوائس پر متن میں بدلیں</string>
     <string name="voice_transcription_preparing">آڈیو تیار کی جا رہی ہے · %1$d%%</string>
     <string name="voice_transcription_waiting">آواز کو متن میں بدلنے والے مقامی ماڈل کا انتظار ہے…</string>
     <string name="voice_transcription_running">آواز کو اسی ڈیوائس پر متن میں بدلا جا رہا ہے · %1$d%%</string>
     <string name="voice_transcription_transcript">تحریری نقل</string>
-    <string name="voice_transcription_no_speech">کوئی بول چال نہیں ملی۔</string>
+    <string name="voice_transcription_no_speech">آڈیو میں کوئی بولتا ہوا سنائی نہیں دیا۔</string>
     <string name="voice_transcription_cached">تحریری نقل مقامی کیش سے لوڈ کی گئی۔</string>
     <string name="voice_transcription_again">دوبارہ متن میں بدلیں</string>
     <string name="voice_transcription_http_title">HTTP کے ذریعے آواز کو متن میں بدلیں؟</string>
     <string name="voice_transcription_http_message">یہ لنک HTTP استعمال کرتا ہے۔ نیٹ ورک کے راستے میں ڈیٹا دیکھا یا بدلا جا سکتا ہے۔</string>
     <string name="voice_transcription_http_confirm">متن میں بدلیں</string>
-    <string name="voice_transcription_error_unavailable">اسی ڈیوائس پر آواز کو متن میں بدلنے کی سہولت اب دستیاب نہیں۔ تجرباتی فیچرز &gt; مصنوعی ذہانت دیکھیں۔</string>
-    <string name="voice_transcription_error_scheme">آڈیو کا یہ ذریعہ معاونت یافتہ نہیں ہے۔</string>
+    <string name="voice_transcription_error_unavailable">اسی ڈیوائس پر آواز کو متن میں بدلنے کی سہولت اب دستیاب نہیں۔ لیبز &gt; مصنوعی ذہانت دیکھیں۔</string>
+    <string name="voice_transcription_error_scheme">ایپ اس ذریعے سے آڈیو نہیں لے سکتی۔</string>
     <string name="voice_transcription_error_file">مقامی آڈیو فائل دستیاب نہیں ہے۔</string>
     <string name="voice_transcription_error_expired">اس آڈیو لنک کی میعاد ختم ہو گئی ہے۔</string>
     <string name="voice_transcription_error_missing_key">خفیہ کردہ آڈیو کے لنک میں کلید موجود نہیں ہے۔</string>
@@ -1223,7 +1223,7 @@
     <string name="voice_transcription_error_read">آڈیو فائل پڑھی نہیں جا سکی۔</string>
     <string name="voice_transcription_error_input_too_large">آڈیو فائل کا سائز 100 میبی بائٹ سے زیادہ ہے۔</string>
     <string name="voice_transcription_error_no_audio">فائل میں آڈیو نہیں ہے۔</string>
-    <string name="voice_transcription_error_codec">یہ آڈیو کوڈیک معاونت یافتہ نہیں ہے۔</string>
+    <string name="voice_transcription_error_codec">ایپ یہ آڈیو کوڈیک استعمال نہیں کر سکتی۔</string>
     <string name="voice_transcription_error_too_long">آڈیو کا دورانیہ 15 منٹ یا اس سے کم ہونا چاہیے۔</string>
     <string name="voice_transcription_error_decode">آڈیو ڈی کوڈ نہیں ہو سکی۔</string>
     <string name="voice_transcription_error_model_unavailable">آواز کو متن میں بدلنے والا ماڈل اب دستیاب نہیں ہے۔</string>
@@ -1275,7 +1275,7 @@
     <string name="ai_transcription_settings_summary">زبان %1$s · تھریڈز %2$d</string>
     <string name="ai_cpu_threads">CPU تھریڈز</string>
     <string name="ai_transcription_language">زبان</string>
-    <string name="ai_transcription_language_summary">زبان کی خودکار شناخت کے لیے auto یا ماڈل کا کوئی معاونت یافتہ زبان کوڈ استعمال کریں۔</string>
+    <string name="ai_transcription_language_summary">زبان خود پہچاننے کے لیے auto استعمال کریں، یا کسی ایسی زبان کا کوڈ درج کریں جسے ماڈل پہچانتا ہو۔</string>
     <string name="ai_initial_prompt">ابتدائی پرامپٹ</string>
     <string name="ai_initial_prompt_summary">آواز کی شناخت میں مدد کے لیے اختیاری مقامی سیاق و سباق۔</string>
     <string name="ai_error_threads_range">CPU تھریڈز کی تعداد اس ڈیوائس اور ماڈل کی معاونت یافتہ حد کے اندر ہونی چاہیے۔</string>
@@ -1307,7 +1307,7 @@
     <string name="ai_error_invalid_format">یہ فائل کسی معاونت یافتہ ماڈل کی نہیں ہے۔</string>
     <string name="ai_error_corrupt_model">ماڈل کی فائل خراب ہے۔</string>
     <string name="ai_error_unsupported_role">یہ ماڈل اس فیچر کو سپورٹ نہیں کرتا۔</string>
-    <string name="ai_error_unsupported_architecture">ماڈل کا فنِ تعمیر معاونت یافتہ نہیں ہے۔</string>
+    <string name="ai_error_unsupported_architecture">ایپ اس ساخت کا ماڈل نہیں چلا سکتی۔</string>
     <string name="ai_error_native_out_of_memory">اس ماڈل کو چلانے کے لیے کافی میموری نہیں ہے۔</string>
     <string name="ai_error_runtime">مقامی AI رن ٹائم ناکام ہو گیا۔</string>
     <string name="ai_error_atomic_install">ماڈل محفوظ طریقے سے انسٹال نہیں ہو سکا۔</string>
@@ -1346,7 +1346,7 @@
     <string name="settings_upload_cnet_warning">paste.c-net.org ایسا لنک استعمال کرتا ہے جس کا اندازہ نہیں لگایا جا سکتا، اور فائل حذف کرنے کی سہولت دیتا ہے۔ فائل تک ہر بار رسائی پر اسے برقرار رکھنے کی مدت دوبارہ 180 دن ہو جاتی ہے۔</string>
     <string name="settings_upload_catbox_warning">Catbox پر اپ لوڈ کی گئی فائلیں طویل عرصے تک رہتی ہیں، گمنام طور پر حذف نہیں کی جا سکتیں، اور رسائی نہ ہونے پر 2 سال تک برقرار رہ سکتی ہیں۔</string>
     <string name="settings_upload_x0at_warning">x0.at پر اپ لوڈ کی گئی فائلیں ہر اس شخص کے لیے دستیاب ہیں جس کے پاس لنک ہو، انہیں حذف نہیں کیا جا سکتا، اور فائل کے سائز کے لحاظ سے ان کی میعاد 3 سے 100 دن میں ختم ہو جاتی ہے (بڑی فائلوں کی میعاد جلد ختم ہوتی ہے)۔</string>
-    <string name="settings_upload_soju_warning">فعال IRC نیٹ ورک کی طرف سے بتائی گئی فائل ہوسٹ استعمال ہوتی ہے۔ اپ لوڈ صرف ان منسلک چیٹس میں کام کرتے ہیں جن کا باؤنسر Soju فائل ہوسٹ دستیاب کرتا ہے۔</string>
+    <string name="settings_upload_soju_warning">اپ لوڈ کے لیے وہ فائل ہوسٹ استعمال ہوتا ہے جس کا پتا فعال IRC نیٹ ورک دیتا ہے۔ یہ سہولت صرف ان منسلک چیٹس میں دستیاب ہے جن کا باؤنسر Soju فائل ہوسٹ فراہم کرتا ہے۔</string>
     <string name="settings_upload_limits">اپ لوڈ کی حد</string>
     <string name="settings_upload_limit">زیادہ سے زیادہ سائز (MiB)</string>
     <string name="settings_upload_limit_desc">ایپ کی حد: 1–%1$d MiB۔ سروس کی حد اس سے کم ہو سکتی ہے۔</string>
@@ -1397,7 +1397,7 @@
     <string name="network_settings_initial_away">ابتدائی غیر حاضری کا پیغام</string>
     <string name="network_settings_initial_away_desc">اختیاری۔ جب بھی یہ نیٹ ورک منسلک ہو، غیر حاضری کا یہ پیغام سیٹ کریں؛ دستیاب رہنے کے لیے خالی چھوڑیں۔</string>
     <string name="network_settings_tools_section">نیٹ ورک کے ٹولز</string>
-    <string name="network_settings_danger_section">خطرے کا زون</string>
+    <string name="network_settings_danger_section">احتیاط طلب اقدامات</string>
     <string name="network_settings_transport">ٹرانسپورٹ</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
     <string name="network_settings_transport_tcp_desc">اوپر دی گئی سرور اور TLS کی ترتیبات استعمال کر کے براہِ راست منسلک ہوں۔</string>
@@ -1459,7 +1459,7 @@
     <string name="search_buffer_matches_see_all">تمام مماثل چیٹس دیکھیں</string>
     <string name="search_buffer_matches_title">مماثل چیٹس</string>
     <string name="search_buffer_matches_empty">کوئی مماثل چیٹ نہیں</string>
-    <string name="feed_title">عالمی فیڈ</string>
+    <string name="feed_title">مجموعی فیڈ</string>
     <string name="mentions_title">تذکرے</string>
     <string name="activity_title">سرگرمی</string>
     <string name="activity_filter_all">سب</string>
@@ -1485,7 +1485,7 @@
     <string name="activity_jump_to_top">تازہ ترین سرگرمی پر جائیں</string>
     <string name="feed_empty_title">ابھی یہاں کچھ نہیں</string>
     <string name="feed_empty_message">ہر چینل اور براہ راست چیٹ کے پیغامات آتے ہی یہاں دکھائی دیتے ہیں۔</string>
-    <string name="feed_error_title">عالمی فیڈ لوڈ نہیں ہو سکی</string>
+    <string name="feed_error_title">مجموعی فیڈ لوڈ نہیں ہو سکی</string>
     <string name="feed_error_message">پیغامات کا سلسلہ پڑھا نہیں جا سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="feed_retry">دوبارہ کوشش کریں</string>
     <string name="feed_open_message">چیٹ میں کھولیں</string>
@@ -1687,7 +1687,7 @@
     <string name="upload_library_no_results">کوئی مماثل اپ لوڈ نہیں ملا۔</string>
     <string name="upload_clear_recents">حالیہ اپ لوڈز صاف کریں</string>
     <string name="upload_clear_recents_title">حالیہ اپ لوڈز صاف کریں؟</string>
-    <string name="upload_clear_recents_body">تمام غیر پسندیدہ اپ لوڈز کے لنکس اور انہیں حذف کرنے کے لیے محفوظ ٹوکن اس ڈیوائس سے ہٹا دیں۔ پسندیدہ اپ لوڈز برقرار رہیں گے۔ فائلیں اپنے سرورز پر رہیں گی، مگر آپ انہیں اس لائبریری سے حذف نہیں کر سکیں گے۔ جاری اپ لوڈز جاری رہیں گے۔</string>
+    <string name="upload_clear_recents_body">جو اپ لوڈز پسندیدہ میں نہیں ہیں، ان کے لنکس اور حذف کرنے کے ٹوکن اس ڈیوائس سے ہٹا دیں۔ پسندیدہ اپ لوڈز برقرار رہیں گے۔ فائلیں اپنے سرورز پر رہیں گی، مگر آپ انہیں اس لائبریری سے حذف نہیں کر سکیں گے۔ جو اپ لوڈز ہو رہے ہیں وہ نہیں رکیں گے۔</string>
     <string name="upload_insert_link">لنک داخل کریں</string>
     <string name="upload_copy_link">لنک کاپی کریں</string>
     <string name="upload_size_unknown">نامعلوم سائز</string>
@@ -1745,7 +1745,7 @@
     <string name="share_batch_error_title">فائلیں شیئر نہیں کی جا سکیں</string>
     <string name="share_batch_error_invalid">اس شیئر میں فائلوں کی درست فہرست نہیں ہے۔</string>
     <string name="share_batch_error_limit">فائلیں بہت زیادہ ہیں۔ فی شیئر حد: %1$d۔</string>
-    <string name="share_batch_error_unsupported">اس شیئر میں ایک ایسی فائل ہے جس کا پتہ معاونت یافتہ نہیں ہے۔</string>
+    <string name="share_batch_error_unsupported">شیئر کی گئی ایک فائل کا پتہ ایسا ہے جسے ایپ کھول نہیں سکتی۔</string>
     <string name="share_batch_error_permission">اس شیئر سے ہر فائل تک رسائی کی اجازت نہیں ملی۔ اصل ایپ سے فائلیں دوبارہ شیئر کریں۔</string>
     <string name="share_batch_error_expired">یہ شیئر اب دستیاب نہیں ہے۔ اسے اصل ایپ سے دوبارہ شیئر کریں۔</string>
     <string name="share_batch_error_review_active">دوبارہ شیئر کرنے سے پہلے فائل کا موجودہ جائزہ مکمل یا منسوخ کریں۔</string>
@@ -1755,7 +1755,7 @@
     <string name="upload_batch_upload_remaining">باقی فائلیں اپ لوڈ کریں</string>
     <string name="upload_batch_add_links">لنکس شامل کریں</string>
     <string name="upload_batch_saving_links">لنکس مسودے میں محفوظ کیے جا رہے ہیں…</string>
-    <string name="upload_batch_draft_save_failed">لنکس ڈرافٹ میں محفوظ نہیں ہو سکے۔ دوبارہ «لنکس شامل کریں» دبائیں۔ آپ کی اپ لوڈ کی گئی فائلیں اب بھی یہاں موجود ہیں۔</string>
+    <string name="upload_batch_draft_save_failed">لنکس مسودے میں محفوظ نہیں ہو سکے۔ دوبارہ «لنکس شامل کریں» دبائیں۔ آپ کی اپ لوڈ کی گئی فائلیں اب بھی یہاں موجود ہیں۔</string>
     <string name="upload_batch_done">ہو گیا</string>
     <string name="upload_batch_close_without_adding">لنکس شامل کیے بغیر بند کریں</string>
     <string name="upload_batch_stop">موجودہ فائل کے بعد روک دیں</string>
@@ -1774,7 +1774,7 @@
     <string name="upload_batch_image_policy">تصاویر: %1$s</string>
     <string name="upload_batch_other_policy">دیگر فائلیں: %1$s</string>
     <string name="upload_batch_unknown_policy">عام فائلوں اور ان تصاویر پر زیادہ سخت پالیسی لاگو ہوتی ہے جن کی قسم کی تصدیق نہیں ہو سکتی۔</string>
-    <string name="upload_batch_policy_strip">معاونت یافتہ میٹا ڈیٹا ہٹائیں</string>
+    <string name="upload_batch_policy_strip">وہ میٹا ڈیٹا ہٹائیں جسے ایپ ہٹا سکتی ہے</string>
     <string name="upload_batch_policy_original">اصل میٹا ڈیٹا برقرار رکھیں</string>
     <string name="upload_privacy_title">خفیہ لنک کی درخواست</string>
     <string name="upload_privacy_secret">جس کے پاس لنک ہو وہ اپ لوڈ کیے گئے مواد تک رسائی حاصل کر سکتا ہے۔ میعاد ختم ہونے کا وقت: %1$s۔</string>
@@ -1807,12 +1807,12 @@
     <string name="chat_reply_open">اس پیغام پر جائیں جس کا جواب دیا گیا ہے</string>
     <string name="chat_action_copy">کاپی کریں</string>
     <string name="chat_action_save_message">محفوظ کریں</string>
-    <string name="chat_action_unsave_message">محفوظ سے ہٹائیں</string>
+    <string name="chat_action_unsave_message">محفوظ پیغامات سے ہٹائیں</string>
     <string name="chat_action_select_text">متن منتخب کریں</string>
     <string name="chat_action_quote">اقتباس دیں</string>
     <string name="chat_action_forward">آگے بھیجیں</string>
     <string name="chat_forward_title">پیغام آگے بھیجیں</string>
-    <string name="chat_forward_include_sender">بھیجنے والے کو شامل کریں</string>
+    <string name="chat_forward_include_sender">بھیجنے والے کا نام شامل کریں</string>
     <string name="chat_forward_change_destination">منزل بدلیں</string>
     <string name="chat_forward_empty">کوئی چیٹ دستیاب نہیں</string>
     <string name="chat_forward_source_unavailable">یہ پیغام بدل گیا ہے یا اب دستیاب نہیں۔ «آگے بھیجیں» دوبارہ کھولیں۔</string>
@@ -1876,7 +1876,7 @@
     <string name="chat_links_jump">پیغام پر جائیں</string>
     <string name="chat_links_message_unavailable">اصل پیغام اب دستیاب نہیں ہے۔</string>
     <string name="chat_jump_to_newest">تازہ ترین پیغام پر جائیں</string>
-    <string name="chat_next_unread_mention">اگلا ناپڑھا ذکر</string>
+    <string name="chat_next_unread_mention">اگلا تذکرہ جو آپ نے نہیں پڑھا</string>
     <string name="chat_new_messages">نئے پیغامات</string>
     <plurals name="chat_new_messages_count">
         <item quantity="one">%1$s نیا پیغام</item>
@@ -1885,7 +1885,7 @@
     <string name="chat_retry">دوبارہ کوشش کریں</string>
     <string name="chat_delete_failed">حذف کریں</string>
     <string name="chat_not_sent">نہ بھیجا جا سکا</string>
-    <string name="chat_delete_failed_title">نہ بھیجا جا سکا پیغام حذف کریں؟</string>
+    <string name="chat_delete_failed_title">جو پیغام بھیجا نہیں جا سکا اسے حذف کریں؟</string>
     <string name="chat_delete_failed_body">اس سے پیغام صرف اس ڈیوائس سے ہٹے گا۔ سرور سے کچھ حذف نہیں ہوگا۔</string>
     <string name="chat_sending">بھیجا جا رہا ہے…</string>
     <string name="chat_sent">بھیج دیا گیا</string>
@@ -2233,9 +2233,9 @@
     <string name="settings_chat_sounds_cue">آواز</string>
     <string name="settings_chat_sounds_cue_enabled_desc">اس آواز کو الگ سے آن یا آف کریں۔</string>
     <string name="settings_chat_sounds_voice">صوتی انداز</string>
-    <string name="settings_chat_sounds_tone">لہجہ</string>
+    <string name="settings_chat_sounds_tone">آواز کی رنگت</string>
     <string name="settings_chat_sounds_tuning">آواز کی باریک ترتیبات</string>
-    <string name="settings_chat_sounds_receive_phrase">وصولی کا صوتی فقرہ</string>
+    <string name="settings_chat_sounds_receive_phrase">پیغام ملنے کی دھن</string>
     <string name="settings_chat_sounds_preview">نمونہ سنیں</string>
     <string name="settings_chat_sounds_reset_desc">آواز چلانے کی ترتیبات اور آوازوں کے انتخاب ڈیفالٹ پر بحال کریں۔</string>
     <string name="settings_chat_sounds_volume_value">%1$d%%</string>
@@ -2325,7 +2325,7 @@
     <string name="chatlist_voice_message">صوتی پیغام</string>
     <string name="settings_voice_quality">ریکارڈنگ کا معیار</string>
     <string name="settings_voice_noise_reduction">شور میں کمی</string>
-    <string name="settings_voice_noise_reduction_desc">دستیاب ہونے پر ڈیوائس کی صوتی پروسیسنگ استعمال ہوتی ہے۔ یہ والیوم اور لہجہ بھی ایڈجسٹ کر سکتی ہے۔</string>
+    <string name="settings_voice_noise_reduction_desc">دستیاب ہونے پر آواز صاف کرنے کے لیے ڈیوائس کی سہولت استعمال ہوتی ہے۔ اس سے آواز کی سطح اور رنگت بھی بدل سکتی ہے۔</string>
     <string name="settings_clear_audio_cache">آڈیو کیش صاف کریں</string>
     <string name="settings_clear_audio_cache_desc">ڈاؤن لوڈ شدہ آڈیو اور چلانے کے لیے ڈی کرپٹ کی گئی عارضی فائلیں ہٹائیں۔</string>
     <string name="settings_audio_cache_cleared">آڈیو کیش صاف ہو گیا</string>
@@ -2347,7 +2347,7 @@
     <string name="settings_history_db_size">ڈیٹا بیس</string>
     <string name="settings_history_messages">محفوظ قطاریں</string>
     <string name="settings_history_projected">چھانٹی کے بعد</string>
-    <string name="settings_history_projected_off">کبھی چھانٹی نہیں ہوتی</string>
+    <string name="settings_history_projected_off">اب تک کوئی چھانٹی نہیں ہوئی</string>
     <string name="settings_history_apply">لاگو کریں</string>
     <string name="settings_local_history_section">اسٹوریج</string>
     <string name="network_settings_stored_messages">اس ڈیوائس پر موجود پیغامات</string>
@@ -2359,7 +2359,7 @@
     <string name="network_settings_resync_running">پرانے پیغامات حاصل ہو رہے ہیں… پیش رفت چیٹ کی فہرست کے اوپر دکھائی دیتی ہے۔ روکنے کے لیے ٹیپ کریں۔</string>
     <string name="network_settings_resync_stop">سرگزشت کی مطابقت پذیری روکیں</string>
     <string name="network_settings_resync_cancelled">سرگزشت کی مطابقت پذیری رک گئی</string>
-    <string name="network_settings_resync_history_window">یہاں سے سرگزشت مطابقت پذیر کریں</string>
+    <string name="network_settings_resync_history_window">کب سے پیغامات سنک کریں؟</string>
     <string name="network_settings_resync_fetched">%2$s سے %1$s حاصل ہوئے</string>
     <plurals name="network_settings_resync_fetched_messages">
         <item quantity="one">%d پیغام</item>
@@ -2401,7 +2401,7 @@
     <string name="settings_compact_database_search_desc">آلے پر خالی جگہ دوبارہ دستیاب کرنے کے لیے ڈیٹابیس فائل دوبارہ لکھیں۔</string>
     <string name="settings_database_compacted">%1$s جگہ خالی ہو گئی</string>
     <string name="settings_database_compact_failed">ڈیٹابیس کا حجم کم نہیں ہو سکا</string>
-    <string name="settings_appearance_messages_section">پیغامات اور اندراج</string>
+    <string name="settings_appearance_messages_section">پیغامات اور لکھنے کا خانہ</string>
     <string name="settings_collapse_title_bar">عنوان کی پٹی سمیٹیں</string>
     <string name="settings_collapse_title_bar_desc">پرانے پیغامات پڑھتے وقت چیٹ کے عنوان کی پٹی چھوٹی کریں اور اس کا مینو ایک تیرتے بٹن پر منتقل کریں۔</string>
     <string name="settings_chat_preview">%1$s چیٹ کا پیش منظر</string>
@@ -2428,9 +2428,9 @@
     <string name="settings_bubble_corner_rounded">گول کونے</string>
     <string name="settings_bubble_corner_subtle">ہلکے گول کونے</string>
     <string name="settings_bubble_corner_square">چوکور کونے</string>
-    <string name="settings_bubble_corners_desc">آرام دہ لے آؤٹ پر لاگو ہوتا ہے</string>
-    <string name="settings_bubble_colors">پیغامات اور اندراج کے رنگ</string>
-    <string name="settings_bubble_colors_desc">آرام دہ لے آؤٹ میں بھیجے گئے اور موصولہ پیغامات کے پس منظر کے رنگ منتخب کریں۔ پیغام لکھنے کا خانہ ہر لے آؤٹ میں موصولہ پیغامات کا رنگ استعمال کرتا ہے۔</string>
+    <string name="settings_bubble_corners_desc">کشادہ ترتیب پر لاگو ہوتا ہے</string>
+    <string name="settings_bubble_colors">پیغامات اور لکھنے کے خانے کے رنگ</string>
+    <string name="settings_bubble_colors_desc">کشادہ ترتیب میں بھیجے گئے اور موصولہ پیغامات کے پس منظر کے رنگ منتخب کریں۔ پیغام لکھنے کا خانہ ہر لے آؤٹ میں موصولہ پیغامات کا رنگ استعمال کرتا ہے۔</string>
     <string name="settings_bubble_color_composer_preview">پیغام لکھیں</string>
     <string name="settings_bubble_color_sent">بھیجے گئے پیغامات</string>
     <string name="settings_bubble_color_received">موصولہ پیغامات</string>
@@ -2442,20 +2442,20 @@
     <string name="settings_bubble_color_surface_container_high">ابھری ہوئی سطح</string>
     <string name="settings_bubble_color_primary">بنیادی</string>
     <string name="settings_bubble_color_secondary">ثانوی</string>
-    <string name="settings_bubble_color_tertiary">ثالثی</string>
+    <string name="settings_bubble_color_tertiary">تیسرا رنگ</string>
     <string name="settings_bubble_color_primary_container">ہلکا بنیادی رنگ</string>
     <string name="settings_bubble_color_secondary_container">ہلکا ثانوی رنگ</string>
-    <string name="settings_bubble_color_tertiary_container">ہلکا ثالثی رنگ</string>
+    <string name="settings_bubble_color_tertiary_container">تیسرا رنگ، ہلکا</string>
     <string name="settings_bubble_color_custom">حسبِ ضرورت رنگ</string>
     <string name="settings_chat_shadows">چیٹ کے سائے</string>
-    <string name="settings_chat_shadows_desc">آرام دہ لے آؤٹ میں پیغامات کے بلبلوں، اوتاروں اور ردِعمل کو ابھاریں</string>
+    <string name="settings_chat_shadows_desc">کشادہ ترتیب میں پیغامات کے بلبلوں، اوتاروں اور ردِعمل کو ابھاریں</string>
     <string name="settings_wallpaper">چیٹ کا وال پیپر</string>
     <string name="settings_wallpaper_none">کوئی نہیں</string>
     <string name="settings_people">لوگ</string>
     <string name="settings_friends">دوست</string>
-    <string name="settings_fools">بے وقوف</string>
-    <string name="settings_fools_mode">بے وقوفوں کے پیغامات دکھانے کا پہلے سے طے شدہ طریقہ</string>
-    <string name="settings_fools_mode_desc">ان بے وقوفوں پر لاگو ہوتا ہے جن کے پیغامات دکھانے کا طریقہ عمومی ترتیب کے مطابق ہے۔</string>
+    <string name="settings_fools">فلٹر شدہ افراد</string>
+    <string name="settings_fools_mode">فلٹر شدہ افراد کے پیغامات دکھانے کا عمومی طریقہ</string>
+    <string name="settings_fools_mode_desc">یہ طریقہ فہرست کے ان افراد پر لاگو ہوتا ہے جن کے لیے الگ ترتیب مقرر نہیں ہے۔</string>
     <string name="settings_fools_dimmed">مدھم</string>
     <string name="settings_fools_dimmed_desc">پیغامات مدھم دکھائیں، مگر پڑھنے کے قابل رکھیں۔</string>
     <string name="settings_fools_blur">ٹیپ کرنے تک دھندلا</string>
@@ -2465,7 +2465,7 @@
     <string name="settings_fools_collapse_desc">پیغام کی جگہ ایسا خانہ دکھائیں جس پر ٹیپ کیا جا سکے۔</string>
     <string name="settings_fools_hide">پوشیدہ</string>
     <string name="settings_fools_hide_desc">پیغامات محفوظ رکھیں، لیکن انہیں عام ٹائم لائن میں نہ دکھائیں۔</string>
-    <string name="fool_settings_title">بے وقوف کی ترتیبات · %1$s</string>
+    <string name="fool_settings_title">پیغامات کے فلٹر کی ترتیبات · %1$s</string>
     <string name="fool_visibility">دکھانے کا طریقہ</string>
     <string name="fool_visibility_inherit">عمومی ترتیب کے مطابق (%1$s)</string>
     <string name="fool_notify_mentions">تذکروں اور جوابات کی اطلاع دیں</string>
@@ -2476,25 +2476,25 @@
     <string name="fool_notifications_direct">تذکروں اور جوابات کی اطلاعات بند · براہِ راست پیغامات کی اطلاعات آن</string>
     <string name="fool_notifications_both">تذکروں اور جوابات کی اطلاعات آن · براہِ راست پیغامات کی اطلاعات آن</string>
     <string name="friends_title">دوست</string>
-    <string name="fools_title">بے وقوف</string>
+    <string name="fools_title">فلٹر شدہ افراد</string>
     <string name="nick_colors_title">عرفی ناموں کے رنگ</string>
     <string name="manage_add_nick_hint">عرفی نام</string>
     <string name="manage_add">شامل کریں</string>
     <string name="manage_remove">ہٹائیں</string>
     <string name="manage_color_auto">خودکار (کوئی الگ ترتیب نہیں)</string>
     <string name="dialog_cancel">منسوخ کریں</string>
-    <string name="manage_empty_friends">ابھی کوئی دوست نہیں۔ اوپر عرفی نام شامل کریں یا کسی رکن کی پروفائل استعمال کریں۔</string>
-    <string name="manage_empty_fools">ابھی کوئی بے وقوف نہیں۔ اوپر عرفی نام شامل کریں یا کسی رکن کی پروفائل استعمال کریں۔</string>
+    <string name="manage_empty_friends">ابھی کوئی دوست نہیں۔ اوپر عرفی نام شامل کریں یا کسی رکن کا پروفائل کھولیں۔</string>
+    <string name="manage_empty_fools">ابھی کسی کے پیغامات پر فلٹر نہیں لگا۔ اوپر عرفی نام شامل کریں یا کسی رکن کا پروفائل کھولیں۔</string>
     <string name="manage_empty_colors">ابھی کسی عرفی نام کا رنگ الگ سے مقرر نہیں کیا گیا۔ رنگ منتخب کرنے کے لیے عرفی نام شامل کریں۔</string>
     <string name="chat_fool_hidden">%1$s · پوشیدہ</string>
-    <string name="chat_fool_collapse">%1$s · بے وقوف کو دکھانے کی ترتیب بحال کریں</string>
+    <string name="chat_fool_collapse">%1$s · پیغامات کا فلٹر بحال کریں</string>
     <string name="chat_fool_show_normally">%1$s · معمول کے مطابق دکھائیں</string>
-    <string name="chat_fool_expand_all">بے وقوفوں کو دکھائیں</string>
-    <string name="chat_fool_collapse_all">بے وقوفوں کو دکھانے کی ترتیب بحال کریں</string>
+    <string name="chat_fool_expand_all">فلٹر شدہ افراد کے پیغامات دکھائیں</string>
+    <string name="chat_fool_collapse_all">فلٹر شدہ افراد کے پیغامات کی سابقہ ترتیب بحال کریں</string>
     <string name="chatlist_friends">دوست</string>
     <string name="chatlist_recent">حالیہ</string>
-    <string name="chatlist_fools">بے وقوف (%1$d)</string>
-    <string name="channelinfo_fools_section">بے وقوف (%1$d)</string>
+    <string name="chatlist_fools">فلٹر شدہ افراد (%1$d)</string>
+    <string name="channelinfo_fools_section">فلٹر شدہ افراد (%1$d)</string>
     <plurals name="settings_nick_count">
         <item quantity="one">%d عرفی نام</item>
         <item quantity="other">%d عرفی نام</item>
@@ -2503,7 +2503,7 @@
     <string name="drawer_networks">نیٹ ورکس</string>
     <string name="drawer_clear_filter">تمام چیٹس دکھائیں</string>
     <string name="drawer_add_network">نیٹ ورک شامل کریں</string>
-    <string name="drawer_feed">تمام نیٹ ورکس کی فیڈ</string>
+    <string name="drawer_feed">مجموعی فیڈ</string>
     <string name="drawer_go_offline">آف لائن ہوں</string>
     <string name="drawer_go_online">آن لائن ہوں</string>
     <string name="drawer_settings">ترتیبات</string>
@@ -2596,7 +2596,7 @@
     <string name="network_tools_send_rehash">کنفیگریشن دوبارہ لوڈ کریں</string>
     <string name="network_tools_connect_server">جس سرور کو جوڑنا ہے</string>
     <string name="network_tools_connect_port">پورٹ (اختیاری)</string>
-    <string name="network_tools_connect_remote">دور دراز سرور (اختیاری)</string>
+    <string name="network_tools_connect_remote">ریموٹ سرور (اختیاری)</string>
     <string name="network_tools_send_connect">سرور کو جوڑیں</string>
     <string name="network_tools_squit_server">جس سرور کو منقطع کرنا ہے</string>
     <string name="network_tools_send_squit">سرور کو منقطع کریں</string>
@@ -2810,9 +2810,9 @@
     <string name="nick_sheet_invite_to_channel">چینل میں شامل ہونے کی دعوت دیں</string>
     <string name="nick_sheet_add_friend">دوستوں کی فہرست میں شامل کریں</string>
     <string name="nick_sheet_remove_friend">دوستوں کی فہرست سے ہٹائیں</string>
-    <string name="nick_sheet_add_fool">احمقوں کی فہرست میں شامل کریں</string>
-    <string name="nick_sheet_remove_fool">احمقوں کی فہرست سے ہٹائیں</string>
-    <string name="nick_sheet_fool_settings">احمقوں کی ترتیبات</string>
+    <string name="nick_sheet_add_fool">فلٹر شدہ افراد کی فہرست میں شامل کریں</string>
+    <string name="nick_sheet_remove_fool">فلٹر شدہ افراد کی فہرست سے ہٹائیں</string>
+    <string name="nick_sheet_fool_settings">پیغامات کے فلٹر کی ترتیبات</string>
     <string name="nick_sheet_ignore_network">اس نیٹ ورک پر نظر انداز کریں</string>
     <string name="nick_sheet_unignore_network">اس نیٹ ورک پر نظر انداز کرنا بند کریں</string>
     <string name="nick_sheet_ignore_help">عین اسی عرف سے آنے والے نئے پیغامات صرف MOTD میں فلٹر ہوتے ہیں۔ نظر انداز کرنا بند کرنے کے بعد بھی دوسرے قواعد لاگو ہو سکتے ہیں۔ خارج کیے گئے پیغامات بحال نہیں ہوتے۔</string>
@@ -2979,7 +2979,7 @@
     <string name="folders_collapse">فولڈر سمیٹیں</string>
     <string name="folders_auto_group">خودکار گروپ بندی</string>
     <string name="folders_auto_group_empty">کوئی تجویز نہیں</string>
-    <string name="folders_matched_prefix">ملتا جلتا سابقہ: %1$s</string>
+    <string name="folders_matched_prefix">مشترکہ ابتدائی حصہ: %1$s</string>
     <string name="folders_new_destination">نیا فولڈر</string>
     <string name="folders_approve">منظور کریں</string>
     <string name="folders_reject">مسترد کریں</string>
@@ -3029,7 +3029,7 @@
         <item quantity="other">%1$d دعوتوں کے جواب کا انتظار ہے</item>
     </plurals>
     <string name="chatlist_invitation_title">%1$s میں شامل ہونے کی دعوت</string>
-    <string name="chatlist_invitation_from">%1$s نے %2$s کو دعوت دی</string>
+    <string name="chatlist_invitation_from">%1$s نے آپ کو دعوت دی (%2$s)</string>
     <string name="chatlist_invitation_join">شامل ہوں</string>
     <string name="chatlist_invitation_ignore">نظر انداز کریں</string>
     <string name="chatlist_invitation_pending">جواب کا انتظار ہے</string>
@@ -3260,7 +3260,7 @@
     <string name="upload_backend_zero_x_zero_desc">فائلیں، تصاویر اور متن · عوامی سروس</string>
     <string name="upload_backend_x0_at_desc">فائلیں، تصاویر اور متن · سائز کے لحاظ سے 3–100 دن · حذف نہیں کر سکتے</string>
     <string name="upload_backend_custom_desc">0x0 سے مطابقت رکھنے والا HTTPS اینڈ پوائنٹ · لاگ اِن کی معلومات اختیاری ہیں</string>
-    <string name="upload_backend_cnet_desc">فائلیں، تصاویر اور متن · 180 دن کی گردشی میعاد · حذف کی جا سکتی ہیں</string>
+    <string name="upload_backend_cnet_desc">فائلیں، تصاویر اور متن · آخری بار کھولنے کے بعد 180 دن تک · حذف کرنا ممکن ہے</string>
     <string name="upload_backend_uguu_desc">فائلیں، تصاویر اور متن · 3 گھنٹے</string>
     <string name="upload_backend_litterbox_desc">فائلیں، تصاویر اور متن · 1–72 گھنٹے</string>
     <string name="upload_backend_catbox_desc">فائلیں، تصاویر اور متن · طویل میعاد</string>
@@ -3287,9 +3287,9 @@
     <string name="backup_preview_action">پیش منظر</string>
     <string name="backup_import_mode">درآمد کا طریقہ</string>
     <string name="backup_import_merge">ضم کریں</string>
-    <string name="backup_import_merge_desc">مماثل نیٹ ورکس کو اپ ڈیٹ کریں اور صرف مقامی نیٹ ورکس برقرار رکھیں۔</string>
+    <string name="backup_import_merge_desc">مماثل نیٹ ورکس اپ ڈیٹ کریں۔ جو نیٹ ورکس صرف اس آلے پر ہیں وہ برقرار رہیں گے۔</string>
     <string name="backup_import_replace">بدلیں</string>
-    <string name="backup_import_replace_desc">صرف مقامی نیٹ ورکس اور ان کی مقامی ہسٹری ہٹا دیں۔</string>
+    <string name="backup_import_replace_desc">جو نیٹ ورکس صرف اس آلے پر ہیں انہیں ان کے مقامی پیغامات کے ریکارڈ سمیت ہٹا دیں۔</string>
     <string name="backup_apply_action">درآمد لاگو کریں</string>
     <string name="backup_replace_action">کنفیگریشن بدلیں</string>
     <string name="backup_preview_progress">بیک اپ پڑھا جا رہا ہے اور پیش منظر تیار ہو رہا ہے…</string>
@@ -3421,7 +3421,7 @@
     <string name="ai_text_message_context">یہ پیغام بدلے بغیر ڈیوائس پر ترجمہ کریں۔</string>
     <string name="ai_text_edit">تصحیح</string>
     <string name="ai_text_writing_styles">اسالیبِ تحریر</string>
-    <string name="ai_text_your_styles">آپ کے اسلوب</string>
+    <string name="ai_text_your_styles">آپ کے تحریری انداز</string>
     <string name="ai_text_correct_summary">کم سے کم تبدیلیوں کے ساتھ قواعد اور املا درست کریں۔</string>
     <string name="ai_text_formal_summary">شستہ اور رسمی لہجہ۔</string>
     <string name="ai_text_business_summary">واضح اور پیشہ ورانہ الفاظ۔</string>
@@ -3434,7 +3434,7 @@
     <string name="ai_text_business">پیشہ ورانہ</string>
     <string name="ai_text_silly">شوخ</string>
     <string name="ai_text_manage_styles">اسالیب کا نظم کریں</string>
-    <string name="ai_text_saving_target">ہدف محفوظ ہو رہا ہے…</string>
+    <string name="ai_text_saving_target">ترجمے کی زبان محفوظ ہو رہی ہے…</string>
     <string name="ai_text_translate">ترجمہ کریں</string>
     <string name="ai_text_working">ڈیوائس پر کارروائی جاری ہے…</string>
     <string name="ai_text_incomplete_notice">نتیجہ نامکمل ہے — آؤٹ پٹ کی حد پوری ہو گئی۔ لاگو کرنے اور کاپی کرنے کے اختیارات دستیاب نہیں ہیں۔</string>
@@ -3480,7 +3480,7 @@
     <string name="read_aloud_previous">سیشن کا پچھلا پیغام دوبارہ سنیں</string>
     <string name="read_aloud_skip">پیغام چھوڑیں</string>
     <string name="read_aloud_latest">سیشن کا تازہ ترین پیغام سنیں</string>
-    <string name="read_aloud_message">یہ پیغام بلند آواز میں پڑھیں</string>
+    <string name="read_aloud_message">یہ پیغام پڑھ کر سنائیں</string>
     <string name="read_aloud_pause">پڑھنا روکیں</string>
     <string name="read_aloud_resume">پڑھنا جاری رکھیں</string>
     <string name="read_aloud_voice">آواز اور زبان</string>
@@ -3500,12 +3500,12 @@
     <string name="settings_time_preview_context">مثال: آپ کے مقامی ٹائم زون میں 2 جنوری 2024، 15:04:05</string>
     <string name="settings_time_preview_hidden">پیغامات پر وقت نہیں دکھایا جاتا۔ یہ صرف وقت کی وضع کی مثال ہے۔</string>
     <string name="settings_time_preview_custom_fallback">اگر حسبِ منشا بنایا گیا پیٹرن درست نہ ہو تو پیغامات کی طرح یہاں بھی سسٹم کی وقت کی وضع استعمال ہوتی ہے۔</string>
-    <string name="settings_presence_example_context">Alex نے جانے سے دو منٹ پہلے بات کی تھی۔ Robin نے کوئی بات نہیں کی۔ «اسمارٹ» میں آپ کی اپنی شمولیت کے واقعات اور نیٹ ورک کی تقسیم کے خلاصے دکھائے جاتے ہیں۔ «سب چھپائیں» موجودگی کے تمام واقعات چھپا دیتا ہے۔</string>
+    <string name="settings_presence_example_context">Alex نے جانے سے دو منٹ پہلے بات کی تھی۔ Robin نے کوئی بات نہیں کی۔ «ذہین» میں آپ کی اپنی شمولیت کے واقعات اور نیٹ ورک کی تقسیم کے خلاصے دکھائے جاتے ہیں۔ «سب چھپائیں» موجودگی کے تمام واقعات چھپا دیتا ہے۔</string>
     <string name="settings_example_hidden_row">مثال کی قطار چھپی ہوئی ہے، لیکن اس سے پہلے اور بعد کے پیغامات برقرار ہیں۔</string>
     <string name="settings_reply_example_fallback">سرور کے جوابی ٹیگز کے ساتھ مثال۔ جوابی ٹیگز نہ ہوں تو بھی بھیجنے والے کا سابقہ ضروری ہے۔</string>
     <string name="settings_deleted_example_text">Sam نے پیغام حذف کیا</string>
-    <string name="settings_fool_global_scope">نظرانداز افراد کی فہرست میں شامل لوگوں کے لیے عمومی طے شدہ ترتیب۔</string>
-    <string name="settings_fool_person_scope">اس شخص کے لیے تمام چیٹس میں لاگو۔ «نظرانداز افراد دکھائیں» انہیں عارضی طور پر صرف اس وقت تک دکھاتا ہے جب تک یہ چیٹ کھلی ہو۔</string>
+    <string name="settings_fool_global_scope">فلٹر شدہ افراد کی فہرست میں سب کے لیے عمومی ترتیب۔</string>
+    <string name="settings_fool_person_scope">یہ ترتیب اس شخص کے پیغامات پر تمام چیٹس میں لاگو ہوتی ہے۔ «فلٹر شدہ افراد کے پیغامات دکھائیں» سے پیغامات صرف اس وقت تک نظر آتے ہیں جب تک یہ چیٹ کھلی ہے۔</string>
     <string name="settings_presence_inherited_scope">یہ چیٹ موجودگی کی عمومی ترتیب استعمال کرتی ہے۔ منتخب اختیارات فوراً محفوظ ہو جاتے ہیں۔</string>
     <string name="settings_presence_chat_scope">اس چیٹ کے لیے موجودگی کی الگ ترتیب۔ منتخب اختیارات فوراً محفوظ ہو جاتے ہیں۔</string>
     <string name="settings_mentions_example_feed">سرگرمی کی مثال: Alex نے #garden میں آپ کا ذکر کیا۔</string>
@@ -3594,7 +3594,7 @@
     <string name="scheduled_timing_help">پس منظر میں کنکشن قائم کرنے کی کوشش کی جاتی ہے، مگر یہ کنکشن منقطع کرنے یا روکنے کے حکم کو نظرانداز نہیں کرتی۔ جن پیغامات کا مقررہ وقت 24 گھنٹے یا اس سے زیادہ پہلے گزر چکا ہو، انہیں جائزے کے لیے روک لیا جاتا ہے۔</string>
     <string name="scheduled_date">تاریخ: %1$s</string>
     <string name="scheduled_time">وقت: %1$s</string>
-    <string name="scheduled_zone">منطقۂ وقت: %1$s</string>
+    <string name="scheduled_zone">ٹائم زون: %1$s</string>
     <string name="scheduled_not_before">%1$s (%2$s) سے پہلے نہ بھیجیں</string>
     <string name="scheduled_time_display">%1$s (%2$s)</string>
     <string name="scheduled_time_gap">گھڑی آگے ہونے کی وجہ سے یہ مقامی وقت آتا ہی نہیں۔ کوئی اور وقت منتخب کریں۔</string>
@@ -3630,7 +3630,7 @@
     <string name="scheduled_cancel_uncertain">یہ پیغام شیڈول سے ہٹا دیں؟ ہو سکتا ہے یہ پہلے ہی بھیجا جا چکا ہو۔ شیڈول سے ہٹانے پر بھیجا ہوا پیغام واپس نہیں لیا جا سکتا۔</string>
     <string name="scheduled_keep">پیغام برقرار رکھیں</string>
     <string name="scheduled_duplicate_warning">ہو سکتا ہے یہ پیغام پہلے ہی بھیجا جا چکا ہو۔ اسے دوبارہ شیڈول کرنے سے وہی پیغام دوبارہ بھیجا جا سکتا ہے۔</string>
-    <string name="scheduled_duplicate_acknowledge">میں سمجھتا ہوں کہ اس سے وہی پیغام دوبارہ بھیجا جا سکتا ہے</string>
+    <string name="scheduled_duplicate_acknowledge">مجھے معلوم ہے کہ اس سے وہی پیغام دوبارہ بھیجا جا سکتا ہے</string>
     <string name="scheduled_requeue">دوبارہ شیڈول کریں</string>
     <string name="scheduled_formatting_help">ترمیم کے دوران IRC کے فارمیٹنگ کوڈز علامتوں کی شکل میں دکھائے جاتے ہیں۔</string>
     <string name="chat_keyboard_shortcuts">کی بورڈ شارٹ کٹس</string>
@@ -3757,9 +3757,9 @@
     <string name="system_channel_send_failures">پیغامات بھیجنے میں ناکامی</string>
     <string name="system_channel_playback">ابھی چل رہا ہے</string>
     <string name="system_invitation_body">%1$s نے آپ کو %2$s میں مدعو کیا ہے</string>
-    <string name="system_invitation_unknown_sender">کسی نے</string>
-    <string name="system_transfer_offer_body">DCC کی طرف سے فائل کی پیشکش: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">DCC کی طرف سے فائل کی پیشکش: %1$s (%2$s)</string>
+    <string name="system_invitation_unknown_sender">کسی صارف</string>
+    <string name="system_transfer_offer_body">DCC کے ذریعے فائل کی پیشکش: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">DCC کے ذریعے فائل کی پیشکش: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d بائٹ</string>
     <string name="system_transfer_size_kib">%1$d کیبی بائٹ</string>
     <string name="system_transfer_size_mib">%1$d میبی بائٹ</string>

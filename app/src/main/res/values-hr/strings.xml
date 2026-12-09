@@ -31,7 +31,7 @@
     <string name="upload_destination_custom">Prilagođeno</string>
     <string name="upload_clear_history_failed">Brisanje povijesti nije uspjelo</string>
     <string name="upload_delete_failed">Brisanje nije uspjelo</string>
-    <string name="upload_privacy_cnet_title">Poveznica koju nije moguće pogoditi, ali se može izbrisati</string>
+    <string name="upload_privacy_cnet_title">Poveznica koju je moguće izbrisati, ali ne i pogoditi</string>
     <string name="upload_privacy_public_title">Javna poveznica</string>
     <string name="upload_privacy_catbox">Svatko s poveznicom može pristupiti sadržaju. Anonimno prenesene datoteke nije moguće izbrisati.</string>
     <string name="upload_retention_server_default">zadana postavka poslužitelja</string>
@@ -71,7 +71,7 @@
     <string name="audio_player_encrypted">Šifrirani zvuk</string>
     <string name="audio_player_details">Pojedinosti o zvuku</string>
     <string name="audio_player_http_title">Reproducirati zvuk preko nešifrirane veze?</string>
-    <string name="audio_player_http_message">Ova poveznica koristi HTTP. Svatko na mrežnom putu može je vidjeti ili izmijeniti.</string>
+    <string name="audio_player_http_message">Ova poveznica koristi HTTP. Svatko između uređaja i poslužitelja može je vidjeti ili izmijeniti.</string>
     <string name="audio_player_http_play">Reproduciraj</string>
     <string name="audio_player_close">Zatvori reproduktor zvuka</string>
     <string name="audio_player_speed">%1$s×</string>
@@ -110,7 +110,7 @@
     <string name="chat_dcc_partial">Djelomično</string>
     <string name="chat_dcc_complete">Dovršeno</string>
     <string name="chat_dcc_failed_detail">Nije uspjelo: %1$s</string>
-    <string name="chat_invite_joined">Pridruživanje uspjelo: %1$s</string>
+    <string name="chat_invite_joined">Sada si na kanalu %1$s</string>
     <string name="chat_invite_dismissed">Pozivnica odbačena: %1$s</string>
     <string name="chat_invite_retry">Pridruživanje nije uspjelo. Možeš pokušati ponovno.</string>
     <plurals name="chat_netsplit_summary">
@@ -208,8 +208,8 @@
     <string name="chat_ebooks_too_many_results">ZIP s rezultatima sadrži previše rezultata pretraživanja knjiga (ograničenje: %1$d)</string>
     <string name="chat_ebooks_no_text_entries">U ZIP-u nema .txt datoteka s rezultatima</string>
     <string name="chat_ebooks_no_results">U .txt datotekama unutar ZIP-a nema valjanih rezultata pretraživanja knjiga</string>
-    <string name="chat_ebooks_read_failed">Nije moguće pročitati ZIP s rezultatima. Odaberite ga ponovno.</string>
-    <string name="chat_ebooks_access_failed">Nije moguće pristupiti ZIP-u s rezultatima. Odaberite ga ponovno.</string>
+    <string name="chat_ebooks_read_failed">Nije moguće pročitati ZIP s rezultatima. Odaberi ga ponovno.</string>
+    <string name="chat_ebooks_access_failed">Nije moguće pristupiti ZIP-u s rezultatima. Odaberi ga ponovno.</string>
     <string name="chat_ebooks_quiet_search">Pretraživanje · %1$s</string>
     <string name="chat_ebooks_quiet_request">Zahtjev za datoteku · %1$s</string>
     <string name="chat_ebooks_quiet_sender">%1$s · %2$s</string>
@@ -220,7 +220,7 @@
     <string name="audio_input_invalid_key">Ključ šifrirane zvučne datoteke nije valjan</string>
     <string name="audio_input_authentication">Nije moguće potvrditi autentičnost šifrirane zvučne datoteke</string>
     <string name="audio_input_route">Mrežna ruta za zvuk nije dostupna</string>
-    <string name="audio_input_tls">Nije uspjelo uspostavljanje sigurne veze za zvuk</string>
+    <string name="audio_input_tls">Nije moguće uspostaviti sigurnu vezu za zvuk</string>
     <string name="audio_input_host_authentication">Poslužitelj zvuka odbio je pristup</string>
     <string name="audio_input_http">Poslužitelj zvuka nije mogao isporučiti datoteku</string>
     <string name="audio_input_read">Zvučnu datoteku nije moguće pročitati</string>
@@ -233,7 +233,7 @@
     <string name="voice_record_permission_denied">Za snimanje glasovnih poruka potrebno je dopuštenje za mikrofon. Omogućite ga u postavkama sustava i pokušajte ponovno.</string>
     <string name="voice_send_failed">Slanje glasovne poruke nije uspjelo.</string>
     <string name="voice_send_conversation_gone">Razgovor više ne postoji.</string>
-    <string name="voice_send_irc_rejected">Prijenos je dovršen, ali IRC odbija poruku (%1$s).</string>
+    <string name="voice_send_irc_rejected">Prijenos je dovršen, ali IRC poslužitelj odbio je poruku (%1$s).</string>
     <string name="voice_send_soju_failed">Prijenos na poslužitelj datoteka Soju nije uspio: %1$s.</string>
     <string name="voice_send_host_failed">Prijenos glasovne poruke nije uspio: %1$s.</string>
     <string name="voice_send_connection_failed">povezivanje nije uspjelo</string>
@@ -365,9 +365,9 @@
     <string name="account_setup_error_registration_expired">Podaci za registraciju istekli su. Počnite ispočetka</string>
     <string name="account_setup_error_verification_code">Zalijepite kôd za potvrdu ili naredbu za potvrdu u izvornom obliku</string>
     <string name="account_setup_error_verification_failed">Potvrda nije uspjela</string>
-    <string name="account_setup_error_find_link">Otvorite razgovor s NickServ da biste pronašli vezu za potvrdu.</string>
+    <string name="account_setup_error_find_link">Poveznicu za potvrdu pronaći ćete u razgovoru s NickServom.</string>
     <string name="account_setup_error_request_link">Nije moguće zatražiti novu vezu</string>
-    <string name="account_setup_error_nickserv_timeout">NickServ nije odgovorio na vrijeme. Prije ponovnog pokušaja provjerite razgovor s NickServ.</string>
+    <string name="account_setup_error_nickserv_timeout">NickServ nije odgovorio na vrijeme. Prije ponovnog pokušaja provjerite razgovor s NickServom.</string>
     <string name="account_setup_error_oftc_unverified">OFTC još nije potvrdio provjeru. Riješite CAPTCHA provjeru pa pokušajte ponovno.</string>
     <string name="account_setup_error_login_timeout">Isteklo je vrijeme za prijavu na račun</string>
     <string name="account_setup_error_secure_connection_unavailable">Provjerena TLS veza nije dostupna</string>
@@ -416,7 +416,7 @@
     <string name="notification_projection_retry">Pokušaj ponovno</string>
     <string name="notification_projection_shortcut_on_network">%1$s na mreži %2$s</string>
     <string name="direct_share_confirm_title">Dodati podijeljeni tekst u %1$s?</string>
-    <string name="direct_share_add_to_draft">Dodaj u skicu</string>
+    <string name="direct_share_add_to_draft">Dodaj u nacrt</string>
     <string name="direct_share_temporary_label">Podijeljeni tekst</string>
     <string name="palette_editor_title">Uredi paletu</string>
     <string name="palette_editor_cancel">Odustani</string>
@@ -435,7 +435,7 @@
     <string name="palette_editor_add_light">Dodaj svijetli način</string>
     <string name="palette_editor_add_dark">Dodaj tamni način</string>
     <string name="palette_editor_remove_mode">Ukloni ovaj način</string>
-    <string name="palette_editor_mode_seed">Novi načini preuzimaju prepoznatljive boje MOTD-a kao polazište. Najmanje jedan način mora ostati.</string>
+    <string name="palette_editor_mode_seed">Svaki novi način počinje s bojama aplikacije motd. Najmanje jedan način mora ostati.</string>
     <string name="palette_editor_neutral_mask">Opcija „Koristi boje teksta teme” isključena je: neutralna boja teksta može nadjačati boje teksta koje ste zadali. Spremanjem se ta postavka ne mijenja.</string>
     <string name="palette_editor_black_mask">Potpuno crna boja u pretpregledu primijenjene palete nadjačava tamne boje pozadine i površina, ali ih ne mijenja u datoteci palete.</string>
     <string name="palette_editor_nick_mask">Trenutačna postavka boja nadimaka nadjačava ove uzorke. Da biste ih koristili, u postavkama izgleda odaberite „Boje nadimaka iz teme”. Spremanjem se ta postavka ne mijenja.</string>
@@ -487,10 +487,10 @@
     <string name="palette_create">Izradi paletu</string>
     <string name="palette_import">Uvezi</string>
     <string name="palette_device_colors">Boje uređaja</string>
-    <string name="palette_brand">MOTD</string>
-    <string name="palette_empty_yours">Nema spremljenih paleta. Izradite paletu ili uvezite datoteku palete za MOTD.</string>
+    <string name="palette_brand">motd</string>
+    <string name="palette_empty_yours">Nema spremljenih paleta. Izradite paletu ili uvezite datoteku palete za motd.</string>
     <string name="palette_empty_community">Još nema paleta zajednice. Ako želite doprinijeti, izradite paletu sa svijetlim i tamnim načinom.</string>
-    <string name="palette_contribution">Izvezite paletu sa svijetlim i tamnim načinom, a zatim pošaljite datoteku putem repozitorija paleta za MOTD. Ništa se ne prenosi automatski.</string>
+    <string name="palette_contribution">Izvezite paletu sa svijetlim i tamnim načinom, a zatim pošaljite datoteku putem repozitorija paleta za motd. Ništa se ne prenosi automatski.</string>
     <string name="palette_contribute">Doprinesi</string>
     <string name="palette_delete_title">Izbrisati paletu?</string>
     <string name="palette_delete_active">Ova je paleta odabrana. Brisanjem se boje uređaja vraćaju samo za svijetli ili tamni način kojem je ova paleta dodijeljena. Način boja ostaje nepromijenjen.</string>
@@ -508,8 +508,8 @@
     <string name="profile_editor_loading">Učitavanje profila…</string>
     <string name="profile_editor_identity">Identitet za IRC: %1$s</string>
     <string name="profile_editor_network">Mreža: %1$s</string>
-    <string name="profile_editor_user_scope">Ta su polja vidljiva drugim korisnicima protokola IRC na ovoj mreži. Objava ne mijenja vaš nadimak na IRC ni avatar postavljen samo na uređaju.</string>
-    <string name="profile_editor_channel_scope">Ta su polja vidljiva drugim korisnicima protokola IRC na ovoj mreži. Objava ne mijenja naziv kanala na IRC ni avatar postavljen samo na uređaju.</string>
+    <string name="profile_editor_user_scope">Ova polja vide drugi korisnici IRC-a na ovoj mreži. Objava ne mijenja vaš nadimak na IRC-u ni avatar postavljen samo na uređaju.</string>
+    <string name="profile_editor_channel_scope">Ova polja vide drugi korisnici IRC-a na ovoj mreži. Objava ne mijenja naziv IRC kanala ni avatar postavljen samo na uređaju.</string>
     <string name="profile_editor_offline">Povežite se s ovom mrežom za pregled ili promjenu vrijednosti na poslužitelju.</string>
     <string name="profile_editor_unsupported">Ova veza ne podržava metapodatke profila za IRCv3.</string>
     <string name="profile_editor_read_only">Samo za čitanje. Za uređivanje profila kanala pridružite se kanalu i provjerite imate li ovlasti operatora ili više.</string>
@@ -535,16 +535,16 @@
     <string name="profile_editor_bot_help">Naziv softvera za račun bota. Uklonite ovo polje ako niste bot.</string>
     <string name="profile_editor_color_help">Unesite boju u heksadecimalnom obliku (npr. #3F51B5).</string>
     <string name="profile_editor_homepage_help">Unesite puni URL koji počinje s https:// ili http://.</string>
-    <string name="profile_editor_upload_help">Prenesite sliku za automatski unos URL-a. Na IRC ništa se ne dijeli dok ne objavite.</string>
+    <string name="profile_editor_upload_help">Prenesite sliku da se URL automatski upiše. Na IRC-u se ništa ne dijeli dok ne objavite profil.</string>
     <string name="profile_editor_managed_avatar_help">Ako ovdje objavite ili uklonite avatar, uređaj više neće automatski vraćati prethodno postavljeni avatar. U postavkama mreže možete postaviti novi avatar kojim upravlja uređaj.</string>
     <string name="settings_profile_display_name_first">Najprije imena za prikaz</string>
-    <string name="settings_profile_display_name_first_summary">Prikaži imena za prikaz iz profila IRC ispred nadimaka i naziva kanala. Oba naziva ostaju vidljiva.</string>
+    <string name="settings_profile_display_name_first_summary">Imena za prikaz iz IRC profila imaju prednost pred nadimcima i nazivima kanala. Oba naziva ostaju vidljiva.</string>
     <string name="nick_profile_heading">Profil</string>
     <string name="nick_profile_irc_details">Pojedinosti za IRC</string>
     <string name="bouncer_command_completed">Naredba je izvršena</string>
     <string name="bouncer_command_disconnected">Povežite račun za soju da biste pokretali naredbe</string>
     <string name="bouncer_command_failed">Naredba za BouncerServ nije uspjela</string>
-    <string name="bouncer_command_partial_timeout">Isteklo je vrijeme čekanja na ostatak odgovora od BouncerServ</string>
+    <string name="bouncer_command_partial_timeout">Isteklo je vrijeme čekanja na ostatak odgovora servisa BouncerServ</string>
     <string name="bouncer_command_timeout">BouncerServ nije odgovorio na vrijeme</string>
     <string name="bouncer_delete_completed">Mreža je izbrisana s poslužitelja soju</string>
     <string name="bouncer_delete_disconnected">Ponovno se povežite s poslužiteljem soju i osvježite podatke prije ponovnog pokušaja brisanja.</string>
@@ -777,7 +777,7 @@
     <string name="settings_surface_floating_button">Plutajući gumbi i kuglica za geste</string>
     <string name="settings_surface_preview_backdrop">Dinamična pozadina\nSadržaj pri pomicanju ostaje iza površine</string>
     <string name="chatlist_search">Pretraži</string>
-    <string name="chatlist_feed">Globalni sažetak</string>
+    <string name="chatlist_feed">Globalni tok poruka</string>
     <string name="chatlist_settings">Postavke</string>
     <string name="chatlist_new_conversation">Novi razgovor</string>
     <string name="chatlist_scroll_to_top">Pomakni se na vrh</string>
@@ -792,7 +792,7 @@
     <string name="unanchor_chat">Ukloni sidro</string>
     <string name="move_anchor_up">Pomakni gore</string>
     <string name="move_anchor_down">Pomakni dolje</string>
-    <string name="reorder_anchor">Promijeni redoslijed usidrenog razgovora</string>
+    <string name="reorder_anchor">Premjesti usidreni razgovor</string>
     <string name="chatlist_sync_syncing">Sinkronizacija povijesti poruka</string>
     <string name="chatlist_sync_queued">U redu čekanja za sinkronizaciju povijesti poruka</string>
     <string name="chatlist_sync_waiting">Čekanje veze za sinkronizaciju povijesti poruka</string>
@@ -836,7 +836,7 @@
     <string name="network_activity_syncing">Sinkronizacija povijesti poruka</string>
     <string name="chatlist_sync_progress">Sinkronizacija povijesti poruka · %1$d%%</string>
     <string name="chatlist_seasonal_halloween">Potakni šišmiša da zamahne krilima</string>
-    <string name="chatlist_seasonal_christmas">Protresi da se pahulje oslobode</string>
+    <string name="chatlist_seasonal_christmas">Otresi pahulje</string>
     <string name="chatlist_seasonal_new_year">Proslavi %1$s</string>
     <string name="chatlist_seasonal_orthodox_easter">Osvijetli križ za pravoslavni Uskrs</string>
     <string name="network_activity_unavailable">Povijest poruka nije dostupna</string>
@@ -896,7 +896,7 @@
     <string name="new_sheet_nick_guidance">Unesite nadimak. Poznati nadimci prikazat će se kao prijedlozi.</string>
     <string name="new_sheet_browse">Pregledaj kanale</string>
     <string name="onboarding_welcome_title">Dobro došli u motd</string>
-    <string name="onboarding_welcome_tagline">Povežite se s mrežom IRC ili se prijavite na svoj bouncer.</string>
+    <string name="onboarding_welcome_tagline">Povežite se s IRC mrežom ili se prijavite na svoj bouncer.</string>
     <string name="onboarding_get_started">Započni</string>
     <string name="onboarding_skip">Preskoči</string>
     <string name="onboarding_next">Dalje</string>
@@ -923,7 +923,7 @@
     <string name="onboarding_identity_options">Neobavezni podaci o identitetu</string>
     <string name="onboarding_login_help">Pomoć s prijavom</string>
     <string name="onboarding_certificate_help">O datotekama certifikata</string>
-    <string name="onboarding_nickserv_options">Prijava putem NickServ (neobavezno)</string>
+    <string name="onboarding_nickserv_options">Prijava putem servisa NickServ (neobavezno)</string>
     <string name="onboarding_connection_details">Pojedinosti veze</string>
     <string name="onboarding_disclosure_expanded">Prošireno</string>
     <string name="onboarding_disclosure_collapsed">Sažeto</string>
@@ -942,7 +942,7 @@
     <string name="onboarding_auth_sasl_user">Korisničko ime za SASL</string>
     <string name="onboarding_auth_sasl_password">Lozinka</string>
     <string name="onboarding_auth_server_password">Lozinka poslužitelja (neobavezno)</string>
-    <string name="onboarding_auth_server_password_desc">Šalje se naredbom IRC PASS prije registracije. Za CLoak upotrijebite username/network:password, a za SASL ostavite odabrano „Nema”.</string>
+    <string name="onboarding_auth_server_password_desc">Šalje se naredbom IRC PASS prije registracije. Za CLoak upotrijebite username/network:password, a za SASL ostavite odabrano „Bez autentifikacije”.</string>
     <string name="onboarding_auth_nickserv_desc">Neobavezna zamjena za mreže bez podrške za SASL. Ako je SASL dostupan, dajte mu prednost.</string>
     <string name="onboarding_auth_nickserv_password">Lozinka za NickServ (neobavezno)</string>
     <string name="onboarding_auth_nickserv_invalid">Unesite lozinku bez razmaka ili drugih znakova bjeline i valjane naredbe za vraćanje nadimka.</string>
@@ -960,14 +960,14 @@
     <string name="onboarding_auth_cert_selected">Certifikat: %1$s</string>
     <string name="network_guidance_title">Postavljanje računa za %1$s</string>
     <string name="network_guidance_libera">Novi račun: za „Autentifikacija” odaberite „Bez autentifikacije”, povežite se, registrirajte račun i potvrdite adresu e-pošte. Zatim se vratite u postavke mreže. Postojeći račun: odaberite SASL PLAIN. Korisničko ime za SASL naziv je vašeg računa (glavni registrirani nadimak), a u polje „Lozinka” unesite lozinku računa.</string>
-    <string name="network_guidance_oftc">OFTC ne podržava SASL. Nakon povezivanja registrirajte se putem NickServ, zatim se vratite ovamo, odaberite „Bez autentifikacije”, unesite lozinku za NickServ i odaberite „Nadimak, zatim lozinka”. CertFP je dostupan kao napredna opcija u službenom vodiču.</string>
+    <string name="network_guidance_oftc">OFTC ne podržava SASL. Nakon povezivanja registrirajte se putem servisa NickServ, zatim se vratite ovamo, odaberite „Bez autentifikacije”, unesite lozinku za NickServ i odaberite „Nadimak, zatim lozinka”. CertFP je dostupan kao napredna opcija u službenom vodiču.</string>
     <string name="network_guidance_efnet">EFnet ne nudi mrežne račune ni registraciju nadimaka. Upotrijebite slobodan nadimak, za „Autentifikacija” ostavite odabrano „Bez autentifikacije”, a polja za vjerodajnice ostavite prazna.</string>
     <string name="network_guidance_ircnet">Nadimci na IRCnetu neovisni su o računima. Izradite web-račun za SASL i vjerodajnicu za PLAIN, a zatim odaberite SASL PLAIN. Korisničko ime za SASL vaš je ID za prijavu na web, a ne nadimak. U polje „Lozinka” unesite lozinku vjerodajnice.</string>
     <string name="network_guidance_dalnet">DALnet ne podržava SASL. Povežite se uz opciju „Bez autentifikacije”, registrirajte nadimak i potvrdite adresu e-pošte. Zatim se vratite ovamo, unesite lozinku za NickServ i odaberite „Nadimak, zatim lozinka”.</string>
     <string name="network_guidance_rizon">Novi račun: za „Autentifikacija” odaberite „Bez autentifikacije”, povežite se, registrirajte nadimak i potvrdite adresu e-pošte. Zatim se vratite u postavke mreže. Postojeći račun: odaberite SASL PLAIN. Korisničko ime za SASL vaš je registrirani nadimak odnosno račun, a u polje „Lozinka” unesite lozinku za NickServ.</string>
     <string name="network_guidance_snoonet">Novi račun: za „Autentifikacija” odaberite „Bez autentifikacije”, povežite se, registrirajte i potvrdite nadimak. Zatim se vratite u postavke mreže. Postojeći račun: odaberite SASL PLAIN. Korisničko ime za SASL vaš je glavni račun za NickServ, a u polje „Lozinka” unesite lozinku računa.</string>
     <string name="network_guidance_irchighway">IRCHighWay ne podržava SASL. Nakon povezivanja registrirajte nadimak pa se vratite ovamo, odaberite „Bez autentifikacije”, unesite lozinku za NickServ i odaberite „Samo lozinka”.</string>
-    <string name="network_guidance_quakenet">QuakeNetovi Q računi nisu računi za SASL ni za NickServ. Za autentifikaciju putem motd ostavite odabrano „Bez autentifikacije” i registrirajte Q račun. Nakon povezivanja prijavite se ručno prema službenom postupku za /auth.</string>
+    <string name="network_guidance_quakenet">QuakeNetovi Q računi nisu računi za SASL ni za NickServ. U aplikaciji motd za autentifikaciju ostavite odabrano „Bez autentifikacije” i registrirajte Q račun. Nakon povezivanja prijavite se ručno prema službenom postupku za /auth.</string>
     <string name="network_guidance_undernet">Na Undernetu se nadimci ne registriraju. Korisničko ime za CService zaseban je podatak. Za „Autentifikacija” ostavite odabrano „Bez autentifikacije”. Za neobaveznu prijavu pri povezivanju u polje „Lozinka poslužitelja” unesite podatke u službenom formatu naredbe PASS, primjerice +x! username password. Ova konfiguracija ne upotrebljava šifriranje.</string>
     <string name="network_guidance_registration_link">Vodič za registraciju</string>
     <string name="network_guidance_login_link">Vodič za prijavu / SASL</string>
@@ -998,7 +998,7 @@
     <string name="settings_title">Postavke</string>
     <string name="settings_appearance">Izgled</string>
     <string name="palette_assignment">Primijeni paletu na</string>
-    <string name="palette_both">Oboje</string>
+    <string name="palette_both">Oba načina</string>
     <string name="palette_preview_mode">Način pretpregleda</string>
     <string name="settings_true_black">Čisto crne pozadine</string>
     <string name="settings_true_black_desc">Za OLED zaslone upotrijebite čisto crne pozadine i površine s nijansama iz palete.</string>
@@ -1035,7 +1035,7 @@
     <string name="notification_global_default">Globalne postavke obavijesti</string>
     <string name="notification_quiet_group">Kada utišati obavijesti</string>
     <string name="notification_quiet_hours">Razdoblje bez obavijesti</string>
-    <string name="notification_quiet_hours_summary">Svaki dan utišaj obavijesti o porukama i spominjanjima između ovih vremena po lokalnom vremenu. Ako su vremena ista, obavijesti se ne utišavaju.</string>
+    <string name="notification_quiet_hours_summary">Svaki dan u odabranom razdoblju utišaj obavijesti o porukama i spominjanjima. Vrijedi lokalno vrijeme. Ako su početak i kraj isti, obavijesti se ne utišavaju.</string>
     <string name="notification_quiet_start">Vrijeme početka</string>
     <string name="notification_quiet_end">Vrijeme završetka</string>
     <string name="notification_mute_while_away">Utišaj obavijesti dok sam odsutan</string>
@@ -1075,7 +1075,7 @@
     <string name="notification_channel_unavailable">Postavke obavijesti nisu dostupne. Pokušajte ponovno u odjeljku Postavke → Obavijesti.</string>
     <string name="notification_settings_retry">Pokušaj ponovno</string>
     <string name="notification_settings_save_failed">Postavke obavijesti nije bilo moguće spremiti.</string>
-    <string name="notification_unified_push_disclosure">UnifiedPush dostavlja izravne poruke i spominjanja dok je motd u stanju mirovanja. Obavijesti o svim porukama iz redovnog prometa na kanalima rade samo dok je veza aktivna.</string>
+    <string name="notification_unified_push_disclosure">UnifiedPush dostavlja izravne poruke i spominjanja dok motd miruje. Obavijesti o svakoj poruci na kanalu stižu samo dok je veza aktivna.</string>
     <string name="settings_delivery_method">Način dostave</string>
     <string name="settings_background_reliability">Pouzdanost rada u pozadini</string>
     <string name="settings_delivery_socket">Trajna veza</string>
@@ -1101,7 +1101,7 @@
     <string name="settings_test_alert_category_settings">Otvori postavke kategorije</string>
     <string name="settings_test_alert_settings_unavailable">Na ovom uređaju nije bilo moguće otvoriti postavke obavijesti Androida.</string>
     <string name="notification_local_test_title">Lokalna testna obavijest</string>
-    <string name="notification_local_test_body">Ovo je test obavijesti Androida, a ne poruka protokola IRC.</string>
+    <string name="notification_local_test_body">Ovo je test Androidovih obavijesti, a ne IRC poruka.</string>
     <string name="settings_delivery_push_status_choose">Odaberite distributer push obavijesti</string>
     <string name="settings_delivery_push_status_endpoint">Traženje krajnje točke…</string>
     <string name="settings_delivery_push_status_server">Krajnja točka primljena – čekanje na bouncer…</string>
@@ -1119,7 +1119,7 @@
     <string name="settings_delivery_push_error">Status: %1$s</string>
     <string name="settings_delivery_push_distributor_url">https://f-droid.org/packages/io.heckel.ntfy/</string>
     <string name="settings_battery">Optimizacija baterije</string>
-    <string name="settings_start_on_boot">Pokreni pri pokretanju uređaja</string>
+    <string name="settings_start_on_boot">Pokreni pri uključivanju uređaja</string>
     <string name="settings_start_on_boot_desc">Ponovno se poveži nakon ponovnog pokretanja uređaja.</string>
     <string name="settings_battery_desc">Izuzmite motd iz optimizacije baterije kako bi veze ostale pouzdane.</string>
     <string name="settings_battery_push_desc">Izuzmite distributer push obavijesti iz optimizacije baterije kako bi poruke u pozadini stizale na vrijeme.</string>
@@ -1133,7 +1133,7 @@
     <string name="settings_app_language">Jezik aplikacije</string>
     <string name="settings_app_language_summary">Odaberite jezik koji motd upotrebljava</string>
     <string name="settings_app_language_device_summary">Promijenite jezik uređaja koji motd upotrebljava</string>
-    <string name="settings_chat_summary">Upravljajte pretpregledima poruka, opcijama za pisanje, zvukovima, prijateljima i budalama.</string>
+    <string name="settings_chat_summary">Prilagodite preglede poruka, alate za pisanje i zvukove te uredite popise prijatelja i nepoželjnih korisnika.</string>
     <string name="settings_security">Sigurnost i privatnost</string>
     <string name="settings_security_summary">Upravljajte pokazateljima tipkanja, udaljenim sadržajem, prijenosima i šifriranjem.</string>
     <string name="settings_device_privacy_section">Privatnost uređaja</string>
@@ -1147,8 +1147,8 @@
     <string name="settings_remote_content_section">Udaljeni sadržaj</string>
     <string name="settings_transfers_section">Prijenosi</string>
     <string name="settings_direct_connections">Izravne veze</string>
-    <string name="settings_direct_connections_summary">Prijenos datoteka putem DCC i sigurnosna pravila.</string>
-    <string name="settings_direct_connections_disclosure">Prijenosi datoteka putem DCC uspostavljaju izravnu vezu s drugim sudionicima.</string>
+    <string name="settings_direct_connections_summary">Prijenos datoteka putem DCC-a i sigurnosna pravila.</string>
+    <string name="settings_direct_connections_disclosure">Pri prijenosu datoteka putem DCC-a uređaj se povezuje izravno s drugim sudionikom.</string>
     <string name="settings_direct_connections_disclosure_desc">motd podržava samo prijenos datoteka naredbama DCC SEND i SSEND. Podrška za DCC CHAT i SCHAT namjerno je izostavljena. Obični SEND nije šifriran. SSEND je šifriran, ali identitet drugog sudionika nije provjeren.</string>
     <string name="settings_direct_connections_mode">Način povezivanja</string>
     <string name="settings_direct_connections_mode_desc">Automatski način koristi aktivno primanje i izravno aktivno slanje. Privatne, lokalne i LAN ponude zahtijevaju odabir opcije Dopusti jednom. Mreže koje koriste proxy nikad ga ne zaobilaze. Na njima izravni odlazni SEND nije dostupan dok se ne konfigurira obrnuti način rada.</string>
@@ -1165,7 +1165,7 @@
     <string name="dcc_downloads_permission_required">Za spremanje u Preuzimanja na ovoj verziji Androida potrebno je dopuštenje za pristup pohrani.</string>
     <string name="settings_composer_section">Pisanje poruka</string>
     <string name="settings_delivery_summary">Odaberite kako poruke stižu i osigurajte pouzdanu dostavu u pozadini.</string>
-    <string name="settings_networks_summary">Dodajte mreže IRC i bouncere te upravljajte njima i podacima o vezi.</string>
+    <string name="settings_networks_summary">Dodajte IRC mreže i bouncere te uredite podatke za povezivanje.</string>
     <string name="settings_uploads">Prijenos datoteka</string>
     <string name="settings_uploads_summary">Odaberite kamo se datoteke prenose te postavite privatnost, rok isteka i ograničenja veličine.</string>
     <string name="settings_backup_restore">Sigurnosno kopiranje i vraćanje</string>
@@ -1181,10 +1181,10 @@
     <string name="labs_gestures_configure_desc">Uredite prstenove, segmente i radnje koje kuglica prikazuje.</string>
     <string name="labs_dickord_section">Mostovi</string>
     <string name="labs_dickord">Način rada Dickord</string>
-    <string name="labs_dickord_desc">Pregledavajte Discord poslužitelje i privatne razgovore povezane mostom Dickord između Discorda i IRC uz svoju temu aplikacije Motd.</string>
+    <string name="labs_dickord_desc">U temi aplikacije motd pregledavajte poslužitelje i privatne razgovore s Discorda koji su preko mosta Dickord povezani s IRC-om.</string>
     <string name="labs_dickord_project">Projekt Dickord</string>
     <string name="labs_ebooks">Pretraživanje knjiga (#ebooks)</string>
-    <string name="labs_ebooks_desc">Prikaži upute za pretraživanje u kanalu IRC Highway #ebooks. Zahtjevi se šalju kao obične poruke, a ponuđene datoteke i dalje morate ručno spremiti putem DCC.</string>
+    <string name="labs_ebooks_desc">Prikaži upute za pretraživanje na kanalu #ebooks mreže IRC Highway. Zahtjevi se šalju kao obične poruke, a ponuđene datoteke i dalje morate ručno spremiti putem DCC-a.</string>
     <string name="dickord_badge">Discord</string>
     <string name="dickord_dms">Privatni razgovori</string>
     <string name="dickord_channel_subtitle">Discord preko mosta Dickord</string>
@@ -1193,7 +1193,7 @@
     <string name="dickord_portal_refresh_requested">Zahtjev za osvježavanje poslan</string>
     <string name="dickord_portal_refresh_unavailable">Osvježavanje podataka o mostu nije uspjelo</string>
     <string name="dickord_portal_channels">Kanali</string>
-    <string name="dickord_portal_exit">Natrag u Motd</string>
+    <string name="dickord_portal_exit">Natrag u motd</string>
     <string name="dickord_portal_pending">Podaci o mostu</string>
     <string name="dickord_portal_waiting">Čekanje podataka o mostu</string>
     <string name="dickord_portal_conversation_pending">Razgovor %1$d</string>
@@ -1228,7 +1228,7 @@
     <string name="ai_transcription">Transkripcija glasa</string>
     <string name="ai_transcription_summary">Lokalno transkribirajte glasovne poruke na zahtjev.</string>
     <string name="voice_transcription_title">Lokalna transkripcija</string>
-    <string name="voice_transcription_setup">Za lokalnu transkripciju glasovnih poruka odaberite model u odjeljku Laboratorij &gt; AI.</string>
+    <string name="voice_transcription_setup">Za lokalnu transkripciju glasovnih poruka odaberite model u odjeljku Eksperimentalne značajke &gt; AI.</string>
     <string name="voice_transcription_start">Transkribiraj lokalno</string>
     <string name="voice_transcription_preparing">Priprema zvuka · %1$d%%</string>
     <string name="voice_transcription_waiting">Čekanje lokalnog modela za transkripciju…</string>
@@ -1240,7 +1240,7 @@
     <string name="voice_transcription_http_title">Transkribirati preko HTTP-a?</string>
     <string name="voice_transcription_http_message">Ova poveznica koristi HTTP. Promet se može nadzirati ili mijenjati na putu kroz mrežu.</string>
     <string name="voice_transcription_http_confirm">Transkribiraj</string>
-    <string name="voice_transcription_error_unavailable">Lokalna transkripcija više nije dostupna. Provjerite Laboratorij &gt; AI.</string>
+    <string name="voice_transcription_error_unavailable">Lokalna transkripcija više nije dostupna. Provjerite Eksperimentalne značajke &gt; AI.</string>
     <string name="voice_transcription_error_scheme">Ovaj izvor zvuka nije podržan.</string>
     <string name="voice_transcription_error_file">Lokalna audiodatoteka nije dostupna.</string>
     <string name="voice_transcription_error_expired">Ova poveznica na audiosnimku više ne vrijedi.</string>
@@ -1306,7 +1306,7 @@
     <string name="ai_transcription_settings_summary">Jezik: %1$s · Dretve: %2$d</string>
     <string name="ai_cpu_threads">Dretve procesora</string>
     <string name="ai_transcription_language">Jezik</string>
-    <string name="ai_transcription_language_summary">Za automatsko prepoznavanje unesite auto ili unesite jezični kôd koji model podržava.</string>
+    <string name="ai_transcription_language_summary">Za automatsko prepoznavanje unesite auto. Za određeni jezik unesite jezični kôd koji model podržava.</string>
     <string name="ai_initial_prompt">Početna uputa</string>
     <string name="ai_initial_prompt_summary">Neobavezni lokalni kontekst koji usmjerava prepoznavanje govora.</string>
     <string name="ai_error_threads_range">Broj dretvi procesora mora biti u rasponu koji podržavaju i uređaj i model.</string>
@@ -1394,7 +1394,7 @@
     <string name="network_settings_title">Mreža</string>
     <string name="network_settings_display_name">Naziv mreže</string>
     <string name="network_settings_ws_url">WebSocket URL (wss://)</string>
-    <string name="network_settings_ws_url_desc">Neobavezno. Tunelira IRC preko WebSocket (npr. wss://bnc.example.com:443/) tako da promet izgleda kao običan HTTPS i zaobilazi mreže koje blokiraju IRC. Na tvojem poslužitelju soju mora raditi servis koji prihvaća veze putem WebSocket. Ostavi prazno za običnu vezu putem TCP/TLS.</string>
+    <string name="network_settings_ws_url_desc">Neobavezno. IRC promet ide preko veze WebSocket (npr. wss://bnc.example.com:443/) pa izgleda kao običan HTTPS i može proći i na mrežama koje blokiraju IRC. Tvoj poslužitelj soju mora prihvaćati veze WebSocket. Ostavi prazno za uobičajenu vezu TCP/TLS.</string>
     <string name="network_settings_obfs_section_desc">Usmjeri promet ove mreže preko proxyja radi zaobilaženja cenzure. Ovu opciju treba uključiti ručno i može povećati latenciju. Tor .onion bouncere i tunele VLESS treba postaviti na vlastitom poslužitelju.</string>
     <string name="network_settings_obfs_mode_none">Izravno (bez proxyja)</string>
     <string name="network_settings_obfs_mode_socks5">Proxy SOCKS5</string>
@@ -1430,10 +1430,10 @@
     <string name="network_settings_initial_away">Početna poruka o odsutnosti</string>
     <string name="network_settings_initial_away_desc">Neobavezno. Ova se poruka o odsutnosti postavlja pri svakom povezivanju s mrežom. Ostavi prazno ako želiš ostati dostupan.</string>
     <string name="network_settings_tools_section">Mrežni alati</string>
-    <string name="network_settings_danger_section">Zona opasnosti</string>
+    <string name="network_settings_danger_section">Rizične radnje</string>
     <string name="network_settings_transport">Prijenosni protokol</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
-    <string name="network_settings_transport_tcp_desc">Poveži se izravno s navedenim poslužiteljem uz prethodno navedene postavke za TLS.</string>
+    <string name="network_settings_transport_tcp_desc">Poveži se izravno s poslužiteljem uz gore navedene postavke za TLS.</string>
     <string name="network_settings_transport_websocket">WebSocket</string>
     <string name="network_settings_transport_websocket_desc">Tuneliraj IRC preko krajnje točke WSS koja izgleda kao običan HTTPS.</string>
     <string name="network_settings_routing">Usmjeravanje i prikrivanje prometa</string>
@@ -1461,7 +1461,7 @@
     <string name="action_unselect_all">Poništi sve odabire</string>
     <string name="action_send">Pošalji</string>
     <string name="search_hint">Pretraži poruke</string>
-    <string name="search_clear">Izbriši pretraživanje</string>
+    <string name="search_clear">Izbriši upit</string>
     <string name="search_filter_help">Pomoć za filtre pretraživanja</string>
     <string name="search_filter_help_examples"><xliff:g id="room_filter">in:#kotlin</xliff:g> — filtrira po razgovoru.\n<xliff:g id="network_filter">on:\"Work IRC\"</xliff:g> — filtrira po mreži. Nazive s razmacima stavite u navodnike. Unutar navodnika koristite <xliff:g id="escaped_quote">\\\"</xliff:g> za navodnik, a <xliff:g id="escaped_backslash">\\\\</xliff:g> za obrnutu kosu crtu.\n<xliff:g id="sender_filters">from:alice from:bob</xliff:g> — pronalazi poruke bilo kojeg od dvaju pošiljatelja.</string>
     <string name="search_filter_help_usage">Upotrijebite samo filtre ili dodajte riječi iz poruke: <xliff:g id="search_example">release in:#kotlin from:alice</xliff:g>.</string>
@@ -1492,7 +1492,7 @@
     <string name="search_buffer_matches_see_all">Prikaži sve pronađene razgovore</string>
     <string name="search_buffer_matches_title">Pronađeni razgovori</string>
     <string name="search_buffer_matches_empty">Nema pronađenih razgovora</string>
-    <string name="feed_title">Pregled svih razgovora</string>
+    <string name="feed_title">Globalni tok poruka</string>
     <string name="mentions_title">Spominjanja</string>
     <string name="activity_title">Aktivnost</string>
     <string name="activity_filter_all">Sve</string>
@@ -1518,7 +1518,7 @@
     <string name="activity_jump_to_top">Idi na najnoviju aktivnost</string>
     <string name="feed_empty_title">Ovdje još nema poruka</string>
     <string name="feed_empty_message">Poruke sa svih kanala i iz svih privatnih razgovora prikazuju se ovdje čim stignu.</string>
-    <string name="feed_error_title">Učitavanje pregleda svih razgovora nije uspjelo</string>
+    <string name="feed_error_title">Nije moguće učitati globalni tok poruka</string>
     <string name="feed_error_message">Nije moguće pročitati tok poruka. Pokušajte ponovno.</string>
     <string name="feed_retry">Pokušaj ponovno</string>
     <string name="feed_open_message">Otvori u razgovoru</string>
@@ -1563,8 +1563,8 @@
     <string name="chat_jump_not_loaded">Poruka nije učitana</string>
     <string name="cert_trust_title">Vjerovati ovom certifikatu?</string>
     <string name="cert_trust_changed_title">Certifikat je promijenjen</string>
-    <string name="cert_trust_changed_warning">Certifikat ovog poslužitelja promijenio se otkad ste mu ukazali povjerenje. Možda je certifikat zamijenjen ili netko presreće vezu. Vjerujte mu samo ako ste očekivali tu promjenu.</string>
-    <string name="cert_trust_message">Poslužitelj je predočio certifikat koji nije potvrdilo pouzdano certifikacijsko tijelo. Provjerite pojedinosti prije nego što mu ukažete povjerenje.</string>
+    <string name="cert_trust_changed_warning">Ovaj poslužitelj sada koristi drukčiji certifikat od onoga koji ste prihvatili. Možda je riječ o planiranoj zamjeni, ali moguće je i da netko presreće vezu. Prihvatite novi certifikat samo ako ste očekivali promjenu.</string>
+    <string name="cert_trust_message">Certifikat koji je poslužitelj poslao nije potvrdilo pouzdano certifikacijsko tijelo. Provjerite pojedinosti prije nego što ga prihvatite.</string>
     <string name="cert_trust_host">Poslužitelj</string>
     <string name="cert_trust_fingerprint">Otisak (SHA-256)</string>
     <string name="cert_trust_subject">Subjekt</string>
@@ -1577,7 +1577,7 @@
     <string name="about_license">Licenca</string>
     <string name="about_license_gpl">GNU GPL v3 ili novija verzija</string>
     <string name="about_emoji_notices">Zasluge i licence za emojije</string>
-    <string name="about_emoji_notices_summary">Priloženi podaci o autorstvu za podatke o emojijima i skupove dostupne za preuzimanje.</string>
+    <string name="about_emoji_notices_summary">Podaci o autorima zbirke emojija i skupova dostupnih za preuzimanje.</string>
     <string name="about_emoji_notices_loading">Učitavanje napomena o emojijima…</string>
     <string name="about_emoji_notices_error">Učitavanje napomena o emojijima nije uspjelo.</string>
     <string name="about_blurb">Moderan IRCv3 klijent za Android, namijenjen izravnom povezivanju s mrežama i povezivanju putem soju posrednika.</string>
@@ -1658,12 +1658,12 @@
     <string name="chat_command_knock">Zatraži pozivnicu za kanal</string>
     <string name="chat_command_ctcp">Pošalji CTCP zahtjev</string>
     <string name="chat_command_motd">Zatraži poruku dana</string>
-    <string name="chat_command_raw">Pošalji neobrađenu naredbu IRC</string>
+    <string name="chat_command_raw">Pošalji izvornu IRC naredbu</string>
     <string name="chat_parameter_action">radnja</string>
     <string name="chat_parameter_arguments">argumenti</string>
     <string name="chat_parameter_channel">kanal</string>
     <string name="chat_parameter_channels">kanali</string>
-    <string name="chat_parameter_irc_line">redak IRC</string>
+    <string name="chat_parameter_irc_line">IRC redak</string>
     <string name="chat_parameter_keys">ključevi</string>
     <string name="chat_parameter_message">poruka</string>
     <string name="chat_parameter_modes">načini rada</string>
@@ -1739,7 +1739,7 @@
     <string name="voice_review_title">Preslušavanje glasovne poruke</string>
     <string name="voice_review_time">%1$s / %2$s</string>
     <string name="voice_review_position">Položaj reprodukcije glasovne poruke</string>
-    <string name="voice_review_play">Reproduciraj glasovnu poruku za pregled</string>
+    <string name="voice_review_play">Preslušaj glasovnu poruku</string>
     <string name="voice_review_pause">Pauziraj reprodukciju glasovne poruke</string>
     <string name="voice_review_retry">Pokušaj ponovno reproducirati glasovnu poruku</string>
     <string name="voice_review_discard">Odbaci glasovnu poruku</string>
@@ -1786,12 +1786,12 @@
     <string name="share_batch_error_expired">Dijeljeni sadržaj više nije dostupan. Ponovno ga podijeli iz izvorne aplikacije.</string>
     <string name="share_batch_error_review_active">Dovrši ili otkaži trenutačni pregled datoteka prije ponovnog dijeljenja.</string>
     <string name="upload_batch_review">Pregled dijeljenih datoteka</string>
-    <string name="upload_batch_consent">Datoteke se prenose na odredište u nastavku nakon provjere njihove vrste. Dodavanjem poveznica ažurira se skica poruke, ali se poruka ne šalje.</string>
+    <string name="upload_batch_consent">Nakon provjere vrste datoteke se prenose na odredište u nastavku. Poveznice se dodaju u nacrt poruke, ali se poruka ne šalje.</string>
     <string name="upload_batch_upload">Prenesi datoteke</string>
     <string name="upload_batch_upload_remaining">Prenesi preostale datoteke</string>
     <string name="upload_batch_add_links">Dodaj poveznice</string>
-    <string name="upload_batch_saving_links">Spremanje poveznica u skicu…</string>
-    <string name="upload_batch_draft_save_failed">Spremanje poveznica u skicu nije uspjelo. Ponovno odaberi „Dodaj poveznice”. Prenesene datoteke i dalje su dostupne ovdje.</string>
+    <string name="upload_batch_saving_links">Spremanje poveznica u nacrt…</string>
+    <string name="upload_batch_draft_save_failed">Spremanje poveznica u nacrt nije uspjelo. Ponovno odaberi „Dodaj poveznice”. Prenesene datoteke i dalje su dostupne ovdje.</string>
     <string name="upload_batch_done">Gotovo</string>
     <string name="upload_batch_close_without_adding">Zatvori bez dodavanja poveznica</string>
     <string name="upload_batch_stop">Zaustavi nakon trenutačne datoteke</string>
@@ -2110,7 +2110,7 @@
     <string name="chat_presence_write_failed">Postavku prisutnosti nije bilo moguće spremiti</string>
     <string name="settings_auto_away_section">Automatska odsutnost</string>
     <string name="settings_auto_away">Odsutnost dok je aplikacija u pozadini</string>
-    <string name="settings_auto_away_desc">Kad je aplikacija neko vrijeme u pozadini, označi da si odsutan na svim povezanim mrežama, a kad se vratiš, ukloni oznaku odsutnosti.</string>
+    <string name="settings_auto_away_desc">Kad je aplikacija neko vrijeme u pozadini, na svim povezanim mrežama automatski se postavlja status odsutnosti. Status se uklanja kad se vratiš.</string>
     <string name="settings_auto_away_delay">Vrijeme do označavanja odsutnosti</string>
     <plurals name="settings_auto_away_minutes">
         <item quantity="one">%1$d minuta</item>
@@ -2125,7 +2125,7 @@
     <string name="gesture_network_leaf_disconnect">%1$s · prekini vezu</string>
     <string name="gesture_orb_open">Izbornik gesti</string>
     <string name="gesture_menu_more">Više…</string>
-    <string name="gesture_away_leaf_back">Povratak</string>
+    <string name="gesture_away_leaf_back">Natrag</string>
     <string name="gesture_menu_a11y_title">Izbornik gesti</string>
     <string name="gesture_menu_a11y_up">Jedna razina gore</string>
     <string name="gesture_menu_a11y_close">Zatvori</string>
@@ -2151,7 +2151,7 @@
     <string name="gesture_editor_delete_message">Izbrisat će se „%1$s” i sve stavke unutar tog segmenta.</string>
     <string name="gesture_editor_reset">Vrati zadano</string>
     <string name="gesture_editor_reset_title">Vratiti zadani izbornik?</string>
-    <string name="gesture_editor_reset_message">Vratit će se ugrađena struktura izbornika. Ništa se neće spremiti dok ne odabereš spremanje.</string>
+    <string name="gesture_editor_reset_message">Izbornik će se vratiti na ugrađeni raspored. Promjena se primjenjuje tek kad je spremiš.</string>
     <string name="gesture_editor_action_title">Radnja</string>
     <string name="gesture_editor_provider_title">Dinamički popis</string>
     <string name="gesture_editor_provider_limit">Broj stavki: %1$d</string>
@@ -2174,7 +2174,7 @@
     <string name="gesture_editor_violation_ring">Previše segmenata: %1$d od %2$d</string>
     <string name="gesture_editor_violation_depth">Previše razina ugnježđivanja (prsten %1$d)</string>
     <string name="gesture_editor_violation_label">Potrebna je oznaka</string>
-    <string name="gesture_editor_violation_duplicate">Dvostruki ID</string>
+    <string name="gesture_editor_violation_duplicate">ID se ponavlja</string>
     <string name="gesture_action_open_chat">Otvori razgovor</string>
     <string name="gesture_action_open_chat_list">Popis razgovora</string>
     <string name="gesture_action_next_unread">Sljedeći nepročitani razgovor</string>
@@ -2232,7 +2232,7 @@
     <string name="network_settings_avatar_saving">Spremanje avatara…</string>
     <string name="network_settings_avatar_sharing_available">Spremanjem se pohranjuje URL i od poslužitelja traži da ga podijeli ako to dopuštaju njegova ograničenja. motd ne prenosi slike.</string>
     <string name="network_settings_avatar_unavailable">Ova veza ne podržava dijeljenje avatara. URL ipak možete spremiti za vezu koja to podržava.</string>
-    <string name="network_settings_avatar_offline">Možete spremiti URL i dok niste povezani. motd pokušat će ga podijeliti kad se povežete s poslužiteljem koji to podržava.</string>
+    <string name="network_settings_avatar_offline">URL možete spremiti i bez veze. Kad se povežete s poslužiteljem koji podržava dijeljenje avatara, motd će ga pokušati podijeliti.</string>
     <string name="network_settings_avatar_save">Spremi avatar</string>
     <string name="network_settings_avatar_done">Gotovo</string>
     <string name="network_settings_avatar_clear">Spremi uklanjanje avatara</string>
@@ -2260,7 +2260,7 @@
     <string name="settings_composer_formatting_tools">Alati za oblikovanje</string>
     <string name="settings_composer_formatting_tools_desc">Prikaži mogućnosti oblikovanja među alatima za pisanje poruka.</string>
     <string name="settings_voice_message_button">Prikaži gumb za glasovne poruke</string>
-    <string name="settings_voice_message_button_desc">Prikaži gumb za snimanje u razgovorima u kojima IRC podržava glasovne poruke.</string>
+    <string name="settings_voice_message_button_desc">Prikaži gumb za snimanje u IRC razgovorima u kojima su glasovne poruke dostupne.</string>
     <string name="settings_nickname_tap_action">Radnja pri dodiru nadimka</string>
     <string name="settings_nickname_tap_action_desc">Odaberite što će se dogoditi kad dodirnete nadimak pošiljatelja poruke.</string>
     <string name="settings_nickname_tap_mention">Spomeni</string>
@@ -2302,7 +2302,7 @@
     <string name="settings_chat_sounds_pitch">Visina tona (u polutonovima)</string>
     <string name="settings_chat_sounds_melody">Melodija pri primanju</string>
     <string name="settings_chat_sounds_melody_musical_hint">Za melodiju pri primanju odaberite glazbenu varijaciju.</string>
-    <string name="settings_chat_sounds_burst_hint">Zvukovi primanja reproduciraju se najviše pet puta zaredom, a niz se ponavlja nakon dvije sekunde tišine.</string>
+    <string name="settings_chat_sounds_burst_hint">Kad poruke stižu u nizu, zvuk se čuje najviše pet puta. Nakon dvije sekunde tišine nove poruke ponovno pokreću zvuk.</string>
     <string name="settings_chat_sounds_preview_send">Preslušaj zvuk slanja</string>
     <string name="settings_chat_sounds_preview_receive">Preslušaj melodiju pri primanju</string>
     <string name="settings_chat_sounds_voice_soft_vibes">Blagi vibrafon</string>
@@ -2364,7 +2364,7 @@
     <string name="settings_swipe_to_reply">Prijeđi prstom za odgovor</string>
     <string name="settings_swipe_to_reply_desc">Za odgovor prijeđite prstom preko poruke. Opcija „Odgovori” i dalje je dostupna dugim pritiskom.</string>
     <string name="settings_voice_encryption">Zadano šifriraj glasovne poruke</string>
-    <string name="settings_voice_encryption_desc">Datoteke se prije prijenosa šifriraju algoritmom AES-GCM tako da ih pružatelj pohrane ne može dešifrirati. Poslužitelji i bounceri IRC i dalje vide ključ u poveznici.</string>
+    <string name="settings_voice_encryption_desc">Datoteke se prije prijenosa šifriraju algoritmom AES-GCM tako da ih pružatelj pohrane ne može dešifrirati. IRC poslužitelji i bounceri i dalje vide ključ u poveznici.</string>
     <string name="settings_voice_section">Glasovne poruke</string>
     <string name="chatlist_voice_message">Glasovna poruka</string>
     <string name="settings_voice_quality">Kvaliteta snimanja</string>
@@ -2434,7 +2434,7 @@
     <string name="settings_history_retention_custom_value">Prilagođeno · %1$s po kanalu</string>
     <string name="settings_retention_planner_analyzing">Mjerenje veličine baze podataka…</string>
     <string name="settings_retention_planner_note">Za izravne poruke zadržava se %1$d puta više zapisa po kategoriji nego za kanale. Veličine su procijenjene.</string>
-    <string name="settings_retention_rows_label">Broj zadržanih zapisa koji nisu o prisutnosti po kanalu</string>
+    <string name="settings_retention_rows_label">Broj zapisa po kanalu, bez zapisa o prisutnosti</string>
     <string name="settings_retention_size_label">Ciljna veličina baze podataka (MB)</string>
     <string name="settings_auto_compact">Automatski sažmi bazu</string>
     <string name="settings_auto_compact_desc">Nakon čišćenja ponovno zapiši datoteku baze podataka ako se može osloboditi barem toliko prostora. Time se baza podataka nakratko zaključava.</string>
@@ -2474,9 +2474,9 @@
     <string name="settings_bubble_corner_rounded">Zaobljeni</string>
     <string name="settings_bubble_corner_subtle">Blago zaobljeni</string>
     <string name="settings_bubble_corner_square">Pravokutni</string>
-    <string name="settings_bubble_corners_desc">Primjenjuje se na raspored „Udobno”</string>
+    <string name="settings_bubble_corners_desc">Vrijedi za prostrani raspored</string>
     <string name="settings_bubble_colors">Boje poruka i polja za unos</string>
-    <string name="settings_bubble_colors_desc">Odaberite pozadine poslanih i primljenih poruka u rasporedu „Udobno”. Polje za unos u svim rasporedima koristi boju primljenih poruka.</string>
+    <string name="settings_bubble_colors_desc">Odaberite pozadine poslanih i primljenih poruka u prostranom rasporedu. Polje za unos u svim rasporedima koristi boju primljenih poruka.</string>
     <string name="settings_bubble_color_composer_preview">Napišite poruku</string>
     <string name="settings_bubble_color_sent">Poslane poruke</string>
     <string name="settings_bubble_color_received">Primljene poruke</string>
@@ -2494,14 +2494,14 @@
     <string name="settings_bubble_color_tertiary_container">Nježna tercijarna</string>
     <string name="settings_bubble_color_custom">Prilagođena boja</string>
     <string name="settings_chat_shadows">Sjene u razgovoru</string>
-    <string name="settings_chat_shadows_desc">Dodaje dubinu oblačićima, avatarima i reakcijama u rasporedu „Udobno”</string>
+    <string name="settings_chat_shadows_desc">Dodaje dubinu oblačićima, avatarima i reakcijama u prostranom rasporedu</string>
     <string name="settings_wallpaper">Pozadina razgovora</string>
     <string name="settings_wallpaper_none">Bez pozadine</string>
     <string name="settings_people">Osobe</string>
     <string name="settings_friends">Prijatelji</string>
-    <string name="settings_fools">Budale</string>
-    <string name="settings_fools_mode">Zadana vidljivost poruka budala</string>
-    <string name="settings_fools_mode_desc">Primjenjuje se na budale za koje vrijedi globalna postavka vidljivosti.</string>
+    <string name="settings_fools">Nepoželjni korisnici</string>
+    <string name="settings_fools_mode">Zadani prikaz poruka nepoželjnih korisnika</string>
+    <string name="settings_fools_mode_desc">Vrijedi za nepoželjne korisnike za koje nije posebno postavljen prikaz poruka.</string>
     <string name="settings_fools_dimmed">Prigušeno</string>
     <string name="settings_fools_dimmed_desc">Prikazuje prigušene, ali čitljive poruke.</string>
     <string name="settings_fools_blur">Zamućeno do dodira</string>
@@ -2511,7 +2511,7 @@
     <string name="settings_fools_collapse_desc">Poruka se zamjenjuje oznakom koju možete dodirnuti.</string>
     <string name="settings_fools_hide">Skriveno</string>
     <string name="settings_fools_hide_desc">Poruke ostaju pohranjene, ali se ne prikazuju u uobičajenom prikazu razgovora.</string>
-    <string name="fool_settings_title">Postavke za budalu · %1$s</string>
+    <string name="fool_settings_title">Nepoželjan korisnik · %1$s</string>
     <string name="fool_visibility">Vidljivost</string>
     <string name="fool_visibility_inherit">Primijeni globalnu postavku (%1$s)</string>
     <string name="fool_notify_mentions">Obavijesti o spominjanjima i odgovorima</string>
@@ -2522,7 +2522,7 @@
     <string name="fool_notifications_direct">Spominjanja i odgovori: isključeno · Izravne poruke: uključeno</string>
     <string name="fool_notifications_both">Spominjanja i odgovori: uključeno · Izravne poruke: uključeno</string>
     <string name="friends_title">Prijatelji</string>
-    <string name="fools_title">Budale</string>
+    <string name="fools_title">Nepoželjni korisnici</string>
     <string name="nick_colors_title">Boje nadimaka</string>
     <string name="manage_add_nick_hint">Nadimak</string>
     <string name="manage_add">Dodaj</string>
@@ -2530,17 +2530,17 @@
     <string name="manage_color_auto">Automatski (bez prilagodbe)</string>
     <string name="dialog_cancel">Odustani</string>
     <string name="manage_empty_friends">Još nema prijatelja. Dodaj nadimak iznad ili upotrijebi profil člana.</string>
-    <string name="manage_empty_fools">Još nema budala. Dodaj nadimak iznad ili upotrijebi profil člana.</string>
+    <string name="manage_empty_fools">Na popisu još nema nepoželjnih korisnika. Upiši nadimak iznad ili dodaj osobu s njezina profila.</string>
     <string name="manage_empty_colors">Još nema prilagođenih boja. Dodaj nadimak da mu odabereš boju.</string>
     <string name="chat_fool_hidden">%1$s · Skriveno</string>
-    <string name="chat_fool_collapse">%1$s · Vrati prikaz budala</string>
+    <string name="chat_fool_collapse">%1$s · Vrati uobičajeni prikaz nepoželjnih korisnika</string>
     <string name="chat_fool_show_normally">%1$s · Prikaži kao i ostale</string>
-    <string name="chat_fool_expand_all">Prikaži budale</string>
-    <string name="chat_fool_collapse_all">Vrati prikaz budala</string>
+    <string name="chat_fool_expand_all">Prikaži nepoželjne korisnike</string>
+    <string name="chat_fool_collapse_all">Vrati uobičajeni prikaz nepoželjnih korisnika</string>
     <string name="chatlist_friends">Prijatelji</string>
     <string name="chatlist_recent">Nedavno</string>
-    <string name="chatlist_fools">Budale (%1$d)</string>
-    <string name="channelinfo_fools_section">Budale (%1$d)</string>
+    <string name="chatlist_fools">Nepoželjni korisnici (%1$d)</string>
+    <string name="channelinfo_fools_section">Nepoželjni korisnici (%1$d)</string>
     <plurals name="settings_nick_count">
         <item quantity="one">%d nadimak</item>
         <item quantity="few">%d nadimka</item>
@@ -2550,7 +2550,7 @@
     <string name="drawer_networks">Mreže</string>
     <string name="drawer_clear_filter">Prikaži sve razgovore</string>
     <string name="drawer_add_network">Dodaj mrežu</string>
-    <string name="drawer_feed">Globalni sažetak</string>
+    <string name="drawer_feed">Globalni tok poruka</string>
     <string name="drawer_go_offline">Prekini mrežnu vezu</string>
     <string name="drawer_go_online">Uspostavi mrežnu vezu</string>
     <string name="drawer_settings">Postavke</string>
@@ -2600,7 +2600,7 @@
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · preko %2$s</string>
     <string name="network_settings_managed_by">Upravlja: %1$s</string>
-    <string name="network_settings_managed_by_desc">Za prijenos i prijavu koristi se veza s soju</string>
+    <string name="network_settings_managed_by_desc">Za prijenos i prijavu koristi se veza s poslužiteljem soju</string>
     <string name="network_settings_server_messages">Poruke poslužitelja</string>
     <string name="network_settings_network_tools">Privatnost i alati za operatere</string>
     <string name="network_settings_network_tools_desc">Upravljaj pravilima zanemarivanja, utišanim razgovorima i naprednim operaterskim naredbama za IRC</string>
@@ -2608,7 +2608,7 @@
     <string name="network_tools_privacy_section">Privatnost</string>
     <string name="network_tools_ignore_hint">Nadimak ili maska</string>
     <string name="network_tools_ignore_help">Primjeri: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">Pravila vrijede samo za nove poruke na ovoj mreži u MOTD-u koje odgovaraju maski. Dodavanjem iste maske u istom načinu rada postojeće se pravilo zamjenjuje i uključuje.</string>
+    <string name="network_tools_ignore_scope">Pravila vrijede samo za nove poruke u aplikaciji motd na ovoj mreži koje odgovaraju maski. Dodavanjem iste maske u istom načinu rada postojeće se pravilo zamjenjuje i uključuje.</string>
     <string name="network_tools_ignore_selective_choice">Zadrži vidljivost poruka</string>
     <string name="network_tools_ignore_hard_help">Poruke koje odgovaraju maski skrivene su.</string>
     <string name="network_tools_ignore_selective_help">Odaberi što želiš isključiti. Ako se na poruku primjenjuje i pravilo skrivanja, ono ima prednost.</string>
@@ -2698,7 +2698,7 @@
     <string name="add_network_plaintext_title">Povezati se bez šifriranja?</string>
     <string name="add_network_plaintext_message">Vaša lozinka i poruke mogu biti vidljive na mreži. Nastavite samo ako ovaj poslužitelj ne podržava TLS.</string>
     <string name="add_network_plaintext_continue">Svejedno se poveži</string>
-    <string name="add_network_kind_network">Mreža IRC</string>
+    <string name="add_network_kind_network">IRC mreža</string>
     <string name="add_network_kind_bouncer">Posrednik</string>
     <string name="add_network_connect_save">Poveži se i spremi</string>
     <string name="add_network_duplicate">Ova veza već postoji. Promijenite podatke računa ili mreže.</string>
@@ -2770,11 +2770,11 @@
     <string name="bouncer_sasl_reset_message">Time se uklanjaju vjerodajnice za SASL i CertFP za %1$s.</string>
     <string name="bouncer_certfp_help">CertFP generira privatni ključ na sustavu soju i prebacuje ovu mrežu na SASL EXTERNAL.</string>
     <string name="bouncer_certfp_generate">Generiraj CertFP</string>
-    <string name="bouncer_certfp_show">Prikaži otiske prstiju</string>
+    <string name="bouncer_certfp_show">Prikaži otiske certifikata</string>
     <string name="bouncer_certfp_generate_title">Generirati novi certifikat?</string>
     <string name="bouncer_certfp_generate_message">Time se autentifikacija na nadređenom poslužitelju za %1$s zamjenjuje novim certifikatom.</string>
     <string name="bouncer_admin_users">Korisnici</string>
-    <string name="bouncer_admin_users_help">Izradite račune za soju i upravljajte njima. Destruktivne radnje zahtijevaju izričitu potvrdu.</string>
+    <string name="bouncer_admin_users_help">Izradite račune za soju i upravljajte njima. Radnje koje mogu izbrisati podatke morate izričito potvrditi.</string>
     <string name="bouncer_user_create">Dodaj korisnika</string>
     <string name="bouncer_user_create_title">Dodaj korisnika za soju</string>
     <string name="bouncer_user_update_title">Ažuriraj korisnika za soju</string>
@@ -2803,7 +2803,7 @@
     <string name="bouncer_console_command">Jedna naredba za BouncerServ</string>
     <string name="bouncer_console_help">Svaka se naredba šalje točno jednom. Osjetljivi argumenti skrivaju se u lokalnoj povijesti.</string>
     <string name="bouncer_console_unverified">Pomoć za naredbe nije provjerena. Nepodržane naredbe ne izvršavaju se i ne uzrokuju probleme.</string>
-    <string name="bouncer_console_empty">U predmemoriji još nema izlaza iz sustava BouncerServ.</string>
+    <string name="bouncer_console_empty">Još nema spremljenih odgovora servisa BouncerServ.</string>
     <string name="channel_list_title">Pregled kanala</string>
     <string name="channel_list_network">Mreža</string>
     <string name="channel_list_search_hint">Filtriraj nazive i teme</string>
@@ -2856,16 +2856,16 @@
     <string name="nick_sheet_message">Pošalji poruku</string>
     <string name="nick_sheet_mention">Spomeni</string>
     <string name="nick_private_note">Privatna bilješka</string>
-    <string name="nick_private_note_verifying">Provjera računa IRC…</string>
+    <string name="nick_private_note_verifying">Provjera IRC računa…</string>
     <string name="nick_sheet_invite_to_channel">Pozovi na kanal</string>
     <string name="nick_sheet_add_friend">Dodaj među prijatelje</string>
-    <string name="nick_sheet_remove_friend">Ukloni iz prijatelja</string>
-    <string name="nick_sheet_add_fool">Dodaj među budale</string>
-    <string name="nick_sheet_remove_fool">Ukloni iz budala</string>
-    <string name="nick_sheet_fool_settings">Postavke za budale</string>
+    <string name="nick_sheet_remove_friend">Ukloni s popisa prijatelja</string>
+    <string name="nick_sheet_add_fool">Dodaj među nepoželjne korisnike</string>
+    <string name="nick_sheet_remove_fool">Ukloni s popisa nepoželjnih korisnika</string>
+    <string name="nick_sheet_fool_settings">Postavke za nepoželjne korisnike</string>
     <string name="nick_sheet_ignore_network">Zanemari na ovoj mreži</string>
     <string name="nick_sheet_unignore_network">Prestani zanemarivati na ovoj mreži</string>
-    <string name="nick_sheet_ignore_help">Samo MOTD filtrira nove dolazne poruke s točno ovog nadimka. Nakon prestanka zanemarivanja i dalje se mogu primjenjivati druga pravila. Odbačene poruke ne mogu se vratiti.</string>
+    <string name="nick_sheet_ignore_help">Ovo pravilo filtrira nove poruke s točno ovog nadimka samo u aplikaciji motd. Ako prestanete zanemarivati taj nadimak, druga pravila i dalje mogu vrijediti. Odbačene poruke ne mogu se vratiti.</string>
     <string name="nick_sheet_ignore_failed">Nije moguće promijeniti pravilo zanemarivanja. Pokušajte ponovo.</string>
     <string name="nick_sheet_manage_ignore_rules">Upravljaj pravilima zanemarivanja</string>
     <string name="nick_sheet_give_op">Dodijeli status operatera</string>
@@ -2919,8 +2919,8 @@
     <string name="irc_invite_tap_channel">Dodirnite za slanje pozivnice</string>
     <string name="irc_invite_channel_action">Pozovi %1$s na %2$s</string>
     <string name="irc_invite_friend_action">Pozovi %1$s</string>
-    <string name="irc_invite_request_sent">Zahtjev za pozivnicu na %2$s poslan je za korisnika %1$s</string>
-    <string name="irc_invite_send_failed">Nije moguće poslati pozivnicu. Ponovo se povežite i pokušajte ponovo.</string>
+    <string name="irc_invite_request_sent">Poslan je zahtjev da se %1$s pozove na kanal %2$s</string>
+    <string name="irc_invite_send_failed">Pozivnica nije poslana. Ponovno se povežite pa pokušajte još jednom.</string>
     <string name="channelinfo_remove_ban">Ukloni zabranu</string>
     <string name="channelinfo_controls_title">Postavke kanala</string>
     <string name="channelinfo_group_join">Tko se može pridružiti</string>
@@ -2967,7 +2967,7 @@
     <string name="channelinfo_ban_mask_hint">Maska</string>
     <string name="channelinfo_ban_mask_help">Format: nickname!user@host – * odgovara bilo čemu</string>
     <string name="channelinfo_ban_mask_examples">Primjeri: alice!*@*, *!*@host.example.net</string>
-    <string name="channelinfo_ban_also_kick">Odmah i izbaci korisnika</string>
+    <string name="channelinfo_ban_also_kick">Odmah izbaci korisnika s kanala</string>
     <string name="channelinfo_ban_persists">Zabrane vrijede dok ih operater ne ukloni.</string>
     <string name="channelinfo_excepts_row">Iznimke od zabrana</string>
     <string name="channelinfo_excepts_dialog_title">Dodaj iznimku od zabrane</string>
@@ -3072,8 +3072,8 @@
     <string name="chatlist_archived_pull_hint">Nastavi povlačiti za prikaz arhiviranih razgovora</string>
     <string name="chatlist_archived_pull_armed">Nastavi držati…</string>
     <string name="chatlist_archived_reveal_action">Prikaži arhivirane razgovore</string>
-    <string name="chatlist_archived_revealed_announcement">Arhivirani razgovori prikazani su</string>
-    <string name="chatlist_archived_hidden_announcement">Arhivirani razgovori skriveni su</string>
+    <string name="chatlist_archived_revealed_announcement">Arhivirani razgovori sada su vidljivi</string>
+    <string name="chatlist_archived_hidden_announcement">Arhivirani razgovori sada su skriveni</string>
     <string name="chatlist_invitations">Pozivnice</string>
     <string name="chatlist_invitations_empty">Nema pozivnica</string>
     <plurals name="chatlist_invitations_count">
@@ -3098,7 +3098,7 @@
     <string name="chatlist_invitation_failed_hint">Pridruživanje nije uspjelo. Možeš pokušati ponovno ili zanemariti ovu pozivnicu.</string>
     <string name="bouncer_network_preset">Predložak mreže</string>
     <string name="channel_list_joining">Pridruživanje</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">motd</string>
     <string name="settings_wallpaper_deep_space">Duboki svemir</string>
     <string name="settings_wallpaper_retro_gaming">Retro videoigre</string>
     <string name="settings_wallpaper_radio_club">Radioklub</string>
@@ -3108,10 +3108,10 @@
     <string name="settings_wallpaper_linux">Linux</string>
     <string name="settings_wallpaper_systemcrafters">System Crafters</string>
     <string name="settings_wallpaper_japanese_countryside">Japansko selo</string>
-    <string name="settings_wallpaper_japanese_countryside_desc">Planinsko selo koje se mijenja u skladu s godišnjim dobom na telefonu.</string>
+    <string name="settings_wallpaper_japanese_countryside_desc">Planinsko selo koje se mijenja s godišnjim dobima prema datumu na telefonu.</string>
     <string name="settings_wallpaper_rainy_cafe">Kafić na kiši</string>
     <string name="settings_wallpaper_rainy_cafe_desc">Topli sjaj prozora, mokar pločnik i mirna lokva.</string>
-    <string name="settings_wallpaper_motd_arcade">Igraonica MOTD</string>
+    <string name="settings_wallpaper_motd_arcade">Igraonica motd</string>
     <string name="settings_wallpaper_motd_arcade_desc">Retro natpis igraonice čija neonska svjetla povremeno zatrepere cijelom dužinom.</string>
     <string name="settings_wallpaper_midnight_terminal">Ponoćni terminal</string>
     <string name="settings_wallpaper_midnight_terminal_desc">Stol s CRT monitorom pod promjenjivim gradskim nebom.</string>
@@ -3197,10 +3197,10 @@
     <string name="settings_font_custom_change">Promijeni</string>
     <string name="settings_font_custom_invalid">Datoteku fonta nije moguće učitati</string>
     <string name="contact_invite_create_title">Podijeli pozivnicu za kontakt</string>
-    <string name="contact_invite_no_connected_networks">Povežite se s mrežom IRC prije izrade pozivnice za kontakt.</string>
+    <string name="contact_invite_no_connected_networks">Prije izrade pozivnice za kontakt povežite se s IRC mrežom.</string>
     <string name="contact_invite_network_label">Povezana mreža</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
-    <string name="contact_invite_create_explanation">Vaš će se prijatelj povezati s ovom mrežom i otvoriti privatni razgovor s vašim trenutačnim nadimkom.</string>
+    <string name="contact_invite_create_explanation">Prijatelj će se povezati s ovom mrežom i otvoriti privatni razgovor s vama pod vašim trenutačnim nadimkom.</string>
     <string name="contact_invite_scan_compact">Prvim skeniranjem instalirajte ili otvorite motd, a drugim prihvatite pozivnicu.</string>
     <string name="contact_invite_qr_description">QR pozivnica za kontakt s korisnikom %1$s na mreži %2$s</string>
     <string name="contact_invite_share_qr">Podijeli QR kôd</string>
@@ -3282,13 +3282,13 @@
     <string name="account_setup_oftc_verify_help">OFTC zahtijeva kratku provjeru CAPTCHA prije nego što se račun može koristiti. Otvorite stranicu za potvrdu, dovršite provjeru i vratite se ovamo.</string>
     <string name="account_setup_open_verification">Otvori stranicu za potvrdu</string>
     <string name="account_setup_new_verification">Zatraži novu vezu za potvrdu</string>
-    <string name="account_setup_oftc_verified">Dovršio/la sam provjeru</string>
+    <string name="account_setup_oftc_verified">Provjera je dovršena</string>
     <string name="account_setup_creating">Izrada računa…</string>
     <string name="account_setup_signing_in">Spremanje računa i prijava…</string>
     <string name="account_setup_success">Račun je spreman</string>
     <string name="settings_nick_palette">Paleta boja nadimaka</string>
     <string name="settings_nick_palette_desc">Odaberite skup boja za nadimke i avatare.</string>
-    <string name="settings_nick_palette_disabled">Uključite opciju Obojeni nadimci da biste odabrali paletu.</string>
+    <string name="settings_nick_palette_disabled">Za odabir palete uključite opciju „Nadimci u boji”.</string>
     <string name="settings_group_connections">Veze</string>
     <string name="settings_group_experience">Korisničko iskustvo</string>
     <string name="settings_group_services">Usluge</string>
@@ -3309,7 +3309,7 @@
     <string name="settings_about_summary_search">Verzija, dijagnostika, licenca i poveznice projekta.</string>
     <string name="settings_upload_limit_desc_search">Postavite najveću dopuštenu veličinu za prijenos.</string>
     <string name="settings_networks_empty_title">Nema konfiguriranih mreža</string>
-    <string name="settings_networks_empty_message">Dodajte mrežu ili skenirajte pozivnicu da biste se počeli povezivati.</string>
+    <string name="settings_networks_empty_message">Za povezivanje dodajte mrežu ili skenirajte pozivnicu.</string>
     <string name="settings_network_supporting_status">%1$s · %2$s</string>
     <string name="network_settings_status_connected">Povezano</string>
     <string name="network_settings_status_attention">Potrebna je provjera</string>
@@ -3325,7 +3325,7 @@
     <string name="upload_backend_zero_x_zero_desc">Datoteke, fotografije i tekst · javna usluga</string>
     <string name="upload_backend_x0_at_desc">Datoteke, fotografije i tekst · 3–100 dana ovisno o veličini · bez mogućnosti brisanja</string>
     <string name="upload_backend_custom_desc">HTTPS krajnja točka kompatibilna s 0x0 · neobavezne vjerodajnice</string>
-    <string name="upload_backend_cnet_desc">Datoteke, fotografije i tekst · klizni rok od 180 dana · moguće brisanje</string>
+    <string name="upload_backend_cnet_desc">Datoteke, fotografije i tekst · 180 dana od posljednjeg pristupa · moguće brisanje</string>
     <string name="upload_backend_uguu_desc">Datoteke, fotografije i tekst · 3 sata</string>
     <string name="upload_backend_litterbox_desc">Datoteke, fotografije i tekst · 1–72 sata</string>
     <string name="upload_backend_catbox_desc">Datoteke, fotografije i tekst · dugotrajno čuvanje</string>
@@ -3367,7 +3367,7 @@
         <item quantity="other">%1$d mreža</item>
     </plurals>
     <string name="backup_preview_changes">Promjene: +%1$d · ~%2$d · −%3$d</string>
-    <string name="backup_preview_folders">Mape: %1$d · dodjele razgovora: %2$d</string>
+    <string name="backup_preview_folders">Mapa: %1$d · razgovora dodijeljenih mapama: %2$d</string>
     <string name="backup_preview_settings">Postavke: %1$s</string>
     <string name="backup_settings_general">Općenito</string>
     <string name="backup_settings_appearance">Izgled</string>
@@ -3417,7 +3417,7 @@
     </plurals>
     <string name="network_settings_remove_local_mirrors">Ukloni lokalne kopije</string>
     <string name="network_settings_keep_local_mirrors">Zadrži lokalne kopije</string>
-    <string name="network_settings_reality_ingress_help">Glavno računalo i priključak u URI-ju VLESS javna su ulazna točka tunela. Glavno računalo i priključak poslužitelja i dalje određuju odredište IRC posrednika unutar tog tunela.</string>
+    <string name="network_settings_reality_ingress_help">Adresa i priključak u VLESS URI-ju označavaju javni ulaz u tunel. Adresa i priključak poslužitelja određuju do kojeg IRC posrednika vodi tunel.</string>
     <string name="settings_voice_quality_data_saver">Ušteda podataka</string>
     <string name="settings_voice_quality_balanced">Uravnotežena</string>
     <string name="settings_voice_quality_high">Visoka</string>
@@ -3443,8 +3443,8 @@
     <string name="dcc_state_removed">Uklonjeno</string>
     <string name="settings_conversation_section">Razgovor</string>
     <string name="settings_voice_audio_section">Glas i zvuk</string>
-    <string name="settings_media_disabled_explanation">Uključite opciju Prikaži slike da biste postavili automatsko učitavanje medija.</string>
-    <string name="settings_auto_away_disabled_explanation">Uključite opciju Odsutnost u pozadini da biste to postavili.</string>
+    <string name="settings_media_disabled_explanation">Za postavljanje automatskog učitavanja medija uključite „Prikaži slike i videozapise”.</string>
+    <string name="settings_auto_away_disabled_explanation">Za ovu postavku uključite „Odsutnost dok je aplikacija u pozadini”.</string>
     <string name="add_network_preset_tls_endpoint">%1$s:%2$d · TLS</string>
     <string name="add_network_preset_plain_endpoint">%1$s:%2$d · %3$s</string>
     <string name="manage_color_hue">Nijansa %1$d°</string>
@@ -3486,8 +3486,8 @@
     <string name="ai_error_invalid_output">Generirani tekst nije valjan</string>
     <string name="ai_error_no_text">Nema teksta za prijevod</string>
     <string name="ai_text_translate_message">Prevedi poruku</string>
-    <string name="ai_text_quality_caveat">Eksperimentalno: provjerite rezultat. Značenje, činjenice i jezični izraz mogu biti netočni. Rezultat je običan tekst i izvorno se oblikovanje IRC gubi.</string>
-    <string name="ai_text_composer_context">Pregledajte novu verziju prije nego što je primijenite na skicu.</string>
+    <string name="ai_text_quality_caveat">Eksperimentalno: provjerite prijevod. Može sadržavati pogreške u značenju, činjenicama ili jeziku. Prijevod je običan tekst, bez izvornog IRC oblikovanja.</string>
+    <string name="ai_text_composer_context">Pregledajte novu verziju prije nego što je primijenite na nacrt.</string>
     <string name="ai_text_message_context">Prevedite na uređaju bez izmjene ove poruke.</string>
     <string name="ai_text_edit">Ispravljanje teksta</string>
     <string name="ai_text_writing_styles">Stilovi pisanja</string>
@@ -3577,8 +3577,8 @@
     <string name="settings_example_hidden_row">Primjer je skriven, a okolne poruke ostaju vidljive.</string>
     <string name="settings_reply_example_fallback">Primjer s poslužiteljskim oznakama odgovora. Bez oznaka odgovora i dalje je potreban prefiks pošiljatelja.</string>
     <string name="settings_deleted_example_text">Poruku je izbrisao Sam</string>
-    <string name="settings_fool_global_scope">Zadana postavka za sve osobe na popisu budala.</string>
-    <string name="settings_fool_person_scope">Postavka za ovu osobu vrijedi u svim razgovorima. Opcija „Prikaži budale” otkriva ih samo do izlaska iz razgovora.</string>
+    <string name="settings_fool_global_scope">Zadana postavka za sve na popisu nepoželjnih korisnika.</string>
+    <string name="settings_fool_person_scope">Postavka za ovu osobu vrijedi u svim razgovorima. Opcija „Prikaži nepoželjne korisnike” prikazuje njihove poruke samo do izlaska iz razgovora.</string>
     <string name="settings_presence_inherited_scope">Ovaj razgovor koristi opću postavku prisutnosti. Odabir se odmah sprema.</string>
     <string name="settings_presence_chat_scope">Zasebna postavka prisutnosti za ovaj razgovor. Odabir se odmah sprema.</string>
     <string name="settings_mentions_example_feed">Primjer aktivnosti: Alex vas je spomenuo na kanalu #garden.</string>
@@ -3602,12 +3602,12 @@
     <string name="settings_avatar_preview_failed">Sliku nije bilo moguće učitati putem ove mreže. Provjerite rutu mreže ili ponovno pokušajte otvoriti pregled.</string>
     <string name="settings_avatar_use_image">Upotrijebi sliku</string>
     <string name="settings_avatar_inspection_hidden">Avatari ostaju skriveni u razgovorima. Ovdje možete samo provjeriti oblik slike.</string>
-    <string name="settings_voice_profile_scope">Profil glasa pohranjen je na uređaju i vrijedi za sve razgovore. Odaberite „Spremi” za primjenu postavki. Proba glasa ne uključuje čitanje naglas tijekom trenutačnog posjeta razgovoru.</string>
+    <string name="settings_voice_profile_scope">Ove se postavke glasa čuvaju na uređaju i vrijede za sve razgovore. Primjenjuju se kad ih spremite. Preslušavanje glasa ne uključuje čitanje poruka u otvorenom razgovoru.</string>
     <string name="settings_avatar_local_preview_failed">Pretpregled ove lokalne slike nije dostupan. Odaberite drugu sliku. Trenutačni avatar nije promijenjen.</string>
-    <string name="settings_gesture_preview_empty">Ova skica nema stavki. U uređivaču dodajte radnju, podizbornik ili pružatelja.</string>
+    <string name="settings_gesture_preview_empty">Ovaj izbornik još nema stavki. U uređivaču dodajte radnju, podizbornik ili dinamički popis.</string>
     <string name="settings_device_preferences_scope">Postavke se pohranjuju na uređaju i vrijede za sve razgovore.</string>
-    <string name="settings_chat_visit_scope">Samo za ovaj posjet razgovoru</string>
-    <string name="settings_local_media_required">Odabrana stavka nije lokalna datoteka. U izborniku za odabir odaberite drugu datoteku ili sliku.</string>
+    <string name="settings_chat_visit_scope">Samo dok je ovaj razgovor otvoren</string>
+    <string name="settings_local_media_required">Odabrana stavka nije lokalna datoteka. Odaberite drugu datoteku ili sliku.</string>
     <string name="settings_local_image_preview_failed">Nije moguće prikazati pretpregled ove lokalne slike. Odaberite drugu sliku.</string>
     <string name="read_aloud_rate_name">Brzina</string>
     <string name="read_aloud_pitch_name">Visina glasa</string>
@@ -3638,7 +3638,7 @@
     <string name="settings_emoji_cancel">Otkaži preuzimanje</string>
     <string name="settings_emoji_progress">Preuzimanje: %1$s od %2$s</string>
     <string name="settings_emoji_sample_error">Usporedbu nije moguće učitati. Emojiji sustava i dalje su dostupni.</string>
-    <string name="irc_link_title">Poveznica na kanal IRC</string>
+    <string name="irc_link_title">Poveznica na IRC kanal</string>
     <string name="irc_link_endpoint">%1$s · %2$s</string>
     <string name="irc_link_tls">TLS</string>
     <string name="irc_link_plaintext">Nešifrirano</string>
@@ -3648,7 +3648,7 @@
     <string name="irc_link_no_match">Nijedna spremljena veza ne odgovara ovom poslužitelju. Najprije postavite mrežu pa ponovno otvorite poveznicu za pridruživanje.</string>
     <string name="irc_link_setup">Postavi mrežu…</string>
     <string name="irc_link_open">Otvori %1$s</string>
-    <string name="irc_link_join">Pridruži se: %1$s</string>
+    <string name="irc_link_join">Pridruži se kanalu %1$s</string>
     <string name="irc_link_connect">Poveži se i pridruži se</string>
     <string name="irc_link_connecting">Povezivanje…</string>
     <string name="irc_link_joining">Čekanje da poslužitelj potvrdi pridruživanje…</string>
@@ -3679,8 +3679,8 @@
     <string name="scheduled_reply_unsupported">Odgovore nije moguće zakazati. Uklonite odgovor prije zakazivanja teksta.</string>
     <string name="scheduled_attachment_unsupported">Privitke nije moguće zakazati. Uklonite privitak ili glasovnu snimku da biste zakazali samo tekst.</string>
     <string name="scheduled_chat_unavailable">Za ovaj razgovor više nije moguće zakazivati poruke.</string>
-    <string name="scheduled_draft_changed">Skica je izmijenjena. Ponovno otvorite zakazivanje da biste upotrijebili trenutačnu skicu.</string>
-    <string name="scheduled_save_failed">Poruku nije moguće zakazati. Skica je zadržana.</string>
+    <string name="scheduled_draft_changed">Nacrt se promijenio. Ponovno otvorite zakazivanje da biste upotrijebili trenutačni nacrt.</string>
+    <string name="scheduled_save_failed">Poruku nije moguće zakazati. Nacrt je sačuvan.</string>
     <string name="scheduled_update_failed">Zakazanu poruku nije moguće ažurirati.</string>
     <string name="scheduled_entry_changed">Poruka je izmijenjena ili je slanje već počelo. Pregledajte popis pa pokušajte ponovno.</string>
     <string name="scheduled_confirm">Zakaži</string>
@@ -3705,7 +3705,7 @@
     <string name="scheduled_duplicate_warning">Ova je poruka možda već poslana. Ako je ponovno zakažete, mogla bi se poslati dvaput.</string>
     <string name="scheduled_duplicate_acknowledge">Razumijem da bi se poruka mogla poslati dvaput</string>
     <string name="scheduled_requeue">Zakaži ponovno</string>
-    <string name="scheduled_formatting_help">Kodovi za oblikovanje IRC tijekom uređivanja prikazuju se kao simboli.</string>
+    <string name="scheduled_formatting_help">Dok uređujete poruku, IRC kodovi za oblikovanje prikazuju se kao simboli.</string>
     <string name="chat_keyboard_shortcuts">Tipkovni prečaci</string>
     <string name="chat_keyboard_previous">Prethodni razgovor · <xliff:g id="keyboard_shortcut">Ctrl+F7</xliff:g></string>
     <string name="chat_keyboard_next">Sljedeći razgovor · <xliff:g id="keyboard_shortcut">Ctrl+F8</xliff:g></string>
@@ -3738,7 +3738,7 @@
     <string name="wallpaper_workshop_add_icons">Dodaj ikone</string>
     <string name="wallpaper_workshop_search">Pretraži ikone</string>
     <string name="wallpaper_workshop_all">Sve</string>
-    <string name="wallpaper_workshop_category_motd">MOTD</string>
+    <string name="wallpaper_workshop_category_motd">motd</string>
     <string name="wallpaper_workshop_category_tech">Tehnologija</string>
     <string name="wallpaper_workshop_category_computer">Računalna oprema</string>
     <string name="wallpaper_workshop_category_emoji">Emojiji i memovi</string>
@@ -3771,7 +3771,7 @@
     <string name="wallpaper_workshop_size">Veličina</string>
     <string name="wallpaper_workshop_size_mode">Način određivanja veličine</string>
     <string name="wallpaper_workshop_density">Gustoća</string>
-    <string name="wallpaper_workshop_density_hint">Ako dizajn ima motive za popunjavanje, veća gustoća smješta više motiva u praznine bez smanjivanja glavnih ikona.</string>
+    <string name="wallpaper_workshop_density_hint">Ako dizajn ima ikone za popunjavanje, povećanjem gustoće u praznine stane više motiva. Glavne ikone ostaju iste veličine.</string>
     <string name="wallpaper_workshop_rotation">Zakretanje</string>
     <string name="wallpaper_workshop_rotation_mode">Način zakretanja</string>
     <string name="wallpaper_workshop_auto">Automatski</string>
@@ -3833,8 +3833,8 @@
     <string name="system_channel_playback">Trenutačna reprodukcija</string>
     <string name="system_invitation_body">%1$s vam šalje pozivnicu za %2$s</string>
     <string name="system_invitation_unknown_sender">Netko</string>
-    <string name="system_transfer_offer_body">DCC nudi datoteku: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">DCC nudi datoteku: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">Ponuda datoteke putem DCC-a: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">Ponuda datoteke putem DCC-a: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d B</string>
     <string name="system_transfer_size_kib">%1$d KiB</string>
     <string name="system_transfer_size_mib">%1$d MiB</string>

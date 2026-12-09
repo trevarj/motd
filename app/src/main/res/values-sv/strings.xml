@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="chat_dialog_close">Stäng</string>
     <string name="chat_long_draft_title">Långt utkast</string>
-    <string name="chat_long_draft_prompt">Vill du ladda upp utkastet som ett textklipp eller skicka det som IRC vanliga meddelanden?</string>
+    <string name="chat_long_draft_prompt">Vill du ladda upp utkastet som ett textklipp eller skicka det som vanliga IRC-meddelanden?</string>
     <string name="chat_long_draft_upload">Ladda upp som textklipp</string>
     <string name="chat_long_draft_send">Skicka som meddelanden</string>
     <string name="chat_composer_collapse_editor">Fäll ihop formateringsredigeraren</string>
@@ -18,7 +18,7 @@
     <string name="chat_format_color">Färg</string>
     <string name="chat_format_clear">Rensa formatering</string>
     <string name="chat_format_markdown">Formatera med Markdown</string>
-    <string name="chat_color_title">Färg för IRC</string>
+    <string name="chat_color_title">IRC-färg</string>
     <string name="chat_color_apply">Tillämpa</string>
     <string name="chat_color_text">Text</string>
     <string name="chat_color_background">Bakgrund</string>
@@ -166,13 +166,13 @@
     </plurals>
     <string name="chat_ebooks_help">Boksökning · Så fungerar det</string>
     <string name="chat_ebooks_help_title">Boksökning i #ebooks</string>
-    <string name="chat_ebooks_help_body">Ett tomt utkast börjar med @Search. Lägg till titel eller författare och tryck själv på Skicka.\n@Search eller @Searchook följt av titel eller författare är vanlig kanaltext.\n@TEXTBOOKS hänvisar till kanalens instruktioner för läroböcker.\n@Oatmeal används för nya böcker.\n@sbclient ger hjälp med mIRC. För filer krävs DCC.\n\nTryck på #ebooks ovan för att läsa det aktuella kanalämnet.\n\nTryck på ”DCC erbjudanden” här för att granska inkommande erbjudanden på nätverket (de är inte kopplade till någon sökning). Välj Ta emot resultat privat för ett ZIP-erbjudande om du vill använda tillfällig lagring som bara appen har åtkomst till (högst 16 MiB). För privata eller lokala slutpunkter måste du fortfarande välja Tillåt en gång. Med övriga sparalternativ väljer du var filen ska sparas. Samma erbjudande finns kvar i chatten med avsändaren.\n\nNär du har tagit emot en ZIP-fil med resultat trycker du på Visa resultat i det slutförda erbjudandet, eller använder Öppna ZIP-fil med resultat för att välja en fil manuellt. Begär skickar kanalmeddelandet direkt. Spara sedan även bokens DCC via ”DCC erbjudanden” här.</string>
+    <string name="chat_ebooks_help_body">Ett tomt utkast börjar med @Search. Lägg till titel eller författare och tryck själv på Skicka.\n@Search eller @Searchook följt av titel eller författare är vanlig kanaltext.\n@TEXTBOOKS hänvisar till kanalens instruktioner för läroböcker.\n@Oatmeal används för nya böcker.\n@sbclient ger hjälp med mIRC. För filer krävs DCC.\n\nTryck på #ebooks ovan för att läsa det aktuella kanalämnet.\n\nTryck på ”DCC-erbjudanden” här för att granska inkommande erbjudanden på nätverket (de är inte kopplade till någon sökning). Välj Ta emot resultat privat för ett ZIP-erbjudande om du vill använda tillfällig lagring som bara appen har åtkomst till (högst 16 MiB). För privata eller lokala slutpunkter måste du fortfarande välja Tillåt en gång. Med övriga sparalternativ väljer du var filen ska sparas. Samma erbjudande finns kvar i chatten med avsändaren.\n\nNär du har tagit emot en ZIP-fil med resultat trycker du på Visa resultat i det slutförda erbjudandet, eller använder Öppna ZIP-fil med resultat för att välja en fil manuellt. Begär skickar kanalmeddelandet direkt. När boken sedan erbjuds via DCC kan du spara den under ”DCC-erbjudanden” här.</string>
     <string name="chat_ebooks_open_results">Öppna ZIP-fil med resultat</string>
     <plurals name="chat_ebooks_offers">
-        <item quantity="one">DCC erbjudande (%1$d)</item>
-        <item quantity="other">DCC erbjudanden (%1$d)</item>
+        <item quantity="one">DCC-erbjudande (%1$d)</item>
+        <item quantity="other">DCC-erbjudanden (%1$d)</item>
     </plurals>
-    <string name="chat_ebooks_offers_empty">DCC erbjudanden (%1$d) · Inga erbjudanden än</string>
+    <string name="chat_ebooks_offers_empty">DCC-erbjudanden (%1$d) · Inga erbjudanden än</string>
     <string name="chat_ebooks_offers_explanation">Inkommande erbjudanden på det här nätverket. De matchas inte mot någon sökning. Kontrollera avsändaren och slutpunkten innan du sparar.</string>
     <string name="chat_ebooks_offers_hint">Inga erbjudanden än. Skicka en sökning eller begäran i #ebooks och titta sedan här. Erbjudanden kan komma senare.</string>
     <string name="chat_ebooks_offer_from">Från %1$s</string>
@@ -180,7 +180,7 @@
     <string name="chat_ebooks_allow_receive_privately">Tillåt en gång och ta emot resultat privat</string>
     <string name="chat_ebooks_view_results">Visa resultat</string>
     <string name="chat_ebooks_results_title">Bokresultat</string>
-    <string name="chat_ebooks_results_explanation">Inkommande erbjudanden finns under ”DCC erbjudanden” här och i chatten med avsändaren. Inget erbjudande matchas mot den här sökningen. Begär skickar kanalmeddelandet direkt.</string>
+    <string name="chat_ebooks_results_explanation">Inkommande erbjudanden finns under ”DCC-erbjudanden” här och i chatten med avsändaren. Inget erbjudande matchas mot den här sökningen. Begär skickar kanalmeddelandet direkt.</string>
     <string name="chat_ebooks_request">Begär</string>
     <string name="chat_ebooks_cannot_open">Det går inte att öppna ZIP-filen med resultat</string>
     <string name="chat_ebooks_invalid_zip">Ogiltig ZIP-fil med resultat</string>
@@ -230,7 +230,7 @@
     <string name="read_aloud_room_invalid">Den här konversationen är inte tillgänglig eller är tystad.</string>
     <string name="read_aloud_failed">Uppläsningen misslyckades. Välj en installerad offlineröst och försök igen.</string>
     <string name="read_aloud_audio_interruption">Uppläsningen stoppades eftersom en annan app behöver använda ljudet.</string>
-    <string name="read_aloud_no_longer_eligible">Villkoren för uppläsning är inte längre uppfyllda.</string>
+    <string name="read_aloud_no_longer_eligible">Det går inte längre att läsa upp meddelandet.</string>
     <string name="read_aloud_focus_denied">Ljudfokus beviljades inte. Pausa annat ljud och försök igen.</string>
     <string name="read_aloud_start_failed">Det gick inte att starta det syntetiska talet.</string>
     <string name="read_aloud_play_failed">Det gick inte att spela upp det syntetiska talet.</string>
@@ -319,8 +319,8 @@
     <string name="invite_error_invalid_network_name">Ogiltigt nätverksnamn</string>
     <string name="invite_error_invalid_server_host">Ogiltigt servervärdnamn</string>
     <string name="invite_error_invalid_server_port">Ogiltig serverport</string>
-    <string name="invite_error_invalid_certificate_pin">Ogiltig certifikatpinne</string>
-    <string name="invite_error_plaintext_certificate_pin">En inbjudan i klartext kan inte innehålla en certifikatpinne</string>
+    <string name="invite_error_invalid_certificate_pin">Ogiltigt certifikatavtryck</string>
+    <string name="invite_error_plaintext_certificate_pin">En inbjudan i klartext kan inte innehålla ett certifikatavtryck</string>
     <string name="invite_error_invalid_channel">Ogiltig kanal</string>
     <string name="invite_error_invalid_channel_key">Ogiltig kanalnyckel</string>
     <string name="invite_error_invalid_contact_nickname">Ogiltigt smeknamn för kontakten</string>
@@ -403,8 +403,8 @@
     <string name="palette_editor_light">Ljust</string>
     <string name="palette_editor_dark">Mörkt</string>
     <string name="palette_editor_compact">Kompakt</string>
-    <string name="palette_editor_comfortable">Rymligt</string>
-    <string name="palette_editor_two_line">Två rader</string>
+    <string name="palette_editor_comfortable">Luftig</string>
+    <string name="palette_editor_two_line">Tvåradig</string>
     <string name="palette_editor_duplicate">Duplicera</string>
     <string name="palette_editor_name">Palettnamn</string>
     <string name="palette_editor_name_error">Ange ett namn med 1–64 tecken utan kontrolltecken.</string>
@@ -412,8 +412,8 @@
     <string name="palette_editor_add_light">Lägg till ljust läge</string>
     <string name="palette_editor_add_dark">Lägg till mörkt läge</string>
     <string name="palette_editor_remove_mode">Ta bort det här läget</string>
-    <string name="palette_editor_mode_seed">Nya lägen utgår från MOTD:s varumärkesfärger. Minst ett läge måste finnas kvar.</string>
-    <string name="palette_editor_neutral_mask">Använd temats textfärger är avstängt. Neutrala textfärger kan därför dölja dina egna textfärger. Inställningen ändras inte när du sparar.</string>
+    <string name="palette_editor_mode_seed">Nya lägen utgår från motd:s varumärkesfärger. Minst ett läge måste finnas kvar.</string>
+    <string name="palette_editor_neutral_mask">Inställningen ”Använd temats textfärger” är avstängd. Neutrala textfärger kan därför dölja dina egna textfärger. Inställningen ändras inte när du sparar.</string>
     <string name="palette_editor_black_mask">Helsvart döljer mörka bakgrunds- och ytfärger i förhandsvisningen av den tillämpade paletten, men inte i palettfilen.</string>
     <string name="palette_editor_nick_mask">Din nuvarande inställning för smeknamn döljer de här färgproverna. Välj Temats smeknamnsfärger under Utseende för att använda dem. Inställningen ändras inte när du sparar.</string>
     <string name="palette_editor_primary">Primär accentfärg</string>
@@ -464,10 +464,10 @@
     <string name="palette_create">Skapa palett</string>
     <string name="palette_import">Importera</string>
     <string name="palette_device_colors">Enhetens färger</string>
-    <string name="palette_brand">MOTD</string>
-    <string name="palette_empty_yours">Inga sparade paletter. Skapa en palett eller importera en MOTD-palettfil.</string>
+    <string name="palette_brand">motd</string>
+    <string name="palette_empty_yours">Inga sparade paletter. Skapa en palett eller importera en palettfil för motd.</string>
     <string name="palette_empty_community">Det finns ännu inga paletter från communityn. Skapa en palett med både ljust och mörkt läge för att bidra.</string>
-    <string name="palette_contribution">Exportera en palett med både ljust och mörkt läge och skicka sedan in filen via MOTD:s palettarkiv. Inget laddas upp automatiskt.</string>
+    <string name="palette_contribution">Exportera en palett med både ljust och mörkt läge och skicka sedan in filen via motd:s palettarkiv. Inget laddas upp automatiskt.</string>
     <string name="palette_contribute">Bidra</string>
     <string name="palette_delete_title">Vill du radera paletten?</string>
     <string name="palette_delete_active">Den här paletten är vald. Om du raderar den återställs bara de lägen där den används till Enhetens färger. Färgläget ändras inte.</string>
@@ -501,7 +501,7 @@
     <string name="profile_editor_rejected">Servern nekade ändringen.</string>
     <string name="profile_editor_invalid">Värdet är ogiltigt för det här fältet eller överskrider nätverkets gränser.</string>
     <string name="profile_editor_no_access">Du har inte längre behörighet att ändra den här profilen.</string>
-    <string name="profile_editor_edit_help">Publicera skickar ditt utkast. Ta bort raderar värdet på servern.</string>
+    <string name="profile_editor_edit_help">Välj Publicera för att skicka ditt utkast eller Ta bort för att radera värdet på servern.</string>
     <string name="profile_editor_avatar">Profilbild</string>
     <string name="profile_editor_bot">Botprogramvara</string>
     <string name="profile_editor_color">Färg</string>
@@ -517,7 +517,7 @@
     <string name="settings_profile_display_name_first">Visningsnamn först</string>
     <string name="settings_profile_display_name_first_summary">Visa visningsnamn från IRC-profiler före smeknamn och kanalnamn. Båda namnen visas fortfarande.</string>
     <string name="nick_profile_heading">Profil</string>
-    <string name="nick_profile_irc_details">Detaljer för IRC</string>
+    <string name="nick_profile_irc_details">IRC-uppgifter</string>
     <string name="bouncer_command_completed">Kommandot har slutförts</string>
     <string name="bouncer_command_disconnected">Anslut soju-kontot för att köra kommandon</string>
     <string name="bouncer_command_failed">BouncerServ-kommandot misslyckades</string>
@@ -781,7 +781,7 @@
     <string name="network_activity_active">Aktuella problem · %1$d</string>
     <string name="network_activity_recent">Senaste aktivitet · %1$d</string>
     <string name="network_activity_no_issues">Inga obekräftade problem</string>
-    <string name="network_activity_session_note">Gäller bara den här sessionen. Rensning tar bort senaste aktivitet, inte pågående problem.</string>
+    <string name="network_activity_session_note">Gäller bara den här sessionen. När du rensar tas den senaste aktiviteten bort. Pågående problem finns kvar.</string>
     <string name="network_activity_show">Visa</string>
     <string name="network_activity_hide">Dölj</string>
     <string name="network_activity_show_recent">Visa senaste nätverksaktivitet</string>
@@ -859,12 +859,12 @@
     <string name="new_sheet_channel_no_prefixes">Det här nätverket anger inga kanalprefix.</string>
     <string name="new_sheet_joining">Går med …</string>
     <string name="chatlist_join_invalid_channel">Ange ett kanalnamn med ett prefix som stöds av nätverket.</string>
-    <string name="chatlist_join_connection_lost">Nätverket är inte redo för kanalanslutning. Anslut till nätverket och försök igen.</string>
+    <string name="chatlist_join_connection_lost">Det går inte att gå med i kanalen än. Anslut till nätverket och försök igen.</string>
     <string name="new_sheet_channel_key_optional">Kanalnyckel (valfritt)</string>
     <string name="new_sheet_channel_key">Kanalnyckel</string>
     <string name="new_sheet_hide_channel_key">Dölj fältet för kanalnyckel</string>
-    <string name="new_sheet_expanded">Expanderad</string>
-    <string name="new_sheet_collapsed">Minimerad</string>
+    <string name="new_sheet_expanded">Utfälld</string>
+    <string name="new_sheet_collapsed">Hopfälld</string>
     <string name="new_sheet_nick_hint">Smeknamn</string>
     <string name="new_sheet_nick_guidance">Ange ett smeknamn. Kända smeknamn visas som förslag.</string>
     <string name="new_sheet_browse">Bläddra bland kanaler</string>
@@ -898,8 +898,8 @@
     <string name="onboarding_certificate_help">Om certifikatfiler</string>
     <string name="onboarding_nickserv_options">Inloggning med NickServ (valfritt)</string>
     <string name="onboarding_connection_details">Anslutningsuppgifter</string>
-    <string name="onboarding_disclosure_expanded">Expanderad</string>
-    <string name="onboarding_disclosure_collapsed">Minimerad</string>
+    <string name="onboarding_disclosure_expanded">Utfälld</string>
+    <string name="onboarding_disclosure_collapsed">Hopfälld</string>
     <string name="onboarding_field_host">Värd</string>
     <string name="onboarding_field_port">Port</string>
     <string name="onboarding_field_tls">Använd TLS</string>
@@ -940,7 +940,7 @@
     <string name="network_guidance_rizon">Nytt konto: Ställ in Autentisering på Ingen, anslut, registrera ditt smeknamn och bekräfta din e-postadress. Gå sedan tillbaka till Nätverksinställningar. Befintligt konto: Välj SASL PLAIN. I Användarnamn för SASL anger du ditt registrerade smeknamn eller konto. I Lösenord anger du ditt lösenord för NickServ.</string>
     <string name="network_guidance_snoonet">Nytt konto: Ställ in Autentisering på Ingen, anslut, registrera ditt smeknamn och verifiera det. Gå sedan tillbaka till Nätverksinställningar. Befintligt konto: Välj SASL PLAIN. I Användarnamn för SASL anger du ditt huvudsakliga NickServ-konto. I Lösenord anger du kontots lösenord.</string>
     <string name="network_guidance_irchighway">IRCHighWay stöder inte SASL. Registrera ditt smeknamn när du har anslutit. Gå sedan tillbaka hit, välj Ingen, fyll i Lösenord för NickServ och välj Endast lösenord.</string>
-    <string name="network_guidance_quakenet">Q-konton på QuakeNet är varken SASL- eller NickServ-konton. Låt motd-autentisering vara inställt på Ingen och registrera ett Q-konto. När du har anslutit autentiserar du dig manuellt enligt den officiella proceduren för /auth.</string>
+    <string name="network_guidance_quakenet">Q-konton på QuakeNet är varken SASL- eller NickServ-konton. Låt inställningen Autentisering i motd stå kvar på Ingen och registrera ett Q-konto. När du har anslutit autentiserar du dig manuellt enligt den officiella proceduren för /auth.</string>
     <string name="network_guidance_undernet">Smeknamn på Undernet registreras inte. Användarnamnet för CService är separat. Låt Autentisering vara inställt på Ingen. Om du vill logga in vid anslutning fyller du i Serverlösenord enligt den officiella PASS-syntaxen, till exempel +x! username password. Den här förinställningen använder ingen kryptering.</string>
     <string name="network_guidance_registration_link">Registreringsguide</string>
     <string name="network_guidance_login_link">Guide för inloggning/SASL</string>
@@ -1001,7 +1001,7 @@
     <string name="settings_show_folder_chats_in_all_desc">Visa även chattar som ligger i mappar på fliken Alla.</string>
     <string name="settings_show_folder_chats_in_all_disabled_explanation">Välj Flikar under Mappar i chattlistan för att ändra den här inställningen.</string>
     <string name="settings_seasonal_wordmarks">Dolda säsongsöverraskningar</string>
-    <string name="settings_seasonal_wordmarks_desc">Visa högtidsmotiv som går att trycka på i chattlistans ordmärke.</string>
+    <string name="settings_seasonal_wordmarks_desc">Visa högtidsmotiv som går att trycka på på motd-logotypen i chattlistan.</string>
     <string name="settings_delivery">Meddelandeleverans</string>
     <string name="settings_notifications">Aviseringar</string>
     <string name="settings_notifications_summary">Aviseringar, bevakningar och förhandsvisningar av meddelanden</string>
@@ -1085,7 +1085,7 @@
         <item quantity="other">%1$d av %2$d nätverk är skyddade</item>
     </plurals>
     <string name="settings_delivery_push_last_success">Senaste lyckade leverans: %1$s</string>
-    <string name="settings_delivery_push_scope">Push levererar direktmeddelanden och höjdpunkter från kanaler. Resten av kanalhistoriken synkroniseras när du öppnar appen.</string>
+    <string name="settings_delivery_push_scope">Push levererar direktmeddelanden och meddelanden där du omnämns i en kanal. Resten av kanalhistoriken synkroniseras när du öppnar appen.</string>
     <string name="settings_delivery_push_error">Status: %1$s</string>
     <string name="settings_delivery_push_distributor_url">https://f-droid.org/packages/io.heckel.ntfy/</string>
     <string name="settings_battery">Batterioptimering</string>
@@ -1103,7 +1103,7 @@
     <string name="settings_app_language">Appspråk</string>
     <string name="settings_app_language_summary">Välj språket som motd använder</string>
     <string name="settings_app_language_device_summary">Ändra det enhetsspråk som motd använder</string>
-    <string name="settings_chat_summary">Ställ in förhandsvisningar av meddelanden, meddelandefält och ljud samt hantera vänner och dårar.</string>
+    <string name="settings_chat_summary">Ställ in förhandsvisningar av meddelanden, meddelandefält och ljud samt hantera vänner och filtrerade användare.</string>
     <string name="settings_security">Säkerhet och integritet</string>
     <string name="settings_security_summary">Hantera skrivindikatorer, externt innehåll, överföringar och kryptering.</string>
     <string name="settings_device_privacy_section">Enhetens integritet</string>
@@ -1124,7 +1124,7 @@
     <string name="settings_direct_connections_mode_desc">Auto använder aktiv mottagning och direkt aktiv sändning. Privata och lokala erbjudanden samt erbjudanden via LAN kräver Tillåt en gång. Nätverk som använder en proxy går aldrig förbi den. Direkt utgående SEND är inte tillgängligt där förrän omvänt läge har konfigurerats.</string>
     <string name="settings_direct_connections_recent">Senaste överföringar</string>
     <string name="settings_direct_connections_empty">Inga direkta filöverföringar än</string>
-    <string name="settings_direct_connections_empty_desc">Filöverföringserbjudanden visas här när någon erbjuder dig en fil eller när du skickar en fil direkt från en direktchatt.</string>
+    <string name="settings_direct_connections_empty_desc">Här visas filerbjudanden när någon skickar ett till dig eller när du själv skickar en fil från en direktchatt.</string>
     <string name="dcc_direction_incoming">Inkommande</string>
     <string name="dcc_direction_outgoing">Utgående</string>
     <string name="dcc_remove_record">Ta bort posten</string>
@@ -1151,7 +1151,7 @@
     <string name="labs_gestures_configure_desc">Ändra ringarna, sektorerna och åtgärderna i knappens meny.</string>
     <string name="labs_dickord_section">Bryggor</string>
     <string name="labs_dickord">Dickord-läge</string>
-    <string name="labs_dickord_desc">Bläddra bland Discord-servrar och direktmeddelanden som är anslutna via Dickord-bryggan mellan Discord och IRC, med ditt Motd-tema.</string>
+    <string name="labs_dickord_desc">Bläddra bland Discord-servrar och direktmeddelanden som är anslutna via Dickord-bryggan mellan Discord och IRC, med ditt motd-tema.</string>
     <string name="labs_dickord_project">Dickord-projektet</string>
     <string name="labs_ebooks">Boksökning (#ebooks)</string>
     <string name="labs_ebooks_desc">Visa söktips i IRC Highway #ebooks. Förfrågningar skickas som vanliga chattmeddelanden. När du erbjuds en fil måste du fortfarande aktivt välja att spara den via DCC.</string>
@@ -1163,7 +1163,7 @@
     <string name="dickord_portal_refresh_requested">Uppdateringsbegäran skickad</string>
     <string name="dickord_portal_refresh_unavailable">Det gick inte att uppdatera brygginformationen</string>
     <string name="dickord_portal_channels">Kanaler</string>
-    <string name="dickord_portal_exit">Tillbaka till Motd</string>
+    <string name="dickord_portal_exit">Tillbaka till motd</string>
     <string name="dickord_portal_pending">Brygginformation</string>
     <string name="dickord_portal_waiting">Väntar på brygginformation</string>
     <string name="dickord_portal_conversation_pending">Konversation %1$d</string>
@@ -1197,19 +1197,19 @@
     <string name="ai_transcription">Rösttranskribering</string>
     <string name="ai_transcription_summary">Transkribera röstmeddelanden lokalt när du begär det.</string>
     <string name="voice_transcription_title">Lokal transkribering</string>
-    <string name="voice_transcription_setup">Välj en modell under Labs &gt; AI för att transkribera röstmeddelanden lokalt.</string>
+    <string name="voice_transcription_setup">Välj en modell under Labb &gt; AI för att transkribera röstmeddelanden lokalt.</string>
     <string name="voice_transcription_start">Transkribera lokalt</string>
     <string name="voice_transcription_preparing">Förbereder ljudet · %1$d%%</string>
     <string name="voice_transcription_waiting">Väntar på den lokala transkriberingsmodellen…</string>
     <string name="voice_transcription_running">Transkriberar lokalt · %1$d%%</string>
     <string name="voice_transcription_transcript">Transkription</string>
     <string name="voice_transcription_no_speech">Inget tal upptäcktes.</string>
-    <string name="voice_transcription_cached">Hämtad från det lokala transkriptionscacheminnet.</string>
+    <string name="voice_transcription_cached">Hämtad från en tidigare transkribering på enheten.</string>
     <string name="voice_transcription_again">Transkribera igen</string>
     <string name="voice_transcription_http_title">Transkribera via HTTP?</string>
     <string name="voice_transcription_http_message">Den här länken använder HTTP. Trafiken kan avlyssnas eller ändras på vägen genom nätverket.</string>
     <string name="voice_transcription_http_confirm">Transkribera</string>
-    <string name="voice_transcription_error_unavailable">Lokal transkribering är inte längre tillgänglig. Kontrollera Labs &gt; AI.</string>
+    <string name="voice_transcription_error_unavailable">Lokal transkribering är inte längre tillgänglig. Kontrollera Labb &gt; AI.</string>
     <string name="voice_transcription_error_scheme">Den här ljudkällan stöds inte.</string>
     <string name="voice_transcription_error_file">Den lokala ljudfilen är inte tillgänglig.</string>
     <string name="voice_transcription_error_expired">Den här ljudlänken har upphört att gälla.</string>
@@ -1232,7 +1232,7 @@
     <string name="voice_transcription_error_invalid_audio">Den lokala modellen stöder inte det här ljudet.</string>
     <string name="voice_transcription_error_inference">Den lokala modellen kunde inte transkribera ljudet.</string>
     <string name="voice_transcription_error_runtime">Ett fel uppstod i körmiljön för lokal transkribering.</string>
-    <string name="voice_transcription_error_cache">Det lokala transkriptionscacheminnet är inte tillgängligt.</string>
+    <string name="voice_transcription_error_cache">Cacheminnet för transkriptioner är inte tillgängligt.</string>
     <string name="ai_enable_feature">Aktivera %1$s</string>
     <string name="ai_active_model">Aktiv modell</string>
     <string name="ai_active_model_ready">Redo att användas med den här lokala funktionen.</string>
@@ -1335,7 +1335,7 @@
     <string name="settings_upload_privacy_unavailable">Den här leverantören har inga inställningar för integritet eller utgångstid. Välj en annan leverantör under Uppladdningar.</string>
     <string name="settings_upload_secret">Hemlig webbadress</string>
     <string name="settings_upload_secret_desc">Be tjänsten att inte lista uppladdningen offentligt.</string>
-    <string name="settings_upload_expiry">Standardtid till utgång</string>
+    <string name="settings_upload_expiry">Förvald giltighetstid</string>
     <string name="settings_upload_expiry_desc">Längsta lagringstid, till exempel 7 dagar. Lämna tomt för att använda tjänstens standardvärde.</string>
     <plurals name="settings_upload_expiry_days">
         <item quantity="one">%1$d dag</item>
@@ -1408,8 +1408,8 @@
     <string name="network_settings_tap_configure">Tryck för att konfigurera</string>
     <string name="network_settings_expand">Visa inställningar</string>
     <string name="network_settings_collapse">Dölj inställningar</string>
-    <string name="system_event_expanded">Expanderad</string>
-    <string name="system_event_collapsed">Komprimerad</string>
+    <string name="system_event_expanded">Utfälld</string>
+    <string name="system_event_collapsed">Hopfälld</string>
     <string name="system_event_expand">Expandera händelsegrupp</string>
     <string name="network_settings_unsaved_title">Vill du ignorera osparade ändringar?</string>
     <string name="network_settings_unsaved_message">Dina ändringar av nätverket har inte sparats.</string>
@@ -1542,7 +1542,7 @@
     <string name="about_title">Om</string>
     <string name="about_license">Licens</string>
     <string name="about_license_gpl">GNU GPL v3 eller senare</string>
-    <string name="about_emoji_notices">Erkännanden och licenser för emojier</string>
+    <string name="about_emoji_notices">Upphovspersoner och licenser för emojier</string>
     <string name="about_emoji_notices_summary">Medföljande upphovsuppgifter för emojidata och nedladdningsbara emojiuppsättningar.</string>
     <string name="about_emoji_notices_loading">Läser in upphovs- och licensuppgifter för emojier …</string>
     <string name="about_emoji_notices_error">Det gick inte att läsa in upphovs- och licensuppgifter för emojier.</string>
@@ -1602,7 +1602,7 @@
     <string name="chat_composer_collapse_help">Gå tillbaka till det mindre skrivfältet utan att ändra utkastet.</string>
     <string name="chat_format_markdown_help">Konvertera Markdown i meddelandetexten till IRC-formatering, t.ex. **fetstil**.</string>
     <string name="chat_composer_upload_draft_help">Granska och ladda upp det aktuella utkastet som text och ersätt det sedan med länken till den uppladdade texten.</string>
-    <string name="chat_command_me">Skicka en handling</string>
+    <string name="chat_command_me">Beskriv vad du gör</string>
     <string name="chat_command_join">Gå med i en kanal</string>
     <string name="chat_command_part">Lämna den här kanalen</string>
     <string name="chat_command_hop">Lämna kanalen och gå med igen</string>
@@ -1625,7 +1625,7 @@
     <string name="chat_command_ctcp">Skicka en CTCP-begäran</string>
     <string name="chat_command_motd">Begär dagens meddelande</string>
     <string name="chat_command_raw">Skicka ett rått IRC-kommando</string>
-    <string name="chat_parameter_action">åtgärd</string>
+    <string name="chat_parameter_action">handling</string>
     <string name="chat_parameter_arguments">argument</string>
     <string name="chat_parameter_channel">kanal</string>
     <string name="chat_parameter_channels">kanaler</string>
@@ -1847,7 +1847,7 @@
     <string name="chat_redaction_confirm_body">Servern ombeds att radera meddelandet för alla. Servern kan neka begäran och andra klienter kan behålla kopior.</string>
     <string name="chat_redaction_send_failed">Det gick inte att be servern radera meddelandet.</string>
     <string name="chat_bubble_actions">Meddelandeåtgärder</string>
-    <string name="chat_action_message">Handlingsmeddelande</string>
+    <string name="chat_action_message">/me-meddelande</string>
     <string name="chat_message_mentions_you">Nämner dig</string>
     <string name="share_picker_title">Dela till…</string>
     <string name="share_picker_empty">Inga chattar ännu</string>
@@ -2111,7 +2111,7 @@
     <string name="gesture_editor_delete_message">”%1$s” och allt som ligger under det tas bort.</string>
     <string name="gesture_editor_reset">Återställ till standard</string>
     <string name="gesture_editor_reset_title">Återställa menyn?</string>
-    <string name="gesture_editor_reset_message">Menystrukturen återställs till den inbyggda menyn. Inget sparas förrän du sparar.</string>
+    <string name="gesture_editor_reset_message">Menystrukturen återställs till den inbyggda menyn. Ändringen gäller först när du väljer Spara.</string>
     <string name="gesture_editor_action_title">Åtgärd</string>
     <string name="gesture_editor_provider_title">Dynamisk lista</string>
     <string name="gesture_editor_provider_limit">Antal poster: %1$d</string>
@@ -2157,10 +2157,10 @@
     <string name="gesture_provider_unknown">Källan stöds inte (behålls)</string>
     <string name="settings_show_images">Visa bilder och videor</string>
     <string name="settings_show_images_desc">Läs in bilder, videor och miniatyrbilder direkt i chatten</string>
-    <string name="settings_auto_media_unmetered">Läs in externt medieinnehåll automatiskt på nätverk utan datapriser</string>
-    <string name="settings_auto_media_unmetered_desc">Läs in automatiskt via wifi och Ethernet som Android klassar som nätverk utan datapriser</string>
-    <string name="settings_auto_media_metered">Läs in externt medieinnehåll automatiskt på nätverk med datapriser</string>
-    <string name="settings_auto_media_metered_desc">Läs in automatiskt via mobildata och wifi med datapriser</string>
+    <string name="settings_auto_media_unmetered">Läs in externt medieinnehåll automatiskt på nätverk utan datamätning</string>
+    <string name="settings_auto_media_unmetered_desc">Läs in automatiskt via wifi och Ethernet som Android klassar som nätverk utan datamätning</string>
+    <string name="settings_auto_media_metered">Läs in externt medieinnehåll automatiskt på nätverk med datamätning</string>
+    <string name="settings_auto_media_metered_desc">Läs in automatiskt via mobildata och wifi med datamätning</string>
     <string name="settings_show_link_previews">Visa länkförhandsvisningar</string>
     <string name="settings_show_link_previews_desc">Hämta sidtitlar och beskrivningar för länkar</string>
     <string name="chat_video_play">Spela upp video</string>
@@ -2284,7 +2284,7 @@
     <string name="action_reset">Återställ</string>
     <string name="settings_chat_list_swipe">Svepåtgärd för chattar</string>
     <string name="settings_chat_list_swipe_desc">Välj vad som händer när du sveper en chatt. Om du sveper en arkiverad chatt tas den alltid bort från arkivet.</string>
-    <string name="settings_chat_list_swipe_mute">Slå av eller på ljudet</string>
+    <string name="settings_chat_list_swipe_mute">Slå av eller på aviseringar</string>
     <string name="settings_chat_list_swipe_pin">Fäst eller lossa</string>
     <string name="settings_chat_list_swipe_none">Gör ingenting</string>
     <string name="settings_mentions_desc">Visa omnämnanden, svar på dina meddelanden och nyckelordsträffar från alla chattar i ett flöde.</string>
@@ -2347,7 +2347,7 @@
     <string name="settings_history_db_size">Databas</string>
     <string name="settings_history_messages">Lagrade rader</string>
     <string name="settings_history_projected">Efter gallring</string>
-    <string name="settings_history_projected_off">Gallras aldrig</string>
+    <string name="settings_history_projected_off">Har aldrig gallrats</string>
     <string name="settings_history_apply">Verkställ</string>
     <string name="settings_local_history_section">Lagring</string>
     <string name="network_settings_stored_messages">Meddelanden på den här enheten</string>
@@ -2374,7 +2374,7 @@
     <string name="network_settings_resync_unsupported">Det här nätverket tillhandahåller ingen historik</string>
     <string name="network_settings_resync_failed">Det gick inte att synkronisera historiken</string>
     <string name="settings_history_retention">Spara på den här enheten</string>
-    <string name="settings_history_retention_desc">Spara upp till så här många rader med meddelanden och annat än närvarohändelser per chatt, plus lika många rader med närvarohändelser från realtid. Äldre meddelanden kan bara hämtas igen så länge servern sparar dem. Gamla närvarohändelser återställs inte. Rensning sker bara för nätverk som sparar historik på servern.</string>
+    <string name="settings_history_retention_desc">Gränsen gäller meddelanden och andra rader som inte visar närvaro, per chatt. Dessutom sparas lika många rader med närvarohändelser som tagits emot i realtid. Äldre meddelanden kan bara hämtas igen så länge servern sparar dem. Gamla närvarohändelser återställs inte. Rensning sker bara för nätverk som sparar historik på servern.</string>
     <string name="settings_history_retention_off">Allt</string>
     <string name="settings_history_retention_off_desc">Rensa aldrig den lokala historiken</string>
     <string name="settings_history_retention_compact">Kompakt</string>
@@ -2404,7 +2404,7 @@
     <string name="settings_appearance_messages_section">Meddelanden och inmatning</string>
     <string name="settings_collapse_title_bar">Fäll ihop namnlisten</string>
     <string name="settings_collapse_title_bar_desc">Gör chattens namnlist mindre och flytta menyn till en flytande knapp när du läser äldre meddelanden.</string>
-    <string name="settings_chat_preview">%1$s förhandsvisning av chatt</string>
+    <string name="settings_chat_preview">Förhandsvisning av chatt: %1$s</string>
     <string name="settings_chat_preview_sender">Alex</string>
     <string name="settings_chat_preview_self">Du</string>
     <string name="settings_chat_preview_message">Vi ses i kanalen!</string>
@@ -2428,9 +2428,9 @@
     <string name="settings_bubble_corner_rounded">Rundade hörn</string>
     <string name="settings_bubble_corner_subtle">Lätt rundade hörn</string>
     <string name="settings_bubble_corner_square">Raka hörn</string>
-    <string name="settings_bubble_corners_desc">Gäller layouten Bekväm</string>
+    <string name="settings_bubble_corners_desc">Gäller layouten Luftig</string>
     <string name="settings_bubble_colors">Färger för meddelanden och skrivfält</string>
-    <string name="settings_bubble_colors_desc">Välj bakgrundsfärger för skickade och mottagna meddelanden i meddelandelayouten Bekväm. Skrivfältet använder färgen för mottagna meddelanden i alla layouter.</string>
+    <string name="settings_bubble_colors_desc">Välj bakgrundsfärger för skickade och mottagna meddelanden i meddelandelayouten Luftig. Skrivfältet använder färgen för mottagna meddelanden i alla layouter.</string>
     <string name="settings_bubble_color_composer_preview">Skriv ett meddelande</string>
     <string name="settings_bubble_color_sent">Skickade meddelanden</string>
     <string name="settings_bubble_color_received">Mottagna meddelanden</string>
@@ -2448,14 +2448,14 @@
     <string name="settings_bubble_color_tertiary_container">Mjuk tertiär</string>
     <string name="settings_bubble_color_custom">Anpassad färg</string>
     <string name="settings_chat_shadows">Skuggor i chatten</string>
-    <string name="settings_chat_shadows_desc">Ge bubblor, avatarer och reaktioner djup i layouten Bekväm</string>
+    <string name="settings_chat_shadows_desc">Ge bubblor, avatarer och reaktioner djup i layouten Luftig</string>
     <string name="settings_wallpaper">Chattbakgrund</string>
     <string name="settings_wallpaper_none">Ingen</string>
     <string name="settings_people">Personer</string>
     <string name="settings_friends">Vänner</string>
-    <string name="settings_fools">Dårar</string>
-    <string name="settings_fools_mode">Standardsynlighet för dårar</string>
-    <string name="settings_fools_mode_desc">Används för dårar vars synlighet följer standardinställningen för appen.</string>
+    <string name="settings_fools">Filtrerade användare</string>
+    <string name="settings_fools_mode">Standardvisning för filtrerade användare</string>
+    <string name="settings_fools_mode_desc">Styr hur meddelanden från filtrerade användare visas när du inte har valt något annat för personen.</string>
     <string name="settings_fools_dimmed">Nedtonade</string>
     <string name="settings_fools_dimmed_desc">Visa nedtonade men läsbara meddelanden.</string>
     <string name="settings_fools_blur">Suddiga tills du trycker</string>
@@ -2465,7 +2465,7 @@
     <string name="settings_fools_collapse_desc">Visa en platshållare som går att trycka på.</string>
     <string name="settings_fools_hide">Dolda</string>
     <string name="settings_fools_hide_desc">Behåll meddelandena utan att visa dem i den vanliga tidslinjen.</string>
-    <string name="fool_settings_title">Inställningar för dåre · %1$s</string>
+    <string name="fool_settings_title">Användarfilter · %1$s</string>
     <string name="fool_visibility">Synlighet</string>
     <string name="fool_visibility_inherit">Följ appens inställning (%1$s)</string>
     <string name="fool_notify_mentions">Avisera vid omnämnanden och svar</string>
@@ -2476,7 +2476,7 @@
     <string name="fool_notifications_direct">Omnämnanden och svar av · Direktmeddelanden på</string>
     <string name="fool_notifications_both">Omnämnanden och svar på · Direktmeddelanden på</string>
     <string name="friends_title">Vänner</string>
-    <string name="fools_title">Dårar</string>
+    <string name="fools_title">Filtrerade användare</string>
     <string name="nick_colors_title">Smeknamnsfärger</string>
     <string name="manage_add_nick_hint">Smeknamn</string>
     <string name="manage_add">Lägg till</string>
@@ -2484,17 +2484,17 @@
     <string name="manage_color_auto">Automatisk (ingen egen färg)</string>
     <string name="dialog_cancel">Avbryt</string>
     <string name="manage_empty_friends">Inga vänner än. Lägg till ett smeknamn ovan eller använd en medlemsprofil.</string>
-    <string name="manage_empty_fools">Inga dårar än. Lägg till ett smeknamn ovan eller använd en medlemsprofil.</string>
+    <string name="manage_empty_fools">Inga filtrerade användare än. Lägg till ett smeknamn ovan eller använd en medlemsprofil.</string>
     <string name="manage_empty_colors">Inga egna färger än. Lägg till ett smeknamn för att välja färg.</string>
     <string name="chat_fool_hidden">%1$s · dold</string>
-    <string name="chat_fool_collapse">%1$s · Återställ synligheten för dåren</string>
+    <string name="chat_fool_collapse">%1$s · Återgå till filtrerad visning</string>
     <string name="chat_fool_show_normally">%1$s · Visa som vanligt</string>
-    <string name="chat_fool_expand_all">Visa dårar</string>
-    <string name="chat_fool_collapse_all">Återställ synligheten för dårar</string>
+    <string name="chat_fool_expand_all">Visa filtrerade användare</string>
+    <string name="chat_fool_collapse_all">Återgå till filtrerad visning</string>
     <string name="chatlist_friends">Vänner</string>
     <string name="chatlist_recent">Senaste</string>
-    <string name="chatlist_fools">Dårar (%1$d)</string>
-    <string name="channelinfo_fools_section">Dårar (%1$d)</string>
+    <string name="chatlist_fools">Filtrerade användare (%1$d)</string>
+    <string name="channelinfo_fools_section">Filtrerade användare (%1$d)</string>
     <plurals name="settings_nick_count">
         <item quantity="one">%d smeknamn</item>
         <item quantity="other">%d smeknamn</item>
@@ -2560,7 +2560,7 @@
     <string name="network_tools_privacy_section">Integritet</string>
     <string name="network_tools_ignore_hint">Smeknamn eller mask</string>
     <string name="network_tools_ignore_help">Exempel: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">Reglerna gäller bara nya matchande meddelanden på det här nätverket i MOTD. Om du lägger till samma mask i samma läge ersätts och aktiveras regeln.</string>
+    <string name="network_tools_ignore_scope">Reglerna gäller bara nya matchande meddelanden på det här nätverket i motd. Om du lägger till samma mask i samma läge ersätts och aktiveras regeln.</string>
     <string name="network_tools_ignore_selective_choice">Låt meddelanden vara synliga</string>
     <string name="network_tools_ignore_hard_help">Matchande meddelanden döljs.</string>
     <string name="network_tools_ignore_selective_help">Välj vad som ska undertryckas. En matchande regel som döljer meddelanden har alltid företräde.</string>
@@ -2607,7 +2607,7 @@
     <string name="network_tools_kill_reason">Orsak till att användaren kopplas från</string>
     <string name="network_tools_squit_reason">Orsak till frånkoppling</string>
     <string name="network_tools_confirm_kill_title">Koppla från %1$s?</string>
-    <string name="network_tools_confirm_kill_body">Det här kopplar från %1$s från hela nätverket, inte bara från en kanal. Användaren kan vanligtvis återansluta direkt om ingen avstängning också har lagts till.</string>
+    <string name="network_tools_confirm_kill_body">%1$s kopplas bort från hela nätverket, inte bara från en kanal. Användaren kan oftast ansluta igen direkt om användaren inte också har stängts av.</string>
     <string name="network_tools_confirm_rehash_title">Läsa in serverkonfigurationen på nytt?</string>
     <string name="network_tools_confirm_rehash_body">Serverns konfiguration läses in på nytt. Användarna förblir anslutna, men en felaktig konfiguration kan få servern att sluta fungera.</string>
     <string name="network_tools_confirm_connect_title">Länka %1$s?</string>
@@ -2707,7 +2707,7 @@
     <string name="bouncer_channel_detach_after">Frikoppla efter</string>
     <string name="bouncer_channel_detach_on">Frikoppla vid</string>
     <string name="bouncer_channel_filter_help"><xliff:g id="default_value">default</xliff:g>, <xliff:g id="none_value">none</xliff:g>, <xliff:g id="highlight_value">highlight</xliff:g> eller <xliff:g id="message_value">message</xliff:g></string>
-    <string name="bouncer_channel_duration_help">Varaktighet i formatet Soju, till exempel <xliff:g id="hour_example">1h</xliff:g> eller <xliff:g id="minute_example">30m</xliff:g></string>
+    <string name="bouncer_channel_duration_help">Tidslängd i sojus format, till exempel <xliff:g id="hour_example">1h</xliff:g> eller <xliff:g id="minute_example">30m</xliff:g></string>
     <string name="bouncer_channel_delete_title">Ta bort kanalens konfiguration?</string>
     <string name="bouncer_channel_delete_message">Ta bort %1$s från %2$s på bouncern?</string>
     <string name="bouncer_account_identity">Reservidentitet</string>
@@ -2743,9 +2743,9 @@
     <string name="bouncer_user_run_title">Kör BouncerServ-kommando som användare</string>
     <string name="bouncer_admin_server">Server</string>
     <string name="bouncer_admin_server_help">Serverövergripande inställningar påverkar alla användare på bouncern.</string>
-    <string name="bouncer_server_notice">Skicka avisering till alla</string>
-    <string name="bouncer_server_notice_title">Skicka serveravisering till alla</string>
-    <string name="bouncer_server_notice_message">Avisering</string>
+    <string name="bouncer_server_notice">Skicka notis till alla</string>
+    <string name="bouncer_server_notice_title">Skicka servernotis till alla</string>
+    <string name="bouncer_server_notice_message">Notis</string>
     <string name="bouncer_server_notice_warning">Meddelandet skickas till alla anslutna användare på bouncern.</string>
     <string name="bouncer_debug_enable">Aktivera felsökningsloggning</string>
     <string name="bouncer_debug_disable">Inaktivera felsökningsloggning</string>
@@ -2806,22 +2806,22 @@
     <string name="nick_sheet_message">Skicka meddelande</string>
     <string name="nick_sheet_mention">Nämn</string>
     <string name="nick_private_note">Privat anteckning</string>
-    <string name="nick_private_note_verifying">Kontrollerar kontot IRC…</string>
+    <string name="nick_private_note_verifying">Kontrollerar IRC-kontot…</string>
     <string name="nick_sheet_invite_to_channel">Bjud in till kanal</string>
     <string name="nick_sheet_add_friend">Lägg till som vän</string>
     <string name="nick_sheet_remove_friend">Ta bort från vänner</string>
-    <string name="nick_sheet_add_fool">Lägg till bland dårar</string>
-    <string name="nick_sheet_remove_fool">Ta bort från dårar</string>
-    <string name="nick_sheet_fool_settings">Inställningar för dårar</string>
+    <string name="nick_sheet_add_fool">Lägg till bland filtrerade användare</string>
+    <string name="nick_sheet_remove_fool">Ta bort från filtrerade användare</string>
+    <string name="nick_sheet_fool_settings">Inställningar för filtrerade användare</string>
     <string name="nick_sheet_ignore_network">Ignorera på det här nätverket</string>
     <string name="nick_sheet_unignore_network">Sluta ignorera på det här nätverket</string>
-    <string name="nick_sheet_ignore_help">Filtrerar nya inkommande meddelanden från exakt det här smeknamnet, bara i MOTD. Andra regler kan fortfarande gälla när du slutar ignorera smeknamnet. Bortfiltrerade meddelanden återställs inte.</string>
+    <string name="nick_sheet_ignore_help">Filtrerar nya inkommande meddelanden från exakt det här smeknamnet, bara i motd. Andra regler kan fortfarande gälla när du slutar ignorera smeknamnet. Bortfiltrerade meddelanden återställs inte.</string>
     <string name="nick_sheet_ignore_failed">Det gick inte att ändra ignoreringsregeln. Försök igen.</string>
     <string name="nick_sheet_manage_ignore_rules">Hantera ignoreringsregler</string>
     <string name="nick_sheet_give_op">Ge operatörsstatus</string>
     <string name="nick_sheet_take_op">Ta bort operatörsstatus</string>
-    <string name="nick_sheet_give_voice">Ge rösträtt</string>
-    <string name="nick_sheet_take_voice">Ta bort rösträtt</string>
+    <string name="nick_sheet_give_voice">Ge talrätt</string>
+    <string name="nick_sheet_take_voice">Ta bort talrätt</string>
     <string name="nick_sheet_kick">Sparka ut</string>
     <string name="nick_sheet_ban">Bannlys</string>
     <string name="nick_sheet_kick_title">Sparka ut %1$s?</string>
@@ -2884,7 +2884,7 @@
     <string name="channelinfo_mode_invite_only">Endast via inbjudan</string>
     <string name="channelinfo_mode_invite_only_desc">Bara personer med en inbjudan kan gå med</string>
     <string name="channelinfo_mode_moderated">Modererad</string>
-    <string name="channelinfo_mode_moderated_desc">Bara operatörer och medlemmar med rösträtt kan skicka meddelanden</string>
+    <string name="channelinfo_mode_moderated_desc">Bara operatörer och medlemmar med talrätt kan skicka meddelanden</string>
     <string name="channelinfo_mode_no_external">Meddelanden bara från medlemmar</string>
     <string name="channelinfo_mode_no_external_desc">Blockera meddelanden från personer som inte är med i kanalen</string>
     <string name="channelinfo_mode_topic_lock">Lås kanalämnet</string>
@@ -2930,10 +2930,10 @@
     <string name="channelinfo_custom_mode_needs_value">+%1$s kräver ett värde</string>
     <string name="channelinfo_custom_mode_unknown">Det här nätverket anger inte %1$s som tillgängligt</string>
     <string name="channelinfo_tool_sent_mode">Ändringen skickades</string>
-    <string name="channelinfo_tool_sent_ban">Bannlysning satt för %1$s</string>
+    <string name="channelinfo_tool_sent_ban">%1$s har bannlysts</string>
     <string name="channelinfo_tool_sent_unban">Bannlysningen har hävts</string>
     <string name="channelinfo_tool_sent_exception">Undantaget har lagts till</string>
-    <string name="channelinfo_tool_not_connected">Inte ansluten – försök igen när nätverket är tillgängligt igen</string>
+    <string name="channelinfo_tool_not_connected">Inte ansluten – försök igen när nätverket är tillbaka</string>
     <string name="chatlist_delete">Radera chatt</string>
     <string name="chatlist_delete_confirm_title">Radera chatten?</string>
     <string name="chatlist_delete_confirm_channel">%1$s döljs direkt. Om du är offline lämnar du kanalen när du återansluter. Historiken tas bort när servern har godkänt att du lämnar kanalen.</string>
@@ -2952,9 +2952,9 @@
     <string name="chatlist_mark_read">Markera som läst</string>
     <string name="chatlist_more_actions">Fler åtgärder</string>
     <string name="chatlist_archive">Arkivera</string>
-    <string name="chatlist_unarchive">Avarkivera</string>
+    <string name="chatlist_unarchive">Flytta från arkivet</string>
     <string name="chatlist_archived_snackbar">Chatten arkiverades</string>
-    <string name="chatlist_unarchived_snackbar">Chatten avarkiverades</string>
+    <string name="chatlist_unarchived_snackbar">Chatten flyttades från arkivet</string>
     <string name="chatlist_archive_undo">Ångra</string>
     <string name="folders_all">Alla</string>
     <string name="folders_manage">Hantera mappar</string>
@@ -3040,7 +3040,7 @@
     <string name="chatlist_invitation_failed_hint">Det gick inte att gå med. Du kan försöka igen eller ignorera inbjudan.</string>
     <string name="bouncer_network_preset">Nätverksförval</string>
     <string name="channel_list_joining">Ansluter</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">motd</string>
     <string name="settings_wallpaper_deep_space">Rymdens djup</string>
     <string name="settings_wallpaper_retro_gaming">Retrospel</string>
     <string name="settings_wallpaper_radio_club">Radioklubb</string>
@@ -3053,7 +3053,7 @@
     <string name="settings_wallpaper_japanese_countryside_desc">En bergsby som följer årstiden på din telefon.</string>
     <string name="settings_wallpaper_rainy_cafe">Kafé i regnet</string>
     <string name="settings_wallpaper_rainy_cafe_desc">Varmt lysande fönster, våt stenläggning och en stilla vattenpöl.</string>
-    <string name="settings_wallpaper_motd_arcade">MOTD:s spelhall</string>
+    <string name="settings_wallpaper_motd_arcade">motd:s spelhall</string>
     <string name="settings_wallpaper_motd_arcade_desc">En retroarkadskylt där hela neonbelysningen flimrar till ibland.</string>
     <string name="settings_wallpaper_midnight_terminal">Midnattsterminal</string>
     <string name="settings_wallpaper_midnight_terminal_desc">Ett skrivbord med en CRT-skärm under en skiftande stadshimmel.</string>
@@ -3137,13 +3137,13 @@
     <string name="contact_invite_no_connected_networks">Anslut till ett IRC-nätverk innan du skapar en kontaktinbjudan.</string>
     <string name="contact_invite_network_label">Anslutet nätverk</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
-    <string name="contact_invite_create_explanation">Din vän ansluter till det här nätverket och öppnar ett privat meddelande till ditt nuvarande smeknamn.</string>
+    <string name="contact_invite_create_explanation">Din vän ansluter till det här nätverket och öppnar en privat chatt med dig via ditt nuvarande smeknamn.</string>
     <string name="contact_invite_scan_compact">Skanna en gång för att installera eller öppna motd. Skanna sedan igen för att acceptera inbjudan.</string>
     <string name="contact_invite_qr_description">QR-kod för kontaktinbjudan till %1$s på %2$s</string>
     <string name="contact_invite_share_qr">Dela QR-kod</string>
     <string name="contact_invite_review_title">Anslut till</string>
-    <string name="contact_invite_review_explanation">Det här ansluter dig till nätverket och öppnar ett privat meddelande med %1$s. Inbjudan bekräftar inte vem som äger smeknamnet.</string>
-    <string name="contact_invite_opening">Öppnar ett privat meddelande med %1$s…</string>
+    <string name="contact_invite_review_explanation">Du ansluter till nätverket och öppnar en privat chatt med %1$s. Inbjudan bekräftar inte vem som äger smeknamnet.</string>
+    <string name="contact_invite_opening">Öppnar en privat chatt med %1$s…</string>
     <string name="invite_scan_title">Skanna inbjudan</string>
     <string name="invite_scan_permission_help">Tillåt åtkomst till kameran för att skanna inbjudan. Kamerabilderna stannar på enheten och spelas aldrig in, sparas eller laddas upp.</string>
     <string name="invite_scan_no_camera">Ingen kamera är tillgänglig. Klistra in en inbjudningslänk för motd nedan.</string>
@@ -3245,7 +3245,7 @@
     <string name="settings_about_summary_search">Version, diagnostik, licens och projektlänkar.</string>
     <string name="settings_upload_limit_desc_search">Ange maximal uppladdningsstorlek.</string>
     <string name="settings_networks_empty_title">Inga nätverk har konfigurerats</string>
-    <string name="settings_networks_empty_message">Lägg till ett nätverk eller skanna en inbjudan för att komma igång med att ansluta.</string>
+    <string name="settings_networks_empty_message">Lägg till ett nätverk eller skanna en inbjudan för att ansluta.</string>
     <string name="settings_network_supporting_status">%1$s · %2$s</string>
     <string name="network_settings_status_connected">Ansluten</string>
     <string name="network_settings_status_attention">Kräver åtgärd</string>
@@ -3278,7 +3278,7 @@
     <string name="backup_export_progress">Exporterar konfigurationen…</string>
     <string name="backup_export_success">Konfigurationen har exporterats.</string>
     <string name="backup_import_title">Importera konfiguration</string>
-    <string name="backup_import_guidance">Välj en säkerhetskopia av typen motd för att förhandsgranska ändringarna innan de tillämpas.</string>
+    <string name="backup_import_guidance">Välj en säkerhetskopia från motd för att förhandsgranska ändringarna innan de tillämpas.</string>
     <string name="backup_choose_import_file">Välj säkerhetskopia</string>
     <string name="backup_selected_file">Vald säkerhetskopia</string>
     <string name="backup_encrypted">Krypterad – lösenord krävs</string>
@@ -3301,7 +3301,7 @@
         <item quantity="other">%1$d nätverk</item>
     </plurals>
     <string name="backup_preview_changes">Ändringar: +%1$d · ~%2$d · −%3$d</string>
-    <string name="backup_preview_folders">Mappar: %1$d · chatttilldelningar: %2$d</string>
+    <string name="backup_preview_folders">Mappar: %1$d · chattar i mappar: %2$d</string>
     <string name="backup_preview_settings">Inställningar: %1$s</string>
     <string name="backup_settings_general">Allmänt</string>
     <string name="backup_settings_appearance">Utseende</string>
@@ -3373,8 +3373,8 @@
     <string name="dcc_state_removed">Borttagen</string>
     <string name="settings_conversation_section">Konversation</string>
     <string name="settings_voice_audio_section">Röst och ljud</string>
-    <string name="settings_media_disabled_explanation">Aktivera Visa bilder för att ställa in automatisk inläsning av medier.</string>
-    <string name="settings_auto_away_disabled_explanation">Aktivera Frånvarande i bakgrunden för att ändra den här inställningen.</string>
+    <string name="settings_media_disabled_explanation">Aktivera ”Visa bilder och videor” för att ställa in automatisk inläsning av medier.</string>
+    <string name="settings_auto_away_disabled_explanation">Aktivera ”Markera som borta i bakgrunden” för att ändra den här inställningen.</string>
     <string name="add_network_preset_tls_endpoint">%1$s:%2$d · TLS</string>
     <string name="add_network_preset_plain_endpoint">%1$s:%2$d · %3$s</string>
     <string name="manage_color_hue">Nyans %1$d°</string>
@@ -3504,8 +3504,8 @@
     <string name="settings_example_hidden_row">Exempelraden döljs, men meddelandena runt den finns kvar.</string>
     <string name="settings_reply_example_fallback">Exempel med svarstaggar från servern. Utan svarstaggar krävs fortfarande avsändarprefixet.</string>
     <string name="settings_deleted_example_text">Meddelandet raderades av Sam</string>
-    <string name="settings_fool_global_scope">Global standardinställning för personer på din lista över dårar.</string>
-    <string name="settings_fool_person_scope">Gäller den här personen i alla chattar. Visa dårar visar dem bara tillfälligt under det här chattbesöket.</string>
+    <string name="settings_fool_global_scope">Standardinställning för alla filtrerade användare.</string>
+    <string name="settings_fool_person_scope">Gäller den här personen i alla chattar. Väljer du ”Visa filtrerade användare” visas deras meddelanden som vanligt tills du lämnar chatten.</string>
     <string name="settings_presence_inherited_scope">Den här chatten ärver den globala närvaroinställningen. Valen sparas direkt.</string>
     <string name="settings_presence_chat_scope">Närvaroinställning som åsidosätter standarden för den här chatten. Valen sparas direkt.</string>
     <string name="settings_mentions_example_feed">Exempelaktivitet: Alex nämnde dig i #garden.</string>
@@ -3529,7 +3529,7 @@
     <string name="settings_avatar_preview_failed">Bilden kunde inte läsas in via det här nätverket. Kontrollera nätverkets medieväg eller förhandsgranska igen.</string>
     <string name="settings_avatar_use_image">Använd bilden</string>
     <string name="settings_avatar_inspection_hidden">Profilbilder förblir dolda i chattar. Här kan du bara granska bildens form.</string>
-    <string name="settings_voice_profile_scope">Röstprofilen lagras på enheten och gäller i alla chattar. Tryck på Spara för att spara alternativen. Provlyssning startar inte uppläsningen under det aktuella chattbesöket.</string>
+    <string name="settings_voice_profile_scope">Röstprofilen lagras på enheten och gäller i alla chattar. Ändringarna gäller när du väljer Spara. Du kan provlyssna utan att starta uppläsning i chatten.</string>
     <string name="settings_avatar_local_preview_failed">Det gick inte att förhandsgranska den här lokala bilden. Välj en annan bild. Din nuvarande profilbild har inte ändrats.</string>
     <string name="settings_gesture_preview_empty">Utkastet är tomt. Lägg till en åtgärd, undermeny eller leverantör i redigeraren.</string>
     <string name="settings_device_preferences_scope">Inställningarna lagras på enheten och gäller i alla chattar.</string>
@@ -3607,7 +3607,7 @@
     <string name="scheduled_attachment_unsupported">Bilagor kan inte schemaläggas. Ta bort bilagan eller röstinspelningen om du vill schemalägga enbart texten.</string>
     <string name="scheduled_chat_unavailable">Den här chatten är inte längre tillgänglig för schemaläggning.</string>
     <string name="scheduled_draft_changed">Utkastet har ändrats. Öppna schemaläggningen igen för att använda det aktuella utkastet.</string>
-    <string name="scheduled_save_failed">Det gick inte att schemalägga meddelandet. Utkastet sparades.</string>
+    <string name="scheduled_save_failed">Det gick inte att schemalägga meddelandet. Utkastet finns kvar.</string>
     <string name="scheduled_update_failed">Det gick inte att uppdatera det schemalagda meddelandet.</string>
     <string name="scheduled_entry_changed">Meddelandet har ändrats eller börjat skickas. Kontrollera listan och försök igen.</string>
     <string name="scheduled_confirm">Schemalägg</string>
@@ -3665,7 +3665,7 @@
     <string name="wallpaper_workshop_add_icons">Lägg till ikoner</string>
     <string name="wallpaper_workshop_search">Sök efter ikoner</string>
     <string name="wallpaper_workshop_all">Alla</string>
-    <string name="wallpaper_workshop_category_motd">MOTD</string>
+    <string name="wallpaper_workshop_category_motd">motd</string>
     <string name="wallpaper_workshop_category_tech">Teknik</string>
     <string name="wallpaper_workshop_category_computer">Datorprylar</string>
     <string name="wallpaper_workshop_category_emoji">Emojier och memer</string>
@@ -3744,7 +3744,7 @@
     <string name="wallpaper_workshop_too_large">Det finns inte tillräckligt med utrymme för den här ändringen i bakgrundsbiblioteket.</string>
     <string name="wallpaper_workshop_conflict">Designen ändrades eller togs bort medan du redigerade den. Duplicera utkastet för att behålla ditt arbete som en ny design.</string>
     <string name="wallpaper_workshop_target_unavailable">Den här konversationen är inte längre tillgänglig.</string>
-    <string name="wallpaper_workshop_saved_not_applied">Sparad, men inte tillämpad. Du kan försöka tillämpa den igen.</string>
+    <string name="wallpaper_workshop_saved_not_applied">Designen har sparats, men bakgrunden ändrades inte. Du kan försöka igen.</string>
     <string name="wallpaper_workshop_svg_unreadable">Det gick inte att läsa den valda SVG-filen.</string>
     <string name="wallpaper_workshop_svg_too_large">Välj en SVG-fil som är högst 16 KiB.</string>
     <string name="wallpaper_workshop_svg_unsupported">Den här filen använder SVG-funktioner som inte stöds. Välj en fristående SVG-fil med enkla former eller banor.</string>
@@ -3758,8 +3758,8 @@
     <string name="system_channel_playback">Spelas nu</string>
     <string name="system_invitation_body">%1$s bjöd in dig till %2$s</string>
     <string name="system_invitation_unknown_sender">Någon</string>
-    <string name="system_transfer_offer_body">DCC vill skicka filen %1$s</string>
-    <string name="system_transfer_offer_body_with_size">DCC vill skicka filen %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">Filerbjudande via DCC: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">Filerbjudande via DCC: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d B</string>
     <string name="system_transfer_size_kib">%1$d KiB</string>
     <string name="system_transfer_size_mib">%1$d MiB</string>

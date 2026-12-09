@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="chat_dialog_close">Schließen</string>
     <string name="chat_long_draft_title">Langer Entwurf</string>
-    <string name="chat_long_draft_prompt">Entwurf als Paste hochladen oder als IRC normale Nachrichten senden?</string>
+    <string name="chat_long_draft_prompt">Entwurf als Paste hochladen oder als normale IRC-Nachrichten senden?</string>
     <string name="chat_long_draft_upload">Als Paste hochladen</string>
     <string name="chat_long_draft_send">Als Nachrichten senden</string>
     <string name="chat_composer_collapse_editor">Formatierungseditor einklappen</string>
@@ -67,7 +67,7 @@
     <string name="audio_player_encrypted">Verschlüsseltes Audio</string>
     <string name="audio_player_details">Audiodetails</string>
     <string name="audio_player_http_title">Audio unverschlüsselt abspielen?</string>
-    <string name="audio_player_http_message">Dieser Link verwendet HTTP. Wer Zugriff auf den Netzwerkpfad hat, kann den Link möglicherweise einsehen oder verändern.</string>
+    <string name="audio_player_http_message">Dieser Link verwendet HTTP. Die Audiodaten können unterwegs mitgelesen oder verändert werden.</string>
     <string name="audio_player_http_play">Abspielen</string>
     <string name="audio_player_close">Audioplayer schließen</string>
     <string name="audio_player_speed">%1$s×</string>
@@ -91,7 +91,7 @@
     <string name="chat_dcc_incoming_file">Eingehende Datei</string>
     <string name="chat_dcc_outgoing_file">Ausgehende Datei</string>
     <string name="chat_dcc_plain_send">Unverschlüsseltes DCC SEND</string>
-    <string name="chat_dcc_secure_send">Sicherer DCC SSEND · Identität nicht verifiziert</string>
+    <string name="chat_dcc_secure_send">Verschlüsseltes DCC SSEND · Identität nicht verifiziert</string>
     <string name="chat_dcc_endpoint_warning">Privater oder lokaler Endpunkt: %1$s. Nur zulassen, wenn du der Gegenstelle und dem Netzwerk vertraust.</string>
     <string name="chat_dcc_endpoint_private">privat</string>
     <string name="chat_dcc_endpoint_loopback">Loopback</string>
@@ -166,13 +166,13 @@
     </plurals>
     <string name="chat_ebooks_help">Buchsuche · So funktioniert’s</string>
     <string name="chat_ebooks_help_title">Buchsuche in #ebooks</string>
-    <string name="chat_ebooks_help_body">Ein leerer Entwurf beginnt mit @Search. Ergänze Titel oder Autor und tippe selbst auf „Senden“.\n@Search oder @Searchook gefolgt von Titel oder Autor ist normaler Channel-Text.\n@TEXTBOOKS verweist auf die Hinweise zu Lehrbüchern im Channel.\nMit @Oatmeal findest du neue Bücher.\n@sbclient bietet Hilfe zu mIRC. Für Dateien ist DCC erforderlich.\n\nTippe oben auf #ebooks, um das aktuelle Thema zu lesen.\n\nTippe hier auf „DCC Angebote“, um die eingehenden Angebote im Netzwerk zu prüfen. Sie sind keiner Suche zugeordnet. Wähle bei einem ZIP-Angebot „Ergebnisse privat empfangen“, um den temporären app-internen Speicher zu nutzen (max. 16 MiB). Bei privaten oder lokalen Endpunkten musst du weiterhin „Einmal zulassen“ wählen. Bei anderen Speicheroptionen wählst du einen Speicherort aus. Dasselbe Angebot bleibt im Chat mit dem Absender verfügbar.\n\nWenn du eine Ergebnis-ZIP empfangen hast, tippe beim abgeschlossenen Angebot auf „Ergebnisse anzeigen“ oder wähle über „Ergebnis-ZIP öffnen“ manuell eine Datei aus. „Anfordern“ sendet diese Nachricht sofort in den Channel. Speichere später auch das Buch-DCC hier unter „DCC Angebote“.</string>
+    <string name="chat_ebooks_help_body">Ein leerer Entwurf beginnt mit @Search. Ergänze Titel oder Autor und tippe selbst auf „Senden“.\n@Search oder @Searchook gefolgt von Titel oder Autor ist normaler Channel-Text.\n@TEXTBOOKS verweist auf die Hinweise zu Lehrbüchern im Channel.\nMit @Oatmeal findest du neue Bücher.\n@sbclient bietet Hilfe zu mIRC. Für Dateien ist DCC erforderlich.\n\nTippe oben auf #ebooks, um das aktuelle Thema zu lesen.\n\nTippe hier auf „DCC-Angebote“, um die eingehenden Angebote im Netzwerk zu prüfen. Sie sind keiner Suche zugeordnet. Wähle bei einem ZIP-Angebot „Ergebnisse privat empfangen“, um den temporären app-internen Speicher zu nutzen (max. 16 MiB). Bei privaten oder lokalen Endpunkten musst du weiterhin „Einmal zulassen“ wählen. Bei anderen Speicheroptionen wählst du einen Speicherort aus. Dasselbe Angebot bleibt im Chat mit dem Absender verfügbar.\n\nWenn du eine Ergebnis-ZIP empfangen hast, tippe beim abgeschlossenen Angebot auf „Ergebnisse anzeigen“ oder wähle über „Ergebnis-ZIP öffnen“ manuell eine Datei aus. „Anfordern“ sendet diese Nachricht sofort in den Channel. Speichere später auch das per DCC angebotene Buch hier unter „DCC-Angebote“.</string>
     <string name="chat_ebooks_open_results">Ergebnis-ZIP öffnen</string>
     <plurals name="chat_ebooks_offers">
-        <item quantity="one">DCC Angebot (%1$d)</item>
-        <item quantity="other">DCC Angebote (%1$d)</item>
+        <item quantity="one">DCC-Angebot (%1$d)</item>
+        <item quantity="other">DCC-Angebote (%1$d)</item>
     </plurals>
-    <string name="chat_ebooks_offers_empty">DCC Angebote (%1$d) · Noch keine Angebote</string>
+    <string name="chat_ebooks_offers_empty">DCC-Angebote (%1$d) · Noch keine Angebote</string>
     <string name="chat_ebooks_offers_explanation">Eingehende Angebote in diesem Netzwerk sind keiner Suche zugeordnet. Prüfe vor dem Speichern den Absender und den Endpunkt.</string>
     <string name="chat_ebooks_offers_hint">Noch keine Angebote. Sende eine Suche oder Anfrage in #ebooks und sieh dann hier nach. Angebote können später eintreffen.</string>
     <string name="chat_ebooks_offer_from">Von %1$s</string>
@@ -180,7 +180,7 @@
     <string name="chat_ebooks_allow_receive_privately">Einmal zulassen und Ergebnisse privat empfangen</string>
     <string name="chat_ebooks_view_results">Ergebnisse anzeigen</string>
     <string name="chat_ebooks_results_title">Ergebnisse der Buchsuche</string>
-    <string name="chat_ebooks_results_explanation">Eingehende Angebote findest du hier unter „DCC Angebote“ und im Chat mit dem Absender. Dieser Suche ist kein Angebot zugeordnet. „Anfordern“ sendet diese Nachricht sofort in den Channel.</string>
+    <string name="chat_ebooks_results_explanation">Eingehende Angebote findest du hier unter „DCC-Angebote“ und im Chat mit dem Absender. Dieser Suche ist kein Angebot zugeordnet. „Anfordern“ sendet diese Nachricht sofort in den Channel.</string>
     <string name="chat_ebooks_request">Anfordern</string>
     <string name="chat_ebooks_cannot_open">Ergebnis-ZIP kann nicht geöffnet werden</string>
     <string name="chat_ebooks_invalid_zip">Ungültige Ergebnis-ZIP-Datei</string>
@@ -255,7 +255,7 @@
     <string name="connection_notification_channel">Verbindungsstatus</string>
     <string name="connection_notification_starting">Verbindungen werden aufgebaut …</string>
     <string name="connection_notification_empty">Keine aktiven Netzwerke</string>
-    <string name="connection_notification_public">Verbindungsdienst von IRC</string>
+    <string name="connection_notification_public">IRC-Verbindungsdienst</string>
     <string name="connection_notification_disconnect">Verbindung trennen</string>
     <string name="connection_notification_network">Netzwerk</string>
     <string name="connection_notification_network_state">%1$s: %2$s</string>
@@ -310,7 +310,7 @@
     <string name="invite_error_connection_closed">Verbindung vor dem Kanalbeitritt geschlossen</string>
     <string name="invite_error_join_failed">Einladung fehlgeschlagen</string>
     <string name="invite_error_join_timeout">Zeitüberschreitung beim Kanalbeitritt</string>
-    <string name="invite_error_certificate_conflict">Das Zertifikat der Einladung steht im Konflikt mit einem bereits als vertrauenswürdig eingestuften Zertifikat</string>
+    <string name="invite_error_certificate_conflict">Das Zertifikat der Einladung stimmt nicht mit dem bereits als vertrauenswürdig eingestuften Zertifikat überein</string>
     <string name="invite_error_too_large">Einladung ist zu groß</string>
     <string name="invite_error_invalid_size">Ungültige Einladungsgröße</string>
     <string name="invite_error_invalid_encoding">Ungültige Einladungskodierung</string>
@@ -412,7 +412,7 @@
     <string name="palette_editor_add_light">Hellen Modus hinzufügen</string>
     <string name="palette_editor_add_dark">Dunklen Modus hinzufügen</string>
     <string name="palette_editor_remove_mode">Diesen Modus entfernen</string>
-    <string name="palette_editor_mode_seed">Neu hinzugefügte Modi verwenden zunächst die MOTD-Markenfarben. Mindestens ein Modus muss erhalten bleiben.</string>
+    <string name="palette_editor_mode_seed">Neu hinzugefügte Modi verwenden zunächst die Markenfarben von motd. Mindestens ein Modus muss erhalten bleiben.</string>
     <string name="palette_editor_neutral_mask">„Design-Textfarben verwenden“ ist deaktiviert: Neutrale Textfarben können deine festgelegten Textfarben überdecken. Beim Speichern bleibt diese Einstellung unverändert.</string>
     <string name="palette_editor_black_mask">„Reines Schwarz“ überdeckt in der Vorschau mit angewendeten Einstellungen die dunklen Hintergrund- und Flächenfarben, nicht aber in der Palettendatei.</string>
     <string name="palette_editor_nick_mask">Deine aktuelle Einstellung für Nickname-Farben überdeckt diese Farbmuster. Wähle unter „Darstellung“ die Option „Nickname-Farben des Designs“, um sie zu verwenden. Beim Speichern bleibt diese Einstellung unverändert.</string>
@@ -464,10 +464,10 @@
     <string name="palette_create">Farbpalette erstellen</string>
     <string name="palette_import">Importieren</string>
     <string name="palette_device_colors">Gerätefarben</string>
-    <string name="palette_brand">MOTD</string>
-    <string name="palette_empty_yours">Keine gespeicherten Farbpaletten. Erstelle eine oder importiere eine MOTD-Palettendatei.</string>
+    <string name="palette_brand">motd</string>
+    <string name="palette_empty_yours">Keine gespeicherten Farbpaletten. Erstelle eine oder importiere eine motd-Palettendatei.</string>
     <string name="palette_empty_community">Es gibt noch keine Community-Farbpaletten. Erstelle eine Farbpalette mit hellem und dunklem Modus, um etwas beizutragen.</string>
-    <string name="palette_contribution">Exportiere eine Farbpalette mit hellem und dunklem Modus und reiche die Datei über das Repository für MOTD-Farbpaletten ein. Nichts wird automatisch hochgeladen.</string>
+    <string name="palette_contribution">Exportiere eine Farbpalette mit hellem und dunklem Modus und reiche die Datei über das Repository für motd-Farbpaletten ein. Nichts wird automatisch hochgeladen.</string>
     <string name="palette_contribute">Mitmachen</string>
     <string name="palette_delete_title">Farbpalette löschen?</string>
     <string name="palette_delete_active">Diese Farbpalette ist ausgewählt. Beim Löschen werden nur die ihr zugeordneten hellen oder dunklen Farbpaletten auf „Gerätefarben“ zurückgesetzt. Dein Farbmodus bleibt unverändert.</string>
@@ -534,7 +534,7 @@
     <string name="palette_catalog_choose_installed">Installierte Palette auswählen</string>
     <string name="palette_catalog_installed">Installiert</string>
     <string name="palette_catalog_installed_details">%1$s · Revision %2$d · %3$s</string>
-    <string name="palette_catalog_network_disclosure">Beim Aktualisieren des Community-Katalogs stellt dieses Gerät eine direkte HTTPS-Verbindung zu GitHub her, nicht über einen Netzwerkproxy von IRC.</string>
+    <string name="palette_catalog_network_disclosure">Beim Aktualisieren des Community-Katalogs stellt dieses Gerät eine direkte HTTPS-Verbindung zu GitHub her, nicht über den Proxy eines IRC-Netzwerks.</string>
     <string name="palette_catalog_no_matches">Keine passenden Paletten</string>
     <string name="palette_catalog_retry">Erneut versuchen</string>
     <string name="palette_catalog_update_available">Update verfügbar</string>
@@ -557,7 +557,7 @@
     <string name="palette_editor_invalid_rejected_fields">Ungültige Felder im abgelehnten Entwurf</string>
     <string name="palette_editor_percent">%1$d%%</string>
     <string name="palette_editor_restore_failed">Palette konnte nicht wiederhergestellt werden</string>
-    <string name="palette_editor_target_changed">Die zu bearbeitende Palette stimmt nicht überein</string>
+    <string name="palette_editor_target_changed">Der Entwurf gehört zu einer anderen Palette</string>
     <string name="palette_editor_target_missing">Die bearbeitete Palette ist nicht mehr vorhanden</string>
     <string name="palette_installed_read_failed">Installierte Paletten konnten nicht gelesen werden</string>
     <string name="palette_light_only">Nur Hell</string>
@@ -694,7 +694,7 @@
     <string name="settings_search_keywords_nickname_tap_action">Nick Erwähnung einfügen Benutzermenü antippen</string>
     <string name="settings_search_keywords_notification_mute_while_away">Benachrichtigungen bei Abwesenheit stummschalten <xliff:g id="technical_term_1">%1$s</xliff:g> Status</string>
     <string name="settings_search_keywords_notification_quiet_hours">Ruhezeiten nachts Zeitplan stumm Schlafenszeit</string>
-    <string name="settings_search_keywords_notifications">Benachrichtigungen Hinweise Erwähnungen stummschalten beobachten alle Nachrichten Datenschutz Vorschau Sperrbildschirm <xliff:g id="technical_term_1">%1$s</xliff:g> Automatisch</string>
+    <string name="settings_search_keywords_notifications">Benachrichtigungen Hinweise Erwähnungen stummschalten beobachten alle Nachrichten Datenschutz Vorschau Sperrbildschirm <xliff:g id="technical_term_1">%1$s</xliff:g> Auto</string>
     <string name="settings_search_keywords_persistent_delivery">Dauerhafte Verbindung</string>
     <string name="settings_search_keywords_presence">Beitreten Verlassen Trennen abwesend</string>
     <string name="settings_search_keywords_profile_display_name_first"><xliff:g id="technical_term_1">%1$s</xliff:g> Identität Profil Nick Kanalname Reihenfolge</string>
@@ -725,7 +725,7 @@
     <string name="settings_search_keywords_upload_metadata">Metadaten <xliff:g id="technical_term_1">%1$s</xliff:g> Standort Datenschutz</string>
     <string name="settings_search_keywords_upload_privacy">Geheimnis Ablauf Aufbewahrung</string>
     <string name="settings_search_keywords_upload_provider">Anbieter Backend Dienst</string>
-    <string name="settings_search_keywords_uploads">Anhänge einfügen Dateien</string>
+    <string name="settings_search_keywords_uploads">Anhänge Paste Dateien</string>
     <string name="settings_search_keywords_voice_encryption">Passwort sicher</string>
     <string name="settings_search_keywords_voice_message_button">Mikrofon aufnehmen Audio <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="settings_search_keywords_voice_noise_reduction">Audio</string>
@@ -780,7 +780,7 @@
     <string name="network_activity_current">Netzwerke</string>
     <string name="network_activity_active">Aktuelle Probleme · %1$d</string>
     <string name="network_activity_recent">Letzte Aktivitäten · %1$d</string>
-    <string name="network_activity_no_issues">Keine Probleme offen, die noch zur Kenntnis genommen werden müssen</string>
+    <string name="network_activity_no_issues">Alle aktuellen Probleme wurden zur Kenntnis genommen</string>
     <string name="network_activity_session_note">Nur für diese Sitzung. Beim Löschen werden die letzten Aktivitäten entfernt, nicht die aktuellen Probleme.</string>
     <string name="network_activity_show">Anzeigen</string>
     <string name="network_activity_hide">Ausblenden</string>
@@ -818,7 +818,7 @@
     <string name="network_activity_history_failed">Synchronisierung des Nachrichtenverlaufs fehlgeschlagen</string>
     <string name="network_activity_history_partial">Nachrichtenverlauf möglicherweise unvollständig</string>
     <string name="network_activity_chat_target">%1$s auf %2$s</string>
-    <string name="network_activity_times">Zuerst: %1$s · Zuletzt: %2$s · Vorkommnisse: %3$d</string>
+    <string name="network_activity_times">Zuerst: %1$s · Zuletzt: %2$s · Anzahl: %3$d</string>
     <string name="network_activity_retrying">Wiederherstellung läuft · ursprüngliches Problem bleibt vermerkt</string>
     <string name="network_activity_unresolved">Ungelöst · derzeit nicht als endgültig fehlgeschlagen gemeldet</string>
     <string name="network_activity_stopped">Gestoppt</string>
@@ -999,7 +999,7 @@
     <string name="settings_folder_layout_tabs_desc">Zeigt Ordner in einer Tableiste an.</string>
     <string name="settings_show_folder_chats_in_all">Chats aus Ordnern unter „Alle“ anzeigen</string>
     <string name="settings_show_folder_chats_in_all_desc">Auch Chats aus Ordnern im Tab „Alle“ anzeigen.</string>
-    <string name="settings_show_folder_chats_in_all_disabled_explanation">Wähle unter „Chatlistenordner“ die Option „Tabs“, um diese Einstellung zu ändern.</string>
+    <string name="settings_show_folder_chats_in_all_disabled_explanation">Wähle unter „Ordner in der Chatliste“ die Option „Tabs“, um diese Einstellung zu ändern.</string>
     <string name="settings_seasonal_wordmarks">Saisonale Easter Eggs</string>
     <string name="settings_seasonal_wordmarks_desc">Antippbare Feiertagsmotive im Schriftzug der Chatliste anzeigen.</string>
     <string name="settings_delivery">Nachrichtenzustellung</string>
@@ -1012,7 +1012,7 @@
     <string name="notification_quiet_start">Startzeit</string>
     <string name="notification_quiet_end">Endzeit</string>
     <string name="notification_mute_while_away">Bei Abwesenheit stummschalten</string>
-    <string name="notification_mute_while_away_summary">Benachrichtigungen zu Nachrichten und Erwähnungen aus einem Netzwerk stummschalten, solange dessen Server dich als abwesend bestätigt.</string>
+    <string name="notification_mute_while_away_summary">Benachrichtigungen zu Nachrichten und Erwähnungen aus einem Netzwerk stummschalten, solange du auf dem Server als abwesend gemeldet bist.</string>
     <string name="notification_server_default">Serverbenachrichtigungen</string>
     <string name="notification_mode_all">Alle Nachrichten</string>
     <string name="notification_mode_mentions">Erwähnungen und Direktnachrichten</string>
@@ -1081,8 +1081,8 @@
     <string name="settings_delivery_push_status_partial">UnifiedPush aktiv, mit Socket-Verbindung als Ausweichlösung</string>
     <string name="settings_delivery_push_status_attention">UnifiedPush erfordert Aufmerksamkeit</string>
     <plurals name="settings_delivery_push_coverage">
-        <item quantity="one">%1$d von %2$d Netzwerk geschützt</item>
-        <item quantity="other">%1$d von %2$d Netzwerken geschützt</item>
+        <item quantity="one">Geschützte Netzwerke: %1$d von %2$d</item>
+        <item quantity="other">Geschützte Netzwerke: %1$d von %2$d</item>
     </plurals>
     <string name="settings_delivery_push_last_success">Letzte erfolgreiche Zustellung: %1$s</string>
     <string name="settings_delivery_push_scope">Push deckt Direktnachrichten und Hervorhebungen in Channels ab. Der übrige Channel-Verlauf wird beim Öffnen der App synchronisiert.</string>
@@ -1101,7 +1101,7 @@
     <string name="settings_about">Über die App</string>
     <string name="settings_appearance_summary">Designs, Textgröße, Chatlayout, Avatare und Hintergrundbild anpassen.</string>
     <string name="settings_app_language">App-Sprache</string>
-    <string name="settings_app_language_summary">Wähle die Sprache, die motd verwendet</string>
+    <string name="settings_app_language_summary">Wähle die Sprache für motd</string>
     <string name="settings_app_language_device_summary">Ändere die Gerätesprache, die motd verwendet</string>
     <string name="settings_chat_summary">Nachrichtenvorschauen, Eingabeoptionen, Töne, Freunde und Narren verwalten.</string>
     <string name="settings_security">Sicherheit und Datenschutz</string>
@@ -1151,7 +1151,7 @@
     <string name="labs_gestures_configure_desc">Ringe, Segmente und Aktionen des Kugelmenüs bearbeiten.</string>
     <string name="labs_dickord_section">Bridges</string>
     <string name="labs_dickord">Dickord-Modus</string>
-    <string name="labs_dickord_desc">Über die Dickord-Bridge verbundene Discord-Server und Direktnachrichten im Motd-Design durchsuchen. Die Bridge verbindet Discord mit IRC.</string>
+    <string name="labs_dickord_desc">Über die Dickord-Bridge verbundene Discord-Server und Direktnachrichten im motd-Design durchsuchen. Die Bridge verbindet Discord mit IRC.</string>
     <string name="labs_dickord_project">Dickord-Projekt</string>
     <string name="labs_ebooks">Buchsuche (#ebooks)</string>
     <string name="labs_ebooks_desc">Hinweise zur Suche in IRC Highway #ebooks anzeigen. Anfragen werden als normale Chatnachrichten gesendet. Dateien aus Angeboten musst du weiterhin ausdrücklich über DCC speichern.</string>
@@ -1163,7 +1163,7 @@
     <string name="dickord_portal_refresh_requested">Aktualisierung angefordert</string>
     <string name="dickord_portal_refresh_unavailable">Bridge-Details konnten nicht aktualisiert werden</string>
     <string name="dickord_portal_channels">Kanäle</string>
-    <string name="dickord_portal_exit">Zurück zu Motd</string>
+    <string name="dickord_portal_exit">Zurück zu motd</string>
     <string name="dickord_portal_pending">Bridge-Details</string>
     <string name="dickord_portal_waiting">Warten auf Bridge-Details</string>
     <string name="dickord_portal_conversation_pending">Chat %1$d</string>
@@ -1197,7 +1197,7 @@
     <string name="ai_transcription">Sprachtranskription</string>
     <string name="ai_transcription_summary">Sprachnachrichten auf Anfrage lokal transkribieren.</string>
     <string name="voice_transcription_title">Lokale Transkription</string>
-    <string name="voice_transcription_setup">Wähle unter Labs &gt; KI ein Modell aus, um Sprachnachrichten lokal zu transkribieren.</string>
+    <string name="voice_transcription_setup">Wähle unter Labor &gt; KI ein Modell aus, um Sprachnachrichten lokal zu transkribieren.</string>
     <string name="voice_transcription_start">Lokal transkribieren</string>
     <string name="voice_transcription_preparing">Audio wird vorbereitet · %1$d%%</string>
     <string name="voice_transcription_waiting">Warten auf das lokale Transkriptionsmodell…</string>
@@ -1209,7 +1209,7 @@
     <string name="voice_transcription_http_title">Über HTTP transkribieren?</string>
     <string name="voice_transcription_http_message">Dieser Link verwendet HTTP. Der Datenverkehr kann auf dem Übertragungsweg mitgelesen oder verändert werden.</string>
     <string name="voice_transcription_http_confirm">Transkribieren</string>
-    <string name="voice_transcription_error_unavailable">Lokale Transkription ist nicht mehr verfügbar. Prüfe die Einstellungen unter Labs &gt; KI.</string>
+    <string name="voice_transcription_error_unavailable">Lokale Transkription ist nicht mehr verfügbar. Prüfe die Einstellungen unter Labor &gt; KI.</string>
     <string name="voice_transcription_error_scheme">Diese Audioquelle wird nicht unterstützt.</string>
     <string name="voice_transcription_error_file">Die lokale Audiodatei ist nicht verfügbar.</string>
     <string name="voice_transcription_error_expired">Dieser Audiolink ist abgelaufen.</string>
@@ -1259,7 +1259,7 @@
     <string name="ai_import_progress_unknown">Import läuft: %1$s</string>
     <string name="ai_model_library_empty">Keine lokalen Modelle installiert. Importiere ein Transkriptionsmodell oder lade ein unterstütztes Modell herunter.</string>
     <string name="ai_model_responsibility">Für importierte Modellgewichte bist du selbst verantwortlich. Bei unterstützten Downloads werden die Dateigröße und die SHA-256-Prüfsumme mit fest hinterlegten Werten abgeglichen. Das ist keine Garantie für die Sicherheit des Modells.</string>
-    <string name="ai_model_imported">Modell installiert. Weise es einer Funktion zu und aktiviere diese ausdrücklich, um das Modell zu verwenden.</string>
+    <string name="ai_model_imported">Modell installiert. Weise es einer Funktion zu und schalte die Funktion ein, um das Modell zu verwenden.</string>
     <string name="ai_model_assigned">Aktives Modell zugewiesen. Du kannst die Funktion jetzt aktivieren.</string>
     <string name="ai_settings_saved">Modelleinstellungen gespeichert.</string>
     <string name="ai_model_deleted">Modell gelöscht. Funktionen, die dieses Modell verwenden, wurden deaktiviert.</string>
@@ -1391,8 +1391,8 @@
     <string name="network_settings_identity_section">Identität und Authentifizierung</string>
     <string name="network_auto_regain_preferred_nick">Zum bevorzugten Nickname zurückwechseln</string>
     <string name="network_auto_regain_preferred_nick_desc">Wenn du dich mit einem Ersatz-Nickname anmeldest, wird zum bevorzugten Nickname zurückgewechselt, sobald er wieder verfügbar ist. Erfordert IRC MONITOR; keine regelmäßigen Abfragen.</string>
-    <string name="network_route_private_notices_to_server">Private Mitteilungen unter „Servermeldungen“ anzeigen</string>
-    <string name="network_route_private_notices_to_server_desc">Wenn du keinen Direktchat mit dem Absender hast, wird seine Mitteilung unter „Servermeldungen“ angezeigt, statt einen Chat zu öffnen.</string>
+    <string name="network_route_private_notices_to_server">Private Mitteilungen unter „Servernachrichten“ anzeigen</string>
+    <string name="network_route_private_notices_to_server_desc">Wenn du keinen Direktchat mit dem Absender hast, wird seine Mitteilung unter „Servernachrichten“ angezeigt, statt einen Chat zu öffnen.</string>
     <string name="network_settings_presence_section">Anwesenheit</string>
     <string name="network_settings_initial_away">Abwesenheitsnachricht beim Verbinden</string>
     <string name="network_settings_initial_away_desc">Optional. Diese Abwesenheitsnachricht wird bei jeder Verbindung mit diesem Netzwerk gesetzt. Lass das Feld leer, um verfügbar zu bleiben.</string>
@@ -1605,7 +1605,7 @@
     <string name="chat_command_me">Aktion senden</string>
     <string name="chat_command_join">Einem Kanal beitreten</string>
     <string name="chat_command_part">Diesen Kanal verlassen</string>
-    <string name="chat_command_hop">Diesen Kanal verlassen und erneut beitreten</string>
+    <string name="chat_command_hop">Diesen Kanal verlassen und ihm erneut beitreten</string>
     <string name="chat_command_msg">Private Nachricht senden</string>
     <string name="chat_command_query">Privaten Chat öffnen</string>
     <string name="chat_command_notice">Notice senden</string>
@@ -1679,7 +1679,7 @@
     <string name="upload_text_desc">Neuen Text zum Teilen schreiben</string>
     <string name="upload_recent">Letzte Uploads</string>
     <string name="upload_library">Upload-Bibliothek</string>
-    <string name="upload_library_search">Nach Name oder URL suchen</string>
+    <string name="upload_library_search">Nach Namen oder URL suchen</string>
     <string name="upload_library_favorites">Nur Favoriten</string>
     <string name="upload_library_favorite">%1$s als Favorit markieren</string>
     <string name="upload_library_favorite_failed">Dieser Favorit konnte nicht aktualisiert werden.</string>
@@ -1706,7 +1706,7 @@
     <string name="voice_review_position">Wiedergabeposition der Sprachvorschau</string>
     <string name="voice_review_play">Sprachvorschau abspielen</string>
     <string name="voice_review_pause">Sprachvorschau pausieren</string>
-    <string name="voice_review_retry">Sprachvorschau erneut versuchen</string>
+    <string name="voice_review_retry">Sprachvorschau erneut abspielen</string>
     <string name="voice_review_discard">Sprachnachricht verwerfen</string>
     <string name="voice_review_upload_options">Upload-Optionen für Sprachnachrichten</string>
     <string name="voice_review_encrypted">Verschlüsselter Upload</string>
@@ -1759,7 +1759,7 @@
     <string name="upload_batch_done">Fertig</string>
     <string name="upload_batch_close_without_adding">Schließen, ohne Links hinzuzufügen</string>
     <string name="upload_batch_stop">Nach aktueller Datei stoppen</string>
-    <string name="upload_batch_stopping">Aktuelle Datei wird noch fertig verarbeitet…</string>
+    <string name="upload_batch_stopping">Verarbeitung der aktuellen Datei wird abgeschlossen…</string>
     <string name="upload_batch_checking">Datei wird geprüft…</string>
     <string name="upload_batch_ready">Bereit</string>
     <string name="upload_batch_uploaded">Hochgeladen</string>
@@ -1866,10 +1866,10 @@
     <string name="gallery_links_empty">Keine Links in den angezeigten gespeicherten Nachrichten.</string>
     <string name="chat_jump_date">Zu Datum springen</string>
     <string name="chat_date_empty">Für dieses Datum sind keine Nachrichten gespeichert.</string>
-    <string name="search_from_date">Von Datum</string>
-    <string name="search_through_date">Bis Datum</string>
+    <string name="search_from_date">Startdatum</string>
+    <string name="search_through_date">Enddatum</string>
     <string name="search_date_value">%1$s: %2$s</string>
-    <string name="search_reversed_dates">Das Bis-Datum darf nicht vor dem Von-Datum liegen.</string>
+    <string name="search_reversed_dates">Das Enddatum darf nicht vor dem Startdatum liegen.</string>
     <string name="search_run_server">Auf dem Server suchen</string>
     <string name="chat_links_failed">Gespeicherte Nachrichten konnten nicht gelesen werden.</string>
     <string name="chat_links_load_older">Ältere laden</string>
@@ -1897,7 +1897,7 @@
     <string name="chat_history_partial_chip">Der Verlauf ist möglicherweise unvollständig</string>
     <string name="chat_history_partial_dismiss">Ausblenden</string>
     <string name="chat_history_footer_offline">Erneut verbinden, um ältere Nachrichten zu laden</string>
-    <string name="chat_history_footer_negotiating">Warten auf Verlaufsunterstützung…</string>
+    <string name="chat_history_footer_negotiating">Warten auf die Serverangaben zum Nachrichtenverlauf…</string>
     <string name="chat_history_footer_unsupported">Dieser Server stellt keinen älteren Verlauf bereit</string>
     <string name="chat_history_footer_more">Ältere Nachrichten</string>
     <string name="chat_history_start">Beginn des Verlaufs</string>
@@ -2051,7 +2051,7 @@
     <string name="settings_presence_all">Alle anzeigen</string>
     <string name="settings_presence_all_desc">Alle Meldungen zu Beitritten, Austritten, Nicknamenwechseln, Abwesenheit und Rückkehr.</string>
     <string name="settings_presence_smart">Intelligent</string>
-    <string name="settings_presence_smart_desc">Zeigt deine Meldungen und die von Personen, die hier in den letzten 5 Minuten geschrieben haben oder in den letzten 7 Tagen mindestens 5 Nachrichten hier gesendet und auch in der letzten Stunde hier geschrieben haben. Beitritte werden auch angezeigt, wenn die Person innerhalb der folgenden 5 Minuten hier schreibt. Ältere Meldungen bleiben mit der Zeit sichtbar.</string>
+    <string name="settings_presence_smart_desc">Zeigt deine Meldungen und die von Personen, die hier in den letzten 5 Minuten geschrieben haben oder in den letzten 7 Tagen mindestens 5 Nachrichten hier gesendet und auch in der letzten Stunde hier geschrieben haben. Beitritte werden auch angezeigt, wenn die Person innerhalb der folgenden 5 Minuten hier schreibt. Bereits angezeigte Meldungen bleiben sichtbar.</string>
     <string name="settings_presence_custom">Benutzerdefiniert</string>
     <string name="settings_presence_custom_desc">Wähle genau aus, welche Statusänderungen angezeigt werden.</string>
     <string name="settings_presence_hidden">Alle ausblenden</string>
@@ -2294,7 +2294,7 @@
     <string name="settings_mentions_folder_tab">Ordner-Tab</string>
     <string name="settings_keyword_highlights">Stichwort-Hervorhebungen</string>
     <string name="settings_keyword_highlights_summary">Hebt ganze Wörter und Wortgruppen in eingehenden Nachrichten hervor.</string>
-    <string name="settings_keyword_highlights_help">Der Wortlaut muss genau übereinstimmen. Groß- und Kleinschreibung spielt keine Rolle. Passende Nachrichten erscheinen unter „Aktivitäten“.</string>
+    <string name="settings_keyword_highlights_help">Der Wortlaut muss genau übereinstimmen. Groß- und Kleinschreibung spielt keine Rolle. Passende Nachrichten erscheinen unter „Aktivität“.</string>
     <string name="settings_keyword_highlights_empty">Noch keine Regeln für Stichwort-Hervorhebungen.</string>
     <string name="settings_keyword_highlight_add">Stichwort hinzufügen</string>
     <string name="settings_keyword_highlight_edit">Stichwort bearbeiten</string>
@@ -2316,7 +2316,7 @@
     <string name="settings_keyword_highlight_alerts_off">Hervorhebung ohne Benachrichtigung</string>
     <string name="settings_keyword_highlight_save_failed">Die Änderung am Stichwort konnte nicht gespeichert werden. Versuche es noch einmal.</string>
     <string name="settings_reply_prefix">Sichtbarer Nickname vor Antworten</string>
-    <string name="settings_reply_prefix_desc">Stellt Antworten in Channels den Nickname des Empfängers voran, damit er auch in Clients sichtbar ist, die Antwort-Tags nicht darstellen.</string>
+    <string name="settings_reply_prefix_desc">Stellt in Channels den Antworten den Nicknamen des Empfängers voran, damit er auch in Clients sichtbar ist, die Antwort-Tags nicht darstellen.</string>
     <string name="settings_swipe_to_reply">Zum Antworten wischen</string>
     <string name="settings_swipe_to_reply_desc">Wische über eine Nachricht, um darauf zu antworten. „Antworten“ bleibt auch durch langes Drücken verfügbar.</string>
     <string name="settings_voice_encryption">Sprachnachrichten standardmäßig verschlüsseln</string>
@@ -2347,7 +2347,7 @@
     <string name="settings_history_db_size">Datenbank</string>
     <string name="settings_history_messages">Gespeicherte Zeilen</string>
     <string name="settings_history_projected">Nach der Bereinigung</string>
-    <string name="settings_history_projected_off">Wird nie bereinigt</string>
+    <string name="settings_history_projected_off">Keine Bereinigung</string>
     <string name="settings_history_apply">Übernehmen</string>
     <string name="settings_local_history_section">Speicher</string>
     <string name="network_settings_stored_messages">Nachrichten auf diesem Gerät</string>
@@ -2487,10 +2487,10 @@
     <string name="manage_empty_fools">Noch keine Narren. Füge oben einen Nick hinzu oder nutze das Profil eines Mitglieds.</string>
     <string name="manage_empty_colors">Noch keine eigenen Farben. Füge einen Nick hinzu, um seine Farbe festzulegen.</string>
     <string name="chat_fool_hidden">%1$s · ausgeblendet</string>
-    <string name="chat_fool_collapse">%1$s · Narrensichtbarkeit wiederherstellen</string>
+    <string name="chat_fool_collapse">%1$s · Sichtbarkeit für Narren wiederherstellen</string>
     <string name="chat_fool_show_normally">%1$s · Normal anzeigen</string>
     <string name="chat_fool_expand_all">Narren anzeigen</string>
-    <string name="chat_fool_collapse_all">Narrensichtbarkeit wiederherstellen</string>
+    <string name="chat_fool_collapse_all">Sichtbarkeit für Narren wiederherstellen</string>
     <string name="chatlist_friends">Freunde</string>
     <string name="chatlist_recent">Zuletzt</string>
     <string name="chatlist_fools">Narren (%1$d)</string>
@@ -2520,7 +2520,7 @@
     <string name="drawer_reconnect">Jetzt erneut verbinden</string>
     <string name="drawer_move_up">Nach oben verschieben</string>
     <string name="drawer_move_down">Nach unten verschieben</string>
-    <string name="drawer_server_messages">Servermeldungen</string>
+    <string name="drawer_server_messages">Servernachrichten</string>
     <string name="drawer_network_settings">Netzwerkeinstellungen</string>
     <string name="drawer_bouncer_icon">Bouncer</string>
     <string name="drawer_bouncer_settings">Bouncer-Einstellungen</string>
@@ -2553,14 +2553,14 @@
     <string name="settings_network_via_suffix">%1$s · über %2$s</string>
     <string name="network_settings_managed_by">Verwaltet von %1$s</string>
     <string name="network_settings_managed_by_desc">Verbindungs- und Anmeldedaten stammen aus der soju-Verbindung</string>
-    <string name="network_settings_server_messages">Servermeldungen</string>
+    <string name="network_settings_server_messages">Servernachrichten</string>
     <string name="network_settings_network_tools">Datenschutz und Operator-Tools</string>
     <string name="network_settings_network_tools_desc">Ignorierregeln, stummgeschaltete Chats und erweiterte IRC-Operatorbefehle verwalten</string>
     <string name="network_tools_title">Netzwerk-Tools</string>
     <string name="network_tools_privacy_section">Datenschutz</string>
     <string name="network_tools_ignore_hint">Nick oder Maske</string>
     <string name="network_tools_ignore_help">Beispiele: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">Die Regeln gelten in MOTD nur für neue Nachrichten in diesem Netzwerk, auf die sie zutreffen. Wenn du dieselbe Maske im selben Modus hinzufügst, wird die Regel ersetzt und aktiviert.</string>
+    <string name="network_tools_ignore_scope">Die Regeln gelten in motd nur für neue Nachrichten in diesem Netzwerk, auf die sie zutreffen. Wenn du dieselbe Maske im selben Modus hinzufügst, wird die Regel ersetzt und aktiviert.</string>
     <string name="network_tools_ignore_selective_choice">Nachrichten sichtbar lassen</string>
     <string name="network_tools_ignore_hard_help">Passende Nachrichten werden ausgeblendet.</string>
     <string name="network_tools_ignore_selective_help">Wähle aus, was unterdrückt werden soll. Eine zutreffende Ausblendregel hat weiterhin Vorrang.</string>
@@ -2580,7 +2580,7 @@
     <string name="network_tools_mutes_section">Stummgeschaltete Chats</string>
     <string name="network_tools_mutes_empty">In diesem Netzwerk gibt es keine Puffer für Kanäle oder Direktnachrichten.</string>
     <string name="network_tools_operator_section">IRCop-Tools</string>
-    <string name="network_tools_operator_help">Erfordert Server-Operatorrechte. Antworten des Servers erscheinen unter „Servermeldungen“.</string>
+    <string name="network_tools_operator_help">Erfordert Server-Operatorrechte. Antworten des Servers erscheinen unter „Servernachrichten“.</string>
     <string name="network_tools_disconnected">Stell eine Verbindung zu diesem Netzwerk her, bevor du Operatorbefehle sendest.</string>
     <string name="network_tools_status">Status: %1$s</string>
     <string name="network_tools_oper_user">OPER-Benutzername</string>
@@ -2661,7 +2661,7 @@
     <string name="add_network_failed">Verbindung fehlgeschlagen – %1$s</string>
     <string name="bouncer_control_title">Soju-Kontrollzentrum</string>
     <string name="bouncer_connect">Verbinden</string>
-    <string name="bouncer_show_in_motd">In motd anzeigen</string>
+    <string name="bouncer_show_in_motd">In motd sichtbar</string>
     <string name="bouncer_delete_from_bouncer">Vom Bouncer löschen</string>
     <string name="bouncer_delete_confirm_title">Netzwerk löschen?</string>
     <string name="bouncer_delete_confirm_message">Dadurch wird %1$s dauerhaft vom Bouncer entfernt.</string>
@@ -2686,7 +2686,7 @@
     <string name="bouncer_commands_verified">Befehle geprüft</string>
     <string name="bouncer_commands_unverified">Befehle nicht geprüft</string>
     <string name="bouncer_probe_again">Befehle erneut prüfen</string>
-    <string name="bouncer_networks_help">Die Netzwerke stammen aus der maschinenlesbaren Liste von soju. „In motd anzeigen“ steuert die lokale Anzeige der gespiegelten Chats. Beim Bearbeiten änderst du die Einstellungen direkt auf dem Bouncer.</string>
+    <string name="bouncer_networks_help">Die Netzwerke stammen aus der maschinenlesbaren Liste von soju. „In motd sichtbar“ legt fest, ob die Chats des Netzwerks in der App erscheinen. Beim Bearbeiten änderst du die Einstellungen direkt auf dem Bouncer.</string>
     <string name="bouncer_network_create_title">Netzwerk hinzufügen</string>
     <string name="bouncer_network_update_title">%1$s bearbeiten</string>
     <string name="bouncer_network_create_help">Verwende eine vollständige IRC-URL, z. B. ircs://irc.libera.chat:6697. Passwörter und Verbindungsbefehle werden nie im App-Verlauf gespeichert.</string>
@@ -2707,7 +2707,7 @@
     <string name="bouncer_channel_detach_after">Entkoppeln nach</string>
     <string name="bouncer_channel_detach_on">Entkoppeln bei</string>
     <string name="bouncer_channel_filter_help"><xliff:g id="default_value">default</xliff:g>, <xliff:g id="none_value">none</xliff:g>, <xliff:g id="highlight_value">highlight</xliff:g> oder <xliff:g id="message_value">message</xliff:g></string>
-    <string name="bouncer_channel_duration_help">Soju-Dauer, z. B. <xliff:g id="hour_example">1h</xliff:g> oder <xliff:g id="minute_example">30m</xliff:g></string>
+    <string name="bouncer_channel_duration_help">Dauer im soju-Format, z. B. <xliff:g id="hour_example">1h</xliff:g> oder <xliff:g id="minute_example">30m</xliff:g></string>
     <string name="bouncer_channel_delete_title">Kanalkonfiguration löschen?</string>
     <string name="bouncer_channel_delete_message">%1$s auf dem Bouncer aus %2$s entfernen?</string>
     <string name="bouncer_account_identity">Standardidentität</string>
@@ -2815,7 +2815,7 @@
     <string name="nick_sheet_fool_settings">Einstellungen für Narren</string>
     <string name="nick_sheet_ignore_network">In diesem Netzwerk ignorieren</string>
     <string name="nick_sheet_unignore_network">In diesem Netzwerk nicht mehr ignorieren</string>
-    <string name="nick_sheet_ignore_help">Filtert neue eingehende Nachrichten von genau diesem Nicknamen nur in MOTD. Nach dem Aufheben können weiterhin andere Regeln greifen. Verworfene Nachrichten werden nicht wiederhergestellt.</string>
+    <string name="nick_sheet_ignore_help">Filtert neue eingehende Nachrichten von genau diesem Nicknamen nur in motd. Nach dem Aufheben können weiterhin andere Regeln greifen. Verworfene Nachrichten werden nicht wiederhergestellt.</string>
     <string name="nick_sheet_ignore_failed">Die Ignorierregel konnte nicht geändert werden. Versuch es noch einmal.</string>
     <string name="nick_sheet_manage_ignore_rules">Ignorierregeln verwalten</string>
     <string name="nick_sheet_give_op">Op geben</string>
@@ -2827,7 +2827,7 @@
     <string name="nick_sheet_kick_title">%1$s kicken?</string>
     <string name="nick_sheet_kick_reason_hint">Grund (optional)</string>
     <string name="nick_sheet_ban_title">%1$s bannen?</string>
-    <string name="nick_sheet_details_in_server">Details in den Servermeldungen</string>
+    <string name="nick_sheet_details_in_server">Details in den Servernachrichten</string>
     <string name="nick_note_account_source">Verifiziertes Konto: %1$s</string>
     <string name="nick_note_nickname_source">Nur Nickname: %1$s</string>
     <string name="nick_note_local_scope">Wird für dieses Netzwerk nur auf diesem Gerät gespeichert.</string>
@@ -2981,7 +2981,7 @@
     <string name="folders_auto_group_empty">Keine Vorschläge</string>
     <string name="folders_matched_prefix">Passendes Präfix: %1$s</string>
     <string name="folders_new_destination">Neuer Ordner</string>
-    <string name="folders_approve">Genehmigen</string>
+    <string name="folders_approve">Annehmen</string>
     <string name="folders_reject">Ablehnen</string>
     <string name="folders_operation_failed">Ordner konnte nicht gespeichert werden.</string>
     <string name="action_search">Suchen</string>
@@ -3040,7 +3040,7 @@
     <string name="chatlist_invitation_failed_hint">Beitritt nicht möglich. Du kannst es erneut versuchen oder diese Einladung ignorieren.</string>
     <string name="bouncer_network_preset">Netzwerkvorlage</string>
     <string name="channel_list_joining">Beitritt läuft</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">motd</string>
     <string name="settings_wallpaper_deep_space">Tief im All</string>
     <string name="settings_wallpaper_retro_gaming">Retro-Gaming</string>
     <string name="settings_wallpaper_radio_club">Funkclub</string>
@@ -3053,10 +3053,10 @@
     <string name="settings_wallpaper_japanese_countryside_desc">Ein Bergdorf, das sich der Jahreszeit auf deinem Smartphone anpasst.</string>
     <string name="settings_wallpaper_rainy_cafe">Café im Regen</string>
     <string name="settings_wallpaper_rainy_cafe_desc">Warm leuchtende Fenster, nasses Pflaster und eine stille Pfütze.</string>
-    <string name="settings_wallpaper_motd_arcade">MOTD-Spielhalle</string>
-    <string name="settings_wallpaper_motd_arcade_desc">Ein Retro-Spielhallenschild, das gelegentlich komplett in Neon flackert.</string>
+    <string name="settings_wallpaper_motd_arcade">motd-Spielhalle</string>
+    <string name="settings_wallpaper_motd_arcade_desc">Das Neonschild einer Retro-Spielhalle flackert hin und wieder kurz auf.</string>
     <string name="settings_wallpaper_midnight_terminal">Mitternachtsterminal</string>
-    <string name="settings_wallpaper_midnight_terminal_desc">Ein Schreibtisch mit Röhrenmonitor unter einem wechselnden Stadthimmel.</string>
+    <string name="settings_wallpaper_midnight_terminal_desc">Ein Schreibtisch mit Röhrenmonitor mit Blick auf den wechselnden Himmel über der Stadt.</string>
     <string name="settings_wallpaper_cyberpunk_canal">Cyberpunk-Kanal</string>
     <string name="settings_wallpaper_cyberpunk_canal_desc">Ein stiller, neonbeleuchteter Kanal mit vereinzelten Lichtreflexen.</string>
     <string name="settings_wallpaper_scenic_follow_system">Helles und dunkles Systemdesign übernehmen</string>
@@ -3137,13 +3137,13 @@
     <string name="contact_invite_no_connected_networks">Stelle eine Verbindung zu einem IRC-Netzwerk her, bevor du eine Kontakteinladung erstellst.</string>
     <string name="contact_invite_network_label">Verbundenes Netzwerk</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
-    <string name="contact_invite_create_explanation">Die eingeladene Person verbindet sich mit diesem Netzwerk und öffnet eine Privatnachricht an deinen aktuellen Nickname.</string>
+    <string name="contact_invite_create_explanation">Die eingeladene Person verbindet sich mit diesem Netzwerk und öffnet einen privaten Chat mit deinem aktuellen Nicknamen.</string>
     <string name="contact_invite_scan_compact">Scanne den Code, um motd zu installieren oder zu öffnen. Scanne ihn dann erneut, um die Einladung anzunehmen.</string>
     <string name="contact_invite_qr_description">QR-Code für eine Kontakteinladung zu %1$s auf %2$s</string>
     <string name="contact_invite_share_qr">QR-Code teilen</string>
     <string name="contact_invite_review_title">Kontakt aufnehmen mit</string>
-    <string name="contact_invite_review_explanation">Dadurch wird eine Verbindung zum Netzwerk hergestellt und eine Privatnachricht an %1$s geöffnet. Diese Einladung bestätigt nicht, wem der Nickname gehört.</string>
-    <string name="contact_invite_opening">Privatnachricht an %1$s wird geöffnet …</string>
+    <string name="contact_invite_review_explanation">Dadurch wird eine Verbindung zum Netzwerk hergestellt und ein privater Chat mit %1$s geöffnet. Diese Einladung bestätigt nicht, wem der Nickname gehört.</string>
+    <string name="contact_invite_opening">Privater Chat mit %1$s wird geöffnet …</string>
     <string name="invite_scan_title">Einladung scannen</string>
     <string name="invite_scan_permission_help">Erlaube den Kamerazugriff, um die Einladung zu scannen. Die Kamerabilder bleiben auf diesem Gerät und werden weder aufgezeichnet noch gespeichert oder hochgeladen.</string>
     <string name="invite_scan_no_camera">Keine Kamera verfügbar. Füge unten einen motd-Einladungslink ein.</string>
@@ -3162,7 +3162,7 @@
     <string name="invite_scan_torch_off">Taschenlampe ausschalten</string>
     <string name="invite_join_title">Chat beitreten</string>
     <string name="invite_step">Schritt %1$d von %2$d</string>
-    <string name="invite_review_title">Du bist eingeladen zu</string>
+    <string name="invite_review_title">Einladung zu</string>
     <string name="invite_on_network">auf %1$s</string>
     <string name="invite_review_warning">Nimm nur Einladungen von Personen an, denen du vertraust.</string>
     <string name="invite_review_continue">Namen wählen</string>
@@ -3184,7 +3184,7 @@
     <string name="invite_connected_as">Verbunden als %1$s</string>
     <string name="invite_ready">Du kannst jetzt chatten</string>
     <string name="invite_failed">Beitritt fehlgeschlagen</string>
-    <string name="invite_ask_sender">Bitte die Person, die dir die Einladung geschickt hat, den Nickname %1$s einzuladen. Versuch es dann erneut.</string>
+    <string name="invite_ask_sender">Bitte die Person, die dir die Einladung geschickt hat, dich unter dem Nicknamen %1$s einzuladen. Versuch es dann erneut.</string>
     <string name="invite_account_preprovisioned">Für diesen Chat brauchst du ein bestehendes Konto. Bitte die Person, die dich eingeladen hat, um Hilfe.</string>
     <string name="invite_contains_key">Diese Einladung enthält den Zugang zum privaten Kanal.</string>
     <string name="account_setup_title">Diesen Namen behalten</string>
@@ -3205,7 +3205,7 @@
     <string name="invite_policy_warning">Für manche privaten Chats brauchst du trotzdem eine Genehmigung oder ein Konto.</string>
     <string name="invite_key_warning_title">Passwort für den privaten Kanal teilen?</string>
     <string name="invite_key_warning_message">Wer diesen Code oder Link sehen kann, kann das Passwort verwenden. Teile es nur mit Personen, denen du vertraust.</string>
-    <string name="account_reminder_message">Du chattest als Gast. Schütze diesen Nickname für künftige Besuche.</string>
+    <string name="account_reminder_message">Du chattest als Gast. Schütze diesen Nicknamen für künftige Besuche.</string>
     <string name="account_reminder_not_now">Nicht jetzt</string>
     <string name="account_setup_help">Erstelle ein Konto, damit niemand anderes deinen Namen verwenden kann. Wähle ein Passwort. motd speichert es für künftige Anmeldungen.</string>
     <string name="account_setup_account">Dein Name</string>
@@ -3225,7 +3225,7 @@
     <string name="account_setup_success">Konto ist bereit</string>
     <string name="settings_nick_palette">Farbpalette für Nicknames</string>
     <string name="settings_nick_palette_desc">Wähle die Farben für Nicknames und Avatare aus.</string>
-    <string name="settings_nick_palette_disabled">Aktiviere „Farbige Nicknames“, um eine Farbpalette auszuwählen.</string>
+    <string name="settings_nick_palette_disabled">Aktiviere „Farbige Nicknamen“, um eine Farbpalette auszuwählen.</string>
     <string name="settings_group_connections">Verbindungen</string>
     <string name="settings_group_experience">Nutzung</string>
     <string name="settings_group_services">Dienste</string>
@@ -3260,7 +3260,7 @@
     <string name="upload_backend_zero_x_zero_desc">Dateien, Fotos und Text · öffentlicher Dienst</string>
     <string name="upload_backend_x0_at_desc">Dateien, Fotos und Text · je nach Größe 3–100 Tage · nicht löschbar</string>
     <string name="upload_backend_custom_desc">0x0-kompatibler HTTPS-Endpunkt · Zugangsdaten optional</string>
-    <string name="upload_backend_cnet_desc">Dateien, Fotos und Text · gleitende Frist von 180 Tagen · löschbar</string>
+    <string name="upload_backend_cnet_desc">Dateien, Fotos und Text · 180 Tage ab dem letzten Zugriff · löschbar</string>
     <string name="upload_backend_uguu_desc">Dateien, Fotos und Text · 3 Stunden</string>
     <string name="upload_backend_litterbox_desc">Dateien, Fotos und Text · 1–72 Stunden</string>
     <string name="upload_backend_catbox_desc">Dateien, Fotos und Text · lange Speicherdauer</string>
@@ -3373,7 +3373,7 @@
     <string name="dcc_state_removed">Entfernt</string>
     <string name="settings_conversation_section">Chat</string>
     <string name="settings_voice_audio_section">Sprache und Audio</string>
-    <string name="settings_media_disabled_explanation">Aktiviere „Bilder anzeigen“, um das automatische Laden von Medien einzustellen.</string>
+    <string name="settings_media_disabled_explanation">Aktiviere „Bilder und Videos anzeigen“, um das automatische Laden von Medien einzustellen.</string>
     <string name="settings_auto_away_disabled_explanation">Aktiviere „Im Hintergrund als abwesend markieren“, um diese Einstellung zu ändern.</string>
     <string name="add_network_preset_tls_endpoint">%1$s:%2$d · TLS</string>
     <string name="add_network_preset_plain_endpoint">%1$s:%2$d · %3$s</string>
@@ -3437,7 +3437,7 @@
     <string name="ai_text_saving_target">Zielsprache wird gespeichert…</string>
     <string name="ai_text_translate">Übersetzen</string>
     <string name="ai_text_working">Wird auf dem Gerät verarbeitet…</string>
-    <string name="ai_text_incomplete_notice">Unvollständiges Ergebnis: Das Ausgabelimit wurde erreicht. „Übernehmen“ und „Kopieren“ sind nicht verfügbar.</string>
+    <string name="ai_text_incomplete_notice">Unvollständiges Ergebnis: Das Ausgabelimit wurde erreicht. „Anwenden“ und „Kopieren“ sind nicht verfügbar.</string>
     <string name="ai_text_apply">Anwenden</string>
     <string name="ai_text_copy">Kopieren</string>
     <string name="ai_text_close">Schließen</string>
@@ -3466,8 +3466,8 @@
     <string name="read_aloud_paused">Vorlesen pausiert</string>
     <string name="read_aloud_gap">Pause zwischen Nachrichten</string>
     <plurals name="read_aloud_position">
-        <item quantity="one">%1$d von %2$d Nachricht · %3$s</item>
-        <item quantity="other">%1$d von %2$d Nachrichten · %3$s</item>
+        <item quantity="one">Nachricht %1$d von %2$d · %3$s</item>
+        <item quantity="other">Nachricht %1$d von %2$d · %3$s</item>
     </plurals>
     <plurals name="read_aloud_pending">
         <item quantity="one">%1$d ausstehende Nachricht</item>
@@ -3485,8 +3485,8 @@
     <string name="read_aloud_resume">Vorlesen fortsetzen</string>
     <string name="read_aloud_voice">Stimme und Sprache</string>
     <string name="read_aloud_default_voice">Stimme für die Gerätesprache</string>
-    <string name="read_aloud_voice_disclosure">Neue eingehende Nachrichten werden in diesem Chat nach dem Fortsetzen automatisch vorgelesen. Solange die Vorlesefunktion aktiv ist, kannst du auf eine sichtbare Nachricht tippen, um sie sofort vorlesen zu lassen. Das gilt auch für eigene oder ältere Nachrichten. Nur die angetippte Nachricht wird zur Sitzung hinzugefügt, nicht der umliegende Verlauf. Wenn du den Chat verlässt oder die App in den Hintergrund wechselst, wird die Sitzung beendet und geleert. Android verwaltet die installierte Sprachausgabe-Engine. Wähle sie in den Android-Einstellungen aus. Die Engine erhält den Nachrichtentext. Eine als offline gemeldete Stimme garantiert keine datenschutzgerechte Abschottung. Es wird weder auf eine Cloud-Stimme ausgewichen noch etwas heruntergeladen oder installiert.</string>
-    <string name="read_aloud_gender_disclosure">Die Metadaten von Android-Stimmen enthalten keine verlässlichen Geschlechtsangaben. Höre dir die einzelnen Stimmen anhand ihrer Namen an, um eine männlich oder weiblich klingende Stimme auszuwählen.</string>
+    <string name="read_aloud_voice_disclosure">Neue eingehende Nachrichten werden in diesem Chat nach dem Fortsetzen automatisch vorgelesen. Solange die Vorlesefunktion aktiv ist, kannst du auf eine sichtbare Nachricht tippen, um sie sofort vorlesen zu lassen. Das gilt auch für eigene oder ältere Nachrichten. Nur die angetippte Nachricht wird zur Sitzung hinzugefügt, nicht die Nachrichten davor oder danach. Wenn du den Chat verlässt oder die App in den Hintergrund schickst, wird die Sitzung beendet und geleert. Android verwaltet die installierte Sprachausgabe-Engine. Du kannst sie in den Android-Einstellungen auswählen. Die Sprachausgabe erhält den Nachrichtentext. Auch wenn eine Stimme als offline gekennzeichnet ist, ist nicht garantiert, dass der Text auf dem Gerät bleibt. Es wird weder auf eine Cloud-Stimme ausgewichen noch etwas heruntergeladen oder installiert.</string>
+    <string name="read_aloud_gender_disclosure">Die Metadaten von Android-Stimmen enthalten keine verlässlichen Geschlechtsangaben. Höre dir die Stimmen an, um eine männlich oder weiblich klingende Stimme auszuwählen.</string>
     <string name="read_aloud_rate">Tempo · %1$d%%</string>
     <string name="read_aloud_pitch">Tonhöhe · %1$d%%</string>
     <string name="read_aloud_gap_option">Pause nach dem Vorlesen · %1$d ms</string>
@@ -3543,14 +3543,14 @@
     <string name="upload_metadata_warning_title">Originaldatei senden?</string>
     <string name="upload_metadata_warning_body">Bei dieser Datei können Metadaten nicht entfernt werden. Das Original kann private Informationen wie Standort, Autor oder Gerätedetails enthalten.</string>
     <string name="upload_strip_metadata">Metadaten entfernen</string>
-    <string name="upload_strip_metadata_description">Unterstützte Metadaten vor dem Hochladen anderer Dateien als Bildern, vor direkten Dateiübertragungen und vor dem Senden von Sprachnachrichten entfernen.</string>
+    <string name="upload_strip_metadata_description">Unterstützte Metadaten vor dem Hochladen von Dateien (außer Bildern), vor direkten Dateiübertragungen und vor dem Senden von Sprachnachrichten entfernen.</string>
     <string name="upload_strip_metadata_off_warning">Aus: Dateien können weiterhin Angaben zu Standort, Autor oder Gerät enthalten.</string>
     <string name="upload_send_original">Original senden</string>
     <string name="upload_strip_image_metadata">Metadaten aus hochgeladenen Bildern entfernen</string>
     <string name="upload_strip_image_metadata_description">Unterstützte Metadaten vor dem Hochladen aus Bildern entfernen.</string>
     <string name="upload_strip_image_metadata_off_warning">Aus: Bilder werden im Original gesendet und können Standort- oder Gerätedaten preisgeben.</string>
     <string name="settings_emoji_set">Emoji-Set</string>
-    <string name="settings_emoji_scope">Ändert die Emojis in der gesamten App unabhängig von der Textschrift. Installierte Sets funktionieren offline.</string>
+    <string name="settings_emoji_scope">Ändert die Emojis in der gesamten App unabhängig von der gewählten Schriftart. Installierte Sets funktionieren offline.</string>
     <string name="settings_emoji_system">System</string>
     <string name="settings_emoji_system_desc">Emojis deines Geräts verwenden. Kein Download erforderlich.</string>
     <string name="settings_emoji_privacy">Es wird nichts automatisch heruntergeladen. Beim Download wird eine verifizierte Schriftdatei von GitHub und dessen Downloadservern abgerufen. Diese erhalten deine IP-Adresse. Es werden keine Chatinhalte gesendet.</string>
@@ -3665,7 +3665,7 @@
     <string name="wallpaper_workshop_add_icons">Symbole hinzufügen</string>
     <string name="wallpaper_workshop_search">Symbole suchen</string>
     <string name="wallpaper_workshop_all">Alle</string>
-    <string name="wallpaper_workshop_category_motd">MOTD</string>
+    <string name="wallpaper_workshop_category_motd">motd</string>
     <string name="wallpaper_workshop_category_tech">Technik</string>
     <string name="wallpaper_workshop_category_computer">Computerzubehör</string>
     <string name="wallpaper_workshop_category_emoji">Emojis &amp; Memes</string>
@@ -3740,7 +3740,7 @@
     <string name="wallpaper_workshop_delete_message">Dieses Design wird entfernt. Alle Hintergründe, die es verwenden, werden auf ihren Standard zurückgesetzt.</string>
     <string name="wallpaper_workshop_missing_design">Dieses Hintergrunddesign fehlt. Stattdessen wird der Standardhintergrund angezeigt.</string>
     <string name="wallpaper_workshop_invalid">Gib einen gültigen Namen ein und wähle mindestens ein verfügbares Symbol aus.</string>
-    <string name="wallpaper_workshop_library_invalid">Die Hintergrundbibliothek konnte nicht gelesen werden. Stelle eine gültige Konfigurationssicherung wieder her, um die Bibliothek wiederherzustellen.</string>
+    <string name="wallpaper_workshop_library_invalid">Die Hintergrundbibliothek konnte nicht gelesen werden. Du kannst die Bibliothek aus einer gültigen Konfigurationssicherung wiederherstellen.</string>
     <string name="wallpaper_workshop_too_large">In der Hintergrundbibliothek ist nicht genug Platz für diese Änderung.</string>
     <string name="wallpaper_workshop_conflict">Dieses Design wurde während der Bearbeitung geändert oder gelöscht. Dupliziere deinen Entwurf, um deine Änderungen als neues Design zu behalten.</string>
     <string name="wallpaper_workshop_target_unavailable">Diese Unterhaltung ist nicht mehr verfügbar.</string>
@@ -3758,8 +3758,8 @@
     <string name="system_channel_playback">Aktuelle Wiedergabe</string>
     <string name="system_invitation_body">%1$s hat dich zu %2$s eingeladen</string>
     <string name="system_invitation_unknown_sender">Jemand</string>
-    <string name="system_transfer_offer_body">DCC bietet dir eine Datei an: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">DCC bietet dir eine Datei an: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">Dateiangebot über DCC: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">Dateiangebot über DCC: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d B</string>
     <string name="system_transfer_size_kib">%1$d KiB</string>
     <string name="system_transfer_size_mib">%1$d MiB</string>

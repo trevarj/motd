@@ -87,7 +87,7 @@
     <string name="audio_details_host_blind">A tárhely számára láthatatlan kulcs az URL-töredékben</string>
     <string name="audio_details_encryption_off">Kikapcsolva</string>
     <string name="audio_details_open">Megnyitás</string>
-    <string name="voice_review_network_host">Az ezen a IRC-hálózaton meghirdetett fájltárhely használata</string>
+    <string name="voice_review_network_host">Az IRC-hálózat által megadott fájltárhely használata</string>
     <string name="chat_dcc_incoming_file">Bejövő fájl</string>
     <string name="chat_dcc_outgoing_file">Kimenő fájl</string>
     <string name="chat_dcc_plain_send">Titkosítatlan DCC SEND</string>
@@ -166,7 +166,7 @@
     </plurals>
     <string name="chat_ebooks_help">Könyvkeresés · Hogyan működik?</string>
     <string name="chat_ebooks_help_title">Könyvkeresés a #ebooks csatornán</string>
-    <string name="chat_ebooks_help_body">Az üres piszkozat az @Search szöveggel indul. Írd hozzá a címet vagy a szerzőt, majd koppints a küldés gombra.\nAz @Search vagy az @Searchook a címmel vagy a szerzővel együtt egyszerű csatornaüzenet.\nAz @TEXTBOOKS a csatorna tankönyvekre vonatkozó útmutatójához vezet.\nAz @Oatmeal az új könyvekhez vezet.\nAz @sbclient a mIRC súgója. A fájlokhoz a következő szükséges: DCC.\n\nAz aktuális csatornatéma elolvasásához koppints fent a #ebooks névre.\n\nA hálózaton beérkező ajánlatok áttekintéséhez koppints itt a(z) DCC-ajánlatokra. Az ajánlatok nem kapcsolódnak kereséshez. Ha egy ZIP-ajánlatnál a „Találatok fogadása privát tárhelyre” lehetőséget választod, az alkalmazás a saját ideiglenes tárhelyét használja (legfeljebb 16 MiB). Privát vagy helyi végpontnál továbbra is egyszeri engedélyezés szükséges. A többi mentési műveletnél ki kell választanod a mentés helyét. Ugyanez az ajánlat továbbra is megtalálható a küldővel folytatott beszélgetésben.\n\nMiután megérkezett a találatokat tartalmazó ZIP, koppints a befejezett ajánlatnál a „Találatok megtekintése” lehetőségre, vagy válassz ZIP-fájlt kézzel a „Találati ZIP megnyitása” lehetőséggel. A „Kérés” azonnal elküldi ezt az üzenetet a csatornára. A könyvhöz később érkező DCC is itt menthető a(z) DCC-ajánlatok közül.</string>
+    <string name="chat_ebooks_help_body">Az üres piszkozat az @Search szöveggel indul. Írd hozzá a címet vagy a szerzőt, majd koppints a küldés gombra.\nAz @Search vagy az @Searchook a címmel vagy a szerzővel együtt egyszerű csatornaüzenet.\nAz @TEXTBOOKS a csatorna tankönyvekre vonatkozó útmutatójához vezet.\nAz @Oatmeal az új könyvekhez vezet.\nAz @sbclient a mIRC súgója. A fájlok fogadásához DCC szükséges.\n\nAz aktuális csatornatéma elolvasásához koppints fent a #ebooks névre.\n\nA hálózaton beérkező ajánlatok áttekintéséhez koppints itt a DCC-ajánlatokra. Az ajánlatok nem kapcsolódnak kereséshez. Ha egy ZIP-ajánlatnál a „Találatok fogadása privát tárhelyre” lehetőséget választod, az alkalmazás a saját ideiglenes tárhelyét használja (legfeljebb 16 MiB). Privát vagy helyi végpontnál továbbra is egyszeri engedélyezés szükséges. A többi mentési műveletnél ki kell választanod a mentés helyét. Ugyanez az ajánlat továbbra is megtalálható a küldővel folytatott beszélgetésben.\n\nMiután megérkezett a találatokat tartalmazó ZIP, koppints a befejezett ajánlatnál a „Találatok megtekintése” lehetőségre, vagy válassz ZIP-fájlt kézzel a „Találati ZIP megnyitása” lehetőséggel. A „Kérés” azonnal elküldi ezt az üzenetet a csatornára. A később érkező könyvet is itt, a DCC-ajánlatok között mentheted.</string>
     <string name="chat_ebooks_open_results">Találati ZIP megnyitása</string>
     <plurals name="chat_ebooks_offers">
         <item quantity="one">DCC-ajánlatok (%1$d)</item>
@@ -180,7 +180,7 @@
     <string name="chat_ebooks_allow_receive_privately">Egyszeri engedélyezés és a találatok fogadása privát tárhelyre</string>
     <string name="chat_ebooks_view_results">Találatok megtekintése</string>
     <string name="chat_ebooks_results_title">Könyvtalálatok</string>
-    <string name="chat_ebooks_results_explanation">A beérkező ajánlatokat itt, a(z) DCC-ajánlatok között és a küldővel folytatott beszélgetésben találod. Egyik ajánlat sincs ehhez a kereséshez rendelve. A „Kérés” azonnal elküldi ezt az üzenetet a csatornára.</string>
+    <string name="chat_ebooks_results_explanation">A beérkező ajánlatokat itt, a DCC-ajánlatok között és a küldővel folytatott beszélgetésben találod. Egyik ajánlat sincs ehhez a kereséshez rendelve. A „Kérés” azonnal elküldi ezt az üzenetet a csatornára.</string>
     <string name="chat_ebooks_request">Kérés</string>
     <string name="chat_ebooks_cannot_open">Nem nyitható meg a találati ZIP</string>
     <string name="chat_ebooks_invalid_zip">Érvénytelen találati ZIP-fájl</string>
@@ -209,14 +209,14 @@
     <string name="audio_input_too_large">A hangfájl mérete meghaladja a 100 MiB-ot</string>
     <string name="voice_record_start_failed">Nem sikerült elindítani a felvételt.</string>
     <string name="voice_record_already_active">Már folyamatban van egy hangfelvétel.</string>
-    <string name="voice_record_noise_fallback">Az eszköz zajszűrése nem érhető el. A felvétel a mikrofon nyers hangját használja.</string>
+    <string name="voice_record_noise_fallback">Az eszköz zajszűrése nem érhető el. A mikrofon zajszűrés nélkül rögzít.</string>
     <string name="voice_record_finalize_failed">Nem sikerült véglegesíteni a hangfelvételt.</string>
     <string name="voice_record_too_short">A felvétel túl rövid volt.</string>
     <string name="voice_record_permission_denied">Hangüzenet rögzítéséhez engedélyezni kell a mikrofon használatát. Add meg az engedélyt a rendszerbeállításokban, majd próbáld újra.</string>
     <string name="voice_send_failed">Nem sikerült elküldeni a hangüzenetet.</string>
     <string name="voice_send_conversation_gone">A beszélgetés már nem létezik.</string>
-    <string name="voice_send_irc_rejected">A feltöltés befejeződött, de a következő szolgáltató elutasította az üzenetet: IRC (%1$s).</string>
-    <string name="voice_send_soju_failed">Nem sikerült feltölteni a fájlt ide: Soju. Hiba: %1$s.</string>
+    <string name="voice_send_irc_rejected">A feltöltés befejeződött, de az IRC-szerver elutasította az üzenetet (%1$s).</string>
+    <string name="voice_send_soju_failed">Nem sikerült feltölteni a fájlt a Soju fájltárhelyére: %1$s.</string>
     <string name="voice_send_host_failed">Nem sikerült feltölteni a hangüzenetet: %1$s.</string>
     <string name="voice_send_connection_failed">kapcsolódási hiba</string>
     <string name="voice_send_upload_incomplete">A feltöltés nem fejeződött be.</string>
@@ -245,7 +245,7 @@
     <string name="read_aloud_select_failed">Nem sikerült kiválasztani a telepített hangot.</string>
     <string name="read_aloud_configure_failed">Nem sikerült beállítani a telepített hangot.</string>
     <string name="read_aloud_synthesis_failed">A telepített beszédszintetizáló nem tudta előállítani a beszédet.</string>
-    <string name="read_aloud_synthesis_interrupted">Megszakadt a beszédszintézis a telepített beszédszintetizálóban.</string>
+    <string name="read_aloud_synthesis_interrupted">A telepített beszédszintetizáló működése megszakadt.</string>
     <string name="read_aloud_synthesis_rejected">A telepített beszédszintetizáló nem tudott beszédet előállítani ebből az üzenetből.</string>
     <string name="read_aloud_synthesis_timeout">A telepített beszédszintetizáló túllépte az időkorlátot.</string>
     <string name="read_aloud_synthesis_no_audio">A telepített beszédszintetizáló nem adott vissza hangot.</string>
@@ -342,15 +342,15 @@
     <string name="account_setup_error_registration_expired">A regisztrációs adatok lejártak. Kezdd újra.</string>
     <string name="account_setup_error_verification_code">Illeszd be az ellenőrzőkódot vagy a pontos ellenőrzőparancsot</string>
     <string name="account_setup_error_verification_failed">Az ellenőrzés sikertelen</string>
-    <string name="account_setup_error_find_link">Az ellenőrző linket a(z) NickServ beszélgetésben találod.</string>
+    <string name="account_setup_error_find_link">Az ellenőrző linket a NickServvel folytatott beszélgetésben találod.</string>
     <string name="account_setup_error_request_link">Nem sikerült újabb linket kérni</string>
-    <string name="account_setup_error_nickserv_timeout">A(z) NickServ nem válaszolt időben. Mielőtt újra próbálkozol, nézd meg a(z) NickServ beszélgetést.</string>
+    <string name="account_setup_error_nickserv_timeout">A NickServ nem válaszolt időben. Mielőtt újra próbálkozol, nézd meg a NickServvel folytatott beszélgetést.</string>
     <string name="account_setup_error_oftc_unverified">Az OFTC még nem igazolta vissza az ellenőrzést. Oldd meg a CAPTCHA-t, majd próbáld újra.</string>
     <string name="account_setup_error_login_timeout">A fiókba való bejelentkezés túllépte az időkorlátot</string>
     <string name="account_setup_error_secure_connection_unavailable">Nem érhető el ellenőrzött TLS-kapcsolat</string>
     <string name="account_setup_error_choose_password">Válassz jelszót</string>
     <string name="account_setup_error_password_control">A jelszó nem tartalmazhat vezérlőkaraktereket</string>
-    <string name="account_setup_error_nickserv_password_space">A(z) NickServ jelszavai nem tartalmazhatnak szóközt vagy más térközkaraktert</string>
+    <string name="account_setup_error_nickserv_password_space">A NickServ-jelszó nem tartalmazhat szóközt vagy más térközkaraktert</string>
     <string name="account_setup_error_password_byte_limit">A jelszó legfeljebb 300 bájt lehet UTF-8 kódolással</string>
     <string name="account_setup_error_password_server_min">A jelszó rövidebb a szerver által előírt minimumnál</string>
     <string name="account_setup_error_password_server_max">A jelszó hosszabb a szerver által megengedettnél</string>
@@ -387,7 +387,7 @@
     <string name="notification_projection_send_failed_to">Nem sikerült elküldeni ide: %1$s</string>
     <string name="notification_projection_send_unknown">A küldés állapota ismeretlen</string>
     <string name="notification_projection_send_unknown_explanation">A küldés állapota ismeretlen. Az újrapróbálkozás előtt ellenőrizd a beszélgetést.</string>
-    <string name="notification_projection_send_no_connection">Nem sikerült csatlakozni. Nyisd meg az alkalmazást (motd), és próbáld újra.</string>
+    <string name="notification_projection_send_no_connection">Nem sikerült csatlakozni. Nyisd meg a motd alkalmazást, és próbáld újra.</string>
     <string name="notification_projection_send_no_chat">Ez a beszélgetés már nem érhető el</string>
     <string name="notification_projection_send_unsupported">Ebbe a beszélgetésbe nem lehet üzenetet küldeni</string>
     <string name="notification_projection_retry">Újrapróbálkozás</string>
@@ -480,16 +480,16 @@
     <string name="palette_storage_error">Nem sikerült beolvasni a mentett palettákat. Biztonságosan választhatsz beépített palettát, vagy a helyreállításhoz visszaállíthatod a beállításokat egy ellenőrzött biztonsági mentésből.</string>
     <string name="profile_user_title">Felhasználói profil</string>
     <string name="profile_channel_title">Csatornaprofil</string>
-    <string name="profile_network_entry_summary">A(z) IRCv3-profilod megtekintése és közzététele ezen a hálózaton</string>
-    <string name="profile_entry_unavailable">Olyan kapcsolat szükséges, amely támogatja a(z) IRCv3-profil metaadatait</string>
+    <string name="profile_network_entry_summary">Az IRCv3-profilod megtekintése és közzététele ezen a hálózaton</string>
+    <string name="profile_entry_unavailable">Olyan kapcsolat szükséges, amely támogatja az IRCv3-profilmetaadatokat</string>
     <string name="profile_editor_loading">Profil betöltése…</string>
     <string name="profile_editor_identity">IRC-azonosító: %1$s</string>
     <string name="profile_editor_network">Hálózat: %1$s</string>
-    <string name="profile_editor_user_scope">Ezeket a mezőket a hálózat többi IRC-felhasználója is láthatja. A közzététel nem módosítja a(z) IRC-becenevedet vagy a profilképek csak ezen az eszközön érvényes felülbírálásait.</string>
-    <string name="profile_editor_channel_scope">Ezeknek a mezőknek a tartalmát a hálózat többi IRC-felhasználója is láthatja. A közzététel nem módosítja a IRC csatorna nevét vagy a csak ezen az eszközön beállított profilképeket.</string>
+    <string name="profile_editor_user_scope">Ezeket a mezőket a hálózat többi IRC-felhasználója is láthatja. A közzététel nem módosítja az IRC-becenevedet vagy a csak ezen az eszközön beállított profilképeket.</string>
+    <string name="profile_editor_channel_scope">Ezeknek a mezőknek a tartalmát a hálózat többi IRC-felhasználója is láthatja. A közzététel nem módosítja az IRC-csatorna nevét vagy a csak ezen az eszközön beállított profilképeket.</string>
     <string name="profile_editor_offline">A szerveren tárolt értékek megtekintéséhez vagy módosításához csatlakozz ehhez a hálózathoz.</string>
-    <string name="profile_editor_unsupported">Ez a kapcsolat nem támogatja a következő profilmetaadatokat: IRCv3.</string>
-    <string name="profile_editor_read_only">Csak olvasható. A profil szerkesztéséhez lépj be a csatornába, és rendelkezz operátori vagy magasabb jogosultsággal.</string>
+    <string name="profile_editor_unsupported">Ez a kapcsolat nem támogatja az IRCv3-profilmetaadatokat.</string>
+    <string name="profile_editor_read_only">Csak olvasható. A profil szerkesztéséhez a csatorna tagjának kell lenned, legalább operátori jogosultsággal.</string>
     <string name="profile_editor_unavailable_value">Nem érhető el</string>
     <string name="profile_editor_not_set">Nincs beállítva</string>
     <string name="profile_editor_current_value">Jelenlegi érték a szerveren</string>
@@ -511,23 +511,23 @@
     <string name="profile_editor_status">Állapot</string>
     <string name="profile_editor_bot_help">A botfiók által használt szoftver neve. Ha nem vagy bot, távolítsd el ezt a mezőt.</string>
     <string name="profile_editor_color_help">Adj meg egy hexadecimális színkódot (például #3F51B5).</string>
-    <string name="profile_editor_homepage_help">Add meg a teljes URL-t. Az eleje https:// vagy http://.</string>
-    <string name="profile_editor_upload_help">Tölts fel egy képet az URL mező kitöltéséhez. Közzétételig semmi sem lesz megosztva itt: IRC.</string>
+    <string name="profile_editor_homepage_help">Adj meg egy teljes, https:// vagy http:// kezdetű URL-t.</string>
+    <string name="profile_editor_upload_help">Kép feltöltésével kitöltheted az URL-mezőt. Az IRC-n csak a közzététel után jelenik meg a kép.</string>
     <string name="profile_editor_managed_avatar_help">Ha itt közzéteszed vagy eltávolítod a profilképedet, ez az eszköz nem állítja be újra a korábban kezelt profilképet. Új kezelt profilképet a hálózati beállításokban adhatsz meg.</string>
     <string name="settings_profile_display_name_first">Megjelenített nevek elöl</string>
-    <string name="settings_profile_display_name_first_summary">A IRC-profilok megjelenített neve a becenév vagy a csatornanév elé kerül. Mindkét név látható marad.</string>
+    <string name="settings_profile_display_name_first_summary">Az IRC-profilok megjelenített neve a becenév vagy a csatornanév elé kerül. Mindkét név látható marad.</string>
     <string name="nick_profile_heading">Profil</string>
     <string name="nick_profile_irc_details">IRC – részletek</string>
     <string name="bouncer_command_completed">A parancs végrehajtása befejeződött</string>
-    <string name="bouncer_command_disconnected">A parancsok futtatásához csatlakoztasd a(z) soju fiókot</string>
-    <string name="bouncer_command_failed">A(z) BouncerServ parancs sikertelen</string>
-    <string name="bouncer_command_partial_timeout">A(z) BouncerServ válaszának csak egy része érkezett meg az időkorlát lejártáig</string>
-    <string name="bouncer_command_timeout">A(z) BouncerServ nem válaszolt időben</string>
-    <string name="bouncer_delete_completed">A hálózat törölve innen: soju</string>
-    <string name="bouncer_delete_disconnected">A törlés újbóli megkísérlése előtt csatlakozz újra ehhez: soju, majd frissíts.</string>
+    <string name="bouncer_command_disconnected">A parancsok futtatásához csatlakozz a soju-fiókodhoz</string>
+    <string name="bouncer_command_failed">A BouncerServ-parancs végrehajtása sikertelen</string>
+    <string name="bouncer_command_partial_timeout">A BouncerServ válaszának csak egy része érkezett meg az időkorlát lejártáig</string>
+    <string name="bouncer_command_timeout">A BouncerServ nem válaszolt időben</string>
+    <string name="bouncer_delete_completed">A hálózat törölve a sojuból</string>
+    <string name="bouncer_delete_disconnected">Csatlakozz újra a sojuhoz, és frissíts, mielőtt újra megpróbálod a törlést.</string>
     <string name="bouncer_delete_rejected">%1$s. Frissíts, mielőtt újra próbálkozol.</string>
-    <string name="bouncer_delete_unconfirmed">A(z) Soju nem erősítette meg a törlést. Frissíts, mielőtt újra próbálkozol.</string>
-    <string name="bouncer_listing_changed">Megváltozott a kapcsolat ezzel: Soju. A folytatáshoz frissíts.</string>
+    <string name="bouncer_delete_unconfirmed">A Soju nem erősítette meg a törlést. Frissíts, mielőtt újra próbálkozol.</string>
+    <string name="bouncer_listing_changed">Megváltozott a Soju-kapcsolat. A folytatáshoz frissíts.</string>
     <string name="palette_action_failed">Sikertelen palettaművelet</string>
     <string name="palette_both_modes">Világos és sötét</string>
     <string name="palette_catalog_cached">A gyorsítótárazott katalógus látható</string>
@@ -595,7 +595,7 @@
     <string name="palette_preview_update_wrong_palette">A frissítendő paletta nem követi ezt a katalóguspalettát</string>
     <string name="palette_revision">%1$d. revízió</string>
     <string name="palette_save_failed">Nem sikerült menteni a palettát</string>
-    <string name="palette_catalog_refresh_failed">Nem sikerült frissíteni a közösségi katalógust. Próbálkozzon újra.</string>
+    <string name="palette_catalog_refresh_failed">Nem sikerült frissíteni a közösségi katalógust. Próbáld újra.</string>
     <string name="palette_file_access_failed">Nem sikerült hozzáférni a palettához</string>
     <string name="palette_file_destination_unavailable">A paletta mentési helye nem érhető el</string>
     <string name="palette_file_read_failed">Nem sikerült beolvasni a palettát</string>
@@ -811,9 +811,9 @@
     <string name="chatlist_seasonal_halloween">Röptesd meg a denevért</string>
     <string name="chatlist_seasonal_christmas">Rázd le a hópelyheket</string>
     <string name="chatlist_seasonal_new_year">Ünnepeld meg: %1$s</string>
-    <string name="chatlist_seasonal_orthodox_easter">Gyújtsd meg az ortodox húsvéti keresztet</string>
+    <string name="chatlist_seasonal_orthodox_easter">Világítsd meg az ortodox húsvéti keresztet</string>
     <string name="network_activity_unavailable">Az üzenetelőzmények nem érhetők el</string>
-    <string name="network_activity_certificate_pending">A biztonsági párbeszédablak döntésre vár a tanúsítványról</string>
+    <string name="network_activity_certificate_pending">A biztonsági ablakban dönthetsz a tanúsítvány elfogadásáról</string>
     <string name="network_activity_connection_issue">Nem sikerült csatlakozni</string>
     <string name="network_activity_history_failed">Az üzenetelőzmények szinkronizálása sikertelen</string>
     <string name="network_activity_history_partial">Az üzenetelőzmények hiányosak lehetnek</string>
@@ -868,8 +868,8 @@
     <string name="new_sheet_nick_hint">Becenév</string>
     <string name="new_sheet_nick_guidance">Írj be egy becenevet. Az ismert becenevek megjelennek a javaslatok között.</string>
     <string name="new_sheet_browse">Csatornák böngészése</string>
-    <string name="onboarding_welcome_title">Üdvözlünk! Ez a(z) motd</string>
-    <string name="onboarding_welcome_tagline">Csatlakozz ehhez: IRC, vagy jelentkezz be a bounceredbe.</string>
+    <string name="onboarding_welcome_title">Üdvözlünk a motd alkalmazásban!</string>
+    <string name="onboarding_welcome_tagline">Csatlakozz az IRC-hez, vagy jelentkezz be a bounceredbe.</string>
     <string name="onboarding_get_started">Kezdés</string>
     <string name="onboarding_skip">Kihagyás</string>
     <string name="onboarding_next">Tovább</string>
@@ -877,7 +877,7 @@
     <string name="onboarding_finish">Befejezés</string>
     <string name="onboarding_choice_title">Hogyan szeretnél csatlakozni?</string>
     <string name="onboarding_choice_bouncer_title">Van bouncerem</string>
-    <string name="onboarding_choice_bouncer_desc">Maradj kapcsolatban, és olvasd el a kimaradt üzeneteket a(z) soju vagy a(z) ZNC segítségével.</string>
+    <string name="onboarding_choice_bouncer_desc">Maradj kapcsolatban, és olvasd el a kimaradt üzeneteket a soju vagy a ZNC segítségével.</string>
     <string name="bouncer_kind_soju">soju</string>
     <string name="bouncer_kind_soju_desc">Több hálózat szinkronizálása és push értesítések</string>
     <string name="bouncer_kind_znc">ZNC</string>
@@ -885,9 +885,9 @@
     <string name="bouncer_username">Bouncer felhasználóneve</string>
     <string name="bouncer_password">Bouncer jelszava</string>
     <string name="bouncer_znc_network">ZNC-hálózat</string>
-    <string name="bouncer_znc_no_slash">Ne írj be „/” jelet: a(z) /motd összefűzi a felhasználónevet és a hálózatot a(z) ZNC számára.</string>
-    <string name="bouncer_soju_login_guidance">Használd a(z) soju-fiókod bejelentkezési adatait. Csatlakozás után hozzáadhatod és kezelheted a bouncerhez kapcsolt hálózatokat.</string>
-    <string name="bouncer_znc_login_guidance">A(z) ZNC konfigurációjában szereplő ZNC-felhasználónevet, hálózati azonosítót és jelszót használd.</string>
+    <string name="bouncer_znc_no_slash">Ne írj be „/” jelet: a /motd összefűzi a ZNC-felhasználónevet a hálózat nevével.</string>
+    <string name="bouncer_soju_login_guidance">Használd a soju-fiókod bejelentkezési adatait. Csatlakozás után hozzáadhatod és kezelheted a bouncerhez kapcsolt hálózatokat.</string>
+    <string name="bouncer_znc_login_guidance">A ZNC konfigurációjában szereplő ZNC-felhasználónevet, hálózati azonosítót és jelszót használd.</string>
     <string name="onboarding_choice_network_title">Csatlakozás egy IRC-hálózathoz</string>
     <string name="onboarding_choice_network_desc">Csatlakozás közvetlenül egyetlen IRC-szerverhez.</string>
     <string name="onboarding_server_title">Szerver</string>
@@ -915,8 +915,8 @@
     <string name="onboarding_auth_sasl_user">SASL-felhasználónév</string>
     <string name="onboarding_auth_sasl_password">Jelszó</string>
     <string name="onboarding_auth_server_password">Szerverjelszó (nem kötelező)</string>
-    <string name="onboarding_auth_server_password_desc">Regisztráció előtt a(z) IRC PASS paranccsal küldi el az alkalmazás. A CLoak esetén a username/network:password formátumot használd, és hagyd a(z) SASL beállítást „Nincs” értéken.</string>
-    <string name="onboarding_auth_nickserv_desc">Opcionális tartalék megoldás az olyan hálózatokon, amelyek nem támogatják ezt: SASL. Ha elérhető, inkább ezt használd: SASL.</string>
+    <string name="onboarding_auth_server_password_desc">Regisztráció előtt az IRC PASS paranccsal küldi el az alkalmazás. A CLoak esetén a username/network:password formátumot használd, és hagyd a SASL-beállítást „Nincs” értéken.</string>
+    <string name="onboarding_auth_nickserv_desc">Ha a hálózat nem támogatja a SASL-t, ezt a bejelentkezési módot is használhatod. Ha elérhető, inkább a SASL-t válaszd.</string>
     <string name="onboarding_auth_nickserv_password">NickServ-jelszó (nem kötelező)</string>
     <string name="onboarding_auth_nickserv_invalid">Adj meg szóközt vagy más üres karaktert nem tartalmazó jelszót és érvényes visszaállítási parancsokat.</string>
     <string name="onboarding_auth_nickserv_syntax">Az IDENTIFY szintaxisa</string>
@@ -932,18 +932,18 @@
     <string name="onboarding_auth_cert_unavailable">Az Android nem tudta megnyitni a tanúsítvány beállításait. Ellenőrizd az eszköz hitelesítőadat-beállításait, majd próbáld meg a „Telepített tanúsítvány használata” lehetőséget.</string>
     <string name="onboarding_auth_cert_selected">Tanúsítvány: %1$s</string>
     <string name="network_guidance_title">%1$s-fiók beállítása</string>
-    <string name="network_guidance_libera">Új fiók: állítsd a Hitelesítés beállítást „Nincs” értékre, csatlakozz, regisztrálj, és erősítsd meg az e-mail-címedet. Ezután térj vissza a hálózati beállításokhoz. Meglévő fiók: válaszd a(z) SASL PLAIN lehetőséget. A(z) SASL-felhasználónév a fiókneved (az elsődleges regisztrált beceneved), a Jelszó mezőbe pedig a fiókod jelszava kerül.</string>
-    <string name="network_guidance_oftc">Az OFTC nem támogatja ezt: SASL. Csatlakozás után regisztrálj a(z) NickServ segítségével, majd térj vissza ide: válaszd a „Nincs” beállítást, add meg a(z) NickServ-jelszót, és válaszd a „Becenév, majd jelszó” lehetőséget. A CertFP haladó lehetőségként szerepel a hivatalos útmutatóban.</string>
+    <string name="network_guidance_libera">Új fiók: állítsd a Hitelesítés beállítást „Nincs” értékre, csatlakozz, regisztrálj, és erősítsd meg az e-mail-címedet. Ezután térj vissza a hálózati beállításokhoz. Meglévő fiók: válaszd a SASL PLAIN lehetőséget. A SASL-felhasználónév a fiókneved (az elsődleges regisztrált beceneved), a Jelszó mezőbe pedig a fiókod jelszava kerül.</string>
+    <string name="network_guidance_oftc">Az OFTC nem támogatja a SASL-t. Csatlakozás után regisztrálj a NickServ segítségével, majd térj vissza ide: válaszd a „Nincs” beállítást, add meg a NickServ-jelszót, és válaszd a „Becenév, majd jelszó” lehetőséget. A CertFP haladó lehetőségként szerepel a hivatalos útmutatóban.</string>
     <string name="network_guidance_efnet">Az EFneten nincs hálózati fiók vagy becenévregisztráció. Használj szabad becenevet, hagyd a Hitelesítés beállítást „Nincs” értéken, a hitelesítő adatok mezőit pedig hagyd üresen.</string>
-    <string name="network_guidance_ircnet">Az IRCneten a becenevek függetlenek a fiókoktól. Hozz létre egy webes SASL-fiókot és PLAIN hitelesítő adatot, majd válaszd a(z) SASL PLAIN lehetőséget. A(z) SASL-felhasználónév a webes bejelentkezési azonosítód, nem a beceneved. A Jelszó mezőbe a hitelesítő adathoz tartozó jelszó kerül.</string>
-    <string name="network_guidance_dalnet">A DALnet nem támogatja ezt: SASL. Csatlakozz a „Nincs” beállítással, regisztráld a becenevedet, és erősítsd meg az e-mail-címedet. Ezután térj vissza ide, add meg a(z) NickServ-jelszót, és válaszd a „Becenév, majd jelszó” lehetőséget.</string>
-    <string name="network_guidance_rizon">Új fiók: állítsd a Hitelesítés beállítást „Nincs” értékre, csatlakozz, regisztráld a becenevedet, és erősítsd meg az e-mail-címedet. Ezután térj vissza a hálózati beállításokhoz. Meglévő fiók: válaszd a(z) SASL PLAIN lehetőséget. A(z) SASL-felhasználónév a regisztrált beceneved vagy fiókneved. A Jelszó mezőbe a(z) NickServ-jelszavad kerül.</string>
-    <string name="network_guidance_snoonet">Új fiók: állítsd a Hitelesítés beállítást „Nincs” értékre, csatlakozz, regisztráld és erősítsd meg a becenevedet. Ezután térj vissza a hálózati beállításokhoz. Meglévő fiók: válaszd a(z) SASL PLAIN lehetőséget. A(z) SASL-felhasználónév a fő NickServ-fiókod neve, a Jelszó mezőbe pedig a fiókod jelszava kerül.</string>
-    <string name="network_guidance_irchighway">Az IRCHighWay nem támogatja ezt: SASL. Csatlakozás után regisztráld a becenevedet, majd térj vissza ide: válaszd a „Nincs” beállítást, add meg a(z) NickServ-jelszót, és válaszd a „Csak jelszó” lehetőséget.</string>
-    <string name="network_guidance_quakenet">A QuakeNet Q-fiókjai nem SASL- vagy NickServ-fiókok. Hagyd a(z) motd Hitelesítés beállítást „Nincs” értéken, regisztrálj egy Q-fiókot, majd csatlakozás után hitelesítsd magad kézzel a hivatalos /auth-eljárással.</string>
+    <string name="network_guidance_ircnet">Az IRCneten a becenevek függetlenek a fiókoktól. Hozz létre egy webes SASL-fiókot és PLAIN hitelesítő adatot, majd válaszd a SASL PLAIN lehetőséget. A SASL-felhasználónév a webes bejelentkezési azonosítód, nem a beceneved. A Jelszó mezőbe a hitelesítő adathoz tartozó jelszó kerül.</string>
+    <string name="network_guidance_dalnet">A DALnet nem támogatja a SASL-t. Csatlakozz a „Nincs” beállítással, regisztráld a becenevedet, és erősítsd meg az e-mail-címedet. Ezután térj vissza ide, add meg a NickServ-jelszót, és válaszd a „Becenév, majd jelszó” lehetőséget.</string>
+    <string name="network_guidance_rizon">Új fiók: állítsd a Hitelesítés beállítást „Nincs” értékre, csatlakozz, regisztráld a becenevedet, és erősítsd meg az e-mail-címedet. Ezután térj vissza a hálózati beállításokhoz. Meglévő fiók: válaszd a SASL PLAIN lehetőséget. A SASL-felhasználónév a regisztrált beceneved vagy fiókneved. A Jelszó mezőbe a NickServ-jelszavad kerül.</string>
+    <string name="network_guidance_snoonet">Új fiók: állítsd a Hitelesítés beállítást „Nincs” értékre, csatlakozz, regisztráld és erősítsd meg a becenevedet. Ezután térj vissza a hálózati beállításokhoz. Meglévő fiók: válaszd a SASL PLAIN lehetőséget. A SASL-felhasználónév a fő NickServ-fiókod neve, a Jelszó mezőbe pedig a fiókod jelszava kerül.</string>
+    <string name="network_guidance_irchighway">Az IRCHighWay nem támogatja a SASL-t. Csatlakozás után regisztráld a becenevedet, majd térj vissza ide: válaszd a „Nincs” beállítást, add meg a NickServ-jelszót, és válaszd a „Csak jelszó” lehetőséget.</string>
+    <string name="network_guidance_quakenet">A QuakeNet Q-fiókjai nem SASL- vagy NickServ-fiókok. Hagyd a motd Hitelesítés beállítását „Nincs” értéken, regisztrálj egy Q-fiókot, majd csatlakozás után hitelesítsd magad kézzel a hivatalos /auth-eljárással.</string>
     <string name="network_guidance_undernet">Az Underneten a becenevek nincsenek regisztrálva, a CService-felhasználónév külön kezelendő. Hagyd a Hitelesítés beállítást „Nincs” értéken. Ha csatlakozáskor be szeretnél jelentkezni, a Szerverjelszó mezőben a hivatalos PASS formátumot használd, például: +x! username password. Ez az előbeállítás nem használ titkosítást.</string>
     <string name="network_guidance_registration_link">Regisztrációs útmutató</string>
-    <string name="network_guidance_login_link">Útmutató a bejelentkezéshez és a(z) SASL használatához</string>
+    <string name="network_guidance_login_link">Útmutató a bejelentkezéshez és a SASL használatához</string>
     <string name="network_guidance_network_link">Hálózati információk</string>
     <string name="onboarding_auth_soju_password">Jelszó</string>
     <string name="password_show">Jelszó megjelenítése</string>
@@ -997,9 +997,9 @@
     <string name="settings_folder_layout_inline_desc">A mappák kibont­ható szakaszokként jelennek meg.</string>
     <string name="settings_folder_layout_tabs">Lapokon</string>
     <string name="settings_folder_layout_tabs_desc">A mappák a lapsávon jelennek meg.</string>
-    <string name="settings_show_folder_chats_in_all">A mappák beszélgetései is jelenjenek meg a „Mind” nézetben</string>
+    <string name="settings_show_folder_chats_in_all">A mappák beszélgetései is jelenjenek meg a Összes lapon</string>
     <string name="settings_show_folder_chats_in_all_desc">A mappákba rendezett beszélgetések is jelenjenek meg az Összes lapon.</string>
-    <string name="settings_show_folder_chats_in_all_disabled_explanation">A beállítás módosításához válaszd a Lapok lehetőséget a Beszélgetéslista mappái alatt.</string>
+    <string name="settings_show_folder_chats_in_all_disabled_explanation">A beállítás módosításához válaszd a „Lapokon” lehetőséget a Beszélgetéslista mappái alatt.</string>
     <string name="settings_seasonal_wordmarks">Ünnepi meglepetések</string>
     <string name="settings_seasonal_wordmarks_desc">Megérinthető ünnepi grafika megjelenítése a beszélgetéslista szólogóján.</string>
     <string name="settings_delivery">Üzenetkézbesítés</string>
@@ -1046,14 +1046,14 @@
     <string name="notification_channel_unavailable">Az értesítési beállítások nem érhetők el. Próbáld újra itt: Beállítások → Értesítések.</string>
     <string name="notification_settings_retry">Újra</string>
     <string name="notification_settings_save_failed">Nem sikerült menteni az értesítési beállításokat.</string>
-    <string name="notification_unified_push_disclosure">A(z) UnifiedPush akkor is kézbesíti a privát üzeneteket és az említéseket, amikor a(z) motd alvó állapotban van. A csatorna összes üzenetéről csak aktív kapcsolat esetén érkezik értesítés.</string>
+    <string name="notification_unified_push_disclosure">A UnifiedPush akkor is kézbesíti a privát üzeneteket és az említéseket, amikor a motd alvó állapotban van. A csatorna összes üzenetéről csak aktív kapcsolat esetén érkezik értesítés.</string>
     <string name="settings_delivery_method">Kézbesítési mód</string>
     <string name="settings_background_reliability">Megbízható háttérműködés</string>
     <string name="settings_delivery_socket">Állandó kapcsolat</string>
     <string name="settings_delivery_socket_desc">Fenntart egy előtérben futó kapcsolatot.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
     <string name="settings_delivery_push_desc">Akkukímélő push-kézbesítés a bouncereden keresztül.</string>
-    <string name="settings_delivery_push_unavailable">Web Push-t támogató bouncer szükséges (előbb csatlakozz a(z) soju bounceredhez).</string>
+    <string name="settings_delivery_push_unavailable">Web Push-t támogató bouncer szükséges (előbb csatlakozz a soju bounceredhez).</string>
     <string name="settings_delivery_push_needs_distributor">Nincs telepítve push-elosztó. A push-üzenetek fogadásához telepíts egyet, például az ntfy alkalmazást.</string>
     <string name="settings_delivery_push_install_distributor">Elosztó telepítése</string>
     <string name="settings_delivery_push_choose">Elosztó kiválasztása</string>
@@ -1063,7 +1063,7 @@
     <string name="settings_delivery_notifications_blocked">Az értesítések le vannak tiltva</string>
     <string name="settings_delivery_notifications_blocked_desc">A szinkronizálás folytatódhat akkor is, ha az üzenet- és állapotértesítések le vannak tiltva. Az értesítések fogadásához engedélyezd őket az Android beállításaiban.</string>
     <string name="settings_test_alert">Értesítés tesztelése</string>
-    <string name="settings_test_alert_explanation">Helyi Android-értesítés küldése erre az eszközre. A teszt nem ellenőrzi a(z) IRC működését, a push-kézbesítést vagy a hangot.</string>
+    <string name="settings_test_alert_explanation">Helyi Android-értesítés küldése erre az eszközre. A teszt nem ellenőrzi az IRC működését, a push-kézbesítést vagy a hangot.</string>
     <string name="settings_test_alert_messages">Üzenetek</string>
     <string name="settings_test_alert_sent">A tesztértesítést elküldtük az Androidnak. Nézd meg az értesítési panelt. Előfordulhat, hogy az Android nem jeleníti meg.</string>
     <string name="settings_test_alert_app_blocked">A tesztértesítést nem küldtük el. Az alkalmazás értesítései le vannak tiltva az Android beállításaiban.</string>
@@ -1076,7 +1076,7 @@
     <string name="settings_delivery_push_status_choose">Válassz push-elosztót</string>
     <string name="settings_delivery_push_status_endpoint">Végpont kérése…</string>
     <string name="settings_delivery_push_status_server">Végpont megérkezett, várakozás a bouncerre…</string>
-    <string name="settings_delivery_push_status_verifying">Kézbesítés ellenőrzése ezzel: soju…</string>
+    <string name="settings_delivery_push_status_verifying">Kézbesítés ellenőrzése a sojuval…</string>
     <string name="settings_delivery_push_status_active">UnifiedPush aktív</string>
     <string name="settings_delivery_push_status_partial">UnifiedPush aktív, tartalék socketkapcsolattal</string>
     <string name="settings_delivery_push_status_attention">UnifiedPush beavatkozást igényel</string>
@@ -1091,9 +1091,9 @@
     <string name="settings_battery">Akkumulátoroptimalizálás</string>
     <string name="settings_start_on_boot">Indítás rendszerindításkor</string>
     <string name="settings_start_on_boot_desc">Újracsatlakozás az eszköz újraindítása után.</string>
-    <string name="settings_battery_desc">A megbízható kapcsolat érdekében mentesítsd a(z) motd alkalmazást az akkumulátoroptimalizálás alól.</string>
+    <string name="settings_battery_desc">A megbízható kapcsolat érdekében mentesítsd a motd alkalmazást az akkumulátoroptimalizálás alól.</string>
     <string name="settings_battery_push_desc">Mentesítsd a push-elosztót az akkumulátoroptimalizálás alól, hogy az üzenetek a háttérben is időben megérkezzenek.</string>
-    <string name="settings_battery_hybrid_desc">Egyes hálózatok push-kézbesítést használnak, mások fenntartják a socketkapcsolatot. Az elosztót és a(z) motd alkalmazást is mentesítsd az akkumulátoroptimalizálás alól.</string>
+    <string name="settings_battery_hybrid_desc">Egyes hálózatok push-kézbesítést használnak, mások fenntartják a socketkapcsolatot. Az elosztót és a motd alkalmazást is mentesítsd az akkumulátoroptimalizálás alól.</string>
     <string name="settings_networks">Hálózatok</string>
     <string name="settings_bouncers_section">Bouncerek</string>
     <string name="settings_direct_networks_section">Közvetlen hálózatok</string>
@@ -1111,15 +1111,15 @@
     <string name="settings_hide_recents_previews_desc">Az új előnézetek elrejtése az Android alkalmazásváltójában. Képernyőképet továbbra is készíthetsz.</string>
     <string name="settings_typing_section">Gépelés</string>
     <string name="settings_send_typing_indicators">Gépelésjelzések küldése</string>
-    <string name="settings_send_typing_indicators_desc">Jelzés küldése a(z) IRCv3 gépelésjelzési funkciójával, amikor üzenetet írsz</string>
+    <string name="settings_send_typing_indicators_desc">Jelzés küldése az IRCv3 gépelésjelzési funkciójával, amikor üzenetet írsz</string>
     <string name="settings_show_typing_indicators">Gépelésjelzések megjelenítése</string>
-    <string name="settings_show_typing_indicators_desc">A(z) IRCv3 gépelésjelzési funkciójával mutatja, ha mások üzenetet írnak</string>
+    <string name="settings_show_typing_indicators_desc">Az IRCv3 gépelésjelzési funkciójával mutatja, ha mások üzenetet írnak</string>
     <string name="settings_remote_content_section">Távoli tartalom</string>
     <string name="settings_transfers_section">Átvitelek</string>
     <string name="settings_direct_connections">Közvetlen kapcsolatok</string>
     <string name="settings_direct_connections_summary">DCC-fájlátvitel és biztonsági szabályok.</string>
-    <string name="settings_direct_connections_disclosure">A(z) DCC-fájlátvitel közvetlen kapcsolatot létesít a másik féllel.</string>
-    <string name="settings_direct_connections_disclosure_desc">A(z) motd csak a(z) DCC SEND és SSEND fájlátvitelt támogatja. A(z) DCC CHAT és SCHAT szándékosan nem támogatott. A sima SEND nincs titkosítva. Az SSEND titkosított, de nem ellenőrzi a másik fél azonosságát.</string>
+    <string name="settings_direct_connections_disclosure">A DCC-fájlátvitel közvetlen kapcsolatot létesít a másik féllel.</string>
+    <string name="settings_direct_connections_disclosure_desc">A motd csak a DCC SEND és SSEND fájlátvitelt támogatja. A DCC CHAT és SCHAT szándékosan nem támogatott. A sima SEND nincs titkosítva. Az SSEND titkosított, de nem ellenőrzi a másik fél azonosságát.</string>
     <string name="settings_direct_connections_mode">Kapcsolati mód</string>
     <string name="settings_direct_connections_mode_desc">Az Automatikus mód aktív fogadást és közvetlen aktív küldést használ. A privát, helyi és LAN-hálózatról érkező ajánlatokhoz az Egyszeri engedélyezés szükséges. A proxyt használó hálózatok soha nem kerülik meg a proxyt. Ezeken a közvetlen kimenő SEND csak a fordított mód beállítása után érhető el.</string>
     <string name="settings_direct_connections_recent">Legutóbbi átvitelek</string>
@@ -1151,10 +1151,10 @@
     <string name="labs_gestures_configure_desc">A gömbből megnyíló menü gyűrűinek, szeleteinek és műveleteinek szerkesztése.</string>
     <string name="labs_dickord_section">Hidak</string>
     <string name="labs_dickord">Dickord mód</string>
-    <string name="labs_dickord_desc">Böngészd a Dickord Discord–IRC hídon keresztül csatlakoztatott Discord-szervereket és privát üzeneteket a Motd-témáddal.</string>
+    <string name="labs_dickord_desc">Böngészd a Dickord Discord–IRC hídon keresztül csatlakoztatott Discord-szervereket és privát üzeneteket a motd-témáddal.</string>
     <string name="labs_dickord_project">Dickord projekt</string>
     <string name="labs_ebooks">Könyvkeresés (#ebooks)</string>
-    <string name="labs_ebooks_desc">Keresési útmutató megjelenítése a(z) IRC Highway #ebooks csatornán. A kérések normál üzenetként mennek el. A felajánlott fájlokat továbbra is külön kell menteni a(z) DCC használatával.</string>
+    <string name="labs_ebooks_desc">Keresési útmutató megjelenítése az IRC Highway #ebooks csatornán. A kérések normál üzenetként mennek el. A felajánlott fájlokat továbbra is külön kell menteni a DCC használatával.</string>
     <string name="dickord_badge">Discord</string>
     <string name="dickord_dms">Közvetlen üzenetek</string>
     <string name="dickord_channel_subtitle">Discord a Dickordon keresztül</string>
@@ -1163,7 +1163,7 @@
     <string name="dickord_portal_refresh_requested">Frissítési kérés elküldve</string>
     <string name="dickord_portal_refresh_unavailable">Nem sikerült frissíteni a híd adatait</string>
     <string name="dickord_portal_channels">Csatornák</string>
-    <string name="dickord_portal_exit">Vissza a Motd alkalmazásba</string>
+    <string name="dickord_portal_exit">Vissza a motd alkalmazásba</string>
     <string name="dickord_portal_pending">Híd adatai</string>
     <string name="dickord_portal_waiting">Várakozás a híd adataira</string>
     <string name="dickord_portal_conversation_pending">Beszélgetés: %1$d</string>
@@ -1173,7 +1173,7 @@
     <string name="dickord_portal_list_hint">A Discord-beszélgetések a Discord lapon találhatók.</string>
     <string name="dickord_portal_info">Beszélgetés adatai</string>
     <string name="labs_feed_section">Üzenetfolyam</string>
-    <string name="labs_global_feed">Összesített üzenetfolyam</string>
+    <string name="labs_global_feed">Összesített hírfolyam</string>
     <string name="labs_global_feed_desc">Az összes csatorna és közvetlen beszélgetés egyetlen üzenetfolyamban, amely az oldalsó menüből vagy a beszélgetéslistából nyitható meg. Alapértelmezés szerint ki van kapcsolva.</string>
     <string name="labs_ai">MI</string>
     <string name="labs_ai_desc">Helyi átírás és szövegeszközök. Alapértelmezés szerint ki van kapcsolva.</string>
@@ -1262,7 +1262,7 @@
     <string name="ai_model_imported">A modell telepítve. A használatához rendeld hozzá a funkcióhoz, majd külön kapcsold be a funkciót.</string>
     <string name="ai_model_assigned">Az aktív modell hozzárendelve. Ha készen állsz, kapcsold be a funkciót.</string>
     <string name="ai_settings_saved">A modell beállításai mentve.</string>
-    <string name="ai_model_deleted">A modell törölve. A modellt használó funkciók ki lettek kapcsolva.</string>
+    <string name="ai_model_deleted">A modell törölve. A modellt használó funkciók kikapcsoltak.</string>
     <string name="ai_model_imported_at">Importálva: %1$s</string>
     <string name="ai_model_sha256">SHA-256: %1$s</string>
     <string name="ai_model_not_assigned">Nincs funkcióhoz rendelve.</string>
@@ -1293,7 +1293,7 @@
     <string name="ai_link_whisper_cpp_summary">MIT · whisper.cpp-kompatibilis GGML-modellek letöltése.</string>
     <string name="ai_link_openai_whisper_summary">MIT · Az eredeti Whisper projekt és a modellek adatai.</string>
     <string name="ai_text_model_information">Szövegmodellek adatai</string>
-    <string name="ai_link_qwen">A(z) <xliff:g id="text_model_name">Qwen3.5-2B</xliff:g> modell adatai</string>
+    <string name="ai_link_qwen">A <xliff:g id="text_model_name">Qwen3.5-2B</xliff:g> modell adatai</string>
     <string name="ai_link_qwen_summary">Apache-2.0 · Az eredeti Qwen szövegmodell adatlapja.</string>
     <string name="ai_link_qwen_gguf">A csomagolt <xliff:g id="text_model_name">Qwen3.5-2B</xliff:g> GGUF adatai</string>
     <string name="ai_link_qwen_gguf_summary">Apache-2.0 · A szövegeszközök által használt Unsloth GGUF adatlapja.</string>
@@ -1354,7 +1354,7 @@
     <string name="settings_upload_crafterbin_guidance">A CrafterBin fájlokat, fotókat és szöveget tárol. A titkos URL-eket és a lejáratot a Biztonság és adatvédelem menüben állíthatod be.</string>
     <string name="settings_upload_litterbox_guidance">A Litterbox ideiglenesen tárol fájlokat, fotókat és szöveget. A Biztonság és adatvédelem menüben választhatod ki, meddig legyenek elérhetők a feltöltések.</string>
     <string name="settings_upload_custom_guidance">Az egyéni feltöltések a beállított szolgáltatást használják. Titkos URL-t és lejáratot a Biztonság és adatvédelem menüben kérhetsz, ha a végpont támogatja.</string>
-    <string name="settings_upload_about_soju">A(z) Soju névjegye</string>
+    <string name="settings_upload_about_soju">A Soju névjegye</string>
     <string name="settings_upload_open_endpoint">Végpont megnyitása</string>
     <string name="settings_github">GitHub</string>
     <string name="settings_github_url">https://github.com/trevarj/motd</string>
@@ -1370,7 +1370,7 @@
     <string name="network_settings_obfs_proxy_host">Proxy gépneve</string>
     <string name="network_settings_obfs_proxy_port">Proxy portja</string>
     <string name="network_settings_obfs_tor_desc">SOCKS5-proxyt állít be a 127.0.0.1:9050 címen. Az Orbotnak futnia kell ezen az eszközön.</string>
-    <string name="network_settings_obfs_reality_desc">Illessz be egy VLESS megosztási linket, amely TCP + REALITY vagy WebSocket + TLS beállítást használ, flow nélkül. A(z) motd elindítja a beépített alagutat, a loopback proxy pedig csak helyben érhető el.</string>
+    <string name="network_settings_obfs_reality_desc">Illessz be egy VLESS megosztási linket, amely TCP + REALITY vagy WebSocket + TLS beállítást használ, flow nélkül. A motd elindítja a beépített alagutat, a loopback proxy pedig csak helyben érhető el.</string>
     <string name="network_settings_obfs_reality_link">VLESS-link</string>
     <string name="network_settings_obfs_dns_note">A DNS-feloldás távolról, a proxyn keresztül történik (nincs DNS-szivárgás, a .onion működik).</string>
     <string name="network_settings_delete">Hálózat törlése</string>
@@ -1385,12 +1385,12 @@
     <string name="network_settings_trusted_filehost_error">Csak a gépnevet add meg, séma, útvonal, port és IP-cím nélkül.</string>
     <string name="network_settings_on_connect_commands">Parancsok csatlakozás után</string>
     <string name="network_settings_on_connect_commands_placeholder">/mode +i\n/delay 2\n/msg Gatekeeper hello</string>
-    <string name="network_settings_on_connect_commands_desc">A parancsok minden csatlakozáskor, a regisztráció után futnak le, soronként. Nyers IRC-parancsokat vagy perjellel kezdődő parancsokat adhatsz meg. A(z) /delay másodpercben értendő. A csevegést igénylő parancsok kimaradnak. Titkos adatokat tartalmazhatnak, ezért csak titkosított biztonsági mentésbe kerülnek.</string>
+    <string name="network_settings_on_connect_commands_desc">A parancsok minden csatlakozáskor, a regisztráció után futnak le, soronként. Nyers IRC-parancsokat vagy perjellel kezdődő parancsokat adhatsz meg. A /delay után másodpercben add meg a várakozási időt. A csevegést igénylő parancsok kimaradnak. Titkos adatokat tartalmazhatnak, ezért csak titkosított biztonsági mentésbe kerülnek.</string>
     <string name="network_settings_on_connect_commands_root">Csak a bouncer fő munkamenetében</string>
     <string name="network_settings_on_connect_commands_child">Csak a bouncer ezen hálózatán.</string>
     <string name="network_settings_identity_section">Személyazonosság és hitelesítés</string>
     <string name="network_auto_regain_preferred_nick">Visszaváltás az elsődleges becenévre</string>
-    <string name="network_auto_regain_preferred_nick_desc">Ha tartalék becenévvel jelentkezel be, az alkalmazás visszavált az elsődleges becenevedre, amint az felszabadul. A IRC MONITOR szükséges hozzá; nincs rendszeres lekérdezés.</string>
+    <string name="network_auto_regain_preferred_nick_desc">Ha tartalék becenévvel jelentkezel be, az alkalmazás visszavált az elsődleges becenevedre, amint az felszabadul. Ehhez IRC MONITOR szükséges. Az alkalmazás nem végez rendszeres lekérdezést.</string>
     <string name="network_route_private_notices_to_server">Privát értesítések megjelenítése a Szerverüzenetek között</string>
     <string name="network_route_private_notices_to_server_desc">Ha nincs közvetlen csevegésed a feladóval, az értesítés a Szerverüzenetek között jelenik meg, és nem nyílik új csevegés.</string>
     <string name="network_settings_presence_section">Jelenlét</string>
@@ -1402,7 +1402,7 @@
     <string name="network_settings_transport_tcp">TCP / TLS</string>
     <string name="network_settings_transport_tcp_desc">Közvetlen csatlakozás a fenti szerver- és TLS-beállításokkal.</string>
     <string name="network_settings_transport_websocket">WebSocket</string>
-    <string name="network_settings_transport_websocket_desc">A(z) IRC forgalom alagutazása egy WSS végponton át, amely normál HTTPS-végpontnak látszik.</string>
+    <string name="network_settings_transport_websocket_desc">Az IRC-forgalom továbbítása WSS-végponton át, hogy szokványos HTTPS-forgalomnak tűnjön.</string>
     <string name="network_settings_routing">Útválasztás és forgalomálcázás</string>
     <string name="network_settings_current_value">Jelenlegi: %1$s</string>
     <string name="network_settings_tap_configure">Koppints a beállításhoz</string>
@@ -1430,7 +1430,7 @@
     <string name="search_hint">Keresés az üzenetekben</string>
     <string name="search_clear">Keresés törlése</string>
     <string name="search_filter_help">Súgó a keresési szűrőkhöz</string>
-    <string name="search_filter_help_examples"><xliff:g id="room_filter">in:#kotlin</xliff:g> — szűrés szobára.\n<xliff:g id="network_filter">on:\"Work IRC\"</xliff:g> — szűrés hálózatra. A szóközt tartalmazó neveket tedd idézőjelbe. Az idézőjeleken belül az idézőjelet így írd: <xliff:g id="escaped_quote">\\\"</xliff:g>, a fordított perjelet pedig így: <xliff:g id="escaped_backslash">\\\\</xliff:g>.\n<xliff:g id="sender_filters">from:alice from:bob</xliff:g> — üzenetek a két feladó bármelyikétől.</string>
+    <string name="search_filter_help_examples"><xliff:g id="room_filter">in:#kotlin</xliff:g> — szűrés csatornára.\n<xliff:g id="network_filter">on:\"Work IRC\"</xliff:g> — szűrés hálózatra. A szóközt tartalmazó neveket tedd idézőjelbe. Az idézőjeleken belül az idézőjelet így írd: <xliff:g id="escaped_quote">\\\"</xliff:g>, a fordított perjelet pedig így: <xliff:g id="escaped_backslash">\\\\</xliff:g>.\n<xliff:g id="sender_filters">from:alice from:bob</xliff:g> — üzenetek a két feladó bármelyikétől.</string>
     <string name="search_filter_help_usage">Használd a szűrőket önmagukban, vagy adj meg szavakat az üzenetből: <xliff:g id="search_example">release in:#kotlin from:alice</xliff:g>.</string>
     <string name="search_filters_local">A szerver nem tudja alkalmazni ezeket a szűrőket. A keresés csak a csevegés ezen az eszközön mentett üzeneteire terjed ki.</string>
     <string name="search_chip_all">Összes puffer</string>
@@ -1567,7 +1567,7 @@
     <string name="chat_composer_tools_close">Üzenetíró eszközök bezárása</string>
     <string name="chat_composer_emoji">Emodzsi beszúrása</string>
     <string name="chat_composer_emoji_close">Emodzsiválasztó bezárása</string>
-    <string name="chat_composer_replying_to">Válasz neki: %1$s</string>
+    <string name="chat_composer_replying_to">Válasz %1$s üzenetére</string>
     <string name="chat_composer_cancel_reply">Válasz megszakítása</string>
     <string name="chat_composer_attachment">Melléklet hozzáadása</string>
     <string name="chat_composer_emoji_help">Emodzsi hozzáadásához nyisd meg az emodzsiválasztót.</string>
@@ -1602,7 +1602,7 @@
     <string name="chat_composer_collapse_help">Térj vissza a kisebb beviteli mezőhöz a piszkozat módosítása nélkül.</string>
     <string name="chat_format_markdown_help">Az üzenet Markdown-formázásának átalakítása IRC-formázássá, pl. **félkövér**.</string>
     <string name="chat_composer_upload_draft_help">Nézd át az aktuális piszkozatot, töltsd fel szövegként, majd cseréld le a feltöltött szöveg linkjére.</string>
-    <string name="chat_command_me">Művelet küldése</string>
+    <string name="chat_command_me">Cselekvést leíró üzenet küldése</string>
     <string name="chat_command_join">Csatlakozás csatornához</string>
     <string name="chat_command_part">Kilépés ebből a csatornából</string>
     <string name="chat_command_hop">Kilépés a csatornából, majd újracsatlakozás</string>
@@ -1625,7 +1625,7 @@
     <string name="chat_command_ctcp">CTCP-kérés küldése</string>
     <string name="chat_command_motd">A nap üzenetének lekérése</string>
     <string name="chat_command_raw">Nyers IRC-parancs küldése</string>
-    <string name="chat_parameter_action">művelet</string>
+    <string name="chat_parameter_action">cselekvés</string>
     <string name="chat_parameter_arguments">argumentumok</string>
     <string name="chat_parameter_channel">csatorna</string>
     <string name="chat_parameter_channels">csatornák</string>
@@ -1669,7 +1669,7 @@
     <string name="dcc_send_review_disclosure">A közvetlen fájlátvitel titkosítatlan TCP-kapcsolatot használ, és felfedi az IP-címedet a címzett előtt.</string>
     <string name="dcc_send_review_confirm">Fájl küldése</string>
     <string name="dcc_send_original_title">Ellenőrzöd az eredeti fájlt?</string>
-    <string name="dcc_send_original_body">A fájlból nem távolíthatók el a metaadatok. Az eredeti személyes adatokat, például helyadatokat vagy a szerző adatait is tartalmazhatja. Semmi sem kerül elküldésre, amíg nem ellenőrzöd és jóvá nem hagyod az átvitelt.</string>
+    <string name="dcc_send_original_body">A fájlból nem távolíthatók el a metaadatok. Az eredeti fájl személyes adatokat, például helyadatokat vagy a szerző adatait is tartalmazhatja. Az alkalmazás csak akkor küld fájlt, ha ellenőrizted és jóváhagytad az átvitelt.</string>
     <string name="dcc_send_review_original">Eredeti fájl ellenőrzése</string>
     <string name="dcc_send_failure_title">Nem sikerült elküldeni a fájlt</string>
     <string name="dcc_send_failure_body">Nem sikerült előkészíteni vagy elküldeni a fájlt. Próbáld újra.</string>
@@ -1713,7 +1713,7 @@
     <string name="voice_review_standard">Normál hanglink</string>
     <string name="voice_review_file_details">%1$s · %2$s</string>
     <string name="voice_review_encrypt">Feltöltés titkosítása</string>
-    <string name="voice_review_encrypt_note">A tárhelyszolgáltató nem hallgathatja meg a felvételt. A(z) IRC-szerverek és az IRC-bouncerek láthatják a linkben lévő kulcsot.</string>
+    <string name="voice_review_encrypt_note">A tárhelyszolgáltató nem hallgathatja meg a felvételt. Az IRC-szerverek és az IRC-bouncerek láthatják a linkben lévő kulcsot.</string>
     <string name="voice_review_standard_note">A tárhelyszolgáltató és bárki, akinél megvan a link, bármelyik kliensben lejátszhatja a felvételt.</string>
     <string name="voice_review_send">Hangüzenet küldése</string>
     <string name="upload_review_image">Kép előnézetének megnyitása teljes képernyőn</string>
@@ -1847,7 +1847,7 @@
     <string name="chat_redaction_confirm_body">Ezzel arra kéred a kiszolgálót, hogy mindenkinél törölje az üzenetet. A kiszolgáló elutasíthatja a kérést, és más kliensek megőrizhetnek másolatokat.</string>
     <string name="chat_redaction_send_failed">Nem sikerült kérni a kiszolgálótól az üzenet törlését.</string>
     <string name="chat_bubble_actions">Üzenetműveletek</string>
-    <string name="chat_action_message">Műveletüzenet</string>
+    <string name="chat_action_message">Cselekvést leíró üzenet</string>
     <string name="chat_message_mentions_you">Megemlít téged</string>
     <string name="share_picker_title">Megosztás itt…</string>
     <string name="share_picker_empty">Még nincsenek beszélgetések</string>
@@ -1992,7 +1992,7 @@
     <string name="settings_avatar_shape_baseline_desc" formatted="false">A felhasználóknál kör alakú, a csatornáknál és hálózatoknál 30 százalékos lekerekítéssel.</string>
     <string name="settings_chat_card_shape_baseline_desc">16 dp-es sarkok a beszélgetéskártyákon és az archívumkártyán.</string>
     <string name="settings_media_shape_baseline">Vegyes lekerekítés · 8–16 dp</string>
-    <string name="settings_media_shape_baseline_desc">Képek és videók: ebben az elrendezésben %1$d dp (műveletgombok: 10 dp). Linkek: 12 dp-es kártyák és 8 dp-es bélyegképek. Hangüzenetek: 16 dp.</string>
+    <string name="settings_media_shape_baseline_desc">Képek és videók: ebben az elrendezésben %1$d dp (műveletgombok: 10 dp). Linkek: a kártyák sarkainak lekerekítése 12 dp, a bélyegképeké 8 dp. Hangüzenetek: 16 dp.</string>
     <string name="settings_icon_set">Ikonkészlet</string>
     <string name="settings_icon_set_desc">Válaszd ki a felület ikonjait: Material vagy Lucide.</string>
     <string name="settings_icon_set_material">Material</string>
@@ -2041,7 +2041,7 @@
     <string name="settings_palette_theme">Téma színpalettája</string>
     <string name="settings_palette_classic">Klasszikus paletta</string>
     <string name="settings_palette_vivid">Élénk paletta</string>
-    <string name="settings_nick_color_overrides">Egyéni becenévs színek</string>
+    <string name="settings_nick_color_overrides">Egyéni becenévszínek</string>
     <string name="settings_nick_color_overrides_desc">Válassz külön színt egyes becenevekhez és a hozzájuk tartozó avatarokhoz.</string>
     <string name="settings_presence_title">Jelenléti állapot változásai</string>
     <string name="settings_show_redacted_messages">Törölt üzenetek megjelenítése</string>
@@ -2085,7 +2085,7 @@
     <string name="gesture_network_leaf_disconnect">%1$s · bontás</string>
     <string name="gesture_orb_open">Gesztusmenü</string>
     <string name="gesture_menu_more">Továbbiak…</string>
-    <string name="gesture_away_leaf_back">Visszatérés</string>
+    <string name="gesture_away_leaf_back">Vissza</string>
     <string name="gesture_menu_a11y_title">Gesztusmenü</string>
     <string name="gesture_menu_a11y_up">Egy szinttel feljebb</string>
     <string name="gesture_menu_a11y_close">Bezárás</string>
@@ -2180,7 +2180,7 @@
     <string name="chat_link_no_app">Nincs alkalmazás, amely meg tudná nyitni ezt a linket.</string>
     <string name="chat_link_no_browser">Nincs böngésző, amely meg tudná nyitni ezt a linket.</string>
     <string name="settings_show_shared_avatars">Megosztott profilképek megjelenítése</string>
-    <string name="settings_show_shared_avatars_desc">Kísérleti · A(z) IRCv3 metaadatokon keresztül megosztott HTTPS-profilkép-URL-ek fogadása</string>
+    <string name="settings_show_shared_avatars_desc">Kísérleti · IRCv3-metaadatokon keresztül megosztott HTTPS-profilkép-URL-ek fogadása</string>
     <string name="network_settings_avatar_section">Eszközön kezelt profilkép szinkronizálása</string>
     <string name="network_settings_avatar_url">Kép HTTPS URL-je</string>
     <string name="network_settings_avatar_url_desc">Használj közvetlen képlinket. A {size} helyére a képpontban megadott méret kerülhet.</string>
@@ -2189,9 +2189,9 @@
     <string name="network_settings_avatar_saved">A profilkép URL-je mentve ezen az eszközön</string>
     <string name="network_settings_avatar_removal_saved">A profilkép eltávolítása mentve ezen az eszközön</string>
     <string name="network_settings_avatar_saving">Profilkép mentése…</string>
-    <string name="network_settings_avatar_sharing_available">Mentéskor az alkalmazás tárolja az URL-t, és megkéri a szervert, hogy ossza meg, ha a szerver korlátai ezt megengedik. A(z) motd nem tölt fel képeket.</string>
+    <string name="network_settings_avatar_sharing_available">Mentéskor az alkalmazás tárolja az URL-t, és megkéri a szervert, hogy ossza meg, ha a szerver korlátai ezt megengedik. A motd nem tölt fel képeket.</string>
     <string name="network_settings_avatar_unavailable">Ez a kapcsolat nem támogatja a profilképek megosztását. Az URL-t ettől még elmentheted egy olyan kapcsolathoz, amely támogatja.</string>
-    <string name="network_settings_avatar_offline">Kapcsolat nélkül is menthetsz. A(z) motd megpróbálja megosztani az URL-t, amikor olyan szerverhez csatlakozol, amely ezt támogatja.</string>
+    <string name="network_settings_avatar_offline">Kapcsolat nélkül is menthetsz. A motd megpróbálja megosztani az URL-t, amikor olyan szerverhez csatlakozol, amely ezt támogatja.</string>
     <string name="network_settings_avatar_save">Profilkép mentése</string>
     <string name="network_settings_avatar_done">Kész</string>
     <string name="network_settings_avatar_clear">A profilkép eltávolításának mentése</string>
@@ -2219,7 +2219,7 @@
     <string name="settings_composer_formatting_tools">Formázási eszközök</string>
     <string name="settings_composer_formatting_tools_desc">A formázási műveletek megjelenítése az üzenetírási eszközök között.</string>
     <string name="settings_voice_message_button">Hangüzenetgomb megjelenítése</string>
-    <string name="settings_voice_message_button_desc">A felvételgomb megjelenítése azokban a IRC beszélgetésekben, amelyekben elérhetők a hangüzenetek.</string>
+    <string name="settings_voice_message_button_desc">A felvételgomb megjelenítése azokban az IRC-beszélgetésekben, amelyekben elérhetők a hangüzenetek.</string>
     <string name="settings_nickname_tap_action">Művelet becenévre koppintáskor</string>
     <string name="settings_nickname_tap_action_desc">Válaszd ki, mi történjen, ha egy üzenet feladójának becenevére koppintasz.</string>
     <string name="settings_nickname_tap_mention">Említés</string>
@@ -2250,7 +2250,7 @@
     <string name="settings_chat_sounds_variation_musical">Zenei</string>
     <string name="settings_chat_sounds_variation_musical_desc">A kiválasztott fogadási dallam lejátszása.</string>
     <string name="settings_chat_sounds_variation_natural">Természetes</string>
-    <string name="settings_chat_sounds_variation_natural_desc">Rövid felvételek véletlenszerű váltogatása a finom változatosságért.</string>
+    <string name="settings_chat_sounds_variation_natural_desc">A rövid hangminták véletlenszerűen váltakoznak, így a hang kissé változik.</string>
     <string name="settings_chat_sounds_variation_fixed">Állandó</string>
     <string name="settings_chat_sounds_variation_fixed_desc">Mindig ugyanazt a felvételt használja.</string>
     <string name="settings_chat_sounds_send">Küldés</string>
@@ -2320,7 +2320,7 @@
     <string name="settings_swipe_to_reply">Válasz elhúzással</string>
     <string name="settings_swipe_to_reply_desc">Húzd el az üzenetet a válaszadáshoz. A Válasz művelet hosszú nyomással továbbra is elérhető.</string>
     <string name="settings_voice_encryption">Hangüzenetek titkosítása alapértelmezés szerint</string>
-    <string name="settings_voice_encryption_desc">A feltöltések AES-GCM-titkosítást használnak, így a tárhely nem látja a kulcsot. A IRC kiszolgálók és bouncerek továbbra is látják a hivatkozásban lévő kulcsot.</string>
+    <string name="settings_voice_encryption_desc">A feltöltések AES-GCM-titkosítást használnak, így a tárhely nem látja a kulcsot. Az IRC-kiszolgálók és bouncerek továbbra is látják a hivatkozásban lévő kulcsot.</string>
     <string name="settings_voice_section">Hangüzenetek</string>
     <string name="chatlist_voice_message">Hangüzenet</string>
     <string name="settings_voice_quality">Felvétel minősége</string>
@@ -2347,7 +2347,7 @@
     <string name="settings_history_db_size">Adatbázis</string>
     <string name="settings_history_messages">Tárolt sorok</string>
     <string name="settings_history_projected">Selejtezés után</string>
-    <string name="settings_history_projected_off">Nincs selejtezés</string>
+    <string name="settings_history_projected_off">Még nem történt selejtezés</string>
     <string name="settings_history_apply">Alkalmazás</string>
     <string name="settings_local_history_section">Tárhely</string>
     <string name="network_settings_stored_messages">Üzenetek ezen az eszközön</string>
@@ -2499,11 +2499,11 @@
         <item quantity="one">%d becenév</item>
         <item quantity="other">%d becenév</item>
     </plurals>
-    <string name="drawer_open">Navigációs fiók megnyitása</string>
+    <string name="drawer_open">Navigációs menü megnyitása</string>
     <string name="drawer_networks">Hálózatok</string>
     <string name="drawer_clear_filter">Összes beszélgetés megjelenítése</string>
     <string name="drawer_add_network">Hálózat hozzáadása</string>
-    <string name="drawer_feed">Globális hírfolyam</string>
+    <string name="drawer_feed">Összesített hírfolyam</string>
     <string name="drawer_go_offline">Váltás offline módra</string>
     <string name="drawer_go_online">Váltás online módra</string>
     <string name="drawer_settings">Beállítások</string>
@@ -2547,12 +2547,12 @@
     <string name="network_settings_autoconnect">Automatikus csatlakozás</string>
     <string name="network_settings_autoconnect_desc">Újracsatlakozás ehhez a hálózathoz indításkor.</string>
     <string name="network_settings_bouncer_networks">A bouncer hálózatai</string>
-    <string name="network_settings_bouncer_networks_desc">Az ehhez a fiókhoz (soju) társított hálózatok kezelése</string>
+    <string name="network_settings_bouncer_networks_desc">Az ehhez a soju-fiókhoz tartozó hálózatok kezelése</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · ezen keresztül: %2$s</string>
     <string name="network_settings_managed_by">Kezelő: %1$s</string>
-    <string name="network_settings_managed_by_desc">Az adatátvitel és a bejelentkezés ezen a kapcsolaton keresztül történik: soju</string>
+    <string name="network_settings_managed_by_desc">Az adatátvitel és a bejelentkezés a soju-kapcsolaton keresztül történik</string>
     <string name="network_settings_server_messages">Szerverüzenetek</string>
     <string name="network_settings_network_tools">Adatvédelmi és operátori eszközök</string>
     <string name="network_settings_network_tools_desc">Mellőzési szabályok és némított beszélgetések kezelése, speciális IRC operátori parancsok</string>
@@ -2560,12 +2560,12 @@
     <string name="network_tools_privacy_section">Adatvédelem</string>
     <string name="network_tools_ignore_hint">Becenév vagy maszk</string>
     <string name="network_tools_ignore_help">Példák: alice, alice!*@*, *!user@example.net</string>
-    <string name="network_tools_ignore_scope">A szabályok csak az ezen a hálózaton érkező új, egyező üzenetekre vonatkoznak a MOTD-ben. Ha ugyanazt a maszkot ugyanabban a módban adod hozzá, az felülírja és bekapcsolja a szabályt.</string>
+    <string name="network_tools_ignore_scope">A szabályok csak az ezen a hálózaton érkező új, egyező üzenetekre vonatkoznak a motd alkalmazásban. Ha ugyanazt a maszkot ugyanabban a módban adod hozzá, az felülírja és bekapcsolja a szabályt.</string>
     <string name="network_tools_ignore_selective_choice">Az üzenetek maradjanak láthatók</string>
     <string name="network_tools_ignore_hard_help">Az egyező üzenetek rejtve maradnak.</string>
     <string name="network_tools_ignore_selective_help">Válaszd ki, mit szeretnél letiltani. Ha elrejtési szabály is illik az üzenetre, az élvez elsőbbséget.</string>
     <string name="network_tools_ignore_unread">Olvasatlan üzenetek száma</string>
-    <string name="network_tools_ignore_highlights">Kiemelések és aktivitás</string>
+    <string name="network_tools_ignore_highlights">Kiemelések és Tevékenység</string>
     <string name="network_tools_ignore_notifications">Értesítések</string>
     <string name="network_tools_ignore_hard_mode">Üzenetek elrejtése</string>
     <string name="network_tools_ignore_selective_mode">Szelektív</string>
@@ -2607,7 +2607,7 @@
     <string name="network_tools_kill_reason">A felhasználó leválasztásának oka</string>
     <string name="network_tools_squit_reason">A szerver leválasztásának oka</string>
     <string name="network_tools_confirm_kill_title">Leválasztod ezt a felhasználót: %1$s?</string>
-    <string name="network_tools_confirm_kill_body">Ez a felhasználót (%1$s) a teljes hálózatról leválasztja, nem csak egy csatornáról. Általában azonnal újracsatlakozhat, hacsak nem tiltják ki is.</string>
+    <string name="network_tools_confirm_kill_body">Ez a felhasználót (%1$s) a teljes hálózatról leválasztja, nem csak egy csatornáról. Általában azonnal újracsatlakozhat, ha nincs egyúttal ki is tiltva.</string>
     <string name="network_tools_confirm_rehash_title">Újratöltöd a szerver konfigurációját?</string>
     <string name="network_tools_confirm_rehash_body">Újratölti a szerver konfigurációját. A felhasználók kapcsolata megmarad, de egy hibás konfiguráció miatt leállhat a szerver.</string>
     <string name="network_tools_confirm_connect_title">Összekapcsolod ezzel a szerverrel: %1$s?</string>
@@ -2648,7 +2648,7 @@
     <string name="community_rejected">A szerver elutasította a csatlakozást.</string>
     <string name="community_failed">Nem sikerült csatlakozni a közösséghez. Ellenőrizd a kapcsolatot, és próbáld újra.</string>
     <string name="add_network_plaintext_title">Titkosítás nélkül csatlakozol?</string>
-    <string name="add_network_plaintext_message">A jelszavad és az üzeneteid láthatók lehetnek a hálózaton. Csak akkor folytasd, ha ez a szerver nem támogatja ezt: TLS.</string>
+    <string name="add_network_plaintext_message">A jelszavad és az üzeneteid láthatók lehetnek a hálózaton. Csak akkor folytasd, ha ez a szerver nem támogatja a TLS-t.</string>
     <string name="add_network_plaintext_continue">Csatlakozás mindenképpen</string>
     <string name="add_network_kind_network">IRC-hálózat</string>
     <string name="add_network_kind_bouncer">Bouncer</string>
@@ -2661,7 +2661,7 @@
     <string name="add_network_failed">Nem sikerült csatlakozni – %1$s</string>
     <string name="bouncer_control_title">Soju vezérlőközpont</string>
     <string name="bouncer_connect">Csatlakozás</string>
-    <string name="bouncer_show_in_motd">Megjelenítés itt: motd</string>
+    <string name="bouncer_show_in_motd">Megjelenítés a motd alkalmazásban</string>
     <string name="bouncer_delete_from_bouncer">Törlés a bouncerből</string>
     <string name="bouncer_delete_confirm_title">Törlöd a hálózatot?</string>
     <string name="bouncer_delete_confirm_message">A(z) %1$s végleg törlődik a bouncerből.</string>
@@ -2679,14 +2679,14 @@
     <string name="bouncer_overview_no_networks">Még nincsenek hálózatok. A Hálózatok lapon adhatsz hozzá egyet.</string>
     <string name="bouncer_overview_listing_failed">Nem sikerült betölteni a hálózatokat</string>
     <plurals name="bouncer_overview_counts">
-        <item quantity="one">%1$d a listában · %2$d megjelenítve itt: motd</item>
-        <item quantity="other">%1$d a listában · %2$d megjelenítve itt: motd</item>
+        <item quantity="one">%1$d a listában · %2$d látható a motd alkalmazásban</item>
+        <item quantity="other">%1$d a listában · %2$d látható a motd alkalmazásban</item>
     </plurals>
     <string name="bouncer_overview_last_loaded">Utoljára betöltve: %1$s</string>
     <string name="bouncer_commands_verified">Parancsok ellenőrizve</string>
     <string name="bouncer_commands_unverified">A parancsok nincsenek ellenőrizve</string>
     <string name="bouncer_probe_again">Parancsok újbóli ellenőrzése</string>
-    <string name="bouncer_networks_help">A hálózatok a(z) soju géppel olvasható listájából származnak. A „Megjelenítés itt: motd” beállítás a beszélgetések helyi tükrözését szabályozza. A szerkesztés magát a bouncert módosítja.</string>
+    <string name="bouncer_networks_help">A hálózatok a soju géppel olvasható listájából származnak. A „Megjelenítés a motd alkalmazásban” beállítás a beszélgetések helyi tükrözését szabályozza. A szerkesztés magát a bouncert módosítja.</string>
     <string name="bouncer_network_create_title">Hálózat hozzáadása</string>
     <string name="bouncer_network_update_title">Szerkesztés: %1$s</string>
     <string name="bouncer_network_create_help">Teljes IRC URL-t adj meg, például: ircs://irc.libera.chat:6697. A jelszavak és a csatlakozási parancsok soha nem kerülnek az alkalmazás előzményeibe.</string>
@@ -2702,7 +2702,7 @@
     <string name="bouncer_channels_empty">Nincs betöltve csatornaállapot.</string>
     <string name="bouncer_channel_editor">Csatorna kezelése</string>
     <string name="bouncer_channel_detached">Leválasztva</string>
-    <string name="bouncer_channel_relay_detached">Üzenetek továbbítása leválasztáskor</string>
+    <string name="bouncer_channel_relay_detached">Üzenetek továbbítása leválasztott csatornákról</string>
     <string name="bouncer_channel_reattach_on">Újracsatolás feltétele</string>
     <string name="bouncer_channel_detach_after">Leválasztás ennyi idő után</string>
     <string name="bouncer_channel_detach_on">Leválasztás feltétele</string>
@@ -2719,7 +2719,7 @@
     <string name="bouncer_reset">Visszaállítás</string>
     <string name="bouncer_sasl_reset_title">Visszaállítod az IRC-szerverhez használt hitelesítést?</string>
     <string name="bouncer_sasl_reset_message">Ezzel törlöd a(z) %1$s hálózat SASL és CertFP hitelesítő adatait.</string>
-    <string name="bouncer_certfp_help">A CertFP privát kulcsot hoz létre itt: soju, és a hálózatot SASL EXTERNAL hitelesítésre állítja át.</string>
+    <string name="bouncer_certfp_help">A CertFP privát kulcsot hoz létre a soju-szerveren, és a hálózatot SASL EXTERNAL hitelesítésre állítja át.</string>
     <string name="bouncer_certfp_generate">CertFP létrehozása</string>
     <string name="bouncer_certfp_show">Ujjlenyomatok megjelenítése</string>
     <string name="bouncer_certfp_generate_title">Új tanúsítványt hozol létre?</string>
@@ -2734,11 +2734,11 @@
     <string name="bouncer_user_admin">Rendszergazda</string>
     <string name="bouncer_user_disable_password">Jelszavas bejelentkezés letiltása</string>
     <string name="bouncer_user_max_networks">Hálózatok maximális száma</string>
-    <string name="bouncer_user_delete_title">Törlöd a(z) soju felhasználót?</string>
-    <string name="bouncer_user_delete_help">Add meg kétszer a felhasználónevet. Ezután a(z) Soju saját, egyszer használatos megerősítő tokent ad ki.</string>
+    <string name="bouncer_user_delete_title">Törlöd a soju-felhasználót?</string>
+    <string name="bouncer_user_delete_help">Add meg kétszer a felhasználónevet. Ezután a Soju saját, egyszer használatos megerősítő tokent ad ki.</string>
     <string name="bouncer_user_delete_type_name">Írd be újra a felhasználónevet</string>
     <string name="bouncer_user_delete_final_title">Törlés végső megerősítése</string>
-    <string name="bouncer_user_delete_final_message">A(z) Soju megerősítette a kérést. Végleg törlöd a(z) %1$s fiókot? Ha a saját fiókodat törlöd, a kliens kapcsolata megszakad. A gyorsítótárazott beszélgetések helyben megmaradnak.</string>
+    <string name="bouncer_user_delete_final_message">A Soju megerősítette a kérést. Végleg törlöd a(z) %1$s fiókot? Ha a saját fiókodat törlöd, a kliens kapcsolata megszakad. A gyorsítótárazott beszélgetések helyben megmaradnak.</string>
     <string name="bouncer_user_run">Futtatás felhasználóként</string>
     <string name="bouncer_user_run_title">BouncerServ-parancs futtatása felhasználóként</string>
     <string name="bouncer_admin_server">Szerver</string>
@@ -2750,15 +2750,15 @@
     <string name="bouncer_debug_enable">Hibakeresés bekapcsolása</string>
     <string name="bouncer_debug_disable">Hibakeresés kikapcsolása</string>
     <string name="bouncer_debug_enable_title">Bekapcsolod az érzékeny adatokat is rögzítő szervernaplózást?</string>
-    <string name="bouncer_debug_enable_warning">A(z) Soju hibakeresési naplói hitelesítő adatokat és az üzenetek tartalmát is rögzíthetik. Csak a hiba kivizsgálásának idejére kapcsold be, utána kapcsold ki.</string>
+    <string name="bouncer_debug_enable_warning">A Soju hibakeresési naplói hitelesítő adatokat és az üzenetek tartalmát is rögzíthetik. Csak a hiba kivizsgálásának idejére kapcsold be, utána kapcsold ki.</string>
     <string name="bouncer_console_command">Egy BouncerServ-parancs</string>
     <string name="bouncer_console_help">Az alkalmazás minden parancsot pontosan egyszer küld el. Az érzékeny argumentumokat kitakarja a helyi előzményekből.</string>
     <string name="bouncer_console_unverified">A parancssúgó nincs ellenőrizve. A nem támogatott parancsok biztonságosan, végrehajtás nélkül meghiúsulnak.</string>
-    <string name="bouncer_console_empty">A(z) BouncerServ kimenete még nincs a gyorsítótárban.</string>
+    <string name="bouncer_console_empty">A BouncerServ kimenete még nincs a gyorsítótárban.</string>
     <string name="channel_list_title">Csatornák böngészése</string>
     <string name="channel_list_network">Hálózat</string>
     <string name="channel_list_search_hint">Szűrés név és téma szerint</string>
-    <string name="channel_list_root_cant_browse">Ezzel a(z) soju-fiókkal nem böngészhetsz csatornákat. Nyisd meg inkább az egyik hálózatát.</string>
+    <string name="channel_list_root_cant_browse">Ezzel a soju-fiókkal nem böngészhetsz csatornákat. Nyisd meg inkább az egyik hálózatát.</string>
     <string name="channel_list_empty">Nem található csatorna</string>
     <string name="channel_list_search_action">Keresés a hálózaton</string>
     <string name="channel_list_refresh">Csatornalista frissítése</string>
@@ -2806,7 +2806,7 @@
     <string name="nick_sheet_message">Üzenet küldése</string>
     <string name="nick_sheet_mention">Megemlítés</string>
     <string name="nick_private_note">Privát jegyzet</string>
-    <string name="nick_private_note_verifying">A(z) IRC fiók ellenőrzése…</string>
+    <string name="nick_private_note_verifying">IRC-fiók ellenőrzése…</string>
     <string name="nick_sheet_invite_to_channel">Meghívás csatornára</string>
     <string name="nick_sheet_add_friend">Hozzáadás a barátokhoz</string>
     <string name="nick_sheet_remove_friend">Eltávolítás a barátok közül</string>
@@ -2815,7 +2815,7 @@
     <string name="nick_sheet_fool_settings">Bolondok beállításai</string>
     <string name="nick_sheet_ignore_network">Mellőzés ezen a hálózaton</string>
     <string name="nick_sheet_unignore_network">Mellőzés feloldása ezen a hálózaton</string>
-    <string name="nick_sheet_ignore_help">Csak a MOTD-ben szűri ki az erről a pontos becenévről érkező új üzeneteket. A mellőzés feloldása után más szabályok továbbra is érvényesek lehetnek. A kiszűrt üzenetek nem állíthatók vissza.</string>
+    <string name="nick_sheet_ignore_help">Csak a motd alkalmazásban szűri ki a pontosan ezzel a becenévvel küldött új üzeneteket. A mellőzés feloldása után más szabályok továbbra is érvényesek lehetnek. A kiszűrt üzenetek nem állíthatók vissza.</string>
     <string name="nick_sheet_ignore_failed">Nem sikerült módosítani a mellőzési szabályt. Próbáld újra.</string>
     <string name="nick_sheet_manage_ignore_rules">Mellőzési szabályok kezelése</string>
     <string name="nick_sheet_give_op">Operátori jog adása</string>
@@ -2824,9 +2824,9 @@
     <string name="nick_sheet_take_voice">Beszédjog elvétele</string>
     <string name="nick_sheet_kick">Kirúgás</string>
     <string name="nick_sheet_ban">Kitiltás</string>
-    <string name="nick_sheet_kick_title">Kirúgod? %1$s</string>
+    <string name="nick_sheet_kick_title">Kirúgod a csatornáról ezt a felhasználót: %1$s?</string>
     <string name="nick_sheet_kick_reason_hint">Indok (nem kötelező)</string>
-    <string name="nick_sheet_ban_title">Kitiltod? %1$s</string>
+    <string name="nick_sheet_ban_title">Kitiltod a csatornáról ezt a felhasználót: %1$s?</string>
     <string name="nick_sheet_details_in_server">Részletek a szerverüzenetekben</string>
     <string name="nick_note_account_source">Ellenőrzött fiók: %1$s</string>
     <string name="nick_note_nickname_source">Csak becenév: %1$s</string>
@@ -3029,7 +3029,7 @@
         <item quantity="other">%1$d válaszra vár</item>
     </plurals>
     <string name="chatlist_invitation_title">Meghívás ide: %1$s</string>
-    <string name="chatlist_invitation_from">Meghívó: %1$s, ekkor: %2$s</string>
+    <string name="chatlist_invitation_from">Meghívott: %1$s · Hálózat: %2$s</string>
     <string name="chatlist_invitation_join">Csatlakozás</string>
     <string name="chatlist_invitation_ignore">Mellőzés</string>
     <string name="chatlist_invitation_pending">Válaszra vár</string>
@@ -3065,7 +3065,7 @@
     <string name="settings_wallpaper_scenic_animation_desc">A kiválasztott jelenetben időnként finom pixelanimációk jelennek meg.</string>
     <string name="settings_wallpaper_intensity">Háttérkép intenzitása</string>
     <string name="settings_wallpaper_preview_incoming">A háttér nem vonja el a figyelmet.</string>
-    <string name="settings_wallpaper_preview_outgoing">És mégis olyan, mint a IRC.</string>
+    <string name="settings_wallpaper_preview_outgoing">És az IRC hangulata is megmarad.</string>
     <string name="settings_wallpaper_done">Kész</string>
     <string name="settings_wallpaper_custom">Egyéni kép</string>
     <string name="settings_wallpaper_import">Kép importálása</string>
@@ -3198,16 +3198,16 @@
     <string name="invite_qr_description">QR-meghívó ide: %1$s</string>
     <string name="invite_how_it_works">Hogyan működik?</string>
     <string name="invite_step_scan">Kérd meg az ismerősödet, hogy olvassa be ezt a kódot a motd letöltési oldalának megnyitásához.</string>
-    <string name="invite_step_rescan">Telepítsd vagy nyisd meg a(z) motd alkalmazást, majd olvasd be ugyanazt a kódot az alkalmazásban.</string>
+    <string name="invite_step_rescan">Telepítsd vagy nyisd meg a motd alkalmazást, majd olvasd be ugyanazt a kódot az alkalmazásban.</string>
     <string name="invite_share">Meghívó megosztása</string>
     <string name="invite_copy_uri">Meghívólink másolása</string>
-    <string name="invite_share_body">Ha szükséges, telepítsd ezt az alkalmazást: motd. Ezután nyisd meg ezt az alkalmazást: motd, válaszd a Meghívó QR-kódjának beolvasása lehetőséget, majd illeszd be ezt a meghívót:\n%1$s</string>
+    <string name="invite_share_body">Ha szükséges, telepítsd a motd alkalmazást. Ezután nyisd meg, válaszd a Meghívó QR-kódjának beolvasása lehetőséget, majd illeszd be ezt a meghívót:\n%1$s</string>
     <string name="invite_policy_warning">Egyes privát beszélgetésekhez továbbra is jóváhagyás vagy fiók szükséges.</string>
     <string name="invite_key_warning_title">Megosztod a privát csatorna jelszavát?</string>
     <string name="invite_key_warning_message">Bárki használhatja a jelszót, aki látja ezt a kódot vagy linket. Csak olyanokkal oszd meg, akikben megbízol.</string>
     <string name="account_reminder_message">Vendégként beszélgetsz. Védd le ezt a becenevet, hogy később is használhasd.</string>
     <string name="account_reminder_not_now">Most nem</string>
-    <string name="account_setup_help">Hozz létre egy fiókot, hogy más ne használhassa a nevedet. Válassz jelszót; a(z) motd elmenti a későbbi bejelentkezésekhez.</string>
+    <string name="account_setup_help">Hozz létre egy fiókot, hogy más ne használhassa a nevedet. Válassz jelszót; a motd elmenti a későbbi bejelentkezésekhez.</string>
     <string name="account_setup_account">Neved</string>
     <string name="account_setup_email_required">Helyreállítási e-mail-cím</string>
     <string name="account_setup_email_optional">Helyreállítási e-mail-cím (nem kötelező)</string>
@@ -3260,7 +3260,7 @@
     <string name="upload_backend_zero_x_zero_desc">Fájlok, fotók és szöveg · nyilvános szolgáltatás</string>
     <string name="upload_backend_x0_at_desc">Fájlok, fotók és szöveg · mérettől függően 3–100 nap · nem törölhető</string>
     <string name="upload_backend_custom_desc">0x0-kompatibilis HTTPS-végpont · opcionális hitelesítési adatok</string>
-    <string name="upload_backend_cnet_desc">Fájlok, fotók és szöveg · gördülő 180 napos megőrzés · törölhető</string>
+    <string name="upload_backend_cnet_desc">Fájlok, fotók és szöveg · az utolsó megnyitástól számítva 180 nap · törölhető</string>
     <string name="upload_backend_uguu_desc">Fájlok, fotók és szöveg · 3 óra</string>
     <string name="upload_backend_litterbox_desc">Fájlok, fotók és szöveg · 1–72 óra</string>
     <string name="upload_backend_catbox_desc">Fájlok, fotók és szöveg · hosszú megőrzés</string>
@@ -3278,7 +3278,7 @@
     <string name="backup_export_progress">Konfiguráció exportálása…</string>
     <string name="backup_export_success">A konfiguráció exportálva.</string>
     <string name="backup_import_title">Konfiguráció importálása</string>
-    <string name="backup_import_guidance">Válasszon egy motd biztonsági mentést a módosítások alkalmazás előtti megtekintéséhez.</string>
+    <string name="backup_import_guidance">Válassz egy motd-mentést. Importálás előtt áttekintheted a módosításokat.</string>
     <string name="backup_choose_import_file">Biztonsági mentés kiválasztása</string>
     <string name="backup_selected_file">Kiválasztott biztonsági mentés</string>
     <string name="backup_encrypted">Titkosítva, jelszó szükséges</string>
@@ -3301,7 +3301,7 @@
         <item quantity="other">%1$d hálózat</item>
     </plurals>
     <string name="backup_preview_changes">Módosítások: +%1$d · ~%2$d · −%3$d</string>
-    <string name="backup_preview_folders">Mappák: %1$d · beszélgetések mappához rendelései: %2$d</string>
+    <string name="backup_preview_folders">Mappák: %1$d · Mappába rendezett beszélgetések: %2$d</string>
     <string name="backup_preview_settings">Beállítások: %1$s</string>
     <string name="backup_settings_general">Általános</string>
     <string name="backup_settings_appearance">Megjelenés</string>
@@ -3323,10 +3323,10 @@
         <item quantity="one">%1$d hálózathoz meg kell adni a bejelentkezési adatokat a csatlakozás előtt.</item>
         <item quantity="other">%1$d hálózathoz meg kell adni a bejelentkezési adatokat a csatlakozás előtt.</item>
     </plurals>
-    <string name="backup_replace_confirm_title">Lecseréli a helyi konfigurációt?</string>
+    <string name="backup_replace_confirm_title">Lecseréled a helyi konfigurációt?</string>
     <plurals name="backup_replace_confirm_message">
-        <item quantity="one">Ezzel %1$d helyi hálózatot és a hozzá tartozó helyi üzenetelőzményeket törli. Ez nem vonható vissza.</item>
-        <item quantity="other">Ezzel %1$d helyi hálózatot és a hozzájuk tartozó helyi üzenetelőzményeket törli. Ez nem vonható vissza.</item>
+        <item quantity="one">Ezzel %1$d helyi hálózatot és a hozzá tartozó helyi üzenetelőzményeket törlöd. Ez nem vonható vissza.</item>
+        <item quantity="other">Ezzel %1$d helyi hálózatot és a hozzájuk tartozó helyi üzenetelőzményeket törlöd. Ez nem vonható vissza.</item>
     </plurals>
     <string name="backup_replace_confirm_action">Csere és törlés</string>
     <string name="backup_import_success">Importálva: +%1$d · ~%2$d · −%3$d. Bejelentkezési adatok szükségesek: %4$d.</string>
@@ -3334,16 +3334,16 @@
     <string name="backup_error_password_corrupt">Hibás a jelszó, vagy sérült a titkosított biztonsági mentés.</string>
     <string name="backup_error_invalid">A biztonsági mentés érvénytelen vagy nem támogatott formátumú.</string>
     <string name="backup_error_oversized">A biztonsági mentés túl nagy.</string>
-    <string name="backup_error_wallpaper_library">A mentett háttérképek nem olvashatók. A helyreállításhoz válassza a Csere lehetőséget egy háttérképgyűjteményt tartalmazó biztonsági mentéssel.</string>
+    <string name="backup_error_wallpaper_library">Nem sikerült beolvasni a mentett háttérképterveket. A helyreállításhoz válassz olyan biztonsági mentést, amely tartalmaz háttérképgyűjteményt, majd válaszd a Csere lehetőséget.</string>
     <string name="backup_error_read">A kiválasztott biztonsági mentés nem olvasható.</string>
     <string name="backup_error_write">Nem sikerült a konfigurációt a kiválasztott helyre írni.</string>
     <string name="backup_error_export">Nem sikerült előkészíteni a konfigurációt az exportálásra.</string>
     <string name="backup_error_import">Nem sikerült importálni a konfigurációt. A hiba részletei nem érhetők el.</string>
-    <string name="network_settings_initial_away_invalid">Adjon meg egy érvényes IRC távolléti üzenetet sortörések nélkül.</string>
-    <string name="network_settings_bouncer_identity_title">Frissíti a bouncerkapcsolatot?</string>
+    <string name="network_settings_initial_away_invalid">Adj meg érvényes IRC-távolléti üzenetet sortörések nélkül.</string>
+    <string name="network_settings_bouncer_identity_title">Frissíted a bouncerkapcsolatot?</string>
     <plurals name="network_settings_bouncer_identity_message">
-        <item quantity="one">Ezzel módosítja a %1$d helyi bouncertükör által örökölt kapcsolatot vagy bejelentkezést. Megtarthatja a tükröt, vagy törölheti a helyi puffereit és előzményeit. A törlés nem módosít semmit a bounceren.</item>
-        <item quantity="other">Ezzel módosítja a %1$d helyi bouncertükör által örökölt kapcsolatot vagy bejelentkezést. Megtarthatja a tükröket, vagy törölheti a helyi puffereiket és előzményeiket. A törlés nem módosít semmit a bounceren.</item>
+        <item quantity="one">Ezzel módosítod %1$d helyi bouncertükör által örökölt kapcsolatot vagy bejelentkezést. Megtarthatod a tükröt, vagy törölheted a helyi puffereit és előzményeit. A törlés nem módosít semmit a bounceren.</item>
+        <item quantity="other">Ezzel módosítod %1$d helyi bouncertükör által örökölt kapcsolatot vagy bejelentkezést. Megtarthatod a tükröket, vagy törölheted a helyi puffereiket és előzményeiket. A törlés nem módosít semmit a bounceren.</item>
     </plurals>
     <string name="network_settings_remove_local_mirrors">Helyi tükrök törlése</string>
     <string name="network_settings_keep_local_mirrors">Helyi tükrök megtartása</string>
@@ -3354,7 +3354,7 @@
     <string name="about_support_section">Támogatás és diagnosztika</string>
     <string name="about_project_section">Projekt</string>
     <string name="about_donations_section">Adományok</string>
-    <string name="about_donations_summary">A támogatás önkéntes. A cím másolásához koppintson egy tárca gombjára, az adományozási oldal megnyitásához pedig a PayPal gombra.</string>
+    <string name="about_donations_summary">A támogatás önkéntes. A cím másolásához koppints egy tárca gombjára, az adományozási oldal megnyitásához pedig a PayPal gombra.</string>
     <string name="about_donation_bitcoin">Bitcoin</string>
     <string name="about_donation_ethereum">Ethereum</string>
     <string name="about_donation_monero">Monero</string>
@@ -3373,8 +3373,8 @@
     <string name="dcc_state_removed">Eltávolítva</string>
     <string name="settings_conversation_section">Beszélgetés</string>
     <string name="settings_voice_audio_section">Hang és hanglejátszás</string>
-    <string name="settings_media_disabled_explanation">Az automatikus médiabetöltés beállításához kapcsolja be a Képek megjelenítése lehetőséget.</string>
-    <string name="settings_auto_away_disabled_explanation">A beállításhoz kapcsolja be a Távollét a háttérben lehetőséget.</string>
+    <string name="settings_media_disabled_explanation">Az automatikus médiabetöltés beállításához kapcsold be a Képek és videók megjelenítése lehetőséget.</string>
+    <string name="settings_auto_away_disabled_explanation">A beállításhoz kapcsold be a Távollét a háttérben lehetőséget.</string>
     <string name="add_network_preset_tls_endpoint">%1$s:%2$d · TLS</string>
     <string name="add_network_preset_plain_endpoint">%1$s:%2$d · %3$s</string>
     <string name="manage_color_hue">Színárnyalat: %1$d°</string>
@@ -3404,9 +3404,9 @@
     <string name="gesture_icon_link">Link</string>
     <string name="gesture_icon_more">Továbbiak</string>
     <string name="ai_text_tools">Szövegeszközök az üzenetszerkesztőben</string>
-    <string name="ai_text_tools_summary">Kísérleti javítás, stílusváltás és fordítás az eszközön. Ellenőrizze az eredményt: a tények és a formázás megváltozhatnak.</string>
+    <string name="ai_text_tools_summary">Kísérleti javítás, stílusváltás és fordítás az eszközön. Ellenőrizd az eredményt: a tények és a formázás megváltozhatnak.</string>
     <string name="ai_import_text_model">Qwen szövegmodell importálása</string>
-    <string name="ai_import_text_model_summary">Pontosan a megadott <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> modellfájlt válassza ki. Más GGUF fájlok nem támogatottak.</string>
+    <string name="ai_import_text_model_summary">Pontosan a megadott <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> modellfájlt válaszd ki. Más GGUF-fájlok nem támogatottak.</string>
     <string name="ai_download_text_model">Qwen szövegmodell letöltése</string>
     <string name="ai_text_download_disclosure">1,28 GB-os letöltés: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, az Unsloth által kvantálva. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\n1,28 GB és további 256 MiB szabad tárhely szükséges. A futtatáshoz ezen felül RAM is kell.\nA beállítás kapcsolatba lép a Hugging Face szolgáltatással vagy annak CDN-jével, és így szokásos hálózati metaadatok válnak láthatóvá. A szöveged soha nem töltődik fel. A letöltés nem kapcsolja be a funkciót.</string>
     <string name="ai_error_network">Nem sikerült letölteni a modellt</string>
@@ -3416,14 +3416,14 @@
     <string name="ai_error_invalid_output">A generált szöveg érvénytelen</string>
     <string name="ai_error_no_text">Nincs lefordítható szöveg</string>
     <string name="ai_text_translate_message">Üzenet fordítása</string>
-    <string name="ai_text_quality_caveat">Kísérleti funkció: ellenőrizze az eredményt. A jelentés, a tények és a nyelv is hibás lehet. Az eredmény egyszerű szöveg, az eredeti IRC formázás elvész.</string>
-    <string name="ai_text_composer_context">Nézze át az új változatot, mielőtt alkalmazza a piszkozatára.</string>
+    <string name="ai_text_quality_caveat">Kísérleti funkció: ellenőrizd a fordítást. Eltérhet az eredeti jelentéstől, tévedéseket vagy nyelvi hibákat tartalmazhat. Az eredmény egyszerű szöveg, az eredeti IRC-formázás elvész.</string>
+    <string name="ai_text_composer_context">Nézd át az új változatot, mielőtt alkalmazod a piszkozatodra.</string>
     <string name="ai_text_message_context">Fordítás az eszközön, az üzenet módosítása nélkül.</string>
     <string name="ai_text_edit">Javítás</string>
     <string name="ai_text_writing_styles">Írásstílusok</string>
     <string name="ai_text_your_styles">Saját stílusok</string>
     <string name="ai_text_correct_summary">A nyelvtan és a helyesírás javítása a lehető legkevesebb módosítással.</string>
-    <string name="ai_text_formal_summary">Csiszolt, hivatalos hangnem.</string>
+    <string name="ai_text_formal_summary">Választékos, hivatalos hangnem.</string>
     <string name="ai_text_business_summary">Világos, professzionális megfogalmazás.</string>
     <string name="ai_text_silly_summary">Játékosabb hangnem.</string>
     <string name="ai_text_source">Forrás</string>
@@ -3434,7 +3434,7 @@
     <string name="ai_text_business">Üzleti</string>
     <string name="ai_text_silly">Bohókás</string>
     <string name="ai_text_manage_styles">Stílusok kezelése</string>
-    <string name="ai_text_saving_target">Cél mentése…</string>
+    <string name="ai_text_saving_target">Célnyelv mentése…</string>
     <string name="ai_text_translate">Fordítás</string>
     <string name="ai_text_working">Feldolgozás az eszközön…</string>
     <string name="ai_text_incomplete_notice">Az eredmény hiányos, mert elérte a kimeneti korlátot. Az Alkalmazás és a Másolás nem érhető el.</string>
@@ -3485,7 +3485,7 @@
     <string name="read_aloud_resume">Felolvasás folytatása</string>
     <string name="read_aloud_voice">Hang és nyelv</string>
     <string name="read_aloud_default_voice">Az eszköz nyelvéhez tartozó hang</string>
-    <string name="read_aloud_voice_disclosure">Ebben az ismét aktív chatben az újonnan beérkező üzenetek automatikusan elhangzanak. Ha a felolvasás be van kapcsolva, koppints bármelyik látható üzenetre az azonnali felolvasásához. Ez a saját és a korábbi üzenetekre is érvényes. Kizárólag a megérintett üzenet kerül be a felolvasási munkamenetbe; a környező üzenetek nem. Ha kilépsz a chatből, vagy az alkalmazás a háttérbe kerül, a felolvasás leáll, és a munkamenet törlődik. A telepített beszédmotort az Android kezeli. A motort az Android beállításaiban választhatod ki. A beszédmotor megkapja az üzenet szövegét. Az offline-ként jelzett hang nem jelent adatvédelmi elkülönítést. Az alkalmazás tartalék megoldásként sem használ felhőalapú hangot, és nem indít letöltést vagy telepítést.</string>
+    <string name="read_aloud_voice_disclosure">Amíg ez a beszélgetés meg van nyitva, az új üzeneteket automatikusan felolvassa az alkalmazás. Ha a felolvasás be van kapcsolva, koppints bármelyik látható üzenetre az azonnali felolvasásához. Ez a saját és a korábbi üzenetekre is érvényes. Kizárólag a megérintett üzenet kerül be a felolvasási munkamenetbe; a környező üzenetek nem. Ha kilépsz a beszélgetésből, vagy az alkalmazás a háttérbe kerül, a felolvasás leáll, és a munkamenet törlődik. A telepített beszédmotort az Android kezeli. A motort az Android beállításaiban választhatod ki. A beszédmotor megkapja az üzenet szövegét. Az offline jelölés önmagában nem korlátozza a beszédmotor hozzáférését az adatokhoz. Az alkalmazás tartalék megoldásként sem használ felhőalapú hangot, és nem indít letöltést vagy telepítést.</string>
     <string name="read_aloud_gender_disclosure">Az androidos hangok metaadatai nem jelzik megbízhatóan a hang nemét. Hallgasd meg a név szerint felsorolt hangok mintáit, és válassz férfias vagy nőies hangzást.</string>
     <string name="read_aloud_rate">Sebesség · %1$d%%</string>
     <string name="read_aloud_pitch">Hangmagasság · %1$d%%</string>
@@ -3494,7 +3494,7 @@
     <string name="read_aloud_stop_preview">Hangminta leállítása</string>
     <string name="read_aloud_save">Hangbeállítások mentése</string>
     <string name="read_aloud_unavailable_voice">A kiválasztott hang nem érhető el</string>
-    <string name="settings_launcher_preview_mask">A tematikus ikonok a rendszer színeit használják. Ha az ikon az alkalmazáslistában frissül, de a kezdőképernyőn nem, távolítsd el a régi ikont az alkalmazás eltávolítása nélkül, majd húzd vissza a(z) motd ikonját az alkalmazáslistából.</string>
+    <string name="settings_launcher_preview_mask">A tematikus ikonok a rendszer színeit használják. Ha az ikon az alkalmazáslistában frissül, de a kezdőképernyőn nem, távolítsd el a régi ikont az alkalmazás eltávolítása nélkül, majd húzd vissza a motd ikonját az alkalmazáslistából.</string>
     <string name="settings_avatar_preview_scope">A felhasználók és a csatornák ikonstílusa minden chatre érvényes. Az értesítésekben továbbra is a helyi felhasználói kép jelenik meg (a Nincs beállításnál a kezdőbetűk). A végső alakot az Android határozza meg.</string>
     <string name="settings_palette_preview_disabled">Ez csak színminta: a színes becenevek jelenleg ki vannak kapcsolva a chatekben.</string>
     <string name="settings_time_preview_context">Példa: 2024. január 2. 15:04:05 a helyi időzónádban</string>
@@ -3508,8 +3508,8 @@
     <string name="settings_fool_person_scope">Erre a felhasználóra vonatkozik minden chatben. A Bolondok megjelenítése csak addig érvényes, amíg az adott chatben maradsz.</string>
     <string name="settings_presence_inherited_scope">Ez a chat az általános jelenléti beállítást örökli. A módosítások azonnal mentődnek.</string>
     <string name="settings_presence_chat_scope">A jelenlét egyéni beállítása ehhez a chathez. A módosítások azonnal mentődnek.</string>
-    <string name="settings_mentions_example_feed">Példaaktivitás: Alex megemlített a #garden csatornán.</string>
-    <string name="settings_swipe_example_archive">Elhúzással a chat az Archivált chatek közé kerül. Ez csak példa.</string>
+    <string name="settings_mentions_example_feed">Példa a tevékenységekre: Alex megemlített a #garden csatornán.</string>
+    <string name="settings_swipe_example_archive">Elhúzással a beszélgetés az Archivált beszélgetések közé kerül. Ez csak példa.</string>
     <string name="settings_swipe_example_read">Elhúzással nullázhatod az olvasatlan üzenetek számlálóit. Ez csak példa.</string>
     <string name="settings_swipe_example_mute">Húzással némíthatod a csevegést, újabb húzással pedig feloldhatod a némítást. Ez csak példa.</string>
     <string name="settings_swipe_example_pin">Húzással rögzítheted a csevegést, újabb húzással pedig feloldhatod a rögzítést. Ez csak példa.</string>
@@ -3565,7 +3565,7 @@
     <string name="settings_emoji_cancel">Letöltés megszakítása</string>
     <string name="settings_emoji_progress">Letöltés: %1$s / %2$s</string>
     <string name="settings_emoji_sample_error">Nem sikerült betölteni az összehasonlítást. A rendszer emojijai továbbra is elérhetők.</string>
-    <string name="irc_link_title">Csatornalink: IRC</string>
+    <string name="irc_link_title">IRC-csatorna linkje</string>
     <string name="irc_link_endpoint">%1$s · %2$s</string>
     <string name="irc_link_tls">TLS</string>
     <string name="irc_link_plaintext">Titkosítatlan</string>
@@ -3632,7 +3632,7 @@
     <string name="scheduled_duplicate_warning">Lehet, hogy ez az üzenet már elment. Ha újra ütemezed, előfordulhat, hogy kétszer küldöd el.</string>
     <string name="scheduled_duplicate_acknowledge">Tudomásul veszem, hogy az üzenet kétszer is elmehet</string>
     <string name="scheduled_requeue">Újraütemezés</string>
-    <string name="scheduled_formatting_help">A IRC formázókódjai szerkesztés közben szimbólumként jelennek meg.</string>
+    <string name="scheduled_formatting_help">Szerkesztés közben az IRC-formázókódok szimbólumként jelennek meg.</string>
     <string name="chat_keyboard_shortcuts">Billentyűparancsok</string>
     <string name="chat_keyboard_previous">Előző beszélgetés · <xliff:g id="keyboard_shortcut">Ctrl+F7</xliff:g></string>
     <string name="chat_keyboard_next">Következő beszélgetés · <xliff:g id="keyboard_shortcut">Ctrl+F8</xliff:g></string>
@@ -3755,11 +3755,11 @@
     <string name="system_channel_invitations">Meghívások</string>
     <string name="system_channel_transfers">Fájlátvitelek</string>
     <string name="system_channel_send_failures">Sikertelen küldések</string>
-    <string name="system_channel_playback">Most játszott</string>
+    <string name="system_channel_playback">Lejátszás alatt</string>
     <string name="system_invitation_body">%1$s meghívott ide: %2$s</string>
     <string name="system_invitation_unknown_sender">Valaki</string>
-    <string name="system_transfer_offer_body">DCC fájlt küldene: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">DCC fájlt küldene: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">DCC-fájlajánlat: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">DCC-fájlajánlat: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d B</string>
     <string name="system_transfer_size_kib">%1$d KiB</string>
     <string name="system_transfer_size_mib">%1$d MiB</string>

@@ -2,8 +2,8 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="chat_dialog_close">إغلاق</string>
     <string name="chat_long_draft_title">مسودة طويلة</string>
-    <string name="chat_long_draft_prompt">هل تريد رفع المسودة كنص ملصق أم إرسالها على شكل IRC من الرسائل العادية؟</string>
-    <string name="chat_long_draft_upload">رفع كنص ملصق</string>
+    <string name="chat_long_draft_prompt">هل تريد رفع المسودة كمقتطف نصي أم إرسالها كرسائل IRC عادية؟</string>
+    <string name="chat_long_draft_upload">رفع كمقتطف نصي</string>
     <string name="chat_long_draft_send">إرسال كرسائل</string>
     <string name="chat_composer_collapse_editor">طي محرّر النص المنسّق</string>
     <string name="chat_composer_expand_editor">توسيع محرّر النص المنسّق</string>
@@ -33,13 +33,13 @@
     <string name="upload_delete_failed">تعذّر الحذف</string>
     <string name="upload_privacy_cnet_title">رابط لا يمكن تخمينه ويمكن حذفه</string>
     <string name="upload_privacy_public_title">رابط عام</string>
-    <string name="upload_privacy_catbox">يمكن لأي شخص لديه الرابط الوصول إلى المحتوى. لا يمكن حذف المحتوى المرفوع دون الكشف عن الهوية.</string>
+    <string name="upload_privacy_catbox">يمكن لأي شخص لديه الرابط الوصول إلى المحتوى. إذا رفعت المحتوى دون الكشف عن هويتك، فلن تتمكن من حذفه.</string>
     <string name="upload_retention_server_default">الإعداد التلقائي للخادم</string>
     <string name="upload_retention_server_policy">سياسة الخادم</string>
     <plurals name="upload_retention_by_size">
         <item quantity="zero">%1$d–%2$d يوم حسب الحجم</item>
-        <item quantity="one">يوم واحد (%1$d–%2$d) حسب الحجم</item>
-        <item quantity="two">يومان (%1$d–%2$d) حسب الحجم</item>
+        <item quantity="one">المدة بالأيام: %1$d–%2$d حسب الحجم</item>
+        <item quantity="two">المدة بالأيام: %1$d–%2$d حسب الحجم</item>
         <item quantity="few">%1$d–%2$d أيام حسب الحجم</item>
         <item quantity="many">%1$d–%2$d يومًا حسب الحجم</item>
         <item quantity="other">%1$d–%2$d يوم حسب الحجم</item>
@@ -237,14 +237,14 @@
     <string name="chat_ebooks_help_body">تبدأ المسودة الفارغة بـ @Search؛ أضف عنوان الكتاب أو اسم مؤلفه واضغط على «إرسال» بنفسك.\nيُرسل @Search أو @Searchook متبوعًا بعنوان الكتاب أو اسم مؤلفه كنص عادي في القناة.\nيشير @TEXTBOOKS إلى تعليمات القناة الخاصة بالكتب الدراسية.\nاستخدم @Oatmeal للكتب الجديدة.\nيوفّر @sbclient مساعدة بشأن mIRC. يلزم DCC للملفات.\n\nاضغط على #ebooks أعلاه لقراءة الموضوع الحالي.\n\nاضغط هنا على «عروض DCC» لمراجعة العروض الواردة على الشبكة (غير مرتبطة بأي بحث). اختر «استلام النتائج بخصوصية» في عرض ملف ZIP لاستخدام مساحة تخزين مؤقتة خاصة بالتطبيق (بحد أقصى 16 ميبيبايت). ولا تزال نقاط النهاية الخاصة أو المحلية تتطلب اختيار «السماح مرة واحدة». أما خيارات الحفظ الأخرى فتتيح لك تحديد وجهة الحفظ. ويظل العرض نفسه متاحًا في محادثة المرسِل.\n\nبعد استلام ملف النتائج ZIP، اضغط على «عرض النتائج» في العرض المكتمل، أو استخدم «فتح ملف النتائج ZIP» لاختيار ملف يدويًا. يؤدي الضغط على «طلب» إلى إرسال هذه الرسالة إلى القناة فورًا. وعندما يصلك لاحقًا DCC الخاص بالكتاب، احفظه من «عروض DCC» هنا أيضًا.</string>
     <string name="chat_ebooks_open_results">فتح ملف النتائج ZIP</string>
     <plurals name="chat_ebooks_offers">
-        <item quantity="zero">DCC عروض (%1$d)</item>
-        <item quantity="one">عرض واحد (DCC) (%1$d)</item>
-        <item quantity="two">عرضان (DCC) (%1$d)</item>
-        <item quantity="few">DCC عروض (%1$d)</item>
-        <item quantity="many">DCC عرضًا (%1$d)</item>
-        <item quantity="other">DCC عرض (%1$d)</item>
+        <item quantity="zero">عروض DCC (%1$d)</item>
+        <item quantity="one">عروض DCC (%1$d)</item>
+        <item quantity="two">عروض DCC (%1$d)</item>
+        <item quantity="few">عروض DCC (%1$d)</item>
+        <item quantity="many">عروض DCC (%1$d)</item>
+        <item quantity="other">عروض DCC (%1$d)</item>
     </plurals>
-    <string name="chat_ebooks_offers_empty">DCC عروض (%1$d) · لا عروض بعد</string>
+    <string name="chat_ebooks_offers_empty">عروض DCC (%1$d) · لا عروض بعد</string>
     <string name="chat_ebooks_offers_explanation">هذه العروض واردة على هذه الشبكة ولا تُربط بأي بحث. تحقّق من المرسِل ونقطة النهاية قبل الحفظ.</string>
     <string name="chat_ebooks_offers_hint">لا عروض بعد. أرسل بحثًا أو طلبًا في #ebooks ثم تحقّق هنا. قد تصل العروض لاحقًا.</string>
     <string name="chat_ebooks_offer_from">من %1$s</string>
@@ -383,7 +383,7 @@
     <string name="invite_error_network_missing">لم تعد الشبكة موجودة</string>
     <string name="invite_error_duplicate_network">توجد بالفعل شبكة تستخدم هوية الاتصال هذه</string>
     <string name="invite_error_bouncer_control">لا يمكن مشاركة اتصالات التحكم في وسيط IRC</string>
-    <string name="invite_error_bouncer_root_missing">لا يوجد اتصال جذري لشبكة وسيط IRC</string>
+    <string name="invite_error_bouncer_root_missing">لا يوجد اتصال رئيسي لشبكة وسيط IRC</string>
     <string name="invite_error_bouncer_identifier_missing">لا يوجد معرّف للشبكة لدى الخادم الذي يتصل به وسيط IRC</string>
     <string name="invite_error_bouncer_connect_first">اتصل بوسيط IRC قبل إنشاء دعوة</string>
     <string name="invite_error_bouncer_details_missing">لم يُرجع وسيط IRC تفاصيل الخادم الذي يتصل به</string>
@@ -442,7 +442,7 @@
     <string name="account_setup_error_secure_connection_unavailable">لا يتوفر اتصال TLS تم التحقق منه</string>
     <string name="account_setup_error_choose_password">اختر كلمة مرور</string>
     <string name="account_setup_error_password_control">يجب ألا تحتوي كلمة المرور على محارف تحكم</string>
-    <string name="account_setup_error_nickserv_password_space">يجب ألا تحتوي كلمات مرور NickServ على محارف بيضاء</string>
+    <string name="account_setup_error_nickserv_password_space">يجب ألا تحتوي كلمات مرور NickServ على مسافات أو محارف فراغ أخرى</string>
     <string name="account_setup_error_password_byte_limit">يجب ألا يتجاوز طول كلمة المرور 300 بايت بترميز UTF-8</string>
     <string name="account_setup_error_password_server_min">كلمة المرور أقصر من الحد الأدنى الذي يحدده الخادم</string>
     <string name="account_setup_error_password_server_max">كلمة المرور أطول من الحد الأقصى الذي يحدده الخادم</string>
@@ -464,7 +464,7 @@
     <string name="notification_projection_sender">المرسل</string>
     <string name="notification_projection_you">أنت</string>
     <string name="notification_projection_reply">ردّ</string>
-    <string name="notification_projection_mark_read">وضع علامة كمقروءة</string>
+    <string name="notification_projection_mark_read">تحديد كمقروءة</string>
     <string name="notification_projection_mute_hour">كتم الإشعارات لمدة ساعة واحدة</string>
     <string name="notification_projection_invitation">دعوة جديدة</string>
     <string name="notification_projection_invitation_to">دعوة إلى %1$s</string>
@@ -504,7 +504,7 @@
     <string name="palette_editor_add_light">إضافة الوضع الفاتح</string>
     <string name="palette_editor_add_dark">إضافة الوضع الداكن</string>
     <string name="palette_editor_remove_mode">إزالة هذا الوضع</string>
-    <string name="palette_editor_mode_seed">تستخدم الأوضاع المضافة ألوان علامة MOTD كنقطة بداية. يجب الإبقاء على وضع واحد على الأقل.</string>
+    <string name="palette_editor_mode_seed">تبدأ الأوضاع الجديدة بألوان motd. يجب الاحتفاظ بوضع واحد على الأقل.</string>
     <string name="palette_editor_neutral_mask">خيار «استخدام ألوان نص المظهر» غير مفعّل: قد تحلّ ألوان النص المحايدة محل ألوان النص التي حدّدتها. لا يتغيّر هذا الإعداد عند الحفظ.</string>
     <string name="palette_editor_black_mask">يحلّ الأسود الخالص محل ألوان الخلفية والأسطح الداكنة في معاينة التطبيق، لا في ملف لوحة الألوان.</string>
     <string name="palette_editor_nick_mask">يخفي إعداد الأسماء المستعارة الحالي هذه العينات. اختر «ألوان الأسماء المستعارة من المظهر» في إعدادات المظهر لاستخدامها. لا يغيّر الحفظ هذا الإعداد.</string>
@@ -556,13 +556,13 @@
     <string name="palette_create">إنشاء لوحة ألوان</string>
     <string name="palette_import">استيراد</string>
     <string name="palette_device_colors">ألوان الجهاز</string>
-    <string name="palette_brand">MOTD</string>
-    <string name="palette_empty_yours">لا توجد لوحات ألوان محفوظة. أنشئ لوحة أو استورد ملف لوحة ألوان MOTD.</string>
+    <string name="palette_brand">motd</string>
+    <string name="palette_empty_yours">لا توجد لوحات ألوان محفوظة. أنشئ لوحة أو استورد ملف لوحة ألوان motd.</string>
     <string name="palette_empty_community">لا تتوفّر لوحات ألوان من المجتمع بعد. للمساهمة، أنشئ لوحة ألوان بوضعين، فاتح وداكن.</string>
-    <string name="palette_contribution">صدّر لوحة ألوان تتضمن الوضعين الفاتح والداكن، ثم أرسل ملفها عبر مستودع لوحات ألوان MOTD. لا يُرفع أي شيء تلقائيًا.</string>
+    <string name="palette_contribution">صدّر لوحة ألوان تتضمن الوضعين الفاتح والداكن، ثم أرسل ملفها عبر مستودع لوحات ألوان motd. لا يُرفع أي شيء تلقائيًا.</string>
     <string name="palette_contribute">المساهمة</string>
     <string name="palette_delete_title">هل تريد حذف لوحة الألوان؟</string>
-    <string name="palette_delete_active">لوحة الألوان هذه محددة حاليًا. يؤدي حذفها إلى إعادة تعيين لوحات الوضع الفاتح أو الداكن التي عُيّنت لها هذه اللوحة فقط إلى «ألوان الجهاز». لن يتغير وضع الألوان.</string>
+    <string name="palette_delete_active">لوحة الألوان هذه قيد الاستخدام. إذا حذفتها، فسيعود كل وضع يستخدمها إلى «ألوان الجهاز». لن يتغيّر وضع الألوان الحالي.</string>
     <string name="palette_delete">حذف</string>
     <string name="palette_cancel">إلغاء</string>
     <string name="palette_edit">تعديل</string>
@@ -702,7 +702,7 @@
         <item quantity="many">%1$d رمزَ سياق</item>
         <item quantity="other">%1$d رمز سياق</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d غيبي بايت</string>
+    <string name="settings_ai_model_gibibytes">%1$d جيبيبايت</string>
     <string name="settings_ai_model_kibibytes">%1$d كيبي بايت</string>
     <string name="settings_ai_model_mebibytes">%1$d ميبي بايت</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
@@ -750,8 +750,8 @@
     <string name="settings_search_keywords_export_backup">حفظ الإعدادات بيانات الاعتماد مشفّرة</string>
     <string name="settings_search_keywords_folder_layout">المجلدات علامات التبويب ضمن قائمة المحادثات</string>
     <string name="settings_search_keywords_follow_system">اتباع النظام الجهاز الوضع الداكن الوضع الفاتح</string>
-    <string name="settings_search_keywords_fools">تجاهل أشخاص أسماء مستعارة</string>
-    <string name="settings_search_keywords_fools_mode">افتراضي وراثة تعتيم معتم تمويه إظهار مموّه نقر طي مطوي إخفاء مخفي مستوى الظهور</string>
+    <string name="settings_search_keywords_fools">قائمة التصفية أشخاص أسماء مستعارة رسائل</string>
+    <string name="settings_search_keywords_fools_mode">قائمة التصفية عرض الرسائل افتراضي تعتيم تمويه إظهار نقر طي إخفاء</string>
     <string name="settings_search_keywords_friends">أشخاص أسماء مستعارة</string>
     <string name="settings_search_keywords_gestures">كرة قائمة دائرية</string>
     <string name="settings_search_keywords_global_feed">موجز مدمج</string>
@@ -856,7 +856,7 @@
     <plurals name="chatlist_scroll_to_top_with_unread">
         <item quantity="zero">التمرير إلى الأعلى، لا رسائل غير مقروءة في الأعلى (%1$d)</item>
         <item quantity="one">التمرير إلى الأعلى، رسالة واحدة غير مقروءة في الأعلى (%1$d)</item>
-        <item quantity="two">التمرير إلى الأعلى، رسالتان غير مقروءتين في الأعلى (%1$d)</item>
+        <item quantity="two">التمرير إلى الأعلى، رسالتان غير مقروءتان في الأعلى (%1$d)</item>
         <item quantity="few">التمرير إلى الأعلى، %1$d رسائل غير مقروءة في الأعلى</item>
         <item quantity="many">التمرير إلى الأعلى، %1$d رسالة غير مقروءة في الأعلى</item>
         <item quantity="other">التمرير إلى الأعلى، الرسائل غير المقروءة في الأعلى: %1$d</item>
@@ -941,8 +941,8 @@
     <string name="network_activity_server_target">رسائل الخادم لـ %1$s</string>
     <string name="network_activity_open_chat">فتح المحادثة</string>
     <string name="network_activity_open_chat_target">فتح محادثة %1$s</string>
-    <string name="network_activity_retry_history">سجل محاولات الإعادة</string>
-    <string name="network_activity_retry_target">سجل محاولات الإعادة لـ %1$s</string>
+    <string name="network_activity_retry_history">إعادة محاولة مزامنة السجل</string>
+    <string name="network_activity_retry_target">إعادة محاولة مزامنة سجل %1$s</string>
     <string name="network_activity_acknowledge">تأكيد الاطّلاع</string>
     <string name="network_activity_acknowledge_target">تأكيد الاطّلاع على مشكلة %1$s</string>
     <string name="chatlist_empty_title">لا توجد محادثات بعد</string>
@@ -1000,7 +1000,7 @@
     <string name="onboarding_choice_network_desc">الاتصال مباشرة بخادم IRC واحد.</string>
     <string name="onboarding_server_title">الخادم</string>
     <string name="onboarding_server_hint">أدخِل عنوان الخادم والاسم المستعار الذي تريد استخدامه.</string>
-    <string name="onboarding_auth_hint">اختَر طريقة تسجيل الدخول. يمكن عادةً الاتصال أولًا للحسابات الجديدة باختيار «بلا مصادقة».</string>
+    <string name="onboarding_auth_hint">اختر طريقة تسجيل الدخول. إذا كان حسابك جديدًا، فيمكنك عادةً اختيار «بلا مصادقة» للاتصال أول مرة.</string>
     <string name="onboarding_identity_options">تفاصيل الهوية الاختيارية</string>
     <string name="onboarding_login_help">مساعدة تسجيل الدخول</string>
     <string name="onboarding_certificate_help">لمحة عن ملفات الشهادات</string>
@@ -1023,10 +1023,10 @@
     <string name="onboarding_auth_sasl_user">اسم مستخدم SASL</string>
     <string name="onboarding_auth_sasl_password">كلمة المرور</string>
     <string name="onboarding_auth_server_password">كلمة مرور الخادم (اختيارية)</string>
-    <string name="onboarding_auth_server_password_desc">تُرسل مع IRC PASS قبل التسجيل. مع CLoak، استخدِم username/network:password واترك SASL مضبوطًا على «بلا».</string>
+    <string name="onboarding_auth_server_password_desc">تُرسل مع IRC PASS قبل التسجيل. مع CLoak، استخدِم username/network:password واترك SASL مضبوطًا على «بلا مصادقة».</string>
     <string name="onboarding_auth_nickserv_desc">بديل اختياري للشبكات التي لا تدعم SASL. يُفضّل استخدام SASL عند توفره.</string>
     <string name="onboarding_auth_nickserv_password">كلمة مرور NickServ (اختيارية)</string>
-    <string name="onboarding_auth_nickserv_invalid">أدخِل كلمة مرور لا تحتوي على محارف بيضاء، وأدخِل أوامر استرداد صالحة.</string>
+    <string name="onboarding_auth_nickserv_invalid">أدخِل كلمة مرور بلا مسافات أو محارف فراغ أخرى، وأوامر استرداد صالحة.</string>
     <string name="onboarding_auth_nickserv_syntax">صيغة أمر IDENTIFY</string>
     <string name="onboarding_auth_nickserv_nick_password">الاسم المستعار، ثم كلمة المرور</string>
     <string name="onboarding_auth_nickserv_password_nick">كلمة المرور، ثم الاسم المستعار</string>
@@ -1109,7 +1109,7 @@
     <string name="settings_show_folder_chats_in_all_desc">إدراج المحادثات المضافة إلى المجلدات في علامة التبويب «الكل».</string>
     <string name="settings_show_folder_chats_in_all_disabled_explanation">لتغيير هذا الإعداد، اختر «علامات تبويب» في «مجلدات قائمة المحادثات».</string>
     <string name="settings_seasonal_wordmarks">مفاجآت موسمية مخفية</string>
-    <string name="settings_seasonal_wordmarks_desc">عرض رسوم احتفالية يمكن النقر عليها على شعار الاسم في قائمة المحادثات.</string>
+    <string name="settings_seasonal_wordmarks_desc">عرض رسوم احتفالية تفاعلية على شعار التطبيق في قائمة المحادثات.</string>
     <string name="settings_delivery">تسليم الرسائل</string>
     <string name="settings_notifications">الإشعارات</string>
     <string name="settings_notifications_summary">التنبيهات والمراقبة ومعاينات الرسائل</string>
@@ -1168,7 +1168,7 @@
     <string name="settings_delivery_socket">اتصال مستمر</string>
     <string name="settings_delivery_socket_desc">يُبقي الاتصال نشطًا في المقدّمة.</string>
     <string name="settings_delivery_push">UnifiedPush</string>
-    <string name="settings_delivery_push_desc">تسليم بالدفع يوفّر طاقة البطارية عبر وسيط IRC.</string>
+    <string name="settings_delivery_push_desc">إشعارات فورية عبر وسيط IRC باستهلاك أقل للبطارية.</string>
     <string name="settings_delivery_push_unavailable">يتطلب وسيط IRC يدعم Web Push (اتصل أولًا بوسيط soju الخاص بك).</string>
     <string name="settings_delivery_push_needs_distributor">لم يُثبّت أي موزّع لإشعارات الدفع. ثبّت موزّعًا مثل ntfy لتلقّيها.</string>
     <string name="settings_delivery_push_install_distributor">تثبيت موزّع</string>
@@ -1205,7 +1205,7 @@
         <item quantity="other">الحماية تشمل %1$d من أصل %2$d شبكة</item>
     </plurals>
     <string name="settings_delivery_push_last_success">آخر تسليم ناجح: %1$s</string>
-    <string name="settings_delivery_push_scope">يشمل التسليم بالدفع الرسائل المباشرة وأبرز رسائل القنوات. تتم مزامنة بقية سجل رسائل القنوات عند فتح التطبيق.</string>
+    <string name="settings_delivery_push_scope">تشمل الإشعارات الفورية الرسائل المباشرة والرسائل المميّزة في القنوات. وتُزامَن بقية رسائل القنوات عند فتح التطبيق.</string>
     <string name="settings_delivery_push_error">الحالة: %1$s</string>
     <string name="settings_delivery_push_distributor_url">https://f-droid.org/packages/io.heckel.ntfy/</string>
     <string name="settings_battery">تحسين استخدام البطارية</string>
@@ -1223,7 +1223,7 @@
     <string name="settings_app_language">لغة التطبيق</string>
     <string name="settings_app_language_summary">اختر اللغة التي يستخدمها motd</string>
     <string name="settings_app_language_device_summary">غيّر لغة الجهاز التي يستخدمها motd</string>
-    <string name="settings_chat_summary">تحكّم في معاينات الرسائل وخيارات كتابتها والأصوات والأصدقاء والحمقى.</string>
+    <string name="settings_chat_summary">تحكّم في معاينات الرسائل وأدوات الكتابة والأصوات وقائمة الأصدقاء وقائمة التصفية.</string>
     <string name="settings_security">الأمان والخصوصية</string>
     <string name="settings_security_summary">تحكّم في الكتابة والمحتوى البعيد وعمليات النقل والتشفير.</string>
     <string name="settings_device_privacy_section">خصوصية الجهاز</string>
@@ -1238,7 +1238,7 @@
     <string name="settings_transfers_section">عمليات النقل</string>
     <string name="settings_direct_connections">الاتصالات المباشرة</string>
     <string name="settings_direct_connections_summary">نقل الملفات عبر DCC وسياسة الأمان.</string>
-    <string name="settings_direct_connections_disclosure">يتصل نقل الملفات عبر DCC بالطرف الآخر مباشرةً.</string>
+    <string name="settings_direct_connections_disclosure">عند نقل الملفات عبر DCC، يتصل جهازك بالطرف الآخر مباشرةً.</string>
     <string name="settings_direct_connections_disclosure_desc">لا يدعم motd سوى نقل الملفات عبر DCC باستخدام SEND وSSEND. لا يدعم التطبيق عمدًا CHAT وSCHAT عبر DCC. أمر SEND العادي غير مشفّر، أما SSEND فمشفّر لكن لا يتم التحقق من هوية الطرف الآخر.</string>
     <string name="settings_direct_connections_mode">وضع الاتصال</string>
     <string name="settings_direct_connections_mode_desc">يستخدم الوضع التلقائي الاستلام النشط والإرسال النشط المباشر. تتطلب عروض النقل الخاصة والمحلية وعروض الشبكة المحلية اختيار «السماح مرة واحدة». لا تتجاوز الشبكات التي تستخدم خادمًا وكيلاً هذا الخادم أبدًا، ولا يتاح فيها الإرسال المباشر الصادر بأمر SEND حتى تضبط الوضع العكسي.</string>
@@ -1271,7 +1271,7 @@
     <string name="labs_gestures_configure_desc">عدّل الحلقات والقطاعات والإجراءات التي تعرضها الكرة.</string>
     <string name="labs_dickord_section">الجسور</string>
     <string name="labs_dickord">وضع Dickord</string>
-    <string name="labs_dickord_desc">تصفّح خوادم Discord ورسائله الخاصة المتصلة عبر جسر Dickord من Discord إلى IRC، باستخدام مظهر Motd.</string>
+    <string name="labs_dickord_desc">تصفّح خوادم Discord ومحادثاته الخاصة عبر جسر Dickord بين Discord وIRC، بمظهر motd الذي اخترته.</string>
     <string name="labs_dickord_project">مشروع Dickord</string>
     <string name="labs_ebooks">البحث عن الكتب (#ebooks)</string>
     <string name="labs_ebooks_desc">اعرض إرشادات البحث في قناة #ebooks على IRC Highway. تُرسل الطلبات كرسائل محادثة عادية، ولا تزال عروض الملفات تتطلب حفظًا صريحًا عبر DCC.</string>
@@ -1283,7 +1283,7 @@
     <string name="dickord_portal_refresh_requested">تم إرسال طلب التحديث</string>
     <string name="dickord_portal_refresh_unavailable">تعذّر تحديث تفاصيل الجسر</string>
     <string name="dickord_portal_channels">القنوات</string>
-    <string name="dickord_portal_exit">العودة إلى Motd</string>
+    <string name="dickord_portal_exit">العودة إلى motd</string>
     <string name="dickord_portal_pending">تفاصيل الجسر</string>
     <string name="dickord_portal_waiting">في انتظار تفاصيل الجسر</string>
     <string name="dickord_portal_conversation_pending">المحادثة %1$d</string>
@@ -1293,7 +1293,7 @@
     <string name="dickord_portal_list_hint">تجد محادثات Discord في علامة التبويب Discord.</string>
     <string name="dickord_portal_info">معلومات المحادثة</string>
     <string name="labs_feed_section">الموجز</string>
-    <string name="labs_global_feed">الموجز الشامل</string>
+    <string name="labs_global_feed">الموجز العام</string>
     <string name="labs_global_feed_desc">ادمج كل القنوات والمحادثات الخاصة في موجز واحد يمكنك فتحه من القائمة الجانبية أو قائمة المحادثات. الميزة متوقفة تلقائيًا.</string>
     <string name="labs_ai">الذكاء الاصطناعي</string>
     <string name="labs_ai_desc">أدوات محلية للتفريغ الصوتي ومعالجة النصوص. متوقفة تلقائيًا.</string>
@@ -1429,7 +1429,7 @@
     <string name="ai_error_source_open">تعذّر فتح النموذج المحدد.</string>
     <string name="ai_error_source_read">تعذّرت قراءة النموذج المحدد.</string>
     <string name="ai_error_storage_write">تعذّرت كتابة النموذج في مساحة التخزين المحلية.</string>
-    <string name="ai_error_too_large">حجم النموذج المحدد أكبر من 8 غيبي بايت.</string>
+    <string name="ai_error_too_large">حجم النموذج المحدد أكبر من 8 جيبيبايت.</string>
     <string name="ai_error_insufficient_space">لا تتوفر مساحة تخزين كافية لاستيراد هذا النموذج.</string>
     <string name="ai_error_truncated_model">ملف النموذج غير مكتمل.</string>
     <string name="ai_error_invalid_format">الملف ليس نموذجًا مدعومًا.</string>
@@ -1468,7 +1468,7 @@
     <plurals name="settings_upload_expiry_days">
         <item quantity="zero">%1$d يوم</item>
         <item quantity="one">%1$d يوم</item>
-        <item quantity="two">%1$d يومان</item>
+        <item quantity="two">يومان (%1$d)</item>
         <item quantity="few">%1$d أيام</item>
         <item quantity="many">%1$d يومًا</item>
         <item quantity="other">%1$d يوم</item>
@@ -1494,7 +1494,7 @@
     <string name="network_settings_display_name">اسم الشبكة</string>
     <string name="network_settings_ws_url">عنوان URL لـ WebSocket (wss://)</string>
     <string name="network_settings_ws_url_desc">اختياري. يمرّر IRC عبر نفق WebSocket (مثل wss://bnc.example.com:443/) ليبدو كاتصال HTTPS عادي ويتجاوز حظر IRC على بعض الشبكات. يتطلّب مستمع WebSocket على خادم soju لديك. اترك الحقل فارغًا لاستخدام اتصال TCP/TLS عادي.</string>
-    <string name="network_settings_obfs_section_desc">مرّر اتصال هذه الشبكة عبر وكيل لتجاوز الرقابة. هذا الخيار اختياري وقد يزيد زمن الاستجابة. تتطلّب وسطاء IRC على Tor بعناوين .onion وأنفاق VLESS إعدادًا على خادمك الخاص.</string>
+    <string name="network_settings_obfs_section_desc">يمكنك تمرير اتصال هذه الشبكة عبر وكيل لتجاوز الرقابة، لكن ذلك قد يزيد زمن الاستجابة. لاستخدام وسيط IRC على Tor بعنوان .onion أو نفق VLESS، عليك إعداده على خادمك.</string>
     <string name="network_settings_obfs_mode_none">مباشر (بدون وكيل)</string>
     <string name="network_settings_obfs_mode_socks5">وكيل SOCKS5</string>
     <string name="network_settings_obfs_mode_tor">Tor (Orbot)</string>
@@ -1591,7 +1591,7 @@
     <string name="search_buffer_matches_see_all">عرض كل المحادثات المطابقة</string>
     <string name="search_buffer_matches_title">المحادثات المطابقة</string>
     <string name="search_buffer_matches_empty">لا توجد محادثات مطابقة</string>
-    <string name="feed_title">البث العام</string>
+    <string name="feed_title">الموجز العام</string>
     <string name="mentions_title">الإشارات</string>
     <string name="activity_title">النشاط</string>
     <string name="activity_filter_all">الكل</string>
@@ -1617,15 +1617,15 @@
     <string name="activity_jump_to_top">الانتقال إلى أحدث نشاط</string>
     <string name="feed_empty_title">لا شيء هنا بعد</string>
     <string name="feed_empty_message">تظهر هنا الرسائل من جميع القنوات والمحادثات الخاصة فور وصولها.</string>
-    <string name="feed_error_title">تعذّر تحميل البث العام</string>
-    <string name="feed_error_message">تعذّرت قراءة البث. حاول مجددًا.</string>
+    <string name="feed_error_title">تعذّر تحميل الموجز العام</string>
+    <string name="feed_error_message">تعذّرت قراءة الموجز. حاول مجددًا.</string>
     <string name="feed_retry">إعادة المحاولة</string>
     <string name="feed_open_message">فتح في المحادثة</string>
     <string name="channelinfo_title">معلومات القناة</string>
     <plurals name="channelinfo_members">
         <item quantity="zero">%1$d عضو</item>
         <item quantity="one">%1$d عضو</item>
-        <item quantity="two">%1$d عضوان</item>
+        <item quantity="two">عضوان (%1$d)</item>
         <item quantity="few">%1$d أعضاء</item>
         <item quantity="many">%1$d عضوًا</item>
         <item quantity="other">%1$d عضو</item>
@@ -1813,17 +1813,17 @@
     <string name="upload_draft_desc">استبدلها برابط</string>
     <string name="upload_text">مقتطف نصي</string>
     <string name="upload_text_desc">اكتب مقتطفًا جديدًا</string>
-    <string name="upload_recent">التحميلات الأخيرة</string>
-    <string name="upload_library">مكتبة التحميلات</string>
+    <string name="upload_recent">آخر الملفات المرفوعة</string>
+    <string name="upload_library">مكتبة الملفات المرفوعة</string>
     <string name="upload_library_search">ابحث بالاسم أو عنوان URL</string>
     <string name="upload_library_favorites">المفضّلة فقط</string>
     <string name="upload_library_favorite">إضافة %1$s إلى المفضّلة</string>
     <string name="upload_library_favorite_failed">تعذّر تحديث هذا العنصر في المفضّلة.</string>
-    <string name="upload_library_empty">لا توجد تحميلات محفوظة على هذا الجهاز بعد.</string>
-    <string name="upload_library_no_results">لا توجد تحميلات مطابقة.</string>
-    <string name="upload_clear_recents">محو التحميلات الأخيرة</string>
-    <string name="upload_clear_recents_title">هل تريد محو التحميلات الأخيرة؟</string>
-    <string name="upload_clear_recents_body">ستُزال من هذا الجهاز جميع روابط التحميلات غير المضافة إلى المفضّلة ورموز الحذف المحفوظة لها. ستبقى المفضّلة كما هي. ستظل الملفات على خوادمها، لكن لن تتمكّن من حذفها من هذه المكتبة. ستستمر التحميلات الجارية.</string>
+    <string name="upload_library_empty">لم تُحفظ أي روابط لملفات مرفوعة على هذا الجهاز بعد.</string>
+    <string name="upload_library_no_results">لا توجد ملفات مرفوعة تطابق بحثك.</string>
+    <string name="upload_clear_recents">محو القائمة الأخيرة</string>
+    <string name="upload_clear_recents_title">هل تريد محو قائمة الملفات المرفوعة مؤخرًا؟</string>
+    <string name="upload_clear_recents_body">ستُزال من هذا الجهاز روابط الملفات المرفوعة غير المفضّلة ورموز حذفها المحفوظة. ستبقى المفضّلة كما هي. ستظل الملفات على خوادمها، لكن لن تتمكّن من حذفها من هذه المكتبة. وستستمر عمليات الرفع الجارية.</string>
     <string name="upload_insert_link">إدراج الرابط</string>
     <string name="upload_copy_link">نسخ الرابط</string>
     <string name="upload_size_unknown">الحجم غير معروف</string>
@@ -1853,7 +1853,7 @@
     <string name="voice_review_standard">رابط صوتي عادي</string>
     <string name="voice_review_file_details">%1$s · %2$s</string>
     <string name="voice_review_encrypt">التشفير عند الرفع</string>
-    <string name="voice_review_encrypt_note">لا يمكن للمضيف الاستماع إلى التسجيل. يمكن لخوادم IRC وخوادم الباونسر رؤية المفتاح في الرابط.</string>
+    <string name="voice_review_encrypt_note">لا يمكن للمضيف الاستماع إلى التسجيل، لكن يمكن لخوادم IRC ووسطائها رؤية المفتاح في الرابط.</string>
     <string name="voice_review_standard_note">يمكن للمضيف ولأي شخص لديه الرابط تشغيل التسجيل في أي تطبيق عميل.</string>
     <string name="voice_review_send">إرسال الرسالة الصوتية</string>
     <string name="upload_review_image">فتح معاينة الصورة بملء الشاشة</string>
@@ -2219,7 +2219,7 @@
     <string name="settings_presence_kind_away">الغياب</string>
     <string name="settings_presence_kind_back">العودة</string>
     <string name="settings_presence_kind_netsplit">انقسامات الشبكة</string>
-    <string name="settings_presence_kind_netjoin">إعادة التحام الشبكة</string>
+    <string name="settings_presence_kind_netjoin">عودة الاتصال بين أجزاء الشبكة</string>
     <string name="chat_presence_title">تغيّرات الحضور</string>
     <string name="chat_presence_use_global">استخدام الإعداد العام</string>
     <string name="chat_presence_global_summary">الإعداد العام الحالي: %1$s</string>
@@ -2271,7 +2271,7 @@
     <string name="gesture_editor_delete_message">سيُحذف «%1$s» وكل ما يندرج تحته.</string>
     <string name="gesture_editor_reset">استعادة الإعدادات التلقائية</string>
     <string name="gesture_editor_reset_title">هل تريد إعادة ضبط القائمة؟</string>
-    <string name="gesture_editor_reset_message">تعود بنية القائمة إلى القائمة المضمّنة. لن يُحفظ أي شيء حتى تختار الحفظ.</string>
+    <string name="gesture_editor_reset_message">ستعود القائمة إلى ترتيبها الأصلي. لن يُطبّق التغيير حتى تحفظه.</string>
     <string name="gesture_editor_action_title">الإجراء</string>
     <string name="gesture_editor_provider_title">قائمة ديناميكية</string>
     <string name="gesture_editor_provider_limit">عدد العناصر: %1$d</string>
@@ -2373,7 +2373,7 @@
     <string name="avatar_url_save">استخدام الرابط</string>
     <string name="avatar_reset_local">إعادة ضبط الصورة الرمزية المحلية</string>
     <string name="avatar_image_file">ملف صورة</string>
-    <string name="avatar_image_file_desc">اختيار مستند صورة</string>
+    <string name="avatar_image_file_desc">اختيار ملف صورة</string>
     <string name="avatar_result_local_only">تم حفظ الصورة الرمزية على هذا الجهاز فقط.</string>
     <string name="avatar_result_reset">تمت إعادة ضبط الصورة الرمزية المحلية.</string>
     <string name="avatar_result_invalid">تعذّر استخدام هذه الصورة الرمزية.</string>
@@ -2452,7 +2452,7 @@
     <string name="action_reset">إعادة ضبط</string>
     <string name="settings_chat_list_swipe">إجراء تمرير المحادثة</string>
     <string name="settings_chat_list_swipe_desc">اختر ما يحدث عند تمرير محادثة. يؤدي تمرير محادثة مؤرشفة دائمًا إلى إلغاء أرشفتها.</string>
-    <string name="settings_chat_list_swipe_mute">كتم الصوت أو إلغاء كتمه</string>
+    <string name="settings_chat_list_swipe_mute">كتم الإشعارات أو إلغاء كتمها</string>
     <string name="settings_chat_list_swipe_pin">تثبيت أو إلغاء التثبيت</string>
     <string name="settings_chat_list_swipe_none">بلا إجراء</string>
     <string name="settings_mentions_desc">اعرض الإشارات إليك والردود على رسائلك ومطابقات الكلمات المفتاحية من جميع المحادثات في موجز واحد.</string>
@@ -2523,7 +2523,7 @@
     <string name="settings_history_db_size">قاعدة البيانات</string>
     <string name="settings_history_messages">الصفوف المخزّنة</string>
     <string name="settings_history_projected">بعد حذف الأقدم</string>
-    <string name="settings_history_projected_off">لا يُحذف شيء مطلقًا</string>
+    <string name="settings_history_projected_off">لم تُحذف رسائل قديمة بعد</string>
     <string name="settings_history_apply">تطبيق</string>
     <string name="settings_local_history_section">التخزين</string>
     <string name="network_settings_stored_messages">الرسائل على هذا الجهاز</string>
@@ -2637,19 +2637,19 @@
     <string name="settings_wallpaper_none">بلا خلفية</string>
     <string name="settings_people">الأشخاص</string>
     <string name="settings_friends">الأصدقاء</string>
-    <string name="settings_fools">المغفّلون</string>
-    <string name="settings_fools_mode">طريقة العرض التلقائية للمغفّلين</string>
-    <string name="settings_fools_mode_desc">تُستخدم للمغفّلين الذين يتّبع عرضهم الإعداد العام.</string>
+    <string name="settings_fools">قائمة التصفية</string>
+    <string name="settings_fools_mode">العرض الافتراضي للرسائل المصفّاة</string>
+    <string name="settings_fools_mode_desc">تُعرض رسائل الأشخاص في قائمة التصفية بهذه الطريقة ما لم تختر إعدادًا خاصًا لأحدهم.</string>
     <string name="settings_fools_dimmed">باهتة</string>
     <string name="settings_fools_dimmed_desc">اعرض الرسائل بلون باهت مع إبقائها مقروءة.</string>
     <string name="settings_fools_blur">مموّهة حتى النقر عليها</string>
     <string name="settings_fools_blur_desc">موّه نص الرسالة حتى النقر عليه. تبقى الأسماء والصور الرمزية وعناصر التحكّم واضحة. عند إيقاف التأثيرات أو عدم توفّر التمويه، يُغطّى النص بغطاء معتم.</string>
     <string name="chat_fool_reveal">انقر لإظهار الرسالة</string>
     <string name="settings_fools_collapse">مطويّة</string>
-    <string name="settings_fools_collapse_desc">اعرض عنصرًا نائبًا يمكن النقر عليه.</string>
+    <string name="settings_fools_collapse_desc">عرض علامة مكان الرسالة يمكنك النقر عليها.</string>
     <string name="settings_fools_hide">مخفية</string>
     <string name="settings_fools_hide_desc">احتفظ بالرسائل دون عرضها في التسلسل المعتاد للمحادثة.</string>
-    <string name="fool_settings_title">إعدادات المغفّل · %1$s</string>
+    <string name="fool_settings_title">إعدادات التصفية · %1$s</string>
     <string name="fool_visibility">طريقة العرض</string>
     <string name="fool_visibility_inherit">اتّباع الإعداد العام (%1$s)</string>
     <string name="fool_notify_mentions">إشعارات الإشارات والردود</string>
@@ -2660,7 +2660,7 @@
     <string name="fool_notifications_direct">الإشارات والردود متوقفة · الرسائل المباشرة مفعّلة</string>
     <string name="fool_notifications_both">الإشارات والردود مفعّلة · الرسائل المباشرة مفعّلة</string>
     <string name="friends_title">الأصدقاء</string>
-    <string name="fools_title">المغفّلون</string>
+    <string name="fools_title">قائمة التصفية</string>
     <string name="nick_colors_title">ألوان الأسماء المستعارة</string>
     <string name="manage_add_nick_hint">الاسم المستعار</string>
     <string name="manage_add">إضافة</string>
@@ -2668,17 +2668,17 @@
     <string name="manage_color_auto">تلقائي (دون تخصيص)</string>
     <string name="dialog_cancel">إلغاء</string>
     <string name="manage_empty_friends">لا أصدقاء بعد. أضف اسمًا مستعارًا أعلاه أو استخدم الملف الشخصي لأحد الأعضاء.</string>
-    <string name="manage_empty_fools">لا مغفّلين بعد. أضف اسمًا مستعارًا أعلاه أو استخدم الملف الشخصي لأحد الأعضاء.</string>
+    <string name="manage_empty_fools">قائمة التصفية فارغة. أضف اسمًا مستعارًا أعلاه أو استخدم الملف الشخصي لأحد الأعضاء.</string>
     <string name="manage_empty_colors">لا ألوان مخصّصة بعد. أضف اسمًا مستعارًا لاختيار لونه.</string>
     <string name="chat_fool_hidden">%1$s · مخفي</string>
-    <string name="chat_fool_collapse">%1$s · استعادة طريقة عرض المغفّل</string>
+    <string name="chat_fool_collapse">%1$s · العودة إلى العرض المصفّى</string>
     <string name="chat_fool_show_normally">%1$s · عرض كالمعتاد</string>
-    <string name="chat_fool_expand_all">إظهار المغفّلين</string>
-    <string name="chat_fool_collapse_all">استعادة طريقة عرض المغفّلين</string>
+    <string name="chat_fool_expand_all">إظهار الرسائل المصفّاة</string>
+    <string name="chat_fool_collapse_all">العودة إلى العرض المصفّى</string>
     <string name="chatlist_friends">الأصدقاء</string>
     <string name="chatlist_recent">الأخيرة</string>
-    <string name="chatlist_fools">المغفّلون (%1$d)</string>
-    <string name="channelinfo_fools_section">المغفّلون (%1$d)</string>
+    <string name="chatlist_fools">قائمة التصفية (%1$d)</string>
+    <string name="channelinfo_fools_section">قائمة التصفية (%1$d)</string>
     <plurals name="settings_nick_count">
         <item quantity="zero">%d اسم مستعار</item>
         <item quantity="one">اسم مستعار واحد (%d)</item>
@@ -2695,9 +2695,9 @@
     <string name="drawer_go_offline">الانتقال إلى وضع عدم الاتصال</string>
     <string name="drawer_go_online">الانتقال إلى وضع الاتصال</string>
     <string name="drawer_settings">الإعدادات</string>
-    <string name="drawer_mark_all_read">وضع علامة مقروء على الكل</string>
-    <string name="mark_all_read_dialog_title_all">هل تريد وضع علامة مقروء على كل المحادثات؟</string>
-    <string name="mark_all_read_dialog_title_network">هل تريد وضع علامة مقروء على %1$s؟</string>
+    <string name="drawer_mark_all_read">تحديد الكل كمقروء</string>
+    <string name="mark_all_read_dialog_title_all">هل تريد تحديد كل المحادثات كمقروءة؟</string>
+    <string name="mark_all_read_dialog_title_network">هل تريد تحديد %1$s كمقروءة؟</string>
     <plurals name="mark_all_read_dialog_message">
         <item quantity="zero">سيؤدي هذا إلى وضع علامة مقروء على %1$d رسالة غير مقروءة. ستتزامن حالة القراءة مع تطبيقات IRC الأخرى التي تدعم ذلك.</item>
         <item quantity="one">سيؤدي هذا إلى وضع علامة مقروء على رسالة واحدة غير مقروءة (%1$d). ستتزامن حالة القراءة مع تطبيقات IRC الأخرى التي تدعم ذلك.</item>
@@ -2706,7 +2706,7 @@
         <item quantity="many">سيؤدي هذا إلى وضع علامة مقروء على %1$d رسالةً غير مقروءة. ستتزامن حالة القراءة مع تطبيقات IRC الأخرى التي تدعم ذلك.</item>
         <item quantity="other">سيؤدي هذا إلى وضع علامة مقروء على %1$d رسالة غير مقروءة. ستتزامن حالة القراءة مع تطبيقات IRC الأخرى التي تدعم ذلك.</item>
     </plurals>
-    <string name="mark_all_read_confirm">وضع علامة مقروء</string>
+    <string name="mark_all_read_confirm">تحديد كمقروءة</string>
     <string name="drawer_connect">اتصال</string>
     <string name="drawer_disconnect">قطع الاتصال</string>
     <string name="drawer_reconnect">إعادة الاتصال الآن</string>
@@ -2752,7 +2752,7 @@
     <string name="network_tools_privacy_section">الخصوصية</string>
     <string name="network_tools_ignore_hint">اسم مستعار أو قناع</string>
     <string name="network_tools_ignore_help">أمثلة: alice، alice!*@*، *!user@example.net</string>
-    <string name="network_tools_ignore_scope">لا تؤثر القواعد إلا في الرسائل الجديدة المطابقة على هذه الشبكة في MOTD. تؤدي إضافة القناع نفسه في الوضع نفسه إلى استبدال القاعدة وتفعيلها.</string>
+    <string name="network_tools_ignore_scope">لا تؤثر القواعد إلا في الرسائل الجديدة المطابقة على هذه الشبكة في motd. تؤدي إضافة القناع نفسه في الوضع نفسه إلى استبدال القاعدة وتفعيلها.</string>
     <string name="network_tools_ignore_selective_choice">إبقاء الرسائل ظاهرة</string>
     <string name="network_tools_ignore_hard_help">تُخفى الرسائل المطابقة.</string>
     <string name="network_tools_ignore_selective_help">اختر ما تريد حجبه. تظل الأولوية لأي قاعدة إخفاء مطابقة.</string>
@@ -2770,7 +2770,7 @@
     <string name="network_tools_enabled">مفعّل</string>
     <string name="network_tools_disabled">غير مفعّل</string>
     <string name="network_tools_mutes_section">المحادثات المكتومة</string>
-    <string name="network_tools_mutes_empty">لا توجد مخازن مؤقتة للقنوات أو الرسائل المباشرة على هذه الشبكة.</string>
+    <string name="network_tools_mutes_empty">لا توجد قنوات أو محادثات خاصة على هذه الشبكة.</string>
     <string name="network_tools_operator_section">أدوات IRCop</string>
     <string name="network_tools_operator_help">تتطلب صلاحيات مشغّل الخادم. تظهر ردود الخادم في «رسائل الخادم».</string>
     <string name="network_tools_disconnected">اتصل بهذه الشبكة قبل إرسال أوامر مشغّل الخادم.</string>
@@ -2814,7 +2814,7 @@
     <string name="network_tools_status_ignore_failed">تعذّرت إضافة قاعدة التجاهل: %1$s</string>
     <string name="moderation_reason_spam">رسائل مزعجة</string>
     <string name="moderation_reason_flooding">إغراق بالرسائل</string>
-    <string name="moderation_reason_disruptive">سلوك معطّل</string>
+    <string name="moderation_reason_disruptive">إثارة الفوضى</string>
     <string name="moderation_reason_offtopic">خارج الموضوع</string>
     <string name="add_network_title">إضافة شبكة</string>
     <string name="add_network_type_section">نوع الاتصال</string>
@@ -2894,12 +2894,12 @@
     <string name="bouncer_field_connect_commands_help">أدخل أمر IRC خامًا واحدًا في كل سطر. تُعامل هذه الأوامر على أنها سرية.</string>
     <string name="bouncer_keep_unchanged">الإبقاء دون تغيير</string>
     <string name="bouncer_channels_configured">القنوات المُعدّة</string>
-    <string name="bouncer_channels_help">حدّث الشبكة المحددة لعرض قنواتها المحفوظة وحالة إرفاقها الحالية.</string>
+    <string name="bouncer_channels_help">حدّث الشبكة المحددة لعرض قنواتها المحفوظة ومعرفة أيّها متصل وأيّها مفصول.</string>
     <string name="bouncer_channels_empty">لم تُحمّل حالة أي قناة.</string>
     <string name="bouncer_channel_editor">عناصر التحكم في القناة</string>
     <string name="bouncer_channel_detached">مفصولة</string>
     <string name="bouncer_channel_relay_detached">تمرير رسائل القناة أثناء فصلها</string>
-    <string name="bouncer_channel_reattach_on">إعادة الإرفاق عند</string>
+    <string name="bouncer_channel_reattach_on">إعادة الوصل عند</string>
     <string name="bouncer_channel_detach_after">الفصل بعد</string>
     <string name="bouncer_channel_detach_on">الفصل عند</string>
     <string name="bouncer_channel_filter_help"><xliff:g id="default_value">default</xliff:g> أو <xliff:g id="none_value">none</xliff:g> أو <xliff:g id="highlight_value">highlight</xliff:g> أو <xliff:g id="message_value">message</xliff:g></string>
@@ -2921,7 +2921,7 @@
     <string name="bouncer_certfp_generate_title">إنشاء شهادة جديدة؟</string>
     <string name="bouncer_certfp_generate_message">يؤدي هذا إلى استبدال طريقة المصادقة لدى خادم الشبكة %1$s بشهادة جديدة.</string>
     <string name="bouncer_admin_users">المستخدمون</string>
-    <string name="bouncer_admin_users_help">أنشئ حسابات soju وأدِرها. تتطلب الإجراءات الإتلافية تأكيدًا صريحًا.</string>
+    <string name="bouncer_admin_users_help">أنشئ حسابات soju وأدِرها. سيُطلب منك تأكيد الإجراءات التي تزيل البيانات.</string>
     <string name="bouncer_user_create">إضافة مستخدم</string>
     <string name="bouncer_user_create_title">إضافة مستخدم إلى soju</string>
     <string name="bouncer_user_update_title">تحديث مستخدم في soju</string>
@@ -2964,9 +2964,9 @@
     <string name="channel_list_sort_population">عدد المستخدمين</string>
     <string name="channel_list_last_fetch">آخر جلب: %1$s</string>
     <string name="channel_list_matched">عدد القنوات المطابقة المستلمة: %1$d</string>
-    <string name="channel_list_popular">الأكثر مستخدمين</string>
-    <string name="channel_list_include_smaller">تضمين القنوات الأقل عددًا</string>
-    <string name="channel_list_smaller">القنوات الأقل عددًا أولًا</string>
+    <string name="channel_list_popular">الأكثر أعضاءً</string>
+    <string name="channel_list_include_smaller">تضمين القنوات ذات الأعضاء الأقل</string>
+    <string name="channel_list_smaller">القنوات ذات الأعضاء الأقل أولًا</string>
     <string name="channel_list_local">النتائج المحلية</string>
     <string name="channel_list_local_scope">تقتصر النتائج على القنوات المحمّلة. ابحث في الشبكة للعثور على مزيد من أسماء القنوات.</string>
     <string name="channel_list_remote">نتائج الشبكة</string>
@@ -3010,16 +3010,16 @@
     <string name="nick_sheet_invite_to_channel">دعوة إلى قناة</string>
     <string name="nick_sheet_add_friend">إضافة إلى الأصدقاء</string>
     <string name="nick_sheet_remove_friend">إزالة من الأصدقاء</string>
-    <string name="nick_sheet_add_fool">إضافة إلى قائمة المغفّلين</string>
-    <string name="nick_sheet_remove_fool">إزالة من قائمة المغفّلين</string>
-    <string name="nick_sheet_fool_settings">إعدادات قائمة المغفّلين</string>
+    <string name="nick_sheet_add_fool">إضافة إلى قائمة التصفية</string>
+    <string name="nick_sheet_remove_fool">إزالة من قائمة التصفية</string>
+    <string name="nick_sheet_fool_settings">إعدادات التصفية</string>
     <string name="nick_sheet_ignore_network">تجاهل على هذه الشبكة</string>
     <string name="nick_sheet_unignore_network">إلغاء التجاهل على هذه الشبكة</string>
-    <string name="nick_sheet_ignore_help">يستبعد الرسائل الواردة الجديدة من هذا الاسم المستعار بعينه في MOTD فقط. قد تظل قواعد أخرى منطبقة بعد إلغاء التجاهل. لا تُستعاد الرسائل المستبعَدة.</string>
+    <string name="nick_sheet_ignore_help">يستبعد الرسائل الواردة الجديدة من هذا الاسم المستعار بعينه في motd فقط. قد تظل قواعد أخرى منطبقة بعد إلغاء التجاهل. لا تُستعاد الرسائل المستبعَدة.</string>
     <string name="nick_sheet_ignore_failed">تعذّر تغيير قاعدة التجاهل. حاول مرة أخرى.</string>
     <string name="nick_sheet_manage_ignore_rules">إدارة قواعد التجاهل</string>
-    <string name="nick_sheet_give_op">منح صلاحية المشرف</string>
-    <string name="nick_sheet_take_op">سحب صلاحية المشرف</string>
+    <string name="nick_sheet_give_op">منح صلاحية مشغّل القناة</string>
+    <string name="nick_sheet_take_op">سحب صلاحية مشغّل القناة</string>
     <string name="nick_sheet_give_voice">منح صلاحية التحدث</string>
     <string name="nick_sheet_take_voice">سحب صلاحية التحدث</string>
     <string name="nick_sheet_kick">طرد</string>
@@ -3084,11 +3084,11 @@
     <string name="channelinfo_mode_invite_only">بالدعوة فقط</string>
     <string name="channelinfo_mode_invite_only_desc">لا يمكن الانضمام إلا لمن لديه دعوة</string>
     <string name="channelinfo_mode_moderated">تقييد إرسال الرسائل</string>
-    <string name="channelinfo_mode_moderated_desc">لا يمكن إرسال الرسائل إلا للمشرفين والأعضاء الذين مُنحوا صلاحية التحدث</string>
+    <string name="channelinfo_mode_moderated_desc">يقتصر إرسال الرسائل على مشغّلي القناة والأعضاء الذين مُنحوا صلاحية التحدث</string>
     <string name="channelinfo_mode_no_external">الرسائل للأعضاء فقط</string>
     <string name="channelinfo_mode_no_external_desc">منع الرسائل من غير أعضاء القناة</string>
     <string name="channelinfo_mode_topic_lock">قفل الموضوع</string>
-    <string name="channelinfo_mode_topic_lock_desc">لا يمكن تغيير الموضوع إلا للمشرفين</string>
+    <string name="channelinfo_mode_topic_lock_desc">لا يمكن تغيير الموضوع إلا لمشغّلي القناة</string>
     <string name="channelinfo_mode_secret">قناة مخفية</string>
     <string name="channelinfo_mode_secret_desc">إخفاء هذه القناة من قائمة القنوات العامة على الشبكة</string>
     <string name="channelinfo_key_row">كلمة مرور الانضمام</string>
@@ -3118,7 +3118,7 @@
     <string name="channelinfo_ban_mask_help">الصيغة: nickname!user@host — يطابق الرمز * أي شيء</string>
     <string name="channelinfo_ban_mask_examples">أمثلة: alice!*@*, *!*@host.example.net</string>
     <string name="channelinfo_ban_also_kick">طرد الشخص الآن أيضًا</string>
-    <string name="channelinfo_ban_persists">يظل الحظر ساريًا إلى أن يزيله أحد المشرفين.</string>
+    <string name="channelinfo_ban_persists">يظل الحظر ساريًا حتى يزيله أحد مشغّلي القناة.</string>
     <string name="channelinfo_excepts_row">استثناءات الحظر</string>
     <string name="channelinfo_excepts_dialog_title">إضافة استثناء من الحظر</string>
     <string name="channelinfo_excepts_desc">يسمح لشخص بالانضمام حتى إذا انطبق عليه حظر</string>
@@ -3133,7 +3133,7 @@
     <string name="channelinfo_tool_sent_ban">فُرض الحظر على %1$s</string>
     <string name="channelinfo_tool_sent_unban">أُزيل الحظر</string>
     <string name="channelinfo_tool_sent_exception">أُضيف الاستثناء</string>
-    <string name="channelinfo_tool_not_connected">لا يوجد اتصال — حاول مرة أخرى عند عودة هذه الشبكة إلى الاتصال</string>
+    <string name="channelinfo_tool_not_connected">لا يوجد اتصال. حاول مجددًا بعد عودة الاتصال بهذه الشبكة.</string>
     <string name="chatlist_delete">حذف المحادثة</string>
     <string name="chatlist_delete_confirm_title">هل تريد حذف المحادثة؟</string>
     <string name="chatlist_delete_confirm_channel">يختفي %1$s فورًا. إذا لم تكن متصلًا، فستكتمل المغادرة بعد إعادة الاتصال. يُحذف سجل الرسائل بعد أن يقبل الخادم المغادرة.</string>
@@ -3149,7 +3149,7 @@
     <string name="chatlist_unpin">إلغاء التثبيت</string>
     <string name="chatlist_mute">كتم الإشعارات</string>
     <string name="chatlist_unmute">إلغاء كتم الإشعارات</string>
-    <string name="chatlist_mark_read">وضع علامة كمقروءة</string>
+    <string name="chatlist_mark_read">تحديد كمقروءة</string>
     <string name="chatlist_more_actions">إجراءات أخرى</string>
     <string name="chatlist_archive">أرشفة</string>
     <string name="chatlist_unarchive">إلغاء الأرشفة</string>
@@ -3272,7 +3272,7 @@
     <string name="chatlist_invitation_failed_hint">تعذّر الانضمام. يمكنك إعادة المحاولة أو تجاهل هذه الدعوة.</string>
     <string name="bouncer_network_preset">إعداد مسبق للشبكة</string>
     <string name="channel_list_joining">جارٍ الانضمام</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">motd</string>
     <string name="settings_wallpaper_deep_space">الفضاء السحيق</string>
     <string name="settings_wallpaper_retro_gaming">ألعاب كلاسيكية</string>
     <string name="settings_wallpaper_radio_club">نادي الراديو</string>
@@ -3285,7 +3285,7 @@
     <string name="settings_wallpaper_japanese_countryside_desc">قرية جبلية تتبدّل مع الفصول على هاتفك.</string>
     <string name="settings_wallpaper_rainy_cafe">مقهى تحت المطر</string>
     <string name="settings_wallpaper_rainy_cafe_desc">نوافذ دافئة الإضاءة، ورصف مبتلّ، وبركة ماء ساكنة.</string>
-    <string name="settings_wallpaper_motd_arcade">صالة ألعاب MOTD</string>
+    <string name="settings_wallpaper_motd_arcade">صالة ألعاب motd</string>
     <string name="settings_wallpaper_motd_arcade_desc">لافتة صالة ألعاب بطابع قديم يومض نيونها بالكامل من حين لآخر.</string>
     <string name="settings_wallpaper_midnight_terminal">طرفية منتصف الليل</string>
     <string name="settings_wallpaper_midnight_terminal_desc">مكتب عليه شاشة CRT تحت سماء مدينة متغيّرة.</string>
@@ -3389,13 +3389,13 @@
     <string name="contact_invite_no_connected_networks">اتصل بشبكة IRC قبل إنشاء دعوة للتواصل.</string>
     <string name="contact_invite_network_label">الشبكة المتصل بها</string>
     <string name="contact_invite_network_option">%1$s — %2$s</string>
-    <string name="contact_invite_create_explanation">سيتصل صديقك بهذه الشبكة ويفتح رسالة خاصة موجّهة إلى اسمك المستعار الحالي.</string>
+    <string name="contact_invite_create_explanation">سيتصل صديقك بهذه الشبكة ويفتح محادثة خاصة معك باسمك المستعار الحالي.</string>
     <string name="contact_invite_scan_compact">امسح الرمز مرة لتثبيت motd أو فتحه، ثم امسحه مرة أخرى لقبول الدعوة.</string>
     <string name="contact_invite_qr_description">رمز QR لدعوة للتواصل مع %1$s على %2$s</string>
     <string name="contact_invite_share_qr">مشاركة رمز QR</string>
     <string name="contact_invite_review_title">التواصل مع</string>
-    <string name="contact_invite_review_explanation">سيؤدي هذا إلى الاتصال بالشبكة وفتح رسالة خاصة مع %1$s. لا تتحقق هذه الدعوة من هوية صاحب الاسم المستعار.</string>
-    <string name="contact_invite_opening">جارٍ فتح رسالة خاصة مع %1$s…</string>
+    <string name="contact_invite_review_explanation">ستتصل بالشبكة وتفتح محادثة خاصة مع %1$s. لا تثبت هذه الدعوة هوية صاحب الاسم المستعار.</string>
+    <string name="contact_invite_opening">جارٍ فتح محادثة خاصة مع %1$s…</string>
     <string name="invite_scan_title">مسح رمز الدعوة</string>
     <string name="invite_scan_permission_help">اسمح بالوصول إلى الكاميرا لمسح رمز الدعوة. تبقى لقطات الكاميرا على هذا الجهاز ولا تُسجّل أو تُخزّن أو تُرفع مطلقًا.</string>
     <string name="invite_scan_no_camera">لا تتوفر كاميرا. الصق رابط دعوة motd أدناه.</string>
@@ -3527,7 +3527,7 @@
     <string name="upload_backend_soju_desc">ملفات وصور ونصوص · وسيط IRC للمحادثة الحالية</string>
     <string name="upload_backend_termbin_desc">نص فقط · TCP غير مشفّر</string>
     <string name="backup_export_title">تصدير التهيئة</string>
-    <string name="backup_export_guidance">يشمل التصدير الشبكات والمجلدات وترتيب المحادثات ذات التثبيت ذي الأولوية والإعدادات. تبقى الرسائل وسجلّها والمسودات ومفاتيح الإشعارات الفورية المُنشأة والمعاينات المخزّنة مؤقتًا وسجلّ الرفع وبيانات تثبيت الشهادات ومفاتيح القنوات وحالة التشغيل على هذا الجهاز.</string>
+    <string name="backup_export_guidance">يشمل التصدير الشبكات والمجلدات وترتيب المحادثات المثبّتة في الصدارة والإعدادات. تبقى الرسائل وسجلّها والمسودات ومفاتيح الإشعارات الفورية المُنشأة والمعاينات المخزّنة مؤقتًا وسجلّ الرفع وبيانات تثبيت الشهادات ومفاتيح القنوات وحالة التشغيل على هذا الجهاز.</string>
     <string name="backup_export_without_credentials">بدون بيانات اعتماد</string>
     <string name="backup_export_without_credentials_desc">موصى به. لا يشمل كلمات المرور وروابط الاتصال الخاصة، وتبقى شهادات العميل دائمًا على هذا الجهاز.</string>
     <string name="backup_export_with_credentials">مشفّر مع بيانات الاعتماد</string>
@@ -3666,7 +3666,7 @@
     <string name="gesture_icon_pin">تثبيت</string>
     <string name="gesture_icon_star">نجمة</string>
     <string name="gesture_icon_unread">غير مقروء</string>
-    <string name="gesture_icon_mark_read">وضع علامة كمقروء</string>
+    <string name="gesture_icon_mark_read">تحديد كمقروء</string>
     <string name="gesture_icon_people">أشخاص</string>
     <string name="gesture_icon_person">شخص</string>
     <string name="gesture_icon_mention">إشارة</string>
@@ -3686,7 +3686,7 @@
     <string name="ai_text_tools">أدوات النص في محرّر الرسائل</string>
     <string name="ai_text_tools_summary">تصحيح النص وتغيير أسلوب الكتابة وترجمته على الجهاز، في ميزات تجريبية. راجع النتائج، فقد تتغيّر الحقائق والتنسيقات.</string>
     <string name="ai_import_text_model">استيراد نموذج Qwen النصي</string>
-    <string name="ai_import_text_model_summary">اختر ملف <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> المحدّد بالضبط. ملفات GGUF الأخرى غير مدعومة.</string>
+    <string name="ai_import_text_model_summary">اختر الملف <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> تحديدًا. لا تُدعم ملفات GGUF الأخرى.</string>
     <string name="ai_download_text_model">تنزيل نموذج Qwen النصي</string>
     <string name="ai_text_download_disclosure">حجم التنزيل 1.28 غيغابايت: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>، كمّمته Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nيتطلب 1.28 غيغابايت بالإضافة إلى 256 ميبيبايت من مساحة التخزين الخالية، كما يتطلب ذاكرة وصول عشوائي عند التشغيل.\nيتصل الإعداد بـ Hugging Face/CDN ويكشف بيانات الشبكة الوصفية المعتادة، لكن لا يُرفع نصك مطلقًا. التنزيل لا يفعّل الميزة.</string>
     <string name="ai_error_network">تعذّر تنزيل النموذج</string>
@@ -3703,7 +3703,7 @@
     <string name="ai_text_writing_styles">أساليب الكتابة</string>
     <string name="ai_text_your_styles">أساليبك</string>
     <string name="ai_text_correct_summary">صحّح الأخطاء النحوية والإملائية بأقل قدر من التعديلات.</string>
-    <string name="ai_text_formal_summary">نبرة رسمية مصقولة.</string>
+    <string name="ai_text_formal_summary">أسلوب رسمي أنيق.</string>
     <string name="ai_text_business_summary">صياغة واضحة ومهنية.</string>
     <string name="ai_text_silly_summary">نبرة أكثر مرحًا.</string>
     <string name="ai_text_source">المصدر</string>
@@ -3714,7 +3714,7 @@
     <string name="ai_text_business">مهني</string>
     <string name="ai_text_silly">مرح</string>
     <string name="ai_text_manage_styles">إدارة الأساليب</string>
-    <string name="ai_text_saving_target">جارٍ حفظ الوجهة…</string>
+    <string name="ai_text_saving_target">جارٍ حفظ لغة الترجمة…</string>
     <string name="ai_text_translate">ترجمة</string>
     <string name="ai_text_working">جارٍ المعالجة على الجهاز…</string>
     <string name="ai_text_incomplete_notice">النتيجة غير مكتملة بسبب بلوغ الحد الأقصى للإخراج. لا يمكن تطبيقها أو نسخها.</string>
@@ -3732,12 +3732,12 @@
     <string name="ai_text_add_style">إضافة أسلوب</string>
     <string name="ai_text_writing_style">أسلوب الكتابة</string>
     <string name="ai_text_style_name">الاسم (1–40 محرفًا)</string>
-    <string name="ai_text_style_instruction">تعليمات الأسلوب (حتى 4096 UTF-8 بايت)</string>
+    <string name="ai_text_style_instruction">تعليمات الأسلوب (حتى 4096 بايت بترميز UTF-8)</string>
     <string name="ai_text_preferences">تفضيلات النص</string>
     <string name="ai_text_model_license">ترخيص Apache-2.0</string>
-    <string name="read_aloud_title">قارئ تحويل النص إلى كلام</string>
-    <string name="read_aloud_start">قارئ تحويل النص إلى كلام</string>
-    <string name="read_aloud_stop">إيقاف قارئ تحويل النص إلى كلام</string>
+    <string name="read_aloud_title">قارئ الرسائل الصوتي</string>
+    <string name="read_aloud_start">قارئ الرسائل الصوتي</string>
+    <string name="read_aloud_stop">إيقاف قارئ الرسائل الصوتي</string>
     <string name="read_aloud_options">خيارات الصوت</string>
     <string name="read_aloud_settings_summary">اختر صوتًا مثبّتًا على Android، واضبط السرعة وطبقة الصوت والفاصل بين الرسائل. لا تفعّل المعاينة قراءة المحادثة.</string>
     <string name="read_aloud_waiting">في انتظار رسائل جديدة</string>
@@ -3776,7 +3776,7 @@
     <string name="read_aloud_pause">إيقاف القراءة مؤقتًا</string>
     <string name="read_aloud_resume">استئناف القراءة</string>
     <string name="read_aloud_voice">الصوت واللغة</string>
-    <string name="read_aloud_default_voice">صوت لغة الجهاز</string>
+    <string name="read_aloud_default_voice">صوت بلغة الجهاز</string>
     <string name="read_aloud_voice_disclosure">تُقرأ الرسائل الواردة الجديدة تلقائيًا في هذه المحادثة بعد استئنافها. أثناء تفعيل القراءة، انقر على أي رسالة ظاهرة لقراءتها فورًا، بما في ذلك رسائلك أو الرسائل السابقة. تُضاف إلى الجلسة الرسالة التي نقرت عليها فقط، لا الرسائل المحيطة بها في السجل. تُنهى الجلسة وتُمسح عند مغادرة المحادثة أو انتقال التطبيق إلى الخلفية. يدير Android محرّك النطق المثبّت، ويمكنك اختياره في إعدادات Android. يتلقّى المحرّك نص الرسالة، ووصف الصوت بأنه يعمل بلا اتصال لا يعني أنه معزول لحماية الخصوصية. لا يُستخدم صوت سحابي أو تنزيل أو تثبيت كخيار احتياطي.</string>
     <string name="read_aloud_gender_disclosure">لا تتضمّن أصوات Android بيانات وصفية موثوقة عن جنس الصوت. استمع إلى معاينات الأصوات المتاحة بأسمائها لاختيار صوت ذكوري أو أنثوي.</string>
     <string name="read_aloud_rate">السرعة · %1$d%%</string>
@@ -3796,8 +3796,8 @@
     <string name="settings_example_hidden_row">صف المثال مخفي، وتظل الرسائل المحيطة به ظاهرة.</string>
     <string name="settings_reply_example_fallback">مثال يستخدم وسوم الرد من الخادم. بدون وسوم الرد، تظل بادئة المرسِل مطلوبة.</string>
     <string name="settings_deleted_example_text">حذف Sam الرسالة</string>
-    <string name="settings_fool_global_scope">الإعداد التلقائي العام للأشخاص في قائمة الحمقى.</string>
-    <string name="settings_fool_person_scope">ينطبق على هذا الشخص في جميع المحادثات. يكشف خيار «إظهار الحمقى» المحتوى مؤقتًا خلال الزيارة الحالية للمحادثة فقط.</string>
+    <string name="settings_fool_global_scope">الإعداد الافتراضي لكل من في قائمة التصفية.</string>
+    <string name="settings_fool_person_scope">ينطبق على هذا الشخص في جميع المحادثات. يعرض خيار «إظهار الرسائل المصفّاة» الرسائل مؤقتًا حتى تغادر المحادثة.</string>
     <string name="settings_presence_inherited_scope">تتّبع هذه المحادثة إعداد الحضور العام. تُحفظ الاختيارات فورًا.</string>
     <string name="settings_presence_chat_scope">إعداد حضور خاص بهذه المحادثة. تُحفظ الاختيارات فورًا.</string>
     <string name="settings_mentions_example_feed">مثال على النشاط: أشار إليك Alex في #garden.</string>
@@ -3821,7 +3821,7 @@
     <string name="settings_avatar_preview_failed">تعذّر تحميل الصورة عبر هذه الشبكة. تحقّق من مسار الوسائط أو أعد المعاينة.</string>
     <string name="settings_avatar_use_image">استخدام الصورة</string>
     <string name="settings_avatar_inspection_hidden">تظل الصور الرمزية مخفية في المحادثات. يتيح هذا المحرّر فحص شكل الصورة فقط.</string>
-    <string name="settings_voice_profile_scope">ملف إعدادات الصوت محفوظ على هذا الجهاز ومشترك بين المحادثات. اضغط على «حفظ» لاعتماد هذه الخيارات. لا تُفعّل المعاينة قارئ النصوص الصوتي المخصّص للزيارة الحالية.</string>
+    <string name="settings_voice_profile_scope">إعدادات الصوت محفوظة على هذا الجهاز وتُستخدم في جميع المحادثات. اضغط على «حفظ» لاعتمادها. لا تُشغّل المعاينة قارئ الرسائل الصوتي في المحادثة الحالية.</string>
     <string name="settings_avatar_local_preview_failed">تعذّرت معاينة هذه الصورة المحلية. اختر صورة أخرى. لم تتغيّر صورتك الرمزية الحالية.</string>
     <string name="settings_gesture_preview_empty">لا تحتوي هذه المسودة على أي عناصر. أضف إجراءً أو قائمة فرعية أو موفّرًا في المحرّر.</string>
     <string name="settings_device_preferences_scope">تفضيلات محفوظة على هذا الجهاز ومشتركة بين المحادثات.</string>
@@ -3957,7 +3957,7 @@
     <string name="wallpaper_workshop_add_icons">إضافة أيقونات</string>
     <string name="wallpaper_workshop_search">البحث عن أيقونات</string>
     <string name="wallpaper_workshop_all">الكل</string>
-    <string name="wallpaper_workshop_category_motd">MOTD</string>
+    <string name="wallpaper_workshop_category_motd">motd</string>
     <string name="wallpaper_workshop_category_tech">التقنية</string>
     <string name="wallpaper_workshop_category_computer">معدات الحاسوب</string>
     <string name="wallpaper_workshop_category_emoji">الرموز التعبيرية والميمات</string>
@@ -3981,7 +3981,7 @@
     <string name="wallpaper_workshop_remove_icon">إزالة %1$s</string>
     <string name="wallpaper_workshop_icon_role">دور الأيقونة</string>
     <string name="wallpaper_workshop_lead">رئيسية</string>
-    <string name="wallpaper_workshop_filler">مالئة</string>
+    <string name="wallpaper_workshop_filler">لملء الفراغات</string>
     <string name="wallpaper_workshop_missing_icon">أيقونة مفقودة</string>
     <string name="wallpaper_workshop_missing_assets">أزِل الأيقونات المفقودة أو أعِد استيرادها قبل الحفظ أو التطبيق.</string>
     <string name="wallpaper_workshop_layout">التخطيط</string>
@@ -3993,7 +3993,7 @@
     <string name="wallpaper_workshop_size">الحجم</string>
     <string name="wallpaper_workshop_size_mode">وضع الحجم</string>
     <string name="wallpaper_workshop_density">الكثافة</string>
-    <string name="wallpaper_workshop_density_hint">إذا كان التصميم يتضمن أيقونات مالئة، فإن زيادة الكثافة تتيح وضع المزيد من الزخارف في الفراغات من دون تصغير الأيقونات الرئيسية.</string>
+    <string name="wallpaper_workshop_density_hint">إذا أضفت أيقونات لملء الفراغات، يمكنك زيادة الكثافة لتوزيع مزيد من الزخارف بينها دون تصغير الأيقونات الرئيسية.</string>
     <string name="wallpaper_workshop_rotation">التدوير</string>
     <string name="wallpaper_workshop_rotation_mode">وضع التدوير</string>
     <string name="wallpaper_workshop_auto">تلقائي</string>
@@ -4048,7 +4048,7 @@
     <string name="wallpaper_workshop_svg_unreadable">تعذّرت قراءة ملف SVG المحدّد.</string>
     <string name="wallpaper_workshop_svg_too_large">اختر ملف SVG لا يزيد حجمه على 16 كيبيبايت.</string>
     <string name="wallpaper_workshop_svg_unsupported">يستخدم هذا الملف ميزات SVG غير مدعومة. اختر ملف SVG مستقلًا يحتوي على أشكال أو مسارات بسيطة.</string>
-    <string name="wallpaper_workshop_svg_not_outline">اختر ملف SVG بتخطيطات خارجية مرئية ومن دون تعبئة مرئية.</string>
+    <string name="wallpaper_workshop_svg_not_outline">اختر ملف SVG تظهر فيه حدود الأشكال فقط، من دون تعبئة ظاهرة.</string>
     <string name="wallpaper_workshop_writing">جارٍ تحديث الخلفية…</string>
     <string name="system_channel_messages">الرسائل</string>
     <string name="system_channel_mentions">الإشارات</string>
@@ -4058,8 +4058,8 @@
     <string name="system_channel_playback">التشغيل الآن</string>
     <string name="system_invitation_body">دعاك %1$s إلى %2$s</string>
     <string name="system_invitation_unknown_sender">أحد المستخدمين</string>
-    <string name="system_transfer_offer_body">عرض إرسال ملف من DCC: %1$s</string>
-    <string name="system_transfer_offer_body_with_size">عرض إرسال ملف من DCC: %1$s (%2$s)</string>
+    <string name="system_transfer_offer_body">عرض إرسال ملف عبر DCC: %1$s</string>
+    <string name="system_transfer_offer_body_with_size">عرض إرسال ملف عبر DCC: %1$s (%2$s)</string>
     <string name="system_transfer_size_bytes">%1$d بايت</string>
     <string name="system_transfer_size_kib">%1$d كيبيبايت</string>
     <string name="system_transfer_size_mib">%1$d ميبيبايت</string>
