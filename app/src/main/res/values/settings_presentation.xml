@@ -84,7 +84,10 @@
     <string name="palette_file_share_unavailable">Palette share destination unavailable</string>
     <string name="palette_file_source_unavailable">Palette source unavailable</string>
     <string name="settings_ai_model_bytes">%1$d B</string>
-    <string name="settings_ai_model_context_tokens">%1$d context tokens</string>
+    <plurals name="settings_ai_model_context_tokens">
+        <item quantity="one">%1$d context token</item>
+        <item quantity="other">%1$d context tokens</item>
+    </plurals>
     <string name="settings_ai_model_gibibytes">%1$d GiB</string>
     <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>

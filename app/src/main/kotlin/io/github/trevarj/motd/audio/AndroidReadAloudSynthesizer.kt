@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.audio
 
+import android.app.LocaleManager
 import android.content.Context
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -81,8 +83,19 @@ class AndroidReadAloudSynthesizer
                     offline.firstOrNull { it.name == config.voice }
                         ?: error(context.getString(R.string.read_aloud_selected_unavailable))
                 } else {
-                    offline.firstOrNull { it.name == active.defaultVoice?.name && it.locale.language == Locale.getDefault().language }
-                        ?: offline.firstOrNull { it.locale.language == Locale.getDefault().language }
+                    val systemLanguage =
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            context
+                                .getSystemService(LocaleManager::class.java)
+                                ?.systemLocales
+                                ?.get(0)
+                                ?.language
+                        } else {
+                            null
+                        } ?: Locale.getDefault().language
+                    val defaultVoiceName = active.defaultVoice?.name
+                    offline.firstOrNull { it.name == defaultVoiceName && it.locale.language == systemLanguage }
+                        ?: offline.firstOrNull { it.locale.language == systemLanguage }
                         ?: error(context.getString(R.string.read_aloud_no_device_language))
                 }
             check(active.isLanguageAvailable(selected.locale) >= TextToSpeech.LANG_AVAILABLE) { context.getString(R.string.read_aloud_language_unsupported) }
@@ -98,7 +111,7 @@ class AndroidReadAloudSynthesizer
         ) = withContext(Dispatchers.Main.immediate) {
             lock.withLock {
                 val active = prepare(config.options.normalized())
-                check(text.length <= TextToSpeech.getMaxSpeechInputLength()) { "This message is too long for the installed speech engine." }
+                check(text.length <= TextToSpeech.getMaxSpeechInputLength()) { context.getString(R.string.read_aloud_input_too_long) }
                 val completed = CompletableDeferred<Unit>()
                 val id = UUID.randomUUID().toString()
                 active.setOnUtteranceProgressListener(

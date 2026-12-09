@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <issue id="UnusedAttribute">
+        <ignore regexp="^Attribute `?localeConfig`? is only used in API level 33 and higher.*$" />
+    </issue>
+</lint>

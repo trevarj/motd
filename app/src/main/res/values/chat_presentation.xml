@@ -37,9 +37,18 @@
     <string name="upload_privacy_catbox">Anyone with the link can access it. Anonymous uploads cannot be deleted.</string>
     <string name="upload_retention_server_default">server default</string>
     <string name="upload_retention_server_policy">server policy</string>
-    <string name="upload_retention_by_size">%1$d–%2$d days by size</string>
-    <string name="upload_retention_rolling_days">rolling %1$d days</string>
-    <string name="upload_retention_without_access">up to %1$d years without access</string>
+    <plurals name="upload_retention_by_size">
+        <item quantity="one">%1$d–%2$d day by size</item>
+        <item quantity="other">%1$d–%2$d days by size</item>
+    </plurals>
+    <plurals name="upload_retention_rolling_days">
+        <item quantity="one">rolling %1$d day</item>
+        <item quantity="other">rolling %1$d days</item>
+    </plurals>
+    <plurals name="upload_retention_without_access">
+        <item quantity="one">up to %1$d year without access</item>
+        <item quantity="other">up to %1$d years without access</item>
+    </plurals>
     <plurals name="upload_retention_hours">
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>
@@ -240,6 +249,7 @@
     <string name="read_aloud_no_offline_voice">No installed offline voice is available.</string>
     <string name="read_aloud_selected_unavailable">The selected offline voice is unavailable. Choose another installed voice.</string>
     <string name="read_aloud_no_device_language">No installed offline voice supports the device language. Choose a voice and language explicitly.</string>
+    <string name="read_aloud_input_too_long">This message is too long for the installed speech engine.</string>
     <string name="read_aloud_language_unsupported">The selected voice language is unsupported.</string>
     <string name="read_aloud_select_failed">Could not select the installed voice.</string>
     <string name="read_aloud_configure_failed">Could not configure the installed voice.</string>

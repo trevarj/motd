@@ -398,7 +398,7 @@ private fun detailedMetadata(model: AiModelRecord): String {
     val multilingual = model.metadata.isMultilingual
     if (multilingual != null) parts += stringResource(if (multilingual) R.string.ai_metadata_multilingual else R.string.ai_metadata_single_language)
     val contextTokens = model.metadata.maximumContextTokens
-    if (contextTokens != null) parts += stringResource(R.string.settings_ai_model_context_tokens, contextTokens)
+    if (contextTokens != null) parts += pluralStringResource(R.plurals.settings_ai_model_context_tokens, contextTokens, contextTokens)
     model.metadata.textTemplateId?.let { parts += it }
     return parts.joinToString(stringResource(R.string.settings_ai_model_metadata_separator))
 }

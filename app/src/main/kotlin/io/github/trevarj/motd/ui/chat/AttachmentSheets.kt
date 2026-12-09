@@ -2375,11 +2375,11 @@ internal fun Resources.backendRetention(config: PasteBackendConfig): String =
         }
 
         AttachmentBackend.X0_AT -> {
-            getString(R.string.upload_retention_by_size, 3, 100)
+            getQuantityString(R.plurals.upload_retention_by_size, 100, 3, 100)
         }
 
         AttachmentBackend.CNET -> {
-            getString(R.string.upload_retention_rolling_days, 180)
+            getQuantityString(R.plurals.upload_retention_rolling_days, 180, 180)
         }
 
         AttachmentBackend.UGUU -> {
@@ -2399,7 +2399,7 @@ internal fun Resources.backendRetention(config: PasteBackendConfig): String =
         }
 
         AttachmentBackend.CATBOX -> {
-            getString(R.string.upload_retention_without_access, 2)
+            getQuantityString(R.plurals.upload_retention_without_access, 2, 2)
         }
 
         AttachmentBackend.SOJU_FILEHOST -> {

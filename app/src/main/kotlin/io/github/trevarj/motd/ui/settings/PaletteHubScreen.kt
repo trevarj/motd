@@ -144,8 +144,10 @@ fun PaletteHubScreen(
         }
     }
 
+    val clipboardLabel = stringResource(R.string.palette_clipboard_link)
+
     fun copyLink(link: String) {
-        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(context.getString(R.string.palette_clipboard_link), link))
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(clipboardLabel, link))
     }
     val importer =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

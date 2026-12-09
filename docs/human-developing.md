@@ -98,6 +98,15 @@ assuming English singular/plural rules. Keep IRC commands, server text, user
 content, and stable identifiers out of translations. Use `xliff:g` to protect
 opaque literals that must appear inside translated text.
 
+Keep complete translations in the matching `values-<locale>` directories and
+the app-language list in `app/src/main/res/xml/app_locales.xml` in sync. The
+explicit list excludes dependency-only languages and pseudolocales. Add new
+strings to English and the supported catalogs together; Android lint checks
+translation coverage and format arguments. For languages with more than one
+writing system, use script-qualified resources rather than mixing scripts.
+Use Android's legacy `in` tag for Indonesian in both places; Android maps it
+to the user's Indonesian locale.
+
 Debug and E2E builds include Android's `en-XA` (expanded text) and `ar-XB`
 (mirrored text) pseudolocales. Check labels, wrapping, directional controls, and
 mixed-direction names and technical values. The pseudolocales are not release languages.

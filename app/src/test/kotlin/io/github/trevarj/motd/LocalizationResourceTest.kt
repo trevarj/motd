@@ -26,6 +26,31 @@ class LocalizationResourceTest {
         assertNotEquals(english, rtl.getString(R.string.chatlist_new_conversation))
     }
 
+    @Test
+    @Config(sdk = [26, 34])
+    fun regionalLanguagesResolveCatalogsAndOnlyUnsupportedLanguagesFallBack() {
+        fun newConversation(tags: String) = localized(tags).getString(R.string.chatlist_new_conversation)
+
+        val english = newConversation("en-US")
+        for (locale in listOf("fr-CA", "id-ID", "zh-CN", "zh-TW", "sr-RS", "sr-Latn-RS", "ar-EG", "ur-PK")) {
+            assertNotEquals(locale, english, newConversation(locale))
+        }
+        assertNotEquals(newConversation("zh-CN"), newConversation("zh-TW"))
+        assertNotEquals(newConversation("sr-RS"), newConversation("sr-Latn-RS"))
+        assertEquals(english, newConversation("ja-JP"))
+    }
+
+    @Test fun arabicDistinguishesDualAndFewAndUrduIsRightToLeft() {
+        val arabic = localized("ar").resources
+        val urdu = localized("ur").resources
+        assertEquals(View.LAYOUT_DIRECTION_RTL, arabic.configuration.layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_RTL, urdu.configuration.layoutDirection)
+        assertNotEquals(
+            arabic.getQuantityText(R.plurals.network_activity_issue_count, 2),
+            arabic.getQuantityText(R.plurals.network_activity_issue_count, 3),
+        )
+    }
+
     private fun localized(tags: String): Context {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val configuration = Configuration(context.resources.configuration)

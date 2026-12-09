@@ -1296,7 +1296,7 @@
     <string name="settings_shape_radius">Rounded · %1$d dp</string>
     <string name="settings_input_shape_baseline_desc">Follows the input layout: 28 dp in Floating and Nickname; 16 dp in Large.</string>
     <string name="settings_avatar_shape_baseline">People: circles · Channels: rounded squares</string>
-    <string name="settings_avatar_shape_baseline_desc">Circles for people; 30 percent rounding for channels and networks.</string>
+    <string name="settings_avatar_shape_baseline_desc" formatted="false">Circles for people; 30 percent rounding for channels and networks.</string>
     <string name="settings_chat_card_shape_baseline_desc">16 dp corners for chats and the archive card.</string>
     <string name="settings_media_shape_baseline">Mixed corners · 8–16 dp</string>
     <string name="settings_media_shape_baseline_desc">Images and videos: %1$d dp in this layout (actions: 10 dp). Links: 12 dp cards and 8 dp thumbnails. Audio: 16 dp.</string>

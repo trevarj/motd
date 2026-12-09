@@ -105,6 +105,21 @@ transport is arm64-v8a-only). Push delivery is UnifiedPush — see the
 See the [Android distribution runbook](docs/android-distribution.md) for
 channel provenance, publication status, and the maintainer checklist.
 
+### App language
+
+motd follows your Android language preferences and falls back to English if
+none of them is supported. On Android 13 and later, choose a different language
+for motd under **Settings → Apps → motd → Language**. On Android 8–12, change
+your device language instead. IRC messages, commands, and server replies are
+not translated by this setting.
+
+The interface supports Arabic, Bengali, Bulgarian, Chinese (Simplified and
+Traditional), Croatian, Czech, Dutch, English, French, German, Greek, Hindi,
+Hungarian, Indonesian, Italian, Polish, Portuguese, Romanian, Russian,
+Serbian (Cyrillic and Latin), Slovak, Spanish, Swedish, and Urdu.
+Arabic and Urdu use a right-to-left layout.
+Translations are AI-assisted; wording corrections are welcome.
+
 ## Connecting
 
 First run offers direct IRC or a soju/ZNC bouncer. Optional identity, sign-in

@@ -72,6 +72,7 @@ class AttachmentUiModelsTest {
         assertEquals("24 hours", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.LITTERBOX)))
         assertEquals("rolling 180 days", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.CNET)))
         assertEquals("3–100 days by size", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.X0_AT)))
+        assertEquals("up to 2 years without access", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.CATBOX)))
         assertEquals("server policy", resources.backendRetention(PasteBackendConfig(backend = AttachmentBackend.SOJU_FILEHOST)))
     }
 
