@@ -2853,6 +2853,7 @@
     <string name="bouncer_console_help">Každý příkaz se odešle právě jednou. Citlivé argumenty se v místní historii skryjí.</string>
     <string name="bouncer_console_unverified">Nápověda k příkazům není ověřená. Nepodporované příkazy se neprovedou.</string>
     <string name="bouncer_console_empty">V mezipaměti zatím není žádný výstup BouncerServ.</string>
+    <string name="bouncer_console_new_output">Nový výstup</string>
     <string name="channel_list_title">Procházet kanály</string>
     <string name="channel_list_network">Síť</string>
     <string name="channel_list_search_hint">Filtrovat podle názvu a tématu</string>

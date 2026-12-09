@@ -2080,6 +2080,7 @@
     <string name="bouncer_console_help">Commands are sent exactly once. Sensitive arguments are redacted from local history.</string>
     <string name="bouncer_console_unverified">Command help is unverified. Unsupported commands fail safely.</string>
     <string name="bouncer_console_empty">No cached BouncerServ output yet.</string>
+    <string name="bouncer_console_new_output">New output</string>
 
     <!-- Channel browser (WP-V4, §5.7) -->
     <string name="channel_list_title">Browse Channels</string>

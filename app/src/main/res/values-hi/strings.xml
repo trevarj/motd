@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">कमांड सिर्फ़ एक बार भेजी जाती हैं। संवेदनशील आर्ग्युमेंट लोकल इतिहास में छिपा दिए जाते हैं।</string>
     <string name="bouncer_console_unverified">कमांड की मदद से जुड़ी जानकारी की पुष्टि नहीं हुई है। जिन कमांड के लिए सुविधा उपलब्ध नहीं है, वे बिना कोई नुकसान पहुँचाए विफल हो जाएँगी।</string>
     <string name="bouncer_console_empty">BouncerServ का कोई आउटपुट अभी कैश में नहीं है।</string>
+    <string name="bouncer_console_new_output">नया आउटपुट</string>
     <string name="channel_list_title">चैनल ब्राउज़ करें</string>
     <string name="channel_list_network">नेटवर्क</string>
     <string name="channel_list_search_hint">नाम और विषय फ़िल्टर करें</string>

@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Kommandon skickas exakt en gång. Känsliga argument maskeras i den lokala historiken.</string>
     <string name="bouncer_console_unverified">Kommandohjälpen är inte verifierad. Kommandon som inte stöds misslyckas utan att något ändras.</string>
     <string name="bouncer_console_empty">Inga cachade svar från BouncerServ än.</string>
+    <string name="bouncer_console_new_output">Ny utdata</string>
     <string name="channel_list_title">Bläddra bland kanaler</string>
     <string name="channel_list_network">Nätverk</string>
     <string name="channel_list_search_hint">Filtrera efter namn och ämne</string>

@@ -2804,6 +2804,7 @@
     <string name="bouncer_console_help">Naredbe se šalju tačno jednom. Osjetljivi argumenti ne prikazuju se u lokalnoj historiji.</string>
     <string name="bouncer_console_unverified">Pomoć za naredbe nije provjerena. Nepodržane naredbe neće se izvršiti.</string>
     <string name="bouncer_console_empty">Još nema sačuvanog izlaza naredbi BouncerServ.</string>
+    <string name="bouncer_console_new_output">Novi izlaz</string>
     <string name="channel_list_title">Pregledaj kanale</string>
     <string name="channel_list_network">Mreža</string>
     <string name="channel_list_search_hint">Filtriraj nazive i teme</string>

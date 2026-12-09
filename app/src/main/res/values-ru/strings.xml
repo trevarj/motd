@@ -2853,6 +2853,7 @@
     <string name="bouncer_console_help">Команды отправляются ровно один раз. Конфиденциальные аргументы скрываются в локальной истории.</string>
     <string name="bouncer_console_unverified">Справка по командам не проверена. Неподдерживаемые команды завершаются ошибкой без последствий.</string>
     <string name="bouncer_console_empty">В кеше пока нет ответов BouncerServ.</string>
+    <string name="bouncer_console_new_output">Новый вывод</string>
     <string name="channel_list_title">Обзор каналов</string>
     <string name="channel_list_network">Сеть</string>
     <string name="channel_list_search_hint">Фильтр по названиям и темам</string>

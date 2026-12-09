@@ -144,19 +144,53 @@ class TypedDaoProjectionTest {
     fun `bouncer transcript projection retains newest hundred in display order input`() =
         runTest {
             val transcript = db.bufferDao().insert(buffer(networkId, "BouncerServ", BufferType.SERVER))
-            db.messageDao().insertAll(
-                listOf(
-                    message(transcript, "older", serverTime = 10, dedupKey = "old", sender = "BouncerServ"),
-                    message(transcript, "newer", serverTime = 20, dedupKey = "new", sender = "me", isSelf = true),
-                ),
-            )
+            val olderIds =
+                db.messageDao().insertAll(
+                    (1..100).map { message(transcript, "old $it", serverTime = 1, dedupKey = "old-$it") },
+                )
+            val (history, command, reply) =
+                db.messageDao().insertAll(
+                    listOf(
+                        message(transcript, "backfill", sender = "me", serverTime = 20, dedupKey = "history", isSelf = true),
+                        message(transcript, "help", sender = "me", serverTime = 10, dedupKey = "command", isSelf = true),
+                        message(transcript, "commands", sender = "BouncerServ", serverTime = 10, dedupKey = "reply"),
+                    ),
+                )
 
+            suspend fun observe(
+                id: Long,
+                origin: ObservationOrigin,
+            ) {
+                db.canonicalTimelineDao().insertObservation(
+                    EventObservationEntity(
+                        networkId = networkId,
+                        timelineEventId = id,
+                        origin = origin,
+                        connectionGeneration = null,
+                        receiveOrder = id,
+                        batchId = null,
+                        timeProvenance = TimeProvenance.SERVER_TAG,
+                        semanticFingerprint = byteArrayOf(),
+                        batchExactOrdinal = null,
+                        observedAt = 30,
+                    ),
+                )
+            }
+            observe(history, ObservationOrigin.HISTORY)
+            observe(command, ObservationOrigin.LOCAL_SEND)
+            observe(reply, ObservationOrigin.LIVE)
+            observe(reply, ObservationOrigin.HISTORY)
+
+            val rows = db.messageDao().observeBouncerTranscript(networkId).first()
             assertEquals(
                 listOf(
-                    BouncerTranscriptRow("me", "newer", 20, true),
-                    BouncerTranscriptRow("BouncerServ", "older", 10, false),
+                    BouncerTranscriptRow(id = history, sender = "me", text = "backfill", serverTime = 20, isSelf = true, live = false),
+                    BouncerTranscriptRow(id = reply, sender = "BouncerServ", text = "commands", serverTime = 10, isSelf = false, live = true),
+                    BouncerTranscriptRow(id = command, sender = "me", text = "help", serverTime = 10, isSelf = true, live = true),
                 ),
-                db.messageDao().observeBouncerTranscript(networkId).first(),
+                rows.take(3),
             )
+            assertEquals(olderIds.asReversed().take(97), rows.drop(3).map { it.id })
+            assertFalse(rows.last().live)
         }
 }

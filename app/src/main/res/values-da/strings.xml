@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Kommandoer sendes præcis én gang. Følsomme parametre skjules i den lokale historik.</string>
     <string name="bouncer_console_unverified">Kommandohjælpen er ikke bekræftet. Kommandoer, der ikke understøttes, afvises sikkert.</string>
     <string name="bouncer_console_empty">Ingen gemte svar fra BouncerServ endnu.</string>
+    <string name="bouncer_console_new_output">Nyt output</string>
     <string name="channel_list_title">Gennemse kanaler</string>
     <string name="channel_list_network">Netværk</string>
     <string name="channel_list_search_hint">Filtrér efter navn og emne</string>

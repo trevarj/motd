@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">ہر کمانڈ صرف ایک بار بھیجی جاتی ہے۔ حساس آرگیومنٹس مقامی ہسٹری سے چھپا دیے جاتے ہیں۔</string>
     <string name="bouncer_console_unverified">کمانڈ کی مدد کی تصدیق نہیں ہوئی۔ غیر معاون کمانڈز محفوظ طریقے سے ناکام ہو جاتی ہیں۔</string>
     <string name="bouncer_console_empty">ابھی BouncerServ کا کوئی آؤٹ پٹ کیش میں نہیں ہے۔</string>
+    <string name="bouncer_console_new_output">نیا آؤٹ پٹ</string>
     <string name="channel_list_title">چینلز دیکھیں</string>
     <string name="channel_list_network">نیٹ ورک</string>
     <string name="channel_list_search_hint">نام اور موضوعات فلٹر کریں</string>

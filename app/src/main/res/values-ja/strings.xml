@@ -2706,6 +2706,7 @@
     <string name="bouncer_console_help">コマンドの送信は 1 回だけです。機密性のある引数は端末上の履歴から伏せられます。</string>
     <string name="bouncer_console_unverified">コマンドのヘルプは未確認です。未対応のコマンドは安全に失敗します。</string>
     <string name="bouncer_console_empty">キャッシュ済みの BouncerServ 出力はまだありません。</string>
+    <string name="bouncer_console_new_output">新しい出力</string>
     <string name="channel_list_title">チャンネルを探す</string>
     <string name="channel_list_network">ネットワーク</string>
     <string name="channel_list_search_hint">名前とトピックで絞り込む</string>

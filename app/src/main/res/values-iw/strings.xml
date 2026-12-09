@@ -2804,6 +2804,7 @@
     <string name="bouncer_console_help">פקודות נשלחות פעם אחת בלבד. ארגומנטים רגישים מוסתרים בהיסטוריה המקומית.</string>
     <string name="bouncer_console_unverified">העזרה לפקודות לא אומתה. פקודות לא נתמכות נכשלות בלי להשפיע על השרת.</string>
     <string name="bouncer_console_empty">עדיין לא נשמר פלט של BouncerServ במטמון.</string>
+    <string name="bouncer_console_new_output">פלט חדש</string>
     <string name="channel_list_title">עיון בערוצים</string>
     <string name="channel_list_network">רשת</string>
     <string name="channel_list_search_hint">סינון לפי שם ונושא</string>

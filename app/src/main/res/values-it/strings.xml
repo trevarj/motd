@@ -2804,6 +2804,7 @@
     <string name="bouncer_console_help">I comandi vengono inviati una sola volta. Gli argomenti sensibili vengono oscurati nella cronologia locale.</string>
     <string name="bouncer_console_unverified">La guida ai comandi non è verificata. I comandi non supportati non vengono eseguiti e non causano danni.</string>
     <string name="bouncer_console_empty">Non ci sono ancora risposte di BouncerServ nella cache.</string>
+    <string name="bouncer_console_new_output">Nuovo output</string>
     <string name="channel_list_title">Esplora canali</string>
     <string name="channel_list_network">Rete</string>
     <string name="channel_list_search_hint">Filtra per nome e argomento</string>

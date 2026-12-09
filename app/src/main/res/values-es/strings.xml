@@ -2804,6 +2804,7 @@
     <string name="bouncer_console_help">Cada comando se envía una sola vez. Los argumentos sensibles se ocultan del historial local.</string>
     <string name="bouncer_console_unverified">La ayuda de los comandos no se ha verificado. Los comandos no compatibles fallan de forma segura.</string>
     <string name="bouncer_console_empty">Todavía no hay resultados de BouncerServ en caché.</string>
+    <string name="bouncer_console_new_output">Nueva salida</string>
     <string name="channel_list_title">Explorar canales</string>
     <string name="channel_list_network">Red</string>
     <string name="channel_list_search_hint">Filtrar por nombre y tema</string>

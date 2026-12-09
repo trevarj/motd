@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Az alkalmazás minden parancsot pontosan egyszer küld el. Az érzékeny argumentumokat kitakarja a helyi előzményekből.</string>
     <string name="bouncer_console_unverified">A parancssúgó nincs ellenőrizve. A nem támogatott parancsok biztonságosan, végrehajtás nélkül meghiúsulnak.</string>
     <string name="bouncer_console_empty">A BouncerServ kimenete még nincs a gyorsítótárban.</string>
+    <string name="bouncer_console_new_output">Új kimenet</string>
     <string name="channel_list_title">Csatornák böngészése</string>
     <string name="channel_list_network">Hálózat</string>
     <string name="channel_list_search_hint">Szűrés név és téma szerint</string>

@@ -2706,6 +2706,7 @@
     <string name="bouncer_console_help">ระบบจะส่งคำสั่งเพียงครั้งเดียว และปกปิดอาร์กิวเมนต์ที่ละเอียดอ่อนในประวัติบนอุปกรณ์</string>
     <string name="bouncer_console_unverified">ยังไม่ได้ตรวจสอบวิธีใช้คำสั่ง คำสั่งที่ไม่รองรับจะล้มเหลวโดยไม่ส่งผลเสีย</string>
     <string name="bouncer_console_empty">ยังไม่มีผลลัพธ์ BouncerServ ในแคช</string>
+    <string name="bouncer_console_new_output">ผลลัพธ์ใหม่</string>
     <string name="channel_list_title">เรียกดูช่อง</string>
     <string name="channel_list_network">เครือข่าย</string>
     <string name="channel_list_search_hint">กรองตามชื่อและหัวข้อ</string>

@@ -2951,6 +2951,7 @@
     <string name="bouncer_console_help">يُرسل كل أمر مرة واحدة فقط. تُحجب الوسيطات الحساسة من السجل المحلي.</string>
     <string name="bouncer_console_unverified">لم يتم التحقق من تعليمات الأوامر. تفشل الأوامر غير المدعومة دون آثار جانبية.</string>
     <string name="bouncer_console_empty">لا توجد مخرجات مخزّنة مؤقتًا لـ BouncerServ بعد.</string>
+    <string name="bouncer_console_new_output">مخرجات جديدة</string>
     <string name="channel_list_title">تصفّح القنوات</string>
     <string name="channel_list_network">الشبكة</string>
     <string name="channel_list_search_hint">فلترة الأسماء والمواضيع</string>

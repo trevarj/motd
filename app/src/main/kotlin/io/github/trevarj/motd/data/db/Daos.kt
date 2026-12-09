@@ -2140,7 +2140,9 @@ interface MessageDao {
     suspend fun searchFiltered(query: SupportSQLiteQuery): List<SearchHit>
 
     @Query(
-        """SELECT m.sender, m.text, m.serverTime, m.isSelf
+        """SELECT m.id, m.sender, m.text, m.serverTime, m.isSelf,
+                  EXISTS (SELECT 1 FROM event_observations o WHERE o.timelineEventId = m.id
+                          AND o.origin IN ('LIVE', 'LOCAL_SEND')) AS live
            FROM messages m JOIN buffers b ON b.id = m.bufferId
            WHERE b.networkId = :networkId AND lower(b.name) = 'bouncerserv'
            ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC LIMIT 100""",
@@ -2188,10 +2190,12 @@ data class TimelineBoundaryRow(
 )
 
 data class BouncerTranscriptRow(
+    val id: Long,
     val sender: String,
     val text: String,
     val serverTime: Long,
     val isSelf: Boolean,
+    val live: Boolean,
 )
 
 @Dao

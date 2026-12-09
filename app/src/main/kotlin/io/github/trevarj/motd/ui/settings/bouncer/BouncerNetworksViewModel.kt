@@ -12,6 +12,7 @@ import io.github.trevarj.motd.bouncer.BouncerServResult
 import io.github.trevarj.motd.bouncer.ChannelCommandFields
 import io.github.trevarj.motd.bouncer.NetworkCommandFields
 import io.github.trevarj.motd.bouncer.UserCommandFields
+import io.github.trevarj.motd.data.db.BouncerTranscriptRow
 import io.github.trevarj.motd.data.db.MessageDao
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
@@ -33,7 +34,7 @@ data class BouncerNetworksUiState(
     val rootState: IrcClientState = IrcClientState.Disconnected,
     val rows: List<BouncerNetRow> = emptyList(),
     val capabilities: BouncerServCapabilities = BouncerServCapabilities(),
-    val transcript: List<BouncerTranscriptEntry> = emptyList(),
+    val transcript: List<BouncerTranscriptRow> = emptyList(),
     val channels: List<BouncerChannelRow> = emptyList(),
     val selectedTab: BouncerControlTab = BouncerControlTab.OVERVIEW,
     val loading: Boolean = false,
@@ -83,14 +84,7 @@ class BouncerNetworksViewModel
             }
             viewModelScope.launch {
                 messageDao.observeBouncerTranscript(rootNetworkId).collectLatest { rows ->
-                    _state.update { current ->
-                        current.copy(
-                            transcript =
-                                rows.asReversed().map { row ->
-                                    BouncerTranscriptEntry(row.sender, row.text, row.serverTime, row.isSelf)
-                                },
-                        )
-                    }
+                    _state.update { current -> current.copy(transcript = rows.asReversed()) }
                 }
             }
             viewModelScope.launch {

@@ -2804,6 +2804,7 @@
     <string name="bouncer_console_help">Komande se šalju tačno jednom. Osetljivi argumenti se skrivaju u lokalnoj istoriji.</string>
     <string name="bouncer_console_unverified">Pomoć za komande nije proverena. Nepodržane komande ne mogu da se izvrše, ali to ne ugrožava rad.</string>
     <string name="bouncer_console_empty">Još nema keširanog izlaza za BouncerServ.</string>
+    <string name="bouncer_console_new_output">Novi izlaz</string>
     <string name="channel_list_title">Pregled kanala</string>
     <string name="channel_list_network">Mreža</string>
     <string name="channel_list_search_hint">Filtriraj po nazivu i temi</string>

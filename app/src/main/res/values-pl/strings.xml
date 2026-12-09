@@ -2853,6 +2853,7 @@
     <string name="bouncer_console_help">Każde polecenie jest wysyłane dokładnie raz. Poufne argumenty są ukrywane w lokalnej historii.</string>
     <string name="bouncer_console_unverified">Pomoc dotycząca poleceń nie została zweryfikowana. Nieobsługiwane polecenia kończą się błędem bez skutków ubocznych.</string>
     <string name="bouncer_console_empty">Brak zapisanych wyników BouncerServ.</string>
+    <string name="bouncer_console_new_output">Nowe wyniki</string>
     <string name="channel_list_title">Przeglądaj kanały</string>
     <string name="channel_list_network">Sieć</string>
     <string name="channel_list_search_hint">Filtruj nazwy i tematy</string>

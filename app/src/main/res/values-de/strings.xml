@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Jeder Befehl wird genau einmal gesendet. Vertrauliche Argumente werden im lokalen Verlauf unkenntlich gemacht.</string>
     <string name="bouncer_console_unverified">Die Befehlshilfe wurde nicht geprüft. Nicht unterstützte Befehle schlagen ohne Auswirkungen fehl.</string>
     <string name="bouncer_console_empty">Noch keine zwischengespeicherte Ausgabe von BouncerServ.</string>
+    <string name="bouncer_console_new_output">Neue Ausgabe</string>
     <string name="channel_list_title">Kanäle durchsuchen</string>
     <string name="channel_list_network">Netzwerk</string>
     <string name="channel_list_search_hint">Nach Namen und Themen filtern</string>

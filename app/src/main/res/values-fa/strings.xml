@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">هر فرمان دقیقاً یک‌بار ارسال می‌شود. آرگومان‌های حساس در تاریخچهٔ محلی پنهان می‌شوند.</string>
     <string name="bouncer_console_unverified">راهنمای فرمان‌ها تأیید نشده است. فرمان‌های پشتیبانی‌نشده بدون ایجاد آسیب رد می‌شوند.</string>
     <string name="bouncer_console_empty">هنوز هیچ خروجی‌ای از BouncerServ در حافظهٔ نهان نیست.</string>
+    <string name="bouncer_console_new_output">خروجی جدید</string>
     <string name="channel_list_title">مرور کانال‌ها</string>
     <string name="channel_list_network">شبکه</string>
     <string name="channel_list_search_hint">فیلتر نام‌ها و موضوع‌ها</string>

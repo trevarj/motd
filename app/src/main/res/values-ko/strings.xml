@@ -2706,6 +2706,7 @@
     <string name="bouncer_console_help">명령은 한 번만 전송됩니다. 민감한 인수는 기기에 저장되는 기록에서 가려집니다.</string>
     <string name="bouncer_console_unverified">명령 도움말이 확인되지 않았습니다. 지원되지 않는 명령은 안전하게 실패합니다.</string>
     <string name="bouncer_console_empty">아직 캐시된 BouncerServ 출력이 없습니다.</string>
+    <string name="bouncer_console_new_output">새 출력</string>
     <string name="channel_list_title">채널 둘러보기</string>
     <string name="channel_list_network">네트워크</string>
     <string name="channel_list_search_hint">이름 및 주제로 필터링</string>

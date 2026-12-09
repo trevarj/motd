@@ -2706,6 +2706,7 @@
     <string name="bouncer_console_help">Setiap perintah dikirim tepat satu kali. Argumen sensitif disamarkan dalam histori lokal.</string>
     <string name="bouncer_console_unverified">Bantuan perintah belum diverifikasi. Perintah yang tidak didukung akan gagal dengan aman.</string>
     <string name="bouncer_console_empty">Belum ada keluaran BouncerServ dalam cache.</string>
+    <string name="bouncer_console_new_output">Keluaran baru</string>
     <string name="channel_list_title">Jelajahi kanal</string>
     <string name="channel_list_network">Jaringan</string>
     <string name="channel_list_search_hint">Filter nama dan topik</string>

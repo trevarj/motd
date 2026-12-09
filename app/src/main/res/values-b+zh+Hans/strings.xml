@@ -2706,6 +2706,7 @@
     <string name="bouncer_console_help">每条命令只发送一次。本地历史记录会隐去敏感参数。</string>
     <string name="bouncer_console_unverified">命令帮助未经验证。不支持的命令不会执行。</string>
     <string name="bouncer_console_empty">尚无缓存的 BouncerServ 输出。</string>
+    <string name="bouncer_console_new_output">新输出</string>
     <string name="channel_list_title">浏览频道</string>
     <string name="channel_list_network">网络</string>
     <string name="channel_list_search_hint">按名称和主题筛选</string>

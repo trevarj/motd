@@ -2706,6 +2706,7 @@
     <string name="bouncer_console_help">每條指令只會傳送一次。本機歷史記錄會遮蔽敏感引數。</string>
     <string name="bouncer_console_unverified">指令說明尚未驗證。系統會安全地拒絕不支援的指令。</string>
     <string name="bouncer_console_empty">尚無快取的 BouncerServ 輸出。</string>
+    <string name="bouncer_console_new_output">新輸出</string>
     <string name="channel_list_title">瀏覽頻道</string>
     <string name="channel_list_network">網路</string>
     <string name="channel_list_search_hint">依名稱和主題篩選</string>

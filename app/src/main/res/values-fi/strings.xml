@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Komennot lähetetään täsmälleen kerran. Arkaluonteiset argumentit peitetään paikallisessa historiassa.</string>
     <string name="bouncer_console_unverified">Komento-ohjeita ei ole varmistettu. Komennot, joita ei tueta, epäonnistuvat turvallisesti.</string>
     <string name="bouncer_console_empty">Välimuistissa ei vielä ole BouncerServ-tulosteita.</string>
+    <string name="bouncer_console_new_output">Uusi tuloste</string>
     <string name="channel_list_title">Selaa kanavia</string>
     <string name="channel_list_network">Verkko</string>
     <string name="channel_list_search_hint">Suodata nimen ja aiheen mukaan</string>

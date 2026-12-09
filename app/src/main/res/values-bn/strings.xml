@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">কমান্ড ঠিক একবারই পাঠানো হয়। সংবেদনশীল আর্গুমেন্ট স্থানীয় ইতিহাসে আড়াল করা হয়।</string>
     <string name="bouncer_console_unverified">কমান্ডের সহায়িকা যাচাই করা হয়নি। অসমর্থিত কমান্ড নিরাপদে ব্যর্থ হয়।</string>
     <string name="bouncer_console_empty">ক্যাশে এখনও কোনো BouncerServ আউটপুট নেই।</string>
+    <string name="bouncer_console_new_output">নতুন আউটপুট</string>
     <string name="channel_list_title">চ্যানেল ব্রাউজ করুন</string>
     <string name="channel_list_network">নেটওয়ার্ক</string>
     <string name="channel_list_search_hint">নাম ও বিষয় দিয়ে ফিল্টার করুন</string>

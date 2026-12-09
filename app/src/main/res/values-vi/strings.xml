@@ -2706,6 +2706,7 @@
     <string name="bouncer_console_help">Mỗi lệnh chỉ được gửi một lần. Đối số nhạy cảm bị ẩn khỏi lịch sử trên thiết bị.</string>
     <string name="bouncer_console_unverified">Trợ giúp về lệnh chưa được xác minh. Các lệnh không được hỗ trợ sẽ không chạy.</string>
     <string name="bouncer_console_empty">Chưa có kết quả BouncerServ nào trong bộ nhớ đệm.</string>
+    <string name="bouncer_console_new_output">Kết quả mới</string>
     <string name="channel_list_title">Duyệt kênh</string>
     <string name="channel_list_network">Mạng</string>
     <string name="channel_list_search_hint">Lọc theo tên và chủ đề</string>

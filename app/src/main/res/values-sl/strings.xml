@@ -2853,6 +2853,7 @@
     <string name="bouncer_console_help">Vsak ukaz se pošlje natanko enkrat. Občutljivi argumenti se v lokalni zgodovini zakrijejo.</string>
     <string name="bouncer_console_unverified">Pomoč za ukaze ni preverjena. Izvajanje nepodprtih ukazov se varno zavrne.</string>
     <string name="bouncer_console_empty">V predpomnilniku še ni izpisa BouncerServ.</string>
+    <string name="bouncer_console_new_output">Nov izpis</string>
     <string name="channel_list_title">Brskaj po kanalih</string>
     <string name="channel_list_network">Omrežje</string>
     <string name="channel_list_search_hint">Filtriraj po imenih in temah</string>

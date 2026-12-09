@@ -1,6 +1,10 @@
 package io.github.trevarj.motd.ui.settings.bouncer
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,13 +12,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -24,22 +32,35 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.bouncer.ChannelCommandFields
+import io.github.trevarj.motd.data.db.BouncerTranscriptRow
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
@@ -513,36 +534,7 @@ fun ConsolePanel(
             bouncerCommandSuggestions(state.capabilities.commandPaths, command)
         }
     Column(Modifier.fillMaxSize().testTag("bouncer_console_panel")) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (state.transcript.isEmpty()) {
-                item { Text(stringResource(R.string.bouncer_console_empty)) }
-            }
-            items(state.transcript, key = { "${it.serverTime}:${it.sender}:${it.text}" }) { entry ->
-                Surface(
-                    color =
-                        if (entry.isSelf) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(
-                            entry.sender,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(entry.text, fontFamily = FontFamily.Monospace)
-                    }
-                }
-            }
-        }
+        ConsoleTranscript(state.transcript, Modifier.fillMaxWidth().weight(1f))
         if (suggestions.isNotEmpty()) {
             FlowRow(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -595,6 +587,118 @@ fun ConsolePanel(
             modifier = Modifier.fillMaxWidth().padding(12.dp).testTag("bouncer_console_input"),
         )
     }
+}
+
+@Composable
+private fun ConsoleTranscript(
+    rows: List<BouncerTranscriptRow>,
+    modifier: Modifier,
+) {
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var previous by remember { mutableStateOf(rows) }
+    var pending by remember { mutableStateOf<Long?>(null) }
+    var visible by remember { mutableStateOf(false) }
+    val wasParked = remember(rows) { list.canScrollForward || list.isScrollInProgress }
+    LaunchedEffect(rows) {
+        pending = pendingConsoleOutput(previous, rows, pending, wasParked)
+        previous = rows
+        val target = pending
+        if (target != null) {
+            val index = rows.indexOfLast { it.id == target }
+            withFrameNanos { }
+            snapshotFlow { list.isScrollInProgress }.first { !it }
+            visible = list.hasOutputBelow(index)
+            if (visible) snapshotFlow { list.hasOutputBelow(index) }.first { !it }
+        }
+        pending = null
+        visible = false
+    }
+    Box(modifier) {
+        LazyColumn(
+            state = list,
+            modifier = Modifier.fillMaxSize().testTag("bouncer_console_transcript"),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (rows.isEmpty()) {
+                item { Text(stringResource(R.string.bouncer_console_empty)) }
+            }
+            items(rows, key = { it.id }) { entry ->
+                Surface(
+                    color =
+                        if (entry.isSelf) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(
+                            entry.sender,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(entry.text, fontFamily = FontFamily.Monospace)
+                    }
+                }
+            }
+        }
+        if (visible && rows.isNotEmpty() && !list.isScrollInProgress && list.canScrollForward) {
+            Button(
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 12.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("bouncer_console_new_output"),
+                onClick = {
+                    scope.launch {
+                        list.scrollToItem(rows.lastIndex)
+                        val layout = list.layoutInfo
+                        val last = layout.visibleItemsInfo.last()
+                        val remaining = last.offset + last.size + layout.afterContentPadding - layout.viewportEndOffset
+                        if (remaining > 0) list.scrollBy(remaining.toFloat())
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.bouncer_console_new_output))
+                val animate = scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f
+                val alpha = remember(animate) { Animatable(if (animate) 0f else 1f) }
+                LaunchedEffect(alpha) { if (animate) alpha.animateTo(1f, tween(120)) }
+                Icon(
+                    Icons.Filled.ArrowDownward,
+                    contentDescription = null,
+                    modifier = Modifier.padding(start = 4.dp).size(18.dp).graphicsLayer { this.alpha = alpha.value },
+                )
+            }
+        }
+    }
+}
+
+private fun LazyListState.hasOutputBelow(index: Int): Boolean {
+    val last = layoutInfo.visibleItemsInfo.lastOrNull() ?: return false
+    return canScrollForward &&
+        (index > last.index || (index == last.index && last.offset + last.size > layoutInfo.viewportEndOffset))
+}
+
+private fun pendingConsoleOutput(
+    previous: List<BouncerTranscriptRow>,
+    rows: List<BouncerTranscriptRow>,
+    pending: Long?,
+    wasParked: Boolean,
+): Long? {
+    if (!wasParked && pending == null) return null
+    val previousMaxId = previous.maxOfOrNull { it.id } ?: return null
+    val target =
+        rows.lastOrNull { row ->
+            row.id == pending || (wasParked && row.id > previousMaxId && row.live && !row.isSelf)
+        } ?: return null
+    if (target.id == pending) return pending
+    val previousIds = previous.mapTo(HashSet()) { it.id }
+    return target.id.takeIf { rows.any { it.id in previousIds } }
 }
 
 @Composable

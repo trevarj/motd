@@ -7,13 +7,6 @@ import io.github.trevarj.motd.ui.settings.SettingsMessage
 
 enum class BouncerControlTab { OVERVIEW, NETWORKS, CHANNELS, ACCOUNT, ADMIN, CONSOLE }
 
-data class BouncerTranscriptEntry(
-    val sender: String,
-    val text: String,
-    val serverTime: Long,
-    val isSelf: Boolean,
-)
-
 data class BouncerChannelRow(
     val name: String,
     val status: String,

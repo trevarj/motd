@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Komutlar yalnızca bir kez gönderilir. Hassas argümanlar yerel geçmişte gizlenir.</string>
     <string name="bouncer_console_unverified">Komut yardımı doğrulanmamış. Desteklenmeyen komutlar işlem yapmadan hata verir.</string>
     <string name="bouncer_console_empty">Henüz önbelleğe alınmış BouncerServ çıktısı yok.</string>
+    <string name="bouncer_console_new_output">Yeni çıktı</string>
     <string name="channel_list_title">Kanallara göz at</string>
     <string name="channel_list_network">Ağ</string>
     <string name="channel_list_search_hint">Adlara ve konulara göre filtrele</string>

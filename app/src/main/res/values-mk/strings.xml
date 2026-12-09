@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Командите се испраќаат точно еднаш. Чувствителните аргументи се скриени во локалната историја.</string>
     <string name="bouncer_console_unverified">Помошта за команди не е проверена. Неподдржаните команди завршуваат без последици.</string>
     <string name="bouncer_console_empty">Сè уште нема зачуван излез од BouncerServ.</string>
+    <string name="bouncer_console_new_output">Нов излез</string>
     <string name="channel_list_title">Разгледај канали</string>
     <string name="channel_list_network">Мрежа</string>
     <string name="channel_list_search_hint">Филтрирај по име и тема</string>

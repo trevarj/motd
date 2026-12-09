@@ -2804,6 +2804,7 @@
     <string name="bouncer_console_help">Chaque commande est envoyée une seule fois. Les arguments sensibles sont masqués dans l’historique local.</string>
     <string name="bouncer_console_unverified">L’aide sur les commandes n’a pas été vérifiée. Les commandes non prises en charge échouent sans risque.</string>
     <string name="bouncer_console_empty">Aucune sortie BouncerServ en cache pour le moment.</string>
+    <string name="bouncer_console_new_output">Nouvelle sortie</string>
     <string name="channel_list_title">Parcourir les canaux</string>
     <string name="channel_list_network">Réseau</string>
     <string name="channel_list_search_hint">Filtrer par nom et sujet</string>

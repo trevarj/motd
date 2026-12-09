@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Commando’s worden precies één keer verstuurd. Gevoelige argumenten worden verborgen in de lokale geschiedenis.</string>
     <string name="bouncer_console_unverified">De commandohulp is niet geverifieerd. Niet-ondersteunde commando’s mislukken zonder gevolgen.</string>
     <string name="bouncer_console_empty">Nog geen BouncerServ-uitvoer in de cache.</string>
+    <string name="bouncer_console_new_output">Nieuwe uitvoer</string>
     <string name="channel_list_title">Kanalen bekijken</string>
     <string name="channel_list_network">Netwerk</string>
     <string name="channel_list_search_hint">Filter op naam en onderwerp</string>

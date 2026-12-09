@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Οι εντολές αποστέλλονται ακριβώς μία φορά. Οι ευαίσθητες παράμετροι αποκρύπτονται από το τοπικό ιστορικό.</string>
     <string name="bouncer_console_unverified">Η βοήθεια για τις εντολές δεν έχει επαληθευτεί. Οι μη υποστηριζόμενες εντολές αποτυγχάνουν με ασφάλεια.</string>
     <string name="bouncer_console_empty">Δεν υπάρχει ακόμη προσωρινά αποθηκευμένη έξοδος του BouncerServ.</string>
+    <string name="bouncer_console_new_output">Νέα έξοδος</string>
     <string name="channel_list_title">Περιήγηση στα κανάλια</string>
     <string name="channel_list_network">Δίκτυο</string>
     <string name="channel_list_search_hint">Φιλτράρισμα ονομάτων και θεμάτων</string>

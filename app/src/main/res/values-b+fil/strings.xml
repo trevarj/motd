@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Eksaktong isang beses ipapadala ang mga command. Itatago sa lokal na history ang mga sensitibong argument.</string>
     <string name="bouncer_console_unverified">Hindi pa na-verify ang gabay sa mga command. Ligtas na mabibigo ang mga command na hindi sinusuportahan.</string>
     <string name="bouncer_console_empty">Wala pang naka-cache na output ng BouncerServ.</string>
+    <string name="bouncer_console_new_output">Bagong output</string>
     <string name="channel_list_title">Mag-browse ng mga channel</string>
     <string name="channel_list_network">Network</string>
     <string name="channel_list_search_hint">I-filter ang mga pangalan at paksa</string>

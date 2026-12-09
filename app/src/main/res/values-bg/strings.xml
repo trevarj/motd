@@ -2755,6 +2755,7 @@
     <string name="bouncer_console_help">Командите се изпращат точно веднъж. Поверителните аргументи се скриват в локалната история.</string>
     <string name="bouncer_console_unverified">Помощта за командите не е проверена. Неподдържаните команди завършват с грешка, без да причиняват щети.</string>
     <string name="bouncer_console_empty">Все още няма кеширани резултати от BouncerServ.</string>
+    <string name="bouncer_console_new_output">Нови резултати</string>
     <string name="channel_list_title">Преглед на каналите</string>
     <string name="channel_list_network">Мрежа</string>
     <string name="channel_list_search_hint">Филтриране по име и тема</string>

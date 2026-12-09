@@ -2804,6 +2804,7 @@
     <string name="bouncer_console_help">Comenzile sunt trimise exact o dată. Argumentele sensibile sunt mascate în istoricul local.</string>
     <string name="bouncer_console_unverified">Ajutorul pentru comenzi nu a fost verificat. Comenzile neacceptate eșuează în siguranță.</string>
     <string name="bouncer_console_empty">Încă nu există rezultate BouncerServ în memoria cache.</string>
+    <string name="bouncer_console_new_output">Rezultate noi</string>
     <string name="channel_list_title">Explorează canalele</string>
     <string name="channel_list_network">Rețea</string>
     <string name="channel_list_search_hint">Filtrează după nume și subiect</string>
