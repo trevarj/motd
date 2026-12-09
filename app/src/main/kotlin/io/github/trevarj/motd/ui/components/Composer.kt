@@ -124,7 +124,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -133,8 +133,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -160,6 +161,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -185,6 +187,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.ResolvedTextDirection
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
@@ -2164,6 +2167,7 @@ private fun VoiceRecordButton(
     val viewConfiguration = LocalViewConfiguration.current
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
+    val layoutDirection = LocalLayoutDirection.current
     val cancelPx = with(density) { 72.dp.toPx() }
     val lockPx = with(density) { 72.dp.toPx() }
     val latestRecording by rememberUpdatedState(recording)
@@ -2197,7 +2201,7 @@ private fun VoiceRecordButton(
             Modifier
                 .size(48.dp)
                 .testTag("chat_composer_voice")
-                .pointerInput(enabled, cancelPx, lockPx) {
+                .pointerInput(enabled, cancelPx, lockPx, layoutDirection) {
                     if (!enabled) return@pointerInput
                     coroutineScope {
                         awaitEachGesture {
@@ -2236,7 +2240,7 @@ private fun VoiceRecordButton(
                                         voiceGestureTarget(
                                             started,
                                             change.pressed,
-                                            delta.x,
+                                            if (layoutDirection == LayoutDirection.Ltr) delta.x else -delta.x,
                                             delta.y,
                                             cancelPx,
                                             lockPx,
@@ -2575,7 +2579,7 @@ private fun ComposerTextField(
     val emojiRenderer = LocalEmojiRenderer.current
     val editorTextStyle =
         MaterialTheme.typography.bodyLarge
-            .copy(color = fieldForeground)
+            .copy(color = fieldForeground, textDirection = TextDirection.Content)
             .let { emojiRenderer?.textStyle(it) ?: it }
     var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val latestEmojiRenderer = rememberUpdatedState(emojiRenderer)
@@ -2738,30 +2742,24 @@ private fun ComposerTextField(
                                 Modifier
                                     .then(if (commandEnd != null) Modifier.testTag("chat_composer_command_chip") else Modifier)
                                     .then(if (prefixChip != null) Modifier.testTag("chat_composer_nick_chip") else Modifier)
-                                    .drawBehind {
-                                        val end = commandEnd ?: prefixChip?.first ?: return@drawBehind
+                                    .drawWithCache {
+                                        val end = commandEnd ?: prefixChip?.first ?: return@drawWithCache onDrawBehind {}
                                         val color = if (commandEnd != null) commandBackground else prefixChip!!.second.copy(alpha = 0.16f)
-                                        val layout = textLayout?.takeIf { it.layoutInput.text.text == text } ?: return@drawBehind
+                                        val layout = textLayout?.takeIf { it.layoutInput.text.text == text } ?: return@drawWithCache onDrawBehind {}
                                         val horizontalPadding = 3.dp.toPx()
                                         val verticalPadding = 1.dp.toPx()
+                                        val radius = CornerRadius(6.dp.toPx())
+                                        val path = Path()
                                         // ponytail: paint behind the same editor glyphs; no second field or draft state.
                                         for (line in 0..layout.getLineForOffset(end - 1)) {
                                             val start = layout.getLineStart(line)
                                             val lineEnd = minOf(end, layout.getLineEnd(line, visibleEnd = true))
                                             if (lineEnd <= start) continue
-                                            val first = layout.getBoundingBox(start)
-                                            val last = layout.getBoundingBox(lineEnd - 1)
-                                            drawRoundRect(
-                                                color = color,
-                                                topLeft = Offset(first.left - horizontalPadding, first.top - verticalPadding),
-                                                size =
-                                                    Size(
-                                                        last.right - first.left + horizontalPadding * 2,
-                                                        first.height + verticalPadding * 2,
-                                                    ),
-                                                cornerRadius = CornerRadius(6.dp.toPx()),
-                                            )
+                                            val bounds = layout.getPathForRange(start, lineEnd).getBounds()
+                                            val padded = Rect(bounds.left - horizontalPadding, bounds.top - verticalPadding, bounds.right + horizontalPadding, bounds.bottom + verticalPadding)
+                                            path.addRoundRect(RoundRect(padded, radius))
                                         }
+                                        onDrawBehind { drawPath(path, color) }
                                     }.then(
                                         if (onTextPositioned != null) Modifier.onGloballyPositioned { onTextPositioned(it.positionInWindow()) } else Modifier,
                                     ),
@@ -2958,7 +2956,7 @@ private fun ReplyBar(
                 )
                 Text(
                     reply.text,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                     color = bodyColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

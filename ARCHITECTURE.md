@@ -97,6 +97,9 @@ flowchart TD
   presentation-only bidi isolation does not change IRC or clipboard payloads.
   Chat-list and header identities follow their own text direction, so a Latin
   channel keeps its leading `#` in an RTL interface.
+  Message and reply paragraphs follow their own content direction. Composer
+  slash-command tokens keep their leading slash, and mixed-direction mentions
+  retain their `@` without changing the nick or copied message.
 - Channel discovery stays scoped to one saved IRC network, excluding unbound bouncer roots.
   Bounded LIST results separate the most populated and smaller channels; the field filters loaded names
   and topics locally, and explicit name searches never send JOIN. Switching networks invalidates directory
@@ -534,6 +537,8 @@ flowchart TD
   the reported playback position directly. Upload settings do not send the draft.
   Toolbar long-press shows the action name and purpose, with a Markdown example;
   normal taps perform actions. Voice recording retains its separate hold gesture.
+  Swipe toward the leading edge to cancel a held recording (left in LTR,
+  right in RTL); the hint follows that direction. Swipe up to lock in either layout.
   The recording strip draws 1.2 seconds of live peaks on demand, separate
   from timer and chat state. The recorder samples the microphone once every
   50 ms and retains quarter-second maxima for the outgoing waveform. With

@@ -1645,9 +1645,9 @@
     <string name="voice_stop_recording">ریکارڈنگ روکیں</string>
     <string name="voice_recording">ریکارڈنگ جاری ہے</string>
     <string name="voice_recording_locked">ریکارڈنگ مقفل ہے</string>
-    <string name="voice_recording_hold_status">ریکارڈنگ جاری ہے۔ منسوخ کرنے کے لیے بائیں طرف سرکائیں یا مقفل کرنے کے لیے اوپر سوائپ کریں۔</string>
+    <string name="voice_recording_hold_status">ریکارڈنگ جاری ہے۔ منسوخ کرنے کے لیے دائیں طرف سرکائیں یا مقفل کرنے کے لیے اوپر سوائپ کریں۔</string>
     <string name="voice_recording_locked_status">ریکارڈنگ مقفل ہے۔ ریکارڈنگ منسوخ کریں یا روک کر سنیں۔</string>
-    <string name="voice_recording_hold_hint">%1$s · منسوخ کرنے کے لیے بائیں طرف سرکائیں</string>
+    <string name="voice_recording_hold_hint">%1$s · منسوخ کرنے کے لیے دائیں طرف سرکائیں</string>
     <string name="voice_recording_locked_hint">%1$s · سننے کے لیے روکنے کے بٹن پر ٹیپ کریں</string>
     <string name="voice_recording_cancel">ریکارڈنگ منسوخ کریں</string>
     <string name="voice_recording_review">ریکارڈنگ روک کر سنیں</string>

@@ -1781,9 +1781,9 @@
     <string name="voice_stop_recording">إيقاف التسجيل</string>
     <string name="voice_recording">جارٍ التسجيل</string>
     <string name="voice_recording_locked">التسجيل مثبّت</string>
-    <string name="voice_recording_hold_status">جارٍ التسجيل. اسحب لليسار للإلغاء أو للأعلى لتثبيت التسجيل.</string>
+    <string name="voice_recording_hold_status">جارٍ التسجيل. اسحب لليمين للإلغاء أو للأعلى لتثبيت التسجيل.</string>
     <string name="voice_recording_locked_status">التسجيل مثبّت. ألغِ التسجيل أو أوقفه وراجعه.</string>
-    <string name="voice_recording_hold_hint">%1$s · اسحب لليسار للإلغاء</string>
+    <string name="voice_recording_hold_hint">%1$s · اسحب لليمين للإلغاء</string>
     <string name="voice_recording_locked_hint">%1$s · اضغط على زر الإيقاف للمراجعة</string>
     <string name="voice_recording_cancel">إلغاء التسجيل</string>
     <string name="voice_recording_review">إيقاف التسجيل ومراجعته</string>

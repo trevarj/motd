@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
@@ -47,6 +48,7 @@ fun AutocompletePanel(
     val opaque = opacity == 100 || (!effects.enabled && opacity > 0)
     val containerColor = MaterialTheme.colorScheme.secondaryContainer
     val panelModifier = modifier.fillMaxWidth()
+    val candidateStyle = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content)
     Surface(
         modifier =
             (if (opaque) panelModifier else panelModifier.effectSurface(EffectSurface.MENU, containerColor, AutocompletePanelShape))
@@ -84,7 +86,7 @@ fun AutocompletePanel(
                         Column {
                             Text(
                                 text = candidate,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = candidateStyle,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -100,7 +102,7 @@ fun AutocompletePanel(
                     } else {
                         Text(
                             text = candidate,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = candidateStyle,
                             fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )

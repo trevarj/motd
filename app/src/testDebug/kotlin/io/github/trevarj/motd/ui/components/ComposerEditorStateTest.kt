@@ -54,6 +54,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.UiDispatcherResetRule
@@ -1362,6 +1363,50 @@ class ComposerEditorStateTest {
             assertEquals("hello\nthere", parsed.visibleText)
             assertTrue(parsed.runs.all { it.state.isDefault })
         }
+    }
+
+    @Test
+    @Config(qualifiers = "ar-rEG-ldrtl-w411dp-h891dp")
+    fun arabicComposerKeepsSlashCommandsAndRtlNickChipsInContentDirection() {
+        val nick = "سارة"
+        val command = "/msg $nick hello"
+        val draft = mutableStateOf(TextFieldValue(command))
+        val roster = setOf(nick)
+        var sent = ""
+        var fieldBackground = Color.Unspecified
+        compose.setContent {
+            MotdTheme(dynamicColor = false, nickColorsEnabled = true) {
+                fieldBackground = MaterialTheme.colorScheme.secondaryContainer
+                Composer(
+                    value = draft.value,
+                    onValueChange = { draft.value = it },
+                    onSend = { sent = draft.value.text },
+                    enabled = true,
+                    ircFormattingEnabled = true,
+                    knownNicks = roster,
+                )
+            }
+        }
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val layout = field.textLayout()
+        assertEquals(ResolvedTextDirection.Ltr, layout.getParagraphDirection(0))
+        assertTrue(layout.getBoundingBox(0).left < layout.getBoundingBox(1).left)
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        compose.runOnIdle {
+            assertEquals(command, sent)
+            draft.value = TextFieldValue("$nick: مرحبا")
+        }
+        val chip = compose.onNodeWithTag("chat_composer_nick_chip", useUnmergedTree = true)
+        val nickLayout = field.textLayout()
+        assertEquals(ResolvedTextDirection.Rtl, nickLayout.getParagraphDirection(0))
+        val pixels = chip.captureToImage().asAndroidBitmap()
+        val first = nickLayout.getBoundingBox(0)
+        val colon = nickLayout.getBoundingBox(nick.length)
+        val y = first.top.toInt() + 1
+        val x = ((first.right + colon.left) / 2).toInt()
+        assertNotEquals(fieldBackground.toArgb(), pixels.getPixel(x, y))
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        compose.runOnIdle { assertEquals("$nick: مرحبا", sent) }
     }
 
     @Test

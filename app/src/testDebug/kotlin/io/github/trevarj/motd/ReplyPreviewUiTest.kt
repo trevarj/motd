@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -110,6 +111,23 @@ class ReplyPreviewUiTest {
     }
 
     @Test
+    @Config(qualifiers = "ur-rPK-ldrtl-w411dp-h891dp")
+    fun messageParagraphsFollowContentRatherThanTheUrduInterface() {
+        val text = "#motd: hello!\nالسلام علیکم!"
+        compose.setContent {
+            MotdTheme(dynamicColor = false, layoutDensity = LayoutDensity.COMFORTABLE) {
+                MessageBubble(sender = "alice", text = text, timeMs = 0, isSelf = false, kind = MessageKind.PRIVMSG, showSender = true)
+            }
+        }
+        val results = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        val layout = results.single()
+        assertEquals(ResolvedTextDirection.Ltr, layout.getParagraphDirection(0))
+        assertEquals(ResolvedTextDirection.Rtl, layout.getParagraphDirection(text.lastIndex))
+        assertTrue(layout.getBoundingBox(0).left < layout.getBoundingBox(1).left)
+    }
+
+    @Test
     fun replyRailFollowsRenderedContentAcrossMessageLayoutsAndFontScales() {
         data class Sample(
             val layout: LayoutDensity,
@@ -169,6 +187,7 @@ class ReplyPreviewUiTest {
                         val results = mutableListOf<TextLayoutResult>()
                         body.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
                         assertEquals(current.toString(), if (multiline) 2 else 1, results.single().lineCount)
+                        assertEquals(current.toString(), ResolvedTextDirection.Ltr, results.single().getParagraphDirection(0))
 
                         val image = preview.captureToImage().asAndroidBitmap()
                         // Stay inside the 6dp clipped corners and outside the text's 6dp inset.

@@ -1178,6 +1178,7 @@ class ComposerUiTest {
     }
 
     @Test
+    @Config(qualifiers = "en-ldrtl-w411dp-h891dp")
     fun commandAutocomplete_describesCommandsWithoutChangingNickRowsOrPicks() {
         val command = mutableStateOf(true)
         var picked: String? = null
@@ -1199,6 +1200,7 @@ class ComposerUiTest {
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         val layout = layouts.single()
         assertEquals(FontFamily.Monospace, layout.layoutInput.style.fontFamily)
+        assertTrue(layout.getBoundingBox(0).right <= layout.getBoundingBox(1).left)
         compose.onNodeWithTag("autocomplete_item_1").performClick()
         compose.runOnIdle { assertEquals("/away", picked) }
 
@@ -2182,6 +2184,42 @@ class ComposerUiTest {
             assertEquals("pre sample", parsed.visibleText)
             assertEquals(IrcColor.Hex(0x000000), parsed.stateAtVisible(4).foreground)
             assertEquals(IrcColor.Hex(0xDDEEFF), parsed.stateAtVisible(4).background)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ur-rPK-ldrtl-w411dp-h891dp")
+    fun urduVoiceHoldCancelsOnRightwardDrag() {
+        var holds = 0
+        var cancels = 0
+        var stops = 0
+        compose.setContent {
+            MotdTheme {
+                Composer(
+                    value = TextFieldValue(),
+                    onValueChange = {},
+                    onSend = {},
+                    enabled = true,
+                    voiceEnabled = true,
+                    onVoiceHoldStart = { holds++ },
+                    onVoiceHoldCancel = { cancels++ },
+                    onVoiceHoldStop = { stops++ },
+                )
+            }
+        }
+        val voice = compose.onNodeWithTag("chat_composer_voice")
+        val field = compose.onNodeWithTag("chat_composer_field")
+        assertTrue(voice.fetchSemanticsNode().boundsInRoot.right <= field.fetchSemanticsNode().boundsInRoot.left)
+        voice.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        voice.performTouchInput {
+            moveBy(Offset(80.dp.toPx(), 0f))
+            up()
+        }
+        compose.runOnIdle {
+            assertEquals(1, holds)
+            assertEquals(1, cancels)
+            assertEquals(0, stops)
         }
     }
 

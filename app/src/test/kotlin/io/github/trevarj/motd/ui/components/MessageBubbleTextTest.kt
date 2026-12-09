@@ -50,6 +50,30 @@ class MessageBubbleTextTest {
         assertEquals("مرحبا \u2066$url\u2069!", displayed.text.substring(body.minOf { it.start }, body.maxOf { it.end }))
     }
 
+    @Test
+    fun mixedDirectionActionIsolatesMentionsWithoutChangingWhoisOrCopyText() {
+        val clicked = mutableListOf<String>()
+        val message = "مرحبا @BoB، irc://example.org/room ثم @سارة!"
+        val source =
+            buildActionLine(
+                sender = "alice",
+                text = message,
+                nameColor = Color.Red,
+                bodyColor = Color.Black,
+                linkColor = Color.Blue,
+                mentionsActive = true,
+                mentionColor = { if (it == "BoB" || it == "سارة") Color.Red else null },
+                onMentionClick = { clicked.add(it) },
+            )
+        val displayed = source.withDisplayBidiIsolation(senderEnd = 5, rtl = true)
+        assertEquals("\u2068alice\u2069 مرحبا \u2068@BoB\u2069، \u2066irc://example.org/room\u2069 ثم \u2068@سارة\u2069!", displayed.text)
+        val mentions = displayed.getLinkAnnotations(0, displayed.length)
+        assertEquals(listOf("@BoB", "@سارة"), mentions.map { displayed.text.substring(it.start, it.end) })
+        mentions.forEach { it.item.linkInteractionListener!!.onClick(it.item) }
+        assertEquals(listOf("BoB", "سارة"), clicked)
+        assertEquals("alice $message", source.text)
+    }
+
     private fun nicknameBodies(
         text: String,
         style: NickMentionStyle,

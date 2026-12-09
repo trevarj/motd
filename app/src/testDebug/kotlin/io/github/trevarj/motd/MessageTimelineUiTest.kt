@@ -1,6 +1,7 @@
 package io.github.trevarj.motd
 
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -140,6 +141,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -2097,6 +2099,10 @@ class MessageTimelineUiTest {
         onRetry: (MessageEntity) -> Unit = {},
         onDelete: (MessageEntity) -> Unit = {},
     ) {
+        if (Build.VERSION.SDK_INT < 33) {
+            val application = RuntimeEnvironment.getApplication()
+            shadowOf(application).grantPermissions("${application.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        }
         compose.setContent {
             CompositionLocalProvider(
                 LocalDickordLabsEnabled provides dickordEnabled,

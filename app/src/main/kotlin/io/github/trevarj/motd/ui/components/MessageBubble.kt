@@ -3089,7 +3089,7 @@ internal fun ReplyMiniBubble(
             )
             Text(
                 text = previewText,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                 color = bodyColor,
                 maxLines = 2,
             )

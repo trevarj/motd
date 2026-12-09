@@ -77,6 +77,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -148,6 +149,7 @@ internal fun FoolBodyText(
     onTextPositioned: ((LayoutCoordinates, TextLayoutResult, Int) -> Unit)? = null,
 ) {
     val selecting = LocalMessageSelection.current != null
+    val bodyStyle = remember(style) { style.copy(textDirection = TextDirection.Content) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val senderEnd =
         remember(text, inlineBody, selecting, rtl) {
@@ -175,13 +177,13 @@ internal fun FoolBodyText(
     val nativeLayout = remember(displayed, selecting) { mutableStateOf<TextLayoutResult?>(null) }
     val chips = remember(displayed) { displayed.getStringAnnotations(NICK_CHIP_RANGE, 0, displayed.length) }
     if (chips.isEmpty()) {
-        FoolBodyTextHost(displayed, modifier, color, style, maxLines, overflow, concealment, inlineBody, onLinkLongPress, nativeLayout, onSenderLongClick = onSenderLongClick, onMentionLongClick = onMentionLongClick, onTextPositioned = onTextPositioned, senderOffset = senderOffset, rawSender = rawSender)
+        FoolBodyTextHost(displayed, modifier, color, bodyStyle, maxLines, overflow, concealment, inlineBody, onLinkLongPress, nativeLayout, onSenderLongClick = onSenderLongClick, onMentionLongClick = onMentionLongClick, onTextPositioned = onTextPositioned, senderOffset = senderOffset, rawSender = rawSender)
         return
     }
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val emojiRenderer = LocalEmojiRenderer.current
-    val resolvedStyle = rememberEmojiTextStyle(LocalTextStyle.current.merge(style).let { if (color == Color.Unspecified) it else it.copy(color = color) })
+    val resolvedStyle = rememberEmojiTextStyle(LocalTextStyle.current.merge(bodyStyle).let { if (color == Color.Unspecified) it else it.copy(color = color) })
     val layoutDirection = LocalLayoutDirection.current
     val layoutSemantics =
         if (concealment.concealed) {
@@ -233,7 +235,7 @@ internal fun FoolBodyText(
                 }
                 builder.toAnnotatedString() to content
             }
-        FoolBodyTextHost(prepared.first, Modifier, color, style, maxLines, overflow, concealment, inlineBody, onLinkLongPress, nativeLayout, prepared.second, onSenderLongClick, onMentionLongClick, onTextPositioned, senderOffset, rawSender)
+        FoolBodyTextHost(prepared.first, Modifier, color, bodyStyle, maxLines, overflow, concealment, inlineBody, onLinkLongPress, nativeLayout, prepared.second, onSenderLongClick, onMentionLongClick, onTextPositioned, senderOffset, rawSender)
     }
 }
 
@@ -242,13 +244,36 @@ internal fun AnnotatedString.withDisplayBidiIsolation(
     senderEnd: Int,
     rtl: Boolean,
 ): AnnotatedString {
+    fun needsIsolation(
+        start: Int,
+        end: Int,
+    ): Boolean {
+        if (rtl) return true
+        val paragraphStart = maxOf(senderEnd, text.lastIndexOf('\n', start - 1) + 1)
+        return TextDirectionHeuristics.ANYRTL_LTR.isRtl(text, paragraphStart, end - paragraphStart)
+    }
+
     val ircLinks =
         getStringAnnotations(NON_WEB_LINK_RANGE, 0, length).filter {
             if (!it.item.startsWith("irc://", ignoreCase = true) && !it.item.startsWith("ircs://", ignoreCase = true)) return@filter false
-            val paragraphStart = maxOf(senderEnd, text.lastIndexOf('\n', it.start - 1) + 1)
-            rtl || TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, paragraphStart, it.end - paragraphStart)
+            needsIsolation(it.start, it.end)
         }
-    if (senderEnd == 0 && ircLinks.isEmpty()) return this
+    val mentions =
+        if ('@' !in text) {
+            emptyList()
+        } else {
+            getLinkAnnotations(senderEnd, length).filter {
+                text[it.start] == '@' && (it.item as? LinkAnnotation.Clickable)?.tag?.startsWith("mention:") == true &&
+                    needsIsolation(it.start, it.end)
+            }
+        }
+    val tokens =
+        when {
+            mentions.isEmpty() -> ircLinks
+            ircLinks.isEmpty() -> mentions
+            else -> (ircLinks + mentions).sortedBy { it.start }
+        }
+    if (senderEnd == 0 && tokens.isEmpty()) return this
     val source = this
     return buildAnnotatedString {
         if (senderEnd > 0) {
@@ -257,9 +282,9 @@ internal fun AnnotatedString.withDisplayBidiIsolation(
             append('\u2069')
         }
         var cursor = senderEnd
-        for (link in ircLinks) {
+        for (link in tokens) {
             append(source, cursor, link.start)
-            append('\u2066') // The IRC scheme and authority are LTR, even in an RTL paragraph.
+            append(if (link.item is LinkAnnotation) '\u2068' else '\u2066')
             append(source, link.start, link.end)
             append('\u2069')
             cursor = link.end
