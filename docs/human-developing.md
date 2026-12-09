@@ -104,8 +104,9 @@ explicit list excludes dependency-only languages and pseudolocales. Add new
 strings to English and the supported catalogs together; Android lint checks
 translation coverage and format arguments. For languages with more than one
 writing system, use script-qualified resources rather than mixing scripts.
-Use Android's legacy `in` tag for Indonesian in both places; Android maps it
-to the user's Indonesian locale.
+Use Android's legacy `in` and `iw` tags for Indonesian and Hebrew in both
+places; Android maps them to users' Indonesian and Hebrew locales. Use the
+`b+fil` resource qualifier for Filipino's three-letter language tag.
 
 Debug and E2E builds include Android's `en-XA` (expanded text) and `ar-XB`
 (mirrored text) pseudolocales. Check labels, wrapping, directional controls, and

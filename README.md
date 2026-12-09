@@ -113,11 +113,13 @@ On Android 13 and later, this opens motd’s language picker. On Android 8–12,
 opens your device’s language settings because those versions don’t offer a per-app choice.
 IRC messages, commands, and server replies are not translated by this setting.
 
-The interface supports Arabic, Bengali, Bulgarian, Chinese (Simplified and
-Traditional), Croatian, Czech, Dutch, English, French, German, Greek, Hindi,
-Hungarian, Indonesian, Italian, Polish, Portuguese, Romanian, Russian,
-Serbian (Cyrillic and Latin), Slovak, Spanish, Swedish, and Urdu.
-Arabic and Urdu use a right-to-left layout.
+The interface supports Arabic, Bengali, Bosnian, Bulgarian, Chinese (Simplified
+and Traditional), Croatian, Czech, Danish, Dutch, English, Filipino, Finnish,
+French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese,
+Korean, Macedonian, Norwegian Bokmål, Persian, Polish, Portuguese, Romanian,
+Russian, Serbian (Cyrillic and Latin), Slovak, Slovenian, Spanish, Swedish,
+Thai, Turkish, Urdu, and Vietnamese.
+Arabic, Hebrew, Persian, and Urdu use a right-to-left layout.
 Translations are AI-assisted; wording corrections are welcome.
 
 ## Connecting

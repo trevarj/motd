@@ -32,19 +32,44 @@ class LocalizationResourceTest {
         fun newConversation(tags: String) = localized(tags).getString(R.string.chatlist_new_conversation)
 
         val english = newConversation("en-US")
-        for (locale in listOf("fr-CA", "id-ID", "zh-CN", "zh-TW", "sr-RS", "sr-Latn-RS", "ar-EG", "ur-PK")) {
+        val regionalLocales =
+            listOf(
+                "fr-CA",
+                "id-ID",
+                "zh-CN",
+                "zh-TW",
+                "sr-RS",
+                "sr-Latn-RS",
+                "ar-EG",
+                "ur-PK",
+                "bs-BA",
+                "da-DK",
+                "fa-IR",
+                "fi-FI",
+                "fil-PH",
+                "he-IL",
+                "ja-JP",
+                "ko-KR",
+                "mk-MK",
+                "nb-NO",
+                "sl-SI",
+                "th-TH",
+                "tr-TR",
+                "vi-VN",
+            )
+        for (locale in regionalLocales) {
             assertNotEquals(locale, english, newConversation(locale))
         }
         assertNotEquals(newConversation("zh-CN"), newConversation("zh-TW"))
         assertNotEquals(newConversation("sr-RS"), newConversation("sr-Latn-RS"))
-        assertEquals(english, newConversation("ja-JP"))
+        assertEquals(english, newConversation("is-IS"))
     }
 
-    @Test fun arabicDistinguishesDualAndFewAndUrduIsRightToLeft() {
+    @Test fun rtlLocalesMirrorTheInterfaceAndArabicDistinguishesDualAndFew() {
         val arabic = localized("ar").resources
-        val urdu = localized("ur").resources
-        assertEquals(View.LAYOUT_DIRECTION_RTL, arabic.configuration.layoutDirection)
-        assertEquals(View.LAYOUT_DIRECTION_RTL, urdu.configuration.layoutDirection)
+        for (tag in listOf("ar-EG", "fa-IR", "he-IL", "ur-PK")) {
+            assertEquals(tag, View.LAYOUT_DIRECTION_RTL, localized(tag).resources.configuration.layoutDirection)
+        }
         assertNotEquals(
             arabic.getQuantityText(R.plurals.network_activity_issue_count, 2),
             arabic.getQuantityText(R.plurals.network_activity_issue_count, 3),
