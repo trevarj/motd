@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
@@ -362,7 +363,8 @@ fun ChatListRowItem(
                         modifier = Modifier.padding(end = 6.dp),
                     )
                 }
-                val titleStyle = MaterialTheme.typography.titleMedium
+                val typography = MaterialTheme.typography.titleMedium
+                val titleStyle = remember(typography) { typography.copy(textDirection = TextDirection.Content) }
                 Text(
                     text = displayTitle ?: profileLabels?.first ?: dickordChannelLabel(row.displayName, dickordEnabled),
                     style = titleStyle,
@@ -440,9 +442,10 @@ fun ChatListRowItem(
                 }
             }
             profileLabels?.second?.let { secondary ->
+                val typography = MaterialTheme.typography.bodySmall
                 Text(
                     text = secondary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = remember(typography) { typography.copy(textDirection = TextDirection.Content) },
                     color = previewColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -6493,10 +6493,15 @@ private fun ChatHeaderIdentity(
 ) {
     val baseTitleStyle = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
     val titleStyle =
-        if (compact && stacked) {
-            remember(baseTitleStyle) { baseTitleStyle.copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Bottom, LineHeightStyle.Trim.None)) }
-        } else {
-            baseTitleStyle
+        remember(baseTitleStyle, compact, stacked) {
+            if (compact && stacked) {
+                baseTitleStyle.copy(
+                    textDirection = TextDirection.Content,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Bottom, LineHeightStyle.Trim.None),
+                )
+            } else {
+                baseTitleStyle.copy(textDirection = TextDirection.Content)
+            }
         }
     if (secondary == null) {
         Text(primary, modifier = modifier, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -6507,11 +6512,12 @@ private fun ChatHeaderIdentity(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val textModifier = Modifier.weight(1f, fill = false).then(if (compact) Modifier.alignByBaseline() else Modifier)
+            val secondaryStyle = MaterialTheme.typography.bodySmall
             Text(primary, modifier = textModifier, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 secondary,
                 modifier = textModifier,
-                style = MaterialTheme.typography.bodySmall,
+                style = remember(secondaryStyle) { secondaryStyle.copy(textDirection = TextDirection.Content) },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

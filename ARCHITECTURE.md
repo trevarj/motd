@@ -95,6 +95,8 @@ flowchart TD
   strings, plurals and formatting. Protocol text, stored identifiers, and raw
   user content stay locale-independent. RTL mirrors logical layout and gestures;
   presentation-only bidi isolation does not change IRC or clipboard payloads.
+  Chat-list and header identities follow their own text direction, so a Latin
+  channel keeps its leading `#` in an RTL interface.
 - Channel discovery stays scoped to one saved IRC network, excluding unbound bouncer roots.
   Bounded LIST results separate the most populated and smaller channels; the field filters loaded names
   and topics locally, and explicit name searches never send JOIN. Switching networks invalidates directory

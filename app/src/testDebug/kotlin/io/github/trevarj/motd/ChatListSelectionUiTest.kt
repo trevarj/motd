@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -44,6 +45,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
@@ -231,6 +233,30 @@ class ChatListSelectionUiTest {
         compose
             .onNodeWithTag("chatlist_row_1")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+    }
+
+    @Test fun rtlChatListKeepsChannelPrefixInTheNamesOwnDirection() {
+        val name = mutableStateOf("#libera")
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    ChatListRowItem(row().copy(displayName = name.value, type = BufferType.CHANNEL), false, {}, {})
+                }
+            }
+        }
+
+        fun prefixAndFirstLetter(label: String): Pair<Float, Float> {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(label, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val layout = layouts.single()
+            return layout.getBoundingBox(0).center.x to layout.getBoundingBox(1).center.x
+        }
+
+        val (latinPrefix, latinLetter) = prefixAndFirstLetter("#libera")
+        assertTrue(latinPrefix < latinLetter)
+        compose.runOnIdle { name.value = "#العربية" }
+        val (arabicPrefix, arabicLetter) = prefixAndFirstLetter("#العربية")
+        assertTrue(arabicPrefix > arabicLetter)
     }
 
     @Test fun authored_title_ink_is_preserved_until_readability_adjustment_is_enabled() {
