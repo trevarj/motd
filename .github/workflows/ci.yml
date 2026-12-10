@@ -123,8 +123,9 @@ jobs:
           }
           for version in \
             8.0.0_r4-robolectric-r1-i7 8.1.0-robolectric-4611349-i7 9-robolectric-4913185-2-i7 \
-            11-robolectric-6757853-i7 12-robolectric-7732740-i7 13-robolectric-9030017-i7 \
-            14-robolectric-10818077-i7 15-robolectric-13954326-i7 16-robolectric-13921718-i7; do
+            10-robolectric-5803371-i7 11-robolectric-6757853-i7 12-robolectric-7732740-i7 \
+            12.1-robolectric-8229987-i7 13-robolectric-9030017-i7 14-robolectric-10818077-i7 \
+            15-robolectric-14663667-2-i7 16-robolectric-13921718-2-i7 17-robolectric-16653203-i7; do
             path=$repository/$version/$artifact-$version.jar
             jar=$HOME/.m2/repository/$path
             [[ ! -s "$jar" ]] || continue

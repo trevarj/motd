@@ -28,7 +28,6 @@ import io.github.trevarj.motd.push.PushLifecycleCoordinator
 import io.github.trevarj.motd.service.AutoAwayCoordinator
 import io.github.trevarj.motd.service.MotdNotifications
 import io.github.trevarj.motd.service.ScheduledMessageCoordinator
-import io.github.trevarj.motd.ui.ComposeFoundationWorkarounds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -83,7 +82,6 @@ class MotdApplication :
     override fun onCreate() {
         super.onCreate()
         MotdNotifications.updateChannelNames(this)
-        ComposeFoundationWorkarounds.apply()
         diagnosticLogger.record("app", "process_started") {
             mapOf("cold_start" to true)
         }

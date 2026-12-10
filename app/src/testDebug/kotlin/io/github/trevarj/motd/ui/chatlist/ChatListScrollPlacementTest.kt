@@ -24,14 +24,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.IntOffset
 import io.github.trevarj.motd.UiDispatcherResetRule
-import io.github.trevarj.motd.ui.ComposeFoundationWorkarounds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,12 +39,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Regression coverage for the chat-list glitch where rows visibly sprang into place "for no
  * reason": scroll down, ride the scroll-to-top FAB (`animateScrollToItem`), scroll down again.
- * Foundation 1.11's skip-placement-animation fix (b/493183465) freezes the lazy item animator's
- * bookkeeping during animated scrolls; a row re-sorted while off-screen then gets misclassified
- * as "moving in" on the next user scroll and animates in from outside the viewport.
- * [ComposeFoundationWorkarounds.apply] opts out of that fix; these tests pin the resulting
- * behavior for every way of returning to the top. Rows mirror the chat list's `animateItem`
- * configuration (fades plus a spring placement spec).
+ * Rows re-sorted while off-screen must not spring in on the next scroll. Visible reorders
+ * should still animate without jumping the viewport.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -56,11 +50,6 @@ class ChatListScrollPlacementTest {
 
     @get:Rule
     val compose = createComposeRule()
-
-    @Before
-    fun applyProductionWorkarounds() {
-        ComposeFoundationWorkarounds.apply()
-    }
 
     private val rowHeightPx = 100
     private val viewportPx = 500

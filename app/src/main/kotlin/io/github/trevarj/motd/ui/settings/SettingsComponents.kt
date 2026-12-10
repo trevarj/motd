@@ -44,6 +44,7 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -564,6 +565,8 @@ internal fun BackingSlider(
     accessibilityLabel: String = title,
 ) {
     val bounded = value.coerceIn(0, 100)
+    val sliderState = remember { SliderState(bounded.toFloat(), trackRange = 0f..100f) }
+    sliderState.value = bounded.toFloat()
     val interactionSource = remember { MutableInteractionSource() }
     val percent =
         if (bounded == 0) offLabel else stringResource(R.string.settings_font_size_percent, bounded)
@@ -573,9 +576,8 @@ internal fun BackingSlider(
             Text(percent, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
-            value = bounded.toFloat(),
+            state = sliderState,
             onValueChange = { onValue(it.roundToInt().coerceIn(0, 100)) },
-            valueRange = 0f..100f,
             interactionSource = interactionSource,
             thumb = {
                 Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {

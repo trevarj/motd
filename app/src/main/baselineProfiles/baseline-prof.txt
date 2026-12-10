@@ -8622,10 +8622,6 @@ SPLio/github/trevarj/motd/service/WakeCause;->$values()[Lio/github/trevarj/motd/
 SPLio/github/trevarj/motd/service/WakeCause;-><clinit>()V
 SPLio/github/trevarj/motd/service/WakeCause;-><init>(Ljava/lang/String;I)V
 SPLio/github/trevarj/motd/service/WakeCause;->values()[Lio/github/trevarj/motd/service/WakeCause;
-Lio/github/trevarj/motd/ui/ComposeFoundationWorkarounds;
-SPLio/github/trevarj/motd/ui/ComposeFoundationWorkarounds;-><clinit>()V
-SPLio/github/trevarj/motd/ui/ComposeFoundationWorkarounds;-><init>()V
-SPLio/github/trevarj/motd/ui/ComposeFoundationWorkarounds;->apply()V
 Lio/github/trevarj/motd/ui/about/AboutViewModel_HiltModules$KeyModule;
 SPLio/github/trevarj/motd/ui/about/AboutViewModel_HiltModules$KeyModule;->provide()Z
 Lio/github/trevarj/motd/ui/about/AboutViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
