@@ -4598,7 +4598,8 @@ internal fun ChatContent(
                                         .heightIn(min = if (compactHeader) 36.dp else 48.dp)
                                         .then(
                                             if (compactHeader) {
-                                                Modifier.padding(end = 16.dp)
+                                                // The title slot already leaves 8.dp at the end, even without actions.
+                                                Modifier.padding(end = 8.dp)
                                             } else if (titleClickLabel != null) {
                                                 Modifier.clickable(onClickLabel = titleClickLabel) {
                                                     buffer?.let { onOpenChannelInfo(it.id) }

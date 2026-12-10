@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -43,10 +45,13 @@ internal fun CalendarDayPicker(
             ) { Text(stringResource(R.string.action_ok)) }
         },
         dismissButton = {
-            if (onClear != null) {
-                TextButton(onClick = onClear, colors = readableTextButtonColors(), modifier = Modifier.testTag("date_picker_clear")) { Text(stringResource(R.string.network_activity_clear)) }
+            // DatePickerDialog puts the whole dismiss slot in one Box.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onClear != null) {
+                    TextButton(onClick = onClear, colors = readableTextButtonColors(), modifier = Modifier.testTag("date_picker_clear")) { Text(stringResource(R.string.network_activity_clear)) }
+                }
+                TextButton(onClick = onDismiss, colors = readableTextButtonColors()) { Text(stringResource(R.string.action_cancel)) }
             }
-            TextButton(onClick = onDismiss, colors = readableTextButtonColors()) { Text(stringResource(R.string.action_cancel)) }
         },
     ) {
         if (LocalConfiguration.current.locales[0].language == "en") {
