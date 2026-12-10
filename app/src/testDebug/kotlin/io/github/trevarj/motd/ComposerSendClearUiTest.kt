@@ -3581,6 +3581,9 @@ class ComposerSendClearUiTest {
     fun paddedSelfContinuationMentionDismissesSelectionBeforeRoutingProfile() = assertSelfContinuationMentionSelection(NickMentionStyle.CHIP)
 
     private fun assertSelfContinuationMentionSelection(style: NickMentionStyle) {
+        val application = RuntimeEnvironment.getApplication()
+        shadowOf(application).grantPermissions("${application.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+
         val row =
             MessageEntity(
                 id = 702,

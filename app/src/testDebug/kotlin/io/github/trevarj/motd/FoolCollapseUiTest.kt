@@ -110,6 +110,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadow.api.Shadow
@@ -201,6 +203,11 @@ class FoolCollapseUiTest {
         compose.runOnIdle { assertNull(nativeCopyView()) }
     }
 
+    private fun grantDynamicReceiverPermission() {
+        val application = RuntimeEnvironment.getApplication()
+        shadowOf(application).grantPermissions("${application.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+    }
+
     private fun assertSelectionBodyAndWholeCopy(layout: LayoutDensity) {
         val raw = "\u0002Alpha\u0002 @middle\nhttps://example.org/path?q=full#fragment"
         val plain = "Alpha @middle\nhttps://example.org/path?q=full#fragment"
@@ -227,6 +234,7 @@ class FoolCollapseUiTest {
             text.performTouchInput { longClick(layoutResult.getBoundingBox(ordinaryBodyOffset).center) }
         }
         try {
+            grantDynamicReceiverPermission()
             compose.setContent {
                 val configuration = LocalViewConfiguration.current
                 SideEffect { touchSlop = configuration.touchSlop }
@@ -345,6 +353,7 @@ class FoolCollapseUiTest {
     fun liveConcealmentRemovesSelectedBodyAndNativeHandlesWithoutReopening() {
         val fixture = FoolTimelineFixture()
         try {
+            grantDynamicReceiverPermission()
             compose.setContent { fixture.Content() }
             holdMessageBubble("a")
             compose.onNodeWithTag("message_action_select_text").performClick()
@@ -370,6 +379,7 @@ class FoolCollapseUiTest {
     fun hiddenRevealRevocationRemovesSelectionEvenWhileExpanded() {
         val fixture = FoolTimelineFixture()
         try {
+            grantDynamicReceiverPermission()
             compose.setContent { fixture.Content() }
             toggleAll()
             holdMessageBubble("c")
@@ -390,6 +400,7 @@ class FoolCollapseUiTest {
     fun globalRestoreRemovesSelectionFromExpandedCollapsedFool() {
         val fixture = FoolTimelineFixture()
         try {
+            grantDynamicReceiverPermission()
             compose.setContent { fixture.Content() }
             toggleAll()
             holdMessageBubble("b")
