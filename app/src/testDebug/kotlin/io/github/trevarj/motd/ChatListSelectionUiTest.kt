@@ -394,11 +394,12 @@ class ChatListSelectionUiTest {
     }
 
     @Test
-    @Config(qualifiers = "w280dp-h600dp", fontScale = 2f)
+    @Config(qualifiers = "w280dp-h600dp-260dpi", fontScale = 2f)
     fun longMetadataLeavesRoomForReadableTitleAndPreview() {
         val title = "#build-room-updates"
         val preview = "Build logs are ready for review"
         val timestamp = "Wednesday evening after the final nightly build"
+        val prioritized = mutableStateOf(false)
         compose.setContent {
             MotdTheme(
                 dynamicColor = false,
@@ -412,6 +413,8 @@ class ChatListSelectionUiTest {
                             networkName = "Long community network name",
                             lastMessageSender = "very-long-build-bot-nickname",
                             lastMessageText = preview,
+                            pinned = prioritized.value,
+                            anchorOrder = 0.takeIf { prioritized.value },
                             unreadCount = 12,
                             mentionCount = 4,
                         ),
@@ -431,14 +434,64 @@ class ChatListSelectionUiTest {
             return layouts.single()
         }
 
+        val ordinaryTimeWidth = layoutOf(timestamp).size.width
+        val ordinaryPreviewWidth = layoutOf(preview).size.width
+        compose.runOnIdle { prioritized.value = true }
+        val prioritizedTime = layoutOf(timestamp)
+        assertEquals(ordinaryTimeWidth, prioritizedTime.size.width)
         val titleLayout = layoutOf(title)
         val previewLayout = layoutOf(preview)
+        assertEquals(ordinaryPreviewWidth, previewLayout.size.width)
         assertEquals("Long names can wrap at large text sizes", 2, titleLayout.lineCount)
         assertTrue("The reader can identify the conversation (${titleLayout.size})", titleLayout.getLineEnd(1, visibleEnd = true) >= "#build".length)
         assertTrue("The reader can see the first word of the preview (${previewLayout.size})", previewLayout.getLineEnd(0, visibleEnd = true) >= "Build".length)
-        assertTrue("The full custom time stays accessible but cannot crowd out the chat", layoutOf(timestamp).isLineEllipsized(0))
-        compose.onNodeWithTag("chatlist_row_mention_badge", useUnmergedTree = true).assertIsDisplayed()
+        assertTrue("The full custom time stays accessible but cannot crowd out the chat", prioritizedTime.isLineEllipsized(0))
+
+        fun badgeBounds(tag: String) =
+            compose
+                .onNodeWithTag(tag, useUnmergedTree = true)
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
+
+        val anchor = badgeBounds("chatlist_row_anchor")
+        val pin = badgeBounds("chatlist_row_pin")
+        val time = compose.onNodeWithText(timestamp, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val mentions = badgeBounds("chatlist_row_mention_badge")
         compose.onNodeWithTag("chatlist_row_unread_badge", useUnmergedTree = true).assertIsDisplayed()
+        assertTrue("Anchor $anchor and pin $pin precede time $time", anchor.center.x < pin.center.x && pin.center.x < time.center.x)
+        assertTrue("Mention badge $mentions is on the line below pin $pin", pin.center.y < mentions.center.y)
+    }
+
+    @Test fun priorityMarkersMirrorInRtlAndRemainVisibleWithoutATimestamp() {
+        val previewTime = mutableStateOf<Long?>(1L)
+        val timestamp = "09:42"
+        compose.setContent {
+            MotdTheme(
+                dynamicColor = false,
+                timestampConfig = TimestampConfig(format = TimeFormat.CUSTOM, customPattern = "'$timestamp'"),
+            ) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    ChatListRowItem(
+                        row = row().copy(pinned = true, anchorOrder = 0, previewTime = previewTime.value),
+                        showNetworkChip = false,
+                        onClick = {},
+                        onLongClick = {},
+                    )
+                }
+            }
+        }
+
+        val anchor = compose.onNodeWithTag("chatlist_row_anchor", useUnmergedTree = true)
+        val pin = compose.onNodeWithTag("chatlist_row_pin", useUnmergedTree = true)
+        val time = compose.onNodeWithText(timestamp, useUnmergedTree = true)
+        assertTrue(time.getUnclippedBoundsInRoot().right < pin.getUnclippedBoundsInRoot().left)
+        assertTrue(pin.getUnclippedBoundsInRoot().right < anchor.getUnclippedBoundsInRoot().left)
+
+        compose.runOnIdle { previewTime.value = null }
+        time.assertDoesNotExist()
+        anchor.assertIsDisplayed()
+        pin.assertIsDisplayed()
     }
 
     @Test fun typing_replaces_only_its_chat_preview_until_cleared_or_ineligible() {

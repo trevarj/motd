@@ -212,12 +212,20 @@ internal fun chatListPreviewSender(
 
 private val ChatCardMetadataWidth = Modifier.chatCardWidthShare(4)
 private val ChatCardBadgeWidth = Modifier.chatCardWidthShare(3)
+private val ChatCardPrioritySize = 14.dp
+private val ChatCardPriorityGap = 4.dp
+private val ChatCardTimestampWidths = List(3) { count -> Modifier.chatCardWidthShare(4, priorityCount = count) }
 
-private fun Modifier.chatCardWidthShare(divisor: Int): Modifier =
+private fun Modifier.chatCardWidthShare(
+    divisor: Int,
+    priorityCount: Int = 0,
+): Modifier =
     layout { measurable, constraints ->
         val metadataConstraints =
             if (constraints.hasBoundedWidth) {
-                constraints.copy(maxWidth = (constraints.maxWidth / divisor).coerceAtLeast(constraints.minWidth))
+                val priorityWidth = if (priorityCount == 0) 0 else priorityCount * (ChatCardPrioritySize.roundToPx() + ChatCardPriorityGap.roundToPx())
+                val maxWidth = constraints.maxWidth / divisor + priorityWidth
+                constraints.copy(maxWidth = maxWidth.coerceIn(constraints.minWidth, constraints.maxWidth))
             } else {
                 constraints
             }
@@ -228,8 +236,7 @@ private fun Modifier.chatCardWidthShare(divisor: Int): Modifier =
 /**
  * One chat-list row: avatar, display name, supporting network/last-message line, relative time, and
  * unread/mention badges. Muted rows use subdued semantic colors with a bell-off glyph.
- * Pinned rows carry a small inline [Icons.Outlined.PushPin] beside the name (there is no separate
- * "Pinned" section; pinning gives the row global list priority).
+ * Anchor and pin markers sit before the time, independently of unread and mention badges.
  *
  * Friend rows keep a trailing [Icons.Filled.Star] and nick-colored titles.
  */
@@ -352,94 +359,104 @@ fun ChatListRowItem(
             Spacer(Modifier.width(12.dp))
         }
         val previewTime = row.previewTime
-        val alignTime = if (previewTime != null) Modifier.alignByBaseline() else Modifier
-        Column(modifier = Modifier.weight(1f).then(alignTime)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // The presence dot loses its avatar anchor when avatars are hidden, so it leads the
-                // title line instead: query presence stays visible either way.
-                if (hideAvatar && queryPresence != null) {
-                    PresenceBadge(
-                        visual = presenceBadgeVisual(queryPresence),
-                        tag = "chatlist_presence_${queryPresence.name.lowercase()}",
-                        modifier = Modifier.padding(end = 6.dp),
+        val priorityCount = (if (row.anchorOrder != null) 1 else 0) + (if (row.pinned) 1 else 0)
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val alignTime = if (previewTime != null) Modifier.alignByBaseline() else Modifier
+                Row(modifier = Modifier.weight(1f).then(alignTime), verticalAlignment = Alignment.CenterVertically) {
+                    if (hideAvatar && queryPresence != null) {
+                        PresenceBadge(
+                            visual = presenceBadgeVisual(queryPresence),
+                            tag = "chatlist_presence_${queryPresence.name.lowercase()}",
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
+                    }
+                    val typography = MaterialTheme.typography.titleMedium
+                    val titleStyle = remember(typography) { typography.copy(textDirection = TextDirection.Content) }
+                    Text(
+                        text = displayTitle ?: profileLabels?.first ?: dickordChannelLabel(row.displayName, dickordEnabled),
+                        style = titleStyle,
+                        fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Medium,
+                        color = readingColor,
+                        maxLines = if (with(LocalDensity.current) { titleStyle.fontSize.toDp() >= 24.dp }) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (isFriend) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            modifier = Modifier.padding(start = 4.dp).size(14.dp),
+                            tint = if (row.muted) MaterialTheme.colorScheme.onSurfaceVariant else nickColor,
+                        )
+                    }
+                    if (row.muted) {
+                        Icon(
+                            imageVector = Icons.Filled.NotificationsOff,
+                            contentDescription = null,
+                            modifier = Modifier.padding(start = 4.dp).size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (showDickordBadge && activeDickordChannel) {
+                        Spacer(Modifier.width(6.dp))
+                        NetworkChip(
+                            name = stringResource(R.string.dickord_badge),
+                            dimmed = true,
+                            modifier = ChatCardMetadataWidth,
+                        )
+                    }
+                    if (showNetworkChip) {
+                        Spacer(Modifier.width(6.dp))
+                        NetworkChip(
+                            name = row.networkName,
+                            dimmed = true,
+                            modifier = ChatCardMetadataWidth,
+                        )
+                    }
+                    if (syncIndicator != ChatListSyncIndicator.NONE) {
+                        Spacer(Modifier.width(6.dp))
+                        SyncStatusBadgeContent(syncIndicator)
+                    }
                 }
-                val typography = MaterialTheme.typography.titleMedium
-                val titleStyle = remember(typography) { typography.copy(textDirection = TextDirection.Content) }
-                Text(
-                    text = displayTitle ?: profileLabels?.first ?: dickordChannelLabel(row.displayName, dickordEnabled),
-                    style = titleStyle,
-                    fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Medium,
-                    color = readingColor,
-                    maxLines = if (with(LocalDensity.current) { titleStyle.fontSize.toDp() >= 24.dp }) 2 else 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (isFriend) {
-                    Icon(
-                        imageVector = Icons.Filled.Star,
-                        contentDescription = null,
-                        modifier =
-                            Modifier
-                                .padding(start = 4.dp)
-                                .size(14.dp),
-                        tint = if (row.muted) MaterialTheme.colorScheme.onSurfaceVariant else nickColor,
-                    )
-                }
-                if (row.anchorOrder != null) {
-                    Icon(
-                        imageVector = Icons.Outlined.Anchor,
-                        contentDescription = stringResource(R.string.anchored_chats),
-                        modifier = Modifier.testTag("chatlist_row_anchor").padding(start = 4.dp).size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (row.pinned) {
-                    // Inline pin marker (replaces the former "Pinned" section); subtle, unread-neutral.
-                    Icon(
-                        imageVector = Icons.Outlined.PushPin,
-                        contentDescription = stringResource(R.string.chatlist_pinned),
-                        modifier =
-                            Modifier
-                                .testTag("chatlist_row_pin")
-                                .padding(start = 4.dp)
-                                .size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (row.muted) {
-                    Icon(
-                        imageVector = Icons.Filled.NotificationsOff,
-                        contentDescription = null,
-                        modifier =
-                            Modifier
-                                .padding(start = 4.dp)
-                                .size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                // Network belongs to buffer identity, so it rides the title line (trailing the
-                // status icons); keeping it off the preview line avoids a two-chip collision
-                // with the sender label.
-                if (showDickordBadge && activeDickordChannel) {
-                    Spacer(Modifier.width(6.dp))
-                    NetworkChip(
-                        name = stringResource(R.string.dickord_badge),
-                        dimmed = true,
-                        modifier = ChatCardMetadataWidth,
-                    )
-                }
-                if (showNetworkChip) {
-                    Spacer(Modifier.width(6.dp))
-                    NetworkChip(
-                        name = row.networkName,
-                        dimmed = true,
-                        modifier = ChatCardMetadataWidth,
-                    )
-                }
-                if (syncIndicator != ChatListSyncIndicator.NONE) {
-                    Spacer(Modifier.width(6.dp))
-                    SyncStatusBadgeContent(syncIndicator)
+                if (previewTime != null || priorityCount > 0) {
+                    Row(
+                        modifier = if (previewTime != null) ChatCardTimestampWidths[priorityCount].then(alignTime) else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(ChatCardPriorityGap),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (row.anchorOrder != null) {
+                            Icon(
+                                imageVector = Icons.Outlined.Anchor,
+                                contentDescription = stringResource(R.string.anchored_chats),
+                                modifier = Modifier.testTag("chatlist_row_anchor").size(ChatCardPrioritySize),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (row.pinned) {
+                            Icon(
+                                imageVector = Icons.Outlined.PushPin,
+                                contentDescription = stringResource(R.string.chatlist_pinned),
+                                modifier = Modifier.testTag("chatlist_row_pin").size(ChatCardPrioritySize),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (previewTime != null) {
+                            val formatTimestamp = LocalChatListTimeFormatter.current ?: rememberRelativeChatTimeFormatter()
+                            val labelStyle = MaterialTheme.typography.labelSmall
+                            Text(
+                                text = formatTimestamp(previewTime),
+                                style = remember(labelStyle) { labelStyle.copy(fontFeatureSettings = "tnum") },
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
             profileLabels?.second?.let { secondary ->
@@ -454,142 +471,127 @@ fun ChatListRowItem(
             }
             Spacer(Modifier.size(2.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val nicks = typingNicks?.collectAsStateWithLifecycle()?.value.orEmpty()
-                if (nicks.isNotEmpty()) {
-                    val portal = dickordEnabled && isDickordPortalConversation(row.type, row.displayName)
-                    TypingIndicatorRow(
-                        summary = typingText(LocalContext.current, if (portal) nicks.map { dickordNickLabel(it, true) } else nicks),
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = previewColor,
-                    )
-                } else {
-                    // Channel previews lead with a sender label chip (no colon, which collided
-                    // with nick mentions in the message text); queries read cleaner without it.
-                    val lastMessage = row.lastMessageText
-                    val preview = chatListMessagePreview(lastMessage)
-                    val sender = chatListPreviewSender(row.type, lastMessage, row.lastMessageSender)
-                    if (sender != null) {
-                        SenderLabel(
-                            sender = dickordNickLabel(sender, dickordEnabled),
-                            color =
-                                LocalNickColors.current.nick(
-                                    sender,
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                            unread = isUnread,
-                            modifier = ChatCardMetadataWidth,
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    val nicks = typingNicks?.collectAsStateWithLifecycle()?.value.orEmpty()
+                    if (nicks.isNotEmpty()) {
+                        val portal = dickordEnabled && isDickordPortalConversation(row.type, row.displayName)
+                        TypingIndicatorRow(
+                            summary = typingText(LocalContext.current, if (portal) nicks.map { dickordNickLabel(it, true) } else nicks),
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = previewColor,
                         )
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    if (preview is ChatListMessagePreview.Voice) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(18.dp)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                                tint =
-                                    MaterialTheme.colorScheme.readableForeground(
-                                        MaterialTheme.colorScheme.primary,
-                                        MaterialTheme.colorScheme.primary
-                                            .copy(alpha = 0.14f)
-                                            .compositeOver(paintedRow),
-                                        minimumContrast = 3.0,
+                    } else {
+                        // Keep the sender separate from nick mentions inside the message body.
+                        val lastMessage = row.lastMessageText
+                        val preview = chatListMessagePreview(lastMessage)
+                        val sender = chatListPreviewSender(row.type, lastMessage, row.lastMessageSender)
+                        if (sender != null) {
+                            SenderLabel(
+                                sender = dickordNickLabel(sender, dickordEnabled),
+                                color =
+                                    LocalNickColors.current.nick(
+                                        sender,
+                                        MaterialTheme.colorScheme.onSurfaceVariant,
                                     ),
-                                modifier = Modifier.size(14.dp),
+                                unread = isUnread,
+                                modifier = ChatCardMetadataWidth,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        if (preview is ChatListMessagePreview.Voice) {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(18.dp)
+                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = null,
+                                    tint =
+                                        MaterialTheme.colorScheme.readableForeground(
+                                            MaterialTheme.colorScheme.primary,
+                                            MaterialTheme.colorScheme.primary
+                                                .copy(alpha = 0.14f)
+                                                .compositeOver(paintedRow),
+                                            minimumContrast = 3.0,
+                                        ),
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(5.dp))
+                        }
+                        Text(
+                            text =
+                                when (preview) {
+                                    is ChatListMessagePreview.Text -> {
+                                        androidx.compose.ui.text
+                                            .AnnotatedString(preview.value)
+                                    }
+
+                                    is ChatListMessagePreview.Voice -> {
+                                        androidx.compose.ui.text.AnnotatedString(
+                                            preview.durationMs?.let {
+                                                stringResource(R.string.chatlist_voice_message_with_duration, formatAudioDuration(it))
+                                            } ?: stringResource(R.string.chatlist_voice_message),
+                                        )
+                                    }
+                                },
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isUnread) FontWeight.Medium else FontWeight.Normal,
+                            color = previewColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                if (badges.mutedActivity != null || badges.mentions != null || badges.unread != null ||
+                    (badges.recoveryNeeded && !activityRecoveryInProgress)
+                ) {
+                    FlowRow(
+                        modifier = ChatCardBadgeWidth,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        badges.mutedActivity?.let { count ->
+                            MutedActivityBadge(
+                                count = count,
+                                lowerBound = badges.mutedActivityIncomplete,
+                                modifier = Modifier.testTag("chatlist_row_muted_activity_badge"),
                             )
                         }
-                        Spacer(Modifier.width(5.dp))
+                        badges.mentions?.let { count ->
+                            MentionBadge(
+                                count = count,
+                                lowerBound = badges.mentionsIncomplete,
+                                modifier = Modifier.testTag("chatlist_row_mention_badge"),
+                            )
+                        }
+                        badges.unread?.let { count ->
+                            UnreadBadge(
+                                count = count,
+                                lowerBound = badges.unreadIncomplete,
+                                modifier = Modifier.testTag("chatlist_row_unread_badge"),
+                            )
+                        }
+                        if (badges.advertisedActivity && !activityRecoveryInProgress) {
+                            AdvertisedActivityDot(
+                                modifier = Modifier.testTag("chatlist_row_advertised_activity_dot"),
+                            )
+                        }
+                        if (badges.historyIncomplete && !activityRecoveryInProgress) {
+                            HistoryIncompleteBadge(
+                                modifier = Modifier.testTag("chatlist_row_history_incomplete"),
+                            )
+                        }
                     }
-                    Text(
-                        text =
-                            when (preview) {
-                                is ChatListMessagePreview.Text -> {
-                                    androidx.compose.ui.text
-                                        .AnnotatedString(preview.value)
-                                }
-
-                                is ChatListMessagePreview.Voice -> {
-                                    androidx.compose.ui.text.AnnotatedString(
-                                        preview.durationMs?.let {
-                                            stringResource(R.string.chatlist_voice_message_with_duration, formatAudioDuration(it))
-                                        } ?: stringResource(R.string.chatlist_voice_message),
-                                    )
-                                }
-                            },
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (isUnread) FontWeight.Medium else FontWeight.Normal,
-                        color = previewColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(
-            modifier = alignTime,
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (previewTime != null) {
-                val formatTimestamp = LocalChatListTimeFormatter.current ?: rememberRelativeChatTimeFormatter()
-                val labelStyle = MaterialTheme.typography.labelSmall
-                Text(
-                    text = formatTimestamp(previewTime),
-                    style = remember(labelStyle) { labelStyle.copy(fontFeatureSettings = "tnum") },
-                    fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = ChatCardMetadataWidth,
-                )
-            }
-            FlowRow(
-                modifier = ChatCardBadgeWidth,
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                badges.mutedActivity?.let { count ->
-                    MutedActivityBadge(
-                        count = count,
-                        lowerBound = badges.mutedActivityIncomplete,
-                        modifier = Modifier.testTag("chatlist_row_muted_activity_badge"),
-                    )
-                }
-                badges.mentions?.let { count ->
-                    MentionBadge(
-                        count = count,
-                        lowerBound = badges.mentionsIncomplete,
-                        modifier = Modifier.testTag("chatlist_row_mention_badge"),
-                    )
-                }
-                badges.unread?.let { count ->
-                    UnreadBadge(
-                        count = count,
-                        lowerBound = badges.unreadIncomplete,
-                        modifier = Modifier.testTag("chatlist_row_unread_badge"),
-                    )
-                }
-                if (badges.advertisedActivity && !activityRecoveryInProgress) {
-                    AdvertisedActivityDot(
-                        modifier = Modifier.testTag("chatlist_row_advertised_activity_dot"),
-                    )
-                }
-                if (badges.historyIncomplete && !activityRecoveryInProgress) {
-                    HistoryIncompleteBadge(
-                        modifier = Modifier.testTag("chatlist_row_history_incomplete"),
-                    )
                 }
             }
         }
