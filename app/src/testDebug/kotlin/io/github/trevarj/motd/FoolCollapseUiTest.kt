@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -91,6 +92,7 @@ import io.github.trevarj.motd.ui.chat.ConversationLayoutState
 import io.github.trevarj.motd.ui.chat.ConversationPresenceState
 import io.github.trevarj.motd.ui.chat.EntryPositionState
 import io.github.trevarj.motd.ui.chat.FoolCollapseChip
+import io.github.trevarj.motd.ui.chat.FoolMessageCard
 import io.github.trevarj.motd.ui.chat.descendantViews
 import io.github.trevarj.motd.ui.components.FoolVisibilityExample
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -486,16 +488,43 @@ class FoolCollapseUiTest {
     }
 
     @Test
+    fun longFoolSenderDoesNotChangeHeaderHeightOnReveal() {
+        val expanded = mutableStateOf(false)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Box(Modifier.width(160.dp)) {
+                    FoolMessageCard("very-long-irc-nickname-".repeat(3), expanded.value, "fool_header", { expanded.value = !expanded.value }) {
+                        Text("Revealed message")
+                    }
+                }
+            }
+        }
+        val header = compose.onNodeWithTag("fool_header").assertHeightIsAtLeast(48.dp)
+        val closedHeight = header.fetchSemanticsNode().boundsInRoot.height
+        header.performClick()
+        compose.onNodeWithText("Revealed message", useUnmergedTree = true).assertIsDisplayed()
+        assertEquals(closedHeight, header.fetchSemanticsNode().boundsInRoot.height, 1f)
+    }
+
+    @Test
     fun collapsedFoolContentHasIntermediateHeightInBothDirections() {
         val fixture = FoolTimelineFixture()
         try {
             compose.setContent { fixture.Content() }
             compose.mainClock.autoAdvance = false
             val host = compose.onNodeWithTag("chat_fool_content_fool-b", useUnmergedTree = true)
-            val collapsed = host.fetchSemanticsNode().boundsInRoot.height
-            val card = compose.onNodeWithTag("chat_message_fool-b", useUnmergedTree = true).assertHeightIsAtLeast(48.dp)
-            assertTrue(card.fetchSemanticsNode().boundsInRoot.width < host.fetchSemanticsNode().boundsInRoot.width)
-            card.performClick()
+            val messageTag = "chat_message_fool-b"
+            val collapseTag = "chat_fool_collapse_fool-b"
+            val closedHeader = compose.onNodeWithTag(messageTag, useUnmergedTree = true)
+            val openHeader = compose.onNodeWithTag(collapseTag, useUnmergedTree = true)
+            val bodyText = compose.onNodeWithText("B body", useUnmergedTree = true)
+            val collapsedBounds = host.fetchSemanticsNode().boundsInRoot
+            val collapsed = collapsedBounds.height
+            val initialHeader = closedHeader.assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode()
+            val headerWidth = initialHeader.boundsInRoot.width
+            assertEquals(collapsedBounds.width, headerWidth, 1f)
+            bodyText.assertDoesNotExist()
+            closedHeader.performClick()
             compose.mainClock.advanceTimeByFrame()
             compose.waitForIdle()
             compose.mainClock.advanceTimeBy(64)
@@ -503,12 +532,26 @@ class FoolCollapseUiTest {
             val opening = host.fetchSemanticsNode().boundsInRoot.height
             compose.mainClock.advanceTimeBy(1_000)
             compose.waitForIdle()
-            val expanded = host.fetchSemanticsNode().boundsInRoot.height
+            val expandedBounds = host.fetchSemanticsNode().boundsInRoot
+            val expanded = expandedBounds.height
             assertTrue("expanded content must be taller than its placeholder", expanded > collapsed + 4f)
             assertTrue("Show must have a real intermediate height", opening > collapsed + 1f && opening < expanded - 1f)
-            compose.onNodeWithTag("chat_fool_collapse_fool-b").performClick()
+            val expandedHeader = openHeader.assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode()
+            assertEquals(initialHeader.id, expandedHeader.id)
+            assertEquals(headerWidth, expandedHeader.boundsInRoot.width, 1f)
+            assertEquals(expandedBounds.width, expandedHeader.boundsInRoot.width, 1f)
+            val body =
+                compose
+                    .onNode(hasTestTag(messageTag) and !hasAnyAncestor(hasTestTag(collapseTag)), useUnmergedTree = true)
+                    .assertIsDisplayed()
+                    .fetchSemanticsNode()
+            assertTrue("The message body must sit below the header", expandedHeader.boundsInRoot.bottom <= body.boundsInRoot.top)
+            bodyText.assertIsDisplayed()
+            openHeader.performClick()
+            compose.runOnIdle { Snapshot.sendApplyNotifications() }
             compose.mainClock.advanceTimeByFrame()
             compose.waitForIdle()
+            bodyText.assertDoesNotExist()
             compose.mainClock.advanceTimeBy(64)
             compose.waitForIdle()
             val closing = host.fetchSemanticsNode().boundsInRoot.height
@@ -516,6 +559,10 @@ class FoolCollapseUiTest {
             compose.mainClock.advanceTimeBy(1_000)
             compose.waitForIdle()
             assertEquals(collapsed, host.fetchSemanticsNode().boundsInRoot.height, 1f)
+            val restoredHeader = closedHeader.assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode()
+            assertEquals(initialHeader.id, restoredHeader.id)
+            assertEquals(headerWidth, restoredHeader.boundsInRoot.width, 1f)
+            bodyText.assertDoesNotExist()
         } finally {
             compose.mainClock.autoAdvance = true
             fixture.close()

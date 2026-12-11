@@ -46,10 +46,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -78,6 +80,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -833,10 +836,7 @@ fun MessageList(
                     remember(msg.serverTime, newer.serverTime) { dayStart(msg.serverTime) == dayStart(newer.serverTime) }
             val mentionAttention = foolPolicy.mentionAttention(msg, directMessage)
 
-            // Column (not Box): MessageRow emits several vertical siblings — the collapse chip,
-            // bubble, retry row, and read-marker/day dividers. A Box would stack them on top of one
-            // another (dividers over message text; the fool-collapse chip trapped behind the bubble).
-            // A Column lays them out top-to-bottom so each affordance owns its own space and taps.
+            val attachedFoolCard = foolMode == FoolsMode.COLLAPSE
             val rowContent: @Composable (Modifier, Boolean) -> Unit = { rowModifier, renderExpanded ->
                 // Outgoing AnimatedContent branches must not overwrite the current row's metrics.
                 val activeMetrics = contentMetrics.takeIf { !isFool || renderExpanded == expanded }
@@ -845,11 +845,11 @@ fun MessageList(
                     modifier =
                         rowModifier
                             .fillMaxWidth()
-                            .then(highlight)
-                            .then(if (activeMetrics != null) Modifier.onSizeChanged { activeMetrics.fullHeightPx = it.height } else Modifier)
-                            .then(if (activeMetrics != null) Modifier.onGloballyPositioned { activeMetrics.senderCoordinates = it } else Modifier),
+                            .then(if (attachedFoolCard) Modifier else highlight)
+                            .then(if (activeMetrics != null && !attachedFoolCard) Modifier.onSizeChanged { activeMetrics.fullHeightPx = it.height } else Modifier)
+                            .then(if (activeMetrics != null && !attachedFoolCard) Modifier.onGloballyPositioned { activeMetrics.senderCoordinates = it } else Modifier),
                 ) {
-                    if ((foolMode == FoolsMode.COLLAPSE || foolMode == FoolsMode.HIDE) && !renderExpanded) {
+                    if (foolMode == FoolsMode.HIDE && !renderExpanded) {
                         activeMetrics?.let { metrics ->
                             SideEffect {
                                 metrics.leadingGapPx = 0
@@ -857,17 +857,20 @@ fun MessageList(
                                 metrics.senderBody = null
                             }
                         }
-                        FoolPlaceholderRow(
+                        FoolTimelineRow(
                             msg = msg,
-                            modifier = Modifier,
-                            dickordEnabled = dickordEnabled,
                             older = older,
                             readMarkerTime = readMarkerTime,
                             readMarkerLabel = readMarkerLabel,
                             seam = rowSeam(msg, older, timelineSeams),
                             onLoadGap = onLoadGap,
-                            onExpand = { onToggleFool(msg.id) },
-                        )
+                        ) {
+                            FoolPlaceholder(
+                                sender = dickordNickLabel(msg.sender, dickordEnabled),
+                                modifier = Modifier.testTag(messageTag(msg)),
+                                onExpand = { onToggleFool(msg.id) },
+                            )
+                        }
                         return@Column
                     }
                     if (
@@ -891,6 +894,7 @@ fun MessageList(
                                 readMarkerLabel = readMarkerLabel,
                                 seam = rowSeam(msg, older, timelineSeams),
                                 onLoadGap = onLoadGap,
+                                attachedFoolCard = attachedFoolCard,
                                 onExpand = { expanded = true },
                             )
                             return@Column
@@ -922,9 +926,8 @@ fun MessageList(
                         readMarkerLabel = readMarkerLabel,
                         seam = rowSeam(msg, older, timelineSeams),
                         onLoadGap = onLoadGap,
-                        // An expanded fool row shows a small tap-to-re-collapse chip above its bubble so the
-                        // toggle is bidirectional without stealing the bubble's long-press/link taps (#9).
-                        onCollapseFool = if (isFool) ({ onToggleFool(msg.id) }) else null,
+                        onCollapseFool = if (isFool && !attachedFoolCard) ({ onToggleFool(msg.id) }) else null,
+                        attachedFoolCard = attachedFoolCard,
                         senderIsFriend = !msg.isSelf && msg.matchesConfiguredActor(friends, identityRules),
                         reactions = msg.msgid?.let(reactionChips).orEmpty(),
                         knownNicks = knownNicks,
@@ -981,7 +984,36 @@ fun MessageList(
                 onRunningChanged = onLiveEntryRunningChanged,
                 modifier = placementModifier,
                 content = { rowModifier ->
-                    if (isFool) {
+                    if (attachedFoolCard) {
+                        if (!expanded && contentMetrics != null) {
+                            SideEffect {
+                                contentMetrics.leadingGapPx = 0
+                                contentMetrics.senderRow = null
+                                contentMetrics.senderBody = null
+                            }
+                        }
+                        FoolTimelineRow(
+                            msg = msg,
+                            modifier =
+                                rowModifier
+                                    .onSizeChanged { contentMetrics?.fullHeightPx = it.height }
+                                    .onGloballyPositioned { contentMetrics?.senderCoordinates = it },
+                            older = older,
+                            readMarkerTime = readMarkerTime,
+                            readMarkerLabel = readMarkerLabel,
+                            seam = rowSeam(msg, older, timelineSeams),
+                            onLoadGap = onLoadGap,
+                        ) {
+                            FoolMessageCard(
+                                sender = dickordNickLabel(msg.sender, dickordEnabled),
+                                expanded = expanded,
+                                tag = if (expanded) foolCollapseTag(msg.msgid, msg.id) else messageTag(msg),
+                                modifier = Modifier.testTag("chat_fool_content_${msg.msgid ?: msg.id}"),
+                                headerModifier = highlight,
+                                onToggle = { onToggleFool(msg.id) },
+                            ) { rowContent(Modifier, true) }
+                        }
+                    } else if (isFool) {
                         val foolContent: @Composable (Modifier) -> Unit = { contentModifier ->
                             if (foolMode == FoolsMode.BLUR) {
                                 io.github.trevarj.motd.ui.components.FoolMessageScope(
@@ -1992,8 +2024,8 @@ private fun MessageRow(
     onMentionLongClick: ((String) -> Unit)?,
     replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?>,
     onReplyPreviewClick: (ReplyTarget) -> Unit,
-    // Non-null for an expanded fool row: renders a "hide" chip above the bubble that re-collapses it.
     onCollapseFool: (() -> Unit)? = null,
+    attachedFoolCard: Boolean = false,
     translation: InlineTranslation? = null,
     onDismissTranslation: (Long) -> Unit = {},
     animateSendRise: Boolean = false,
@@ -2023,26 +2055,21 @@ private fun MessageRow(
     val showSender = hasDivider || showsSender(msg, older)
     val rawSender = msg.sender.ifBlank { fallbackSender.orEmpty() }
     val displaySender = timelineDisplaySender(rawSender, channelSenderPrefixes, identityRules, dickordEnabled)
-    val gap = if (hasDivider) 0.dp else bubbleGap(showSender, older != null, spacing)
+    val gap = if (hasDivider || attachedFoolCard) 0.dp else bubbleGap(showSender, older != null, spacing)
     contentMetrics?.let { metrics ->
         val leadingGapPx = with(LocalDensity.current) { gap.roundToPx() }
         SideEffect { metrics.leadingGapPx = leadingGapPx }
     }
 
-    // Outermost boundary of the row: the history break comes before the read marker, because the
-    // messages the marker separates all sit on this side of the gap.
-    TimelineSeamDivider(seam, onLoadGap)
-
-    // [showDay] is the boundary between this row and its OLDER neighbour, which the reversed list
-    // draws ABOVE this one, so the chip belongs before the bubble like every other divider here.
-    // Emitting it last put it below the bubble, i.e. against the newer neighbour, one row too low.
-    if (showDay) DaySeparator(timeMs = msg.serverTime)
-
-    if (showNewDivider) {
-        NewMessagesDivider(
-            label = readMarkerLabel ?: stringResource(R.string.chat_new_messages),
-            modifier = Modifier.testTag("chat_read_marker_divider"),
-        )
+    if (!attachedFoolCard) {
+        TimelineSeamDivider(seam, onLoadGap)
+        if (showDay) DaySeparator(timeMs = msg.serverTime)
+        if (showNewDivider) {
+            NewMessagesDivider(
+                label = readMarkerLabel ?: stringResource(R.string.chat_new_messages),
+                modifier = Modifier.testTag("chat_read_marker_divider"),
+            )
+        }
     }
 
     val replyTarget =
@@ -2286,7 +2313,7 @@ private fun MessageRow(
                     TimelineSender(rawSender, botDisplayName(displaySender, msg.isBot), msg.normalizedActor, msg.senderAccount, msg.isSelf),
                     opensGroup = showSender,
                     hasNick = showSender && !standaloneAudio,
-                    hasLeadingDecoration = hasDivider || onCollapseFool != null,
+                    hasLeadingDecoration = hasDivider || onCollapseFool != null || attachedFoolCard,
                 )
             }
         SideEffect { senderMetrics.senderRow = senderRow }
@@ -2587,21 +2614,20 @@ private fun QuietEbooksMessageRow(
     readMarkerLabel: String?,
     seam: RowSeam?,
     onLoadGap: (Long) -> Unit,
+    attachedFoolCard: Boolean,
     onExpand: () -> Unit,
 ) {
-    TimelineSeamDivider(seam, onLoadGap)
-    if (older == null || dayStart(msg.serverTime) != dayStart(older.serverTime)) {
-        DaySeparator(timeMs = msg.serverTime)
-    }
-    if (
-        readMarkerTime != null &&
-        msg.timelineAnchor() > readMarkerTime &&
-        (older == null || older.timelineAnchor() <= readMarkerTime)
-    ) {
-        NewMessagesDivider(
-            label = readMarkerLabel ?: stringResource(R.string.chat_new_messages),
-            modifier = Modifier.testTag("chat_read_marker_divider"),
-        )
+    if (!attachedFoolCard) {
+        TimelineSeamDivider(seam, onLoadGap)
+        if (older == null || dayStart(msg.serverTime) != dayStart(older.serverTime)) {
+            DaySeparator(timeMs = msg.serverTime)
+        }
+        if (showsUnreadDivider(msg, older, readMarkerTime)) {
+            NewMessagesDivider(
+                label = readMarkerLabel ?: stringResource(R.string.chat_new_messages),
+                modifier = Modifier.testTag("chat_read_marker_divider"),
+            )
+        }
     }
     val resources = LocalResources.current
     val preview = remember(msg.text, resources.configuration.locales) { resources.quietEbooksPreview(msg.text) }
@@ -2626,21 +2652,16 @@ private fun QuietEbooksMessageRow(
     }
 }
 
-/**
- * Body-free card for a collapsed fool's message. Day and read-marker dividers
- * match [MessageRow] so grouping boundaries stay intact when the row expands.
- */
 @Composable
-private fun FoolPlaceholderRow(
+private fun FoolTimelineRow(
     msg: MessageEntity,
     modifier: Modifier = Modifier,
-    dickordEnabled: Boolean,
     older: MessageEntity?,
     readMarkerTime: TimelineAnchor?,
     readMarkerLabel: String?,
     seam: RowSeam?,
     onLoadGap: (Long) -> Unit,
-    onExpand: () -> Unit,
+    content: @Composable () -> Unit,
 ) {
     // Same divided convention as MessageRow: a null [older] is a real edge for the unread and day
     // rules (both derived from this row alone) and an unknown one for the seam (defined by the pair).
@@ -2664,11 +2685,7 @@ private fun FoolPlaceholderRow(
                 modifier = Modifier.testTag("chat_read_marker_divider"),
             )
         }
-        FoolPlaceholder(
-            sender = dickordNickLabel(msg.sender, dickordEnabled),
-            modifier = Modifier.testTag(messageTag(msg)),
-            onExpand = onExpand,
-        )
+        content()
     }
 }
 
@@ -2717,6 +2734,70 @@ internal fun FoolPlaceholder(
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),
             )
+        }
+    }
+}
+
+private val FoolCardShape = RoundedCornerShape(8.dp)
+
+@Composable
+internal fun FoolMessageCard(
+    sender: String,
+    expanded: Boolean,
+    tag: String,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    headerModifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 2.dp)
+            .then(modifier)
+            .clip(FoolCardShape)
+            .border(1.dp, colors.outlineVariant, FoolCardShape),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag(tag)
+                    .combinedClickable(role = Role.Button, onClick = onToggle, onLongClick = onToggle.takeUnless { expanded })
+                    .background(colors.surfaceContainerHigh)
+                    .then(headerModifier)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.VisibilityOff,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = stringResource(if (expanded) R.string.chat_fool_collapse else R.string.chat_fool_hidden, sender),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = colors.onSurface,
+            )
+            Icon(
+                if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        Column(Modifier.fillMaxWidth().animateContentSize(MotdMotion.contentSize, alignment = Alignment.TopStart)) {
+            if (expanded) {
+                HorizontalDivider(color = colors.outlineVariant)
+                content()
+            }
         }
     }
 }

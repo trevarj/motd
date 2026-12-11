@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -1032,6 +1033,33 @@ class MessageTimelineUiTest {
         compose.onNodeWithText("alice joined", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("bob left", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("carol quit", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun collapsedFoolHeaderPulsesWithoutRevealingItsBody() {
+        val fool = message(1, 100, MessageKind.PRIVMSG, "collapsed prose")
+        var highlight by mutableStateOf<Long?>(null)
+        render(flowOf(PagingData.from(listOf(fool))), fools = setOf("alice"), highlightEventId = { highlight })
+        val header = compose.onNodeWithTag(messageTag(fool.id), useUnmergedTree = true)
+        val before = header.captureToImage().asAndroidBitmap()
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnIdle {
+                highlight = fool.id
+                Snapshot.sendApplyNotifications()
+            }
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(640)
+            compose.waitForIdle()
+            assertFalse(before.sameAs(header.captureToImage().asAndroidBitmap()))
+            compose.onNodeWithText(fool.text, useUnmergedTree = true).assertDoesNotExist()
+            compose.mainClock.advanceTimeBy(2_000)
+            compose.waitForIdle()
+            assertTrue(before.sameAs(header.captureToImage().asAndroidBitmap()))
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
     }
 
     @Test
@@ -2086,6 +2114,7 @@ class MessageTimelineUiTest {
         layoutDirection: () -> LayoutDirection = { LayoutDirection.Ltr },
         systemGestureInsetPx: Int? = null,
         listState: LazyListState? = null,
+        highlightEventId: () -> Long? = { null },
         liveEntryIds: () -> Set<Long> = { emptySet() },
         timelineSeams: () -> TimelineSeamState = { TimelineSeamState() },
         showImages: () -> Boolean = { false },
@@ -2141,6 +2170,7 @@ class MessageTimelineUiTest {
                         listState = timelineState,
                         selectionMessageId = selectionMessageId,
                         liveEntryIds = liveEntryIds(),
+                        highlightEventId = highlightEventId(),
                         networkId = 1,
                         bufferId = 1,
                         ebooksQuietFeed = quietFeed,

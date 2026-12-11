@@ -2,7 +2,6 @@ package io.github.trevarj.motd.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -25,7 +24,7 @@ import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
 import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.service.prepareReplyDelivery
 import io.github.trevarj.motd.ui.chat.FoolCollapseChip
-import io.github.trevarj.motd.ui.chat.FoolPlaceholder
+import io.github.trevarj.motd.ui.chat.FoolMessageCard
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 /** Fixed illustrative outcomes, not a second Smart-presence predicate. Checked against the real SQL. */
@@ -107,11 +106,13 @@ internal fun FoolVisibilityExample(mode: FoolsMode) {
             }
 
             FoolsMode.COLLAPSE -> {
-                if (expanded) {
-                    FoolCollapseChip("Alex", "fool_example_collapse_again", modifier = Modifier.heightIn(min = 48.dp)) { expanded = false }
+                FoolMessageCard(
+                    sender = "Alex",
+                    expanded = expanded,
+                    tag = if (expanded) "fool_example_collapse_again" else "fool_example_placeholder",
+                    onToggle = { expanded = !expanded },
+                ) {
                     MessageBubble("Alex", stringResource(R.string.settings_chat_preview_message), presenceExample[0].serverTime, false, MessageKind.PRIVMSG, true)
-                } else {
-                    FoolPlaceholder("Alex", Modifier.testTag("fool_example_placeholder"), onExpand = { expanded = true })
                 }
             }
 
