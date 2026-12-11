@@ -1,0 +1,4 @@
+- Hiding a Soju network keeps its chat history and folder assignments. Show it again to pick up where you left off.
+- Pin and anchor icons now sit beside chat timestamps.
+- Collapsed Fools messages take up less space. Two-Line mention rails have rounded ends and still join across adjacent mentions.
+- Opening the keyboard in a loaded chat takes less layout work without losing the send animation.
