@@ -17,10 +17,12 @@ import io.github.trevarj.motd.data.prefs.ThemeMode
 import io.github.trevarj.motd.service.DeliveryMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -253,7 +255,9 @@ class PushInstanceCoordinatorTest {
 
         override fun observeAll(): Flow<List<NetworkEntity>> = flow
 
-        override suspend fun connectable(): List<NetworkEntity> = flow.value.filter { it.autoConnect }
+        override fun observeVisible(): Flow<List<NetworkEntity>> = flow.map { nets -> nets.filterNot { it.hiddenLocally } }
+
+        override suspend fun connectable(): List<NetworkEntity> = flow.value.filter { it.autoConnect && !it.hiddenLocally }
 
         override suspend fun byId(id: Long): NetworkEntity? = flow.value.firstOrNull { it.id == id }
 
@@ -318,6 +322,16 @@ class PushInstanceCoordinatorTest {
                         autoRegainPreferredNick = autoRegainPreferredNick ?: it.autoRegainPreferredNick,
                         routePrivateNoticesToServer = routePrivateNoticesToServer ?: it.routePrivateNoticesToServer,
                     )
+                }
+        }
+
+        override suspend fun setBouncerChildHidden(
+            id: Long,
+            hidden: Boolean,
+        ) {
+            flow.value =
+                flow.value.map {
+                    if (it.id == id && it.role == NetworkRole.BOUNCER_CHILD) it.copy(hiddenLocally = hidden) else it
                 }
         }
 
@@ -433,24 +447,26 @@ class PushInstanceCoordinatorTest {
             assertEquals(setOf("9"), up.unregistered.toSet())
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun start_collects_and_reconciles_from_live_streams() {
-        // The coordinator collects on its own Dispatchers.Default scope, so drive real time.
-        val up = FakeUnifiedPushApi(acked = "dist.a")
-        val settings = FakeSettingsRepository(DeliveryMode.UNIFIED_PUSH)
-        val dao = FakeNetworkDao(listOf(net(1L), net(2L, autoConnect = false)))
-        val coordinator = PushInstanceCoordinator(settings, dao, FakePushPrefs(), up, scope = applicationScope)
+    fun start_collects_and_reconciles_when_a_child_is_hidden() =
+        runTest {
+            val up = FakeUnifiedPushApi(acked = "dist.a")
+            val settings = FakeSettingsRepository(DeliveryMode.UNIFIED_PUSH)
+            val dao = FakeNetworkDao(listOf(net(1L), net(2L, autoConnect = false), net(9L).copy(role = NetworkRole.BOUNCER_CHILD)))
+            val prefs = FakePushPrefs(mutableMapOf(9L to "https://e/9"))
+            val coordinator = PushInstanceCoordinator(settings, dao, prefs, up, scope = backgroundScope)
 
-        coordinator.start()
-        coordinator.start() // idempotent: second call must not double-collect
+            coordinator.start()
+            coordinator.start()
+            runCurrent()
+            assertEquals(listOf("1", "9"), up.registered)
+            assertTrue(up.unregistered.isEmpty())
 
-        // Poll for the collect to run (real background dispatcher).
-        val deadline = System.currentTimeMillis() + 2_000
-        while (up.registered.isEmpty() && System.currentTimeMillis() < deadline) {
-            Thread.sleep(10)
+            up.registered.clear()
+            dao.setBouncerChildHidden(9L, hidden = true)
+            runCurrent()
+            assertEquals(listOf("1"), up.registered)
+            assertEquals(listOf("9"), up.unregistered)
         }
-
-        // Only the autoConnect network (1) is desired; idempotent start => single registration.
-        assertEquals(listOf("1"), up.registered)
-    }
 }

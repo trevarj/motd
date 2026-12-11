@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.trevarj.motd.data.db.NetworkDao
+import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.service.ConnectionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -27,8 +28,8 @@ import org.unifiedpush.android.connector.data.PushMessage
  * UnifiedPush entry point. Distributors deliver endpoint lifecycle callbacks and encrypted push
  * bodies here, one per-network `instance` string.
  *
- * Instance scheme: `instance = networkId.toString()`. Non-numeric or unknown-network instances
- * are logged, ignored, and `unregisterApp`-ed as stale hygiene.
+ * Instance scheme: `instance = networkId.toString()`. Non-numeric instances and those for
+ * missing or locally hidden networks are logged, ignored, and `unregisterApp`-ed as stale hygiene.
  *
  * Callback signatures:
  *   onNewEndpoint(context, endpoint: PushEndpoint, instance)
@@ -142,14 +143,13 @@ class MotdPushReceiver : MessagingReceiver() {
     }
 
     /**
-     * Map a UnifiedPush `instance` string to a known network row id. Non-numeric or
-     * unknown-network instances are logged, ignored, and `unregisterApp`-ed (stale hygiene).
+     * Map a UnifiedPush `instance` string to a visible network row id, unregistering stale instances.
      */
     private suspend fun resolveInstance(
         e: PushEntryPoint,
         instance: String,
     ): Long? =
-        when (val decision = classifyInstance(instance) { id -> e.networkDao().byId(id) != null }) {
+        when (val decision = classifyInstance(instance) { id -> e.networkDao().byId(id) }) {
             is InstanceDecision.Known -> {
                 decision.networkId
             }
@@ -200,20 +200,20 @@ internal sealed interface InstanceDecision {
         val networkId: Long,
     ) : InstanceDecision
 
-    /** Non-numeric or refers to a network row that does not exist — should be unregistered. */
+    /** Non-numeric or refers to an absent or locally hidden network — should be unregistered. */
     data object Stale : InstanceDecision
 }
 
 /**
  * Pure classification of a UnifiedPush `instance` string (`instance = networkId.toString()`).
- * Non-numeric instances, or numeric instances whose row is absent, are [InstanceDecision.Stale].
+ * Non-numeric instances, or numeric instances whose row is absent or hidden, are [InstanceDecision.Stale].
  * Extracted from [MotdPushReceiver] so the stale-instance hygiene is unit-testable without an
  * Android context.
  */
 internal suspend inline fun classifyInstance(
     instance: String,
-    exists: (Long) -> Boolean,
+    findNetwork: (Long) -> NetworkEntity?,
 ): InstanceDecision {
     val id = instance.toLongOrNull() ?: return InstanceDecision.Stale
-    return if (exists(id)) InstanceDecision.Known(id) else InstanceDecision.Stale
+    return if (findNetwork(id)?.hiddenLocally == false) InstanceDecision.Known(id) else InstanceDecision.Stale
 }

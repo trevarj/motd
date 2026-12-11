@@ -11,6 +11,7 @@ import io.github.trevarj.motd.data.db.MessageDao
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkIdentityEntity
+import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.ReactionEntity
 import io.github.trevarj.motd.data.db.SearchHit
 import io.github.trevarj.motd.data.db.buffer
@@ -827,6 +828,53 @@ class GlobalFeedPagingDbTest {
             assertTrue(strict.invalid)
             val fallback = GlobalFeedPagingSource(db, spec, ActivityFilter.REACTIONS)
             assertTrue(fallback.refresh(key = null, loadSize = 2).data.isEmpty())
+        }
+
+    @Test
+    fun hidingAndShowingAChildRefreshesFeedAndActivityWithoutLosingRows() =
+        runTest {
+            val root = db.networkDao().insert(network("bouncer").copy(role = NetworkRole.BOUNCER_ROOT))
+            val child = network("child").copy(role = NetworkRole.BOUNCER_CHILD, parentId = root, bouncerNetId = "child")
+            val childId = db.networkDao().insert(child)
+            val room = db.bufferDao().insert(buffer(childId, "#child"))
+            val ids =
+                db.messageDao().insertAll(
+                    listOf(
+                        message(bufferA, "unaffected", serverTime = 10, dedupKey = "unaffected", hasMention = true),
+                        message(room, "mention", serverTime = 20, dedupKey = "mention", hasMention = true)
+                            .copy(keywordMatch = KeywordMatch.ALERT),
+                        message(room, "own parent", serverTime = 30, dedupKey = "parent", isSelf = true, msgid = "parent"),
+                    ),
+                )
+            db.reactionDao().upsert(activityReaction(ids[2], at = 40, actor = "alice", room = room))
+            val visibleIds =
+                mapOf(
+                    null to ids.reversed(),
+                    ActivityFilter.ALL to ids.reversed(),
+                    ActivityFilter.MENTIONS to listOf(ids[1], ids[0]),
+                    ActivityFilter.KEYWORDS to listOf(ids[1]),
+                    ActivityFilter.REACTIONS to listOf(ids[2]),
+                )
+            val sources = visibleIds.keys.associateWith { GlobalFeedPagingSource(db, MessageVisibilitySpec(), it) }
+            for ((filter, source) in sources) {
+                assertEquals(visibleIds[filter], source.refresh(key = null, loadSize = 10).data.map { it.message.id })
+            }
+
+            db.networkDao().update(child.copy(id = childId, hiddenLocally = true))
+            assertTrue(sources.values.all { it.invalid })
+            for (filter in visibleIds.keys) {
+                val hiddenPage = GlobalFeedPagingSource(db, MessageVisibilitySpec(), filter).refresh(key = null, loadSize = 10)
+                val expected =
+                    when (filter) {
+                        ActivityFilter.REACTIONS, ActivityFilter.KEYWORDS -> emptyList()
+                        else -> listOf(ids[0])
+                    }
+                assertEquals(expected, hiddenPage.data.map { it.message.id })
+            }
+
+            db.networkDao().update(child.copy(id = childId))
+            val restored = GlobalFeedPagingSource(db, MessageVisibilitySpec(), ActivityFilter.ALL).refresh(key = null, loadSize = 10)
+            assertEquals(ids.reversed(), restored.data.map { it.message.id })
         }
 
     @Test

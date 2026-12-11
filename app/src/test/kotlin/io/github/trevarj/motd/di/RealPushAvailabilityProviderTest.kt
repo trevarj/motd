@@ -6,6 +6,7 @@ import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.irc.client.IrcClient
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.push.NetworkPushHealth
+import io.github.trevarj.motd.push.PushCapability
 import io.github.trevarj.motd.push.PushRegistrationState
 import io.github.trevarj.motd.push.WebPushRegistrar
 import io.github.trevarj.motd.service.CertPrompt
@@ -130,6 +131,28 @@ class RealPushAvailabilityProviderTest {
 
             provider.availability().test {
                 assertEquals(PushSetupStatus.WAITING_FOR_SERVER, awaitItem().setupStatus)
+            }
+        }
+
+    @Test
+    fun hidden_child_does_not_count_toward_push_availability() =
+        runTest {
+            val states = MutableStateFlow<Map<Long, IrcClientState>>(mapOf(2L to readyWithCap))
+            val hidden = network(2L).copy(role = NetworkRole.BOUNCER_CHILD, hiddenLocally = true)
+            val registered = NetworkPushHealth(capability = PushCapability.SUPPORTED, registrationState = PushRegistrationState.ACTIVE)
+            val provider =
+                RealPushAvailabilityProvider(
+                    connectionManager = FakeConnectionManager(states),
+                    hasDistributor = { true },
+                    networks = flowOf(listOf(network(1L), hidden)),
+                    health = flowOf(mapOf(hidden.id to registered)),
+                )
+
+            provider.availability().test {
+                val availability = awaitItem()
+                assertFalse(availability.selectable)
+                assertEquals(1, availability.eligibleNetworks)
+                assertEquals(0, availability.protectedNetworks)
             }
         }
 

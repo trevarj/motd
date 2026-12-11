@@ -14,6 +14,7 @@ import io.github.trevarj.motd.data.db.MuteBacklogSuppression
 import io.github.trevarj.motd.data.db.NetworkBufferToolRow
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkIgnoreEntity
+import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.NotificationChannelRow
 import io.github.trevarj.motd.data.db.ReactionEntity
 import io.github.trevarj.motd.data.db.SearchHit
@@ -57,6 +58,16 @@ interface NetworkRepository {
         }
     }
 
+    suspend fun setBouncerChildShown(
+        id: Long,
+        shown: Boolean,
+    ) {
+        val current = networkById(id) ?: return
+        if (current.role == NetworkRole.BOUNCER_CHILD) {
+            updateNetwork(current.copy(hiddenLocally = !shown))
+        }
+    }
+
     suspend fun deleteNetwork(id: Long)
 
     /**
@@ -72,7 +83,7 @@ interface NetworkRepository {
     /** Point read (drives NetworkSettings/Bouncer screens; delegates to NetworkDao.byId). */
     suspend fun networkById(id: Long): NetworkEntity?
 
-    /** Local BOUNCER_CHILD mirrors of a soju root (delegates to NetworkDao.childrenOf). */
+    /** Local BOUNCER_CHILD mirrors of a soju root, including hidden children. */
     suspend fun childrenOf(rootId: Long): List<NetworkEntity>
 }
 

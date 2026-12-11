@@ -47,7 +47,7 @@ import io.github.trevarj.motd.data.saved.SavedMessagesDao
         MemberEntity::class,
         DccTransferEntity::class,
     ],
-    version = 64,
+    version = 65,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -1364,6 +1364,13 @@ val MIGRATION_63_64 =
         }
     }
 
+val MIGRATION_64_65 =
+    object : Migration(64, 65) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE networks ADD COLUMN hiddenLocally INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
 /**
  * The complete registered upgrade path, single-sourced so the runtime builder (DbModule) and the
  * migration tests cannot drift apart.
@@ -1440,6 +1447,7 @@ val ALL_MIGRATIONS: Array<Migration> =
         MIGRATION_61_62,
         MIGRATION_62_63,
         MIGRATION_63_64,
+        MIGRATION_64_65,
     )
 
 private fun legacyReactionNormalizedSender(column: String): String = "replace(replace(replace(replace(lower($column), '[', '{'), ']', '}'), '\\', '|'), '~', '^')"

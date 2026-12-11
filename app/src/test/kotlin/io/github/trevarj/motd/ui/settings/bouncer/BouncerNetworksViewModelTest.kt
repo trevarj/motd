@@ -15,7 +15,9 @@ import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.repo.ChatFolderRepository
 import io.github.trevarj.motd.data.repo.NetworkRepository
+import io.github.trevarj.motd.data.repo.NetworkRepositoryImpl
 import io.github.trevarj.motd.data.sync.EventProcessor
 import io.github.trevarj.motd.data.sync.MessageNotifier
 import io.github.trevarj.motd.data.sync.TypingTrackerImpl
@@ -35,6 +37,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -182,8 +185,8 @@ class BouncerNetworksViewModelTest {
     fun `soju deletion only removes the exact mirror after a current structured acknowledgement`() =
         runTest(dispatcher) {
             val root = rootNetwork()
-            val child = root.copy(id = 2L, role = NetworkRole.BOUNCER_CHILD, parentId = root.id, bouncerNetId = "42")
-            val other = child.copy(id = 3L, bouncerNetId = "43")
+            val child = root.copy(id = 2L, role = NetworkRole.BOUNCER_CHILD, parentId = root.id, bouncerNetId = "42", hiddenLocally = true)
+            val other = child.copy(id = 3L, bouncerNetId = "43", hiddenLocally = false)
             val children = mutableListOf(child, other)
             var storedRoot: NetworkEntity? = root
             val repository =
@@ -229,6 +232,8 @@ class BouncerNetworksViewModelTest {
             val row =
                 viewModel.state.value.rows
                     .single()
+            assertEquals(child.id, row.childNetworkId)
+            assertEquals(false, row.shownInMotd)
 
             storedRoot = null
             viewModel.deleteFromBouncer(row)
@@ -312,6 +317,86 @@ class BouncerNetworksViewModelTest {
         }
 
     @Test
+    fun `local visibility keeps network ids chats and folder assignments`() =
+        runTest(dispatcher) {
+            val networkDao = database.networkDao()
+            val root = rootNetwork()
+            networkDao.insert(root)
+            val firstId =
+                networkDao.insert(
+                    root.copy(
+                        id = 0,
+                        role = NetworkRole.BOUNCER_CHILD,
+                        parentId = root.id,
+                        bouncerNetId = "42",
+                        hiddenLocally = true,
+                        autoConnect = false,
+                    ),
+                )
+            val repository = NetworkRepositoryImpl(networkDao)
+            val transport = SojuTransport()
+            val client = readyClient(transport)
+            transport.feed(":soju BOUNCER NETWORK 43 name=Libera")
+            runCurrent()
+            val connections = FakeConnectionManager(emptyMap()).apply { this.client = client }
+            val viewModel = BouncerNetworksViewModel(repository, connections, FakeBouncerServClient, database.messageDao())
+            viewModel.init(root.id, importAllByDefault = true)
+            viewModel.state.first { it.root != null }
+            connections.connectionStates.value = mapOf(root.id to client.state.value)
+            val loaded = viewModel.state.first { it.listingLoaded }
+            val initialRows = loaded.rows.associateBy { it.netId }
+            assertEquals(firstId, initialRows.getValue("42").childNetworkId)
+            assertEquals(false, initialRows.getValue("42").shownInMotd)
+            val secondId = checkNotNull(initialRows.getValue("43").childNetworkId)
+            val childIds = mapOf("42" to firstId, "43" to secondId)
+
+            val buffers = database.bufferDao()
+            val channelId =
+                buffers.insert(BufferEntity(networkId = firstId, name = "#room", displayName = "#room", type = BufferType.CHANNEL, joined = true))
+            val dmId = buffers.insert(BufferEntity(networkId = secondId, name = "alice", displayName = "Alice", type = BufferType.QUERY))
+            val folders = ChatFolderRepository(database)
+            val channelFolder = folders.create("Channels")
+            val dmFolder = folders.create("DMs")
+            folders.assign(listOf(channelId), channelFolder)
+            folders.assign(listOf(dmId), dmFolder)
+            val assignments = mapOf(channelId to channelFolder, dmId to dmFolder)
+            val chatNetworks = mapOf(channelId to firstId, dmId to secondId)
+
+            suspend fun assertVisibility(vararg visibleIds: Long) {
+                val visible = visibleIds.toSet()
+                val rows = viewModel.state.value.rows
+                assertEquals(childIds, rows.associate { it.netId to it.childNetworkId })
+                assertEquals(visible, rows.filter { it.shownInMotd }.map { it.childNetworkId }.toSet())
+                val networks = repository.observeNetworks().first()
+                assertEquals(visible + root.id, networks.map { it.id }.toSet())
+                assertEquals(assignments.filterKeys { chatNetworks.getValue(it) in visible }, buffers.observeChatList().first().associate { it.bufferId to it.folderId })
+                assertEquals(channelFolder, buffers.observeById(channelId)?.folderId)
+                assertEquals(dmFolder, buffers.observeById(dmId)?.folderId)
+            }
+
+            fun firstRow(): BouncerNetRow {
+                val rows = viewModel.state.value.rows
+                return rows.single { it.netId == "42" }
+            }
+
+            assertVisibility(secondId)
+            viewModel.setNetworkShown(firstRow(), true).join()
+            assertVisibility(firstId, secondId)
+            viewModel.setNetworkShown(firstRow(), false).join()
+            assertVisibility(secondId)
+            viewModel.refresh().join()
+            assertVisibility(secondId)
+            viewModel.setNetworkShown(firstRow(), true).join()
+            assertVisibility(firstId, secondId)
+            viewModel.setAllShown(false).join()
+            assertVisibility()
+            viewModel.setAllShown(true).join()
+            assertVisibility(firstId, secondId)
+            assertEquals(false, repository.networkById(firstId)?.autoConnect)
+            assertEquals(true, repository.networkById(secondId)?.autoConnect)
+        }
+
+    @Test
     fun `only an exact deletion notification removes stored child history`() =
         runTest(dispatcher) {
             val rootId = database.networkDao().insert(rootNetwork())
@@ -325,6 +410,7 @@ class BouncerNetworksViewModelTest {
             val mapper = EventMapper({ "motd" }, { Isupport() })
             processor.process(childId, checkNotNull(mapper.map(IrcMessage.parse(":alice!user@host PRIVMSG #room :retained history"))))
             assertEquals(1, database.messageDao().countForBuffer(bufferId))
+            NetworkRepositoryImpl(database.networkDao()).setBouncerChildShown(childId, shown = false)
 
             val malformed =
                 listOf(

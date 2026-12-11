@@ -8,6 +8,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.data.prefs.KeywordMatch
 import io.github.trevarj.motd.data.repo.SUPPRESS_UNREAD
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -778,6 +779,53 @@ class AllMigrationsTest {
             }
         }
 
+    @Test
+    fun migrateVersion64ToCurrent_keepsExistingSojuChatsVisibleAndInFolders() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            legacyHelper = openExportedDatabase(context, 64)
+            legacyHelper!!.writableDatabase.apply {
+                execSQL(
+                    """INSERT INTO networks(id,name,role,parentId,bouncerNetId,host,port,tls,nick,username,realname,
+                                            saslMechanism,autoConnect,ordering,restoreAutoConnect)
+                       VALUES (1,'soju','BOUNCER_ROOT',NULL,NULL,'soju.example.org',6697,1,'me','me','Me','NONE',1,0,1),
+                              (2,'Work','BOUNCER_CHILD',1,'42','irc.example.org',6697,1,'me','me','Me','NONE',1,1,1)""",
+                )
+                execSQL("INSERT INTO chat_folders(id,displayName,normalizedName,iconKind,iconKey,ordering,expanded) VALUES (3,'Work','work','GENERIC','folder',0,1)")
+                execSQL(
+                    """INSERT INTO buffers(id,networkId,name,displayName,type,joined,membershipCycle,pinned,muted,archived,ordering,
+                                           historyComplete,dismissed,folderId)
+                       VALUES (4,2,'#team','#team','CHANNEL',1,1,0,0,0,0,0,0,3)""",
+                )
+            }
+            legacyHelper!!.close()
+            legacyHelper = null
+
+            val builder = Room.databaseBuilder(context, MotdDatabase::class.java, DB_NAME).addMigrations(*ALL_MIGRATIONS)
+            val migrated = builder.build()
+            try {
+                val networks = migrated.networkDao()
+                val chats = migrated.bufferDao().observeChatList()
+                assertEquals(listOf(1L, 2L), networks.observeVisible().first().map { it.id })
+                assertEquals(3L, chats.first().single().folderId)
+                networks.setBouncerChildHidden(2, true)
+            } finally {
+                migrated.close()
+            }
+            val reopened = builder.build()
+            try {
+                val chats = reopened.bufferDao().observeChatList()
+                assertTrue(chats.first().isEmpty())
+                assertEquals(mapOf(3L to listOf(4L)), reopened.chatFolderDao().observeMemberships().first())
+                reopened.networkDao().setBouncerChildHidden(2, false)
+                val room = chats.first().single()
+                assertEquals(4L, room.bufferId)
+                assertEquals(3L, room.folderId)
+            } finally {
+                reopened.close()
+            }
+        }
+
     private fun openExportedDatabase(
         context: Context,
         version: Int,
@@ -808,6 +856,6 @@ class AllMigrationsTest {
         const val DB_NAME = "all-migrations-test.db"
 
         /** Mirrors the CLASS-retained `@Database` version for the migrated database check. */
-        const val DECLARED_VERSION = 64
+        const val DECLARED_VERSION = 65
     }
 }

@@ -54,6 +54,7 @@ class WebPushRegistrar
             networkId: Long,
             endpoint: String,
         ): Boolean {
+            if (networkDao?.byId(networkId)?.hiddenLocally == true) return false
             pushPrefs.setEndpointFor(networkId, endpoint)
             healthStore.endpointReceived(networkId, endpoint)
             val keys = loadOrCreateKeys()
@@ -66,6 +67,7 @@ class WebPushRegistrar
          */
         suspend fun reRegisterIfNeeded(networkId: Long): Boolean {
             val endpoint = pushPrefs.endpointFor(networkId) ?: return false
+            if (networkDao?.byId(networkId)?.hiddenLocally == true) return false
             // A new IRC connection has not proved that its old WEBPUSH subscription is still armed.
             // Keep the socket alive until this exact endpoint has been registered again.
             healthStore.waitingForServer(networkId)

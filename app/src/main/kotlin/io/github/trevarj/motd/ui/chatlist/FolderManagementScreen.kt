@@ -87,6 +87,7 @@ import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 data class FolderManagementState(
     val folders: List<ChatFolderEntity> = emptyList(),
     val chats: List<ChatListRow> = emptyList(),
+    val memberships: Map<Long, List<Long>> = emptyMap(),
 )
 
 @HiltViewModel
@@ -97,7 +98,7 @@ class FolderManagementViewModel
         buffers: BufferRepository,
     ) : ViewModel() {
         val state: StateFlow<FolderManagementState?> =
-            combine(folders.observeFolders(), buffers.observeChatList(), ::FolderManagementState)
+            combine(folders.observeFolders(), buffers.observeChatList(), folders.observeMemberships(), ::FolderManagementState)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         fun move(
@@ -326,11 +327,11 @@ internal fun FolderEditorContent(
                     name = existing?.displayName.orEmpty(),
                     icon = if (existing == null) FolderIconRef() else FolderIconRef(existing.iconKind, existing.iconKey),
                     members =
-                        if (existing == null) {
-                            emptySet()
-                        } else {
-                            chats.mapNotNullTo(mutableSetOf()) { if (it.folderId == folderId) it.bufferId else null }
-                        },
+                        state
+                            ?.memberships
+                            ?.get(folderId)
+                            .orEmpty()
+                            .toSet(),
                 ),
             )
         }

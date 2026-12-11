@@ -3805,8 +3805,17 @@ class EventProcessorTest {
             val original = checkNotNull(db.messageDao().byMsgid(room.id, "channel-msg"))
             saved.setSaved(original.id, true)
             val snapshot = saved.observe().first().single()
+            val network = checkNotNull(db.networkDao().byId(networkId))
+            db.networkDao().update(network.copy(hiddenLocally = true))
+            assertTrue(saved.observe().first().isEmpty())
+            assertNull(saved.resolveSource(snapshot.id))
+            assertTrue(saved.observeSaved(original.id).first())
+
             db.bufferDao().deleteBuffer(room.id)
             assertNull(saved.resolveSource(snapshot.id))
+            assertTrue(saved.observe().first().isEmpty())
+            db.networkDao().update(network)
+            assertEquals(snapshot, saved.observe().first().single())
 
             val rejoined = BufferStore(db).getOrCreate(networkId, "#chan", "#CHAN", BufferType.CHANNEL)
             assertNotEquals(room.id, rejoined.id)

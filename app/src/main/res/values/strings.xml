@@ -2011,7 +2011,7 @@
     <string name="bouncer_commands_verified">Commands verified</string>
     <string name="bouncer_commands_unverified">Commands unverified</string>
     <string name="bouncer_probe_again">Check commands again</string>
-    <string name="bouncer_networks_help">Networks come from soju’s machine-readable listing. “Shown in motd” controls the local chat mirror; editing changes the bouncer itself.</string>
+    <string name="bouncer_networks_help">“Shown in motd” controls which chats you see on this device. Hiding a network keeps its chats and folders. Editing changes the bouncer itself.</string>
     <string name="bouncer_network_create_title">Add Network</string>
     <string name="bouncer_network_update_title">Edit %1$s</string>
     <string name="bouncer_network_create_help">Use a complete IRC URL, such as ircs://irc.libera.chat:6697. Passwords and connect commands are never saved in app history.</string>

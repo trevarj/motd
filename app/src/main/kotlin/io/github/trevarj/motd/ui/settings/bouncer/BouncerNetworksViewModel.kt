@@ -114,35 +114,32 @@ class BouncerNetworksViewModel
 
         fun probeCapabilities() = viewModelScope.launch { probeInline() }
 
-        /** Insert the local BOUNCER_CHILD mirror; no-op if the netId is already imported. */
-        fun importNetwork(row: BouncerNetRow) =
-            viewModelScope.launch {
-                val root = _state.value.root ?: return@launch
-                missingBouncerChildren(root, listOf(row), networkRepository.childrenOf(rootNetworkId))
-                    .forEach { networkRepository.addNetwork(it) }
-                refreshInline()
-            }
+        fun setNetworkShown(
+            row: BouncerNetRow,
+            shown: Boolean,
+        ) = setShown(listOf(row), shown)
 
-        /** Remove only the local mirror; the bouncer keeps the network. */
-        fun removeLocal(row: BouncerNetRow) =
-            viewModelScope.launch {
-                row.childNetworkId?.let { networkRepository.deleteNetwork(it) }
-                refreshInline()
-            }
+        fun setAllShown(shown: Boolean) = setShown(_state.value.rows, shown)
 
-        fun setAllImported(imported: Boolean) =
-            viewModelScope.launch {
-                val root = _state.value.root ?: return@launch
-                val children = networkRepository.childrenOf(rootNetworkId)
-                if (imported) {
-                    missingBouncerChildren(root, _state.value.rows, children)
-                        .forEach { networkRepository.addNetwork(it) }
-                } else {
-                    children.forEach { networkRepository.deleteNetwork(it.id) }
+        private fun setShown(
+            rows: List<BouncerNetRow>,
+            shown: Boolean,
+        ) = viewModelScope.launch {
+            val root = _state.value.root ?: return@launch
+            autoImportPending = false
+            val children = networkRepository.childrenOf(root.id)
+            val childrenByNetId = children.associateBy { it.bouncerNetId }
+            for (row in rows) {
+                val child = childrenByNetId[row.netId]
+                if (child != null && child.hiddenLocally == shown) {
+                    networkRepository.setBouncerChildShown(child.id, shown)
                 }
-                autoImportPending = false
-                refreshInline()
             }
+            if (shown) {
+                missingBouncerChildren(root, rows, children).forEach { networkRepository.addNetwork(it) }
+            }
+            refreshInline()
+        }
 
         fun createNetwork(fields: NetworkCommandFields) {
             buildAndExecute(refreshNetworks = true) { BouncerServCommands.networkCreate(fields) }

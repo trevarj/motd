@@ -2,6 +2,7 @@ package io.github.trevarj.motd.push
 
 import android.util.Log
 import io.github.trevarj.motd.data.db.NetworkDao
+import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.PushPrefs
 import io.github.trevarj.motd.data.prefs.SettingsRepository
@@ -44,12 +45,12 @@ class PushInstanceCoordinator
             if (started) return
             started = true
             scope.launch {
-                combine(settingsRepository.settings, networkDao.observeAll()) { s, nets ->
+                combine(settingsRepository.settings, networkDao.observeVisible()) { s, nets ->
                     s.deliveryMode to nets
                 }.distinctUntilChanged().collect { (mode, networks) ->
                     val ids = pushEligibleNetworkIds(networks)
                     runCatching {
-                        healthStore.retain(networks.map { it.id }.toSet())
+                        healthStore.retain(networks.mapTo(mutableSetOf()) { it.id })
                         reconcile(mode, ids)
                     }.onFailure { Log.w(TAG, "push provider reconciliation failed", it) }
                 }
@@ -115,7 +116,7 @@ class PushInstanceCoordinator
                 scope.launch {
                     try {
                         delay(ENDPOINT_TIMEOUT_MS)
-                        if (pushPrefs.endpointFor(networkId) == null && networkDao.byId(networkId) != null) {
+                        if (pushPrefs.endpointFor(networkId) == null && networkDao.byId(networkId)?.hiddenLocally == false) {
                             healthStore.failed(networkId, "ENDPOINT_TIMEOUT")
                         }
                     } finally {
@@ -137,9 +138,11 @@ class PushInstanceCoordinator
         }
     }
 
-internal fun pushEligibleNetworkIds(networks: List<io.github.trevarj.motd.data.db.NetworkEntity>): Set<Long> =
+internal fun NetworkEntity.isPushEligible(): Boolean = autoConnect && !hiddenLocally && role != NetworkRole.BOUNCER_ROOT
+
+internal fun pushEligibleNetworkIds(networks: List<NetworkEntity>): Set<Long> =
     networks
         .asSequence()
-        .filter { it.autoConnect && it.role != NetworkRole.BOUNCER_ROOT }
+        .filter(NetworkEntity::isPushEligible)
         .map { it.id }
         .toSet()

@@ -4,7 +4,7 @@ import android.content.Context
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.trevarj.motd.data.db.NetworkDao
-import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.prefs.PushPrefs
 import io.github.trevarj.motd.di.ApplicationScope
 import io.github.trevarj.motd.service.ConnectionManager
@@ -89,7 +89,8 @@ class PushDistributorController
             connectionManager.startAll()
             networkDao
                 .allNow()
-                .filter { it.autoConnect && it.role != NetworkRole.BOUNCER_ROOT }
+                .asSequence()
+                .filter(NetworkEntity::isPushEligible)
                 .forEach { network ->
                     val endpoint = pushPrefs.endpointFor(network.id)
                     if (endpoint == null) {

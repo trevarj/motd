@@ -338,7 +338,7 @@ internal fun socketFallbackNetworkIds(
 ): Set<Long> =
     networks
         .asSequence()
-        .filter { it.autoConnect && it.role != NetworkRole.BOUNCER_ROOT }
+        .filter(NetworkEntity::isPushEligible)
         .filterNot { health[it.id]?.protects(endpoints[it.id]) == true }
         .map { it.id }
         .toSet()
@@ -351,7 +351,7 @@ internal fun pushSuspendedNetworkIds(
 ): Set<Long> =
     networks
         .asSequence()
-        .filter { it.id in wantedIds }
+        .filter { it.id in wantedIds && !it.hiddenLocally }
         .filter {
             it.role == NetworkRole.BOUNCER_ROOT || health[it.id]?.protects(endpoints[it.id]) == true
         }.map { it.id }

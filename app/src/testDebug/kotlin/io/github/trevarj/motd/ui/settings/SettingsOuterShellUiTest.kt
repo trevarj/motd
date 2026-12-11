@@ -193,8 +193,8 @@ class SettingsOuterShellUiTest {
                 rootState = IrcClientState.Ready("me", emptySet(), emptyMap()),
                 rows =
                     listOf(
-                        BouncerNetRow("1", "Libera", "irc.libera.chat", "connected", childNetworkId = 4),
-                        BouncerNetRow("2", "OFTC", "irc.oftc.net", "disconnected", childNetworkId = null),
+                        BouncerNetRow("1", "Libera", "irc.libera.chat", "connected", childNetworkId = 4, shownInMotd = true),
+                        BouncerNetRow("2", "OFTC", "irc.oftc.net", "disconnected", childNetworkId = 5, shownInMotd = false),
                     ),
                 listingLoaded = true,
                 capabilities = BouncerServCapabilities(setOf("network create"), verified = true),
@@ -210,6 +210,10 @@ class SettingsOuterShellUiTest {
                     callbacks =
                         BouncerControlCallbacks(
                             onSelectTab = { state = state.copy(selectedTab = it) },
+                            onSetNetworkShown = { row, shown ->
+                                state = state.copy(rows = state.rows.map { if (it.netId == row.netId) it.copy(shownInMotd = shown) else it })
+                            },
+                            onSetAllShown = { shown -> state = state.copy(rows = state.rows.map { it.copy(shownInMotd = shown) }) },
                             onProbe = { probed = true },
                             onClearFeedback = { state = state.copy(notice = null, error = null) },
                         ),
@@ -220,9 +224,19 @@ class SettingsOuterShellUiTest {
         compose.onNodeWithTag("bouncer_overview").assertIsDisplayed()
         compose.onNodeWithText("Home").assertIsDisplayed()
         compose.onNodeWithTag("bouncer_overview_admin").assertDoesNotExist()
+        compose.onNodeWithText("2 listed · 1 shown in motd").assertIsDisplayed()
         compose.onNodeWithTag("bouncer_overview_networks").performClick()
         compose.onNodeWithTag("bouncer_networks_panel").assertIsDisplayed()
         compose.onNodeWithTag("bouncer_overview").assertDoesNotExist()
+        compose.onNodeWithTag("bouncer_switch_1").assertIsOn()
+        compose.onNodeWithTag("bouncer_switch_2").assertIsOff().performClick()
+        compose.onNodeWithTag("bouncer_switch_2").assertIsOn()
+        compose.onNodeWithText("Unselect all").performClick()
+        compose.onNodeWithTag("bouncer_switch_1").assertIsOff()
+        compose.onNodeWithTag("bouncer_switch_2").assertIsOff()
+        compose.onNodeWithText("Select all").performClick()
+        compose.onNodeWithTag("bouncer_switch_1").assertIsOn()
+        compose.onNodeWithTag("bouncer_switch_2").assertIsOn()
         compose.runOnIdle {
             state =
                 state.copy(
@@ -328,7 +342,7 @@ class SettingsOuterShellUiTest {
         compose.runOnIdle {
             state =
                 state.copy(
-                    rows = listOf(BouncerNetRow("3", "Libera", null, "connected", childNetworkId = 4)),
+                    rows = listOf(BouncerNetRow("3", "Libera", null, "connected", childNetworkId = 4, shownInMotd = true)),
                     rootState = IrcClientState.Disconnected,
                     listingFailed = false,
                 )

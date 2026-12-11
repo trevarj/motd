@@ -196,6 +196,8 @@ class FolderManagementTopBarUiTest {
             )
         val secondChat = firstChat.copy(bufferId = 2, displayName = "#dev.two", folderId = null)
         val unrelatedChat = firstChat.copy(bufferId = 3, displayName = "#unrelated", folderId = null)
+        val hiddenChat = firstChat.copy(bufferId = 4, displayName = "#dev.hidden")
+        val memberships = mapOf(folder.id to listOf(firstChat.bufferId, hiddenChat.bufferId))
         val state = MutableStateFlow<FolderManagementState?>(null)
         val restoration = StateRestorationTester(compose)
         var saved: Triple<String, FolderIconRef, Set<Long>>? = null
@@ -221,7 +223,7 @@ class FolderManagementTopBarUiTest {
         val save = compose.onNodeWithTag("folder_save")
         name.assertDoesNotExist()
         save.assertDoesNotExist()
-        compose.runOnIdle { state.value = FolderManagementState(listOf(folder), listOf(firstChat, secondChat, unrelatedChat)) }
+        compose.runOnIdle { state.value = FolderManagementState(listOf(folder), listOf(firstChat, secondChat, unrelatedChat), memberships) }
         name.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(folder.displayName)))
 
         val checkbox = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
@@ -234,6 +236,7 @@ class FolderManagementTopBarUiTest {
             .assertIsOff()
         chatRow(secondChat.displayName).assertIsOff().performClick().assertIsOn()
         chatRow(unrelatedChat.displayName).assertIsOff()
+        chatRow(hiddenChat.displayName).assertDoesNotExist()
         compose.onAllNodes(hasClickAction() and hasAnyAncestor(checkbox), useUnmergedTree = true).assertCountEquals(0)
         name.performTextClearance()
         val search = compose.onNodeWithTag("folder_search")
@@ -242,15 +245,16 @@ class FolderManagementTopBarUiTest {
 
         val updatedChat = secondChat.copy(displayName = "#dev.renamed")
         compose.runOnIdle {
-            state.value = FolderManagementState(listOf(folder), listOf(firstChat, updatedChat, unrelatedChat))
+            state.value = FolderManagementState(listOf(folder), listOf(firstChat, updatedChat, unrelatedChat, hiddenChat), memberships)
         }
-        val expected = Triple("", FolderIconRef(), setOf(2L))
+        val expected = Triple("", FolderIconRef(), setOf(secondChat.bufferId, hiddenChat.bufferId))
 
         fun assertDraft() {
             name.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
             search.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("#dev.")))
             chatRow(firstChat.displayName).assertIsOff()
             chatRow(updatedChat.displayName).assertIsOn()
+            chatRow(hiddenChat.displayName).assertIsOn()
             compose.onNodeWithText(unrelatedChat.displayName).assertDoesNotExist()
             save.performClick()
             compose.runOnIdle { assertEquals(expected, saved) }

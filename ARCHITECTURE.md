@@ -79,6 +79,8 @@ flowchart TD
   and require a matching `BOUNCER_NETID` before becoming Ready.
   Root discovery refreshes the selector by stable bouncer network ID; a rename reconnects
   the existing child without replacing its rooms or history.
+  “Shown in motd” hides and disconnects a child locally without deleting its chats,
+  folder assignments, or history. Showing it again reuses the same child and chats.
   Deleting a network from the bouncer removes its local child only after the
   bouncer confirms deletion of that stable ID. A service reply or stale
   discovery snapshot is not confirmation.

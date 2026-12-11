@@ -1138,13 +1138,11 @@ class ConnectionManagerImpl
                         }
                     }
                 if (!shouldStart) return
-                // Seed actors from the current full set (reconcile applies autoConnect + sticky intent),
-                // then keep reconciling on every DB change. The collector no longer pre-filters: reconcile
-                // owns the wanted-set computation so manual connect/disconnect intents survive DB writes.
-                reconcile(networkDao.observeAll().first())
+                // Seed actors from visible networks; reconcile also applies autoConnect and sticky intent.
+                reconcile(networkDao.observeVisible().first())
                 val reconcileJob =
                     scope.launch {
-                        networkDao.observeAll().collect { all ->
+                        networkDao.observeVisible().collect { all ->
                             reconcile(all)
                         }
                     }
@@ -1154,7 +1152,7 @@ class ConnectionManagerImpl
                     scope.launch {
                         settings.settings.map { it.deliveryMode }.distinctUntilChanged().collect { mode ->
                             if (mode == DeliveryMode.UNIFIED_PUSH) {
-                                val all = networkDao.observeAll().first()
+                                val all = networkDao.observeVisible().first()
                                 if (appForeground && hasWantedEmbeddedReality(all)) {
                                     startForegroundKeeper()
                                 } else if (!appForeground) {
@@ -1164,7 +1162,7 @@ class ConnectionManagerImpl
                             } else {
                                 backgroundRetention.cancel()
                                 pushSuspendedIds.clear()
-                                val all = networkDao.observeAll().first()
+                                val all = networkDao.observeVisible().first()
                                 reconcile(all)
                                 // Switching INTO PERSISTENT_SOCKET has to arm the keeper itself: this mode's
                                 // socket is only persistent while the service holds the process out of the
@@ -1230,7 +1228,7 @@ class ConnectionManagerImpl
                 return
             }
             if (backgroundRetention.isRetaining) return
-            val all = networkDao.observeAll().first()
+            val all = networkDao.observeVisible().first()
             val wanted = wantedNetworkIds(all, userIntents)
             val endpoints = pushPrefs.endpoints()
             val health = pushHealthStore.snapshot()
@@ -1266,7 +1264,7 @@ class ConnectionManagerImpl
             backgroundRetention.cancel()
             pushSuspendedIds.clear()
             startAll()
-            val all = networkDao.observeAll().first()
+            val all = networkDao.observeVisible().first()
             reconcile(all)
             if (shouldArmKeeperOnForeground(settings.settings.first().deliveryMode, all)) {
                 // Start while the app is visibly foreground. Android 12+ may reject a foreground-
@@ -1436,7 +1434,7 @@ class ConnectionManagerImpl
         internal fun onAppBackgrounded() {
             appForeground = false
             scope.launch {
-                val all = networkDao.observeAll().first()
+                val all = networkDao.observeVisible().first()
                 beginEmbeddedRealityBackgroundRetention(all)
                 if (deviceIdle) maybeStopForPush()
             }
@@ -1492,7 +1490,7 @@ class ConnectionManagerImpl
          */
         private suspend fun releaseKeeperWhenPushCanOwnEverything() {
             if (appForeground || settings.settings.first().deliveryMode != DeliveryMode.UNIFIED_PUSH) return
-            val all = networkDao.observeAll().first()
+            val all = networkDao.observeVisible().first()
             val wanted = wantedNetworkIds(all, userIntents)
             val pushOwned =
                 pushSuspendedNetworkIds(
@@ -1582,6 +1580,7 @@ class ConnectionManagerImpl
             deliberate: Boolean,
         ) = actorIntentLock.withLock {
             val row = networkDao.byId(networkId) ?: return@withLock
+            if (row.hiddenLocally) return@withLock
             if (deliberate) {
                 setScheduledPause(networkId.toString(), false)
                 if (scheduledPauses.getBoolean("all", false)) setScheduledPause("all", false)
@@ -1657,6 +1656,7 @@ class ConnectionManagerImpl
                             accountRegistrationLeases.remove(networkId)
                         }
                         val row = networkDao.byId(networkId) ?: return@withLock
+                        if (row.hiddenLocally) return@withLock
                         if (lease.resumeOrdinary) {
                             userIntents[networkId] = true
                             scopedActorIds.remove(networkId)
@@ -1709,7 +1709,7 @@ class ConnectionManagerImpl
             // current socket; a healthy Ready connection is never unconditionally rebuilt. No-op until
             // started.
             if (!registry.snapshot.value.started) return
-            reconcile(networkDao.observeAll().first())
+            reconcile(networkDao.observeVisible().first())
             registry.wakeNonReady()
             registry.probeReady()
         }
@@ -1720,7 +1720,7 @@ class ConnectionManagerImpl
             val monitorChanges = mutableListOf<Long>()
             actorIntentLock.withLock {
                 val previous = networksById
-                val deletedIds = previous.keys - all.mapTo(mutableSetOf()) { it.id }
+                val removedIds = previous.keys - all.mapTo(mutableSetOf()) { it.id }
                 // Keep a synchronous lookup so buildClient can resolve a child's root bouncer row.
                 networksById = all.associateBy { it.id }
                 val suspended = notificationReplySuspensions(pushSuspendedIds, notificationRepliesInFlight)
@@ -1731,7 +1731,7 @@ class ConnectionManagerImpl
                     mapOf(
                         "configured" to all.size,
                         "wanted" to wantedIds.size,
-                        "deleted" to deletedIds.size,
+                        "removed" to removedIds.size,
                         "push_suspended" to suspended.size,
                     )
                 }
@@ -1745,11 +1745,10 @@ class ConnectionManagerImpl
                     row == null || upgrade.route != row.connectionEndpoint(bouncerRoot(row))?.stsRoute()
                 }
                 scopedActorIds.retainAll(wantedIds)
-                // Reconcile is the only teardown path a deleted row or the Doze push hand-off takes, and
-                // neither goes through [disconnect] or [stopAll], the two places that used to be able to
-                // clear a tracked pass.
+                // Reconcile tears down hidden/deleted and Doze-suspended actors without going
+                // through [disconnect] or [stopAll], so it must cancel their tracked passes here.
                 cancelCatchUpsOutside(wantedIds)
-                deletedIds.forEach {
+                removedIds.forEach {
                     accountRegistrationLeases[it]?.closeSocket()
                     processedMembershipEvents.remove(it)
                     eventProcessor.evictNetwork(it)
@@ -3028,7 +3027,7 @@ class ConnectionManagerImpl
             text: String,
         ): SendAcceptance {
             val buffer =
-                bufferDao.observeById(bufferId)
+                bufferDao.observeById(bufferId)?.takeIf { networkDao.byId(it.networkId)?.hiddenLocally == false }
                     ?: return SendAcceptance.Rejected(SendRejectionReason.BUFFER_NOT_FOUND)
             if (text.isBlank()) return SendAcceptance.Rejected(SendRejectionReason.INVALID_CONTENT)
             if (buffer.type == BufferType.SERVER && !buffer.isBouncerConsole) {
@@ -3077,6 +3076,7 @@ class ConnectionManagerImpl
                     if (scheduleConnectionPaused(networkId) || _certPrompts.value.any { it.networkId == networkId }) return@withLock
                     if (networkId in accountRegistrationLeases) return@withLock
                     val row = networkDao.byId(networkId) ?: return@withLock
+                    if (row.hiddenLocally) return@withLock
                     val parent = row.parentId?.let { networkDao.byId(it) }
                     if (row.role == NetworkRole.BOUNCER_CHILD && parent == null) return@withLock
                     retainNotificationReplyNetwork(scheduledConnectionsInFlight, networkId)
@@ -3103,7 +3103,7 @@ class ConnectionManagerImpl
                                     !appForeground && networkId in pushSuspendedIds && !notificationRepliesInFlight.containsKey(networkId)
                                 val normallyWanted =
                                     !suspended && registry.snapshot.value.started &&
-                                        networkId in wantedNetworkIds(networkDao.observeAll().first(), userIntents)
+                                        networkId in wantedNetworkIds(networkDao.observeVisible().first(), userIntents)
                                 if (!normallyWanted) {
                                     registry.disconnect(networkId)
                                     completedCatchUps.remove(networkId)
@@ -3144,7 +3144,7 @@ class ConnectionManagerImpl
             ) {
                 return ScheduledReadiness.UNAVAILABLE
             }
-            if (scheduleConnectionPaused(message.networkId) || _certPrompts.value.any { it.networkId == message.networkId }) {
+            if (network.hiddenLocally || scheduleConnectionPaused(message.networkId) || _certPrompts.value.any { it.networkId == message.networkId }) {
                 return ScheduledReadiness.PAUSED
             }
             val snapshot = registry.snapshot.value

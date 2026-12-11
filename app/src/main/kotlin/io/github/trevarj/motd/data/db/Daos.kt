@@ -4,6 +4,7 @@ import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
+import androidx.room.MapColumn
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
@@ -31,7 +32,7 @@ private const val CHAT_WALLPAPER_ROWS =
 
 private const val DIRECT_SHARE_ROOM =
     "buffers.type IN ('CHANNEL', 'QUERY') AND buffers.archived = 0 AND buffers.dismissed = 0 AND " +
-        "buffers.pendingCloseAt IS NULL AND buffers.redirectToRoomId IS NULL AND trim(buffers.displayName) != ''"
+        "buffers.pendingCloseAt IS NULL AND buffers.redirectToRoomId IS NULL AND trim(buffers.displayName) != '' AND networks.hiddenLocally = 0"
 
 data class DirectShareRoomRow(
     val id: Long,
@@ -83,6 +84,8 @@ internal fun filteredMessageSearchQuery(
             if (bufferId != null) {
                 val scope = bind(bufferId)
                 append(" AND m.bufferId = COALESCE($SEARCH_CANONICAL_BUFFER$scope), $scope)")
+            } else {
+                append(" AND n.hiddenLocally = 0")
             }
             if (startInclusive != null) append(" AND m.serverTime >= ${bind(startInclusive)}")
             if (endExclusive != null) append(" AND m.serverTime < ${bind(endExclusive)}")
@@ -208,13 +211,16 @@ interface NetworkDao {
     @Query("SELECT * FROM networks ORDER BY ordering, id")
     fun observeAll(): Flow<List<NetworkEntity>>
 
+    @Query("SELECT * FROM networks WHERE hiddenLocally = 0 ORDER BY ordering, id")
+    fun observeVisible(): Flow<List<NetworkEntity>>
+
     @Query("SELECT DISTINCT name FROM networks")
     suspend fun names(): List<String>
 
     @Query("SELECT * FROM networks WHERE id = :id")
     fun observeById(id: Long): Flow<NetworkEntity?>
 
-    @Query("SELECT * FROM networks WHERE autoConnect = 1")
+    @Query("SELECT * FROM networks WHERE autoConnect = 1 AND hiddenLocally = 0")
     suspend fun connectable(): List<NetworkEntity>
 
     @Query("SELECT * FROM networks WHERE id = :id")
@@ -253,6 +259,12 @@ interface NetworkDao {
         routePrivateNoticesToServer: Boolean?,
     )
 
+    @Query("UPDATE networks SET hiddenLocally = :hidden WHERE id = :id AND role = 'BOUNCER_CHILD'")
+    suspend fun setBouncerChildHidden(
+        id: Long,
+        hidden: Boolean,
+    )
+
     @Query("UPDATE networks SET ordering = :ordering WHERE id = :id")
     suspend fun setOrdering(
         id: Long,
@@ -267,6 +279,7 @@ interface NetworkDao {
                 ordering = stored.ordering,
                 serverIconUrl = stored.serverIconUrl,
                 bouncerNetworkName = stored.bouncerNetworkName,
+                hiddenLocally = stored.hiddenLocally,
             ),
         )
     }
@@ -475,6 +488,18 @@ interface ChatFolderDao {
     @Query("SELECT * FROM buffers WHERE folderId IS NOT NULL AND type IN ('CHANNEL', 'QUERY') AND redirectToRoomId IS NULL")
     suspend fun assignedRooms(): List<RoomEntity>
 
+    @Query("SELECT folderId, id FROM buffers WHERE folderId IS NOT NULL AND type IN ('CHANNEL', 'QUERY') AND redirectToRoomId IS NULL")
+    fun observeMemberships(): Flow<
+        Map<
+            @MapColumn(columnName = "folderId")
+            Long,
+            List<
+                @MapColumn(columnName = "id")
+                Long,
+            >,
+        >,
+    >
+
     @Query("SELECT COUNT(*) FROM buffers WHERE folderId = :folderId AND type IN ('CHANNEL', 'QUERY') AND redirectToRoomId IS NULL")
     suspend fun assignedCount(folderId: Long): Int
 
@@ -610,7 +635,10 @@ interface BufferDao {
     @Query("SELECT * FROM buffers WHERE id = :id")
     suspend fun rawById(id: RoomId): BufferEntity?
 
-    @Query("SELECT * FROM buffers WHERE id = :id AND $DIRECT_SHARE_ROOM")
+    @Query(
+        """SELECT buffers.* FROM buffers JOIN networks ON networks.id = buffers.networkId
+           WHERE buffers.id = :id AND $DIRECT_SHARE_ROOM""",
+    )
     suspend fun directShareRoom(id: RoomId): RoomEntity?
 
     @Query(
@@ -1642,6 +1670,7 @@ interface MessageDao {
            LEFT JOIN event_redirects redirect ON redirect.losingEventId = m.id
            WHERE m.kind = 'INVITE' AND m.eventPayload IS NOT NULL
              AND m.inviteState IN ('PENDING', 'JOINING', 'FAILED', 'JOINED', 'DISMISSED')
+             AND n.hiddenLocally = 0
              AND redirect.losingEventId IS NULL
              AND b.pendingCloseAt IS NULL AND b.redirectToRoomId IS NULL
            ORDER BY CASE m.inviteState
@@ -2127,6 +2156,7 @@ interface MessageDao {
         $SEARCH_ROOMS
         WHERE f.messages_fts MATCH :query
           AND (:bufferId IS NULL OR m.bufferId = COALESCE($SEARCH_CANONICAL_BUFFER:bufferId), :bufferId))
+          AND (:bufferId IS NOT NULL OR n.hiddenLocally = 0)
           AND $SEARCH_KINDS
         $SEARCH_TIME_ORDER, CASE WHEN :bufferId IS NOT NULL THEN m.timelineOrder END DESC, $SEARCH_ID_LIMIT
         """,
@@ -3779,7 +3809,7 @@ internal const val CHAT_LIST_SQL =
             AND b.advertisedLatestTime / 1000 > COALESCE(lm.serverTime, 0) / 1000)
             AS advertisedUnread
     FROM visible_buffers b
-    JOIN networks n ON n.id = b.networkId
+    JOIN networks n ON n.id = b.networkId AND n.hiddenLocally = 0
     LEFT JOIN network_identity ni ON ni.networkId = b.networkId
     LEFT JOIN messages lm ON lm.id = (
         SELECT m.id FROM messages m

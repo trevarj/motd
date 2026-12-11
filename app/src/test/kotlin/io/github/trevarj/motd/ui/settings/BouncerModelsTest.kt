@@ -8,6 +8,7 @@ import io.github.trevarj.motd.ui.settings.bouncer.mergeBouncerRows
 import io.github.trevarj.motd.ui.settings.bouncer.missingBouncerChildren
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BouncerModelsTest {
@@ -36,6 +37,7 @@ class BouncerModelsTest {
         assertEquals("irc.libera.chat", rows[0].host)
         assertEquals("connected", rows[0].bouncerState)
         assertEquals(7L, rows[0].childNetworkId)
+        assertTrue(rows[0].shownInMotd)
     }
 
     @Test
@@ -43,6 +45,7 @@ class BouncerModelsTest {
         val listing = listOf(BouncerNetwork("42", mapOf("name" to "Libera")))
         val rows = mergeBouncerRows(listing, emptyList())
         assertNull(rows[0].childNetworkId)
+        assertEquals(false, rows[0].shownInMotd)
     }
 
     @Test
@@ -89,11 +92,11 @@ class BouncerModelsTest {
             )
         val rows =
             listOf(
-                BouncerNetRow("existing", "Existing", null, null, 7),
-                BouncerNetRow("new", "New", "irc.new.example", null, null),
+                BouncerNetRow("existing", "Existing", null, null, 7, shownInMotd = false),
+                BouncerNetRow("new", "New", "irc.new.example", null, null, shownInMotd = false),
             )
 
-        val children = missingBouncerChildren(root, rows, listOf(child(7, "existing")))
+        val children = missingBouncerChildren(root, rows, listOf(child(7, "existing").copy(hiddenLocally = true)))
 
         assertEquals(1, children.size)
         assertEquals("new", children.single().bouncerNetId)

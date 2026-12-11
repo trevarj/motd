@@ -44,6 +44,7 @@ class PushPolicyTest {
         val root = network(1, NetworkRole.BOUNCER_ROOT)
         val verified = network(2, NetworkRole.BOUNCER_CHILD)
         val unsupported = network(3, NetworkRole.DIRECT)
+        val hidden = network(4, NetworkRole.BOUNCER_CHILD).copy(hiddenLocally = true)
         val endpoint = "https://push.example/verified"
         val health =
             mapOf(
@@ -62,26 +63,27 @@ class PushPolicyTest {
 
         val suspended =
             pushSuspendedNetworkIds(
-                networks = listOf(root, verified, unsupported),
-                wantedIds = setOf(1L, 2L, 3L),
-                endpoints = mapOf(2L to endpoint),
-                health = health,
+                networks = listOf(root, verified, unsupported, hidden),
+                wantedIds = setOf(1L, 2L, 3L, 4L),
+                endpoints = mapOf(2L to endpoint, 4L to endpoint),
+                health = health + (4L to health.getValue(2L)),
             )
 
         assertEquals(setOf(1L, 2L), suspended)
         assertEquals(
             setOf(3L),
-            socketFallbackNetworkIds(listOf(root, verified, unsupported), mapOf(2L to endpoint), health),
+            socketFallbackNetworkIds(listOf(root, verified, unsupported, hidden), mapOf(2L to endpoint), health),
         )
     }
 
     @Test
-    fun root_is_never_a_unifiedpush_instance() {
+    fun only_visible_autoconnect_networks_other_than_roots_are_unifiedpush_instances() {
         val networks =
             listOf(
                 network(1, NetworkRole.BOUNCER_ROOT),
                 network(2, NetworkRole.BOUNCER_CHILD),
                 network(3, NetworkRole.DIRECT, autoConnect = false),
+                network(4, NetworkRole.BOUNCER_CHILD).copy(hiddenLocally = true),
             )
         assertEquals(setOf(2L), pushEligibleNetworkIds(networks))
     }

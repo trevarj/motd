@@ -626,8 +626,9 @@ internal val ActivityFilter?.includesReactions: Boolean
  * `event_redirects` anti-join is defensive only — `CanonicalTimelineStore.coalesce` already deletes
  * the losing row.
  *
- * The ordinary feed excludes archived buffers and every fool. Activity includes archived buffers
- * and applies attention permissions using each row's own network casemap.
+ * Both streams exclude locally hidden networks. The ordinary feed also excludes archived buffers
+ * and every fool. Activity includes archived buffers and applies attention permissions using each
+ * row's own network casemap.
  *
  * [key] seeks one page without OFFSET; a null key reads the newest page. [GlobalFeedSeek.NEWER] is the
  * prepend direction and returns rows oldest-first, so the caller reverses them.
@@ -765,7 +766,7 @@ private const val GLOBAL_FEED_ROOM_JOINS =
         "LEFT JOIN network_identity ni ON ni.networkId = b.networkId " +
         "LEFT JOIN event_redirects redirect ON redirect.losingEventId = m.id"
 
-private const val GLOBAL_FEED_ACTIVE_ROOM = "WHERE b.type IN ('CHANNEL','QUERY') AND b.dismissed = 0 "
+private const val GLOBAL_FEED_ACTIVE_ROOM = "WHERE b.type IN ('CHANNEL','QUERY') AND b.dismissed = 0 AND n.hiddenLocally = 0 "
 
 private fun keysetPredicate(
     key: GlobalFeedKey?,

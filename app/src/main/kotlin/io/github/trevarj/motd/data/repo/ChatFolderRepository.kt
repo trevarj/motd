@@ -53,6 +53,8 @@ class ChatFolderRepository
     ) {
         fun observeFolders(): Flow<List<ChatFolderEntity>> = db.chatFolderDao().observeFolders()
 
+        fun observeMemberships(): Flow<Map<Long, List<Long>>> = db.chatFolderDao().observeMemberships()
+
         fun observeIgnored(): Flow<List<IgnoredAutoGroupPatternEntity>> = db.chatFolderDao().observeIgnored()
 
         suspend fun folders(): List<ChatFolderEntity> = db.chatFolderDao().allFolders()

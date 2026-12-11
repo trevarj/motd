@@ -95,6 +95,16 @@ class NetworkDedupTest {
                 )
         }
 
+        override suspend fun setBouncerChildHidden(
+            id: Long,
+            hidden: Boolean,
+        ) {
+            val current = rows[id] ?: return
+            if (current.role == NetworkRole.BOUNCER_CHILD) {
+                rows[id] = current.copy(hiddenLocally = hidden)
+            }
+        }
+
         override suspend fun setOrdering(
             id: Long,
             ordering: Int,
@@ -104,7 +114,9 @@ class NetworkDedupTest {
 
         override fun observeAll(): Flow<List<NetworkEntity>> = flowOf(rows.values.toList())
 
-        override suspend fun connectable(): List<NetworkEntity> = rows.values.filter { it.autoConnect }
+        override fun observeVisible(): Flow<List<NetworkEntity>> = flowOf(rows.values.filterNot { it.hiddenLocally })
+
+        override suspend fun connectable(): List<NetworkEntity> = rows.values.filter { it.autoConnect && !it.hiddenLocally }
 
         override suspend fun update(n: NetworkEntity) {
             rows[n.id] = n

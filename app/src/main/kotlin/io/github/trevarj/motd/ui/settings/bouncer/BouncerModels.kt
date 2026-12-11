@@ -11,13 +11,14 @@ data class BouncerNetRow(
     val host: String?, // attrs["host"]
     val bouncerState: String?, // attrs["state"]: "connected"/"connecting"/"disconnected"
     val childNetworkId: Long?, // local BOUNCER_CHILD row id; null = not imported
+    val shownInMotd: Boolean,
     internal val listingToken: Any? = null,
 )
 
 /**
  * Pure merge of the live bouncer listing with local child rows. A local child is
- * matched to a listing entry by [NetworkEntity.bouncerNetId]; the match sets [childNetworkId] so
- * the UI can show the "shown in motd" import toggle.
+ * matched to a listing entry by [NetworkEntity.bouncerNetId]; a hidden child keeps its local ID
+ * but is not shown in motd.
  */
 fun mergeBouncerRows(
     listing: List<BouncerNetwork>,
@@ -32,6 +33,7 @@ fun mergeBouncerRows(
             host = bn.attrs["host"],
             bouncerState = bn.attrs["state"],
             childNetworkId = child?.id,
+            shownInMotd = child?.hiddenLocally == false,
             listingToken = listingToken,
         )
     }

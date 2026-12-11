@@ -530,6 +530,29 @@ class ConfigurationBackupRepositoryTest {
         }
 
     @Test
+    fun backupRejectsHiddenDirectAndBouncerRootNetworks() =
+        runTest {
+            val db = inMemoryDb()
+            try {
+                db.networkDao().insert(secretNetwork(null))
+                val backup = repository(db)
+                val envelope = Json.parseToJsonElement(backup.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)).jsonObject
+                val payload = envelope.getValue("payload").jsonObject
+                val networks = payload.getValue("networks").jsonArray
+                val network = networks.single().jsonObject
+                for (role in listOf(NetworkRole.DIRECT, NetworkRole.BOUNCER_ROOT)) {
+                    val hidden = JsonObject(network + mapOf("role" to JsonPrimitive(role.name), "hiddenLocally" to JsonPrimitive(true)))
+                    val malformed = JsonObject(payload + ("networks" to JsonArray(listOf(hidden))))
+                    val document = JsonObject(envelope + ("payload" to malformed)).toString()
+                    assertTrue(runCatching { backup.preview(document, importMode = BackupImportMode.REPLACE) }.exceptionOrNull() is BackupFormatException)
+                    assertTrue(runCatching { backup.import(document, importMode = BackupImportMode.REPLACE) }.exceptionOrNull() is BackupFormatException)
+                }
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
     fun quietHoursAndAwayAlertsRoundTripAndLegacySettingsResetThem() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
@@ -1075,6 +1098,60 @@ class ConfigurationBackupRepositoryTest {
                 targetDao.update(restored.copy(bouncerNetworkName = "renamed-network"))
                 target.import(raw, importMode = BackupImportMode.MERGE)
                 assertEquals("renamed-network", targetDao.byId(restored.id)?.bouncerNetworkName)
+            } finally {
+                sourceDb.close()
+                targetDb.close()
+            }
+        }
+
+    @Test
+    fun hiddenSojuChildRoundTripsWithFolderAndPlacementAndSurvivesLegacyImport() =
+        runTest {
+            val sourceDb = inMemoryDb()
+            val targetDb = inMemoryDb()
+            try {
+                val sourceDao = sourceDb.networkDao()
+                val root = secretNetwork(null).copy(role = NetworkRole.BOUNCER_ROOT)
+                val child =
+                    root.copy(
+                        role = NetworkRole.BOUNCER_CHILD,
+                        parentId = sourceDao.insert(root),
+                        bouncerNetId = "42",
+                        hiddenLocally = true,
+                    )
+                val childId = sourceDao.insert(child)
+                val room = BufferStore(sourceDb).getOrCreate(childId, "#work", "#Work", BufferType.CHANNEL)
+                val sourceFolders = ChatFolderRepository(sourceDb)
+                sourceFolders.assign(listOf(room.id), sourceFolders.create("Work"))
+                sourceDb.bufferDao().setPinned(room.id, true)
+                sourceDb.bufferDao().writeAnchorOrder(room.id, 0)
+
+                val source = repository(sourceDb)
+                val raw = source.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)
+                val legacy = raw.lineSequence().filterNot { it.contains("\"hiddenLocally\":") }.joinToString("\n")
+                val target = repository(targetDb)
+                val targetDao = targetDb.networkDao()
+                targetDao.insert(secretNetwork(null))
+                target.import(legacy, importMode = BackupImportMode.MERGE)
+                val restored = targetDao.allNow().single { it.role == NetworkRole.BOUNCER_CHILD }
+                assertTrue(restored.id != childId)
+                assertFalse(restored.hiddenLocally)
+
+                target.import(raw, importMode = BackupImportMode.MERGE)
+                assertEquals(true, targetDao.byId(restored.id)?.hiddenLocally)
+                target.import(legacy, importMode = BackupImportMode.REPLACE)
+                assertEquals(true, targetDao.byId(restored.id)?.hiddenLocally)
+                val restoredRoom = BufferStore(targetDb).getOrCreate(restored.id, "#work", "#Work", BufferType.CHANNEL)
+                val folder = ChatFolderRepository(targetDb).folders().single()
+                val placed = requireNotNull(targetDb.bufferDao().observeById(restoredRoom.id))
+                assertEquals(folder.id, placed.folderId)
+                assertTrue(placed.pinned)
+                assertEquals(0, placed.anchorOrder)
+
+                sourceDao.update(child.copy(id = childId, hiddenLocally = false))
+                val visible = source.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)
+                target.import(visible, importMode = BackupImportMode.MERGE)
+                assertEquals(false, targetDao.byId(restored.id)?.hiddenLocally)
             } finally {
                 sourceDb.close()
                 targetDb.close()

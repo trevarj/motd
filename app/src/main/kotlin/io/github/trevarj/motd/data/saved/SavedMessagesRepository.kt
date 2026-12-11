@@ -143,8 +143,9 @@ private const val SAVED_IDS_FOR_EVENT =
 @Dao
 internal interface SavedMessagesDao {
     @Query(
-        """SELECT id, sender, text, savedAt, serverTime, networkName, conversationName
-           FROM saved_messages ORDER BY savedAt DESC, id DESC""",
+        """SELECT s.id, s.sender, s.text, s.savedAt, s.serverTime, s.networkName, s.conversationName
+           FROM saved_messages s JOIN networks n ON n.id = s.networkId
+           WHERE n.hiddenLocally = 0 ORDER BY s.savedAt DESC, s.id DESC""",
     )
     fun observe(): Flow<List<SavedMessage>>
 
@@ -177,6 +178,7 @@ internal interface SavedMessagesDao {
         """SELECT b.id AS bufferId, m.id AS eventId, COALESCE(NULLIF(m.msgid, ''), s.msgid) AS msgid,
                   COALESCE(m.serverTime, s.serverTime) AS serverTime
            FROM saved_messages s
+           JOIN networks n ON n.id = s.networkId AND n.hiddenLocally = 0
            JOIN buffers b ON b.id = COALESCE(
                (SELECT COALESCE(redirectToRoomId, id) FROM buffers WHERE id = s.bufferId),
                (SELECT COALESCE(channel.redirectToRoomId, channel.id)

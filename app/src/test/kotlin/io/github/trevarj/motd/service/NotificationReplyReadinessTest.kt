@@ -804,6 +804,35 @@ class NotificationReplyReadinessTest {
         }
 
     @Test
+    fun hiddenBouncerChildDisconnectsAndOnlyDialsAgainWhenShown() =
+        runBlocking {
+            val fixture = managerFixture()
+            try {
+                val dao = fixture.db.networkDao()
+                val root = checkNotNull(dao.byId(fixture.networkId))
+                dao.update(root.copy(role = NetworkRole.BOUNCER_ROOT, autoConnect = false))
+                val childId = dao.insert(root.copy(id = 0, role = NetworkRole.BOUNCER_CHILD, parentId = root.id, bouncerNetId = "42"))
+                fixture.manager.startAll()
+                fixture.peer.accept()
+                withTimeout(10_000) { fixture.manager.connectionStates.first { it[childId] is IrcClientState.Registering } }
+                val originalClient = checkNotNull(fixture.manager.clientFor(childId))
+
+                dao.setBouncerChildHidden(childId, true)
+                withTimeout(10_000) { fixture.manager.connectionStates.first { childId !in it } }
+                fixture.manager.connect(childId)
+                fixture.manager.withScheduledConnection(childId) {}
+                assertNull(withTimeoutOrNull(250) { fixture.peer.accept() })
+
+                dao.setBouncerChildHidden(childId, false)
+                fixture.peer.accept()
+                withTimeout(10_000) { fixture.manager.connectionStates.first { it[childId] is IrcClientState.Registering } }
+                assertTrue(originalClient !== checkNotNull(fixture.manager.clientFor(childId)))
+            } finally {
+                fixture.close()
+            }
+        }
+
+    @Test
     fun closingWhileNotificationPersistenceWaitsForTheRealNetworkSequencerRejectsBeforeInsertion() =
         runBlocking {
             val incomingHeld = CompletableDeferred<Unit>()

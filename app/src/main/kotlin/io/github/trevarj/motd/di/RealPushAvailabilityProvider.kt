@@ -4,7 +4,6 @@ import android.content.Context
 import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.data.db.NetworkDao
 import io.github.trevarj.motd.data.db.NetworkEntity
-import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.push.NetworkPushHealth
 import io.github.trevarj.motd.push.PushCapability
@@ -12,6 +11,7 @@ import io.github.trevarj.motd.push.PushHealthStore
 import io.github.trevarj.motd.push.PushRegistrationState
 import io.github.trevarj.motd.push.UnifiedPushApi
 import io.github.trevarj.motd.push.WebPushRegistrar
+import io.github.trevarj.motd.push.isPushEligible
 import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.ui.settings.PushAvailability
 import io.github.trevarj.motd.ui.settings.PushAvailabilityProvider
@@ -98,12 +98,18 @@ class RealPushAvailabilityProvider(
         hasDistributor: Boolean,
         notificationsGranted: Boolean,
     ): PushAvailability {
-        val eligible = networks.filter { it.autoConnect && it.role != NetworkRole.BOUNCER_ROOT }
+        val eligible = networks.filter(NetworkEntity::isPushEligible)
+        val hiddenIds =
+            networks
+                .asSequence()
+                .filter { it.hiddenLocally }
+                .map { it.id }
+                .toSet()
         val liveWebpush =
-            states.values.any {
-                it is IrcClientState.Ready && it.caps.hasCap(WebPushRegistrar.WEBPUSH_CAP)
+            states.any { (id, state) ->
+                id !in hiddenIds && state is IrcClientState.Ready && state.caps.hasCap(WebPushRegistrar.WEBPUSH_CAP)
             }
-        val durableWebpush = health.values.any { it.capability == PushCapability.SUPPORTED }
+        val durableWebpush = health.any { (id, entry) -> id !in hiddenIds && entry.capability == PushCapability.SUPPORTED }
         val protected = eligible.count { health[it.id]?.registrationState == PushRegistrationState.ACTIVE }
         val latest =
             eligible

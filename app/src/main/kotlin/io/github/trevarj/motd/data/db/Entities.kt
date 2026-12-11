@@ -162,6 +162,7 @@ data class NetworkEntity(
     val trustedFileHost: String? = null,
     /** Ordered commands run after registration on each physical connection; may contain secrets. */
     @ColumnInfo(defaultValue = "''") val onConnectCommands: String = "",
+    @ColumnInfo(defaultValue = "0") val hiddenLocally: Boolean = false,
 ) {
     // Redact secrets (saslPassword, serverPassword, nickServPassword, obfsLink,
     // onConnectCommands) from logs; keep non-sensitive proxyHost/port out for brevity too —

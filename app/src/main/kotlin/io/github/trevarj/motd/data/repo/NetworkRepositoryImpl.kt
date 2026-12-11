@@ -27,7 +27,7 @@ class NetworkRepositoryImpl
     ) : NetworkRepository {
         private val addMutex = Mutex()
 
-        override fun observeNetworks(): Flow<List<NetworkEntity>> = networkDao.observeAll()
+        override fun observeNetworks(): Flow<List<NetworkEntity>> = networkDao.observeVisible()
 
         /**
          * Insert [n], or return the id of an existing equivalent network instead of creating a
@@ -58,6 +58,11 @@ class NetworkRepositoryImpl
             autoRegainPreferredNick: Boolean?,
             routePrivateNoticesToServer: Boolean?,
         ) = networkDao.updateNetworkFlags(id, autoRegainPreferredNick, routePrivateNoticesToServer)
+
+        override suspend fun setBouncerChildShown(
+            id: Long,
+            shown: Boolean,
+        ) = networkDao.setBouncerChildHidden(id, hidden = !shown)
 
         override suspend fun reorderNetworks(orderedIds: List<Long>) = networkDao.applyOrder(orderedIds)
 

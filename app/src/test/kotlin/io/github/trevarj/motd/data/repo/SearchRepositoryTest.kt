@@ -5,6 +5,7 @@ import io.github.trevarj.motd.data.db.HistoryGapEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkIdentityEntity
+import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.RoomAliasEntity
 import io.github.trevarj.motd.data.db.RoomAliasNamespace
 import io.github.trevarj.motd.data.db.buffer
@@ -91,6 +92,31 @@ class SearchRepositoryTest {
             // JOIN row excluded → only the two chat messages match.
             assertEquals(2, hits.size)
             assertTrue(hits.all { it.message.kind == MessageKind.PRIVMSG })
+        }
+
+    @Test
+    fun globalSearchExcludesHiddenChildrenBeforeTheResultCap() =
+        runTest {
+            val root = db.networkDao().insert(network("bouncer").copy(role = NetworkRole.BOUNCER_ROOT))
+            val child = network("child").copy(role = NetworkRole.BOUNCER_CHILD, parentId = root, bouncerNetId = "child")
+            val childId = db.networkDao().insert(child.copy(hiddenLocally = true))
+            val room = db.bufferDao().insert(buffer(childId, "#child"))
+            insertMatches(room, "hello", SearchRepositoryImpl.LOCAL_SEARCH_LIMIT + 1)
+
+            for ((text, filters) in listOf(
+                "hello" to LocalSearchFilters(),
+                "hello" to LocalSearchFilters(senders = listOf("alice")),
+                "" to LocalSearchFilters(senders = listOf("alice")),
+            )) {
+                val result = repo.search(text, null, filters).first()
+                assertEquals(listOf("hello there", "hello world"), result.hits.map { it.message.text })
+                assertFalse(result.truncated)
+            }
+            assertTrue(repo.search("hello", room).first().truncated)
+
+            db.networkDao().update(child.copy(id = childId))
+            val shown = repo.search("hello", null).first()
+            assertTrue(shown.hits.any { it.message.bufferId == room })
         }
 
     @Test

@@ -76,8 +76,8 @@ data class BouncerControlCallbacks(
     val onProbe: () -> Unit = {},
     val onSelectTab: (BouncerControlTab) -> Unit = {},
     val onClearFeedback: () -> Unit = {},
-    val onToggleImport: (BouncerNetRow) -> Unit = {},
-    val onSetAllImported: (Boolean) -> Unit = {},
+    val onSetNetworkShown: (BouncerNetRow, Boolean) -> Unit = { _, _ -> },
+    val onSetAllShown: (Boolean) -> Unit = {},
     val onCreateNetwork: (NetworkCommandFields) -> Unit = {},
     val onUpdateNetwork: (String, NetworkCommandFields) -> Unit = { _, _ -> },
     val onDeleteNetwork: (BouncerNetRow) -> Unit = {},
@@ -123,10 +123,8 @@ fun BouncerNetworksScreen(
                 onProbe = viewModel::probeCapabilities,
                 onSelectTab = viewModel::selectTab,
                 onClearFeedback = viewModel::clearFeedback,
-                onToggleImport = { row ->
-                    if (row.childNetworkId == null) viewModel.importNetwork(row) else viewModel.removeLocal(row)
-                },
-                onSetAllImported = viewModel::setAllImported,
+                onSetNetworkShown = viewModel::setNetworkShown,
+                onSetAllShown = viewModel::setAllShown,
                 onCreateNetwork = viewModel::createNetwork,
                 onUpdateNetwork = viewModel::updateNetwork,
                 onDeleteNetwork = viewModel::deleteFromBouncer,
@@ -363,7 +361,7 @@ private fun BouncerOverview(
                                     R.plurals.bouncer_overview_counts,
                                     state.rows.size,
                                     state.rows.size,
-                                    state.rows.count { it.childNetworkId != null },
+                                    state.rows.count { it.shownInMotd },
                                 )
                             if (ready) count else stringResource(R.string.bouncer_overview_last_loaded, count)
                         }
@@ -459,7 +457,7 @@ private fun NetworksPanel(
                             R.plurals.bouncer_overview_counts,
                             state.rows.size,
                             state.rows.size,
-                            state.rows.count { it.childNetworkId != null },
+                            state.rows.count { it.shownInMotd },
                         ),
                     ),
                 )
@@ -472,14 +470,14 @@ private fun NetworksPanel(
         }
         if (state.rows.isNotEmpty()) {
             item {
-                val allImported = state.rows.all { it.childNetworkId != null }
+                val allShown = state.rows.all { it.shownInMotd }
                 TextButton(
                     colors = readableTextButtonColors(),
-                    onClick = { callbacks.onSetAllImported(!allImported) },
+                    onClick = { callbacks.onSetAllShown(!allShown) },
                     enabled = enabled && !state.commandBusy,
                     modifier = Modifier.testTag("bouncer_toggle_all"),
                 ) {
-                    Text(stringResource(if (allImported) R.string.action_unselect_all else R.string.action_select_all))
+                    Text(stringResource(if (allShown) R.string.action_unselect_all else R.string.action_select_all))
                 }
             }
         }
@@ -487,7 +485,7 @@ private fun NetworksPanel(
             BouncerRow(
                 row = row,
                 enabled = enabled && !state.commandBusy,
-                onToggleImport = callbacks.onToggleImport,
+                onSetNetworkShown = callbacks.onSetNetworkShown,
                 onEdit = { editRow = it },
                 onDeleteFromBouncer = callbacks.onDeleteNetwork,
             )
@@ -529,7 +527,7 @@ private fun NetworksPanel(
 private fun BouncerRow(
     row: BouncerNetRow,
     enabled: Boolean,
-    onToggleImport: (BouncerNetRow) -> Unit,
+    onSetNetworkShown: (BouncerNetRow, Boolean) -> Unit,
     onEdit: (BouncerNetRow) -> Unit,
     onDeleteFromBouncer: (BouncerNetRow) -> Unit,
 ) {
@@ -552,8 +550,8 @@ private fun BouncerRow(
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(
-                        checked = row.childNetworkId != null,
-                        onCheckedChange = { onToggleImport(row) },
+                        checked = row.shownInMotd,
+                        onCheckedChange = { shown -> onSetNetworkShown(row, shown) },
                         enabled = enabled,
                         modifier =
                             Modifier.testTag("bouncer_switch_${row.netId}").semantics {
@@ -648,8 +646,8 @@ private fun BouncerNetworksReadyPreview() {
                         ),
                     rows =
                         listOf(
-                            BouncerNetRow("1", "Libera", "irc.libera.chat", "connected", childNetworkId = 5),
-                            BouncerNetRow("2", "OFTC", "irc.oftc.net", "disconnected", childNetworkId = null),
+                            BouncerNetRow("1", "Libera", "irc.libera.chat", "connected", childNetworkId = 5, shownInMotd = true),
+                            BouncerNetRow("2", "OFTC", "irc.oftc.net", "disconnected", childNetworkId = null, shownInMotd = false),
                         ),
                 ),
             onBack = {},
