@@ -111,7 +111,7 @@ internal fun FoolVisibilityExample(mode: FoolsMode) {
                     FoolCollapseChip("Alex", "fool_example_collapse_again", modifier = Modifier.heightIn(min = 48.dp)) { expanded = false }
                     MessageBubble("Alex", stringResource(R.string.settings_chat_preview_message), presenceExample[0].serverTime, false, MessageKind.PRIVMSG, true)
                 } else {
-                    FoolPlaceholder("Alex", Modifier.heightIn(min = 48.dp).testTag("fool_example_placeholder"), onExpand = { expanded = true })
+                    FoolPlaceholder("Alex", Modifier.testTag("fool_example_placeholder"), onExpand = { expanded = true })
                 }
             }
 

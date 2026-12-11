@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -94,6 +96,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -2624,10 +2627,8 @@ private fun QuietEbooksMessageRow(
 }
 
 /**
- * COLLAPSE placeholder for a fool's message: a dimmed one-line "nick · hidden" row
- * that expands to the full bubble on tap for the rest of the session. Day-separator and read-marker
- * dividers are drawn exactly as [MessageRow] does so grouping boundaries stay intact whether or not
- * the row is expanded.
+ * Body-free card for a collapsed fool's message. Day and read-marker dividers
+ * match [MessageRow] so grouping boundaries stay intact when the row expands.
  */
 @Composable
 private fun FoolPlaceholderRow(
@@ -2678,34 +2679,51 @@ internal fun FoolPlaceholder(
     modifier: Modifier = Modifier,
     onExpand: () -> Unit,
 ) {
-    Row(
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(8.dp)
+    Box(
         modifier =
             modifier
-                .fillMaxWidth()
-                .combinedClickable(onClick = onExpand, onLongClick = onExpand)
-                .alpha(0.7f)
-                .padding(horizontal = LocalSpacing.current.messageOuterHPad, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = LocalSpacing.current.messageOuterHPad)
+                .heightIn(min = 48.dp)
+                .combinedClickable(role = Role.Button, onClick = onExpand, onLongClick = onExpand),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Icon(
-            Icons.Filled.VisibilityOff,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(14.dp),
-        )
-        Spacer(Modifier.size(6.dp))
-        Text(
-            text = stringResource(R.string.chat_fool_hidden, sender),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            modifier =
+                Modifier
+                    .heightIn(min = 28.dp)
+                    .background(colors.surfaceContainerLow, shape)
+                    .border(1.dp, colors.outlineVariant, shape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.VisibilityOff,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = stringResource(R.string.chat_fool_hidden, sender),
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurface,
+            )
+            Icon(
+                Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+        }
     }
 }
 
 /**
- * Tap-to-re-collapse chip drawn above an expanded fool's bubble (bug #9). Mirrors the dimmed
- * placeholder styling of [FoolPlaceholderRow] so the toggle reads as its inverse, and keeps the
- * bubble's own long-press/link taps intact by owning a separate tap target.
+ * Tap-to-re-collapse chip drawn above an expanded fool's bubble. Owns a separate
+ * tap target so the bubble's long-press and link taps stay intact.
  */
 @Composable
 internal fun FoolCollapseChip(

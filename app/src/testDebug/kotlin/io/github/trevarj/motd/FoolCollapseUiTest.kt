@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -492,7 +493,9 @@ class FoolCollapseUiTest {
             compose.mainClock.autoAdvance = false
             val host = compose.onNodeWithTag("chat_fool_content_fool-b", useUnmergedTree = true)
             val collapsed = host.fetchSemanticsNode().boundsInRoot.height
-            compose.onNodeWithTag("chat_message_fool-b", useUnmergedTree = true).performClick()
+            val card = compose.onNodeWithTag("chat_message_fool-b", useUnmergedTree = true).assertHeightIsAtLeast(48.dp)
+            assertTrue(card.fetchSemanticsNode().boundsInRoot.width < host.fetchSemanticsNode().boundsInRoot.width)
+            card.performClick()
             compose.mainClock.advanceTimeByFrame()
             compose.waitForIdle()
             compose.mainClock.advanceTimeBy(64)
