@@ -11,6 +11,7 @@ bytecode across measured builds. Build the APK once per source revision, not onc
 | --- | --- |
 | `StartupBenchmark#coldStartToChatList` | Cold start of an onboarded soju account; the measured journey waits for the fixture channel row |
 | `TimelineScrollBenchmark#flingIntoRetainedHistory` | One older-directed fling and its inertial tail in a warm, already-local plain-text chat timeline |
+| `ChatInteractionBenchmark#firstKeyboardRise` | First composer tap in a populated chat after restarting the app, with the system keyboard initially hidden |
 | `ChatInteractionBenchmark#send{Comfortable,Compact,TwoLine}PopulatedSteady` | First pending-bubble draw, first observable pending body, and separately the visible server echo, in a populated chat |
 | `ChatInteractionBenchmark#firstSendComfortablePopulatedSteady` | Same send after restarting the app process, with the populated database retained |
 
@@ -140,6 +141,11 @@ local diagnostics; the benchmark expects port 17668 on the device. Keep the list
 loopback only: never expose it, tunnel it onto a public interface, or use a real IRC account.
 The fixture has no authentication, TLS, durable storage, rate limits, or other production
 server behavior beyond its small IRC subset.
+
+Run `firstKeyboardRise` with the same device, IME, and compilation mode on both revisions.
+It restarts the app, not the keyboard process, on each iteration. The reported IME-window
+and composer-rise times are accessibility observations, not presentation timestamps.
+Use the Perfetto trace and app frame timings to judge smoothness during the rise.
 
 Both rooms reload their seed on each connection. `#bench-a` has 40 retained rows including
 a tagged embedded reply, a roster with `benchalice` and 300 unrelated nicks, and the newest

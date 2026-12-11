@@ -4838,14 +4838,15 @@ internal fun ChatContent(
                                 if (showWallpaper) Modifier else Modifier.drawWithContent { drawRect(wallpaperCanvas) },
                             ).then(
                                 if (chatWallpaper.selection.preset != ChatWallpaperPreset.NONE || chatWallpaper.selection.localImageName != null) {
-                                    Modifier.fadeChatEdges(
-                                        wallpaperCanvas,
-                                        readTopHostHeightPx,
-                                        readBottomHostHeightPx,
-                                        readBottomOffsetPx = {
-                                            (wallpaperIme.getBottom(wallpaperDensity) - consumedWallpaperInsets.value.getBottom(wallpaperDensity)).coerceAtLeast(0)
-                                        },
-                                    )
+                                    Modifier
+                                        .fadeChatEdges(
+                                            wallpaperCanvas,
+                                            readTopHostHeightPx,
+                                            readBottomHostHeightPx,
+                                            readBottomOffsetPx = {
+                                                (wallpaperIme.getBottom(wallpaperDensity) - consumedWallpaperInsets.value.getBottom(wallpaperDensity)).coerceAtLeast(0)
+                                            },
+                                        ).graphicsLayer()
                                 } else {
                                     Modifier
                                 },

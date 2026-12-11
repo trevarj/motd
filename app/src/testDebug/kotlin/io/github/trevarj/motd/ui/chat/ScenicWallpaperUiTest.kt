@@ -261,7 +261,9 @@ class ScenicWallpaperUiTest {
                                 .recordMessageWallpaper(messageSource, MaterialTheme.colorScheme.surface)
                                 .then(
                                     if (faded) {
-                                        Modifier.fadeChatEdges(background, { measuredTop }, { measuredBottom }, { (imeHeight - consumedImeHeight).coerceAtLeast(0) })
+                                        Modifier
+                                            .fadeChatEdges(background, { measuredTop }, { measuredBottom }, { (imeHeight - consumedImeHeight).coerceAtLeast(0) })
+                                            .graphicsLayer()
                                     } else {
                                         Modifier
                                     },

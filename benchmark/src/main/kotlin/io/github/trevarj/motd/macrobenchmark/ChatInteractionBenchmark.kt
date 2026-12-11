@@ -143,6 +143,35 @@ class ChatInteractionBenchmark {
         }
 
     @Test
+    fun firstKeyboardRise() {
+        lateinit var field: Point
+        profile(setup = {
+            killProcess()
+            ensureLocalFixture()
+            device.openChat(ROOM_A, ANCHOR_A, ANCHOR_B, newest = true)
+            field = device.await(By.res(EDITOR).enabled(true).focused(false)).visibleCenter
+            check(!imeIsVisible()) { "cold composer must start with the keyboard hidden" }
+        }) { timings ->
+            val tappedAt = SystemClock.elapsedRealtimeNanos()
+            timings.observe("firstKeyboardTapToComposerRise", tappedAt) {
+                timings.observe("firstKeyboardTapToImeWindow", tappedAt) {
+                    device.tap(field)
+                    awaitValue("visible soft keyboard") { true.takeIf { imeIsVisible() } }
+                }
+                awaitValue("focused editor moving above the keyboard") {
+                    Unit.takeIf {
+                        device
+                            .findObject(By.res(EDITOR).focused(true))
+                            ?.visibleCenter
+                            ?.y
+                            ?.let { it < field.y } == true
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun typePlainText() =
         profile(setup = { device.prepareEditor() }) { timings ->
             var expected = ""
