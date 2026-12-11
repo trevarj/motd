@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +33,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import io.github.trevarj.motd.data.sync.SemanticIdentity
 import kotlinx.coroutines.launch
 
@@ -38,7 +41,7 @@ private const val ClaimWindowMs = 500L
 private const val StartScale = 0.84f
 private val TravelSpec = tween<Float>(195, easing = LinearOutSlowInEasing)
 internal val LocalSendTravel = staticCompositionLocalOf<SendTravel?> { null }
-private val LocalOverlay = staticCompositionLocalOf<SharedTransitionScope?> { null }
+private val LocalOverlay = staticCompositionLocalOf<State<SharedTransitionScope?>?> { null }
 
 @Stable
 internal class SendTravel {
@@ -97,9 +100,15 @@ internal fun SendTravelHost(
             owner.clear()
         }
     }
-    SharedTransitionScope { overlay ->
-        CompositionLocalProvider(LocalSendTravel provides owner, LocalOverlay provides this) {
-            Box(modifier.onPlaced { owner.viewport = it }.then(overlay), content = content)
+    val scope = remember { mutableStateOf<SharedTransitionScope?>(null) }
+    Box(modifier.onPlaced { owner.viewport = it }) {
+        val overlayModifier = Modifier.matchParentSize().zIndex(1f)
+        SharedTransitionScope { overlay ->
+            SideEffect { scope.value = this }
+            Box(overlayModifier.then(overlay))
+        }
+        CompositionLocalProvider(LocalSendTravel provides owner, LocalOverlay provides scope) {
+            content()
         }
     }
 }
@@ -109,7 +118,7 @@ internal fun Modifier.travelModifier(
     ticket: SendTravelTicket,
     messageId: Long,
 ): Modifier {
-    val overlay = LocalOverlay.current ?: return this
+    val overlay = LocalOverlay.current?.value ?: return this
     if (ticket.finished) return this
     val scope = rememberCoroutineScope()
     val durationScale = scope.coroutineContext[MotionDurationScale]

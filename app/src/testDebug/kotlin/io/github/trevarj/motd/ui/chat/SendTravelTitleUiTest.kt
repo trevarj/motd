@@ -149,6 +149,7 @@ class SendTravelTitleUiTest {
                             Modifier
                                 .align(Alignment.BottomEnd)
                                 .size(208.dp, 48.dp)
+                                .background(canvas)
                                 .border(1.dp, Color.Gray)
                                 .testTag("composer")
                                 .onGloballyPositioned { travel.fieldBounds = it.boundsInWindow() },
@@ -186,6 +187,7 @@ class SendTravelTitleUiTest {
         assertTrue("The message starts inside the composer", start.left in field.left..field.right && start.top in field.top..field.bottom)
         val departure = viewport.captureToImage().asAndroidBitmap()
         val startY = (start.top - viewportBounds.top).value.toInt() + 2
+        assertEquals("The composer covers the starting position", canvas.toArgb(), baseline.getPixel(sampleX, startY))
         assertEquals("Backing moves with the message", backing, departure.getPixel(sampleX, startY))
         assertEquals("Backing does not remain at the target", canvas.toArgb(), departure.getPixel(sampleX, targetY))
 
