@@ -1063,8 +1063,10 @@ class MessageBubbleFooterUiTest {
                     assertEquals("the rail leaves a 2dp gap above the mentioned run", ordinaryEdge, pixels[x, top(2) + gap])
                     assertEquals("the rail leaves a 2dp gap below the mentioned run", ordinaryEdge, pixels[x, bottom(3) - 1 - gap])
                 }
-                assertEquals("the top square end is flat", highlight, pixels[x, top(2) + 4])
-                assertEquals("the bottom square end is flat", highlight, pixels[x, bottom(3) - 5])
+            }
+            for (tip in listOf(top(2) + 4, bottom(3) - 5)) {
+                assertTrue("exposed caps paint at the center", pixels[10, tip] != pixels[10, middle(1)])
+                assertTrue("exposed caps round off both corners", pixels[8, tip] != highlight && pixels[13, tip] != highlight)
             }
         }
         val actionRail = off[8, middle(6)]
@@ -1101,10 +1103,9 @@ class MessageBubbleFooterUiTest {
                     assertEquals("the bottom ACTION corner is unchanged at $x,$depth", pixels[x, bottom(5) - 1 - depth], pixels[x, bottom(6) - 1 - depth])
                 }
             }
-            for (x in 8..13) {
-                val expected = if (x < 12) actionRail else actionKeyline
-                assertEquals("the ACTION rail starts flat at the upper tangent", expected, pixels[x, top(6) + 24])
-                assertEquals("the ACTION rail stops flat at the lower tangent", expected, pixels[x, bottom(6) - 25])
+            for ((ordinaryTip, mentionedTip) in listOf(top(5) + 24 to top(6) + 24, bottom(5) - 25 to bottom(6) - 25)) {
+                assertTrue("the ACTION rail reaches the tangent", pixels[10, mentionedTip] != pixels[10, ordinaryTip])
+                assertTrue("the ACTION core and keyline round off together", pixels[8, mentionedTip] != actionRail && pixels[13, mentionedTip] != actionKeyline)
             }
         }
         compose.onNodeWithText("Highlighted notice", useUnmergedTree = true).assertIsDisplayed()
@@ -1195,7 +1196,7 @@ class MessageBubbleFooterUiTest {
 
     @Test
     @Config(sdk = [35])
-    fun twoLineMentionRailStartsAtRoundedCornerTangentsAndJoinsFlush() {
+    fun twoLineMentionRailRoundsAtBackingCornerTangentsAndJoinsFlush() {
         val backing = Color(0xFFF3F3F3)
         val primary = Color(0xFF5040A0)
         val direction = mutableStateOf(LayoutDirection.Ltr)
@@ -1251,12 +1252,21 @@ class MessageBubbleFooterUiTest {
             val seam = (lastRow.fetchSemanticsNode().boundsInRoot.top - sample.fetchSemanticsNode().boundsInRoot.top).toInt()
             assertTrue("rtl=$rtl mention preserves painted body ink", ink.sameAs(body.captureToImage().asAndroidBitmap()))
 
-            val cornerDepth = 24 // 12dp at 2x; the first straight pixel is at depth 24.
-            val straightSide = cornerDepth until accent.height - cornerDepth
+            val cornerDepth = 24 // 12dp at 2x; the backing reaches its straight side here.
+            val railEnd = accent.height - cornerDepth
+            val straightSide = (cornerDepth + 3) until (railEnd - 3)
             assertTrue("rtl=$rtl the row join is inside the straight rail", seam - 2 in straightSide && seam + 1 in straightSide)
+
+            fun start(x: Int) = if (rtl) accent.width - 1 - x else x
+
+            for (tip in listOf(cornerDepth, railEnd - 1)) {
+                assertTrue("rtl=$rtl the cap reaches the tangent", accent[start(10), tip] != ordinary[start(10), tip])
+                assertTrue("rtl=$rtl the cap corners are not square", accent[start(8), tip] != primary && accent[start(13), tip] != primary)
+            }
             for (y in 0 until accent.height) {
                 for (x in 0 until accent.width) {
                     val fromStart = if (rtl) accent.width - 1 - x else x
+                    if (fromStart in 8..13 && (y in cornerDepth until cornerDepth + 3 || y in railEnd - 3 until railEnd)) continue
                     val expected = if (y in straightSide && fromStart in 8..13) primary else ordinary[x, y]
                     val actual = accent[x, y]
                     if (expected != actual) {

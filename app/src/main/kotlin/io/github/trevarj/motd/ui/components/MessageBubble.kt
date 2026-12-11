@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
@@ -1913,8 +1914,29 @@ private fun Modifier.twoLineMentionTreatment(
         val railWidth = 3.dp.toPx().coerceAtMost(extent.width / 2f)
         val railHeight = extent.height - topInset - bottomInset
         val railX = if (rtl) size.width - inset - railWidth else inset
-        val edgeWidth = if (wallpaperVisible) minOf(1.dp.toPx(), railWidth / 3f) else 0f
-        val edgeX = if (rtl) railX else railX + railWidth - edgeWidth
+        val railTopLeft = Offset(railX, topInset)
+        val railSize = Size(railWidth, railHeight)
+        val capRadius = CornerRadius(minOf(railWidth, railHeight.coerceAtLeast(0f)) / 2f)
+        val rail =
+            if (capRadius.x > 0f && (!joinAbove || !joinBelow)) {
+                val start = if (joinAbove) CornerRadius.Zero else capRadius
+                val end = if (joinBelow) CornerRadius.Zero else capRadius
+                Path().apply {
+                    addRoundRect(RoundRect(railX, topInset, railX + railWidth, topInset + railHeight, start, start, end, end))
+                }
+            } else {
+                null
+            }
+        val railBrush =
+            if (wallpaperVisible && railWidth > 0f) {
+                val edgeWidth = minOf(1.dp.toPx(), railWidth / 3f)
+                val split = if (rtl) edgeWidth / railWidth else 1f - edgeWidth / railWidth
+                val left = if (rtl) edgeColor else railColor
+                val right = if (rtl) railColor else edgeColor
+                Brush.horizontalGradient(0f to left, split to left, split to right, 1f to right, startX = railX, endX = railX + railWidth)
+            } else {
+                SolidColor(railColor)
+            }
 
         val bandWidth = if (progress != null) extent.width * 0.60f else 0f
         val band =
@@ -1942,9 +1964,10 @@ private fun Modifier.twoLineMentionTreatment(
             }
             drawContent()
             if (railWidth > 0f && railHeight > 0f) {
-                drawRect(railColor, topLeft = Offset(railX, topInset), size = Size(railWidth, railHeight))
-                if (edgeWidth > 0f) {
-                    drawRect(edgeColor, topLeft = Offset(edgeX, topInset), size = Size(edgeWidth, railHeight))
+                if (rail == null) {
+                    drawRect(railBrush, topLeft = railTopLeft, size = railSize)
+                } else {
+                    drawPath(rail, railBrush)
                 }
             }
         }
