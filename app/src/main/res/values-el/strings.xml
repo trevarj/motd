@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Άνοιγμα πληροφοριών καναλιού</string>
     <string name="chat_open_nick_details">Άνοιγμα στοιχείων ψευδωνύμου</string>
     <string name="chat_search">Αναζήτηση</string>
+    <string name="chat_open_as_bubble">Άνοιγμα ως φυσαλίδα</string>
+    <string name="chat_open_in_motd">Άνοιγμα στο motd</string>
+    <string name="chat_bubble_unavailable">Δεν ήταν δυνατό να ανοίξει η φυσαλίδα. Ελέγξτε τις ρυθμίσεις φυσαλίδων του Android και τις προεπισκοπήσεις ειδοποιήσεων στο motd.</string>
     <string name="chat_links_title">Πολυμέσα, αρχεία και σύνδεσμοι</string>
     <string name="chat_links_device_only">Από μηνύματα που έχουν αποθηκευτεί σε αυτή τη συσκευή.</string>
     <string name="gallery_media">Πολυμέσα</string>

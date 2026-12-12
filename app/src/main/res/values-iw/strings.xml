@@ -1893,6 +1893,9 @@
     <string name="chat_open_channel_info">פתיחת פרטי הערוץ</string>
     <string name="chat_open_nick_details">פתיחת פרטי הכינוי</string>
     <string name="chat_search">חיפוש</string>
+    <string name="chat_open_as_bubble">פתיחה כבועה</string>
+    <string name="chat_open_in_motd">פתיחה ב-motd</string>
+    <string name="chat_bubble_unavailable">לא ניתן היה לפתוח בועה. כדאי לבדוק את הגדרות הבועות ב-Android ואת התצוגה המקדימה של ההתראות ב-motd.</string>
     <string name="chat_links_title">מדיה, קבצים וקישורים</string>
     <string name="chat_links_device_only">מהודעות השמורות במכשיר הזה.</string>
     <string name="gallery_media">מדיה</string>

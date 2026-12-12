@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">چینل کی معلومات کھولیں</string>
     <string name="chat_open_nick_details">عرف کی تفصیلات کھولیں</string>
     <string name="chat_search">تلاش کریں</string>
+    <string name="chat_open_as_bubble">ببل کی صورت میں کھولیں</string>
+    <string name="chat_open_in_motd">motd میں کھولیں</string>
+    <string name="chat_bubble_unavailable">ببل نہیں کھل سکا۔ Android کی ببل کی ترتیبات اور motd میں نوٹیفکیشن کے پیش منظر کی ترتیبات دیکھیں۔</string>
     <string name="chat_links_title">میڈیا، فائلیں اور لنکس</string>
     <string name="chat_links_device_only">اس ڈیوائس پر محفوظ پیغامات سے۔</string>
     <string name="gallery_media">میڈیا</string>

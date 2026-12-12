@@ -2,9 +2,11 @@ package io.github.trevarj.motd
 
 import android.Manifest
 import android.animation.ValueAnimator
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -63,6 +65,7 @@ import io.github.trevarj.motd.service.DeliveryMode
 import io.github.trevarj.motd.service.IrcForegroundService
 import io.github.trevarj.motd.service.MotdNotifications
 import io.github.trevarj.motd.service.startForegroundSafely
+import io.github.trevarj.motd.ui.chat.LocalChatWindowActive
 import io.github.trevarj.motd.ui.chat.PreloadWallpaperPatternTile
 import io.github.trevarj.motd.ui.components.CertPromptViewModel
 import io.github.trevarj.motd.ui.components.CertTrustDialog
@@ -73,8 +76,10 @@ import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
 import io.github.trevarj.motd.ui.components.RemoteMediaNetwork
 import io.github.trevarj.motd.ui.components.RemoteMediaNetworkMonitor
+import io.github.trevarj.motd.ui.components.SurfaceBackdropRoot
 import io.github.trevarj.motd.ui.components.automaticRemoteMediaAllowed
 import io.github.trevarj.motd.ui.components.observeLiberaLogoNetworks
+import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.MotdNavGraph
 import io.github.trevarj.motd.ui.nav.NotificationTarget
 import io.github.trevarj.motd.ui.profile.LocalIrcProfileRepository
@@ -90,6 +95,7 @@ import io.github.trevarj.motd.ui.theme.SystemBarThemeHost
 import io.github.trevarj.motd.ui.theme.TimestampConfig
 import io.github.trevarj.motd.ui.theme.rememberEmojiRenderer
 import io.github.trevarj.motd.ui.theme.resolvedMode
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -109,29 +115,13 @@ class MainActivity :
     SystemBarThemeHost {
     @Inject lateinit var settingsRepository: DataStoreSettingsRepository
 
-    @Inject lateinit var appearancePrefs: AppearancePrefs
+    @Inject internal lateinit var motdWindow: MotdWindow
 
-    @Inject lateinit var avatarPrefs: AvatarPrefs
-
-    @Inject lateinit var avatarStore: AvatarStore
-
-    @Inject lateinit var contentPreviewPrefs: ContentPreviewPrefs
-
-    @Inject lateinit var remoteMediaNetworkMonitor: RemoteMediaNetworkMonitor
-
-    @Inject lateinit var networkMediaHttp: NetworkMediaHttp
-
-    @Inject lateinit var customFontStore: CustomFontStore
-
-    @Inject lateinit var emojiSetStore: EmojiSetStore
-
-    @Inject lateinit var emojiSequenceCatalog: EmojiSequenceCatalog
+    @Inject lateinit var notifications: MotdNotifications
 
     @Inject lateinit var db: MotdDatabase
 
     @Inject lateinit var connectionManager: ConnectionManagerImpl
-
-    @Inject lateinit var ircProfileRepository: IrcProfileRepository
 
     @Inject lateinit var notificationPermission: NotificationPermissionStatus
 
@@ -140,8 +130,6 @@ class MainActivity :
     @Inject lateinit var shareDestinations: ShareDestinations
 
     @Inject lateinit var diagnostics: DiagnosticLogger
-
-    @Inject lateinit var dickordLabsPrefs: DickordLabsPrefs
 
     // POST_NOTIFICATIONS is a delivery concern: report its result immediately to Settings state.
     private val requestNotifications =
@@ -169,43 +157,14 @@ class MainActivity :
     private var startupSplashPlaying = false
     private var startupSplashFinished = false
 
-    private val rootUiState by lazy {
-        combine(
-            settingsRepository.settings,
-            appearancePrefs.config,
-            avatarPrefs.config,
-            avatarStore.records,
-            contentPreviewPrefs.config,
-        ) { settings, appearance, avatarConfig, avatarRecords, contentPreviews ->
-            MainActivityUiState(settings, appearance, avatarConfig, avatarRecords, contentPreviews, rootReady = true)
-        }.stateIn(
-            scope = lifecycleScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = MainActivityUiState(),
-        )
-    }
+    private val rootUiState by lazy { motdWindow.observeUiState(lifecycleScope) }
+    private var chatWindowActive by mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
 
-    private val liberaLogoNetworks by lazy {
-        observeLiberaLogoNetworks(
-            db.networkDao().observeAll(),
-            connectionManager.connectionActivity,
-            connectionManager.activeRouteOwners,
-        )
-    }
-
-    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         // Swap the launch/splash theme for the app theme before drawing Compose content.
         setTheme(R.style.Theme_Motd)
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            setRecentsScreenshotEnabled(false)
-            lifecycleScope.launch {
-                settingsRepository.hideRecentsPreviews
-                    .retryRecentsPreferenceReads()
-                    .collect { hide -> setRecentsScreenshotEnabled(!hide) }
-            }
-        }
+        applyRecentsPrivacy(settingsRepository)
         enableEdgeToEdge()
         configureStartupSplash(isFirstActivityCreation = savedInstanceState == null)
 
@@ -223,36 +182,6 @@ class MainActivity :
             // boundary so applying a palette never resets the user to the start destination.
             val navController = rememberNavController()
             val uiState by rootUiState.collectAsStateWithLifecycle()
-            val dickordEnabled by
-                dickordLabsPrefs.enabled.collectAsStateWithLifecycle(initialValue = false)
-            val remoteMediaNetwork by
-                remoteMediaNetworkMonitor.network.collectAsStateWithLifecycle(
-                    initialValue = RemoteMediaNetwork.UNAVAILABLE,
-                )
-            val automaticRemoteMedia =
-                automaticRemoteMediaAllowed(remoteMediaNetwork, uiState.contentPreviews)
-            val settings = uiState.settings
-            val appearance = uiState.appearance
-            val paletteSelection = appearance.paletteSelection
-            val paletteMode = paletteSelection.resolvedMode(isSystemInDarkTheme())
-            val paletteChoice = paletteSelection.choiceFor(paletteMode == PaletteMode.DARK)
-            val customPalette = appearance.customPalette(paletteChoice)
-            // Re-check the on-disk font whenever the imported name changes (a fresh import or a
-            // backup restore that cleared it), or when CustomFontStore's revision bumps (a
-            // same-name re-import changes no persisted state, so the name alone would miss it).
-            val fontRevision by customFontStore.revision.collectAsStateWithLifecycle()
-            val customFontFile =
-                remember(appearance.customFontName, fontRevision) {
-                    customFontStore.installedFile()
-                }
-            val emojiRevision by emojiSetStore.revision.collectAsStateWithLifecycle()
-            val emojiRenderer =
-                rememberEmojiRenderer(
-                    appearance.emojiSetId,
-                    emojiRevision,
-                    emojiSetStore,
-                    emojiSequenceCatalog,
-                )
             StartupSplashGate(
                 request = startupSplashOverlay,
                 loading = startupSplashLoading,
@@ -260,107 +189,50 @@ class MainActivity :
                 onShown = ::removePlatformSplashForOverlay,
                 onFinished = ::finishStartupSplash,
             ) {
-                MotdTheme(
-                    themePreset = paletteChoice.builtin,
-                    trueBlack = appearance.trueBlack,
-                    dynamicColor = settings.dynamicColor,
-                    paletteMode = paletteMode,
-                    customPalette = customPalette,
-                    useThemeTextColors = appearance.useThemeTextColors,
-                    adjustPaletteReadability = appearance.adjustPaletteReadability,
-                    layoutDensity = settings.layoutDensity,
-                    compactNickBrackets = settings.compactNickBrackets,
-                    nickColorsEnabled = settings.nickColorsEnabled,
-                    nickMentionStyle = settings.nickMentionStyle,
-                    nickColorPalette = settings.nickColorPalette,
-                    nickColorOverrides = settings.nickColorOverrides,
-                    avatarStyle = settings.avatarStyle,
-                    uiFontScalePercent = appearance.uiFontScalePercent,
-                    fontChoice = appearance.fontChoice,
-                    customFontFile = customFontFile,
-                    emojiRenderer = emojiRenderer,
-                    emojiSequenceCatalog = emojiSequenceCatalog,
-                    timestampConfig =
-                        TimestampConfig(
-                            appearance.showTimestamps,
-                            appearance.timeFormat,
-                            appearance.customTimeFormatPattern,
-                        ),
-                    messageSpacing = appearance.messageSpacing,
-                    bubbleCornerStyle = appearance.bubbleCornerStyle,
-                    twoLineMessageBorders = appearance.twoLineMessageBorders,
-                    inputCornerStyle = appearance.inputCornerStyle,
-                    avatarShape = appearance.avatarShape,
-                    chatCardCornerStyle = appearance.chatCardCornerStyle,
-                    mediaCornerStyle = appearance.mediaCornerStyle,
-                    uiIconSet = appearance.uiIconSet,
-                    chatShadowsEnabled = appearance.chatShadowsEnabled,
-                    nicknameBackgroundsEnabled = appearance.nicknameBackgroundsEnabled,
-                    messageBackgroundOpacityPercent = appearance.messageBackgroundOpacityPercent,
-                    messageBackgroundBlur = appearance.messageBackgroundBlur,
-                    surfaceEffects = appearance.surfaceEffects,
-                    sentBubbleColor = appearance.sentBubbleColor,
-                    receivedBubbleColor = appearance.receivedBubbleColor,
+                motdWindow.Content(
+                    uiState = uiState,
+                    chatWindowActive = chatWindowActive,
+                    overlays = {
+                        CertTrustDialogHost()
+                        GestureOrbHost(navController)
+                    },
                 ) {
-                    val liberaLogoNetworkIds by liberaLogoNetworks.collectAsStateWithLifecycle(initialValue = emptySet())
-                    CompositionLocalProvider(
-                        LocalDickordLabsEnabled provides dickordEnabled,
-                        LocalAutomaticRemoteMedia provides automaticRemoteMedia,
-                        LocalLiberaLogoNetworks provides liberaLogoNetworkIds,
-                        LocalNetworkMediaHttp provides networkMediaHttp,
-                        LocalIrcProfileRepository provides ircProfileRepository,
-                        LocalProfileDisplayNameFirst provides settings.profileDisplayNameFirst,
-                        LocalRemoteAvatars provides
-                            RemoteAvatarState(
-                                enabled = uiState.avatarConfig.showSharedAvatars && uiState.contentPreviews.showImages,
-                                records = uiState.avatarRecords,
-                            ),
-                    ) {
-                        // Root Surface paints the themed background under every screen (incl.
-                        // non-Scaffold ones like onboarding) so the window follows the color scheme.
-                        // Expose test tags once here for the uiautomator E2E harness.
-                        Surface(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    // Edge-to-edge windows receive IME insets instead of being resized.
-                                    // Consume them once here so every destination stays above the keyboard.
-                                    .imePadding()
-                                    .semantics { testTagsAsResourceId = true },
-                            color = MaterialTheme.colorScheme.background,
-                        ) {
-                            val wallpaper =
-                                remember(appearance.wallpaper, appearance.wallpaperLibrary, appearance.wallpaperLibraryReadError) {
-                                    resolveWallpaper(appearance)
-                                }
-                            PreloadWallpaperPatternTile(wallpaper, MaterialTheme.colorScheme.onSurfaceVariant)
-                            io.github.trevarj.motd.ui.components.SurfaceBackdropRoot(content = {
-                                val notificationIntent = notificationSource
-                                MotdNavGraph(
-                                    appearance = appearance,
-                                    showComposerEmoji = settings.showComposerEmoji,
-                                    showComposerFormattingTools = settings.showComposerFormattingTools,
-                                    appContentVisible = !startupSplashLoading && startupSplashOverlay == null,
-                                    launcherStartupReady = launcherStartup && uiState.rootReady,
-                                    navController = navController,
-                                    notificationTarget = notificationTarget,
-                                    notificationSource = notificationIntent,
-                                    isNotificationTargetCurrent = { notificationIntent != null && notificationSource === notificationIntent && intent === notificationIntent },
-                                    onNotificationTargetHandled = { consumeNotificationTarget(notificationIntent) },
-                                    incomingIntake = incomingIntake,
-                                    pendingShareStore = pendingShareStore,
-                                    shareDestinations = shareDestinations,
-                                    onIncomingConsumed = ::consumeIncomingIntent,
-                                )
-                            }, overlays = {
-                                // Global TOFU cert-trust dialog host, above the whole navigation graph.
-                                CertTrustDialogHost()
-                                // Labs gesture orb, above every destination and inert while the lab is off.
-                                GestureOrbHost(navController)
-                            })
+                    val appearance = uiState.appearance
+                    val wallpaper =
+                        remember(appearance.wallpaper, appearance.wallpaperLibrary, appearance.wallpaperLibraryReadError) {
+                            resolveWallpaper(appearance)
                         }
-                    }
+                    PreloadWallpaperPatternTile(wallpaper, MaterialTheme.colorScheme.onSurfaceVariant)
+                    val notificationIntent = notificationSource
+                    MotdNavGraph(
+                        appearance = appearance,
+                        appContentVisible = !startupSplashLoading && startupSplashOverlay == null,
+                        launcherStartupReady = launcherStartup && uiState.rootReady,
+                        navController = navController,
+                        notificationTarget = notificationTarget,
+                        notificationSource = notificationIntent,
+                        isNotificationTargetCurrent = { notificationIntent != null && notificationSource === notificationIntent && intent === notificationIntent },
+                        onNotificationTargetHandled = { consumeNotificationTarget(notificationIntent) },
+                        incomingIntake = incomingIntake,
+                        pendingShareStore = pendingShareStore,
+                        shareDestinations = shareDestinations,
+                        onIncomingConsumed = ::consumeIncomingIntent,
+                        onOpenAsBubble = ::openConversationBubble,
+                    )
                 }
+            }
+        }
+    }
+
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        chatWindowActive = isTopResumedActivity
+    }
+
+    private fun openConversationBubble(bufferId: Long) {
+        lifecycleScope.launch {
+            if (!notifications.openConversationBubble(bufferId)) {
+                Toast.makeText(this@MainActivity, R.string.chat_bubble_unavailable, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -507,6 +379,29 @@ class MainActivity :
     }
 }
 
+internal fun ComponentActivity.applyRecentsPrivacy(settingsRepository: DataStoreSettingsRepository) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        setRecentsScreenshotEnabled(false)
+        lifecycleScope.launch {
+            settingsRepository.hideRecentsPreviews
+                .retryRecentsPreferenceReads()
+                .collect { hide -> setRecentsScreenshotEnabled(!hide) }
+        }
+    }
+}
+
+internal fun openConversationInMotdIntent(
+    context: Context,
+    route: ChatRoute,
+): Intent =
+    Intent(context, MainActivity::class.java)
+        .setAction(MotdNotifications.ACTION_OPEN_BUFFER)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .putExtra(MotdNotifications.EXTRA_BUFFER_ID, route.bufferId)
+        .putExtra(MotdNotifications.EXTRA_JUMP_MSGID, route.jumpToMsgid)
+        .putExtra(MotdNotifications.EXTRA_JUMP_TIME, route.jumpToTime)
+        .apply { route.jumpToEventId?.let { putExtra(MotdNotifications.EXTRA_EVENT_ID, it) } }
+
 internal fun Flow<Boolean>.retryRecentsPreferenceReads(): Flow<Boolean> =
     retryWhen { cause, _ ->
         if (cause !is IOException) return@retryWhen false
@@ -588,9 +483,138 @@ internal data class MainActivityUiState(
     val rootReady: Boolean = false,
 )
 
+internal class MotdWindow
+    @Inject
+    constructor(
+        private val settingsRepository: DataStoreSettingsRepository,
+        private val appearancePrefs: AppearancePrefs,
+        private val avatarPrefs: AvatarPrefs,
+        private val avatarStore: AvatarStore,
+        private val contentPreviewPrefs: ContentPreviewPrefs,
+        private val remoteMediaNetworkMonitor: RemoteMediaNetworkMonitor,
+        private val networkMediaHttp: NetworkMediaHttp,
+        private val customFontStore: CustomFontStore,
+        private val emojiSetStore: EmojiSetStore,
+        private val emojiSequenceCatalog: EmojiSequenceCatalog,
+        private val db: MotdDatabase,
+        private val connectionManager: ConnectionManagerImpl,
+        private val ircProfileRepository: IrcProfileRepository,
+        private val dickordLabsPrefs: DickordLabsPrefs,
+    ) {
+        fun observeUiState(scope: CoroutineScope) =
+            combine(
+                settingsRepository.settings,
+                appearancePrefs.config,
+                avatarPrefs.config,
+                avatarStore.records,
+                contentPreviewPrefs.config,
+            ) { settings, appearance, avatarConfig, avatarRecords, contentPreviews ->
+                MainActivityUiState(settings, appearance, avatarConfig, avatarRecords, contentPreviews, rootReady = true)
+            }.stateIn(
+                scope = scope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = MainActivityUiState(),
+            )
+
+        private val liberaLogoNetworks by lazy {
+            observeLiberaLogoNetworks(
+                db.networkDao().observeAll(),
+                connectionManager.connectionActivity,
+                connectionManager.activeRouteOwners,
+            )
+        }
+
+        @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+        @Composable
+        fun Content(
+            uiState: MainActivityUiState,
+            chatWindowActive: Boolean,
+            overlays: @Composable () -> Unit,
+            content: @Composable () -> Unit,
+        ) {
+            val dickordEnabled by dickordLabsPrefs.enabled.collectAsStateWithLifecycle(initialValue = false)
+            val remoteMediaNetwork by
+                remoteMediaNetworkMonitor.network.collectAsStateWithLifecycle(initialValue = RemoteMediaNetwork.UNAVAILABLE)
+            val automaticRemoteMedia = automaticRemoteMediaAllowed(remoteMediaNetwork, uiState.contentPreviews)
+            val settings = uiState.settings
+            val appearance = uiState.appearance
+            val paletteSelection = appearance.paletteSelection
+            val paletteMode = paletteSelection.resolvedMode(isSystemInDarkTheme())
+            val paletteChoice = paletteSelection.choiceFor(paletteMode == PaletteMode.DARK)
+            val customPalette = appearance.customPalette(paletteChoice)
+            // A same-name re-import only changes the revision, not the persisted font name.
+            val fontRevision by customFontStore.revision.collectAsStateWithLifecycle()
+            val customFontFile = remember(appearance.customFontName, fontRevision) { customFontStore.installedFile() }
+            val emojiRevision by emojiSetStore.revision.collectAsStateWithLifecycle()
+            val emojiRenderer =
+                rememberEmojiRenderer(appearance.emojiSetId, emojiRevision, emojiSetStore, emojiSequenceCatalog)
+            MotdTheme(
+                themePreset = paletteChoice.builtin,
+                trueBlack = appearance.trueBlack,
+                dynamicColor = settings.dynamicColor,
+                paletteMode = paletteMode,
+                customPalette = customPalette,
+                useThemeTextColors = appearance.useThemeTextColors,
+                adjustPaletteReadability = appearance.adjustPaletteReadability,
+                layoutDensity = settings.layoutDensity,
+                compactNickBrackets = settings.compactNickBrackets,
+                nickColorsEnabled = settings.nickColorsEnabled,
+                nickMentionStyle = settings.nickMentionStyle,
+                nickColorPalette = settings.nickColorPalette,
+                nickColorOverrides = settings.nickColorOverrides,
+                avatarStyle = settings.avatarStyle,
+                uiFontScalePercent = appearance.uiFontScalePercent,
+                fontChoice = appearance.fontChoice,
+                customFontFile = customFontFile,
+                emojiRenderer = emojiRenderer,
+                emojiSequenceCatalog = emojiSequenceCatalog,
+                timestampConfig = TimestampConfig(appearance.showTimestamps, appearance.timeFormat, appearance.customTimeFormatPattern),
+                messageSpacing = appearance.messageSpacing,
+                bubbleCornerStyle = appearance.bubbleCornerStyle,
+                twoLineMessageBorders = appearance.twoLineMessageBorders,
+                inputCornerStyle = appearance.inputCornerStyle,
+                avatarShape = appearance.avatarShape,
+                chatCardCornerStyle = appearance.chatCardCornerStyle,
+                mediaCornerStyle = appearance.mediaCornerStyle,
+                uiIconSet = appearance.uiIconSet,
+                chatShadowsEnabled = appearance.chatShadowsEnabled,
+                nicknameBackgroundsEnabled = appearance.nicknameBackgroundsEnabled,
+                messageBackgroundOpacityPercent = appearance.messageBackgroundOpacityPercent,
+                messageBackgroundBlur = appearance.messageBackgroundBlur,
+                surfaceEffects = appearance.surfaceEffects,
+                sentBubbleColor = appearance.sentBubbleColor,
+                receivedBubbleColor = appearance.receivedBubbleColor,
+            ) {
+                val liberaLogoNetworkIds by liberaLogoNetworks.collectAsStateWithLifecycle(initialValue = emptySet())
+                CompositionLocalProvider(
+                    LocalChatWindowActive provides chatWindowActive,
+                    LocalDickordLabsEnabled provides dickordEnabled,
+                    LocalAutomaticRemoteMedia provides automaticRemoteMedia,
+                    LocalLiberaLogoNetworks provides liberaLogoNetworkIds,
+                    LocalNetworkMediaHttp provides networkMediaHttp,
+                    LocalIrcProfileRepository provides ircProfileRepository,
+                    LocalProfileDisplayNameFirst provides settings.profileDisplayNameFirst,
+                    LocalRemoteAvatars provides
+                        RemoteAvatarState(
+                            enabled = uiState.avatarConfig.showSharedAvatars && uiState.contentPreviews.showImages,
+                            records = uiState.avatarRecords,
+                        ),
+                ) {
+                    // Consume IME insets once for all destinations and expose test tags to UI Automator.
+                    Surface(
+                        modifier = Modifier.fillMaxSize().imePadding().semantics { testTagsAsResourceId = true },
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        SurfaceBackdropRoot(content = content, overlays = overlays)
+                    }
+                }
+            }
+        }
+    }
+
 /** Collects the ConnectionManager's cert prompts and shows the dialog for the first pending one. */
 @Composable
-private fun CertTrustDialogHost(viewModel: CertPromptViewModel = hiltViewModel()) {
+internal fun CertTrustDialogHost(viewModel: CertPromptViewModel = hiltViewModel()) {
     val prompts by viewModel.certPrompts.collectAsStateWithLifecycle()
     val prompt = prompts.firstOrNull() ?: return
     CertTrustDialog(

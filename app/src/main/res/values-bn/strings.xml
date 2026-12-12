@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">চ্যানেলের তথ্য খুলুন</string>
     <string name="chat_open_nick_details">নিকনেমের বিবরণ খুলুন</string>
     <string name="chat_search">খুঁজুন</string>
+    <string name="chat_open_as_bubble">বাবল হিসেবে খুলুন</string>
+    <string name="chat_open_in_motd">motd-তে খুলুন</string>
+    <string name="chat_bubble_unavailable">বাবল খোলা যায়নি। Android-এর বাবল সেটিংস এবং motd-এর বিজ্ঞপ্তির প্রিভিউ সেটিংস দেখুন।</string>
     <string name="chat_links_title">মিডিয়া, ফাইল ও লিঙ্ক</string>
     <string name="chat_links_device_only">এই ডিভাইসে সেভ করা মেসেজ থেকে।</string>
     <string name="gallery_media">মিডিয়া</string>

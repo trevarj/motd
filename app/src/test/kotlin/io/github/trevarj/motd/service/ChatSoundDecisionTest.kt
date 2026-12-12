@@ -587,7 +587,7 @@ class ChatSoundDecisionTest {
                 repo.setFoolPreferences(fool, FoolPreferences(notifyMentions = true))
                 repo.setChatSoundsEnabled(true)
                 prefs.replace(ChatSoundConfig())
-                val tracker = ForegroundBufferTrackerImpl().also { it.set(bufferId) }
+                val tracker = ForegroundBufferTrackerImpl().also { it.set(it, bufferId) }
                 val backend = SoundPoolChatSoundBackend(context, DiagnosticLogger.Noop, prefs, backgroundScope, StandardTestDispatcher(testScheduler))
                 val playback =
                     object : AudioPlaybackController {

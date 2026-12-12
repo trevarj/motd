@@ -121,8 +121,12 @@ does not offer voice replies without identifying the chat. Phone actions still w
 Changing the setting clears older notifications on the phone.
 Android controls lock-screen visibility and alert sounds. Invitations and file
 offers request an alert; watch expiry and recovered deliveries are silent.
-Supported Android versions offer native conversation controls for named chat
-notifications, without bubbles.
+On Android 11 or later, tap the bubble button on a named chat notification or use
+**Open as bubble** in a channel or DM’s conversation menu. The bubble floats over
+other apps and opens the chat and composer without leaving the current app.
+**Open in motd** opens the full conversation. Android controls which conversations
+can bubble. Named conversations may also appear as system shortcuts. Generic
+previews disable bubbles, and enabling bubbles doesn’t turn on new message alerts.
 
 **Appearance → App icon** defaults to **Mono** when no choice is saved. **Teal
 ceramic** and the other variants change the launcher icon. The launcher may take

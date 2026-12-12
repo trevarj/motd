@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Buksan ang impormasyon ng channel</string>
     <string name="chat_open_nick_details">Buksan ang mga detalye ng nickname</string>
     <string name="chat_search">Maghanap</string>
+    <string name="chat_open_as_bubble">Buksan bilang bubble</string>
+    <string name="chat_open_in_motd">Buksan sa motd</string>
+    <string name="chat_bubble_unavailable">Hindi nabuksan ang bubble. Suriin ang mga setting ng bubble sa Android at ang mga preview ng notification sa motd.</string>
     <string name="chat_links_title">Media, mga file at link</string>
     <string name="chat_links_device_only">Mula sa mga mensaheng naka-save sa device na ito.</string>
     <string name="gallery_media">Media</string>

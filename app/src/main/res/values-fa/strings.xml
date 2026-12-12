@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">باز کردن اطلاعات کانال</string>
     <string name="chat_open_nick_details">باز کردن جزئیات نام مستعار</string>
     <string name="chat_search">جستجو</string>
+    <string name="chat_open_as_bubble">باز کردن به‌صورت حباب</string>
+    <string name="chat_open_in_motd">باز کردن در motd</string>
+    <string name="chat_bubble_unavailable">حباب باز نشد. تنظیمات حباب‌های اندروید و پیش‌نمایش اعلان‌ها در motd را بررسی کنید.</string>
     <string name="chat_links_title">رسانه، فایل و پیوند</string>
     <string name="chat_links_device_only">از پیام‌های ذخیره‌شده در این دستگاه.</string>
     <string name="gallery_media">رسانه</string>

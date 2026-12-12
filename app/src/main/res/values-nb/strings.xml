@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Åpne kanalinfo</string>
     <string name="chat_open_nick_details">Åpne detaljer om kallenavnet</string>
     <string name="chat_search">Søk</string>
+    <string name="chat_open_as_bubble">Åpne som boble</string>
+    <string name="chat_open_in_motd">Åpne i motd</string>
+    <string name="chat_bubble_unavailable">Kunne ikke åpne boblen. Sjekk innstillingene for bobler i Android og forhåndsvisning av varsler i motd.</string>
     <string name="chat_links_title">Medier, filer og lenker</string>
     <string name="chat_links_device_only">Fra meldinger som er lagret på denne enheten.</string>
     <string name="gallery_media">Medier</string>

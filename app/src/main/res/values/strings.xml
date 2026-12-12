@@ -1155,6 +1155,9 @@
     <string name="chat_open_channel_info">Open channel info</string>
     <string name="chat_open_nick_details">Open nick details</string>
     <string name="chat_search">Search</string>
+    <string name="chat_open_as_bubble">Open as bubble</string>
+    <string name="chat_open_in_motd">Open in motd</string>
+    <string name="chat_bubble_unavailable">Couldn’t open a bubble. Check Android’s bubble settings and motd’s notification previews.</string>
     <string name="chat_links_title">Media, Files &amp; Links</string>
     <string name="chat_links_device_only">From messages saved on this device.</string>
     <string name="gallery_media">Media</string>

@@ -1930,6 +1930,9 @@
     <string name="chat_open_channel_info">Otwórz informacje o kanale</string>
     <string name="chat_open_nick_details">Otwórz informacje o użytkowniku</string>
     <string name="chat_search">Szukaj</string>
+    <string name="chat_open_as_bubble">Otwórz w dymku</string>
+    <string name="chat_open_in_motd">Otwórz w motd</string>
+    <string name="chat_bubble_unavailable">Nie udało się otworzyć dymka. Sprawdź ustawienia dymków w Androidzie i podglądu powiadomień w motd.</string>
     <string name="chat_links_title">Multimedia, pliki i linki</string>
     <string name="chat_links_device_only">Z wiadomości zapisanych na tym urządzeniu.</string>
     <string name="gallery_media">Multimedia</string>

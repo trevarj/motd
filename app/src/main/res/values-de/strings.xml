@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Kanalinfo öffnen</string>
     <string name="chat_open_nick_details">Details zum Nick öffnen</string>
     <string name="chat_search">Suchen</string>
+    <string name="chat_open_as_bubble">Als Chatblase öffnen</string>
+    <string name="chat_open_in_motd">In motd öffnen</string>
+    <string name="chat_bubble_unavailable">Die Chatblase konnte nicht geöffnet werden. Prüfe die Einstellungen für Chatblasen in Android und für die Benachrichtigungsvorschau in motd.</string>
     <string name="chat_links_title">Medien, Dateien und Links</string>
     <string name="chat_links_device_only">Aus Nachrichten, die auf diesem Gerät gespeichert sind.</string>
     <string name="gallery_media">Medien</string>

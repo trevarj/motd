@@ -1930,6 +1930,9 @@
     <string name="chat_open_channel_info">Открыть сведения о канале</string>
     <string name="chat_open_nick_details">Открыть сведения о нике</string>
     <string name="chat_search">Поиск</string>
+    <string name="chat_open_as_bubble">Открыть в пузырьке</string>
+    <string name="chat_open_in_motd">Открыть в motd</string>
+    <string name="chat_bubble_unavailable">Не удалось открыть пузырёк. Проверьте настройки пузырьков в Android и настройки показа содержимого уведомлений в motd.</string>
     <string name="chat_links_title">Медиа, файлы и ссылки</string>
     <string name="chat_links_device_only">Из сообщений, сохранённых на этом устройстве.</string>
     <string name="gallery_media">Медиа</string>

@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.BadParcelableException
+import android.os.Build
 import android.os.Trace
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,6 +73,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -82,6 +84,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Forum
@@ -127,6 +130,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -214,6 +218,7 @@ import androidx.paging.ItemSnapshotList
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.filter
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.AiFeature
 import io.github.trevarj.motd.attachment.AttachmentBackend
@@ -420,6 +425,8 @@ private const val SCROLL_TO_BOTTOM_FAB_HELD_SCALE = 0.92f
 /** Continuous icon compression used while the FAB's hold ring fills. */
 internal fun scrollToBottomFabIconScale(progress: Float): Float = 1f - (1f - SCROLL_TO_BOTTOM_FAB_HELD_SCALE) * progress.coerceIn(0f, 1f)
 
+internal val LocalChatWindowActive = compositionLocalOf { true }
+
 internal class ChatForegroundLifecycleGate(
     private val onResume: () -> Unit,
     private val onPause: () -> Unit,
@@ -492,7 +499,12 @@ internal fun ChatScreen(
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
     sharedAttachmentRevision: Long = 0L,
     directShareReview: DirectShareTextReview? = null,
+    onOpenAsBubble: ((Long) -> Unit)? = null,
+    onOpenInMotd: (() -> Unit)? = null,
 ) {
+    val state by viewModel.presentationState.collectAsStateWithLifecycle()
+    if (onOpenInMotd != null && state.buffer?.id != bufferId) return
+
     val savedMessages = hiltViewModel<SavedMessagesViewModel>()
     val scheduledComposer =
         if (onOpenScheduledMessages == null) {
@@ -544,7 +556,6 @@ internal fun ChatScreen(
     var inviteChannelOpen by rememberSaveable { mutableStateOf(false) }
     var editingFool by rememberSaveable { mutableStateOf<String?>(null) }
     var privateNote by rememberNickNoteTarget(bufferId)
-    val state by viewModel.presentationState.collectAsStateWithLifecycle()
     val ebooksHelperRoomId by viewModel.ebooksHelperRoomId.collectAsStateWithLifecycle()
     val ebooksDccOffers by viewModel.ebooksDccOffers.collectAsStateWithLifecycle()
     val externalTranslations by viewModel.externalTranslations.collectAsStateWithLifecycle()
@@ -559,7 +570,16 @@ internal fun ChatScreen(
     val pagingGeneration by androidx.compose.runtime.produceState<ChatPagingGeneration?>(null, viewModel, pageCache) {
         val generations = pageCache?.let(viewModel::retainedMessageGenerations) ?: viewModel.messageGeneration
         withContext(Dispatchers.Main.immediate) {
-            generations.collect { value = it }
+            generations.collect { generation ->
+                value =
+                    if (onOpenInMotd == null) {
+                        generation
+                    } else {
+                        generation?.copy(
+                            pages = generation.pages.map { pages -> pages.filter { it.bufferId == bufferId } },
+                        )
+                    }
+            }
         }
     }
     val presentationLease = pagingGeneration?.lease
@@ -614,8 +634,9 @@ internal fun ChatScreen(
     // Composition survives Home/recents and navigation transitions, so use the destination's
     // resumed lifecycle instead of treating "still composed" as visible.
     val lifecycleOwner = LocalLifecycleOwner.current
+    val windowActive = LocalChatWindowActive.current
     var destinationResumed by remember(lifecycleOwner) { mutableStateOf(false) }
-    DisposableEffect(lifecycleOwner, viewModel, voiceViewModel, aiTextViewModel) {
+    DisposableEffect(lifecycleOwner, viewModel, voiceViewModel, aiTextViewModel, windowActive) {
         val gate =
             ChatForegroundLifecycleGate(
                 onResume = {
@@ -630,9 +651,9 @@ internal fun ChatScreen(
                     viewModel.invalidateAiDraftTransform()
                 },
             )
-        val observer = LifecycleEventObserver { _, event -> gate.onEvent(event) }
+        val observer = LifecycleEventObserver { _, event -> if (windowActive) gate.onEvent(event) }
         lifecycleOwner.lifecycle.addObserver(observer)
-        gate.sync(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        gate.sync(windowActive && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             gate.dispose()
@@ -667,8 +688,8 @@ internal fun ChatScreen(
     val localReadAnchor by viewModel.localReadAnchor.collectAsStateWithLifecycle()
     val rawNewestAnchor by viewModel.rawNewestAnchor.collectAsStateWithLifecycle()
     val composerDraft by viewModel.composerDraft.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel, composerDraft.hydrated) {
-        if (composerDraft.hydrated) {
+    LaunchedEffect(viewModel, composerDraft.hydrated, destinationResumed) {
+        if (composerDraft.hydrated && destinationResumed) {
             viewModel.composerPrefills.collect(::enqueueComposerPrefills)
         }
     }
@@ -772,7 +793,8 @@ internal fun ChatScreen(
         entryPositionIntent = entryPositionIntent,
         canAdoptRetainedFallback = viewModel::canAdoptRetainedFallback,
         onAdoptRetainedFallback = viewModel::adoptRetainedFallback,
-        composerEnabled = (!isServerBuffer || state.connState is IrcClientState.Ready) && !state.parted,
+        composerEnabled =
+            windowActive && composerDraft.hydrated && (!isServerBuffer || state.connState is IrcClientState.Ready) && !state.parted,
         friends = settings.friends,
         fools = settings.fools,
         foolsMode = settings.foolsMode,
@@ -826,6 +848,8 @@ internal fun ChatScreen(
         onBack = onHeaderBack,
         showBack = showBack,
         onOpenConversationList = onConversationList,
+        onOpenAsBubble = onOpenAsBubble,
+        onOpenInMotd = onOpenInMotd,
         // Channel titles open Channel Info; query titles describe the other user. SERVER buffers
         // have neither channel nor peer details, so their title remains inert.
         onOpenChannelInfo = { id ->
@@ -928,7 +952,8 @@ internal fun ChatScreen(
         onVoiceErrorDismissed = voiceViewModel::clearError,
         onVoiceNoticeDismissed = voiceViewModel::clearNotice,
         composerRequests =
-            remember(bufferId, viewModel, composerPrefillRequest, sharedAttachmentRevision) {
+            remember(bufferId, viewModel, composerPrefillRequest, sharedAttachmentRevision, destinationResumed) {
+                if (!destinationResumed) return@remember ChatComposerRequests()
                 ChatComposerRequests(
                     consumePrefill = viewModel::consumePrefill,
                     prefill = composerPrefillRequest,
@@ -1472,6 +1497,8 @@ internal fun ChatContent(
     ebooksDccOffers: List<DccTransferEntity> = emptyList(),
     onBack: () -> Unit,
     showBack: Boolean = true,
+    onOpenAsBubble: ((Long) -> Unit)? = null,
+    onOpenInMotd: (() -> Unit)? = null,
     onOpenChannelInfo: (Long) -> Unit,
     onOpenUserProfile: ((Long) -> Unit)? = null,
     onOpenSearch: (Long) -> Unit,
@@ -4233,6 +4260,29 @@ internal fun ChatContent(
         }
         val conversationActionsMenu: @Composable () -> Unit = {
             DropdownMenu(expanded = overflowOpen, onDismissRequest = { overflowOpen = false }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("chat_overflow_menu")) {
+                if (compactHeader && onOpenInMotd != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.chat_open_in_motd)) },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
+                        onClick = {
+                            overflowOpen = false
+                            onOpenInMotd()
+                        },
+                    )
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && onOpenAsBubble != null &&
+                    buffer != null && buffer.type != BufferType.SERVER && !buffer.archived && !buffer.dismissed && buffer.pendingCloseAt == null
+                ) {
+                    DropdownMenuItem(
+                        modifier = Modifier.testTag("chat_open_as_bubble"),
+                        text = { Text(stringResource(R.string.chat_open_as_bubble)) },
+                        leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
+                        onClick = {
+                            overflowOpen = false
+                            onOpenAsBubble(buffer.id)
+                        },
+                    )
+                }
                 if (onKeyboardNavigate != null && hasPhysicalKeyboard()) {
                     DropdownMenuItem(
                         modifier = Modifier.testTag("chat_keyboard_shortcuts"),
@@ -4748,11 +4798,20 @@ internal fun ChatContent(
                                         Text(stringResource(R.string.dickord_portal_channels))
                                     }
                                 }
-                                IconButton(onClick = { buffer?.let { onOpenSearch(it.id) } }, modifier = Modifier.size(48.dp)) {
-                                    Icon(
-                                        Icons.Outlined.Search,
-                                        contentDescription = stringResource(R.string.chat_search),
-                                    )
+                                if (onOpenInMotd == null) {
+                                    IconButton(onClick = { buffer?.let { onOpenSearch(it.id) } }, modifier = Modifier.size(48.dp)) {
+                                        Icon(
+                                            Icons.Outlined.Search,
+                                            contentDescription = stringResource(R.string.chat_search),
+                                        )
+                                    }
+                                } else {
+                                    IconButton(onClick = onOpenInMotd, modifier = Modifier.size(48.dp).testTag("chat_open_in_motd")) {
+                                        Icon(
+                                            Icons.AutoMirrored.Outlined.OpenInNew,
+                                            contentDescription = stringResource(R.string.chat_open_in_motd),
+                                        )
+                                    }
                                 }
                                 IconButton(
                                     onClick = { overflowOpen = true },

@@ -7,6 +7,7 @@ import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.TimelineEventId
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
 import io.github.trevarj.motd.irc.format.plainIrcText
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,7 +26,7 @@ data class ComposerPrefill(
     val callInviteNick: String? = null,
 )
 
-/** Room-backed composer state; only transient navigation prefills remain process-local. */
+/** Room-backed composer state. */
 @Singleton
 class ComposerDraftStore
     @Inject
@@ -33,6 +34,38 @@ class ComposerDraftStore
         private val db: MotdDatabase,
     ) {
         private val prefills = ConcurrentHashMap<Long, List<ComposerPrefill>>()
+        private val pendingWrites = mutableSetOf<DraftWrite>()
+        private var writeVersion = 0L
+
+        internal class DraftWrite(
+            val roomId: Long,
+            val owner: Any,
+            val done: CompletableDeferred<Unit> = CompletableDeferred(),
+        )
+
+        internal data class DraftRead(
+            val version: Long,
+            val writes: List<DraftWrite>,
+        )
+
+        internal fun beginWrite(
+            roomId: Long,
+            owner: Any,
+        ): DraftWrite =
+            synchronized(pendingWrites) {
+                ++writeVersion
+                DraftWrite(roomId, owner).also(pendingWrites::add)
+            }
+
+        internal fun finishWrite(write: DraftWrite) {
+            synchronized(pendingWrites) { pendingWrites.remove(write) }
+            write.done.complete(Unit)
+        }
+
+        internal fun captureRead(owner: Any): DraftRead =
+            synchronized(pendingWrites) {
+                DraftRead(writeVersion, if (pendingWrites.isEmpty()) emptyList() else pendingWrites.filter { it.owner !== owner })
+            }
 
         private val _prefillPushes =
             MutableSharedFlow<Long>(
@@ -60,8 +93,21 @@ class ComposerDraftStore
                 db.composerDraftDao().observe(room?.id ?: bufferId)
             }
 
-        suspend fun loadDraft(bufferId: Long): ComposerDraftEntity? {
+        suspend fun loadDraft(bufferId: Long): ComposerDraftEntity? = loadDraft(bufferId, emptyList())
+
+        internal suspend fun loadDraft(
+            bufferId: Long,
+            read: DraftRead,
+        ): ComposerDraftEntity? = loadDraft(bufferId, read.writes)
+
+        private suspend fun loadDraft(
+            bufferId: Long,
+            writes: List<DraftWrite>,
+        ): ComposerDraftEntity? {
             val roomId = db.bufferDao().canonicalId(bufferId) ?: bufferId
+            for (write in writes) {
+                if (write.roomId == roomId || write.roomId == bufferId) write.done.await()
+            }
             return db.composerDraftDao().byRoom(roomId)
         }
 

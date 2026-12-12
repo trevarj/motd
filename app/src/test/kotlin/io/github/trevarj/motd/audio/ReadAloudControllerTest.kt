@@ -71,7 +71,7 @@ class ReadAloudControllerTest {
             val fixture = ReadAloudHarness(context, db, backgroundScope)
             activeReader = fixture
             fixture.prefs.replaceSystem(ReadAloudConfig())
-            fixture.selected.set(room.id)
+            fixture.select(room.id)
             runCurrent()
             fixture.controller.setEnabled(room.id, true)
             runCurrent()
@@ -464,7 +464,7 @@ class ReadAloudControllerTest {
             holdQueries = true
             f.controller.readMessage(first)
             runCurrent()
-            f.selected.set(null)
+            f.select(null)
             runCurrent()
             holdQueries = false
             val cancelled = queries.toList()
@@ -547,7 +547,7 @@ class ReadAloudControllerTest {
                 assertFalse(playing.exists())
                 f.controller.readMessage(message(room, 2))
                 f.controller.readMessage(message(room, 3))
-                f.selected.set(null)
+                f.select(null)
                 runCurrent()
                 release.complete(Unit)
                 runCurrent()
@@ -591,11 +591,11 @@ class ReadAloudControllerTest {
             f.controller.setEnabled(room.id, true)
             runCurrent()
             // Change foreground before the stopping collector executes.
-            f.selected.set(room.id + 1)
+            f.select(room.id + 1)
             f.controller.readMessage(selected)
             runCurrent()
             assertFalse(f.controller.state.value.enabled)
-            f.selected.set(room.id)
+            f.select(room.id)
             runCurrent()
             f.controller.setEnabled(room.id, true)
             runCurrent()
@@ -959,7 +959,7 @@ class ReadAloudControllerTest {
         readerTest { _, room, f ->
             val stopCauses: List<() -> Unit> =
                 listOf(
-                    { f.selected.set(null) },
+                    { f.select(null) },
                     { f.visible.value = false },
                     { f.activity.stopReadingBeforeRecording() },
                     { f.activity.setRecording(true) },
@@ -968,7 +968,7 @@ class ReadAloudControllerTest {
                     { f.output.onInterrupted?.invoke("headphones disconnected") },
                 )
             stopCauses.forEachIndexed { index, stop ->
-                f.selected.set(room.id)
+                f.select(room.id)
                 f.visible.value = true
                 f.activity.setRecording(false)
                 f.audio.state.value = AudioPlaybackState()
@@ -980,7 +980,7 @@ class ReadAloudControllerTest {
                 runCurrent()
                 assertFalse(f.controller.state.value.enabled)
                 assertEquals(0, f.controller.state.value.total)
-                f.selected.set(room.id)
+                f.select(room.id)
                 f.visible.value = true
                 f.activity.setRecording(false)
                 f.audio.state.value = AudioPlaybackState()
@@ -1141,7 +1141,7 @@ class ReadAloudControllerTest {
     @Test fun roomlessSettingsPreviewStopsForBackgroundAndMediaWithoutOptIn() =
         readerTest { _, _, f ->
             f.controller.stop()
-            f.selected.set(null)
+            f.select(null)
             val selection = f.controller.config.value
             f.controller.preview(null, selection)
             runCurrent()

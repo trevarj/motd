@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Отвори податоци за каналот</string>
     <string name="chat_open_nick_details">Отвори податоци за прекарот</string>
     <string name="chat_search">Пребарај</string>
+    <string name="chat_open_as_bubble">Отвори како балонче</string>
+    <string name="chat_open_in_motd">Отвори во motd</string>
+    <string name="chat_bubble_unavailable">Балончето не можеше да се отвори. Провери ги поставките за балончиња во Android и прегледите на известувањата во motd.</string>
     <string name="chat_links_title">Медиуми, датотеки и врски</string>
     <string name="chat_links_device_only">Од пораките зачувани на овој уред.</string>
     <string name="gallery_media">Медиуми</string>

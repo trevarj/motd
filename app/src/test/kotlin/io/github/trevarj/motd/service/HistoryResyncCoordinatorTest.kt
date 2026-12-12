@@ -4548,9 +4548,14 @@ class HistoryResyncCoordinatorTest {
         private val state = MutableStateFlow(bufferId)
         override val foregroundBufferId: StateFlow<Long?> = state
 
-        override fun set(bufferId: Long?) {
+        override fun set(
+            owner: Any,
+            bufferId: Long?,
+        ) {
             state.value = bufferId
         }
+
+        override fun isOwner(owner: Any): Boolean = state.value != null
     }
 
     @Test

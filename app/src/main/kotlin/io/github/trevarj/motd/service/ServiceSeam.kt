@@ -462,14 +462,24 @@ interface TypingTracker {
 interface ForegroundBufferTracker {
     val foregroundBufferId: StateFlow<Long?>
 
-    fun set(bufferId: Long?)
+    fun set(
+        owner: Any,
+        bufferId: Long?,
+    )
+
+    fun isOwner(owner: Any): Boolean
 }
 
 /** Nothing is ever visible: the default for fixtures and headless collaborators. */
 object NoopForegroundBufferTracker : ForegroundBufferTracker {
     override val foregroundBufferId: StateFlow<Long?> = MutableStateFlow(null)
 
-    override fun set(bufferId: Long?) = Unit
+    override fun set(
+        owner: Any,
+        bufferId: Long?,
+    ) = Unit
+
+    override fun isOwner(owner: Any): Boolean = false
 }
 
 /**

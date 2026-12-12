@@ -1819,6 +1819,9 @@
     <string name="chat_open_channel_info">Mở thông tin kênh</string>
     <string name="chat_open_nick_details">Mở thông tin biệt danh</string>
     <string name="chat_search">Tìm kiếm</string>
+    <string name="chat_open_as_bubble">Mở dưới dạng bong bóng</string>
+    <string name="chat_open_in_motd">Mở trong motd</string>
+    <string name="chat_bubble_unavailable">Không mở được bong bóng. Hãy kiểm tra chế độ cài đặt bong bóng của Android và chế độ xem trước thông báo của motd.</string>
     <string name="chat_links_title">Nội dung đa phương tiện, tệp và liên kết</string>
     <string name="chat_links_device_only">Lấy từ các tin nhắn đã lưu trên thiết bị này.</string>
     <string name="gallery_media">Nội dung đa phương tiện</string>

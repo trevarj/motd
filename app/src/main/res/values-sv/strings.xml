@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Öppna kanalinfo</string>
     <string name="chat_open_nick_details">Visa information om smeknamnet</string>
     <string name="chat_search">Sök</string>
+    <string name="chat_open_as_bubble">Öppna som bubbla</string>
+    <string name="chat_open_in_motd">Öppna i motd</string>
+    <string name="chat_bubble_unavailable">Det gick inte att öppna bubblan. Kontrollera inställningarna för bubblor i Android och förhandsvisning av aviseringar i motd.</string>
     <string name="chat_links_title">Medier, filer och länkar</string>
     <string name="chat_links_device_only">Från meddelanden som sparats på den här enheten.</string>
     <string name="gallery_media">Medier</string>

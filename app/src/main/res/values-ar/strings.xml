@@ -2004,6 +2004,9 @@
     <string name="chat_open_channel_info">فتح معلومات القناة</string>
     <string name="chat_open_nick_details">فتح تفاصيل الاسم المستعار</string>
     <string name="chat_search">بحث</string>
+    <string name="chat_open_as_bubble">فتح كفقاعة</string>
+    <string name="chat_open_in_motd">فتح في motd</string>
+    <string name="chat_bubble_unavailable">تعذّر فتح فقاعة. تحقّق من إعدادات الفقاعات في Android ومعاينات الإشعارات في motd.</string>
     <string name="chat_links_title">الوسائط والملفات والروابط</string>
     <string name="chat_links_device_only">من الرسائل المحفوظة على هذا الجهاز.</string>
     <string name="gallery_media">الوسائط</string>

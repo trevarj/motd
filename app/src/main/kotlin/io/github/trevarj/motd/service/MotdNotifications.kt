@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.service
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,6 +15,7 @@ import android.content.pm.ShortcutManager
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import android.service.notification.StatusBarNotification
 import androidx.annotation.OptIn
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
@@ -33,6 +35,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.room.withTransaction
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.trevarj.motd.ConversationBubbleActivity
 import io.github.trevarj.motd.MainActivity
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.avatar.notificationAvatarIcon
@@ -40,6 +43,7 @@ import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
+import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.RoomEntity
 import io.github.trevarj.motd.data.db.TimeProvenance
 import io.github.trevarj.motd.data.db.TimelineAnchor
@@ -77,11 +81,13 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
@@ -90,6 +96,17 @@ import android.provider.Settings as AndroidSettings
 
 private const val SHARE_CATEGORY = "io.github.trevarj.motd.category.SHARE_CHAT"
 private const val NOTIFICATION_CATEGORY = ShortcutInfo.SHORTCUT_CATEGORY_CONVERSATION
+
+internal fun canBubbleConversation(
+    room: RoomEntity?,
+    network: NetworkEntity?,
+    preview: NotificationPreview,
+): Boolean =
+    preview != NotificationPreview.GENERIC && room != null && room.id > 0 &&
+        network != null && network.id == room.networkId && !network.hiddenLocally &&
+        (room.type == BufferType.CHANNEL || room.type == BufferType.QUERY) &&
+        !room.archived && !room.dismissed && room.redirectToRoomId == null && room.pendingCloseAt == null &&
+        room.name.isNotBlank() && room.ircTarget.isNotEmpty() && room.ircTarget.none { it.isWhitespace() || it.isISOControl() || it == ',' }
 
 internal fun Context.isPublishedDirectShareTarget(roomId: Long): Boolean {
     if (roomId <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
@@ -167,11 +184,23 @@ class MotdNotifications
         private data class NotificationThreadKey(
             val bufferId: Long,
             val channelMentions: Boolean,
+        ) {
+            val tag: String?
+                get() = if (channelMentions) CHANNEL_MENTION_TAG else null
+
+            val id: Int
+                get() = messageNotificationId(bufferId)
+        }
+
+        private data class BubblePost(
+            val thread: NotificationThreadKey,
+            val elapsedTime: Long,
         )
 
         private val history = HashMap<NotificationThreadKey, NotificationCompat.MessagingStyle>()
         private val historyKeys = HashMap<NotificationThreadKey, List<NotificationMessageKey>>()
         private val dickordBatches = HashMap<NotificationThreadKey, Boolean>()
+        private val pendingBubblePosts = HashMap<Long, BubblePost>()
         private val alertWindowPrefs by lazy { context.getSharedPreferences("notification_alert_windows", Context.MODE_PRIVATE) }
         private val alertWindowBoot by lazy {
             runCatching { AndroidSettings.Global.getInt(context.contentResolver, AndroidSettings.Global.BOOT_COUNT) }.getOrNull()
@@ -274,6 +303,7 @@ class MotdNotifications
             history.clear()
             historyKeys.clear()
             dickordBatches.clear()
+            pendingBubblePosts.clear()
             manager.activeNotifications
                 .filter {
                     if (isTestAlert(it.tag, it.id)) return@filter false
@@ -542,6 +572,117 @@ class MotdNotifications
             }
         }
 
+        /**
+         * Request expansion only for an explicit foreground action, on the existing lane when possible.
+         * A room with no posted card gets a silent bubble anchor, not a synthetic unread message.
+         */
+        suspend fun openConversationBubble(bufferId: Long): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !manager.areNotificationsEnabled() ||
+                context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true ||
+                (
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                )
+            ) {
+                return false
+            }
+            val nativeManager = context.getSystemService(NotificationManager::class.java) ?: return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                (!nativeManager.areBubblesEnabled() || nativeManager.bubblePreference == NotificationManager.BUBBLE_PREFERENCE_NONE)
+            ) {
+                return false
+            }
+            while (true) {
+                val (preview, revision) = previewSnapshot()
+                val ordinary = NotificationThreadKey(bufferId, false)
+                val room = optionalMetadata { db.bufferDao().rawById(bufferId) } ?: return false
+                val network = conversationNetwork(room.networkId, preview)
+                if (!canBubbleConversation(room, network, preview)) return false
+                val avatarStyle = optionalMetadata { settingsRepository.settings.first().avatarStyle } ?: Settings().avatarStyle
+                if (readPreview() != preview) continue
+                var requestedThread = ordinary
+                var anchorOnly = false
+                val posted =
+                    commitPreview(preview, revision) {
+                        val active = conversationCards(bufferId)
+                        val existing =
+                            active.firstOrNull { it.notification.isBubble }
+                                ?: active.firstOrNull { it.notification.platformBubble != null }
+                                ?: active.maxByOrNull { it.postTime }
+                        val thread = if (existing?.tag == CHANNEL_MENTION_TAG) ordinary.copy(channelMentions = true) else ordinary
+                        val channelId = existing?.notification?.channelId ?: messageChannelId(CHANNEL_MESSAGES, bufferId)
+                        if (!nativeManager.canOpenBubbleOn(channelId)) return@commitPreview false
+                        if (conversationShortcut(room, network, preview, avatarStyle) == null) return@commitPreview false
+                        val metadata = bubbleMetadata(room, avatarStyle, existing?.notification, expand = true, suppress = true)
+                        requestedThread = thread
+                        anchorOnly = existing == null
+                        val notification =
+                            if (existing != null) {
+                                Notification.Builder
+                                    .recoverBuilder(context, existing.notification)
+                                    .setOnlyAlertOnce(true)
+                                    .setGroup("silent")
+                                    .setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+                                    .setBubbleMetadata(NotificationCompat.BubbleMetadata.toPlatform(metadata))
+                                    .build()
+                            } else {
+                                buildBubbleAnchor(thread, room.type, channelId, CHANNEL_MESSAGES, preview, metadata, openToken = revision)
+                            }
+                        historyRevision++
+                        optionalMetadata { postMessageNotification(thread, notification) } == true
+                    }
+                if (posted == null) continue
+                if (!posted) return false
+                // Android 11 does not expose the global setting, and ALL cannot distinguish a
+                // conversation explicitly set to Off from one left at its default. Let Android
+                // confirm the async post rather than leaving a visible anchor when it declined.
+                var confirmed = false
+                try {
+                    confirmed =
+                        withTimeoutOrNull(BUBBLE_CONFIRMATION_MS) {
+                            while (conversationCards(bufferId).none { it.tag == requestedThread.tag && it.notification.isBubble }) {
+                                delay(BUBBLE_CONFIRMATION_INTERVAL_MS)
+                            }
+                            true
+                        } == true
+                    return confirmed
+                } finally {
+                    if (anchorOnly && !confirmed) {
+                        synchronized(history) {
+                            val rejected =
+                                conversationCards(bufferId).any {
+                                    it.tag == requestedThread.tag && !it.notification.isBubble &&
+                                        it.notification.extras.getLong(EXTRA_BUBBLE_OPEN_TOKEN, -1) == revision
+                                }
+                            if (rejected) {
+                                historyRevision++
+                                clearThread(requestedThread)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        @Suppress("DEPRECATION") // Android 11 did not expose the full bubble preference.
+        private fun NotificationManager.canOpenBubbleOn(channelId: String): Boolean {
+            val channel = getNotificationChannel(channelId) ?: return false
+            if (channel.importance == NotificationManager.IMPORTANCE_NONE ||
+                channel.group?.let { getNotificationChannelGroup(it)?.isBlocked } == true
+            ) {
+                return false
+            }
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                !channel.isDemoted &&
+                    (
+                        bubblePreference == NotificationManager.BUBBLE_PREFERENCE_ALL ||
+                            (bubblePreference == NotificationManager.BUBBLE_PREFERENCE_SELECTED && channel.canBubble())
+                    )
+            } else {
+                areBubblesAllowed() || channel.canBubble()
+            }
+        }
+
         // -- MessageNotifier (message/mention notifications) --
 
         override suspend fun onIncoming(
@@ -722,7 +863,8 @@ class MotdNotifications
                     synchronized(history) {
                         dickordBatches[thread] ?: (dickordEnabled && isDickordChannel(title))
                     }
-                val network = networkLabel(networkId, preview)
+                val networkEntity = conversationNetwork(networkId, preview)
+                val network = networkEntity?.name?.takeIf { it.isNotBlank() }
                 val cached =
                     synchronized(history) {
                         history[thread]?.let { style ->
@@ -823,7 +965,26 @@ class MotdNotifications
                         requestedAlert = eligibleNewBody && lastEligiblePost[bufferId] == null
                         // FLAG_UPDATE_CURRENT mutates already-posted action anchors, so build only
                         // after validation and commit both lanes without another presentation interleaving.
-                        val shortcutId = conversationShortcut(buffer, network, preview, settings.avatarStyle)
+                        val shortcutId = conversationShortcut(buffer, networkEntity, preview, settings.avatarStyle)
+                        val ordinary = thread.copy(channelMentions = false)
+                        val holder = shortcutId?.let { bubbleHolder(bufferId) }
+                        val bubbleThread =
+                            when {
+                                promotedOrdinary?.keys?.isEmpty() == true && holder?.tag == null &&
+                                    holder?.notification?.isBubble != true -> thread
+
+                                holder != null -> thread.copy(channelMentions = holder.tag == CHANNEL_MENTION_TAG)
+
+                                shortcutId != null -> pendingBubbleThread(bufferId) ?: thread
+
+                                else -> thread
+                            }
+                        val bubble =
+                            if (shortcutId != null && (bubbleThread == thread || promotedOrdinary?.keys?.isNotEmpty() == true)) {
+                                bubbleMetadata(checkNotNull(buffer), settings.avatarStyle, holder?.notification)
+                            } else {
+                                null
+                            }
                         val notification =
                             buildMessageNotification(
                                 thread,
@@ -839,11 +1000,12 @@ class MotdNotifications
                                 shortcutId,
                                 silent = !requestedAlert,
                                 channelEventId = canonicalEventId.takeIf { type == BufferType.QUERY && alertMention },
+                                bubble = bubble.takeIf { bubbleThread == thread },
                             )
                         val ordinaryNotification =
                             promotedOrdinary?.takeIf { it.keys.isNotEmpty() }?.let { staged ->
                                 buildMessageNotification(
-                                    NotificationThreadKey(bufferId, false),
+                                    ordinary,
                                     BufferType.CHANNEL,
                                     staged.channel,
                                     staged.style,
@@ -855,6 +1017,7 @@ class MotdNotifications
                                     network,
                                     shortcutId,
                                     silent = true,
+                                    bubble = bubble.takeIf { bubbleThread == ordinary },
                                 )
                             }
                         historyRevision++
@@ -862,19 +1025,18 @@ class MotdNotifications
                         historyKeys[thread] = keys
                         dickordBatches[thread] = dickordBatch
                         promotedOrdinary?.let { staged ->
-                            val ordinary = NotificationThreadKey(bufferId, false)
-                            if (staged.keys.isEmpty()) {
-                                history.remove(ordinary)
-                                historyKeys.remove(ordinary)
-                                dickordBatches.remove(ordinary)
+                            if (ordinaryNotification == null) {
+                                val anchor =
+                                    if (holder?.tag == CHANNEL_MENTION_TAG) {
+                                        null
+                                    } else {
+                                        readBubbleAnchor(ordinary, holder?.notification, buffer, networkEntity, preview)
+                                    }
+                                clearThread(ordinary, anchor)
                             } else {
                                 history[ordinary] = staged.style
                                 historyKeys[ordinary] = staged.keys
                                 dickordBatches[ordinary] = staged.dickordBatch
-                            }
-                            if (ordinaryNotification == null) {
-                                manager.cancel(messageNotificationId(bufferId))
-                            } else {
                                 postMessageNotification(ordinary, ordinaryNotification)
                             }
                         }
@@ -909,6 +1071,7 @@ class MotdNotifications
             shortcutId: String?,
             silent: Boolean,
             channelEventId: Long? = null,
+            bubble: NotificationCompat.BubbleMetadata? = null,
         ): Notification {
             val bufferId = thread.bufferId
             val automotiveMessaging = preview != NotificationPreview.GENERIC && (type == BufferType.QUERY || thread.channelMentions)
@@ -1002,7 +1165,8 @@ class MotdNotifications
                         setShortcutId(shortcutId)
                         setLocusId(LocusIdCompat(shortcutId))
                     }
-                }.setSubText(network)
+                }.setBubbleMetadata(bubble)
+                .setSubText(network)
                 .setStyle(style)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setLocalOnly(!automotiveMessaging)
@@ -1024,6 +1188,91 @@ class MotdNotifications
 
         private val Notification.baseChannelId: String
             get() = extras.getString(EXTRA_MESSAGE_CHANNEL) ?: channelId
+
+        private val Notification.isBubble: Boolean
+            get() = flags and Notification.FLAG_BUBBLE != 0
+
+        private val Notification.platformBubble: Notification.BubbleMetadata?
+            get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) bubbleMetadata else null
+
+        private fun conversationCards(bufferId: Long): List<StatusBarNotification> {
+            val id = messageNotificationId(bufferId)
+            val shortcutId = "$CONVERSATION_SHORTCUT_PREFIX$bufferId"
+            val cards =
+                manager.activeNotifications.filter {
+                    it.id == id && (it.tag == null || it.tag == CHANNEL_MENTION_TAG) &&
+                        it.notification.shortcutId == shortcutId && it.notification.baseChannelId in MESSAGE_CHANNELS
+                }
+            synchronized(history) {
+                val pending = pendingBubblePosts[bufferId] ?: return@synchronized
+                if (cards.any { it.tag == pending.thread.tag && it.notification.platformBubble != null }) {
+                    pendingBubblePosts.remove(bufferId)
+                }
+            }
+            return cards
+        }
+
+        private fun bubbleHolder(bufferId: Long): StatusBarNotification? {
+            val cards = conversationCards(bufferId)
+            return cards.firstOrNull { it.notification.isBubble } ?: cards.firstOrNull { it.notification.platformBubble != null }
+        }
+
+        private fun pendingBubbleThread(bufferId: Long): NotificationThreadKey? {
+            val now = SystemClock.elapsedRealtime()
+            pendingBubblePosts.values.removeAll { now - it.elapsedTime >= BUBBLE_CONFIRMATION_MS }
+            return pendingBubblePosts[bufferId]?.thread
+        }
+
+        private fun bubbleMetadata(
+            room: RoomEntity,
+            avatarStyle: AvatarStyle,
+            previous: Notification? = null,
+            expand: Boolean = false,
+            suppress: Boolean = false,
+        ): NotificationCompat.BubbleMetadata {
+            val icon =
+                NotificationCompat.BubbleMetadata.fromPlatform(previous?.platformBubble)?.icon
+                    ?: notificationAvatarIcon(context, room.displayName, avatarStyle)
+            val pendingIntent =
+                PendingIntent.getActivity(
+                    context,
+                    0,
+                    ConversationBubbleActivity.intent(context, room.id),
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+            return NotificationCompat.BubbleMetadata
+                .Builder(pendingIntent, icon)
+                .setDesiredHeight(600)
+                .setAutoExpandBubble(expand)
+                .setSuppressNotification(suppress)
+                .build()
+        }
+
+        private fun buildBubbleAnchor(
+            thread: NotificationThreadKey,
+            type: BufferType,
+            channelId: String,
+            baseChannelId: String,
+            preview: NotificationPreview,
+            metadata: NotificationCompat.BubbleMetadata,
+            openToken: Long? = null,
+        ): Notification {
+            val label = context.getString(R.string.notification_projection_message)
+            val shortcutId = "$CONVERSATION_SHORTCUT_PREFIX${thread.bufferId}"
+            return previewBuilder(channelId, preview, R.string.notification_projection_message)
+                .setShortcutId(shortcutId)
+                .setLocusId(LocusIdCompat(shortcutId))
+                .setStyle(chatStyle(preview, type, label))
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setContentIntent(openBufferPendingIntent(thread.bufferId, "motd://notification/bubble-anchor/${thread.bufferId}"))
+                .setBubbleMetadata(metadata)
+                .setLocalOnly(true)
+                .setSilent(true)
+                .apply {
+                    extras.putString(EXTRA_MESSAGE_CHANNEL, baseChannelId)
+                    if (openToken != null) extras.putLong(EXTRA_BUBBLE_OPEN_TOKEN, openToken)
+                }.build()
+        }
 
         private fun messageChannelId(
             parentChannel: String,
@@ -1051,7 +1300,12 @@ class MotdNotifications
                         android.Manifest.permission.POST_NOTIFICATIONS,
                     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
             if (canPost) {
-                manager.notify(if (thread.channelMentions) CHANNEL_MENTION_TAG else null, messageNotificationId(thread.bufferId), notification)
+                manager.notify(thread.tag, thread.id, notification)
+                // The binder can return before Android exposes the new card. Reserve its lane
+                // across that gap so a burst of ordinary messages and mentions cannot bubble twice.
+                if (notification.platformBubble != null) {
+                    pendingBubblePosts[thread.bufferId] = BubblePost(thread, SystemClock.elapsedRealtime())
+                }
             }
             return canPost
         }
@@ -1253,28 +1507,31 @@ class MotdNotifications
                 .setIcon(notificationAvatarIcon(context, name, style))
                 .build()
 
+        private suspend fun conversationNetwork(
+            networkId: Long,
+            preview: NotificationPreview,
+        ): NetworkEntity? = if (preview == NotificationPreview.GENERIC) null else optionalMetadata { db.networkDao().byId(networkId) }
+
         private fun conversationShortcut(
             buffer: RoomEntity?,
-            network: String?,
+            network: NetworkEntity?,
             preview: NotificationPreview,
             avatarStyle: AvatarStyle,
         ): String? {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || preview == NotificationPreview.GENERIC ||
-                buffer == null || buffer.type == BufferType.SERVER || buffer.archived || buffer.dismissed ||
-                buffer.pendingCloseAt != null || buffer.redirectToRoomId != null || buffer.displayName.isBlank()
-            ) {
-                return null
-            }
-            val shortcuts = conversationShortcuts()
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !canBubbleConversation(buffer, network, preview)) return null
+            checkNotNull(buffer)
+            val shortcuts = optionalMetadata { conversationShortcuts() } ?: return null
+            val active by lazy { manager.activeNotifications }
             val watched = shortcutRooms.iterator()
             while (watched.hasNext()) {
                 val (watchedId, job) = watched.next()
-                if (shortcuts.none { it.id == watchedId }) {
+                if (shortcuts.none { it.id == watchedId } && active.none { it.notification.shortcutId == watchedId }) {
                     watched.remove()
                     job.cancel()
                 }
             }
-            return publishShortcut(buffer.id, buffer.displayName, network, avatarStyle, shortcuts)?.also(::watchShortcutRoom)
+            return publishShortcut(buffer.id, buffer.displayName, network?.name?.takeIf { it.isNotBlank() }, avatarStyle, shortcuts)
+                ?.also(::watchShortcutRoom)
         }
 
         private fun publishShortcut(
@@ -1289,7 +1546,7 @@ class MotdNotifications
             val longLabel = retainedLabel ?: shortcutLongLabel(title, network)
             val shareRank = recentShareIds.indexOf(id)
             val shareTarget = shareRank >= 0
-            val existing = shortcuts.find { it.id == id && it.isDynamic }
+            val existing = shortcuts.find { it.id == id && it.isDynamic && it.isEnabled }
             if (existing?.shortLabel?.toString() == title && existing.longLabel?.toString() == longLabel &&
                 (existing.categories?.contains(SHARE_CATEGORY) == true) == shareTarget &&
                 (!shareTarget || context.isPublishedDirectShareTarget(roomId))
@@ -1298,6 +1555,8 @@ class MotdNotifications
             }
 
             val icon = notificationAvatarIcon(context, title, avatarStyle)
+            // Launcher-excluded shortcuts on Android 13+ are AppSearch-only and cannot be
+            // resolved by notification ranking. Only recent share targets get the share category.
             val shortcut =
                 ShortcutInfoCompat
                     .Builder(context, id)
@@ -1315,20 +1574,24 @@ class MotdNotifications
                             .setIcon(icon)
                             .build(),
                     ).setIntent(openBufferIntent(roomId, "motd://notification/conversation/$roomId".toUri()))
-                    .apply {
-                        if (!shareTarget && retainedLabel == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            setExcludedFromSurfaces(ShortcutInfoCompat.SURFACE_LAUNCHER)
-                        }
-                    }.build()
+                    .build()
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
             val published =
-                runCatching {
+                optionalMetadata {
                     val manager = context.getSystemService(ShortcutManager::class.java)
                     val native = shortcut.toShortcutInfo()
-                    if (retainedLabel == null || !manager.updateShortcuts(listOf(native))) manager.pushDynamicShortcut(native)
-                }.isSuccess
-            if (!published && existing == null) return null
-            return id
+                    if (retainedLabel != null && manager.updateShortcuts(listOf(native))) {
+                        true
+                    } else {
+                        manager.pushDynamicShortcut(native)
+                        manager.dynamicShortcuts.any {
+                            it.id == id && it.isEnabled &&
+                                it.shortLabel?.toString() == title && it.longLabel?.toString() == longLabel &&
+                                (SHARE_CATEGORY in it.categories.orEmpty()) == shareTarget
+                        }
+                    }
+                }
+            return id.takeIf { published == true }
         }
 
         @RequiresApi(Build.VERSION_CODES.R)
@@ -1421,9 +1684,14 @@ class MotdNotifications
             val bufferId = id.removePrefix(CONVERSATION_SHORTCUT_PREFIX).toLongOrNull() ?: return
             val job =
                 scope.launch(start = CoroutineStart.LAZY) {
+                    val networkId = db.bufferDao().rawById(bufferId)?.networkId
                     val room =
-                        db.bufferDao().observe(bufferId).first {
-                            it?.id != bufferId || it.dismissed || it.pendingCloseAt != null || it.archived || it.type == BufferType.SERVER
+                        networkId?.let {
+                            combine(db.bufferDao().observe(bufferId), db.networkDao().observeById(it)) { room, network ->
+                                room to network
+                            }.first { (room, network) ->
+                                room?.id != bufferId || !canBubbleConversation(room, network, NotificationPreview.IDENTITY)
+                            }.first
                         }
                     synchronized(history) {
                         if (shortcutRooms[id] !== coroutineContext[Job]) return@synchronized
@@ -1431,6 +1699,10 @@ class MotdNotifications
                         if (room?.id != bufferId || room.dismissed || room.pendingCloseAt != null) {
                             clearThread(NotificationThreadKey(bufferId, false))
                             clearThread(NotificationThreadKey(bufferId, true))
+                        } else {
+                            conversationCards(bufferId).forEach {
+                                clearThread(NotificationThreadKey(bufferId, it.tag == CHANNEL_MENTION_TAG))
+                            }
                         }
                         forgetConversationShortcuts(listOf(id))
                     }
@@ -1439,11 +1711,42 @@ class MotdNotifications
             job.start()
         }
 
-        private fun clearThread(thread: NotificationThreadKey) {
+        private fun clearThread(
+            thread: NotificationThreadKey,
+            bubbleAnchor: Notification? = null,
+        ) {
             history.remove(thread)
             historyKeys.remove(thread)
             dickordBatches.remove(thread)
-            manager.cancel(if (thread.channelMentions) CHANNEL_MENTION_TAG else null, messageNotificationId(thread.bufferId))
+            if (bubbleAnchor != null && postMessageNotification(thread, bubbleAnchor)) return
+            if (pendingBubblePosts[thread.bufferId]?.thread == thread) pendingBubblePosts.remove(thread.bufferId)
+            manager.cancel(thread.tag, thread.id)
+        }
+
+        private fun readBubbleAnchor(
+            thread: NotificationThreadKey,
+            active: Notification?,
+            room: RoomEntity?,
+            network: NetworkEntity?,
+            preview: NotificationPreview,
+        ): Notification? {
+            // FLAG_BUBBLE is proof of a real bubble, not just a notification with metadata.
+            // Keep its key and channel but discard all message bodies, event anchors and actions.
+            if (active?.isBubble != true || active.extras.getString(EXTRA_PREVIEW) != preview.name ||
+                !canBubbleConversation(room, network, preview)
+            ) {
+                return null
+            }
+            val metadata = NotificationCompat.BubbleMetadata.fromPlatform(active.platformBubble) ?: return null
+            val intent = metadata.intent ?: return null
+            val icon = metadata.icon ?: return null
+            val suppressed =
+                NotificationCompat.BubbleMetadata
+                    .Builder(intent, icon)
+                    .setDesiredHeight(metadata.desiredHeight)
+                    .setSuppressNotification(true)
+                    .build()
+            return buildBubbleAnchor(thread, checkNotNull(room).type, active.channelId, active.baseChannelId, preview, suppressed)
         }
 
         internal suspend fun muteForOneHour(bufferId: Long) =
@@ -1554,28 +1857,45 @@ class MotdNotifications
                         synchronized(history) {
                             historyRevision to historyKeys[thread].orEmpty().mapNotNull { it.eventId }
                         }
-                    val tag = if (thread.channelMentions) CHANNEL_MENTION_TAG else null
+                    val active = optionalMetadata { manager.activeNotifications.firstOrNull { it.id == thread.id && it.tag == thread.tag } }
                     val activeIds =
-                        runCatching {
-                            manager.activeNotifications
-                                .firstOrNull { it.id == messageNotificationId(bufferId) && it.tag == tag }
-                                ?.notification
-                                ?.extras
-                                ?.getLongArray(EXTRA_NOTIFICATION_EVENT_IDS)
-                                ?.toList()
-                                .orEmpty()
-                        }.getOrDefault(emptyList())
+                        active
+                            ?.notification
+                            ?.extras
+                            ?.getLongArray(EXTRA_NOTIFICATION_EVENT_IDS)
+                            ?.toList()
+                            .orEmpty()
                     val trackedIds = (inMemoryIds + activeIds).distinct()
                     if (trackedIds.isEmpty()) break
-                    val latest = resolveLatestNotificationAnchor(db, bufferId, trackedIds) ?: break
-                    if (!readMarkerCoversNotification(anchor, latest)) break
+                    val latest = resolveLatestNotificationAnchor(db, bufferId, trackedIds)
+                    val wasBubble = active?.notification?.isBubble == true
+                    if (latest == null && !wasBubble) break
+                    if (latest != null && !readMarkerCoversNotification(anchor, latest)) break
+                    val room =
+                        if (wasBubble && latest != null &&
+                            activeIds.all { id ->
+                                db.messageDao().byCanonicalId(id)?.let { it.kind != MessageKind.REDACTED && !it.suppressesNotifications } == true
+                            }
+                        ) {
+                            db.bufferDao().rawById(bufferId)
+                        } else {
+                            null
+                        }
+                    val preview = if (room != null) readPreview() else NotificationPreview.GENERIC
+                    val network = room?.let { conversationNetwork(it.networkId, preview) }
                     val cleared =
                         synchronized(history) {
                             if (historyRevision != revision) {
                                 false
                             } else {
                                 historyRevision++
-                                clearThread(thread)
+                                val keepBubble =
+                                    if (room != null && (currentPreview == null || preview == currentPreview)) {
+                                        conversationCards(bufferId).firstOrNull { it.tag == thread.tag && it.postTime == active?.postTime }
+                                    } else {
+                                        null
+                                    }
+                                clearThread(thread, readBubbleAnchor(thread, keepBubble?.notification, room, network, preview))
                                 true
                             }
                         }
@@ -1742,7 +2062,8 @@ class MotdNotifications
                     } else {
                         CHANNEL_MESSAGES
                     }
-                val network = networkLabel(room.networkId, preview)
+                val networkEntity = conversationNetwork(room.networkId, preview)
+                val network = networkEntity?.name?.takeIf { it.isNotBlank() }
                 if (readPreview() != preview) continue
                 val committed =
                     commitPreview(preview, revision) {
@@ -1750,7 +2071,15 @@ class MotdNotifications
                         if (!cardStillActive()) {
                             return@commitPreview false
                         }
-                        val shortcut = conversationShortcut(room, network, preview, avatarStyle)
+                        val shortcut = conversationShortcut(room, networkEntity, preview, avatarStyle)
+                        val holder = shortcut?.let { bubbleHolder(bufferId) }
+                        val owner = holder?.let { thread.copy(channelMentions = it.tag == CHANNEL_MENTION_TAG) } ?: pendingBubbleThread(bufferId)
+                        val bubble =
+                            if (shortcut != null && (owner == null || owner == thread)) {
+                                bubbleMetadata(room, avatarStyle, holder?.notification)
+                            } else {
+                                null
+                            }
                         val replacement =
                             buildMessageNotification(
                                 thread,
@@ -1766,12 +2095,15 @@ class MotdNotifications
                                 shortcut,
                                 silent = true,
                                 channelEventId = projection.id.takeIf { room.type == BufferType.QUERY && projection.alertsAsMention },
+                                bubble = bubble,
                             )
                         historyRevision++
                         history[thread] = style
                         historyKeys[thread] = keys
                         dickordBatches[thread] = dickordBatch
-                        if (channel != active.notification.baseChannelId) manager.cancel(active.tag, active.id)
+                        if (channel != active.notification.baseChannelId && (!active.notification.isBubble || bubble == null)) {
+                            manager.cancel(active.tag, active.id)
+                        }
                         postMessageNotification(thread, replacement).also { posted ->
                             if (!posted) clearThread(thread)
                         }
@@ -2166,6 +2498,9 @@ class MotdNotifications
 
             private const val CHANNEL_MENTION_TAG = "channel_mentions"
             private const val MAX_NOTIFICATION_MESSAGES = 25
+            private const val BUBBLE_CONFIRMATION_MS = 1_000L
+            private const val BUBBLE_CONFIRMATION_INTERVAL_MS = 50L
+            private const val EXTRA_BUBBLE_OPEN_TOKEN = "motd.bubbleOpenToken"
             private const val ALERT_QUIET_WINDOW_MS = 30_000L
             private const val PREVIEW_RETRY_MS = 1_000L
             private val MESSAGE_CHANNELS = setOf(CHANNEL_MESSAGES, CHANNEL_MENTIONS)

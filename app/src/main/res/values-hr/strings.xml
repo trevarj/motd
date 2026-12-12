@@ -1893,6 +1893,9 @@
     <string name="chat_open_channel_info">Otvori podatke o kanalu</string>
     <string name="chat_open_nick_details">Otvori podatke o nadimku</string>
     <string name="chat_search">Pretraži</string>
+    <string name="chat_open_as_bubble">Otvori kao mjehurić</string>
+    <string name="chat_open_in_motd">Otvori u aplikaciji motd</string>
+    <string name="chat_bubble_unavailable">Mjehurić nije moguće otvoriti. Provjerite postavke mjehurića na Androidu i pretpregleda obavijesti u aplikaciji motd.</string>
     <string name="chat_links_title">Mediji, datoteke i poveznice</string>
     <string name="chat_links_device_only">Iz poruka spremljenih na ovom uređaju.</string>
     <string name="gallery_media">Mediji</string>

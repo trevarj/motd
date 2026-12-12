@@ -1819,6 +1819,9 @@
     <string name="chat_open_channel_info">채널 정보 열기</string>
     <string name="chat_open_nick_details">닉네임 상세 정보 열기</string>
     <string name="chat_search">검색</string>
+    <string name="chat_open_as_bubble">말풍선으로 열기</string>
+    <string name="chat_open_in_motd">motd에서 열기</string>
+    <string name="chat_bubble_unavailable">말풍선을 열 수 없습니다. Android의 말풍선 설정과 motd의 알림 미리보기 설정을 확인하세요.</string>
     <string name="chat_links_title">미디어, 파일 및 링크</string>
     <string name="chat_links_device_only">이 기기에 저장된 메시지에서 가져왔습니다.</string>
     <string name="gallery_media">미디어</string>

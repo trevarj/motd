@@ -1893,6 +1893,9 @@
     <string name="chat_open_channel_info">Abrir información del canal</string>
     <string name="chat_open_nick_details">Abrir detalles del apodo</string>
     <string name="chat_search">Buscar</string>
+    <string name="chat_open_as_bubble">Abrir como burbuja</string>
+    <string name="chat_open_in_motd">Abrir en motd</string>
+    <string name="chat_bubble_unavailable">No se pudo abrir la burbuja. Revisa la configuración de burbujas de Android y las vistas previas de notificaciones en motd.</string>
     <string name="chat_links_title">Multimedia, archivos y enlaces</string>
     <string name="chat_links_device_only">De los mensajes guardados en este dispositivo.</string>
     <string name="gallery_media">Multimedia</string>

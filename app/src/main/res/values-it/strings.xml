@@ -1893,6 +1893,9 @@
     <string name="chat_open_channel_info">Apri le info sul canale</string>
     <string name="chat_open_nick_details">Apri i dettagli del nick</string>
     <string name="chat_search">Cerca</string>
+    <string name="chat_open_as_bubble">Apri come bolla</string>
+    <string name="chat_open_in_motd">Apri in motd</string>
+    <string name="chat_bubble_unavailable">Impossibile aprire la bolla. Controlla le impostazioni delle bolle in Android e le anteprime delle notifiche in motd.</string>
     <string name="chat_links_title">Contenuti multimediali, file e link</string>
     <string name="chat_links_device_only">Dai messaggi salvati su questo dispositivo.</string>
     <string name="gallery_media">Contenuti multimediali</string>

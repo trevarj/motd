@@ -1819,6 +1819,9 @@
     <string name="chat_open_channel_info">チャンネル情報を開く</string>
     <string name="chat_open_nick_details">ニックネームの詳細を開く</string>
     <string name="chat_search">検索</string>
+    <string name="chat_open_as_bubble">バブルで開く</string>
+    <string name="chat_open_in_motd">motd で開く</string>
+    <string name="chat_bubble_unavailable">バブルを開けませんでした。Android のバブル設定と motd の通知のプレビュー設定を確認してください。</string>
     <string name="chat_links_title">メディア・ファイル・リンク</string>
     <string name="chat_links_device_only">この端末に保存されているメッセージが対象です。</string>
     <string name="gallery_media">メディア</string>

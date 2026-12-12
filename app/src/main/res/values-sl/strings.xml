@@ -1930,6 +1930,9 @@
     <string name="chat_open_channel_info">Odpri podatke o kanalu</string>
     <string name="chat_open_nick_details">Odpri podatke o vzdevku</string>
     <string name="chat_search">Išči</string>
+    <string name="chat_open_as_bubble">Odpri v oblačku</string>
+    <string name="chat_open_in_motd">Odpri v aplikaciji motd</string>
+    <string name="chat_bubble_unavailable">Oblačka ni bilo mogoče odpreti. Preverite nastavitve oblačkov v Androidu in predogledov obvestil v aplikaciji motd.</string>
     <string name="chat_links_title">Predstavnost, datoteke in povezave</string>
     <string name="chat_links_device_only">Iz sporočil, shranjenih v tej napravi.</string>
     <string name="gallery_media">Predstavnost</string>

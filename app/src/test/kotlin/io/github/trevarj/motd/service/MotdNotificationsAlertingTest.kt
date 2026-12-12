@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.database.Cursor
+import android.os.Build
 import android.os.CancellationSignal
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
@@ -21,8 +22,10 @@ import androidx.sqlite.db.SupportSQLiteProgram
 import androidx.sqlite.db.SupportSQLiteQuery
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.ConversationBubbleActivity
 import io.github.trevarj.motd.MainActivity
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.bubbleRoomId
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -93,6 +96,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowNotificationManager
 import org.robolectric.shadows.ShadowShortcutManager
 import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.util.ReflectionHelpers
@@ -421,6 +426,21 @@ class MotdNotificationsAlertingTest {
         assertEquals(NotificationCompat.GROUP_ALERT_ALL, notification.groupAlertBehavior)
     }
 
+    private fun assertBubble(
+        notification: Notification,
+        bufferId: Long,
+        expanded: Boolean = false,
+        suppressed: Boolean = false,
+    ) {
+        val metadata = requireNotNull(notification.bubbleMetadata)
+        assertEquals(expanded, metadata.autoExpandBubble)
+        assertEquals(suppressed, metadata.isNotificationSuppressed)
+        val pending = shadowOf(requireNotNull(metadata.intent))
+        assertTrue(pending.flags and PendingIntent.FLAG_IMMUTABLE != 0)
+        assertEquals(ConversationBubbleActivity::class.java.name, pending.savedIntent.component?.className)
+        assertEquals(bufferId, bubbleRoomId(pending.savedIntent))
+    }
+
     @Test
     @Config(sdk = [30])
     fun previewChangesRetireOldRowsAndProjectRestoredAndIncomingMessages() =
@@ -443,6 +463,8 @@ class MotdNotificationsAlertingTest {
             assertNull(full.publicVersion.shortcutId)
             assertTrue(bodies(full.publicVersion).isEmpty())
             assertEquals(listOf("private history"), bodies(full))
+            assertBubble(full, dmBufferId)
+            full.flags = full.flags or Notification.FLAG_BUBBLE
 
             preview.value = NotificationPreview.IDENTITY
             testScheduler.runCurrent()
@@ -453,6 +475,7 @@ class MotdNotificationsAlertingTest {
             assertEquals(listOf(replacement, replacement), bodies(identity))
             assertEquals("libera", identity.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
             assertEquals(shortcutId, identity.shortcutId)
+            assertBubble(identity, dmBufferId)
             val identityStyle = requireNotNull(NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(identity))
             assertTrue(identityStyle.messages.all { it.person?.name?.toString() == "alert-peer" })
             assertTrue(identityStyle.messages.all { it.person?.icon != null })
@@ -473,6 +496,8 @@ class MotdNotificationsAlertingTest {
             assertEquals(listOf(replacement, replacement, replacement), bodies(generic))
             assertNull(generic.extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
             assertNull(generic.shortcutId)
+            assertNull(generic.bubbleMetadata)
+            assertFalse(notifications.openConversationBubble(dmBufferId))
             assertEquals(conversationChannel.id, generic.channelId)
             assertEquals(NotificationManager.IMPORTANCE_LOW, systemNotifications.getNotificationChannel(generic.channelId).importance)
             val genericStyle = requireNotNull(NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(generic))
@@ -590,14 +615,36 @@ class MotdNotificationsAlertingTest {
         }
 
     @Test
-    @Config(sdk = [29])
-    fun androidTenDoesNotPublishPinnableChatLabels() =
+    @Config(sdk = [26, 29])
+    fun olderAndroidKeepsOrdinaryNotificationsWithoutPinnableChatLabels() =
         runTest {
             notifications.onIncoming(networkId, dmBufferId, BufferType.QUERY, false, chat("alert-peer", "message"))
-            assertNull(lane(null).shortcutId)
+            val notification = lane(null)
+            assertEquals(listOf("message"), bodies(notification))
+            assertNull(notification.shortcutId)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) assertNull(notification.bubbleMetadata)
+            assertFalse(notifications.openConversationBubble(dmBufferId))
             assertFalse(context.isPublishedDirectShareTarget(dmBufferId))
             assertTrue(context.getSystemService(ShortcutManager::class.java).dynamicShortcuts.isEmpty())
         }
+
+    @Test
+    @Config(sdk = [30], shadows = [UnpublishedShortcutManager::class])
+    fun unpublishedShortcutsFallBackToRegularMessageCards() =
+        runTest {
+            notifications.onIncoming(networkId, dmBufferId, BufferType.QUERY, false, chat("alert-peer", "message"))
+
+            val posted = lane(null)
+            assertNull(posted.shortcutId)
+            assertNull(posted.bubbleMetadata)
+            assertMessageActions(posted, dmBufferId, null, automotiveMessaging = true)
+        }
+
+    @Implements(ShortcutManager::class)
+    class UnpublishedShortcutManager : ShadowShortcutManager() {
+        @Implementation
+        override fun pushDynamicShortcut(shortcut: ShortcutInfo) = Unit
+    }
 
     @Test
     fun shareSuggestionsBoundAndRankByRetainedActivity() =
@@ -843,11 +890,149 @@ class MotdNotificationsAlertingTest {
             val ordinary = lane(null)
             val mention = lane("channel_mentions")
             assertEquals(requireNotNull(ordinary.shortcutId), mention.shortcutId)
-            assertNull(ordinary.bubbleMetadata)
+            assertBubble(ordinary, channelId)
             assertNull(mention.bubbleMetadata)
             assertMessageActions(ordinary, channelId, null, automotiveMessaging = false)
             assertMessageActions(mention, channelId, "channel_mentions", automotiveMessaging = true)
         }
+
+    @Test
+    @Config(sdk = [30])
+    fun mentionLaneBubblesOnItsOwnAndKeepsTheBubbleWhenAnOrdinaryCardArrives() =
+        runTest {
+            val channelId = channel()
+            val processor = EventProcessor(db, TypingTrackerImpl(), notifications, notificationSettings = allSettings())
+            processor.onRegistered(networkId, "me", emptyMap())
+            processor.process(networkId, chat("alert-peer", "me: mention", "mention-first").copy(target = "#chan"))
+            val mention = lane("channel_mentions")
+            assertBubble(mention, channelId)
+            mention.flags = mention.flags or Notification.FLAG_BUBBLE
+
+            processor.process(networkId, chat("alert-peer", "ordinary", "ordinary-next", 2_000).copy(target = "#chan"))
+
+            assertSame(mention, lane("channel_mentions"))
+            val ordinary = lane(null)
+            assertNull(ordinary.bubbleMetadata)
+            assertEquals(mention.shortcutId, ordinary.shortcutId)
+            assertMessageActions(mention, channelId, "channel_mentions", automotiveMessaging = true)
+            assertMessageActions(ordinary, channelId, null, automotiveMessaging = false)
+        }
+
+    @Test
+    @Config(sdk = [30])
+    fun readOfAnActualBubbleKeepsItsLaneButRemovesMessageContentAndActions() =
+        runTest {
+            val processor = EventProcessor(db, TypingTrackerImpl(), notifications)
+            processor.onRegistered(networkId, "me", emptyMap())
+            processor.process(networkId, chat("alert-peer", "private body", "bubble-read"))
+            val event = requireNotNull(db.messageDao().byMsgid(dmBufferId, "bubble-read"))
+            val row = postedNotifications().single()
+            row.notification.flags = row.notification.flags or Notification.FLAG_BUBBLE
+            notifications = MotdNotifications(context, db, ForegroundBufferTrackerImpl(), repo, unusedConnections)
+
+            notifications.onRead(dmBufferId, TimelineAnchor(event.serverTime, event.id, event.timelineOrder))
+
+            val kept = postedNotifications().single()
+            assertEquals(row.id, kept.id)
+            assertEquals(row.tag, kept.tag)
+            assertEquals(row.notification.channelId, kept.notification.channelId)
+            assertEquals(row.notification.shortcutId, kept.notification.shortcutId)
+            assertBubble(kept.notification, dmBufferId, suppressed = true)
+            assertSilent(kept.notification)
+            assertTrue(bodies(kept.notification).isEmpty())
+            assertNull(kept.notification.extras.getLongArray("motd.notificationEventIds"))
+            assertTrue(kept.notification.actions.isNullOrEmpty())
+            assertFalse(shadowOf(kept.notification.contentIntent).savedIntent.hasExtra(MotdNotifications.EXTRA_EVENT_ID))
+        }
+
+    @Test
+    @Config(sdk = [30])
+    fun readingABubbleDoesNotKeepItAfterItsNetworkIsHidden() =
+        runTest {
+            val processor = EventProcessor(db, TypingTrackerImpl(), notifications)
+            processor.onRegistered(networkId, "me", emptyMap())
+            processor.process(networkId, chat("alert-peer", "private body", "hidden-bubble"))
+            val event = requireNotNull(db.messageDao().byMsgid(dmBufferId, "hidden-bubble"))
+            val notification = lane(null)
+            notification.flags = notification.flags or Notification.FLAG_BUBBLE
+            val network = requireNotNull(db.networkDao().byId(networkId))
+            db.networkDao().update(network.copy(hiddenLocally = true))
+
+            notifications.onRead(dmBufferId, TimelineAnchor(event.serverTime, event.id, event.timelineOrder))
+
+            assertTrue(postedNotifications().isEmpty())
+        }
+
+    @Test
+    @Config(sdk = [30], shadows = [BubbleTestNotificationManager::class])
+    fun explicitBubbleOpeningSuppressesAnExistingRowOrCreatesANeutralAnchor() =
+        runTest {
+            val roomId = channel()
+            val native = context.getSystemService(NotificationManager::class.java)
+            val platform = Shadow.extract<BubbleTestNotificationManager>(native)
+            platform.setNotificationsEnabled(false)
+            assertFalse(notifications.openConversationBubble(roomId))
+            assertTrue(postedNotifications().isEmpty())
+            platform.setNotificationsEnabled(true)
+            val messages = native.getNotificationChannel(MotdNotifications.CHANNEL_MESSAGES)
+            native.deleteNotificationChannel(messages.id)
+            assertFalse(notifications.openConversationBubble(roomId))
+            assertTrue(postedNotifications().isEmpty())
+            native.createNotificationChannel(messages)
+            assertTrue(notifications.openConversationBubble(roomId))
+
+            val anchor = lane(null)
+            assertBubble(anchor, roomId, expanded = true, suppressed = true)
+            assertSilent(anchor)
+            assertTrue(bodies(anchor).isEmpty())
+            assertTrue(anchor.actions.isNullOrEmpty())
+            assertEquals(MotdNotifications.messageNotificationId(roomId), postedNotifications().single().id)
+
+            native.cancel(MotdNotifications.messageNotificationId(roomId))
+            notifications.onIncoming(networkId, roomId, BufferType.CHANNEL, true, chat("alert-peer", "me: ping").copy(target = "#chan"))
+            val mention = lane("channel_mentions")
+            assertBubble(mention, roomId)
+            assertTrue(notifications.openConversationBubble(roomId))
+            assertEquals(listOf("channel_mentions"), postedNotifications().map { it.tag })
+            val opened = lane("channel_mentions")
+            assertEquals(mention.channelId, opened.channelId)
+            assertEquals(listOf("me: ping"), bodies(opened))
+            assertBubble(opened, roomId, expanded = true, suppressed = true)
+            assertSilent(opened)
+            assertTrue(opened.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+            assertMessageActions(opened, roomId, "channel_mentions", automotiveMessaging = true)
+        }
+
+    @Test
+    @Config(sdk = [30], shadows = [BubbleTestNotificationManager::class])
+    fun systemRejectionDoesNotLeaveTheAnchorInTheShade() =
+        runTest {
+            val native = context.getSystemService(NotificationManager::class.java)
+            Shadow.extract<BubbleTestNotificationManager>(native).allowBubbles = false
+
+            assertFalse(notifications.openConversationBubble(dmBufferId))
+            assertTrue(postedNotifications().isEmpty())
+        }
+
+    @Implements(NotificationManager::class)
+    class BubbleTestNotificationManager : ShadowNotificationManager() {
+        var allowBubbles = true
+
+        @Implementation
+        protected fun areBubblesAllowed(): Boolean = true
+
+        @Implementation
+        override fun notify(
+            tag: String?,
+            id: Int,
+            notification: Notification,
+        ) {
+            if (allowBubbles && notification.bubbleMetadata?.autoExpandBubble == true) {
+                notification.flags = notification.flags or Notification.FLAG_BUBBLE
+            }
+            super.notify(tag, id, notification)
+        }
+    }
 
     @Test
     fun recoveryUsesPersistedKeywordLanesAfterRuleChanges() =
@@ -2247,28 +2432,48 @@ class MotdNotificationsAlertingTest {
         }
 
     @Test
-    fun promotionOfOnlyOrdinaryBody_cancelsOrdinaryRowWithoutDuplicatingMention() =
-        runTest {
-            val channelId = channel()
-            val settings = allSettings()
-            val values = MutableStateFlow(repo.settings.first())
-            notifications = MotdNotifications(context, db, ForegroundBufferTrackerImpl(), withSettings(values), unusedConnections)
-            val processor = EventProcessor(db, TypingTrackerImpl(), notifications, notificationSettings = settings)
-            processor.onRegistered(networkId, "me", emptyMap())
-            processor.process(networkId, chat("me", "parent", "self-parent", 500).copy(target = "#chan", isSelf = true))
-            val incoming = chat("alert-peer", "only ordinary", "only", 1_000).copy(target = "#chan")
-            processor.process(networkId, incoming)
-            // Active-card refresh and read cleanup must not consult the new-arrival away gate.
-            values.value = values.value.copy(suppressAlertsWhileAway = true)
-            processor.process(networkId, incoming.copy(replyToMsgid = "self-parent"))
+    @Config(sdk = [30])
+    fun promotionOfOnlyOrdinaryBody_cancelsOrdinaryRowWithoutDuplicatingMention() = runTest { assertOrdinaryPromotion(bubbled = false) }
+
+    @Test
+    @Config(sdk = [30])
+    fun promotionOfOnlyOrdinaryBody_keepsAnActiveBubbleOnTheOrdinaryLane() = runTest { assertOrdinaryPromotion(bubbled = true) }
+
+    private suspend fun TestScope.assertOrdinaryPromotion(bubbled: Boolean) {
+        val channelId = channel()
+        val settings = allSettings()
+        val values = MutableStateFlow(repo.settings.first())
+        notifications = MotdNotifications(context, db, ForegroundBufferTrackerImpl(), withSettings(values), unusedConnections)
+        val processor = EventProcessor(db, TypingTrackerImpl(), notifications, notificationSettings = settings)
+        processor.onRegistered(networkId, "me", emptyMap())
+        processor.process(networkId, chat("me", "parent", "self-parent", 500).copy(target = "#chan", isSelf = true))
+        val incoming = chat("alert-peer", "only ordinary", "only", 1_000).copy(target = "#chan")
+        processor.process(networkId, incoming)
+        val ordinary = lane(null)
+        if (bubbled) ordinary.flags = ordinary.flags or Notification.FLAG_BUBBLE
+        // Active-card refresh and read cleanup must not consult the new-arrival away gate.
+        values.value = values.value.copy(suppressAlertsWhileAway = true)
+        processor.process(networkId, incoming.copy(replyToMsgid = "self-parent"))
+        val mention = lane("channel_mentions")
+        if (bubbled) {
+            val kept = lane(null)
+            assertEquals(ordinary.channelId, kept.channelId)
+            assertBubble(kept, channelId, suppressed = true)
+            assertSilent(kept)
+            assertTrue(bodies(kept).isEmpty())
+            assertNull(kept.extras.getLongArray("motd.notificationEventIds"))
+            assertNull(mention.bubbleMetadata)
+        } else {
             assertEquals(listOf("channel_mentions"), postedNotifications().map { it.tag })
-            assertEquals(listOf(incoming.text), bodies(lane("channel_mentions")))
-            assertSilent(lane("channel_mentions"))
-            val promoted = requireNotNull(db.messageDao().byMsgid(channelId, "only"))
-            assertLaneAnchor(lane("channel_mentions"), promoted)
-            notifications.onRead(channelId, TimelineAnchor(promoted.serverTime, promoted.id, promoted.timelineOrder))
-            assertTrue(postedNotifications().isEmpty())
+            assertBubble(mention, channelId)
         }
+        assertEquals(listOf(incoming.text), bodies(mention))
+        assertSilent(mention)
+        val promoted = requireNotNull(db.messageDao().byMsgid(channelId, "only"))
+        assertLaneAnchor(mention, promoted)
+        notifications.onRead(channelId, TimelineAnchor(promoted.serverTime, promoted.id, promoted.timelineOrder))
+        assertEquals(if (bubbled) listOf(null) else emptyList(), postedNotifications().map { it.tag })
+    }
 
     @Test
     fun promotionWithUnresolvableRemainingAnchor_rebuildsBothLanesSilently() = runTest { assertUnresolvableRemainingAnchor(recreate = false) }
@@ -2440,7 +2645,7 @@ class MotdNotificationsAlertingTest {
                 db.messageDao().update(event.copy(hasMention = true, directMention = true))
                 val buffer = requireNotNull(db.bufferDao().observeById(channelId))
                 when (suppression) {
-                    "foreground" -> tracker.set(channelId)
+                    "foreground" -> tracker.set(tracker, channelId)
                     "read" -> db.bufferDao().update(buffer.copy(localReadAnchorTime = event.serverTime, localReadAnchorEventId = event.id))
                     "mute" -> db.bufferDao().update(buffer.copy(muted = true))
                     "fool" -> repo.setFool("suppressed-peer", true)

@@ -6,6 +6,7 @@ import android.app.ActivityManager
 import android.app.LocaleManager
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.RemoteInput
 import android.content.Intent
 import android.content.res.Configuration
@@ -344,6 +345,7 @@ class RequiredHeadlessE2eTest {
         val mentionText = "$nick: automention$token"
         val replyToken = "autoreply$token"
         val ordinaryToken = "autoordinary$token"
+        var bubbleContent: PendingIntent? = null
         FixtureIrcClient.connect(bootstrap.args).use { sender ->
             sender.sendMessage(bootstrap.args.channel, mentionText)
             sender.flushThroughServer("automention$token")
@@ -367,7 +369,15 @@ class RequiredHeadlessE2eTest {
             assertEquals(0, notification.flags and Notification.FLAG_LOCAL_ONLY)
             assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
             assertTrue(checkNotNull(notification.publicVersion).extras.getCharSequence(Notification.EXTRA_TEXT) != mentionText)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) assertTrue(!notification.shortcutId.isNullOrBlank())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                assertTrue(!notification.shortcutId.isNullOrBlank())
+                val bubble = checkNotNull(NotificationCompat.BubbleMetadata.fromPlatform(notification.bubbleMetadata))
+                assertTrue(!bubble.autoExpandBubble)
+                assertTrue(!bubble.isNotificationSuppressed)
+                val pendingIntent = checkNotNull(bubble.intent)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) assertTrue(pendingIntent.isActivity)
+                bubbleContent = pendingIntent
+            }
             val actions = checkNotNull(notification.actions)
             val replyAction = actions.single { it.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY }
             val readAction = actions.single { it.semanticAction == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ }
@@ -470,7 +480,21 @@ class RequiredHeadlessE2eTest {
             assertTrue(!markerAtLeast(roomAfterMute.localReadAnchorTime, roomAfterMute.localReadAnchorEventId, snoozed.anchor()))
             milestones.record("notification_muted_without_reading", "buffer=$bufferId event=${snoozed.id}")
         }
-        ChatListRobot(compose).open(bufferId)
+        val bubbleIntent = bubbleContent
+        if (bubbleIntent == null) {
+            ChatListRobot(compose).open(bufferId)
+        } else {
+            bubbleIntent.send()
+            val bubbleChat = ChatRobot(compose)
+            bubbleChat.awaitTag("chat_open_in_motd")
+            val bubbleReply = "autobubblereply$token"
+            bubbleChat.send(bubbleReply)
+            val echo = runBlocking { probe.awaitCanonical(bubbleReply, bufferId) }
+            bubbleChat.click("chat_open_in_motd")
+            bubbleChat.awaitTagGone("chat_open_in_motd")
+            TimelineRobot(compose).assertMessageVisible(echo.tag())
+            milestones.record("bubble_reply_and_full_chat", "buffer=$bufferId event=${echo.id}")
+        }
 
         WhisperNativeAssertions.assertMalformedModelsDoNotAbortOrPoisonLaterInspections()
 

@@ -1893,6 +1893,9 @@
     <string name="chat_open_channel_info">Ouvrir les infos du canal</string>
     <string name="chat_open_nick_details">Ouvrir les détails du pseudo</string>
     <string name="chat_search">Rechercher</string>
+    <string name="chat_open_as_bubble">Ouvrir en bulle</string>
+    <string name="chat_open_in_motd">Ouvrir dans motd</string>
+    <string name="chat_bubble_unavailable">Impossible d’ouvrir la bulle. Vérifiez les paramètres des bulles dans Android et de l’aperçu des notifications dans motd.</string>
     <string name="chat_links_title">Médias, fichiers et liens</string>
     <string name="chat_links_device_only">Extraits des messages enregistrés sur cet appareil.</string>
     <string name="gallery_media">Médias</string>

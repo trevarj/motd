@@ -1819,6 +1819,9 @@
     <string name="chat_open_channel_info">開啟頻道資訊</string>
     <string name="chat_open_nick_details">查看暱稱詳細資料</string>
     <string name="chat_search">搜尋</string>
+    <string name="chat_open_as_bubble">以泡泡開啟</string>
+    <string name="chat_open_in_motd">在 motd 中開啟</string>
+    <string name="chat_bubble_unavailable">無法開啟泡泡。請檢查 Android 的泡泡設定和 motd 的通知預覽設定。</string>
     <string name="chat_links_title">媒體、檔案和連結</string>
     <string name="chat_links_device_only">來自儲存在這部裝置上的訊息。</string>
     <string name="gallery_media">媒體</string>

@@ -1893,6 +1893,9 @@
     <string name="chat_open_channel_info">Abrir informações do canal</string>
     <string name="chat_open_nick_details">Abrir detalhes do nick</string>
     <string name="chat_search">Pesquisar</string>
+    <string name="chat_open_as_bubble">Abrir como bolha</string>
+    <string name="chat_open_in_motd">Abrir no motd</string>
+    <string name="chat_bubble_unavailable">Não foi possível abrir a bolha. Verifique as configurações de bolhas do Android e a prévia das notificações no motd.</string>
     <string name="chat_links_title">Mídia, arquivos e links</string>
     <string name="chat_links_device_only">De mensagens salvas neste dispositivo.</string>
     <string name="gallery_media">Mídia</string>

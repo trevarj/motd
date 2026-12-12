@@ -414,7 +414,7 @@ class MotdNotificationsFoolTest {
                         ),
                     )
                 val tracker = ForegroundBufferTrackerImpl()
-                if (guard == "foreground") tracker.set(channelId)
+                if (guard == "foreground") tracker.set(tracker, channelId)
                 notifications = MotdNotifications(context, db, tracker, repo, unusedConnections)
                 repo.setFoolPreferences("troll", FoolPreferences(visibility = FoolsMode.HIDE, notifyMentions = guard != "category-off"))
                 val settings = NotificationSettingsImpl(backgroundScope, AppClock { 0L }, onExpired = {})

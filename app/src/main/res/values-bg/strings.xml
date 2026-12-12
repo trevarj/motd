@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Отваряне на информацията за канала</string>
     <string name="chat_open_nick_details">Отваряне на подробностите за псевдонима</string>
     <string name="chat_search">Търсене</string>
+    <string name="chat_open_as_bubble">Отваряне като балонче</string>
+    <string name="chat_open_in_motd">Отваряне в motd</string>
+    <string name="chat_bubble_unavailable">Балончето не можа да се отвори. Проверете настройките за балончета в Android и визуализациите на известията в motd.</string>
     <string name="chat_links_title">Мултимедия, файлове и връзки</string>
     <string name="chat_links_device_only">От съобщенията, запазени на това устройство.</string>
     <string name="gallery_media">Мултимедия</string>

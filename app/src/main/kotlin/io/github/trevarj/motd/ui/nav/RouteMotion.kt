@@ -45,6 +45,7 @@ private val utilityShift = tween<IntOffset>(MotdMotion.StandardDurationMs, easin
 internal fun MotdRouteHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
+    startDestination: Any = ChatListRoute,
     destinations: NavGraphBuilder.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -86,7 +87,7 @@ internal fun MotdRouteHost(
 
     NavHost(
         navController = navController,
-        startDestination = ChatListRoute,
+        startDestination = startDestination,
         modifier = modifier.onConsumedWindowInsetsChanged { consumed = it }.onSizeChanged { width = it.width },
         enterTransition = { enter(pop = false) },
         exitTransition = { exit(pop = false) },

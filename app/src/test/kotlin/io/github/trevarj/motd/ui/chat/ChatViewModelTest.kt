@@ -2623,6 +2623,108 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `surface handoff restores the latest text and reply without resurrecting a sent draft`() =
+        runTest {
+            val firstParent = message(channel.id, "first", "parent-1", "alice", 88)
+            val secondParent = message(channel.id, "second", "parent-2", "bob", 89)
+            val messages = FakeMessageRepository(listOf(firstParent, secondParent))
+            val drafts = ComposerDraftStore(db)
+            val foreground = FakeForegroundBufferTracker()
+            val manager = FakeConnectionManager(network.id)
+            val main = viewModel(channel, manager, messages = messages, drafts = drafts, foreground = foreground)
+            val bubble = viewModel(channel, manager, messages = messages, drafts = drafts, foreground = foreground)
+            main.composerDraft.first { it.hydrated }
+            bubble.composerDraft.first { it.hydrated }
+
+            main.onResume()
+            main.setReply(firstParent, checkRoster = false)
+            main.saveDraft("from main")
+            bubble.onResume()
+            main.markRead(TimelineAnchor(serverTime = 500, eventId = 5))
+            main.onPause()
+            val bubbleDraft = bubble.composerDraft.first { it.hydrated }
+            assertEquals("from main", bubbleDraft.text)
+            assertEquals(firstParent, bubbleDraft.replyTo)
+            assertEquals(channel.id, foreground.foregroundBufferId.value)
+            assertTrue(manager.readMarkers.isEmpty())
+
+            bubble.setReply(secondParent, checkRoster = false)
+            bubble.saveDraft("")
+            bubble.onPause()
+            main.onResume()
+            val mainDraft = main.composerDraft.first { it.hydrated }
+            assertEquals("", mainDraft.text)
+            assertEquals(secondParent, mainDraft.replyTo)
+
+            main.saveDraft("sent")
+            main.submit("sent", {}, {}).join()
+            main.onPause()
+            bubble.onResume()
+            val restored = bubble.composerDraft.first { it.hydrated }
+            assertEquals("", restored.text)
+            assertNull(restored.replyTo)
+            assertEquals(listOf(SentMessage(channel.id, "sent", secondParent.id)), manager.messages)
+            assertNull(drafts.loadDraft(channel.id))
+            bubble.onPause()
+            bubble.markRead(TimelineAnchor(serverTime = 600, eventId = 6))
+            assertTrue(manager.readMarkers.isEmpty())
+            assertNull(foreground.foregroundBufferId.value)
+        }
+
+    @Test
+    fun `collapsing a bubble persists an edit already handed to its canceled writer`() =
+        runTest {
+            val drafts = ComposerDraftStore(db)
+            val foreground = FakeForegroundBufferTracker()
+            val manager = FakeConnectionManager(network.id)
+            val main = viewModel(channel, manager, drafts = drafts, foreground = foreground)
+            val bubble = viewModel(channel, manager, drafts = drafts, foreground = foreground)
+            main.composerDraft.first { it.hydrated }
+            bubble.composerDraft.first { it.hydrated }
+            bubble.onResume()
+            runCurrent()
+
+            bubble.saveDraft("not yet written")
+            bubble.onPause()
+            bubble.viewModelScope.cancel()
+            main.onResume()
+
+            assertEquals("not yet written", main.composerDraft.first { it.hydrated }.text)
+            assertEquals("not yet written", drafts.loadDraft(channel.id)?.text)
+        }
+
+    @Test
+    fun `surface handoff waits for acceptance or cancellation of a pending send`() =
+        runTest {
+            for (accepted in listOf(true, false)) {
+                val gate = CompletableDeferred<Unit>()
+                val drafts = ComposerDraftStore(db)
+                val foreground = FakeForegroundBufferTracker()
+                val manager = FakeConnectionManager(network.id, sendGate = gate)
+                val main = viewModel(channel, manager, drafts = drafts, foreground = foreground)
+                val bubble = viewModel(channel, manager, drafts = drafts, foreground = foreground)
+                main.composerDraft.first { it.hydrated }
+                bubble.composerDraft.first { it.hydrated }
+                bubble.onResume()
+                bubble.saveDraft("in flight")
+                val submission = bubble.submit("in flight", {}, {})
+                manager.messageStarted.await()
+
+                bubble.onPause()
+                main.onResume()
+                runCurrent()
+                assertFalse(main.composerDraft.value.hydrated)
+                if (accepted) gate.complete(Unit) else submission.cancel()
+
+                assertEquals(if (accepted) "" else "in flight", main.composerDraft.first { it.hydrated }.text)
+                assertEquals(if (accepted) 1 else 0, manager.messages.size)
+                main.onPause()
+                main.viewModelScope.cancel()
+                bubble.viewModelScope.cancel()
+            }
+        }
+
+    @Test
     fun `prefills pushed at the open chat arrive as ordered typed gestures`() =
         runTest {
             // The gesture orb inserts into the visible conversation without navigating: delivery rides
@@ -8818,8 +8920,16 @@ class ChatViewModelTest {
 
     private class FakeForegroundBufferTracker : ForegroundBufferTracker {
         override val foregroundBufferId = MutableStateFlow<Long?>(null)
+        private var owner: Any? = null
 
-        override fun set(bufferId: Long?) {
+        override fun isOwner(owner: Any): Boolean = this.owner === owner
+
+        override fun set(
+            owner: Any,
+            bufferId: Long?,
+        ) {
+            if (bufferId == null && !isOwner(owner)) return
+            this.owner = owner.takeIf { bufferId != null }
             foregroundBufferId.value = bufferId
         }
     }

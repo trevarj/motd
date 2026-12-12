@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Kanaalinfo openen</string>
     <string name="chat_open_nick_details">Details van bijnaam openen</string>
     <string name="chat_search">Zoeken</string>
+    <string name="chat_open_as_bubble">Openen als bubbel</string>
+    <string name="chat_open_in_motd">Openen in motd</string>
+    <string name="chat_bubble_unavailable">De bubbel kon niet worden geopend. Controleer de bubbelinstellingen van Android en de meldingsvoorbeelden in motd.</string>
     <string name="chat_links_title">Media, bestanden en links</string>
     <string name="chat_links_device_only">Uit berichten die op dit apparaat zijn opgeslagen.</string>
     <string name="gallery_media">Media</string>

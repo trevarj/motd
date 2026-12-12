@@ -30,10 +30,11 @@ internal class ReadAloudHarness(
     context: Context,
     db: MotdDatabase,
     scope: CoroutineScope,
-    foreground: ForegroundBufferTracker = SelectedRoom(),
+    private val foreground: ForegroundBufferTracker = SelectedRoom(),
     settings: SettingsRepository? = null,
 ) {
-    val selected = foreground
+    fun select(bufferId: Long?) = foreground.set(this, bufferId)
+
     val visible = MutableStateFlow(true)
     val social = MutableStateFlow(Settings())
     val activity = AudioActivityTracker()
@@ -107,9 +108,14 @@ internal class ReadAloudHarness(
     class SelectedRoom : ForegroundBufferTracker {
         override val foregroundBufferId = MutableStateFlow<Long?>(null)
 
-        override fun set(bufferId: Long?) {
+        override fun set(
+            owner: Any,
+            bufferId: Long?,
+        ) {
             foregroundBufferId.value = bufferId
         }
+
+        override fun isOwner(owner: Any): Boolean = foregroundBufferId.value != null
     }
 
     class Synthesizer : ReadAloudSynthesizer {

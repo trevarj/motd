@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Avaa kanavan tiedot</string>
     <string name="chat_open_nick_details">Avaa nimimerkin tiedot</string>
     <string name="chat_search">Hae</string>
+    <string name="chat_open_as_bubble">Avaa kuplana</string>
+    <string name="chat_open_in_motd">Avaa sovelluksessa motd</string>
+    <string name="chat_bubble_unavailable">Kuplaa ei voitu avata. Tarkista Androidin kupla-asetukset ja motd-sovelluksen ilmoitusten esikatseluasetus.</string>
     <string name="chat_links_title">Media, tiedostot ja linkit</string>
     <string name="chat_links_device_only">Tälle laitteelle tallennetuista viesteistä.</string>
     <string name="gallery_media">Media</string>

@@ -505,7 +505,14 @@ internal class FakeForegroundBuffer(
     private val state = MutableStateFlow(initial)
     override val foregroundBufferId: StateFlow<Long?> = state
 
-    override fun set(bufferId: Long?) {
+    override fun set(
+        owner: Any,
+        bufferId: Long?,
+    ) = set(bufferId)
+
+    override fun isOwner(owner: Any): Boolean = state.value != null
+
+    fun set(bufferId: Long?) {
         state.value = bufferId
     }
 }

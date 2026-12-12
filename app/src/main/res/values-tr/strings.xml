@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Kanal bilgilerini aç</string>
     <string name="chat_open_nick_details">Takma ad ayrıntılarını aç</string>
     <string name="chat_search">Ara</string>
+    <string name="chat_open_as_bubble">Baloncuk olarak aç</string>
+    <string name="chat_open_in_motd">motd içinde aç</string>
+    <string name="chat_bubble_unavailable">Baloncuk açılamadı. Android baloncuk ayarlarını ve motd bildirim önizlemelerini kontrol edin.</string>
     <string name="chat_links_title">Medya, dosyalar ve bağlantılar</string>
     <string name="chat_links_device_only">Bu cihazda kayıtlı mesajlardan alınır.</string>
     <string name="gallery_media">Medya</string>

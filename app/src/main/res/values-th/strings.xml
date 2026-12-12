@@ -1819,6 +1819,9 @@
     <string name="chat_open_channel_info">เปิดข้อมูลช่อง</string>
     <string name="chat_open_nick_details">เปิดรายละเอียดชื่อเล่น</string>
     <string name="chat_search">ค้นหา</string>
+    <string name="chat_open_as_bubble">เปิดเป็นบับเบิล</string>
+    <string name="chat_open_in_motd">เปิดใน motd</string>
+    <string name="chat_bubble_unavailable">เปิดบับเบิลไม่ได้ โปรดตรวจสอบการตั้งค่าบับเบิลใน Android และการตั้งค่าตัวอย่างการแจ้งเตือนใน motd</string>
     <string name="chat_links_title">สื่อ ไฟล์ และลิงก์</string>
     <string name="chat_links_device_only">จากข้อความที่บันทึกไว้ในอุปกรณ์นี้</string>
     <string name="gallery_media">สื่อ</string>

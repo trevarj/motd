@@ -126,6 +126,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -176,6 +177,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentLinkedQueue
 import javax.inject.Inject
 
 internal data class CallInviteResult(
@@ -260,6 +262,13 @@ private data class DraftSubmissionKey(
 private sealed interface DraftCommand {
     data class Persist(
         val snapshot: DraftSnapshot,
+        val write: ComposerDraftStore.DraftWrite,
+    ) : DraftCommand
+
+    data class Restore(
+        val session: Long,
+        val roomId: Long,
+        val read: ComposerDraftStore.DraftRead,
     ) : DraftCommand
 
     data class AppendSharedLinks(
@@ -267,11 +276,13 @@ private sealed interface DraftCommand {
         val urls: List<String>,
         val asAlbum: Boolean,
         val result: CompletableDeferred<Boolean>,
+        val write: ComposerDraftStore.DraftWrite,
     ) : DraftCommand
 
     data class PrepareSubmission(
         val snapshot: DraftSnapshot,
         val result: CompletableDeferred<ComposerDraftEntity?>,
+        val write: ComposerDraftStore.DraftWrite,
     ) : DraftCommand
 
     data class ClearSubmission(
@@ -349,7 +360,7 @@ internal fun repositoryMessagePages(
     }
 
 @HiltViewModel
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
 class ChatViewModel
     @Inject
     constructor(
@@ -1064,7 +1075,11 @@ class ChatViewModel
 
         private val replySenderNotInChannel = MutableStateFlow(false)
         private val draftStateLock = Any()
-        private val draftCommands = Channel<DraftCommand>(Channel.UNLIMITED)
+        private val foregroundOwner = Any()
+        private val undeliveredDraftCommands = ConcurrentLinkedQueue<DraftCommand>()
+        private val draftCommands = Channel<DraftCommand>(Channel.UNLIMITED) { undeliveredDraftCommands.add(it) }
+        private var draftRestoreSession: Long? = null
+        private var latestQueuedDraftRevision = 0L
         private val draftHydrated = CompletableDeferred<Unit>()
         private val _composerDraft = MutableStateFlow(ComposerDraftState())
         val composerDraft: StateFlow<ComposerDraftState> = _composerDraft.asStateFlow()
@@ -1083,7 +1098,7 @@ class ChatViewModel
 
         // A duplicate click can arrive before the UI has observed the accepted draft clear. Keep the
         // reservation with the draft state so every entry point gets the same exactly-once behavior.
-        private val inFlightDraftSubmissions = mutableSetOf<DraftSubmissionKey>()
+        private val inFlightDraftSubmissions = mutableMapOf<DraftSubmissionKey, ComposerDraftStore.DraftWrite>()
         private val _members = MutableStateFlow<List<MemberEntity>>(emptyList())
         private val _memberNicks = MutableStateFlow<List<String>>(emptyList())
         val memberNicks: StateFlow<List<String>> = _memberNicks.asStateFlow()
@@ -1979,13 +1994,16 @@ class ChatViewModel
 
         private var nextVisibleSession = 0L
         private val visibleSession = MutableStateFlow<Long?>(null)
+        private val initialDraftVersion: Long
 
         init {
+            val initialDraftRead = draftStore.captureRead(foregroundOwner)
+            initialDraftVersion = initialDraftRead.version
             // Dispatch rather than re-enter trySend before the candidate revision is published.
             draftWriter =
-                viewModelScope.launch(Dispatchers.Main) {
+                viewModelScope.launch(Dispatchers.Main, start = CoroutineStart.ATOMIC) {
                     try {
-                        runDraftWriter()
+                        runDraftWriter(initialDraftRead)
                     } finally {
                         synchronized(draftStateLock) {
                             activeAiDraft = null
@@ -1993,20 +2011,44 @@ class ChatViewModel
                         }
                         withContext(NonCancellable) {
                             while (true) {
-                                val command = draftCommands.tryReceive().getOrNull() ?: break
+                                val command = undeliveredDraftCommands.poll() ?: draftCommands.tryReceive().getOrNull() ?: break
                                 when (command) {
-                                    is DraftCommand.ClearSubmission -> clearPersistedSubmission(command)
-                                    is DraftCommand.AppendSharedLinks -> command.result.complete(false)
-                                    else -> Unit
+                                    is DraftCommand.Persist -> {
+                                        persistQueuedDraft(command)
+                                    }
+
+                                    is DraftCommand.ClearSubmission -> {
+                                        clearPersistedSubmission(command)
+                                    }
+
+                                    is DraftCommand.AppendSharedLinks -> {
+                                        draftStore.finishWrite(command.write)
+                                        command.result.complete(false)
+                                    }
+
+                                    is DraftCommand.PrepareSubmission -> {
+                                        draftStore.finishWrite(command.write)
+                                        command.result.complete(null)
+                                    }
+
+                                    is DraftCommand.Restore -> {
+                                        Unit
+                                    }
                                 }
                             }
                         }
                     }
                 }
             viewModelScope.launch {
-                combine(buffer, visibleSession) { currentBuffer, session ->
-                    currentBuffer?.id?.takeIf { session != null }
-                }.distinctUntilChanged().collect(foregroundBufferTracker::set)
+                combine(buffer, visibleSession) { currentBuffer, session -> currentBuffer?.id to session }
+                    .distinctUntilChanged()
+                    .collect { (roomId, session) ->
+                        if (session != null && session == visibleSession.value && roomId != null &&
+                            foregroundBufferTracker.isOwner(foregroundOwner)
+                        ) {
+                            foregroundBufferTracker.set(foregroundOwner, roomId)
+                        }
+                    }
             }
         }
 
@@ -2578,16 +2620,28 @@ class ChatViewModel
         // --- lifecycle: foreground tracker + mark-read ---
 
         fun onResume() {
-            AutoFollowTrace.record("chat_resume", operationalBufferId.value)
-            foregroundBufferTracker.set(operationalBufferId.value)
-            if (visibleSession.value == null) visibleSession.value = ++nextVisibleSession
+            synchronized(draftStateLock) {
+                if (visibleSession.value != null) return
+                val roomId = buffer.value?.id ?: operationalBufferId.value
+                AutoFollowTrace.record("chat_resume", roomId)
+                val session = ++nextVisibleSession
+                val read = draftStore.captureRead(foregroundOwner)
+                val restore = session != 1L || read.version != initialDraftVersion
+                if (restore) {
+                    draftRestoreSession = session
+                    _composerDraft.value = _composerDraft.value.copy(hydrated = false)
+                }
+                foregroundBufferTracker.set(foregroundOwner, roomId)
+                visibleSession.value = session
+                if (!restore) return
+                draftCommands.trySend(DraftCommand.Restore(session, roomId, read))
+            }
         }
 
         fun onPause() {
-            readAloudController.stop()
+            if (foregroundBufferTracker.isOwner(foregroundOwner)) readAloudController.stop()
             AutoFollowTrace.record("chat_pause", operationalBufferId.value)
-            foregroundBufferTracker.set(null)
-            visibleSession.value = null
+            releaseForeground()
             closeConversationLinks()
             activeJumpRequest?.takeIf { it.retained != null }?.let(::clearRetainedJump)
             // Leaving the chat acknowledges a settled history error: the user has had the in-chat
@@ -2600,13 +2654,20 @@ class ChatViewModel
             }
         }
 
+        private fun releaseForeground() {
+            synchronized(draftStateLock) {
+                visibleSession.value = null
+                foregroundBufferTracker.set(foregroundOwner, null)
+            }
+        }
+
         /**
          * Mark read up to [anchor] while this chat destination is resumed. Navigation can retain or
          * precompose the screen while another portrait destination is visible, so viewport callbacks
          * outside the visible session must not advance local or remote read state.
          */
         fun markRead(anchor: TimelineAnchor) {
-            if (visibleSession.value == null || anchor.serverTime <= 0 || anchor.eventId <= 0) return
+            if (!hasForeground() || anchor.serverTime <= 0 || anchor.eventId <= 0) return
             val roomId = operationalBufferId.value
             AutoFollowTrace.record("markread_request", roomId) {
                 "marker=${anchor.serverTime}:${anchor.eventId}"
@@ -2634,7 +2695,7 @@ class ChatViewModel
             message: MessageEntity?,
             checkRoster: Boolean = true,
         ) {
-            replySenderNotInChannel.value = false
+            if (!synchronized(draftStateLock) { canEditDraftLocked() }) return
             // The selected parent is already in memory. Seed its lookup so the optimistic outgoing row
             // renders the real quote on its first frame instead of flashing the unresolved placeholder.
             message?.let { parent ->
@@ -2650,10 +2711,12 @@ class ChatViewModel
                 }
             }
             synchronized(draftStateLock) {
+                if (!canEditDraftLocked()) return
                 draftReplyEdited = true
                 currentReplyTo = message
                 currentReplyToEventId = message?.id
-                draftCommands.trySend(DraftCommand.Persist(advanceDraftRevisionLocked()))
+                replySenderNotInChannel.value = false
+                queueDraftPersistLocked(advanceDraftRevisionLocked())
             }
             if (!checkRoster) return
 
@@ -2901,8 +2964,8 @@ class ChatViewModel
                                 if (albumDestination != null && result.reason == SendRejectionReason.INVALID_CONTENT) {
                                     synchronized(draftStateLock) {
                                         val unchanged = _composerDraft.value.revision == submission.snapshot.revision
-                                        val published = advanceDraftRevisionLocked(hydrated = true)
-                                        ChatUiEvent.PhotoAlbumRejected(roomId, published.revision.takeIf { unchanged })
+                                        val published = if (canEditDraftLocked()) advanceDraftRevisionLocked() else null
+                                        ChatUiEvent.PhotoAlbumRejected(roomId, published?.revision?.takeIf { unchanged })
                                     }
                                 } else {
                                     republishDraft()
@@ -3429,21 +3492,26 @@ class ChatViewModel
             val queued =
                 synchronized(draftStateLock) {
                     if (!canAppendSharedLinksLocked(roomId)) return@synchronized false
-                    draftCommands.trySend(DraftCommand.AppendSharedLinks(roomId, urls, asAlbum, result)).isSuccess
+                    val write = draftStore.beginWrite(roomId, foregroundOwner)
+                    val sent = draftCommands.trySend(DraftCommand.AppendSharedLinks(roomId, urls, asAlbum, result, write)).isSuccess
+                    if (!sent) draftStore.finishWrite(write)
+                    sent
                 }
             return queued && result.await()
         }
 
         private fun canAppendSharedLinksLocked(roomId: Long): Boolean =
-            _composerDraft.value.hydrated && draftWriter?.isActive == true &&
-                roomId == operationalBufferId.value && roomId == buffer.value?.id
+            canEditDraftLocked() && _composerDraft.value.hydrated && draftWriter?.isActive == true &&
+                isDraftRoom(roomId)
+
+        private fun isDraftRoom(roomId: Long): Boolean = roomId == operationalBufferId.value && roomId == buffer.value?.id
 
         private suspend fun persistSharedLinks(command: DraftCommand.AppendSharedLinks): Boolean {
             var draftChanged = false
             while (true) {
                 val snapshot =
                     synchronized(draftStateLock) {
-                        if (!canAppendSharedLinksLocked(command.roomId)) return false
+                        if (!isDraftRoom(command.roomId)) return false
                         DraftSnapshot(command.roomId, currentDraftText, currentReplyToEventId, _composerDraft.value.revision)
                     }
                 val persisted =
@@ -3496,7 +3564,7 @@ class ChatViewModel
             return ComposerUploadAttempt(id) { record, editor ->
                 synchronized(draftStateLock) {
                     val previous = _composerUpload.value
-                    if (roomId != operationalBufferId.value || roomId != buffer.value?.id ||
+                    if (!canEditDraftLocked() || !isDraftRoom(roomId) ||
                         (previous != null && id <= previous.id)
                     ) {
                         return@synchronized null
@@ -3525,7 +3593,7 @@ class ChatViewModel
                     draftTextEdited = true
                     currentDraftText = updated.text
                     _composerUpload.value = ComposerUploadCompletion(roomId, id, imageReceipt)
-                    draftCommands.trySend(DraftCommand.Persist(advanceDraftRevisionLocked()))
+                    queueDraftPersistLocked(advanceDraftRevisionLocked())
                     updated
                 }
             }
@@ -3533,7 +3601,7 @@ class ChatViewModel
 
         fun beginAiDraftTransform(): AiComposerDraftSnapshot? =
             synchronized(draftStateLock) {
-                if (!_composerDraft.value.hydrated || plainIrcText(currentDraftText).isBlank() || inFlightDraftSubmissions.isNotEmpty() || draftWriter?.isActive != true) return@synchronized null
+                if (!canEditDraftLocked() || !_composerDraft.value.hydrated || plainIrcText(currentDraftText).isBlank() || inFlightDraftSubmissions.isNotEmpty() || draftWriter?.isActive != true) return@synchronized null
                 AiComposerDraftSnapshot(++nextAiRequestId, operationalBufferId.value, _composerDraft.value.revision, currentDraftText, currentReplyToEventId).also { activeAiDraft = it }
             }
 
@@ -3548,14 +3616,14 @@ class ChatViewModel
             if (replacement.isBlank() || !replacement.isValidAiText(65_536)) return false
             return synchronized(draftStateLock) {
                 if (activeAiDraft != snapshot || operationalBufferId.value != snapshot.roomId ||
-                    !_composerDraft.value.hydrated || _composerDraft.value.revision != snapshot.revision ||
+                    !canEditDraftLocked() || !_composerDraft.value.hydrated || _composerDraft.value.revision != snapshot.revision ||
                     currentDraftText != snapshot.text || currentReplyToEventId != snapshot.replyToEventId ||
                     inFlightDraftSubmissions.isNotEmpty() || draftWriter?.isActive != true
                 ) {
                     return@synchronized false
                 }
                 val candidate = DraftSnapshot(snapshot.roomId, replacement, currentReplyToEventId, nextDraftRevision + 1)
-                if (draftCommands.trySend(DraftCommand.Persist(candidate)).isFailure) return@synchronized false
+                if (!queueDraftPersistLocked(candidate)) return@synchronized false
                 currentDraftText = replacement
                 draftTextEdited = true
                 advanceDraftRevisionLocked()
@@ -3575,7 +3643,7 @@ class ChatViewModel
                         ScheduledDraftCapture.Refused(R.string.scheduled_chat_unavailable)
                     }
 
-                    !_composerDraft.value.hydrated || currentDraftText != text -> {
+                    !canEditDraftLocked() || !_composerDraft.value.hydrated || currentDraftText != text -> {
                         ScheduledDraftCapture.Refused(R.string.scheduled_draft_changed)
                     }
 
@@ -3611,6 +3679,7 @@ class ChatViewModel
         }
 
         override fun onCleared() {
+            releaseForeground()
             clearDccSendAttempt()
             invalidateAiDraftTransform()
         }
@@ -3631,6 +3700,7 @@ class ChatViewModel
 
         fun saveDraft(text: String) {
             synchronized(draftStateLock) {
+                if (!canEditDraftLocked()) return
                 draftTextEdited = true
                 currentDraftText = text
                 if (_composerDraft.value.submittingReply) {
@@ -3638,67 +3708,135 @@ class ChatViewModel
                     currentReplyToEventId = null
                     replySenderNotInChannel.value = false
                 }
-                draftCommands.trySend(DraftCommand.Persist(advanceDraftRevisionLocked()))
+                queueDraftPersistLocked(advanceDraftRevisionLocked())
             }
         }
 
-        private suspend fun runDraftWriter() {
-            suspend fun persist(snapshot: DraftSnapshot): ComposerDraftEntity? {
-                val (roomId, text, replyTo) = snapshot
-                return runCatching { draftStore.saveDraft(roomId, text, replyTo) }.getOrNull()
-            }
+        private fun hasForeground(): Boolean = visibleSession.value != null && foregroundBufferTracker.isOwner(foregroundOwner)
 
-            val loaded = runCatching { draftStore.loadDraft(operationalBufferId.value) }.getOrNull()
-            val loadedReply =
-                loaded?.replyToEventId?.let {
-                    runCatching { messageRepository.byId(it) }.getOrNull()
-                }
-            val (initial, wasEdited) =
-                synchronized(draftStateLock) {
-                    val wasEdited = draftTextEdited || draftReplyEdited
-                    if (!draftTextEdited) currentDraftText = loaded?.text.orEmpty()
-                    if (!draftReplyEdited) {
-                        currentReplyToEventId = loadedReply?.id ?: loaded?.replyToEventId
-                        currentReplyTo = loadedReply
+        private fun canEditDraftLocked(): Boolean = draftRestoreSession == null && (nextVisibleSession == 0L || hasForeground())
+
+        private fun queueDraftPersistLocked(snapshot: DraftSnapshot): Boolean {
+            val write = draftStore.beginWrite(snapshot.roomId, foregroundOwner)
+            if (draftCommands.trySend(DraftCommand.Persist(snapshot, write)).isFailure) {
+                draftStore.finishWrite(write)
+                return false
+            }
+            latestQueuedDraftRevision = snapshot.revision
+            return true
+        }
+
+        private suspend fun persistDraft(snapshot: DraftSnapshot): ComposerDraftEntity? = runCatching { draftStore.saveDraft(snapshot.roomId, snapshot.text, snapshot.replyToEventId) }.getOrNull()
+
+        private suspend fun persistQueuedDraft(command: DraftCommand.Persist): ComposerDraftEntity? {
+            try {
+                val snapshot = command.snapshot
+                val current =
+                    synchronized(draftStateLock) {
+                        snapshot.revision == latestQueuedDraftRevision &&
+                            snapshot.text == currentDraftText && snapshot.replyToEventId == currentReplyToEventId
                     }
-                    advanceDraftRevisionLocked(hydrated = true) to wasEdited
+                return if (current) persistDraft(snapshot) else null
+            } finally {
+                draftStore.finishWrite(command.write)
+            }
+        }
+
+        private suspend fun draftReply(draft: ComposerDraftEntity?): MessageEntity? = draft?.replyToEventId?.let { runCatching { messageRepository.byId(it) }.getOrNull() }
+
+        private suspend fun restoreDraft(
+            command: DraftCommand.Restore,
+            lastSaved: Pair<Long, ComposerDraftEntity>?,
+        ): Pair<Long, ComposerDraftEntity>? {
+            if (visibleSession.value != command.session || !hasForeground()) return lastSaved
+            val before = _composerDraft.value.revision
+            val loaded = runCatching { draftStore.loadDraft(command.roomId, command.read) }.getOrNull()
+            val reply = draftReply(loaded)
+            currentCoroutineContext().ensureActive()
+            return synchronized(draftStateLock) {
+                if (visibleSession.value != command.session || !hasForeground()) return@synchronized lastSaved
+                draftRestoreSession = null
+                val unchanged = _composerDraft.value.revision == before
+                val text = loaded?.text.orEmpty()
+                val replyId = reply?.id ?: loaded?.replyToEventId
+                if (unchanged && (currentDraftText != text || currentReplyToEventId != replyId || currentReplyTo != reply)) {
+                    if (currentReplyToEventId != replyId) replySenderNotInChannel.value = false
+                    currentDraftText = text
+                    currentReplyToEventId = replyId
+                    currentReplyTo = reply
+                    advanceDraftRevisionLocked(hydrated = true)
+                } else {
+                    _composerDraft.value = _composerDraft.value.copy(hydrated = true)
                 }
-            var lastSaved = (if (wasEdited) persist(initial) else loaded)?.let { initial.revision to it }
+                if (unchanged) loaded?.let { _composerDraft.value.revision to it } else lastSaved
+            }
+        }
+
+        private suspend fun runDraftWriter(initialDraftRead: ComposerDraftStore.DraftRead) {
+            var lastSaved =
+                withContext(NonCancellable) {
+                    val loaded = runCatching { draftStore.loadDraft(operationalBufferId.value, initialDraftRead) }.getOrNull()
+                    val loadedReply = draftReply(loaded)
+                    val (initial, wasEdited) =
+                        synchronized(draftStateLock) {
+                            val wasEdited = draftTextEdited || draftReplyEdited
+                            if (!draftTextEdited) currentDraftText = loaded?.text.orEmpty()
+                            if (!draftReplyEdited) {
+                                currentReplyToEventId = loadedReply?.id ?: loaded?.replyToEventId
+                                currentReplyTo = loadedReply
+                            }
+                            val initial = advanceDraftRevisionLocked(hydrated = draftRestoreSession == null)
+                            latestQueuedDraftRevision = initial.revision
+                            initial to wasEdited
+                        }
+                    (if (wasEdited) persistDraft(initial) else loaded)?.let { initial.revision to it }
+                }
             draftHydrated.complete(Unit)
 
             for (command in draftCommands) {
                 when (command) {
                     is DraftCommand.Persist -> {
-                        val current =
-                            synchronized(draftStateLock) {
-                                _composerDraft.value.revision == command.snapshot.revision
-                            }
-                        if (current) {
-                            lastSaved = persist(command.snapshot)?.let { command.snapshot.revision to it }
+                        withContext(NonCancellable) {
+                            val persisted = persistQueuedDraft(command)
+                            if (persisted != null) lastSaved = command.snapshot.revision to persisted
                         }
                     }
 
+                    is DraftCommand.Restore -> {
+                        lastSaved = restoreDraft(command, lastSaved)
+                    }
+
                     is DraftCommand.AppendSharedLinks -> {
-                        withContext(NonCancellable) { command.result.complete(persistSharedLinks(command)) }
+                        withContext(NonCancellable) {
+                            try {
+                                command.result.complete(persistSharedLinks(command))
+                            } finally {
+                                draftStore.finishWrite(command.write)
+                            }
+                        }
                     }
 
                     is DraftCommand.PrepareSubmission -> {
-                        val unchanged =
-                            synchronized(draftStateLock) {
-                                _composerDraft.value.revision == command.snapshot.revision
-                            }
-                        val persisted =
-                            if (unchanged) {
-                                val saved = lastSaved?.takeIf { it.first == command.snapshot.revision }?.second
-                                if (saved == null) {
-                                    persist(command.snapshot)?.also { lastSaved = command.snapshot.revision to it }
-                                } else {
-                                    runCatching { saved.takeIf { draftStore.stillOwnsDraft(command.snapshot.roomId, it) } }.getOrNull()
+                        try {
+                            val unchanged =
+                                synchronized(draftStateLock) {
+                                    _composerDraft.value.revision == command.snapshot.revision
                                 }
-                            } else {
-                                null
-                            }
-                        command.result.complete(persisted)
+                            val persisted =
+                                if (unchanged) {
+                                    val saved = lastSaved?.takeIf { it.first == command.snapshot.revision }?.second
+                                    if (saved == null) {
+                                        persistDraft(command.snapshot)?.also { lastSaved = command.snapshot.revision to it }
+                                    } else {
+                                        runCatching { saved.takeIf { draftStore.stillOwnsDraft(command.snapshot.roomId, it) } }.getOrNull()
+                                    }
+                                } else {
+                                    null
+                                }
+                            command.result.complete(persisted)
+                        } finally {
+                            draftStore.finishWrite(command.write)
+                        }
                     }
 
                     is DraftCommand.ClearSubmission -> {
@@ -3748,7 +3886,7 @@ class ChatViewModel
             var duplicate = false
             val snapshot =
                 synchronized(draftStateLock) {
-                    if (currentDraftText != raw) return@synchronized null
+                    if (!canEditDraftLocked() || currentDraftText != raw) return@synchronized null
                     if (scheduled != null &&
                         (
                             scheduled.room.id != operationalBufferId.value || scheduled.revision != _composerDraft.value.revision ||
@@ -3765,15 +3903,19 @@ class ChatViewModel
                             revision = _composerDraft.value.revision,
                         )
                     val key = DraftSubmissionKey(candidate.roomId, candidate.revision)
-                    if (!inFlightDraftSubmissions.add(key)) {
+                    if (key in inFlightDraftSubmissions) {
                         duplicate = true
                         return@synchronized null
                     }
+                    val write = draftStore.beginWrite(candidate.roomId, foregroundOwner)
+                    val preparation = draftStore.beginWrite(candidate.roomId, foregroundOwner)
                     activeAiDraft = null
-                    if (draftCommands.trySend(DraftCommand.PrepareSubmission(candidate, result)).isFailure) {
-                        inFlightDraftSubmissions.remove(key)
+                    if (draftCommands.trySend(DraftCommand.PrepareSubmission(candidate, result, preparation)).isFailure) {
+                        draftStore.finishWrite(preparation)
+                        draftStore.finishWrite(write)
                         return@synchronized null
                     }
+                    inFlightDraftSubmissions[key] = write
                     if (submitsReply && candidate.replyToEventId != null) {
                         _composerDraft.value = _composerDraft.value.copy(submittingReply = true)
                     }
@@ -3833,12 +3975,15 @@ class ChatViewModel
          * optimistically cleared. The value is unchanged; only the revision the screen keys on moves.
          */
         private fun republishDraft() {
-            synchronized(draftStateLock) { advanceDraftRevisionLocked(hydrated = true) }
+            synchronized(draftStateLock) {
+                if (!canEditDraftLocked()) return
+                advanceDraftRevisionLocked()
+            }
         }
 
         private fun releaseDraftSubmission(snapshot: DraftSnapshot) {
             synchronized(draftStateLock) {
-                inFlightDraftSubmissions.remove(DraftSubmissionKey(snapshot.roomId, snapshot.revision))
+                inFlightDraftSubmissions.remove(DraftSubmissionKey(snapshot.roomId, snapshot.revision))?.let(draftStore::finishWrite)
                 val draft = _composerDraft.value
                 if (draft.submittingReply && draft.revision == snapshot.revision) {
                     _composerDraft.value = draft.copy(submittingReply = false)
@@ -3874,7 +4019,7 @@ class ChatViewModel
                 currentReplyToEventId = null
                 currentReplyTo = null
                 replySenderNotInChannel.value = false
-                advanceDraftRevisionLocked(hydrated = true)
+                advanceDraftRevisionLocked()
             }
         }
 

@@ -101,6 +101,14 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ConversationBubbleActivity"
+            android:allowEmbedded="true"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Launcher icon variants (Appearance > App icon): exactly one alias is enabled at a
              time by LauncherIconController, which mirrors AppearanceConfig.launcherIcon. All
              alias targetActivity is MainActivity; explicit-component launches (notifications,

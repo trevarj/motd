@@ -1819,6 +1819,9 @@
     <string name="chat_open_channel_info">打开频道详情</string>
     <string name="chat_open_nick_details">打开昵称详情</string>
     <string name="chat_search">搜索</string>
+    <string name="chat_open_as_bubble">以气泡形式打开</string>
+    <string name="chat_open_in_motd">在 motd 中打开</string>
+    <string name="chat_bubble_unavailable">无法打开气泡。请检查 Android 的气泡设置和 motd 的通知预览设置。</string>
     <string name="chat_links_title">媒体、文件和链接</string>
     <string name="chat_links_device_only">来自保存在此设备上的消息。</string>
     <string name="gallery_media">媒体</string>

@@ -37,6 +37,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.encodePalette
+import io.github.trevarj.motd.data.repo.ChatPageCache
 import io.github.trevarj.motd.dickord.DickordPortalRowLookup
 import io.github.trevarj.motd.dickord.DickordPortalScreen
 import io.github.trevarj.motd.dickord.DickordPortalViewModel
@@ -107,6 +108,7 @@ import io.github.trevarj.motd.ui.settings.labs.AiModelLibraryScreen
 import io.github.trevarj.motd.ui.settings.labs.GestureMenuEditorScreen
 import io.github.trevarj.motd.ui.settings.labs.LabsScreen
 import io.github.trevarj.motd.ui.settings.openLanguageSettings
+import io.github.trevarj.motd.ui.share.DirectShareTextReview
 import io.github.trevarj.motd.ui.share.PaletteIntentIntake
 import io.github.trevarj.motd.ui.share.PendingShareStore
 import io.github.trevarj.motd.ui.share.ShareDestinations
@@ -121,15 +123,18 @@ private data class WorkspaceHandoff(
     val animate: Boolean,
 )
 
+internal data class PinnedChatWindow(
+    val bufferId: Long,
+    val openInMotd: (ChatRoute) -> Unit,
+)
+
 /**
  * App navigation graph. Routes come from [Routes.kt] (frozen). Each destination is wired to its
  * screen composable; WP7/WP8 fill in their own screen bodies behind these signatures.
  */
 @Composable
-fun MotdNavGraph(
+internal fun MotdNavGraph(
     appearance: AppearanceConfig,
-    showComposerEmoji: Boolean,
-    showComposerFormattingTools: Boolean,
     appContentVisible: Boolean = true,
     navController: NavHostController = rememberNavController(),
     // Notification-tap deep-link: open the buffer and jump to the message. Null when absent.
@@ -142,6 +147,8 @@ fun MotdNavGraph(
     shareDestinations: ShareDestinations? = null,
     onIncomingConsumed: (android.content.Intent) -> Unit = {},
     launcherStartupReady: Boolean = false,
+    onOpenAsBubble: ((Long) -> Unit)? = null,
+    pinnedChat: PinnedChatWindow? = null,
 ) {
     val incomingActive = incomingIntake?.active?.collectAsStateWithLifecycle()?.value == true
     val chatListVisible = appContentVisible && notificationTarget == null && !incomingActive
@@ -184,81 +191,109 @@ fun MotdNavGraph(
         navController.currentBackStackEntry?.let { pendingPane = WorkspaceHandoff(it.id, portal, animate) }
     }
 
-    MotdRouteHost(navController) {
-        composable<ChatListRoute> { entry ->
-            val chatListViewModel: ChatListViewModel = hiltViewModel(entry)
-            var openedDefault by rememberSaveable { mutableStateOf(false) }
-            ChatWorkspace(
-                listWidth = listWidth,
-                listPane = { twoPane ->
-                    ChatListPane(
-                        navController = navController,
-                        viewModel = chatListViewModel,
-                        appContentVisible = chatListVisible,
-                        suppressOnboarding = incomingActive,
-                        onChatOpened = { if (twoPane) markSelection(portal = false) },
-                        onKeyboardNavigate = { action, hardware ->
-                            navController
-                                .openKeyboardChat(entry, replaceCurrentChat = false, fromHardware = hardware) {
-                                    chatListViewModel.keyboardTarget(action, null)
-                                }.also { if (it && twoPane) markSelection(portal = false) }
-                        },
-                        onDefaultBufferAvailable = { bufferId ->
-                            if (twoPane && !openedDefault && navController.currentBackStackEntry == entry) {
-                                openedDefault = true
-                                // Rotation can make this a two-pane list while the sheet still owns the JOIN.
-                                val join = chatListViewModel.newConversationJoin.value
-                                if (!join.joining && join.openBufferId == null && join.error == null) {
-                                    navController.openChat(ChatRoute(bufferId), replaceCurrentChat = false)
-                                    markSelection(portal = false, animate = false)
-                                }
-                            }
-                        },
-                    )
-                },
-            )
+    fun openRelatedConversation(route: ChatRoute) {
+        when {
+            pinnedChat == null -> navController.navigate(route)
+            route.bufferId != pinnedChat.bufferId -> pinnedChat.openInMotd(route)
+            route == ChatRoute(pinnedChat.bufferId) -> navController.popBackStack<ChatRoute>(inclusive = false)
+            else -> navController.navigate(route)
         }
-        composable<DickordPortalRoute> { entry ->
-            val chatListEntry =
-                remember(entry, navController) {
-                    navController.getBackStackEntry(requireNotNull(ChatListRoute::class.qualifiedName))
-                }
-            val portalViewModel: DickordPortalViewModel = hiltViewModel(chatListEntry)
-            val chatListViewModel: ChatListViewModel = hiltViewModel(chatListEntry)
-            val portalState by portalViewModel.state.collectAsStateWithLifecycle()
-            DickordPortalDestinationActiveEffect(entry, portalState.enabled, portalViewModel)
-            LaunchedEffect(portalState.loading, portalState.enabled) {
-                if (!portalState.loading && !portalState.enabled) navController.returnToChatList()
+    }
+
+    MotdRouteHost(navController, startDestination = pinnedChat?.let { ChatRoute(it.bufferId) } ?: ChatListRoute) {
+        if (pinnedChat == null) {
+            composable<ChatListRoute> { entry ->
+                val chatListViewModel: ChatListViewModel = hiltViewModel(entry)
+                var openedDefault by rememberSaveable { mutableStateOf(false) }
+                ChatWorkspace(
+                    listWidth = listWidth,
+                    listPane = { twoPane ->
+                        ChatListPane(
+                            navController = navController,
+                            viewModel = chatListViewModel,
+                            appContentVisible = chatListVisible,
+                            suppressOnboarding = incomingActive,
+                            onChatOpened = { if (twoPane) markSelection(portal = false) },
+                            onKeyboardNavigate = { action, hardware ->
+                                navController
+                                    .openKeyboardChat(entry, replaceCurrentChat = false, fromHardware = hardware) {
+                                        chatListViewModel.keyboardTarget(action, null)
+                                    }.also { if (it && twoPane) markSelection(portal = false) }
+                            },
+                            onDefaultBufferAvailable = { bufferId ->
+                                if (twoPane && !openedDefault && navController.currentBackStackEntry == entry) {
+                                    openedDefault = true
+                                    // Rotation can make this a two-pane list while the sheet still owns the JOIN.
+                                    val join = chatListViewModel.newConversationJoin.value
+                                    if (!join.joining && join.openBufferId == null && join.error == null) {
+                                        navController.openChat(ChatRoute(bufferId), replaceCurrentChat = false)
+                                        markSelection(portal = false, animate = false)
+                                    }
+                                }
+                            },
+                        )
+                    },
+                )
             }
-            ChatWorkspace(
-                listWidth = listWidth,
-                listPane = { twoPane ->
-                    DickordPortalPane(
-                        navController = navController,
-                        portalViewModel = portalViewModel,
-                        chatListViewModel = chatListViewModel,
-                        onChatOpened = { if (twoPane) markSelection(portal = true) },
-                        onKeyboardNavigate = { action, hardware ->
-                            navController
-                                .openKeyboardChat(entry, replaceCurrentChat = false, fromHardware = hardware) {
-                                    if (chatListVisible) action.target(portalViewModel.state.value, null) else null
-                                }.also { if (it && twoPane) markSelection(portal = true) }
-                        },
-                    )
-                },
-            )
+        }
+        if (pinnedChat == null) {
+            composable<DickordPortalRoute> { entry ->
+                val chatListEntry =
+                    remember(entry, navController) {
+                        navController.getBackStackEntry(requireNotNull(ChatListRoute::class.qualifiedName))
+                    }
+                val portalViewModel: DickordPortalViewModel = hiltViewModel(chatListEntry)
+                val chatListViewModel: ChatListViewModel = hiltViewModel(chatListEntry)
+                val portalState by portalViewModel.state.collectAsStateWithLifecycle()
+                DickordPortalDestinationActiveEffect(entry, portalState.enabled, portalViewModel)
+                LaunchedEffect(portalState.loading, portalState.enabled) {
+                    if (!portalState.loading && !portalState.enabled) navController.returnToChatList()
+                }
+                ChatWorkspace(
+                    listWidth = listWidth,
+                    listPane = { twoPane ->
+                        DickordPortalPane(
+                            navController = navController,
+                            portalViewModel = portalViewModel,
+                            chatListViewModel = chatListViewModel,
+                            onChatOpened = { if (twoPane) markSelection(portal = true) },
+                            onKeyboardNavigate = { action, hardware ->
+                                navController
+                                    .openKeyboardChat(entry, replaceCurrentChat = false, fromHardware = hardware) {
+                                        if (chatListVisible) action.target(portalViewModel.state.value, null) else null
+                                    }.also { if (it && twoPane) markSelection(portal = true) }
+                            },
+                        )
+                    },
+                )
+            }
         }
         composable<ChatRoute> { entry ->
             val route = remember(entry) { entry.toRoute<ChatRoute>() }
-            val handoff = remember(entry) { pendingPane?.takeIf { it.entryId == entry.id } }
-            if (handoff != null) {
-                SideEffect { if (pendingPane === handoff) pendingPane = null }
-            }
+            // Never instantiate a chat ViewModel for another room, even from restored routes.
+            if (pinnedChat != null && route.bufferId != pinnedChat.bufferId) return@composable
             val chatViewModel: ChatViewModel = hiltViewModel(entry)
             val activity = LocalActivity.current as? ComponentActivity
             DisposableEffect(navController, entry, activity, chatViewModel) {
                 val detach = observeDccSendVisit(navController, entry, activity, chatViewModel::clearDccSendAttempt)
                 onDispose { detach() }
+            }
+            if (pinnedChat != null) {
+                ChatRouteContent(
+                    navController = navController,
+                    entry = entry,
+                    route = route,
+                    chatViewModel = chatViewModel,
+                    appearance = appearance,
+                    showBack = route != ChatRoute(pinnedChat.bufferId),
+                    onOpenChat = ::openRelatedConversation,
+                    onOpenInMotd = { pinnedChat.openInMotd(route) },
+                )
+                return@composable
+            }
+            val handoff = remember(entry) { pendingPane?.takeIf { it.entryId == entry.id } }
+            if (handoff != null) {
+                SideEffect { if (pendingPane === handoff) pendingPane = null }
             }
             val chatListEntry =
                 remember(entry, navController) {
@@ -341,92 +376,30 @@ fun MotdNavGraph(
                     },
                     detailPane = { showBack ->
                         SideEffect { dualPane = !showBack }
-                        ChatTranslationSessionEffect(navController, entry, chatViewModel::clearExternalTranslationSession)
-                        val ircLinkViewModel: IrcLinkViewModel = hiltViewModel(entry)
-                        IrcLinkDialog(
-                            viewModel = ircLinkViewModel,
-                            onSetup = { link ->
-                                if (navController.currentBackStackEntry == entry) {
-                                    navController.navigate(AddNetworkRoute(link.host, link.port, link.tls))
-                                }
-                            },
-                            onOpen = { bufferId ->
-                                if (navController.currentBackStackEntry == entry && bufferId != route.bufferId) {
-                                    navController.openChat(ChatRoute(bufferId), replaceCurrentChat = !showBack)
-                                    if (!showBack) markSelection(portalOwned)
-                                }
+                        ChatRouteContent(
+                            navController = navController,
+                            entry = entry,
+                            route = route,
+                            chatViewModel = chatViewModel,
+                            appearance = appearance,
+                            showBack = showBack,
+                            directShareReview = directShareReview?.takeIf { it.room.id == route.bufferId },
+                            pageCache = chatListViewModel.chatPageCache,
+                            presentations = presentations,
+                            onKeyboardNavigate = keyboardNavigate.takeIf { chatListVisible && !listBlocksKeyboard && foundRow?.archived != true },
+                            onKeyboardBlockedChange = { detailBlocksKeyboard = it },
+                            onOpenConversationList =
+                                if (portalOwned && showBack) {
+                                    { navController.openDickordNavigator() }
+                                } else {
+                                    null
+                                },
+                            onOpenAsBubble = onOpenAsBubble,
+                            onOpenChat = { target ->
+                                navController.openChat(target, replaceCurrentChat = !showBack)
+                                if (!showBack) markSelection(portalOwned)
                             },
                         )
-                        CompositionLocalProvider(
-                            LocalOpenIrcChannelLink provides { link ->
-                                if (navController.currentBackStackEntry == entry) {
-                                    ircLinkViewModel.review(link, route.bufferId)
-                                }
-                            },
-                            LocalOpenPhotoAlbum provides { urls, networkId, initialIndex, automaticRemoteMedia ->
-                                if (navController.currentBackStackEntry == entry) {
-                                    navController.navigate(PhotoAlbumViewerRoute(urls, networkId, initialIndex, automaticRemoteMedia))
-                                }
-                            },
-                        ) {
-                            ChatScreen(
-                                bufferId = route.bufferId,
-                                directShareReview = directShareReview?.takeIf { it.room.id == route.bufferId },
-                                sharedAttachmentRevision =
-                                    entry.savedStateHandle
-                                        .getStateFlow("sharedAttachmentRevision", 0L)
-                                        .collectAsStateWithLifecycle()
-                                        .value,
-                                appearance = appearance,
-                                viewModel = chatViewModel,
-                                pageCache = chatListViewModel.chatPageCache,
-                                presentations = presentations,
-                                onBack = { navController.popBackStack() },
-                                showBack = showBack,
-                                onKeyboardNavigate = keyboardNavigate.takeIf { chatListVisible && !listBlocksKeyboard && foundRow?.archived != true },
-                                onKeyboardBlockedChange = { detailBlocksKeyboard = it },
-                                onOpenConversationList =
-                                    if (portalOwned && showBack) {
-                                        { navController.openDickordNavigator() }
-                                    } else {
-                                        null
-                                    },
-                                onOpenChannelInfo = { navController.navigate(ChannelInfoRoute(it)) },
-                                onOpenUserProfile = { navController.navigate(UserProfileRoute(it)) },
-                                onOpenWallpaperWorkshop = { navController.navigate(WallpaperWorkshopRoute(it)) },
-                                onOpenSearch = { navController.navigate(SearchRoute(it)) },
-                                onOpenScheduledMessages = {
-                                    navController.navigate(ScheduledMessagesRoute(it)) { launchSingleTop = true }
-                                },
-                                onOpenMedia = { url, networkId, isVideo ->
-                                    navController.openMediaViewer(entry, url, networkId, isVideo)
-                                },
-                                onOpenPalette = { palette, sourceLink ->
-                                    navController.navigate(
-                                        PalettePreviewRoute(encodePalette(palette).decodeToString(), sourceLink = sourceLink),
-                                    )
-                                },
-                                // /msg and /query replace the detail on wide layouts and push on phones.
-                                onOpenBuffer = {
-                                    navController.openChat(ChatRoute(it), replaceCurrentChat = !showBack)
-                                    if (!showBack) markSelection(portalOwned)
-                                },
-                                onOpenAudioOrigin = { origin ->
-                                    navController.openChat(
-                                        ChatRoute(origin.bufferId, origin.msgid, origin.serverTime, origin.eventId),
-                                        replaceCurrentChat = !showBack,
-                                    )
-                                    if (!showBack) markSelection(portalOwned)
-                                },
-                                onOpenChannelList = { navController.navigate(ChannelListRoute(it)) },
-                                onOpenAccountSetup = { navController.navigate(AccountSetupRoute(it)) },
-                                onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
-                                onOpenNetworkSettings = {
-                                    navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.CONNECTION))
-                                },
-                                onOpenNetworkTools = { navController.navigate(NetworkToolsRoute(it)) },
-                            )
-                        }
                     },
                 )
             }
@@ -442,7 +415,7 @@ fun MotdNavGraph(
                 onBack = { navController.popBackStack() },
                 onOpenSource = { source ->
                     if (navController.currentBackStackEntry == entry) {
-                        navController.navigate(
+                        openRelatedConversation(
                             ChatRoute(
                                 bufferId = source.bufferId,
                                 jumpToMsgid = source.msgid,
@@ -492,8 +465,12 @@ fun MotdNavGraph(
                 onAccountSetupCompleteHandled = { entry.savedStateHandle["account_setup_complete"] = false },
                 onBack = { navController.popBackStack() },
                 onOpenBuffer = { bufferId ->
-                    navController.navigate(ChatRoute(bufferId)) {
-                        popUpTo<JoinInviteRoute> { inclusive = true }
+                    if (pinnedChat != null) {
+                        openRelatedConversation(ChatRoute(bufferId))
+                    } else {
+                        navController.navigate(ChatRoute(bufferId)) {
+                            popUpTo<JoinInviteRoute> { inclusive = true }
+                        }
                     }
                 },
                 onOpenAccountSetup = { networkId, channel ->
@@ -707,7 +684,7 @@ fun MotdNavGraph(
                 onBack = { navController.popBackStack() },
                 // Round 5: soju root -> bouncer manager; "Server messages" -> the SERVER buffer.
                 onOpenBouncerNetworks = { navController.navigate(BouncerNetworksRoute(it)) },
-                onOpenBuffer = { navController.navigate(ChatRoute(it)) },
+                onOpenBuffer = { openRelatedConversation(ChatRoute(it)) },
                 onOpenNetworkTools = { navController.navigate(NetworkToolsRoute(it)) },
                 onOpenAccountSetup = { navController.navigate(AccountSetupRoute(it)) },
                 onOpenUserProfile = { navController.navigate(UserProfileRoute(it)) },
@@ -736,12 +713,25 @@ fun MotdNavGraph(
         }
         composable<SearchRoute> { entry ->
             val route = entry.toRoute<SearchRoute>()
-            SearchScreen(
-                nav = navController,
-                entry = entry,
-                bufferId = route.bufferId,
-                onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
-            )
+            if (pinnedChat != null) {
+                SearchScreen(
+                    bufferId = route.bufferId,
+                    onBack = { navController.popFrom(entry) },
+                    onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
+                    onOpenHit = { bufferId, msgid, time, eventId ->
+                        if (navController.currentBackStackEntry == entry) {
+                            openRelatedConversation(ChatRoute(bufferId, msgid, time, eventId))
+                        }
+                    },
+                )
+            } else {
+                SearchScreen(
+                    nav = navController,
+                    entry = entry,
+                    bufferId = route.bufferId,
+                    onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
+                )
+            }
         }
         composable<GlobalFeedRoute> {
             GlobalFeedScreen(
@@ -749,9 +739,7 @@ fun MotdNavGraph(
                 onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
                 // The search-hit deep-jump path: the canonical row id is identity, the time anchors.
                 onOpenMessage = { bufferId, eventId, time ->
-                    navController.navigate(
-                        ChatRoute(bufferId, jumpToTime = time, jumpToEventId = eventId),
-                    )
+                    openRelatedConversation(ChatRoute(bufferId, jumpToTime = time, jumpToEventId = eventId))
                 },
             )
         }
@@ -760,7 +748,7 @@ fun MotdNavGraph(
                 onBack = { navController.popBackStack() },
                 onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
                 onOpenMessage = { bufferId, eventId, time ->
-                    navController.navigate(ChatRoute(bufferId, jumpToTime = time, jumpToEventId = eventId))
+                    openRelatedConversation(ChatRoute(bufferId, jumpToTime = time, jumpToEventId = eventId))
                 },
             )
         }
@@ -771,7 +759,7 @@ fun MotdNavGraph(
                 bufferId = route.bufferId,
                 onBack = { navController.popBackStack() },
                 // Member "Message" action opens the DM's QUERY buffer.
-                onOpenBuffer = { navController.navigate(ChatRoute(it)) },
+                onOpenBuffer = { openRelatedConversation(ChatRoute(it)) },
                 returnToChat = previous?.destination?.hasRoute<ChatRoute>() == true && previous.toRoute<ChatRoute>().bufferId == route.bufferId,
                 onCreateInvite = { navController.navigate(CreateInviteRoute(it)) },
                 onOpenChannelProfile = { navController.navigate(ChannelProfileRoute(it)) },
@@ -835,20 +823,22 @@ fun MotdNavGraph(
                 onCancel = { navController.popBackStack() },
             )
         }
-        composable<AboutRoute> { entry ->
-            val chatListEntry =
-                remember(entry, navController) {
-                    navController.getBackStackEntry(requireNotNull(ChatListRoute::class.qualifiedName))
-                }
-            val chatListViewModel: ChatListViewModel = hiltViewModel(chatListEntry)
-            AboutScreen(
-                target = entry.toRoute<AboutRoute>().target,
-                onBack = { navController.popBackStack() },
-                onOpenCommunity = {
-                    chatListViewModel.requestCommunity()
-                    navController.returnToChatList()
-                },
-            )
+        if (pinnedChat == null) {
+            composable<AboutRoute> { entry ->
+                val chatListEntry =
+                    remember(entry, navController) {
+                        navController.getBackStackEntry(requireNotNull(ChatListRoute::class.qualifiedName))
+                    }
+                val chatListViewModel: ChatListViewModel = hiltViewModel(chatListEntry)
+                AboutScreen(
+                    target = entry.toRoute<AboutRoute>().target,
+                    onBack = { navController.popBackStack() },
+                    onOpenCommunity = {
+                        chatListViewModel.requestCommunity()
+                        navController.returnToChatList()
+                    },
+                )
+            }
         }
         // Round 5: app-shell / network-management destinations.
         composable<AddNetworkRoute> { entry ->
@@ -884,12 +874,14 @@ fun MotdNavGraph(
                 onBack = { navController.popBackStack() },
                 onOpenChat = { bufferId ->
                     if (navController.currentBackStackEntry == entry) {
-                        navController.openChat(ChatRoute(bufferId), replaceCurrentChat = false)
+                        val target = ChatRoute(bufferId)
+                        if (pinnedChat != null) openRelatedConversation(target) else navController.openChat(target, replaceCurrentChat = false)
                     }
                 },
             )
         }
     }
+    if (pinnedChat != null) return
     // The actual chat-list entry owns data; this root composition owns native presentation objects.
     // Neither the host nor this stable registry belongs to a disposable ChatRoute composition.
     val listEntry = currentChatListPresentationOwner(navController)
@@ -908,6 +900,90 @@ fun MotdNavGraph(
             }
         }
         owner.chatPageCache?.let { ChatPresentationHost(it, presentations) }
+    }
+}
+
+@Composable
+private fun ChatRouteContent(
+    navController: NavHostController,
+    entry: NavBackStackEntry,
+    route: ChatRoute,
+    chatViewModel: ChatViewModel,
+    appearance: AppearanceConfig,
+    showBack: Boolean,
+    onOpenChat: (ChatRoute) -> Unit,
+    directShareReview: DirectShareTextReview? = null,
+    pageCache: ChatPageCache? = null,
+    presentations: ChatPresentationRegistry? = null,
+    onKeyboardNavigate: ChatKeyboardNavigate? = null,
+    onKeyboardBlockedChange: (Boolean) -> Unit = {},
+    onOpenConversationList: (() -> Unit)? = null,
+    onOpenInMotd: (() -> Unit)? = null,
+    onOpenAsBubble: ((Long) -> Unit)? = null,
+) {
+    ChatTranslationSessionEffect(navController, entry, chatViewModel::clearExternalTranslationSession)
+    val ircLinkViewModel: IrcLinkViewModel = hiltViewModel(entry)
+    IrcLinkDialog(
+        viewModel = ircLinkViewModel,
+        onSetup = { link ->
+            if (navController.currentBackStackEntry == entry) {
+                navController.navigate(AddNetworkRoute(link.host, link.port, link.tls))
+            }
+        },
+        onOpen = { bufferId ->
+            if (navController.currentBackStackEntry == entry && bufferId != route.bufferId) {
+                onOpenChat(ChatRoute(bufferId))
+            }
+        },
+    )
+    CompositionLocalProvider(
+        LocalOpenIrcChannelLink provides { link ->
+            if (navController.currentBackStackEntry == entry) {
+                ircLinkViewModel.review(link, route.bufferId)
+            }
+        },
+        LocalOpenPhotoAlbum provides { urls, networkId, initialIndex, automaticRemoteMedia ->
+            if (navController.currentBackStackEntry == entry) {
+                navController.navigate(PhotoAlbumViewerRoute(urls, networkId, initialIndex, automaticRemoteMedia))
+            }
+        },
+    ) {
+        ChatScreen(
+            bufferId = route.bufferId,
+            directShareReview = directShareReview,
+            sharedAttachmentRevision =
+                entry.savedStateHandle
+                    .getStateFlow("sharedAttachmentRevision", 0L)
+                    .collectAsStateWithLifecycle()
+                    .value,
+            appearance = appearance,
+            viewModel = chatViewModel,
+            pageCache = pageCache,
+            presentations = presentations,
+            onBack = { navController.popFrom(entry) },
+            showBack = showBack,
+            onKeyboardNavigate = onKeyboardNavigate,
+            onKeyboardBlockedChange = onKeyboardBlockedChange,
+            onOpenConversationList = onOpenConversationList,
+            onOpenInMotd = onOpenInMotd,
+            onOpenAsBubble = onOpenAsBubble,
+            onOpenChannelInfo = { navController.navigate(ChannelInfoRoute(it)) },
+            onOpenUserProfile = { navController.navigate(UserProfileRoute(it)) },
+            onOpenWallpaperWorkshop = { navController.navigate(WallpaperWorkshopRoute(it)) },
+            onOpenSearch = { navController.navigate(SearchRoute(it)) },
+            onOpenScheduledMessages = { navController.navigate(ScheduledMessagesRoute(it)) { launchSingleTop = true } },
+            onOpenMedia = { url, networkId, isVideo -> navController.openMediaViewer(entry, url, networkId, isVideo) },
+            onOpenPalette = { palette, sourceLink ->
+                navController.navigate(PalettePreviewRoute(encodePalette(palette).decodeToString(), sourceLink = sourceLink))
+            },
+            onOpenBuffer = { onOpenChat(ChatRoute(it)) },
+            onOpenAudioOrigin = { origin -> onOpenChat(ChatRoute(origin.bufferId, origin.msgid, origin.serverTime, origin.eventId)) },
+            onOpenChannelList = { navController.navigate(ChannelListRoute(it)) },
+            onOpenAccountSetup = { navController.navigate(AccountSetupRoute(it)) },
+            onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
+            onOpenNetworkSettings = { navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.CONNECTION)) },
+            onOpenNetworkTools = { navController.navigate(NetworkToolsRoute(it)) },
+        )
     }
 }
 

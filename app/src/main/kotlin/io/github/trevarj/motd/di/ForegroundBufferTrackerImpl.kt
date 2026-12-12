@@ -17,9 +17,19 @@ class ForegroundBufferTrackerImpl
     @Inject
     constructor() : ForegroundBufferTracker {
         private val _foreground = MutableStateFlow<Long?>(null)
+        private var owner: Any? = null
         override val foregroundBufferId: StateFlow<Long?> = _foreground.asStateFlow()
 
-        override fun set(bufferId: Long?) {
+        @Synchronized
+        override fun set(
+            owner: Any,
+            bufferId: Long?,
+        ) {
+            if (bufferId == null && this.owner !== owner) return
+            this.owner = owner.takeIf { bufferId != null }
             _foreground.value = bufferId
         }
+
+        @Synchronized
+        override fun isOwner(owner: Any): Boolean = this.owner === owner
     }

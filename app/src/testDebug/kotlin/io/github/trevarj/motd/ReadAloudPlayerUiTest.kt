@@ -125,7 +125,7 @@ class ReadAloudPlayerUiTest {
                 }
             val f = ReadAloudHarness(context, db, scope)
             runBlocking { f.prefs.replaceSystem(ReadAloudConfig()) }
-            f.selected.set(room.id)
+            f.select(room.id)
             f.synth.voices.value =
                 ReadAloudVoices(
                     voices = listOf(ReadAloudVoice("real-named-offline", "Named offline voice", "en-US")),

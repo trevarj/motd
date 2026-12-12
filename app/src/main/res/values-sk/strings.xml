@@ -1930,6 +1930,9 @@
     <string name="chat_open_channel_info">Otvoriť informácie o kanáli</string>
     <string name="chat_open_nick_details">Otvoriť podrobnosti o prezývke</string>
     <string name="chat_search">Hľadať</string>
+    <string name="chat_open_as_bubble">Otvoriť v bubline</string>
+    <string name="chat_open_in_motd">Otvoriť v aplikácii motd</string>
+    <string name="chat_bubble_unavailable">Bublinu sa nepodarilo otvoriť. Skontrolujte nastavenia bublín v Androide a ukážok upozornení v aplikácii motd.</string>
     <string name="chat_links_title">Médiá, súbory a odkazy</string>
     <string name="chat_links_device_only">Zo správ uložených v tomto zariadení.</string>
     <string name="gallery_media">Médiá</string>

@@ -1893,6 +1893,9 @@
     <string name="chat_open_channel_info">Deschide detaliile canalului</string>
     <string name="chat_open_nick_details">Deschide detaliile pseudonimului</string>
     <string name="chat_search">Caută</string>
+    <string name="chat_open_as_bubble">Deschide ca bulă</string>
+    <string name="chat_open_in_motd">Deschide în motd</string>
+    <string name="chat_bubble_unavailable">Bula nu a putut fi deschisă. Verifică setările pentru bule din Android și previzualizările notificărilor din motd.</string>
     <string name="chat_links_title">Conținut media, fișiere și linkuri</string>
     <string name="chat_links_device_only">Din mesajele salvate pe acest dispozitiv.</string>
     <string name="gallery_media">Conținut media</string>

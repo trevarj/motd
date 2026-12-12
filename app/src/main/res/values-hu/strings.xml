@@ -1856,6 +1856,9 @@
     <string name="chat_open_channel_info">Csatorna adatainak megnyitása</string>
     <string name="chat_open_nick_details">Becenév adatainak megnyitása</string>
     <string name="chat_search">Keresés</string>
+    <string name="chat_open_as_bubble">Megnyitás buborékként</string>
+    <string name="chat_open_in_motd">Megnyitás a motd alkalmazásban</string>
+    <string name="chat_bubble_unavailable">Nem sikerült megnyitni a buborékot. Ellenőrizd az Android buborékbeállításait és az értesítések előnézetét a motd alkalmazásban.</string>
     <string name="chat_links_title">Média, fájlok és linkek</string>
     <string name="chat_links_device_only">Az ezen az eszközön mentett üzenetekből.</string>
     <string name="gallery_media">Média</string>

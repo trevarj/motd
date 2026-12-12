@@ -1819,6 +1819,9 @@
     <string name="chat_open_channel_info">Buka info kanal</string>
     <string name="chat_open_nick_details">Buka detail nama panggilan</string>
     <string name="chat_search">Telusuri</string>
+    <string name="chat_open_as_bubble">Buka sebagai gelembung</string>
+    <string name="chat_open_in_motd">Buka di motd</string>
+    <string name="chat_bubble_unavailable">Gelembung tidak dapat dibuka. Periksa setelan gelembung Android dan pratinjau notifikasi di motd.</string>
     <string name="chat_links_title">Media, file, dan tautan</string>
     <string name="chat_links_device_only">Dari pesan yang disimpan di perangkat ini.</string>
     <string name="gallery_media">Media</string>
