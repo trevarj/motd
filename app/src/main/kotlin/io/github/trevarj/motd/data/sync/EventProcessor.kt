@@ -3345,7 +3345,11 @@ class EventProcessor
                 ),
             )
             memberDao.upsert(MemberEntity(bufferId, event.nick, isBot = isBot))
-            states[networkId]?.trails?.get(previous.nick)?.rooms?.add(bufferId)
+            states[networkId]
+                ?.trails
+                ?.get(previous.nick)
+                ?.rooms
+                ?.add(bufferId)
             if (isBot != previous.isBot) setMemberBot(networkId, event.nick, isBot)
             return isBot
         }

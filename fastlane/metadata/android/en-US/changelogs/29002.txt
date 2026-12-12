@@ -1,3 +1,4 @@
 - Collapsed Fools messages use a slimmer card. Tap its header to expand the message in place, then tap the same header to collapse it again.
 - Two Line chat cards give avatars and message text more room inside the border without adding gaps between grouped messages.
 - Message notifications show late arrivals in conversation order. Generic previews stay off Android Auto so you don't reply to an unnamed chat.
+- Profiles and WHOIS show previous nicknames for confirmed accounts.
