@@ -115,8 +115,10 @@ and states. **Disconnect** stops the current session without changing auto-conne
 settings. Opening the app again can reconnect.
 
 **Settings → Notifications → Notification previews** offers **Full message**,
-**Sender and chat only**, and **Generic notification**. This controls what motd
-sends to Android Auto. Changing the setting clears older notifications on the phone.
+**Sender and chat only**, and **Generic notification**. Named DMs and channel alerts
+can appear in Android Auto. Generic previews request phone-only delivery, so motd
+does not offer voice replies without identifying the chat. Phone actions still work.
+Changing the setting clears older notifications on the phone.
 Android controls lock-screen visibility and alert sounds. Invitations and file
 offers request an alert; watch expiry and recovered deliveries are silent.
 Supported Android versions offer native conversation controls for named chat

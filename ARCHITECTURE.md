@@ -968,11 +968,11 @@ flowchart TD
   Android Auto as well as the phone card. Each alert has a private lock-screen policy
   and a separate generic public version. A preview change retires older projections;
   failed settings reads clear full projections and the observer resubscribes.
-  Generic removes native chat shortcut metadata without bypassing existing Android
-  conversation channel settings. Named query and channel notifications share a
-  canonical chat shortcut across lanes without changing which lane bridges to
-  Android Auto. Redaction retires affected active cards after the Room commit,
-  including on replay; canonical merges retain the tombstone.
+  Generic requests phone-only delivery and removes native chat shortcut metadata
+  without bypassing existing Android conversation channel settings. Named query
+  and channel notifications share a canonical chat shortcut across lanes without
+  changing which lane bridges to Android Auto. Redaction retires affected active
+  cards after the Room commit, including on replay; canonical merges retain the tombstone.
   Interrupted recovery retains the frozen decision and always presents silently.
   Recovery and live message presentation stage canonical reads and lane promotion without holding
   a presentation lock across suspension, including historical refreshes inside Room transactions.
@@ -990,10 +990,11 @@ flowchart TD
   is unavailable, persisted windows are ignored and only the notifier's in-memory map is used.
   Native asynchronous persistence is not atomic with Android posting; channel/DND settings still
   govern actual sound/vibration.
-  Android Auto support is notification-only in the same Google-free APK: DMs and channel
-  mentions expose no-UI semantic reply/mark-read actions. Ordinary `ALL`/watch channel
-  messages use disjoint local-only rows; body histories and canonical read/open anchors
-  stay lane-specific. Local-only is a bridging hint, not a security boundary. Channel
+  Android Auto support is notification-only in the same Google-free APK: named DMs
+  and channel alerts expose no-UI semantic reply/mark-read actions. Generic and ordinary
+  `ALL`/watch cards request local-only delivery and retain their phone actions. Each
+  lane keeps its latest 25 bodies in canonical timeline order and its own read/open
+  anchors. Local-only is a bridging hint, not a security boundary. Channel
   replies use the actual public `ircTarget`, never an internal alias or the mention sender.
   Reply, retry, mark-read, and one-hour mute use explicit PendingIntents to one non-exported
   started service. It stays alive until overlapping actions complete, without a

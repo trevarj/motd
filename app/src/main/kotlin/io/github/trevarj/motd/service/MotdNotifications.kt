@@ -170,7 +170,7 @@ class MotdNotifications
         )
 
         private val history = HashMap<NotificationThreadKey, NotificationCompat.MessagingStyle>()
-        private val historyKeys = HashMap<NotificationThreadKey, MutableList<NotificationMessageKey>>()
+        private val historyKeys = HashMap<NotificationThreadKey, List<NotificationMessageKey>>()
         private val dickordBatches = HashMap<NotificationThreadKey, Boolean>()
         private val alertWindowPrefs by lazy { context.getSharedPreferences("notification_alert_windows", Context.MODE_PRIVATE) }
         private val alertWindowBoot by lazy {
@@ -281,8 +281,9 @@ class MotdNotifications
                     val channel = notification.baseChannelId
                     if (channel !in RESETTABLE_CHANNELS) return@filter false
                     if (notification.extras.getString(EXTRA_PREVIEW) != preview.name) return@filter true
-                    val canHaveLegacyActions = channel == CHANNEL_SEND_FAILURES || (channel in MESSAGE_CHANNELS && !isWatchEndedNotificationId(it.id))
-                    canHaveLegacyActions && !notification.extras.getBoolean(EXTRA_SERVICE_ACTIONS) &&
+                    val chatCard = channel in MESSAGE_CHANNELS && !isWatchEndedNotificationId(it.id)
+                    if (preview == NotificationPreview.GENERIC && chatCard && notification.flags and Notification.FLAG_LOCAL_ONLY == 0) return@filter true
+                    (chatCard || channel == CHANNEL_SEND_FAILURES) && !notification.extras.getBoolean(EXTRA_SERVICE_ACTIONS) &&
                         !notification.actions.isNullOrEmpty()
                 }.forEach { manager.cancel(it.tag, it.id) }
             sharePublication?.cancel()
@@ -725,7 +726,7 @@ class MotdNotifications
                 val cached =
                     synchronized(history) {
                         history[thread]?.let { style ->
-                            style.messages.toList() to historyKeys[thread].orEmpty().toList()
+                            style.messages.toList() to historyKeys[thread].orEmpty()
                         }
                     }
                 val cachedRows =
@@ -745,7 +746,7 @@ class MotdNotifications
                                 afterTime = effectiveReadAnchor?.serverTime ?: Long.MIN_VALUE,
                                 afterEventId = effectiveReadAnchor?.eventId ?: Long.MIN_VALUE,
                                 excludeEventId = canonicalEventId ?: -1L,
-                                limit = MAX_NOTIFICATION_MESSAGES - 1,
+                                limit = MAX_NOTIFICATION_MESSAGES,
                                 hasMention = if (type == BufferType.CHANNEL) thread.channelMentions else null,
                             )
                         }.getOrElse { error ->
@@ -756,15 +757,11 @@ class MotdNotifications
                     } else {
                         emptyList()
                     }
-                val keys = mutableListOf<NotificationMessageKey>()
-                val style = chatStyle(preview, type, if (thread.channelMentions) title else dickordChannelLabel(title, dickordBatch))
+                val bodies = mutableListOf<NotificationBody>()
                 if (rebuild) {
                     restored.forEach { row ->
                         val key = NotificationMessageKey.from(row)
-                        if (keys.none { it.matches(key) }) {
-                            keys += key
-                            style.addChatMessage(preview, key, networkId, dickordBatch, settings.avatarStyle, identityRules)
-                        }
+                        if (bodies.none { it.key.matches(key) }) bodies += NotificationBody(key)
                     }
                 } else {
                     cachedRows.orEmpty().forEachIndexed { index, row ->
@@ -775,20 +772,18 @@ class MotdNotifications
                             (effectiveReadAnchor == null || TimelineAnchor(row.serverTime, row.id, row.timelineOrder) > effectiveReadAnchor)
                         ) {
                             val key = NotificationMessageKey.from(row)
-                            if (keys.none { it.matches(key) }) {
-                                keys += key
-                                style.addCachedChatMessage(preview, checkNotNull(cached).first[index])
-                            }
+                            if (bodies.none { it.key.matches(key) }) bodies += NotificationBody(key, checkNotNull(cached).first[index])
                         }
                     }
                 }
-                val key = canonicalEvent?.let(NotificationMessageKey::from) ?: NotificationMessageKey.from(canonicalEventId, message)
-                val existingIndex = keys.indexOfFirst { it.matches(key) }
+                val key = canonicalEvent?.let(NotificationMessageKey::from) ?: NotificationMessageKey.from(message)
+                val existingIndex = bodies.indexOfFirst { it.key.matches(key) }
                 // Rebuilding unresolved transport bodies must not turn an identity upgrade/duplicate
                 // into another first alert, even when that old body could not be retained.
                 val addedNewBody = existingIndex < 0 && cached?.second.orEmpty().none { it.matches(key) }
                 if (existingIndex >= 0) {
-                    keys[existingIndex] = keys[existingIndex].withDurableIdentityFrom(key)
+                    val existing = bodies[existingIndex]
+                    bodies[existingIndex] = existing.copy(key = existing.key.withDurableIdentityFrom(key))
                     diagnostics.record("notifications", "message_deduplicated") {
                         mapOf(
                             "buffer_id" to bufferId,
@@ -798,10 +793,10 @@ class MotdNotifications
                         )
                     }
                 } else {
-                    keys += key
-                    if (keys.size > MAX_NOTIFICATION_MESSAGES) keys.removeAt(0)
-                    style.addChatMessage(preview, key, networkId, dickordBatch, settings.avatarStyle, identityRules)
+                    bodies += NotificationBody(key)
                 }
+                val style = chatStyle(preview, type, if (thread.channelMentions) title else dickordChannelLabel(title, dickordBatch))
+                val keys = style.renderChatHistory(bodies, preview, networkId, dickordBatch, settings.avatarStyle, identityRules)
                 val notificationEventIds = keys.mapNotNull { it.eventId }.distinct().toLongArray()
                 val ordinaryEventIds =
                     promotedOrdinary
@@ -822,7 +817,7 @@ class MotdNotifications
                 val canPost =
                     commitPreview(preview, revision) {
                         if (bufferId in pendingNotificationMutes) return
-                        val eligibleNewBody = firstPresentation && addedNewBody
+                        val eligibleNewBody = firstPresentation && addedNewBody && key in keys
                         val now = SystemClock.elapsedRealtime()
                         if (eligibleNewBody) pruneAlertWindows(now)
                         requestedAlert = eligibleNewBody && lastEligiblePost[bufferId] == null
@@ -916,7 +911,7 @@ class MotdNotifications
             channelEventId: Long? = null,
         ): Notification {
             val bufferId = thread.bufferId
-            val automotiveMessaging = type == BufferType.QUERY || thread.channelMentions
+            val automotiveMessaging = preview != NotificationPreview.GENERIC && (type == BufferType.QUERY || thread.channelMentions)
 
             fun destination(action: String): Uri = "motd://notification/$bufferId/${if (thread.channelMentions) CHANNEL_MENTION_TAG else "default"}/$action".toUri()
             val replyIntent =
@@ -1063,7 +1058,7 @@ class MotdNotifications
 
         private data class OrdinaryPromotion(
             val style: NotificationCompat.MessagingStyle,
-            val keys: MutableList<NotificationMessageKey>,
+            val keys: List<NotificationMessageKey>,
             val dickordBatch: Boolean,
             val channel: String,
             val msgid: String?,
@@ -1090,7 +1085,7 @@ class MotdNotifications
             val cached =
                 synchronized(history) {
                     history[ordinary]?.let { style ->
-                        style.messages.toList() to historyKeys[ordinary].orEmpty().toList()
+                        style.messages.toList() to historyKeys[ordinary].orEmpty()
                     }
                 }
             val cachedMatch = cached?.second?.any { it.matches(promotedKey) } == true
@@ -1107,8 +1102,7 @@ class MotdNotifications
                 synchronized(history) { dickordBatches[ordinary] }
                     ?: (dickordEnabled && isDickordChannel(buffer.displayName))
             val style = chatStyle(preview, BufferType.CHANNEL, dickordChannelLabel(buffer.displayName, dickordBatch))
-            val keys = mutableListOf<NotificationMessageKey>()
-            val remainingEvents = mutableListOf<MessageEntity>()
+            val bodies = mutableListOf<NotificationBody>()
             val cachedRows =
                 if (cachedMatch) {
                     cached.second.map { key ->
@@ -1133,11 +1127,7 @@ class MotdNotifications
                         (readFloor == null || TimelineAnchor(row.serverTime, row.id, row.timelineOrder) > readFloor)
                     ) {
                         val key = NotificationMessageKey.from(row)
-                        if (keys.none { it.matches(key) }) {
-                            keys += key
-                            remainingEvents += row
-                            style.addCachedChatMessage(preview, cached.first[index])
-                        }
+                        if (bodies.none { it.key.matches(key) }) bodies += NotificationBody(key, cached.first[index])
                     }
                 }
             } else {
@@ -1157,25 +1147,18 @@ class MotdNotifications
                         .asReversed()
                 rows.forEach { row ->
                     val key = NotificationMessageKey.from(row)
-                    if (keys.none { it.matches(key) }) {
-                        keys += key
-                        remainingEvents += row
-                        style.addChatMessage(preview, key, buffer.networkId, dickordBatch, settings.avatarStyle, identityRules)
-                    }
+                    if (bodies.none { it.key.matches(key) }) bodies += NotificationBody(key)
                 }
             }
-            val latest =
-                remainingEvents.maxByOrNull { TimelineAnchor(it.serverTime, it.id, it.timelineOrder) }
-            val anchor =
-                latest?.let { TimelineAnchor(it.serverTime, it.id, it.timelineOrder) }
-                    ?: TimelineAnchor(promoted.serverTime, 0L)
+            val keys = style.renderChatHistory(bodies, preview, buffer.networkId, dickordBatch, settings.avatarStyle, identityRules)
+            val latest = keys.lastOrNull()
             return OrdinaryPromotion(
                 style,
                 keys,
                 dickordBatch,
                 active.notification.baseChannelId,
                 latest?.msgid,
-                anchor,
+                latest?.anchor ?: TimelineAnchor(promoted.serverTime, 0L),
             )
         }
 
@@ -1200,6 +1183,27 @@ class MotdNotifications
                 .setConversationTitle(preview.showIdentity { title } ?: context.getString(R.string.notification_projection_message))
                 .setGroupConversation(type == BufferType.CHANNEL)
 
+        private fun NotificationCompat.MessagingStyle.renderChatHistory(
+            bodies: MutableList<NotificationBody>,
+            preview: NotificationPreview,
+            networkId: Long,
+            dickordBatch: Boolean,
+            avatarStyle: AvatarStyle,
+            identityRules: IrcIdentityRules,
+        ): List<NotificationMessageKey> {
+            bodies.sortBy { it.key.anchor }
+            val start = (bodies.size - MAX_NOTIFICATION_MESSAGES).coerceAtLeast(0)
+            return (start until bodies.size).map { index ->
+                val (key, cached) = bodies[index]
+                if (cached != null && cached.timestamp == key.anchor.serverTime) {
+                    addCachedChatMessage(preview, cached)
+                } else {
+                    addChatMessage(preview, key, networkId, dickordBatch, avatarStyle, identityRules)
+                }
+                key
+            }
+        }
+
         private fun NotificationCompat.MessagingStyle.addChatMessage(
             preview: NotificationPreview,
             key: NotificationMessageKey,
@@ -1215,7 +1219,7 @@ class MotdNotifications
                     notificationPerson(networkId, key.sender, dickordNickLabel(key.sender, dickordBatch), avatarStyle, identityRules)
                 }
             val text = if (preview == NotificationPreview.FULL) key.text else context.getString(R.string.notification_projection_message)
-            addMessage(text, key.serverTime, person)
+            addMessage(text, key.anchor.serverTime, person)
         }
 
         private fun NotificationCompat.MessagingStyle.addCachedChatMessage(
@@ -1728,10 +1732,10 @@ class MotdNotifications
                         ?: (dickordLabsPrefs.enabled.first() && isDickordChannel(room.displayName))
                 val title = if (thread.channelMentions) room.ircTarget else dickordChannelLabel(room.displayName, dickordBatch)
                 val style = chatStyle(preview, room.type, title)
-                val keys = remaining.mapTo(mutableListOf(), NotificationMessageKey::from)
-                keys.forEach { style.addChatMessage(preview, it, room.networkId, dickordBatch, avatarStyle, identityRules) }
-                val latest = remaining.maxBy { TimelineAnchor(it.serverTime, it.id, it.timelineOrder) }
-                val projection = remaining.firstOrNull { it.id == projected?.id } ?: latest
+                val bodies = remaining.mapTo(mutableListOf()) { NotificationBody(NotificationMessageKey.from(it)) }
+                val keys = style.renderChatHistory(bodies, preview, room.networkId, dickordBatch, avatarStyle, identityRules)
+                val latest = keys.last()
+                val projection = remaining.firstOrNull { it.id == projected?.id } ?: remaining.first { it.id == latest.eventId }
                 val channel =
                     if (thread.channelMentions || (room.type == BufferType.QUERY && projection.alertsAsMention)) {
                         CHANNEL_MENTIONS
@@ -1755,8 +1759,8 @@ class MotdNotifications
                                 style,
                                 keys.mapNotNull { it.eventId }.toLongArray(),
                                 latest.msgid,
-                                latest.serverTime,
-                                latest.id,
+                                latest.anchor.serverTime,
+                                latest.eventId,
                                 preview,
                                 network,
                                 shortcut,
@@ -2247,14 +2251,21 @@ private fun sendRejectionText(reason: SendRejectionReason): Int =
         -> R.string.chat_send_rejected
     }
 
+private data class NotificationBody(
+    val key: NotificationMessageKey,
+    val cached: NotificationCompat.MessagingStyle.Message? = null,
+)
+
 /** Stable identity for one notification entry, independent of live/push delivery provenance. */
 private data class NotificationMessageKey(
-    val eventId: Long?,
+    val anchor: TimelineAnchor,
     val msgid: String?,
-    val serverTime: Long,
     val sender: String,
     val text: String,
 ) {
+    val eventId: Long?
+        get() = anchor.eventId.takeUnless { it == 0L }
+
     /**
      * Prefer durable identity when both deliveries carry it. When either side is the original
      * msgid-less transport line, use the stable fingerprint so a later identity promotion aliases
@@ -2262,38 +2273,33 @@ private data class NotificationMessageKey(
      * sends identical text in the same millisecond.
      */
     fun matches(other: NotificationMessageKey): Boolean =
-        if (eventId != null && other.eventId != null) {
-            eventId == other.eventId
+        if (anchor.eventId != 0L && other.anchor.eventId != 0L) {
+            anchor.eventId == other.anchor.eventId
         } else if (msgid != null && other.msgid != null) {
             msgid == other.msgid
         } else {
-            serverTime == other.serverTime && sender == other.sender && text == other.text
+            anchor.serverTime == other.anchor.serverTime && sender == other.sender && text == other.text
         }
 
     fun withDurableIdentityFrom(other: NotificationMessageKey): NotificationMessageKey =
         copy(
-            eventId = eventId ?: other.eventId,
+            anchor = if (anchor.eventId == 0L && other.anchor.eventId != 0L) other.anchor else anchor,
             msgid = msgid ?: other.msgid,
         )
 
     companion object {
-        fun from(
-            eventId: Long?,
-            message: IrcEvent.ChatMessage,
-        ): NotificationMessageKey =
+        fun from(message: IrcEvent.ChatMessage): NotificationMessageKey =
             NotificationMessageKey(
-                eventId = eventId,
+                anchor = TimelineAnchor(message.ctx.serverTime, 0L),
                 msgid = message.ctx.msgid,
-                serverTime = message.ctx.serverTime,
                 sender = message.source.nick,
                 text = message.text,
             )
 
         fun from(message: MessageEntity): NotificationMessageKey =
             NotificationMessageKey(
-                eventId = message.id,
+                anchor = TimelineAnchor(message.serverTime, message.id, message.timelineOrder),
                 msgid = message.msgid,
-                serverTime = message.serverTime,
                 sender = message.sender,
                 text = message.text,
             )

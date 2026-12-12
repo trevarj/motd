@@ -479,7 +479,41 @@ class MotdNotificationsAlertingTest {
             assertEquals(replacement, genericStyle.conversationTitle.toString())
             assertTrue(genericStyle.messages.all { it.person?.name?.toString() == context.getString(R.string.notification_projection_sender) })
             assertTrue(genericStyle.messages.all { it.person?.key == null && it.person?.icon == null })
-            assertMessageActions(generic, dmBufferId, null, automotiveMessaging = true)
+            assertMessageActions(generic, dmBufferId, null, automotiveMessaging = false)
+        }
+
+    @Test
+    @Config(sdk = [30])
+    fun genericPreviewRetiresBridgeCapableCardsOnRecreationButKeepsPhoneOnlyCardsAndTestAlerts() =
+        runTest {
+            val preview = MutableStateFlow(NotificationPreview.FULL)
+            val settings = withPreview(preview)
+            notifications = MotdNotifications(context, db, ForegroundBufferTrackerImpl(), settings, unusedConnections)
+            notifications.onIncoming(networkId, dmBufferId, BufferType.QUERY, false, chat("alert-peer", "old DM"))
+            val stale = lane(null).clone()
+            assertMessageActions(stale, dmBufferId, null, automotiveMessaging = true)
+            // Model an older Generic card with the current service intents but automotive actions.
+            stale.extras.putString("motd.notificationPreview", NotificationPreview.GENERIC.name)
+
+            preview.value = NotificationPreview.GENERIC
+            val channelId = channel()
+            notifications.onIncoming(networkId, channelId, BufferType.CHANNEL, true, chat("alert-peer", "me: ping").copy(target = "#chan"))
+            val mention = lane("channel_mentions")
+            assertEquals(MotdNotifications.CHANNEL_MENTIONS, mention.channelId)
+            assertEquals(listOf(context.getString(R.string.notification_projection_message)), bodies(mention))
+            assertMessageActions(mention, channelId, "channel_mentions", automotiveMessaging = false)
+            assertEquals(TestAlertResult.SENT, notifications.postTestAlert(TestAlertCategory.MESSAGES))
+            val testAlert = postedNotifications().single { it.tag != "channel_mentions" }
+            context.getSystemService(NotificationManager::class.java).notify(MotdNotifications.messageNotificationId(dmBufferId), stale)
+            assertEquals(3, postedNotifications().size)
+
+            notifications = MotdNotifications(context, db, ForegroundBufferTrackerImpl(), settings, unusedConnections, applicationScope = backgroundScope)
+            testScheduler.runCurrent()
+
+            assertEquals(
+                setOf("channel_mentions" to MotdNotifications.messageNotificationId(channelId), testAlert.tag to testAlert.id),
+                postedNotifications().map { it.tag to it.id }.toSet(),
+            )
         }
 
     @Test
@@ -1452,8 +1486,8 @@ class MotdNotificationsAlertingTest {
             assertEquals(setOf(null, "channel_mentions"), postedNotifications().map { it.tag }.toSet())
             postedNotifications().forEach { assertSilent(it.notification) }
             assertEquals(
-                listOf("already presented", "ordinary interrupted", "waves").sorted(),
-                bodies(lane(null)).sorted(),
+                listOf("already presented", "ordinary interrupted", "waves"),
+                bodies(lane(null)),
             )
             assertEquals(listOf("me: interrupted mention"), bodies(lane("channel_mentions")))
             assertMessageActions(lane(null), channelId, null, automotiveMessaging = false)
@@ -1747,6 +1781,81 @@ class MotdNotificationsAlertingTest {
         }
 
     @Test
+    fun outOfOrderDmKeepsNewest25BodiesAndAnchorsInWarmAndRecreatedNotifier() =
+        runTest {
+            for (recreate in listOf(false, true)) {
+                context.getSystemService(NotificationManager::class.java).cancelAll()
+                val nick = "order-$recreate"
+                val bufferId = db.bufferDao().insert(BufferEntity(networkId = networkId, name = nick, displayName = nick, type = BufferType.QUERY))
+
+                fun row(
+                    text: String,
+                    time: Long,
+                    order: Long = 0,
+                ) = MessageEntity(
+                    bufferId = bufferId,
+                    msgid = text,
+                    serverTime = time,
+                    sender = nick,
+                    kind = MessageKind.PRIVMSG,
+                    text = text,
+                    dedupKey = text,
+                    timelineOrder = order,
+                    notificationEligible = true,
+                )
+
+                suspend fun post(event: MessageEntity) {
+                    notifications.onCanonicalIncoming(
+                        networkId,
+                        bufferId,
+                        BufferType.QUERY,
+                        false,
+                        event.id,
+                        chat(nick, event.text, event.msgid, event.serverTime),
+                        refreshOnly = false,
+                    )
+                }
+
+                fun recreateNotifier() {
+                    notifications = MotdNotifications(context, db, ForegroundBufferTrackerImpl(), repo, unusedConnections)
+                }
+
+                fun assertCard(expected: List<MessageEntity>) {
+                    val posted = lane(null)
+                    assertEquals("recreate=$recreate", expected.map { it.text }, bodies(posted))
+                    assertEquals(expected.map { it.id }, posted.extras.getLongArray("motd.notificationEventIds")?.toList())
+                    assertLaneAnchor(posted, expected.last())
+                }
+
+                suspend fun insert(events: List<MessageEntity>): List<MessageEntity> = db.messageDao().insertAll(events).zip(events) { id, event -> event.copy(id = id) }
+
+                val history = insert(List(22) { row("history $it", 1_000L + it) })
+                val (firstId, earlierOrder, latest) =
+                    insert(
+                        listOf(
+                            row("first ID at order 20", 2_000, 20),
+                            row("later ID at order 10", 2_000, 10),
+                            row("second ID at order 20", 2_000, 20),
+                        ),
+                    )
+                recreateNotifier()
+                post(latest)
+                assertCard(history + listOf(earlierOrder, firstId, latest))
+
+                val middleOrder = insert(listOf(row("new ID at order 15", 2_000, 15))).single()
+                if (recreate) recreateNotifier()
+                post(middleOrder)
+                val retained = history.drop(1) + listOf(earlierOrder, middleOrder, firstId, latest)
+                assertCard(retained)
+
+                val older = insert(listOf(row("too old for the card", 500))).single()
+                if (recreate) recreateNotifier()
+                post(older)
+                assertCard(retained)
+            }
+        }
+
+    @Test
     fun firstPresentation_ofMention_alertsThroughMentionsChannel() =
         runTest {
             val channelId = channel(name = "#internal-alias", displayName = "#room")
@@ -1825,10 +1934,10 @@ class MotdNotificationsAlertingTest {
                 val b = requireNotNull(db.messageDao().byMsgid(dmBufferId, "race-b"))
                 val c = requireNotNull(db.messageDao().byMsgid(dmBufferId, "race-c"))
                 val posted = lane(null)
-                assertEquals(listOf("race A", "race B", "race C"), bodies(posted).sorted())
+                assertEquals(listOf("race A", "race B", "race C"), bodies(posted))
                 assertEquals(
-                    setOf(a.id, b.id, c.id),
-                    posted.extras.getLongArray("motd.notificationEventIds")?.toSet(),
+                    listOf(a.id, b.id, c.id),
+                    posted.extras.getLongArray("motd.notificationEventIds")?.toList(),
                 )
                 assertLaneAnchor(posted, c)
                 assertTrue(b.notificationHandled)
@@ -1881,7 +1990,7 @@ class MotdNotificationsAlertingTest {
                     }
                     assertEquals(1L, release.count)
                     assertEquals(listOf("race A"), bodies(lane(null)))
-                    assertEquals(listOf("me: later", toPromote.text).sorted(), bodies(lane("channel_mentions")).sorted())
+                    assertEquals(listOf(toPromote.text, "me: later"), bodies(lane("channel_mentions")))
                     assertLaneAnchor(lane(null), a)
                     assertLaneAnchor(lane("channel_mentions"), later)
                     processor.process(networkId, chat("alert-peer", "race C", "race-c", 5_000).copy(target = "#chan"))
@@ -1891,10 +2000,10 @@ class MotdNotificationsAlertingTest {
                     withTimeout(10_000) { recovery.await() }
                     val b = requireNotNull(db.messageDao().byMsgid(channelId, "race-b"))
                     val promoted = requireNotNull(db.messageDao().byMsgid(channelId, "promoted"))
-                    assertEquals(listOf("race A", "race B", "race C"), bodies(lane(null)).sorted())
-                    assertEquals(setOf(a.id, b.id, c.id), lane(null).extras.getLongArray("motd.notificationEventIds")?.toSet())
-                    assertEquals(listOf("me: later", toPromote.text).sorted(), bodies(lane("channel_mentions")).sorted())
-                    assertEquals(setOf(promoted.id, later.id), lane("channel_mentions").extras.getLongArray("motd.notificationEventIds")?.toSet())
+                    assertEquals(listOf("race A", "race B", "race C"), bodies(lane(null)))
+                    assertEquals(listOf(a.id, b.id, c.id), lane(null).extras.getLongArray("motd.notificationEventIds")?.toList())
+                    assertEquals(listOf(toPromote.text, "me: later"), bodies(lane("channel_mentions")))
+                    assertEquals(listOf(promoted.id, later.id), lane("channel_mentions").extras.getLongArray("motd.notificationEventIds")?.toList())
                     assertLaneAnchor(lane(null), c)
                     assertLaneAnchor(lane("channel_mentions"), later)
                     val read = shadowOf(capturedRead).savedIntent
@@ -2095,7 +2204,7 @@ class MotdNotificationsAlertingTest {
         processor.process(networkId, if (recreate) IrcEvent.HistoryBatch("#chan", listOf(enriched)) else enriched)
 
         assertEquals(listOf("older ordinary"), bodies(lane(null)))
-        assertEquals(listOf("me: later", toPromote.text).sorted(), bodies(lane("channel_mentions")).sorted())
+        assertEquals(listOf(toPromote.text, "me: later"), bodies(lane("channel_mentions")))
         postedNotifications().forEach { assertSilent(it.notification) }
         assertLaneAnchor(lane(null), older)
         assertLaneAnchor(lane("channel_mentions"), later)
@@ -2199,7 +2308,7 @@ class MotdNotificationsAlertingTest {
         processor.process(networkId, incoming.copy(replyToMsgid = "self-parent"))
 
         assertEquals(listOf("channel_mentions"), postedNotifications().map { it.tag })
-        assertEquals(listOf("me: existing", "promote").sorted(), bodies(lane("channel_mentions")).sorted())
+        assertEquals(listOf("promote", "me: existing"), bodies(lane("channel_mentions")))
         assertLaneAnchor(lane("channel_mentions"), existing)
         assertSilent(lane("channel_mentions"))
         assertFalse("refresh_failed" in failures)
@@ -2300,7 +2409,7 @@ class MotdNotificationsAlertingTest {
             val incoming = chat("alert-peer", "promote", "promote", 2_000).copy(target = "#chan")
             processor.process(networkId, incoming)
             notifications.onIncoming(networkId, channelId, BufferType.CHANNEL, false, chat("alert-peer", "fallback ordinary", serverTime = 1_500).copy(target = "#chan"))
-            assertEquals(listOf("canonical ordinary", "promote", "fallback ordinary"), bodies(lane(null)))
+            assertEquals(listOf("canonical ordinary", "fallback ordinary", "promote"), bodies(lane(null)))
             assertEquals(2, lane(null).extras.getLongArray("motd.notificationEventIds")?.size)
 
             processor.process(networkId, incoming.copy(replyToMsgid = "self-parent"))
