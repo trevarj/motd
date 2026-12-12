@@ -52,6 +52,12 @@ internal open class NoopConnectionManager(
 
     override fun clientFor(networkId: Long): IrcClient? = null
 
+    override suspend fun nickAliases(
+        networkId: Long,
+        nick: String,
+        account: String?,
+    ): List<String> = emptyList()
+
     override suspend fun startAll() = Unit
 
     override suspend fun stopAll() = Unit

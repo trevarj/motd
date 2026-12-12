@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">Kan wijzigingen in deze notitie niet opslaan. Probeer het opnieuw.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Account: %1$s</string>
+    <string name="whois_aliases">Eerdere bijnamen</string>
     <string name="whois_server">Server: %1$s</string>
     <string name="whois_channels">Kanalen: %1$s</string>
     <string name="whois_idle">Inactief: %1$s</string>

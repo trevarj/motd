@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">Muistiinpanon muutoksia ei voitu tallentaa. Yritä uudelleen.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Tili: %1$s</string>
+    <string name="whois_aliases">Aiemmat nimimerkit</string>
     <string name="whois_server">Palvelin: %1$s</string>
     <string name="whois_channels">Kanavat: %1$s</string>
     <string name="whois_idle">Toimettomana: %1$s</string>

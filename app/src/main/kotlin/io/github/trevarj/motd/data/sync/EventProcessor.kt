@@ -105,6 +105,7 @@ internal data class PersistedHistoryPage(
 
 internal const val COMMAND_RESPONSE_PAYLOAD_PREFIX = "command-response:v1:"
 private const val COMMAND_RESPONSE_TIMEOUT_MS = 30_000L
+private const val MAX_NICK_ALIASES = 12
 
 /**
  * One CHATHISTORY TARGETS row already resolved to a known room: the server's newest-activity
@@ -336,6 +337,30 @@ class EventProcessor
             val summaries: List<RosterDelta.NetworkBatchSummary>,
         )
 
+        // Only follow an unregistered nick while we can observe its changes in a shared room.
+        private class NickTrail(
+            val rooms: MutableSet<Long>,
+            val aliases: List<String>,
+        )
+
+        internal suspend fun nickAliases(
+            networkId: Long,
+            nick: String,
+            account: String?,
+        ): List<String> {
+            val st = states[networkId] ?: return emptyList()
+            val current = st.normalize(nick)
+            val live = st.trails[current]?.aliases.orEmpty()
+            if (account == null || live.size == MAX_NICK_ALIASES) return live
+            val history = messageDao.recentAccountNicks(networkId, account)
+            if (history.isEmpty()) return live
+            val seen = hashSetOf(current)
+            return (live.asSequence() + history.asSequence())
+                .filter { seen.add(st.normalize(it)) }
+                .take(MAX_NICK_ALIASES)
+                .toList()
+        }
+
         /** Per-network state for self-nick tracking and the server's exact identity rules. */
         private class NetworkState(
             @Volatile var selfNick: String,
@@ -346,6 +371,12 @@ class EventProcessor
             @Volatile var botMode: Char? = null,
             private var previousSelfNicks: List<String> = emptyList(),
         ) {
+            val trails = ConcurrentHashMap<String, NickTrail>()
+
+            fun leaveRoom(bufferId: Long) {
+                trails.entries.removeAll { (_, trail) -> trail.rooms.remove(bufferId) && trail.rooms.isEmpty() }
+            }
+
             fun setNick(nick: String) {
                 previousSelfNicks = nicksBefore(nick)
                 selfNick = nick
@@ -439,6 +470,7 @@ class EventProcessor
                 "network=$networkId rules_changed=${previous?.identityRules != identityRules} " +
                     "advertised_casemapping=${"CASEMAPPING" in isupport} advertised_chantypes=${"CHANTYPES" in isupport}"
             }
+            val previousState = states[networkId]
             states[networkId] =
                 NetworkState(
                     selfNick = nick,
@@ -447,8 +479,12 @@ class EventProcessor
                     prefixModes = parsePrefixModes(isupport["PREFIX"]),
                     chanModes = isupport["CHANMODES"]?.split(',')?.map(String::toSet).orEmpty(),
                     botMode = isupport["BOT"]?.singleOrNull(),
-                    previousSelfNicks = if (startsSession) emptyList() else states[networkId]?.nicksBefore(nick).orEmpty(),
-                )
+                    previousSelfNicks = if (startsSession) emptyList() else previousState?.nicksBefore(nick).orEmpty(),
+                ).also { next ->
+                    if (!startsSession && previousState != null && previousState.identityRules.caseMapping == identityRules.caseMapping) {
+                        next.trails.putAll(previousState.trails)
+                    }
+                }
             recordIdentityDiagnostic(networkId, identityRules)
         }
 
@@ -3309,6 +3345,7 @@ class EventProcessor
                 ),
             )
             memberDao.upsert(MemberEntity(bufferId, event.nick, isBot = isBot))
+            states[networkId]?.trails?.get(previous.nick)?.rooms?.add(bufferId)
             if (isBot != previous.isBot) setMemberBot(networkId, event.nick, isBot)
             return isBot
         }
@@ -3355,6 +3392,10 @@ class EventProcessor
                 val caseMapping = st.identityRules.caseMapping.rawName
                 memberDao.removeFolded(bufferId, normalizedNick, caseMapping)
                 userDao.clearBotIfUnshared(networkId, normalizedNick, caseMapping)
+                st.trails[normalizedNick]?.let { trail ->
+                    trail.rooms.remove(bufferId)
+                    if (trail.rooms.isEmpty()) st.trails.remove(normalizedNick)
+                }
             }
         }
 
@@ -3366,6 +3407,7 @@ class EventProcessor
             discardRosterSnapshot(networkId, bufferId, st)
             val bots = memberDao.botNicks(bufferId)
             memberDao.clear(bufferId)
+            st.leaveRoom(bufferId)
             for (bot in bots) userDao.clearBotIfUnshared(networkId, st.normalize(bot), st.identityRules.caseMapping.rawName)
         }
 
@@ -3377,8 +3419,10 @@ class EventProcessor
             // wire event; committing per buffer released one PagingSource invalidation per shared
             // channel, which is the largest per-line multiplier the timeline sees during a storm.
             val buffers = buffersOfNick(networkId, e.nick)
+            val st = stateFor(networkId)
+            st.trails.remove(st.normalize(e.nick))
             db.withTransaction {
-                userDao.clearBot(networkId, stateFor(networkId).normalize(e.nick))
+                userDao.clearBot(networkId, st.normalize(e.nick))
                 for (bufferId in buffers) {
                     memberDao.remove(bufferId, e.nick)
                     if (e.ctx.batchId == null) journal(networkId, bufferId, RosterDelta.Remove(e.nick))
@@ -3462,6 +3506,22 @@ class EventProcessor
             // commits per shared channel was the largest per-line invalidation multiplier left after
             // JOIN and QUIT, and nick churn is a standard component of a reconnect storm.
             val buffers = buffersOfNick(networkId, e.from)
+            if (normalizedOldNick != normalizedNewNick) {
+                val previous = st.trails.remove(normalizedOldNick)
+                if (buffers.isNotEmpty()) {
+                    val aliases =
+                        buildList {
+                            add(e.from)
+                            previous?.aliases?.forEach { alias ->
+                                val key = st.normalize(alias)
+                                if (size < MAX_NICK_ALIASES && key != normalizedNewNick && key != normalizedOldNick) add(alias)
+                            }
+                        }
+                    st.trails[normalizedNewNick] = NickTrail(buffers.toMutableSet(), aliases)
+                } else {
+                    st.trails.remove(normalizedNewNick)
+                }
+            }
             if (buffers.isNotEmpty()) {
                 db.withTransaction {
                     for (bufferId in buffers) {
@@ -3529,6 +3589,11 @@ class EventProcessor
                     )
                 }
             val replay = replayRosterDeltas(bufferId, snapshot, deltas, st)
+            if (st.trails.isNotEmpty()) {
+                st.trails.values.forEach { it.rooms.remove(bufferId) }
+                replay.members.forEach { st.trails[st.normalize(it.nick)]?.rooms?.add(bufferId) }
+                st.trails.entries.removeAll { it.value.rooms.isEmpty() }
+            }
             db.withTransaction {
                 memberDao.replaceAll(
                     bufferId,
@@ -4385,6 +4450,7 @@ class EventProcessor
         ) {
             messageDao.failJoiningInvitesForNetwork(networkId, e.reason ?: "disconnected")
             val st = stateFor(networkId)
+            st.trails.clear()
             for (key in rosterSnapshots.keys) {
                 if (key.networkId == networkId) discardRosterSnapshot(networkId, key.bufferId, st)
             }
@@ -5066,6 +5132,7 @@ class EventProcessor
                     serverTime = ctx.serverTime,
                     sender = sender,
                     normalizedActor = normalizedSender,
+                    senderAccount = ctx.account.takeIf { kind == MessageKind.NICK },
                     kind = kind,
                     text = text,
                     isSelf = isSelf,

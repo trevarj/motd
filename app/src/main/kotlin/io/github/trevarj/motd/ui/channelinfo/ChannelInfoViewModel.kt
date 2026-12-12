@@ -607,7 +607,7 @@ class ChannelInfoViewModel
             val normalized = client?.isupport?.normalize(nick) ?: state.value.identityRules.normalize(nick)
             nickDetailsJob =
                 viewModelScope.launch {
-                    if (client != null) launch { sheet.loadWhois(client) { connectionManager.clientFor(networkId) === client } }
+                    if (client != null) launch { sheet.loadWhois(client, connectionManager) }
                     combine(
                         userDao.observeByNick(networkId, normalized),
                         connectionManager.presenceStates,

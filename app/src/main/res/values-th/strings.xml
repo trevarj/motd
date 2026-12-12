@@ -2790,6 +2790,7 @@
     <string name="nick_note_write_failed">บันทึกการเปลี่ยนแปลงของโน้ตนี้ไม่ได้ ลองอีกครั้ง</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">บัญชี: %1$s</string>
+    <string name="whois_aliases">ชื่อเล่นก่อนหน้า</string>
     <string name="whois_server">เซิร์ฟเวอร์: %1$s</string>
     <string name="whois_channels">ช่อง: %1$s</string>
     <string name="whois_idle">ไม่ได้ใช้งาน: %1$s</string>

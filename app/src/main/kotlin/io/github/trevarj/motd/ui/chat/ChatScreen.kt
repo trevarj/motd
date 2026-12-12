@@ -1186,6 +1186,7 @@ internal fun ChatScreen(
             isFool = identityRules.matchesConfiguredNick(sheet.nick, settings.fools),
             canModerate = viewModel.canModerate(),
             whois = sheet.details,
+            aliases = sheet.aliases,
             presence = presence,
             onDismiss = viewModel::dismissNickSheet,
             onMessage = {

@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">Промените во белешката не може да се зачуваат. Обиди се повторно.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Сметка: %1$s</string>
+    <string name="whois_aliases">Претходни прекари</string>
     <string name="whois_server">Сервер: %1$s</string>
     <string name="whois_channels">Канали: %1$s</string>
     <string name="whois_idle">Неактивност: %1$s</string>

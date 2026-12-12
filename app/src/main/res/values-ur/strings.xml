@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">اس نوٹ کی تبدیلیاں محفوظ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">اکاؤنٹ: %1$s</string>
+    <string name="whois_aliases">سابقہ عرفی نام</string>
     <string name="whois_server">سرور: %1$s</string>
     <string name="whois_channels">چینلز: %1$s</string>
     <string name="whois_idle">غیر فعال مدت: %1$s</string>

@@ -149,6 +149,7 @@ internal fun NickActionSheet(
     relayIdentity: Boolean = false,
     onPrivateNote: (suspend () -> Unit)? = null,
     onCallInvite: (() -> Unit)? = null,
+    aliases: List<String> = emptyList(),
 ) {
     var kickTarget by remember { mutableStateOf(false) }
     var banTarget by remember { mutableStateOf(false) }
@@ -227,6 +228,12 @@ internal fun NickActionSheet(
             if (hasProfileDetails) {
                 key(profileNetworkId, nick) {
                     NickProfileDetails(profile, profileColor, link, whois, presence)
+                }
+            }
+            if (profileNetworkId != null && aliases.isNotEmpty()) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(stringResource(R.string.whois_aliases), style = MaterialTheme.typography.labelMedium)
+                    Text(aliases.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             if (canEditAvatar) {

@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">Kunne ikke lagre endringene i notatet. Prøv igjen.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Konto: %1$s</string>
+    <string name="whois_aliases">Tidligere kallenavn</string>
     <string name="whois_server">Server: %1$s</string>
     <string name="whois_channels">Kanaler: %1$s</string>
     <string name="whois_idle">Inaktiv: %1$s</string>

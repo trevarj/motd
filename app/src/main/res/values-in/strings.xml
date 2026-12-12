@@ -2790,6 +2790,7 @@
     <string name="nick_note_write_failed">Tidak dapat menyimpan perubahan pada catatan ini. Coba lagi.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Akun: %1$s</string>
+    <string name="whois_aliases">Nama panggilan sebelumnya</string>
     <string name="whois_server">Server: %1$s</string>
     <string name="whois_channels">Kanal: %1$s</string>
     <string name="whois_idle">Lama tanpa aktivitas: %1$s</string>

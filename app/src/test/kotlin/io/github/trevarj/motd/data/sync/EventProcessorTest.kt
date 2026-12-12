@@ -199,6 +199,35 @@ class EventProcessorTest {
         }
 
     @Test
+    fun nickAliasesFollowLiveRenamesButNotNickReuse() =
+        runTest {
+            for (room in listOf("#one", "#two")) {
+                processor.process(networkId, IrcEvent.Joined(ctx(), "Alice[", room, null, null, false))
+            }
+            processor.process(networkId, IrcEvent.NickChanged(ctx(), "Alice[", "Bee", false))
+            processor.process(networkId, IrcEvent.NickChanged(ctx(), "Bee", "Carol", false))
+            assertEquals(listOf("Bee", "Alice["), processor.nickAliases(networkId, "CAROL", null))
+            processor.process(networkId, IrcEvent.NickChanged(ctx(), "Carol", "Alice{", false))
+            processor.process(networkId, IrcEvent.Parted(ctx(), "Alice{", "#one", null, false))
+            assertEquals(listOf("Carol", "Bee"), processor.nickAliases(networkId, "Alice[", null))
+            processor.process(networkId, IrcEvent.Parted(ctx(), "Alice{", "#two", null, false))
+            processor.process(networkId, IrcEvent.Joined(ctx(), "Alice{", "#one", null, null, false))
+            assertTrue(processor.nickAliases(networkId, "Alice{", null).isEmpty())
+        }
+
+    @Test
+    fun nickAliasesOnlyRecoverHistoryForTheConfirmedAccount() =
+        runTest {
+            processor.process(networkId, IrcEvent.Joined(ctx(), "First", "#room", null, null, false))
+            processor.process(networkId, IrcEvent.NickChanged(ctx("one", 2000, account = "acct"), "First", "Second", false))
+            processor.process(networkId, IrcEvent.NickChanged(ctx("two", 3000, account = "other"), "Second", "Third", false))
+            processor.process(networkId, IrcEvent.Registered("me", emptySet(), emptyMap()))
+            assertTrue(processor.nickAliases(networkId, "Third", null).isEmpty())
+            assertEquals(listOf("First"), processor.nickAliases(networkId, "Third", "acct"))
+            assertEquals(listOf("Second"), processor.nickAliases(networkId, "Third", "other"))
+        }
+
+    @Test
     fun bot_join_survives_roster_refresh_and_nick_change_but_not_a_new_session() =
         runTest {
             processor.process(networkId, IrcEvent.NamesStarted("#chan"))

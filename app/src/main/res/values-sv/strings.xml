@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">Det gick inte att spara ändringarna i anteckningen. Försök igen.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Konto: %1$s</string>
+    <string name="whois_aliases">Tidigare smeknamn</string>
     <string name="whois_server">Server: %1$s</string>
     <string name="whois_channels">Kanaler: %1$s</string>
     <string name="whois_idle">Inaktiv i: %1$s</string>

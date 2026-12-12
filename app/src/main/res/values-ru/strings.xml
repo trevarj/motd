@@ -2940,6 +2940,7 @@
     <string name="nick_note_write_failed">Не удалось сохранить изменения в заметке. Попробуйте ещё раз.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Учётная запись: %1$s</string>
+    <string name="whois_aliases">Прежние ники</string>
     <string name="whois_server">Сервер: %1$s</string>
     <string name="whois_channels">Каналы: %1$s</string>
     <string name="whois_idle">Время бездействия: %1$s</string>

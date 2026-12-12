@@ -60,6 +60,7 @@ data class NickSheetState(
     val whois: WhoisInfo? = null,
     val presence: PresenceState? = null,
     val ignore: NickIgnoreState? = null,
+    val aliases: List<String> = emptyList(),
 ) {
     val details: WhoisInfo? get() = mergeUserDetails(nick, cached, whois)
 }
@@ -195,30 +196,43 @@ internal class NickSheetController(
 
         suspend fun loadWhois(
             client: IrcClient,
-            isCurrent: () -> Boolean,
+            connections: ConnectionManager,
         ) {
+            val networkId = room?.networkId ?: return
             val generation = client.criticalEvents
+            val rules = client.isupport.identityRules
 
-            fun connectionIsCurrent() = isCurrent() && client.criticalEvents === generation && client.state.value is IrcClientState.Ready
+            fun connectionIsCurrent() =
+                connections.clientFor(networkId) === client && client.criticalEvents === generation &&
+                    client.state.value is IrcClientState.Ready && client.isupport.identityRules.caseMapping == rules.caseMapping
 
             if (!connectionIsCurrent()) return
             coroutineScope {
                 launch(start = CoroutineStart.UNDISPATCHED) {
                     client.awaitTermination()
-                    update { it.copy(whois = null) }
+                    update { it.copy(whois = null, aliases = emptyList()) }
                 }
-                val info =
+                val track = !isDickordRelayNick(nick)
+                if (track) {
+                    val live = connections.nickAliases(networkId, nick, null)
+                    if (connectionIsCurrent()) update { it.copy(aliases = live) }
+                }
+                val lines =
                     scope
                         .async {
                             if (!connectionIsCurrent()) return@async null
-                            val lines =
-                                runCatching { client.whois(nick) }.getOrElse {
-                                    if (it is CancellationException) throw it
-                                    return@async null
-                                }
-                            parseWhois(lines)
-                        }.await()
-                if (info != null && connectionIsCurrent()) update { it.copy(whois = info) }
+                            runCatching { client.whois(nick) }.getOrElse {
+                                if (it is CancellationException) throw it
+                                null
+                            }
+                        }.await() ?: return@coroutineScope
+                if (!connectionIsCurrent()) return@coroutineScope
+                val info = parseWhois(lines)
+                if (info != null) update { it.copy(whois = info) }
+                if (!track) return@coroutineScope
+                val account = confirmedWhoisAccount(lines, rules.normalize(nick), rules) ?: return@coroutineScope
+                val aliases = connections.nickAliases(networkId, nick, account)
+                if (connectionIsCurrent()) update { it.copy(aliases = aliases) }
             }
         }
 

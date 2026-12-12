@@ -2940,6 +2940,7 @@
     <string name="nick_note_write_failed">Sprememb tega zaznamka ni bilo mogoče shraniti. Poskusite znova.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Račun: %1$s</string>
+    <string name="whois_aliases">Prejšnji vzdevki</string>
     <string name="whois_server">Strežnik: %1$s</string>
     <string name="whois_channels">Kanali: %1$s</string>
     <string name="whois_idle">Nedejavnost: %1$s</string>

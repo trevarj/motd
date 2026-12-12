@@ -2790,6 +2790,7 @@
     <string name="nick_note_write_failed">Không lưu được thay đổi của ghi chú này. Hãy thử lại.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Tài khoản: %1$s</string>
+    <string name="whois_aliases">Biệt danh trước đây</string>
     <string name="whois_server">Máy chủ: %1$s</string>
     <string name="whois_channels">Kênh: %1$s</string>
     <string name="whois_idle">Không hoạt động: %1$s</string>

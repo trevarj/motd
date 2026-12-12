@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">इस नोट में किए गए बदलाव सेव नहीं हो सके। फिर से कोशिश करें।</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">खाता: %1$s</string>
+    <string name="whois_aliases">पिछले उपनाम</string>
     <string name="whois_server">सर्वर: %1$s</string>
     <string name="whois_channels">चैनल: %1$s</string>
     <string name="whois_idle">इतने समय से निष्क्रिय: %1$s</string>

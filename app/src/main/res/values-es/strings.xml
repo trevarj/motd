@@ -2890,6 +2890,7 @@
     <string name="nick_note_write_failed">No se pudieron guardar los cambios en esta nota. Inténtalo de nuevo.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Cuenta: %1$s</string>
+    <string name="whois_aliases">Alias</string>
     <string name="whois_server">Servidor: %1$s</string>
     <string name="whois_channels">Canales: %1$s</string>
     <string name="whois_idle">Tiempo de inactividad: %1$s</string>

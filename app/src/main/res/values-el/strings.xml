@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">Δεν ήταν δυνατή η αποθήκευση των αλλαγών στη σημείωση. Δοκιμάστε ξανά.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Λογαριασμός: %1$s</string>
+    <string name="whois_aliases">Προηγούμενα ψευδώνυμα</string>
     <string name="whois_server">Διακομιστής: %1$s</string>
     <string name="whois_channels">Κανάλια: %1$s</string>
     <string name="whois_idle">Χρόνος αδράνειας: %1$s</string>

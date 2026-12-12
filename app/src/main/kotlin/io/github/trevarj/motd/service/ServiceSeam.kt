@@ -178,6 +178,12 @@ interface ConnectionManager {
     /** Live client for a connected network, null otherwise. */
     fun clientFor(networkId: Long): IrcClient?
 
+    suspend fun nickAliases(
+        networkId: Long,
+        nick: String,
+        account: String?,
+    ): List<String>
+
     fun readyClientForRoute(
         networkId: Long,
         expectedFingerprint: String,

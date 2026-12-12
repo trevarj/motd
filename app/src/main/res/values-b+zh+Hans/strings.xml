@@ -2790,6 +2790,7 @@
     <string name="nick_note_write_failed">无法保存对此备注的更改。请重试。</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">账号：%1$s</string>
+    <string name="whois_aliases">曾用昵称</string>
     <string name="whois_server">服务器：%1$s</string>
     <string name="whois_channels">频道：%1$s</string>
     <string name="whois_idle">空闲时长：%1$s</string>

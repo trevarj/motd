@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">Die Änderungen an dieser Notiz konnten nicht gespeichert werden. Versuch es noch einmal.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Konto: %1$s</string>
+    <string name="whois_aliases">Frühere Nicknamen</string>
     <string name="whois_server">Server: %1$s</string>
     <string name="whois_channels">Channels: %1$s</string>
     <string name="whois_idle">Inaktiv seit: %1$s</string>

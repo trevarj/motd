@@ -2790,6 +2790,7 @@
     <string name="nick_note_write_failed">このメモの変更を保存できませんでした。もう一度お試しください。</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">アカウント：%1$s</string>
+    <string name="whois_aliases">以前のニックネーム</string>
     <string name="whois_server">サーバー：%1$s</string>
     <string name="whois_channels">チャンネル：%1$s</string>
     <string name="whois_idle">無操作時間：%1$s</string>

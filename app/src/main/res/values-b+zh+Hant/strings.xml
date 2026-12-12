@@ -2790,6 +2790,7 @@
     <string name="nick_note_write_failed">無法儲存這則備註的變更。請再試一次。</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">帳號：%1$s</string>
+    <string name="whois_aliases">曾用暱稱</string>
     <string name="whois_server">伺服器：%1$s</string>
     <string name="whois_channels">頻道：%1$s</string>
     <string name="whois_idle">閒置：%1$s</string>

@@ -2940,6 +2940,7 @@
     <string name="nick_note_write_failed">Zmeny poznámky sa nepodarilo uložiť. Skúste to znova.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Účet: %1$s</string>
+    <string name="whois_aliases">Predchádzajúce prezývky</string>
     <string name="whois_server">Server: %1$s</string>
     <string name="whois_channels">Kanály: %1$s</string>
     <string name="whois_idle">Nečinnosť: %1$s</string>

@@ -1096,6 +1096,12 @@ class ConnectionManagerImpl
                     ?.connection as? IrcClientConnection
             )?.client
 
+        override suspend fun nickAliases(
+            networkId: Long,
+            nick: String,
+            account: String?,
+        ): List<String> = eventProcessor.nickAliases(networkId, nick, account)
+
         internal val activeRouteOwners: Flow<Map<Long, ConnectionRouteOwner>> =
             registry.snapshot
                 .map { it.actors }

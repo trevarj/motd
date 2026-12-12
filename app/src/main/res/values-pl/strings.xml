@@ -2940,6 +2940,7 @@
     <string name="nick_note_write_failed">Nie udało się zapisać zmian w notatce. Spróbuj ponownie.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Konto: %1$s</string>
+    <string name="whois_aliases">Poprzednie pseudonimy</string>
     <string name="whois_server">Serwer: %1$s</string>
     <string name="whois_channels">Kanały: %1$s</string>
     <string name="whois_idle">Czas bezczynności: %1$s</string>

@@ -3195,7 +3195,7 @@ class ChatViewModel
             val normalizedNick = identityRules.value.normalize(nick)
             nickDetailsJob =
                 viewModelScope.launch {
-                    if (client != null) launch { sheet.loadWhois(client) { connectionManager.clientFor(networkId) === client } }
+                    if (client != null) launch { sheet.loadWhois(client, connectionManager) }
                     userDao.observeByNick(networkId, normalizedNick).collect { cached ->
                         sheet.update { it.copy(cached = cached) }
                     }

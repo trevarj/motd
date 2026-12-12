@@ -380,6 +380,7 @@ fun ChannelInfoScreen(
             isFool = state.identityRules.matchesConfiguredNick(sheet.nick, state.fools),
             canModerate = state.canModerate,
             whois = sheet.details,
+            aliases = sheet.aliases,
             presence = sheet.presence,
             onDismiss = viewModel::dismissNickSheet,
             onMessage = {

@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">Notta yapılan değişiklikler kaydedilemedi. Yeniden deneyin.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Hesap: %1$s</string>
+    <string name="whois_aliases">Önceki takma adlar</string>
     <string name="whois_server">Sunucu: %1$s</string>
     <string name="whois_channels">Kanallar: %1$s</string>
     <string name="whois_idle">Boşta: %1$s</string>

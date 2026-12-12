@@ -2169,6 +2169,7 @@
     <string name="nick_note_write_failed">Couldn’t save changes to this note. Try again.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Account: %1$s</string>
+    <string name="whois_aliases">Aliases</string>
     <string name="whois_server">Server: %1$s</string>
     <string name="whois_channels">Channels: %1$s</string>
     <string name="whois_idle">Idle: %1$s</string>

@@ -2890,6 +2890,7 @@
     <string name="nick_note_write_failed">Modificările acestei note nu au putut fi salvate. Încearcă din nou.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Cont: %1$s</string>
+    <string name="whois_aliases">Pseudonime anterioare</string>
     <string name="whois_server">Server: %1$s</string>
     <string name="whois_channels">Canale: %1$s</string>
     <string name="whois_idle">Inactivitate: %1$s</string>

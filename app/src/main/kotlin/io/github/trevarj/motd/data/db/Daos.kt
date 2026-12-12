@@ -1571,6 +1571,17 @@ data class MuteBacklogSuppression(
 
 @Dao
 interface MessageDao {
+    @Query(
+        """SELECT m.sender FROM messages m JOIN buffers b ON b.id = m.bufferId
+           WHERE b.networkId = :networkId AND m.senderAccount = :account
+             AND m.kind IN ('PRIVMSG', 'NOTICE', 'ACTION', 'NICK')
+           GROUP BY m.sender ORDER BY MAX(m.serverTime) DESC, m.sender LIMIT 32""",
+    )
+    suspend fun recentAccountNicks(
+        networkId: Long,
+        account: String,
+    ): List<String>
+
     @Query("SELECT * FROM messages WHERE bufferId = :bufferId ORDER BY serverTime DESC, timelineOrder DESC, id DESC")
     fun pagingSource(bufferId: Long): PagingSource<Int, MessageEntity>
 

@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">এই নোটের পরিবর্তন সেভ করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">অ্যাকাউন্ট: %1$s</string>
+    <string name="whois_aliases">আগের ডাকনাম</string>
     <string name="whois_server">সার্ভার: %1$s</string>
     <string name="whois_channels">চ্যানেল: %1$s</string>
     <string name="whois_idle">নিষ্ক্রিয়: %1$s</string>

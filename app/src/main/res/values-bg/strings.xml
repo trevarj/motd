@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">Промените в бележката не можаха да се запазят. Опитайте отново.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Акаунт: %1$s</string>
+    <string name="whois_aliases">Предишни прякори</string>
     <string name="whois_server">Сървър: %1$s</string>
     <string name="whois_channels">Канали: %1$s</string>
     <string name="whois_idle">Без активност: %1$s</string>

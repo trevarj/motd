@@ -2890,6 +2890,7 @@
     <string name="nick_note_write_failed">Čuvanje izmena beleške nije uspelo. Pokušajte ponovo.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">Nalog: %1$s</string>
+    <string name="whois_aliases">Prethodni nadimci</string>
     <string name="whois_server">Server: %1$s</string>
     <string name="whois_channels">Kanali: %1$s</string>
     <string name="whois_idle">Vreme neaktivnosti: %1$s</string>

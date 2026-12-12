@@ -3040,6 +3040,7 @@
     <string name="nick_note_write_failed">تعذّر حفظ التغييرات على هذه الملاحظة. حاول مرة أخرى.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">الحساب: %1$s</string>
+    <string name="whois_aliases">الأسماء المستعارة</string>
     <string name="whois_server">الخادم: %1$s</string>
     <string name="whois_channels">القنوات: %1$s</string>
     <string name="whois_idle">مدة الخمول: %1$s</string>

@@ -2890,6 +2890,7 @@
     <string name="nick_note_write_failed">לא ניתן היה לשמור את השינויים בהערה. אפשר לנסות שוב.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">חשבון: %1$s</string>
+    <string name="whois_aliases">כינויים קודמים</string>
     <string name="whois_server">שרת: %1$s</string>
     <string name="whois_channels">ערוצים: %1$s</string>
     <string name="whois_idle">ללא פעילות: %1$s</string>

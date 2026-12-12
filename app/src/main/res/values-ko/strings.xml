@@ -2790,6 +2790,7 @@
     <string name="nick_note_write_failed">메모의 변경 사항을 저장하지 못했습니다. 다시 시도하세요.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">계정: %1$s</string>
+    <string name="whois_aliases">이전 닉네임</string>
     <string name="whois_server">서버: %1$s</string>
     <string name="whois_channels">채널: %1$s</string>
     <string name="whois_idle">활동 없음: %1$s</string>

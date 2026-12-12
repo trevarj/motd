@@ -2840,6 +2840,7 @@
     <string name="nick_note_write_failed">تغییرات این یادداشت ذخیره نشد. دوباره تلاش کنید.</string>
     <string name="whois_userhost">%1$s@%2$s</string>
     <string name="whois_account">حساب: %1$s</string>
+    <string name="whois_aliases">نام‌های مستعار</string>
     <string name="whois_server">سرور: %1$s</string>
     <string name="whois_channels">کانال‌ها: %1$s</string>
     <string name="whois_idle">مدت بی‌فعالیتی: %1$s</string>
