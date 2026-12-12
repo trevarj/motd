@@ -25,9 +25,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -499,11 +500,10 @@ class FoolCollapseUiTest {
                 }
             }
         }
-        val header = compose.onNodeWithTag("fool_header").assertHeightIsAtLeast(48.dp)
-        val closedHeight = header.fetchSemanticsNode().boundsInRoot.height
-        header.performClick()
+        val header = compose.onNodeWithTag("fool_header").assertHeightIsEqualTo(40.dp).assertTouchHeightIsEqualTo(48.dp)
+        header.performTouchInput { click(Offset(center.x, -2.dp.toPx())) }
         compose.onNodeWithText("Revealed message", useUnmergedTree = true).assertIsDisplayed()
-        assertEquals(closedHeight, header.fetchSemanticsNode().boundsInRoot.height, 1f)
+        header.assertHeightIsEqualTo(40.dp).assertTouchHeightIsEqualTo(48.dp)
     }
 
     @Test
@@ -520,7 +520,7 @@ class FoolCollapseUiTest {
             val bodyText = compose.onNodeWithText("B body", useUnmergedTree = true)
             val collapsedBounds = host.fetchSemanticsNode().boundsInRoot
             val collapsed = collapsedBounds.height
-            val initialHeader = closedHeader.assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode()
+            val initialHeader = closedHeader.assertIsDisplayed().assertHeightIsEqualTo(40.dp).fetchSemanticsNode()
             val headerWidth = initialHeader.boundsInRoot.width
             assertEquals(collapsedBounds.width, headerWidth, 1f)
             bodyText.assertDoesNotExist()
@@ -536,7 +536,7 @@ class FoolCollapseUiTest {
             val expanded = expandedBounds.height
             assertTrue("expanded content must be taller than its placeholder", expanded > collapsed + 4f)
             assertTrue("Show must have a real intermediate height", opening > collapsed + 1f && opening < expanded - 1f)
-            val expandedHeader = openHeader.assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode()
+            val expandedHeader = openHeader.assertIsDisplayed().assertHeightIsEqualTo(40.dp).fetchSemanticsNode()
             assertEquals(initialHeader.id, expandedHeader.id)
             assertEquals(headerWidth, expandedHeader.boundsInRoot.width, 1f)
             assertEquals(expandedBounds.width, expandedHeader.boundsInRoot.width, 1f)
@@ -559,7 +559,7 @@ class FoolCollapseUiTest {
             compose.mainClock.advanceTimeBy(1_000)
             compose.waitForIdle()
             assertEquals(collapsed, host.fetchSemanticsNode().boundsInRoot.height, 1f)
-            val restoredHeader = closedHeader.assertIsDisplayed().assertHeightIsAtLeast(48.dp).fetchSemanticsNode()
+            val restoredHeader = closedHeader.assertIsDisplayed().assertHeightIsEqualTo(40.dp).fetchSemanticsNode()
             assertEquals(initialHeader.id, restoredHeader.id)
             assertEquals(headerWidth, restoredHeader.boundsInRoot.width, 1f)
             bodyText.assertDoesNotExist()

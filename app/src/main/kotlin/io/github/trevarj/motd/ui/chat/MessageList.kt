@@ -2754,7 +2754,7 @@ internal fun FoolMessageCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp)
+            .padding(4.dp)
             .then(modifier)
             .clip(FoolCardShape)
             .border(1.dp, colors.outlineVariant, FoolCardShape),
@@ -2763,12 +2763,12 @@ internal fun FoolMessageCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 40.dp)
                     .testTag(tag)
                     .combinedClickable(role = Role.Button, onClick = onToggle, onLongClick = onToggle.takeUnless { expanded })
                     .background(colors.surfaceContainerHigh)
                     .then(headerModifier)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
