@@ -160,6 +160,7 @@ class ScenicWallpaperUiTest {
                                     Modifier
                                         .matchParentSize()
                                         .recordMessageWallpaper(backdrop, Color.Magenta)
+                                        .graphicsLayer()
                                         .drawWithContent {
                                             sourceDraws.incrementAndGet()
                                             drawContent()

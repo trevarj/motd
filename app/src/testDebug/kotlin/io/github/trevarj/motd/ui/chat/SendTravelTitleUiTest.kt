@@ -114,6 +114,49 @@ class SendTravelTitleUiTest {
     }
 
     @Test
+    fun delayedRowLeavesTheMovedComposerAfterKeyboardDismissal() {
+        val travel = SendTravel()
+        var dismissed by mutableStateOf(false)
+        var arrived by mutableStateOf(false)
+        compose.setContent {
+            SendTravelHost(travel, Modifier.size(200.dp, if (dismissed) 320.dp else 160.dp)) {
+                if (arrived) {
+                    val ticket = checkNotNull(travel.ticketFor(SemanticIdentity.pendingKey("delayed")))
+                    Box(Modifier.offset(y = 216.dp).travelModifier(ticket, messageId = 1L)) {
+                        Box(Modifier.size(80.dp, 24.dp).background(Color.Blue).testTag("bubble"))
+                    }
+                }
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .offset(y = if (dismissed) (-24).dp else 0.dp)
+                        .size(180.dp, if (dismissed) 32.dp else 48.dp)
+                        .testTag("field")
+                        .onGloballyPositioned { travel.fieldBounds = it.boundsInWindow() },
+                )
+            }
+        }
+        val field = compose.onNodeWithTag("field")
+        val submitted = field.fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle {
+            travel.arm("delayed", { 0 }) { true }
+            dismissed = true
+        }
+        // Wait for the field's real placement before admitting the durable row.
+        compose.mainClock.advanceTimeUntil(1_000) { field.fetchSemanticsNode().boundsInRoot.bottom > submitted.bottom }
+        val moved = field.fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle { arrived = true }
+        val bubbles = compose.onAllNodesWithTag("bubble")
+        compose.mainClock.advanceTimeUntil(1_000) { bubbles.fetchSemanticsNodes().isNotEmpty() }
+        val bubble = compose.onNodeWithTag("bubble")
+        val start = bubble.fetchSemanticsNode().boundsInRoot
+        assertEquals("Departure follows the field bottom with the original draft height", moved.bottom - submitted.height / 2f, start.center.y, 1f)
+        compose.mainClock.advanceTimeBy(240)
+        assertTrue("Travel still goes up to the row", bubble.fetchSemanticsNode().boundsInRoot.bottom < start.top)
+    }
+
+    @Test
     fun twoLineBubbleTravelsFromComposerAndSettlesInOriginalRow() {
         val travel = SendTravel()
         val body = "Hello!"
@@ -148,6 +191,8 @@ class SendTravelTitleUiTest {
                         Box(
                             Modifier
                                 .align(Alignment.BottomEnd)
+                                // Leave room below the editor for the scaled Two-line backing's padded ends.
+                                .offset(y = (-12).dp)
                                 .size(208.dp, 48.dp)
                                 .background(canvas)
                                 .border(1.dp, Color.Gray)

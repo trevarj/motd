@@ -983,6 +983,7 @@ fun MessageList(
                 msg,
                 onRunningChanged = onRowMotionRunningChanged,
                 modifier = placementModifier,
+                resizeOwnedByContent = attachedFoolCard,
                 content = { rowModifier ->
                     if (attachedFoolCard) {
                         if (!expanded && contentMetrics != null) {
@@ -1458,13 +1459,15 @@ private fun LiveTimelineEntry(
     message: MessageEntity,
     onRunningChanged: (Boolean) -> Unit,
     modifier: Modifier,
+    resizeOwnedByContent: Boolean = false,
     content: @Composable (Modifier) -> Unit,
 ) {
     if (!animateEntry) {
         content(modifier)
         return
     }
-    val animateSize = remember(message.text) { mayContainWebUrl(message.text) }
+    // A second bottom-aligned resize would clip the attached header as its body grows.
+    val animateSize = !resizeOwnedByContent && remember(message.text) { mayContainWebUrl(message.text) }
     val outgoing = isLocalOutgoingRow(message)
     if (outgoing && !animateSize) {
         content(modifier)

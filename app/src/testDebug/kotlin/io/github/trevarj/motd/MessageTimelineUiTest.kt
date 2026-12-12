@@ -1398,6 +1398,57 @@ class MessageTimelineUiTest {
     }
 
     @Test
+    fun liveFoolHeaderStaysVisibleDuringRevealAndLateImageResize() {
+        val fool = message(2, 2_000, MessageKind.PRIVMSG, "https://example.invalid/fool-preview.png")
+        val older = message(1, 1_000, MessageKind.JOIN, "bob joined").copy(sender = "bob", normalizedActor = "bob")
+        MessageUrlCache.put(fool.text, messageUrls(fool.text))
+        var expanded by mutableStateOf(false)
+        var showImages by mutableStateOf(false)
+        render(
+            flowOf(PagingData.from(listOf(fool, older))),
+            liveEntryIds = { setOf(fool.id) },
+            fools = setOf(fool.sender),
+            foolExpanded = { expanded },
+            onToggleFool = { expanded = !expanded },
+            richContentReady = true,
+            showImages = { showImages },
+        )
+        val closed = messageTag(fool.id)
+        val open = foolCollapseTag(fool.msgid, fool.id)
+        val header = bounds(closed)
+        val gap = header.top - bounds("chat_system_pill").bottom
+
+        fun sample(): Float {
+            val current = bounds(open)
+            assertEquals("The growing body must not clip the header", header.height, current.height, 1f)
+            assertEquals("The older pill stays attached to the top of the card", gap, current.top - bounds("chat_system_pill").bottom, 1f)
+            return current.top
+        }
+
+        compose.mainClock.autoAdvance = false
+        try {
+            var before = header.top
+            for (reveal in listOf(true, false)) {
+                if (reveal) {
+                    compose.onNodeWithTag(closed, useUnmergedTree = true).performClick()
+                } else {
+                    compose.runOnIdle { showImages = true }
+                }
+                compose.mainClock.advanceTimeByFrame()
+                compose.waitForIdle()
+                compose.mainClock.advanceTimeBy(96)
+                val moving = sample()
+                compose.mainClock.advanceTimeBy(1_000)
+                val settled = sample()
+                assertTrue("The body must grow through an intermediate height", settled < moving && moving < before)
+                before = settled
+            }
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
     fun attachedFoolResizeKeepsOlderJoinPillAboveHeader() {
         val fool = message(2, 2_000, MessageKind.PRIVMSG, (1..12).joinToString("\n") { "Hidden line $it" })
         val join = message(1, 1_000, MessageKind.JOIN, "bob joined").copy(sender = "bob", normalizedActor = "bob")

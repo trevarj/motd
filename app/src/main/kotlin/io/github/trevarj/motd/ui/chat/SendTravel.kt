@@ -158,8 +158,12 @@ internal fun Modifier.travelModifier(
                         } else {
                             val base = coords.positionInWindow()
                             val height = row.height * StartScale
-                            val top = ticket.source.center.y - height / 2f
-                            val visibleBottom = minOf(viewport.bottom, ticket.owner.fieldBounds.top)
+                            // The IME can move before the durable row arrives. Keep the submitted
+                            // field's height even if clearing a multiline draft shrank the editor.
+                            val field = ticket.owner.fieldBounds
+                            val sourceY = field.bottom - ticket.source.height / 2f
+                            val top = sourceY - height / 2f
+                            val visibleBottom = minOf(viewport.bottom, field.top)
                             val visibleTop = viewport.top + ticket.readTopHostHeightPx()
                             if (row.width == 0 || row.height == 0 || base.y < visibleTop || base.y + row.height > visibleBottom ||
                                 top < visibleTop || top + height > viewport.bottom
@@ -173,7 +177,7 @@ internal fun Modifier.travelModifier(
                                 val minLeft = maxOf(viewport.left, minOf(ticket.source.left, base.x))
                                 val maxRight = minOf(viewport.right, maxOf(ticket.source.right, base.x + row.width))
                                 val left = start.coerceIn(minLeft, maxOf(minLeft, maxRight - width))
-                                delta = Offset(left - base.x, ticket.source.center.y - base.y - row.height / 2f)
+                                delta = Offset(left - base.x, sourceY - base.y - row.height / 2f)
                                 scope.launch {
                                     try {
                                         remaining.animateTo(0f, TravelSpec)
