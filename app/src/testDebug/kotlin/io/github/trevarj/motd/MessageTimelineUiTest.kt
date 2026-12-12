@@ -110,6 +110,7 @@ import io.github.trevarj.motd.ui.chat.MessageList
 import io.github.trevarj.motd.ui.chat.MessageUrlCache
 import io.github.trevarj.motd.ui.chat.ReplyTarget
 import io.github.trevarj.motd.ui.chat.TimelineSeamState
+import io.github.trevarj.motd.ui.chat.foolCollapseTag
 import io.github.trevarj.motd.ui.chat.isSystemRunChunkBoundary
 import io.github.trevarj.motd.ui.chat.messageUrls
 import io.github.trevarj.motd.ui.chat.viewportDateTime
@@ -1394,6 +1395,67 @@ class MessageTimelineUiTest {
             settledOlder.top,
             1f,
         )
+    }
+
+    @Test
+    fun attachedFoolResizeKeepsOlderJoinPillAboveHeader() {
+        val fool = message(2, 2_000, MessageKind.PRIVMSG, (1..12).joinToString("\n") { "Hidden line $it" })
+        val join = message(1, 1_000, MessageKind.JOIN, "bob joined").copy(sender = "bob", normalizedActor = "bob")
+        val listState = LazyListState()
+        var expanded by mutableStateOf(false)
+        render(
+            flowOf(PagingData.from(listOf(fool, join))),
+            listState = listState,
+            fools = setOf(fool.sender),
+            foolExpanded = { expanded },
+            onToggleFool = {
+                expanded = !expanded
+                Snapshot.sendApplyNotifications()
+            },
+        )
+
+        fun rowHeight() =
+            compose.runOnIdle {
+                listState.layoutInfo
+                    .visibleItemsInfo
+                    .single { it.key == fool.id }
+                    .size
+            }
+
+        val joinTag = "chat_system_pill"
+        val closedTag = messageTag(fool.id)
+        val openTag = foolCollapseTag(fool.msgid, fool.id)
+        val closedHeight = rowHeight()
+        val closedJoin = bounds(joinTag)
+
+        fun sample(headerTag: String): Int {
+            val height = rowHeight()
+            val header = bounds(headerTag)
+            val pill = bounds(joinTag)
+            assertEquals("The JOIN pill must stay fully visible", closedJoin.height, pill.height, 1f)
+            assertTrue("The JOIN pill must stay above the Fools header", pill.bottom <= header.top + 1f)
+            assertEquals("The JOIN pill must follow the animated row height", closedJoin.top - (height - closedHeight), pill.top, 1f)
+            return height
+        }
+
+        compose.mainClock.autoAdvance = false
+        try {
+            var startHeight = closedHeight
+            for ((fromTag, toTag) in listOf(closedTag to openTag, openTag to closedTag)) {
+                compose.onNodeWithTag(fromTag, useUnmergedTree = true).performClick()
+                compose.mainClock.advanceTimeByFrame()
+                compose.waitForIdle()
+                compose.mainClock.advanceTimeBy(96)
+                val intermediate = sample(toTag)
+                compose.mainClock.advanceTimeBy(1_000)
+                val settled = sample(toTag)
+                assertTrue("The Fools card must pass through an intermediate height", intermediate in (minOf(startHeight, settled) + 1) until maxOf(startHeight, settled))
+                startHeight = settled
+            }
+            assertEquals("The card must return to its original height", closedHeight, startHeight)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
     }
 
     @Test

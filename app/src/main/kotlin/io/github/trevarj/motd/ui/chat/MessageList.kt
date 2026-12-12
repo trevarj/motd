@@ -569,13 +569,13 @@ fun MessageList(
     // Keep the user's expanded JOIN/PART runs above the volatile Paging rows. A history sync may
     // briefly replace or rechunk those rows, but overlapping event identities remain stable.
     var expandedSystemEventIds by remember(bufferId) { mutableStateOf(emptySet<Long>()) }
-    var runningLiveEntries by remember(bufferId) { mutableIntStateOf(0) }
-    val onLiveEntryRunningChanged =
+    var runningRowMotions by remember(bufferId) { mutableIntStateOf(0) }
+    val onRowMotionRunningChanged =
         remember(bufferId) {
-            { running: Boolean -> runningLiveEntries += if (running) 1 else -1 }
+            { running: Boolean -> runningRowMotions += if (running) 1 else -1 }
         }
-    // Hidden height exits, scrolling and live entries own placement, never two overlapping springs.
-    val motionIdle = !scrolling && runningLiveEntries == 0 && hiddenFoolVisibility?.isRunning != true
+    // Row resizes, live entries, Hidden exits and scrolling must not compete with placement springs.
+    val motionIdle = !scrolling && runningRowMotions == 0 && hiddenFoolVisibility?.isRunning != true
     val animatePlacement = !suppressOutgoingPlacement && (pagingHintsEnabled || temporaryFoolVisibilityMotion) && motionIdle
     // Scrolling postpones only cache misses. Parsed URLs and resolved previews remain renderable so
     // a recycled row does not lose rich content halfway through a fling.
@@ -694,7 +694,7 @@ fun MessageList(
                     LiveTimelineEntry(
                         animateEntry,
                         msg,
-                        onRunningChanged = onLiveEntryRunningChanged,
+                        onRunningChanged = onRowMotionRunningChanged,
                         modifier = seamModifier,
                     ) { rowModifier ->
                         InvitationCard(
@@ -716,7 +716,7 @@ fun MessageList(
                     LiveTimelineEntry(
                         animateEntry,
                         msg,
-                        onRunningChanged = onLiveEntryRunningChanged,
+                        onRunningChanged = onRowMotionRunningChanged,
                         modifier = seamModifier,
                     ) { rowModifier ->
                         NetworkBatchPill(
@@ -736,7 +736,7 @@ fun MessageList(
                     LiveTimelineEntry(
                         animateEntry,
                         msg,
-                        onRunningChanged = onLiveEntryRunningChanged,
+                        onRunningChanged = onRowMotionRunningChanged,
                         modifier = seamModifier,
                     ) { rowModifier ->
                         val transferFlow = remember(msg.id) { dccTransfer(msg) }
@@ -771,7 +771,7 @@ fun MessageList(
                 LiveTimelineEntry(
                     animateEntry,
                     msg,
-                    onRunningChanged = onLiveEntryRunningChanged,
+                    onRunningChanged = onRowMotionRunningChanged,
                     modifier = placementModifier,
                 ) { rowModifier ->
                     SystemEventRun(
@@ -981,7 +981,7 @@ fun MessageList(
             LiveTimelineEntry(
                 animateEntry,
                 msg,
-                onRunningChanged = onLiveEntryRunningChanged,
+                onRunningChanged = onRowMotionRunningChanged,
                 modifier = placementModifier,
                 content = { rowModifier ->
                     if (attachedFoolCard) {
@@ -1010,6 +1010,7 @@ fun MessageList(
                                 tag = if (expanded) foolCollapseTag(msg.msgid, msg.id) else messageTag(msg),
                                 modifier = Modifier.testTag("chat_fool_content_${msg.msgid ?: msg.id}"),
                                 headerModifier = highlight,
+                                onResizeRunningChanged = onRowMotionRunningChanged,
                                 onToggle = { onToggleFool(msg.id) },
                             ) { rowContent(Modifier, true) }
                         }
@@ -1483,48 +1484,51 @@ private fun LiveMessageEntry(
     content: @Composable () -> Unit,
 ) {
     val motion = if (revealEntry) Modifier.incomingMessageReveal(messageId, onRunningChanged) else Modifier
-    val sizeMotion =
-        if (animateSize) {
-            remember(messageId, onRunningChanged) {
-                object {
-                    var lastHeight: Int? = null
-                    var running = false
-
-                    fun stop() {
-                        if (!running) return
-                        running = false
-                        onRunningChanged(false)
-                    }
-
-                    val modifier =
-                        Modifier
-                            .animateContentSize(MotdMotion.contentSize, alignment = Alignment.BottomStart, finishedListener = { _, _ -> stop() })
-                            .onSizeChanged {
-                                val previous = lastHeight
-                                lastHeight = it.height
-                                if (previous != null && it.height != previous && !running) {
-                                    running = true
-                                    onRunningChanged(true)
-                                }
-                            }
-                }
-            }
-        } else {
-            null
-        }
-    if (sizeMotion != null) {
-        DisposableEffect(sizeMotion) { onDispose(sizeMotion::stop) }
-    }
+    val sizeMotion = if (animateSize) Modifier.animateTimelineContentSize(Alignment.BottomStart, onRunningChanged) else Modifier
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clipToBounds()
                 .then(motion)
-                .then(sizeMotion?.modifier ?: Modifier),
+                .then(sizeMotion),
     ) {
         content()
     }
+}
+
+@Composable
+private fun Modifier.animateTimelineContentSize(
+    alignment: Alignment,
+    onRunningChanged: (Boolean) -> Unit,
+): Modifier {
+    val sizeMotion =
+        remember(alignment, onRunningChanged) {
+            object {
+                var lastHeight: Int? = null
+                var running = false
+
+                fun stop() {
+                    if (!running) return
+                    running = false
+                    onRunningChanged(false)
+                }
+
+                val modifier =
+                    Modifier
+                        .animateContentSize(MotdMotion.contentSize, alignment = alignment, finishedListener = { _, _ -> stop() })
+                        .onSizeChanged {
+                            val previous = lastHeight
+                            lastHeight = it.height
+                            if (previous != null && it.height != previous && !running) {
+                                running = true
+                                onRunningChanged(true)
+                            }
+                        }
+            }
+        }
+    DisposableEffect(sizeMotion) { onDispose(sizeMotion::stop) }
+    return then(sizeMotion.modifier)
 }
 
 @Composable
@@ -2748,6 +2752,7 @@ internal fun FoolMessageCard(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     headerModifier: Modifier = Modifier,
+    onResizeRunningChanged: ((Boolean) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -2793,7 +2798,13 @@ internal fun FoolMessageCard(
                 modifier = Modifier.size(16.dp),
             )
         }
-        Column(Modifier.fillMaxWidth().animateContentSize(MotdMotion.contentSize, alignment = Alignment.TopStart)) {
+        val sizeMotion =
+            if (onResizeRunningChanged == null) {
+                Modifier.animateContentSize(MotdMotion.contentSize, alignment = Alignment.TopStart)
+            } else {
+                Modifier.animateTimelineContentSize(Alignment.TopStart, onResizeRunningChanged)
+            }
+        Column(Modifier.fillMaxWidth().then(sizeMotion)) {
             if (expanded) {
                 HorizontalDivider(color = colors.outlineVariant)
                 content()
