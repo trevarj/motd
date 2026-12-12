@@ -19,7 +19,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class WhoxTest {
     @Test fun `command uses exact consumed fields and bounded token`() {
-        assertEquals("WHO #room %tuhnafr,999", WhoxCommands.request("#room", 999).serialize())
+        assertEquals("WHO #room %tuhnfar,999", WhoxCommands.request("#room", 999).serialize())
         runCatching { WhoxCommands.request("#room", 1_000) }
             .onSuccess { error("out-of-range token accepted") }
     }
@@ -49,7 +49,7 @@ class WhoxTest {
         val mapper = EventMapper({ "motd" }, { Isupport() }, now = { 1L })
         val row =
             mapper.map(
-                IrcMessage.parse(":srv 354 motd 7 ~user cloak.example Nick 0 H@ :Real Name"),
+                IrcMessage.parse(":srv 354 motd 7 ~user cloak.example Nick H@ 0 :Real Name"),
             ) as IrcEvent.WhoxRow
         assertEquals(7, row.token)
         assertEquals("~user", row.username)
@@ -106,16 +106,24 @@ class WhoxTest {
             assertTrue(otherToken in 0..999)
             assertTrue(roomToken != otherToken)
 
-            transport.feed(":srv 354 motd $otherToken u h Other acct H :Other Real")
+            transport.feed(":srv 354 motd $otherToken u h Other H acct :Other Real")
             transport.feed(":srv 315 motd #other :End")
-            transport.feed(":srv 354 motd $roomToken u h Nick * G :Room Real")
+            transport.feed(":srv 354 motd $roomToken u h Nick G * :Room Real")
             transport.feed(":srv 315 motd #ROOM :End")
             runCurrent()
 
-            assertEquals(listOf("Nick"), first.await().rows.map { it.nick })
-            assertEquals(first.await(), duplicate.await())
-            assertEquals(listOf("Other"), other.await().rows.map { it.nick })
-            assertTrue(first.await().completed)
+            val roomResult = first.await()
+            assertEquals(roomResult, duplicate.await())
+            assertTrue(roomResult.completed)
+            val roomRow = roomResult.rows.single()
+            assertEquals("Nick", roomRow.nick)
+            assertEquals(null, roomRow.account)
+            assertEquals("G", roomRow.flags)
+            val otherResult = other.await()
+            val otherRow = otherResult.rows.single()
+            assertEquals("Other", otherRow.nick)
+            assertEquals("acct", otherRow.account)
+            assertEquals("H", otherRow.flags)
         }
 
     @Test fun `unsupported server returns incomplete without wire command`() =
@@ -137,7 +145,7 @@ class WhoxTest {
             val first = async { client.whox("#room") }
             runCurrent()
             val token = transport.sent.last { it.startsWith("WHO #room ") }.substringAfterLast(',')
-            transport.feed(":srv 354 motd $token u h Nick acct H :Partial")
+            transport.feed(":srv 354 motd $token u h Nick H acct :Partial")
             runCurrent()
             advanceTimeBy(15_001)
             runCurrent()

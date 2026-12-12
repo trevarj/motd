@@ -153,8 +153,8 @@ def smoke(
         first.wait(" 366 ", start)
 
         start = len(first.lines)
-        first.send("WHO #ready %tuhnafr,123")
-        first.wait(" 123 fixture ready.example readyfriend readyaccount H@ ", start)
+        first.send("WHO #ready %tuhnfar,123")
+        first.wait(" 123 fixture ready.example readyfriend H@ readyaccount ", start)
         first.wait(" #ready :End of WHO", start)
 
         start = len(first.lines)

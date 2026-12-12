@@ -95,7 +95,7 @@ class ReadyHandler(socketserver.StreamRequestHandler):
         token = fields.rsplit(",", 1)[-1] if "," in fields else "0"
         self.send(
             f":{SERVER} 354 {nick} {token} fixture ready.example {REMOTE} "
-            f"readyaccount H@ :Ready Fixture User"
+            f"H@ readyaccount :Ready Fixture User"
         )
         self.send(f":{SERVER} 315 {nick} {mask} :End of WHO")
 

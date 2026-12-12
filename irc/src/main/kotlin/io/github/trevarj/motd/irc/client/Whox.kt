@@ -10,7 +10,7 @@ fun whoxFlagsIndicateBot(
 ): Boolean = botMode != null && flags?.indexOf(botMode, startIndex = 1)?.let { it >= 0 } == true
 
 internal object WhoxCommands {
-    const val FIELDS = "tuhnafr"
+    const val FIELDS = "tuhnfar"
 
     fun request(
         mask: String,

@@ -580,8 +580,8 @@ class EventMapper(
     }
 
     private fun mapWhox(msg: IrcMessage): IrcEvent {
-        // WHO <mask> %tuhnafr,<token> yields:
-        // 354 <client> <token> <user> <host> <nick> <account> <flags> :<realname>
+        // WHO <mask> %tuhnfar,<token> yields:
+        // 354 <client> <token> <user> <host> <nick> <flags> <account> :<realname>
         val token =
             msg.params
                 .getOrNull(1)
@@ -591,8 +591,8 @@ class EventMapper(
         val username = msg.params.getOrNull(2)
         val host = msg.params.getOrNull(3)
         val nick = msg.params.getOrNull(4) ?: return IrcEvent.Raw(msg)
-        val accountRaw = msg.params.getOrNull(5)
-        val flags = msg.params.getOrNull(6)
+        val flags = msg.params.getOrNull(5)
+        val accountRaw = msg.params.getOrNull(6)
         val realname = msg.params.getOrNull(7)
         val account = accountRaw?.takeUnless { it == "0" || it == "*" }
         return IrcEvent.WhoxRow(token, username, host, nick, account, flags, realname)
