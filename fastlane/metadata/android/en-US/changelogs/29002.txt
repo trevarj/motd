@@ -1,0 +1,2 @@
+- Collapsed Fools messages use a slimmer card. Tap its header to expand the message in place, then tap the same header to collapse it again.
+- Two Line chat cards give avatars and message text more room inside the border without adding gaps between grouped messages.
