@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_album_viewer_overview">Message photos</string>
+    <string name="photo_album_viewer_view_all">View all</string>
+    <string name="photo_album_viewer_previous">Previous photo</string>
+    <string name="photo_album_viewer_next">Next photo</string>
+    <string name="photo_album_viewer_position">%1$d of %2$d</string>
+    <string name="photo_album_viewer_origin">Photo %1$d of %2$d · %3$s</string>
+    <string name="photo_album_viewer_load">Load from %1$s</string>
+</resources>

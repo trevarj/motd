@@ -9,6 +9,8 @@ import io.github.trevarj.motd.data.db.ScheduledMessageEntity
 import io.github.trevarj.motd.irc.format.IRC_BOLD
 import io.github.trevarj.motd.irc.format.IRC_COLOR
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
+import io.github.trevarj.motd.ui.chat.appendSharedDraftLinks
+import io.github.trevarj.motd.ui.chat.separatePhotoAlbumDraft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -96,6 +98,42 @@ class OutgoingMessagePlanTest {
         assertTrue(
             prepareOutgoingMessageChunks(invite, false, singleLinePayloadBudget("${exactTarget}a"), requireSingleLine = true).isEmpty(),
         )
+    }
+
+    @Test
+    fun `an album fits as one IRC payload only when its encoded target and reply prefix fit`() {
+        val target = "#" + "é".repeat(50)
+        val photos = listOf("https://example.org/一.jpg?x=1", "https://example.org/two.png")
+        val suffix = "Café 😀 ${photos.joinToString(" ")}"
+        val sender = "李"
+        val prefix = "$sender: "
+        val exactCaption = "a".repeat(399 - (prefix + suffix).toByteArray(Charsets.UTF_8).size) + "Café 😀"
+        val album = requireNotNull(appendSharedDraftLinks(exactCaption, photos, asAlbum = true))
+
+        fun plan(
+            text: String,
+            recipient: String = target,
+            replyTagAllowed: Boolean = false,
+        ): List<OutgoingMessageChunk> {
+            val delivered = prepareReplyDelivery(text, "photo-parent", sender, BufferType.CHANNEL, false, replyTagAllowed)
+            return prepareOutgoingMessageChunks(
+                delivered.text,
+                isBouncerServ = false,
+                maxBytes = singleLinePayloadBudget(recipient),
+                preferLogicalMultiline = true,
+                requireSingleLine = true,
+            )
+        }
+
+        assertEquals("$prefix$album", plan(album).single().wireText)
+        assertTrue(plan(album, "${target}é").isEmpty())
+        assertTrue(plan("é$album").isEmpty())
+        assertEquals("é$album", plan("é$album", replyTagAllowed = true).single().wireText)
+        assertTrue(plan("$album\nmore").isEmpty())
+
+        val separate = requireNotNull(separatePhotoAlbumDraft(album))
+        val chunks = prepareOutgoingMessageChunks(separate, isBouncerServ = false)
+        assertEquals(listOf(exactCaption) + photos, chunks.map { it.wireText })
     }
 
     @Test

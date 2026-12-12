@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="upload_photos_browse_multiple">Select multiple photos</string>
+    <string name="upload_batch_add_album">Add as Album</string>
+    <string name="upload_batch_add_separate_links">Add Separate Links</string>
+    <string name="upload_batch_album_caption_unsupported">An album needs a single-line caption without links or commands. Add separate links to keep this draft as is.</string>
+    <string name="chat_photo_album_does_not_fit">The album doesn’t fit in one message. Try a shorter, single-line caption, fewer photos, or separate links.</string>
+    <string name="chat_photo_album_separate_links">Use Separate Links</string>
+    <string name="scheduled_photo_album_unsupported">Photo albums can’t be scheduled. Use Send when you’re ready.</string>
+</resources>

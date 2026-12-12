@@ -38,6 +38,7 @@ internal fun MessageUrls.gated(
         mediaUrls = if (showImages) mediaUrls else emptyList(),
         linkUrl = linkUrl.takeIf { showLinkPreviews },
         audio = audio,
+        albumUrls = if (showImages) albumUrls else emptyList(),
     )
 
 /** Link-card text remains visible when only thumbnail loading is disabled. */

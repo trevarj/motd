@@ -1496,6 +1496,11 @@ sealed interface ChatUiEvent {
 
     data object SendRejected : ChatUiEvent
 
+    data class PhotoAlbumRejected(
+        val roomId: Long,
+        val draftRevision: Long?,
+    ) : ChatUiEvent
+
     /** A submission never reached the wire because the reserved draft no longer matched it. */
     data object SendDropped : ChatUiEvent
 

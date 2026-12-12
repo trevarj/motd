@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_photo_album_view_all">View all</string>
+    <string name="chat_photo_album_mixed_origins">Mixed origins</string>
+    <string name="chat_photo_album_photo">Photo %1$d of %2$d, %3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+</resources>

@@ -2138,7 +2138,8 @@ private fun MessageRow(
         richUrls = parsed
     }
     val visibleUrls = (localUrls ?: richUrls)?.gated(showImages, showLinkPreviews)
-    val mediaUrls = visibleUrls?.mediaUrls.orEmpty()
+    val albumUrls = if (msg.kind == MessageKind.PRIVMSG) visibleUrls?.albumUrls.orEmpty() else emptyList()
+    val mediaUrls = if (albumUrls.isEmpty()) visibleUrls?.mediaUrls.orEmpty() else emptyList()
     val linkUrl = visibleUrls?.metadataPreviewUrl(callLinks)
     val bodyConcealment = LocalFoolBodyConcealment.current
     val callPreview = visibleUrls?.callPreview(callLinks, callOptions.enabled && !bodyConcealment.concealed)
@@ -2430,6 +2431,7 @@ private fun MessageRow(
                                 null
                             },
                         mediaUrls = mediaUrls,
+                        albumUrls = albumUrls,
                         audioPreviewUrls = audioPreviewUrls,
                         linkPreview = preview,
                         linkPreviewLoading = previewLoading,

@@ -359,15 +359,16 @@ class AttachmentViewModel
         internal fun finishBatch(
             id: String,
             addLinks: Boolean,
+            asAlbum: Boolean = false,
             onFinished: suspend (List<String>) -> Boolean,
         ): Boolean {
             val review = _batchReview.value?.takeIf { it.request.id == id } ?: return false
             if (review.finishing || (review.busy && (addLinks || review.started))) return false
             val urls =
-                if (addLinks) {
-                    review.rows.mapNotNull { (it.status as? AttachmentBatchStatus.Uploaded)?.record?.url }
-                } else {
-                    emptyList()
+                when {
+                    !addLinks -> emptyList()
+                    asAlbum -> review.photoUrls().takeIf { it.isNotEmpty() } ?: return false
+                    else -> review.rows.mapNotNull { (it.status as? AttachmentBatchStatus.Uploaded)?.record?.url }
                 }
             val pending = batchJob
             runBatch(review.withoutCompression().copy(finishing = true, finishError = false)) {

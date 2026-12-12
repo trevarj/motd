@@ -127,6 +127,7 @@ import io.github.trevarj.motd.service.PresenceKey
 import io.github.trevarj.motd.service.PresenceState
 import io.github.trevarj.motd.service.RosterLoadState
 import io.github.trevarj.motd.service.SendRejectionReason
+import io.github.trevarj.motd.service.SingleLineDestination
 import io.github.trevarj.motd.service.TypingTracker
 import io.github.trevarj.motd.testing.NoopConnectionManager
 import io.github.trevarj.motd.testing.ReadAloudHarness
@@ -2730,6 +2731,69 @@ class ChatViewModelTest {
             assertFalse(vm.appendSharedLinks(channel.id, listOf("https://files.example/third")))
             assertEquals(expected, vm.composerDraft.value.text)
             assertTrue(manager.messageAttempts.isEmpty())
+        }
+
+    @Test
+    fun `rejected photo album can be rewritten as separate links without sending or dropping its reply`() =
+        runTest {
+            val manager = FakeConnectionManager(network.id, sendRejection = SendRejectionReason.INVALID_CONTENT)
+            val drafts = ComposerDraftStore(db)
+            val parent = message(channel.id, "parent", "photo-parent", "alice", 88)
+            val vm = viewModel(channel, manager, messages = FakeMessageRepository(listOf(parent)), drafts = drafts)
+            vm.state.first { it.buffer != null }
+            vm.composerDraft.first { it.hydrated }
+            vm.setReply(parent)
+            val caption = "Café 😀"
+            vm.saveDraft(caption)
+            val photos = listOf("https://example.org/first.jpg", "https://example.org/second.png?x=1")
+            val album = "$caption ${photos.joinToString(" ")}"
+
+            assertTrue(vm.appendSharedLinks(channel.id, photos, asAlbum = true))
+            assertEquals(album, drafts.loadDraft(channel.id)?.text)
+            assertEquals(parent.id, drafts.loadDraft(channel.id)?.replyToEventId)
+            assertTrue(manager.messageAttempts.isEmpty())
+
+            vm.submit(album, {}, {}).join()
+            assertTrue(manager.messages.isEmpty())
+            assertEquals(album, vm.composerDraft.value.text)
+            val event =
+                vm.uiEvents.value
+                    .map { it.value }
+                    .filterIsInstance<ChatUiEvent.PhotoAlbumRejected>()
+                    .single()
+            assertEquals(SingleLineDestination(channel.type, channel.ircTarget), manager.lastSingleLineDestination)
+            vm.separatePhotoAlbum(event)
+            val separate = "$caption\n${photos.joinToString("\n")}"
+            assertEquals(separate, vm.composerDraft.value.text)
+            val reply = vm.composerDraft.value.replyTo
+            assertEquals(parent.id, reply?.id)
+            assertEquals(1, manager.messageAttempts.size)
+
+            manager.sendRejection = null
+            vm.submit(separate, {}, {}).join()
+            assertEquals(listOf(SentMessage(channel.id, separate, parent.id)), manager.messages)
+            assertNull(manager.lastSingleLineDestination)
+        }
+
+    @Test
+    fun `photo album rejection cannot rewrite a newer draft with the same text`() =
+        runTest {
+            val manager = FakeConnectionManager(network.id, sendRejection = SendRejectionReason.INVALID_CONTENT)
+            val vm = viewModel(channel, manager)
+            vm.state.first { it.buffer != null }
+            val album = "https://example.org/first.jpg https://example.org/second.png"
+            vm.saveDraft(album)
+            vm.submit(album, {}, {}).join()
+            val event =
+                vm.uiEvents.value
+                    .map { it.value }
+                    .filterIsInstance<ChatUiEvent.PhotoAlbumRejected>()
+                    .single()
+
+            vm.saveDraft("another draft")
+            vm.saveDraft(album)
+            vm.separatePhotoAlbum(event)
+            assertEquals(album, vm.composerDraft.value.text)
         }
 
     @Test
@@ -8207,6 +8271,8 @@ class ChatViewModelTest {
         private var currentClient: IrcClient? = client
         var lastSingleRowLabel: String? = null
             private set
+        var lastSingleLineDestination: SingleLineDestination? = null
+            private set
         override val connectionStates = MutableStateFlow(mapOf(networkId to state))
         override val connectionActivity =
             MutableStateFlow(
@@ -8283,6 +8349,7 @@ class ChatViewModelTest {
             singleLineDestination: io.github.trevarj.motd.service.SingleLineDestination?,
         ): io.github.trevarj.motd.service.SendAcceptance {
             lastSingleRowLabel = singleRowLabel
+            lastSingleLineDestination = singleLineDestination
             messageAttempts += SentMessage(bufferId, text, replyToEventId, channelContext)
             onSendMessage?.invoke(bufferId, text, replyToEventId, channelContext)
             if (singleLineDestination != null && bufferId == rejectSingleLineIn) {

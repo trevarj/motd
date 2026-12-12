@@ -796,35 +796,32 @@ class RequiredHeadlessE2eTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = AttachmentPrefsImpl(context)
         val original = runBlocking { prefs.config.first() }
+        val previews = ContentPreviewPrefsImpl(context)
+        val originalPreviews = runBlocking { previews.config.first() }
+        val drafts = bootstrap.seams.composerDrafts()
         val directory = File(context.cacheDir, "camera").apply { mkdirs() }
-        val fixtures = List(2) { index -> File.createTempFile("required-share-$index-", ".png", directory) }
+        val fixtures = List(4) { index -> File.createTempFile("required-share-$index-", ".png", directory) }
         val chat = ChatRobot(compose)
-        val draft = "Draft kept before shared links"
         val field = compose.onNodeWithTag("chat_composer_field", useUnmergedTree = true)
-        try {
-            runBlocking {
-                prefs.setConfig(original.forBackend(AttachmentBackend.SOJU_FILEHOST).copy(stripHostedImageMetadata = false))
-            }
-            fixtures.zip(listOf(Color.RED, Color.BLUE)).forEach { (file, color) ->
-                val bitmap = Bitmap.createBitmap(12, 12, Bitmap.Config.ARGB_8888)
-                try {
-                    bitmap.eraseColor(color)
-                    file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-                } finally {
-                    bitmap.recycle()
-                }
-            }
+
+        fun uploadBatch(
+            batch: List<File>,
+            draft: String,
+        ): List<String> {
             val shared =
-                fixtures.map { file ->
+                batch.map { file ->
                     PendingShare.File(FileProvider.getUriForFile(context, "${context.packageName}.camera", file), "image/png")
                 }
             requireNotNull(scenario.scenario).onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            ChatListRobot(compose).awaitTag("chatlist_row_$bufferId")
-            runBlocking { bootstrap.seams.composerDrafts().saveDraft(bufferId, draft, null) }
-            bootstrap.seams.pendingShares().assignAttachment(bufferId, PendingShare.Files(shared))
-            ChatListRobot(compose).open(bufferId)
+            val chats = ChatListRobot(compose)
+            chats.awaitTag("chatlist_row_$bufferId")
+            chat.awaitTagGone("chat_composer_field")
+            runBlocking { drafts.saveDraft(bufferId, draft, null) }
+            val pendingShares = bootstrap.seams.pendingShares()
+            assertTrue("The previous upload no longer owns the batch review", pendingShares.assignAttachment(bufferId, PendingShare.Files(shared)))
+            chats.open(bufferId)
             chat.awaitTag("attachment-batch-review")
-            for ((index, fixture) in fixtures.withIndex()) {
+            for ((index, fixture) in batch.withIndex()) {
                 val row = "attachment-batch-row-$index"
                 val label = context.getString(R.string.upload_batch_item, index + 1, fixture.name)
                 val item = hasText(label) and hasAnyAncestor(hasTestTag(row))
@@ -833,20 +830,47 @@ class RequiredHeadlessE2eTest {
                 }
                 compose.onNode(item, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             }
-            val names = fixtures.map(File::getName)
+            val names = batch.map(File::getName)
             assertTrue(runBlocking { prefs.recentUploads.first() }.none { it.displayName in names })
             chat.click("attachment-batch-upload")
             val records =
                 awaitWhileComposing("both shared files uploaded through the isolated file host", 30_000) {
                     prefs.recentUploads.first { rows -> names.all { name -> rows.any { it.displayName == name } } }
                 }
-            val links = names.map { name -> records.single { it.displayName == name }.url }
+            return names.map { name -> records.single { it.displayName == name }.url }
+        }
+
+        try {
+            runBlocking {
+                prefs.setConfig(original.forBackend(AttachmentBackend.SOJU_FILEHOST).copy(stripHostedImageMetadata = false))
+                previews.setAutoLoadOnMetered(false)
+                previews.setAutoLoadOnUnmetered(false)
+                previews.setShowImages(true)
+            }
+            fixtures.zip(listOf(Color.RED, Color.BLUE, Color.GREEN, Color.YELLOW)).forEach { (file, color) ->
+                val bitmap = Bitmap.createBitmap(12, 12, Bitmap.Config.ARGB_8888)
+                try {
+                    bitmap.eraseColor(color)
+                    file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+            val token = "album${bootstrap.args.runId.filter(Char::isLetterOrDigit).takeLast(16)}"
+            val caption = "$token Shared photos"
+            val photos = uploadBatch(fixtures.take(2), caption)
+            exercisePhotoAlbum(bootstrap, bufferId, token, caption, photos)
+
+            val separate = fixtures.drop(2)
+            val draft = "Draft kept before shared links"
+            val links = uploadBatch(separate, draft)
+            val separateDraft = AnnotatedString((listOf(draft) + links).joinToString("\n"))
             chat.click("attachment-batch-add-links")
             chat.awaitTagGone("attachment-batch-review")
-            field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString((listOf(draft) + links).joinToString("\n"))))
+            field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, separateDraft))
             milestones.record("ordered_shared_files_inserted", "buffer=$bufferId count=${links.size}")
-            exerciseUploadLibrary(chat, prefs, names, links)
-            field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString((listOf(draft) + links).joinToString("\n"))))
+            exerciseUploadLibrary(chat, prefs, separate.map(File::getName), links)
+            field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, separateDraft))
         } finally {
             runBlocking {
                 val names = fixtures.map(File::getName)
@@ -855,10 +879,88 @@ class RequiredHeadlessE2eTest {
                     .filter { it.displayName in names }
                     .forEach { prefs.removeUpload(it.url) }
                 prefs.setConfig(original)
+                previews.setShowImages(originalPreviews.showImages)
+                previews.setAutoLoadOnMetered(originalPreviews.autoLoadOnMetered)
+                previews.setAutoLoadOnUnmetered(originalPreviews.autoLoadOnUnmetered)
+                drafts.saveDraft(bufferId, "", null)
             }
             fixtures.forEach { it.delete() }
         }
-        chat.replace("chat_composer_field", "")
+    }
+
+    private fun exercisePhotoAlbum(
+        bootstrap: E2eBootstrap,
+        bufferId: Long,
+        token: String,
+        caption: String,
+        photos: List<String>,
+    ) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val chat = ChatRobot(compose)
+        val timeline = TimelineRobot(compose)
+        val search = bootstrap.seams.search()
+        val addAlbum = "attachment-batch-add-album"
+        val overviewPhoto = "photo-album-overview-photo-0"
+        val position = "photo-album-viewer-position"
+        val body = (listOf(caption) + photos).joinToString(" ")
+
+        fun albumRows(): Set<Long> =
+            runBlocking {
+                val captionHits = search.search(token, bufferId).first().hits
+                val photoHits = search.search(photos.first().substringBefore(':'), bufferId).first().hits
+                (captionHits + photoHits.filter { hit -> photos.any { it in hit.message.text } })
+                    .mapTo(mutableSetOf()) { it.message.id }
+            }
+
+        chat.awaitTag(addAlbum)
+        val persisted = runBlocking { bootstrap.seams.composerDrafts().loadDraft(bufferId) }
+        assertEquals(caption, persisted?.text)
+        assertTrue("Uploading photos must not send anything", albumRows().isEmpty())
+
+        chat.click(addAlbum)
+        chat.awaitTagGone("attachment-batch-review")
+        chat.assertComposerText(body)
+        assertTrue("Adding an album must not send anything", albumRows().isEmpty())
+
+        chat.click("chat_composer_send")
+        val album =
+            awaitWhileComposing("one album persists as the original caption and ordered URLs", 20_000) {
+                MessageLifecycleProbe(search, milestones).awaitCanonical(body, bufferId, query = token)
+            }
+        timeline.assertMessageVisible(album.tag(), timeoutMs = 30_000)
+        val inRow = hasAnyAncestor(hasTestTag(album.tag()))
+        val albumCard = hasTestTag("photo-album") and inRow
+        compose.waitUntil("the persisted album renders in chat", 30_000) {
+            runCatching { compose.onNode(albumCard, useUnmergedTree = true).assertIsDisplayed() }.isSuccess
+        }
+        compose
+            .onNode(hasTestTag("photo-album-overview") and inRow, useUnmergedTree = true)
+            .assertIsDisplayed()
+            .performClick()
+        chat.assertDisplayed(overviewPhoto)
+        chat.click(overviewPhoto)
+        chat.assertDisplayed("photo-album-viewer")
+
+        fun awaitPosition(index: Int) {
+            val label = context.getString(R.string.photo_album_viewer_position, index, photos.size)
+            val counter = hasTestTag(position) and hasText(label)
+            compose.waitUntil("album viewer shows photo $index", 10_000) {
+                runCatching { compose.onNode(counter, useUnmergedTree = true).assertIsDisplayed() }.isSuccess
+            }
+        }
+
+        awaitPosition(1)
+        chat.click("photo-album-viewer-next")
+        awaitPosition(2)
+        val activity = requireNotNull(scenario.scenario)
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        chat.assertDisplayed(overviewPhoto)
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        chat.awaitTagGone(overviewPhoto)
+        timeline.assertMessageVisible(album.tag())
+        chat.assertComposerText("")
+        assertEquals("A single send must persist only one album message", setOf(album.id), albumRows())
+        milestones.record("shared_photo_album_opened_and_paged", "buffer=$bufferId count=${photos.size}")
     }
 
     private fun exerciseUploadLibrary(

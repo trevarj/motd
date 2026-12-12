@@ -288,6 +288,7 @@ fun AttachmentSheets(
     viewModel: AttachmentViewModel = hiltViewModel(),
     onUploaded: ((UploadRecord) -> Unit)? = null,
     prepareUploadCompletion: ((replacedDraft: String?) -> (UploadRecord) -> Unit)? = null,
+    onMultiplePhotos: ((List<Uri>) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -729,6 +730,14 @@ fun AttachmentSheets(
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
             it?.let { uri -> select(uri, true) }
         }
+    val multiPhotoPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { photos ->
+            when (photos.size) {
+                0 -> Unit
+                1 -> select(photos.single(), true)
+                else -> onMultiplePhotos?.invoke(photos)
+            }
+        }
     val takePicture =
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
             val file = cameraCaptureFile(context, captureName)
@@ -827,6 +836,10 @@ fun AttachmentSheets(
                 onBrowse = {
                     photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
+                onBrowseMultiple =
+                    onMultiplePhotos?.let {
+                        { multiPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    },
                 onPhoto = { photo ->
                     val source = AttachmentSource.Photo(photo.uri, photo.name, photo.mimeType, photo.size)
                     flow = AttachmentFlow.Prepare(source)
@@ -1051,6 +1064,8 @@ internal fun AttachmentBatchSheets(
     canAddLinks: Boolean = true,
     onFinished: suspend (List<String>) -> Boolean,
     viewModel: AttachmentViewModel = hiltViewModel(),
+    currentDraft: String = "",
+    onAddAlbum: (suspend (List<String>) -> Boolean)? = null,
 ) {
     val context = LocalContext.current.applicationContext
     val resolver = context.contentResolver
@@ -1079,6 +1094,8 @@ internal fun AttachmentBatchSheets(
             onDismiss = { picking = false },
         )
     } else {
+        val photos = if (!shown.busy && shown.hasUploads && onAddAlbum != null) remember(shown.rows) { shown.photoUrls() } else emptyList()
+        val albumCaptionSupported = photos.isEmpty() || appendSharedDraftLinks(currentDraft, photos, asAlbum = true) != null
         AttachmentBatchReviewSheet(
             review = shown,
             singleBusy = singleProgress != null,
@@ -1090,7 +1107,14 @@ internal fun AttachmentBatchSheets(
             onCompress = { viewModel.compressBatchVideo(shown, it, context) },
             onKeepOriginal = { viewModel.keepBatchOriginal(shown, it) },
             onStop = { viewModel.stopBatch(batchId) },
-            onFinish = { addLinks -> viewModel.finishBatch(batchId, addLinks, onFinished) },
+            onFinish = { addLinks -> viewModel.finishBatch(batchId, addLinks, onFinished = onFinished) },
+            onAddAlbum =
+                if (onAddAlbum != null && photos.isNotEmpty()) {
+                    { viewModel.finishBatch(batchId, addLinks = true, asAlbum = true, onFinished = onAddAlbum) }
+                } else {
+                    null
+                },
+            albumCaptionSupported = albumCaptionSupported,
         )
     }
 }
@@ -1109,6 +1133,8 @@ internal fun AttachmentBatchReviewSheet(
     onKeepOriginal: (Int) -> Unit,
     onStop: () -> Unit,
     onFinish: (Boolean) -> Unit,
+    onAddAlbum: (() -> Unit)?,
+    albumCaptionSupported: Boolean,
 ) {
     val destination = review.destination
     val hasUploads = review.hasUploads
@@ -1227,6 +1253,20 @@ internal fun AttachmentBatchReviewSheet(
                     Text(stringResource(R.string.upload_batch_draft_save_failed), color = MaterialTheme.colorScheme.error)
                 }
                 if (!review.busy && hasUploads) {
+                    if (onAddAlbum != null) {
+                        if (!albumCaptionSupported) {
+                            Text(stringResource(R.string.upload_batch_album_caption_unsupported))
+                        }
+                        Button(
+                            onClick = onAddAlbum,
+                            enabled = canAddLinks && albumCaptionSupported,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("attachment-batch-add-album"),
+                        ) {
+                            Icon(Icons.Outlined.Image, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.upload_batch_add_album))
+                        }
+                    }
                     Button(
                         onClick = { onFinish(true) },
                         enabled = canAddLinks,
@@ -1234,7 +1274,7 @@ internal fun AttachmentBatchReviewSheet(
                     ) {
                         Icon(Icons.Outlined.InsertLink, null)
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.upload_batch_add_links))
+                        Text(stringResource(if (onAddAlbum == null) R.string.upload_batch_add_links else R.string.upload_batch_add_separate_links))
                     }
                 }
                 if (!review.finishing && (!review.started || !review.busy)) {
@@ -1388,6 +1428,7 @@ internal fun PhotoPickerSheet(
     onBrowse: () -> Unit,
     onPhoto: (GalleryPhoto) -> Unit,
     onDismiss: () -> Unit,
+    onBrowseMultiple: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1431,6 +1472,16 @@ internal fun PhotoPickerSheet(
                         tag = "attachment_photos_browse",
                         onClick = onBrowse,
                     )
+                }
+                if (onBrowseMultiple != null) {
+                    item(key = "browse-multiple") {
+                        GalleryActionTile(
+                            icon = Icons.Outlined.Image,
+                            label = stringResource(R.string.upload_photos_browse_multiple),
+                            tag = "attachment_photos_browse_multiple",
+                            onClick = onBrowseMultiple,
+                        )
+                    }
                 }
                 items(photos, key = { it.uri.toString() }) { photo ->
                     AsyncImage(

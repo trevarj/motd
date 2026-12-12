@@ -93,6 +93,28 @@ class ComposerDraftStoreTest {
         }
 
     @Test
+    fun `albums append without changing the caption and refuse captions that cannot form one message`() =
+        runTest {
+            val photos = listOf("https://example.org/été.png", "https://example.org/snow.jpg?x=1")
+            val caption = "Café 😀"
+            store.saveDraft(roomId, caption, replyToEventId = 77L)
+            val expected = "$caption ${photos.joinToString(" ")}"
+
+            assertEquals(expected, store.appendSharedLinks(roomId, photos, asAlbum = true)?.text)
+            val loaded = ComposerDraftStore(db).loadDraft(roomId)
+            assertEquals(expected, loaded?.text)
+            assertEquals(77L, loaded?.replyToEventId)
+
+            for (unsupported in listOf("first\nsecond", "caption https://example.org", "/ME caption")) {
+                store.saveDraft(roomId, unsupported, replyToEventId = 77L)
+                assertNull(store.appendSharedLinks(roomId, photos, asAlbum = true))
+                assertEquals(unsupported, store.loadDraft(roomId)?.text)
+            }
+            assertEquals(photos.joinToString(" "), appendSharedDraftLinks("", photos, asAlbum = true))
+            assertEquals("$caption\n${photos.joinToString("\n")}", appendSharedDraftLinks(caption, photos, asAlbum = false))
+        }
+
+    @Test
     fun `draft text and reply survive store recreation`() =
         runTest {
             store.saveDraft(roomId, "hello", replyToEventId = 77L)

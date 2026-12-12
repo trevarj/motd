@@ -347,6 +347,14 @@ enum class ChatSoundCue { SEND, RECEIVE }
     val networkId: Long? = null,
 )
 
+@Serializable
+internal data class PhotoAlbumViewerRoute(
+    val urls: List<String>,
+    val networkId: Long? = null,
+    val initialIndex: Int? = null,
+    val automaticRemoteMedia: Boolean = false,
+)
+
 @Serializable data class VideoViewerRoute(
     val url: String,
     val networkId: Long? = null,

@@ -63,6 +63,8 @@ import io.github.trevarj.motd.ui.components.LocalOpenIrcChannelLink
 import io.github.trevarj.motd.ui.feed.ActivityScreen
 import io.github.trevarj.motd.ui.feed.GlobalFeedScreen
 import io.github.trevarj.motd.ui.imageviewer.ImageViewerScreen
+import io.github.trevarj.motd.ui.imageviewer.LocalOpenPhotoAlbum
+import io.github.trevarj.motd.ui.imageviewer.PhotoAlbumViewerScreen
 import io.github.trevarj.motd.ui.imageviewer.VideoViewerScreen
 import io.github.trevarj.motd.ui.invite.AccountSetupScreen
 import io.github.trevarj.motd.ui.invite.CreateContactInviteScreen
@@ -359,6 +361,11 @@ fun MotdNavGraph(
                             LocalOpenIrcChannelLink provides { link ->
                                 if (navController.currentBackStackEntry == entry) {
                                     ircLinkViewModel.review(link, route.bufferId)
+                                }
+                            },
+                            LocalOpenPhotoAlbum provides { urls, networkId, initialIndex, automaticRemoteMedia ->
+                                if (navController.currentBackStackEntry == entry) {
+                                    navController.navigate(PhotoAlbumViewerRoute(urls, networkId, initialIndex, automaticRemoteMedia))
                                 }
                             },
                         ) {
@@ -794,6 +801,18 @@ fun MotdNavGraph(
                 url = route.url,
                 networkId = route.networkId,
                 onBack = { navController.popBackStack() },
+            )
+        }
+        composable<PhotoAlbumViewerRoute> { entry ->
+            val route = remember(entry) { entry.toRoute<PhotoAlbumViewerRoute>() }
+            PhotoAlbumViewerScreen(
+                urls = route.urls,
+                networkId = route.networkId,
+                initialIndex = route.initialIndex,
+                automaticRemoteMedia = route.automaticRemoteMedia,
+                onBack = {
+                    if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                },
             )
         }
         composable<VideoViewerRoute> { entry ->

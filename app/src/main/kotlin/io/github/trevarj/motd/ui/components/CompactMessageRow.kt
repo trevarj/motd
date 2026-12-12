@@ -96,6 +96,7 @@ internal fun CompactMessageRow(
     reply: ReplyPreviewData? = null,
     onReplyClick: (() -> Unit)? = null,
     mediaUrls: List<String> = emptyList(),
+    albumUrls: List<String> = emptyList(),
     audioPreviewUrls: List<String> = emptyList(),
     linkPreview: LinkPreview? = null,
     linkPreviewLoading: Boolean = false,
@@ -164,6 +165,7 @@ internal fun CompactMessageRow(
             sender,
             displaySender,
             mediaUrls,
+            albumUrls,
             audioPreviewUrls,
             text,
             kind,
@@ -214,7 +216,13 @@ internal fun CompactMessageRow(
                 highlightNick = highlightNick,
                 highlightCaseMapping = highlightCaseMapping,
                 receiptNickColor = nickColors::mention,
-            ).let { if (selecting) it else it.withoutPreviewUrls(mediaUrls, audioPreviewUrls) }
+            ).let { if (selecting) it else it.withoutPreviewUrls(albumUrls.ifEmpty { mediaUrls }, audioPreviewUrls) }
+        }
+    val captionStart =
+        if (albumUrls.isNotEmpty()) {
+            remember(line) { line.getStringAnnotations(FOOL_BODY_RANGE, 0, line.length).firstOrNull { it.start < it.end }?.start ?: line.length }
+        } else {
+            line.length
         }
 
     MessagePaintedContent(
@@ -242,7 +250,7 @@ internal fun CompactMessageRow(
 
         Row(verticalAlignment = Alignment.Top) {
             FoolBodyText(
-                text = line,
+                text = if (captionStart == line.length) line else line.subSequence(0, captionStart),
                 concealment = LocalFoolBodyConcealment.current,
                 onLinkLongPress = onLongPress,
                 onSenderLongClick = onSenderLongClick,
@@ -292,6 +300,19 @@ internal fun CompactMessageRow(
                             .clip(RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(8.dp))),
                 )
                 MediaOriginCaption(url, color = bodyColor, modifier = Modifier.widthIn(max = 280.dp))
+            }
+        }
+        if (albumUrls.isNotEmpty()) {
+            PhotoAlbumPreview(albumUrls, networkId, bodyColor, onLongPress, compact = true)
+            if (captionStart < line.length) {
+                FoolBodyText(
+                    text = line.subSequence(captionStart, line.length),
+                    concealment = LocalFoolBodyConcealment.current,
+                    onLinkLongPress = onLongPress,
+                    onMentionLongClick = onMentionLongClick,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = bodyColor,
+                )
             }
         }
 

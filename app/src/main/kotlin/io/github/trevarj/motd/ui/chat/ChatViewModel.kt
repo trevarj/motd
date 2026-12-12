@@ -265,6 +265,7 @@ private sealed interface DraftCommand {
     data class AppendSharedLinks(
         val roomId: Long,
         val urls: List<String>,
+        val asAlbum: Boolean,
         val result: CompletableDeferred<Boolean>,
     ) : DraftCommand
 
@@ -2869,6 +2870,10 @@ class ChatViewModel
                     if (followNewest) jumpToNewest()
                     val roomId = operationalBufferId.value
                     val submission = reserveDraftForSend(raw, submitsReply = true) ?: return@launch
+                    val albumDestination =
+                        current
+                            ?.takeIf { (it.type == BufferType.CHANNEL || it.type == BufferType.QUERY) && outgoingPhotoAlbumUrls(cmd.text).isNotEmpty() }
+                            ?.let { SingleLineDestination(it.type, it.ircTarget) }
                     try {
                         val result =
                             withContext(ioDispatcher) {
@@ -2878,6 +2883,7 @@ class ChatViewModel
                                         cmd.text,
                                         submission.snapshot.replyToEventId,
                                         singleRowLabel = singleRowLabel,
+                                        singleLineDestination = albumDestination,
                                     )
                                 if (acceptance is SendAcceptance.Accepted) {
                                     if (followNewest && roomId == operationalBufferId.value && acceptance.committedRows.isNotEmpty()) {
@@ -2891,12 +2897,16 @@ class ChatViewModel
                         if (result is SendAcceptance.Accepted) {
                             connectionManager.sendTyping(roomId, "done")
                         } else if (result is SendAcceptance.Rejected) {
-                            republishDraft()
                             val event =
-                                if (result.reason == SendRejectionReason.NOT_IN_CHANNEL) {
-                                    ChatUiEvent.NotInChannel
+                                if (albumDestination != null && result.reason == SendRejectionReason.INVALID_CONTENT) {
+                                    synchronized(draftStateLock) {
+                                        val unchanged = _composerDraft.value.revision == submission.snapshot.revision
+                                        val published = advanceDraftRevisionLocked(hydrated = true)
+                                        ChatUiEvent.PhotoAlbumRejected(roomId, published.revision.takeIf { unchanged })
+                                    }
                                 } else {
-                                    ChatUiEvent.SendRejected
+                                    republishDraft()
+                                    if (result.reason == SendRejectionReason.NOT_IN_CHANNEL) ChatUiEvent.NotInChannel else ChatUiEvent.SendRejected
                                 }
                             uiEventQueue.enqueue(event)
                         }
@@ -3412,13 +3422,14 @@ class ChatViewModel
         internal suspend fun appendSharedLinks(
             roomId: Long,
             urls: List<String>,
+            asAlbum: Boolean = false,
         ): Boolean {
             if (urls.isEmpty()) return true
             val result = CompletableDeferred<Boolean>()
             val queued =
                 synchronized(draftStateLock) {
                     if (!canAppendSharedLinksLocked(roomId)) return@synchronized false
-                    draftCommands.trySend(DraftCommand.AppendSharedLinks(roomId, urls, result)).isSuccess
+                    draftCommands.trySend(DraftCommand.AppendSharedLinks(roomId, urls, asAlbum, result)).isSuccess
                 }
             return queued && result.await()
         }
@@ -3438,9 +3449,10 @@ class ChatViewModel
                 val persisted =
                     try {
                         if (draftChanged) {
-                            draftStore.saveDraft(snapshot.roomId, appendSharedDraftLines(snapshot.text, command.urls), snapshot.replyToEventId)
+                            val text = appendSharedDraftLinks(snapshot.text, command.urls, command.asAlbum) ?: return false
+                            draftStore.saveDraft(snapshot.roomId, text, snapshot.replyToEventId)
                         } else {
-                            draftStore.appendSharedLinks(snapshot.roomId, command.urls)
+                            draftStore.appendSharedLinks(snapshot.roomId, command.urls, command.asAlbum)
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -3465,6 +3477,14 @@ class ChatViewModel
                     }
                 }
                 draftChanged = true
+            }
+        }
+
+        internal fun separatePhotoAlbum(event: ChatUiEvent.PhotoAlbumRejected) {
+            synchronized(draftStateLock) {
+                if (!canAppendSharedLinksLocked(event.roomId) || _composerDraft.value.revision != event.draftRevision) return
+                val replacement = separatePhotoAlbumDraft(currentDraftText) ?: return
+                saveDraft(replacement)
             }
         }
 
@@ -3557,6 +3577,10 @@ class ChatViewModel
 
                     !_composerDraft.value.hydrated || currentDraftText != text -> {
                         ScheduledDraftCapture.Refused(R.string.scheduled_draft_changed)
+                    }
+
+                    isPhotoAlbumDraft(text) -> {
+                        ScheduledDraftCapture.Refused(R.string.scheduled_photo_album_unsupported)
                     }
 
                     else -> {

@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import io.github.trevarj.motd.data.db.ComposerDraftEntity
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.TimelineEventId
+import io.github.trevarj.motd.irc.format.parseIrcFormatting
+import io.github.trevarj.motd.irc.format.plainIrcText
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -109,10 +111,12 @@ class ComposerDraftStore
         internal suspend fun appendSharedLinks(
             bufferId: Long,
             urls: List<String>,
+            asAlbum: Boolean = false,
         ): ComposerDraftEntity? =
             db.withTransaction {
                 val existing = loadDraft(bufferId)
-                saveDraft(bufferId, appendSharedDraftLines(existing?.text.orEmpty(), urls), existing?.replyToEventId)
+                val text = appendSharedDraftLinks(existing?.text.orEmpty(), urls, asAlbum) ?: return@withTransaction null
+                saveDraft(bufferId, text, existing?.replyToEventId)
             }
 
         /** Atomically append a failed first notification reply without replacing composer edits. */
@@ -180,6 +184,39 @@ internal fun appendSharedDraftLines(
         if (isNotEmpty() && last() != '\n') append('\n')
         urls.joinTo(this, "\n")
     }
+
+internal fun appendSharedDraftLinks(
+    existing: String,
+    urls: List<String>,
+    asAlbum: Boolean,
+): String? {
+    if (!asAlbum) return appendSharedDraftLines(existing, urls)
+    if (urls.size < 2 || '\r' in existing || '\n' in existing) return null
+    val draft =
+        buildString {
+            append(existing)
+            if (isNotEmpty() && last() != ' ' && last() != '\t') append(' ')
+            urls.joinTo(this, " ")
+        }
+    val message = parseCommand(draft) as? ChatCommand.Message ?: return null
+    return draft.takeIf { outgoingPhotoAlbumUrls(message.text) == urls }
+}
+
+internal fun outgoingPhotoAlbumUrls(text: String): List<String> = if (text.startsWith("/me ")) emptyList() else photoAlbumUrls(plainIrcText(text))
+
+internal fun isPhotoAlbumDraft(raw: String): Boolean = (parseCommand(raw) as? ChatCommand.Message)?.let { outgoingPhotoAlbumUrls(it.text).isNotEmpty() } == true
+
+internal fun separatePhotoAlbumDraft(raw: String): String? {
+    val formatted = parseIrcFormatting(raw)
+    val urls = photoAlbumUrls(formatted.visibleText)
+    if (urls.isEmpty()) return null
+    var start = formatted.visibleText.length
+    for (url in urls.asReversed()) {
+        start = formatted.visibleText.lastIndexOf(url, start - url.length)
+    }
+    val captionEnd = formatted.visibleToRaw[start]
+    return appendSharedDraftLines(raw.substring(0, captionEnd).trimEnd(), urls)
+}
 
 /** Append a failed reply to whatever the composer already holds, preserving both. */
 internal fun mergeRejectedReply(

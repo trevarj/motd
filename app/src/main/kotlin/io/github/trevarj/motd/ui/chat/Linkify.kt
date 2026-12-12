@@ -26,6 +26,7 @@ data class MessageUrls(
     val mediaUrls: List<String>,
     val linkUrl: String?,
     val audio: List<AudioAttachment> = emptyList(),
+    internal val albumUrls: List<String> = emptyList(),
 ) {
     companion object {
         val Empty = MessageUrls(mediaUrls = emptyList(), linkUrl = null, audio = emptyList())
@@ -209,6 +210,24 @@ fun isImageUrl(url: String): Boolean = urlExtension(url) in IMAGE_EXT
 /** True when [url]'s path ends in a directly playable video extension. */
 fun isVideoUrl(url: String): Boolean = urlExtension(url) in VIDEO_EXT
 
+internal fun photoAlbumUrls(text: String): List<String> {
+    val photos = mutableListOf<String>()
+    var end = text.indexOfLast { !it.isWhitespace() } + 1
+    while (end > 0) {
+        var start = end
+        while (start > 0 && !text[start - 1].isWhitespace()) start--
+        val url = text.substring(start, end)
+        if (!url.isHttpLink() || !isImageUrl(url) || !hasServerAuthority(url)) break
+        photos.add(url)
+        end = start
+        while (end > 0 && (text[end - 1] == ' ' || text[end - 1] == '\t')) end--
+    }
+    if (photos.size < 2) return emptyList()
+    photos.reverse()
+    val bodyUrls = plainBodyUrls(text).iterator()
+    return if (photos.all { bodyUrls.hasNext() && bodyUrls.next() == it } && !bodyUrls.hasNext()) photos else emptyList()
+}
+
 private fun urlExtension(url: String): String =
     try {
         URI(url)
@@ -270,6 +289,7 @@ internal fun messageUrls(
     return if (media.isEmpty() && link == null && audio.isEmpty()) {
         MessageUrls.Empty
     } else {
-        MessageUrls(media, link, audio)
+        val album = if (media.size >= 2 && link == null && audio.isEmpty() && photoAlbumUrls(text) == media) media else emptyList()
+        MessageUrls(media, link, audio, album)
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -175,7 +176,6 @@ fun ImageViewerScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ImageViewerContent(
     model: ImageRequest,
@@ -188,21 +188,38 @@ internal fun ImageViewerContent(
             rememberZoomableState(ZoomSpec(maxZoomFactor = MAX_IMAGE_SCALE)),
         ),
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var chromeVisible by remember { mutableStateOf(true) }
+    ImageViewerFrame(onBack, onShare, onSave, onCopy, chromeVisible = chromeVisible) {
+        FittedZoomableImage(model, state, onClick = { chromeVisible = !chromeVisible })
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ImageViewerFrame(
+    onBack: () -> Unit,
+    onShare: () -> Unit,
+    onSave: suspend () -> ImageSaveFeedback,
+    onCopy: suspend () -> ImageSaveFeedback,
+    modifier: Modifier = Modifier,
+    chromeVisible: Boolean = true,
+    mediaActionsEnabled: Boolean = true,
+    title: @Composable () -> Unit = {},
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val scope = rememberCoroutineScope()
     var feedback by remember { mutableStateOf<Int?>(null) }
     var feedbackTag by remember { mutableStateOf(IMAGE_VIEWER_SAVE_FEEDBACK_TAG) }
     var mediaInProgress by remember { mutableStateOf(false) }
 
     Box(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .background(Color.Black),
         contentAlignment = Alignment.Center,
     ) {
-        FittedZoomableImage(model, state, onClick = { chromeVisible = !chromeVisible })
+        content()
 
         // Fade only: the chrome overlays the image, so the default expand/shrink would clip the
         // bar diagonally toward its top-start corner instead of dissolving in place.
@@ -213,7 +230,7 @@ internal fun ImageViewerContent(
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             TopAppBar(
-                title = {},
+                title = title,
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -232,7 +249,7 @@ internal fun ImageViewerContent(
                         )
                     }
                     IconButton(
-                        enabled = !mediaInProgress,
+                        enabled = mediaActionsEnabled && !mediaInProgress,
                         onClick = {
                             feedback = null
                             feedbackTag = IMAGE_VIEWER_COPY_FEEDBACK_TAG
@@ -267,7 +284,7 @@ internal fun ImageViewerContent(
                     // so hide Save there rather than request a legacy permission.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         IconButton(
-                            enabled = !mediaInProgress,
+                            enabled = mediaActionsEnabled && !mediaInProgress,
                             onClick = {
                                 feedback = null
                                 feedbackTag = IMAGE_VIEWER_SAVE_FEEDBACK_TAG
@@ -392,13 +409,14 @@ internal fun LocalImageReviewDialog(
 }
 
 @Composable
-private fun FittedZoomableImage(
+internal fun FittedZoomableImage(
     model: ImageRequest,
     state: ZoomableImageState =
         rememberZoomableImageState(
             rememberZoomableState(ZoomSpec(maxZoomFactor = MAX_IMAGE_SCALE)),
         ),
     onClick: ((Offset) -> Unit)? = null,
+    cacheMissContent: @Composable (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     // Telephoto reports when an image is displayed but not why one failed, so the request listener
@@ -439,6 +457,10 @@ private fun FittedZoomableImage(
     )
 
     when {
+        cacheMissContent != null && !state.isImageDisplayed -> {
+            cacheMissContent()
+        }
+
         loadFailed -> {
             Text(
                 text = stringResource(R.string.image_viewer_load_failed),
@@ -469,7 +491,7 @@ private fun ZoomableState.currentTransform(): ImageViewerTransform {
 }
 
 /** Share the image URL via a plain-text intent (viewers resolve the link). */
-private fun shareImage(
+internal fun shareImage(
     context: Context,
     url: String,
 ) {
@@ -488,7 +510,7 @@ private fun shareImage(
  * Only called on API 29+ (the caller hides Save below Q).
  */
 @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
-private suspend fun saveImage(
+internal suspend fun saveImage(
     context: Context,
     url: String,
     callFactory: Call.Factory?,

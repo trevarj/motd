@@ -35,6 +35,7 @@ import io.github.trevarj.motd.audio.AudioMetadata
 import io.github.trevarj.motd.audio.NetworkMediaHttp
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
+import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.repo.CachedLinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreview
@@ -45,6 +46,7 @@ import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
 import io.github.trevarj.motd.ui.components.LocalOpenIrcChannelLink
 import io.github.trevarj.motd.ui.components.RoutedInlineMediaFixture
+import io.github.trevarj.motd.ui.imageviewer.LocalOpenPhotoAlbum
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
@@ -593,6 +595,104 @@ class RemoteMediaTimelineTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w411dp-h891dp")
+    fun albumKeepsCaptionBelowTilesAndConsentScopedToOnePhoto() {
+        RoutedInlineMediaFixture().use { fixture ->
+            fixture.server.enqueue(MockResponse().setResponseCode(503))
+            fixture.server.enqueue(imageResponse())
+            val prefix = "http://media.invalid/${UUID.randomUUID()}"
+            val urls = List(3) { "$prefix/$it.png" }
+            val caption = "A day outside"
+            val raw = "$caption ${urls.joinToString(" ")}"
+            val density = mutableStateOf(LayoutDensity.COMFORTABLE)
+            val showImages = mutableStateOf(true)
+            val selecting = mutableStateOf(false)
+            val fools = mutableStateOf(emptySet<String>())
+            val opened = mutableListOf<Int?>()
+            val longPressed = mutableListOf<MessageEntity>()
+            render(
+                automatic = false,
+                networkId = fixture.networkId,
+                networkMediaHttp = fixture.http,
+                text = raw,
+                showImages = { showImages.value },
+                layoutDensity = { density.value },
+                selectionMessageId = { if (selecting.value) 1L else null },
+                blurredFools = { fools.value },
+                onLongPress = longPressed::add,
+                loadPreview = { _, _ -> error("Album URLs must not request metadata") },
+                openAlbum = { ordered, network, index, automatic ->
+                    assertEquals(urls, ordered)
+                    assertEquals(fixture.networkId, network)
+                    assertEquals(false, automatic)
+                    opened += index
+                },
+            )
+
+            awaitTag("photo-album")
+            val first = compose.onNodeWithTag("photo-album-tile-0", useUnmergedTree = true)
+            val second = compose.onNodeWithTag("photo-album-tile-1", useUnmergedTree = true)
+            val third = compose.onNodeWithTag("photo-album-tile-2", useUnmergedTree = true)
+            for (layout in LayoutDensity.entries) {
+                compose.runOnIdle { density.value = layout }
+                val firstBounds = first.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                val secondBounds = second.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                val thirdBounds = third.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                val body = compose.onNodeWithText(caption, useUnmergedTree = true).assertIsDisplayed()
+                assertTrue(thirdBounds.bottom <= body.fetchSemanticsNode().boundsInRoot.top)
+                if (layout == LayoutDensity.COMPACT) {
+                    assertEquals(firstBounds.top, thirdBounds.top)
+                    assertEquals(firstBounds.width, firstBounds.height)
+                } else {
+                    assertEquals(firstBounds.top, secondBounds.top)
+                    assertEquals(firstBounds.bottom, thirdBounds.bottom)
+                    assertEquals(secondBounds.left, thirdBounds.left)
+                }
+                urls.forEach { compose.onNodeWithText(it, substring = true, useUnmergedTree = true).assertDoesNotExist() }
+            }
+
+            compose.onNodeWithTag("photo-album-overview", useUnmergedTree = true).performClick()
+            second.performTouchInput { longClick() }
+            compose.runOnIdle {
+                assertEquals(listOf<Int?>(null), opened)
+                assertEquals(raw, longPressed.single().text)
+                assertEquals(0, fixture.server.requestCount)
+            }
+            second.performClick()
+            awaitTag("inline_media_failed")
+            second.performClick()
+            awaitTag("inline_media_loaded")
+            second.performClick()
+            compose.runOnIdle {
+                assertEquals(listOf(null, 1), opened)
+                assertEquals(2, fixture.server.requestCount)
+                selecting.value = true
+            }
+            compose.onNodeWithTag("photo-album", useUnmergedTree = true).assertDoesNotExist()
+            urls.forEach { compose.onNodeWithText(it, substring = true, useUnmergedTree = true).assertIsDisplayed() }
+
+            compose.runOnIdle {
+                selecting.value = false
+                fools.value = setOf("alice")
+            }
+            compose.onNodeWithTag("chat_fool_reveal_m1", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("photo-album", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithText("media.invalid", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag("inline_media_loaded", useUnmergedTree = true).assertDoesNotExist()
+
+            compose.runOnIdle {
+                fools.value = emptySet()
+                showImages.value = false
+            }
+            compose.onNodeWithTag("photo-album", useUnmergedTree = true).assertDoesNotExist()
+            urls.forEach { compose.onNodeWithText(it, substring = true, useUnmergedTree = true).assertIsDisplayed() }
+            assertEquals(urls[1], fixture.server.takeRequest().path)
+            assertEquals(urls[1], fixture.server.takeRequest().path)
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w411dp-h891dp")
     fun automaticImagesAfterArticleLoadBothAndOpenTheirOwnViewer() {
         RoutedInlineMediaFixture().use { fixture ->
             fixture.server.enqueue(imageResponse())
@@ -838,6 +938,9 @@ class RemoteMediaTimelineTest {
         uriHandler: UriHandler? = null,
         openIrcLink: ((IrcChannelLink) -> Unit)? = null,
         showCallCards: () -> Boolean = { true },
+        selectionMessageId: () -> Long? = { null },
+        blurredFools: () -> Set<String> = { emptySet() },
+        openAlbum: (List<String>, Long?, Int?, Boolean) -> Unit = { _, _, _, _ -> },
     ) {
         val initialMessage = message(text)
         compose.setContent {
@@ -849,12 +952,16 @@ class RemoteMediaTimelineTest {
                     LocalCallCardOptions provides CallCardOptions(enabled = showCallCards()),
                     LocalNetworkMediaHttp provides networkMediaHttp,
                     LocalOpenIrcChannelLink provides openIrcLink,
+                    LocalOpenPhotoAlbum provides openAlbum,
                     LocalUriHandler provides (uriHandler ?: LocalUriHandler.current),
                 ) {
                     MessageList(
                         onOpenPalette = { _, _ -> },
                         items = pages.collectAsLazyPagingItems(),
                         listState = rememberLazyListState(),
+                        selectionMessageId = selectionMessageId(),
+                        fools = blurredFools(),
+                        foolsMode = FoolsMode.BLUR,
                         networkId = networkId,
                         readMarkerTime = null,
                         onLongPress = onLongPress,

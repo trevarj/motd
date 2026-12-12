@@ -493,6 +493,7 @@ fun MessageBubble(
     joinTwoLineBelow: Boolean = false,
     joinTwoLineMentionAbove: Boolean = false,
     joinTwoLineMentionBelow: Boolean = false,
+    albumUrls: List<String> = emptyList(),
 ) {
     // Production timelines pass a string from one list-scoped formatter. The fallback keeps
     // previews/direct callers source-compatible without making every real row query system time
@@ -618,6 +619,15 @@ fun MessageBubble(
         return
     }
 
+    val visibleAlbumUrls =
+        if (albumUrls.isNotEmpty() && kind == MessageKind.PRIVMSG &&
+            LocalMessageSelection.current == null && !LocalFoolBodyConcealment.current.concealed
+        ) {
+            albumUrls
+        } else {
+            emptyList()
+        }
+
     // COMPACT density = classic single-line IRC rendering (`nick: text`). Delegate the whole row to
     // the inline renderer; bubbles/avatars/alignment are the COMFORTABLE/TWO_LINE paradigm only.
     if (spacing.compact) {
@@ -642,6 +652,7 @@ fun MessageBubble(
             reply = reply,
             onReplyClick = onReplyClick,
             mediaUrls = mediaUrls,
+            albumUrls = visibleAlbumUrls,
             audioPreviewUrls = audioPreviewUrls,
             linkPreview = linkPreview,
             linkPreviewLoading = linkPreviewLoading,
@@ -696,6 +707,7 @@ fun MessageBubble(
             reply = reply,
             onReplyClick = onReplyClick,
             mediaUrls = mediaUrls,
+            albumUrls = visibleAlbumUrls,
             audioPreviewUrls = audioPreviewUrls,
             linkPreview = linkPreview,
             linkPreviewLoading = linkPreviewLoading,
@@ -901,6 +913,9 @@ fun MessageBubble(
             }
 
             reply?.let { ReplyMiniBubble(it, nickColors, onReplyClick, bubbleColor, dimmed) }
+            if (visibleAlbumUrls.isNotEmpty()) {
+                PhotoAlbumPreview(visibleAlbumUrls, networkId, textColor, onLongPress)
+            }
 
             if (text.isNotBlank()) {
                 val selecting = LocalMessageSelection.current != null
@@ -925,6 +940,7 @@ fun MessageBubble(
                         nickColors,
                         text,
                         mediaUrls,
+                        visibleAlbumUrls,
                         audioPreviewUrls,
                         linkColor,
                         mentionsActive,
@@ -961,7 +977,7 @@ fun MessageBubble(
                             highlightCaseMapping = highlightCaseMapping,
                             receiptNickColor = nickColors::mention,
                             includeNonWebLinks = true,
-                        ).let { if (selecting) it else it.withoutPreviewUrls(mediaUrls, audioPreviewUrls) }
+                        ).let { if (selecting) it else it.withoutPreviewUrls(visibleAlbumUrls.ifEmpty { mediaUrls }, audioPreviewUrls) }
                     }
                 if (body.isNotBlank()) {
                     FoolBodyText(
@@ -2017,6 +2033,7 @@ private fun TwoLineMessageRow(
     reply: ReplyPreviewData? = null,
     onReplyClick: (() -> Unit)? = null,
     mediaUrls: List<String> = emptyList(),
+    albumUrls: List<String> = emptyList(),
     audioPreviewUrls: List<String> = emptyList(),
     linkPreview: LinkPreview? = null,
     linkPreviewLoading: Boolean = false,
@@ -2203,6 +2220,10 @@ private fun TwoLineMessageRow(
                 )
             }
 
+            if (albumUrls.isNotEmpty()) {
+                PhotoAlbumPreview(albumUrls, networkId, bodyColor, onLongPress)
+            }
+
             if (text.isNotBlank()) {
                 val selecting = LocalMessageSelection.current != null
                 val linkColor = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, contrastRow)
@@ -2217,6 +2238,7 @@ private fun TwoLineMessageRow(
                         nickColors,
                         text,
                         mediaUrls,
+                        albumUrls,
                         audioPreviewUrls,
                         linkColor,
                         mentionsActive,
@@ -2252,7 +2274,7 @@ private fun TwoLineMessageRow(
                             highlightCaseMapping = highlightCaseMapping,
                             receiptNickColor = nickColors::mention,
                             includeNonWebLinks = true,
-                        ).let { if (selecting) it else it.withoutPreviewUrls(mediaUrls, audioPreviewUrls) }
+                        ).let { if (selecting) it else it.withoutPreviewUrls(albumUrls.ifEmpty { mediaUrls }, audioPreviewUrls) }
                     }
                 if (richBody.isNotBlank()) {
                     FoolBodyText(

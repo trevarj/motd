@@ -77,6 +77,32 @@ class LinkifyTest {
         assertEquals(MessageUrls.Empty, messageUrls("ordinary IRC line"))
     }
 
+    @Test fun groups_ordered_photo_links_at_the_end_of_one_logical_message() {
+        val first = "https://files.example/first.JPG?token=a%2Bb#full"
+        val second = "https://other.example/second.webp"
+        val third = "http://other.example/third.png"
+        val photos = listOf(first, second, third)
+
+        assertEquals(photos, messageUrls("Harbour sunset $first $second $third").albumUrls)
+        assertEquals(listOf(first, second), messageUrls("$first $second").albumUrls)
+    }
+
+    @Test fun leaves_separate_lines_mixed_media_and_inline_code_out_of_albums() {
+        val first = "https://files.example/first.jpg"
+        val second = "https://files.example/second.jpg"
+
+        listOf(
+            "$first\n$second",
+            "$first $second out of order",
+            "https://files.example/clip.mp4 $first $second",
+            "https://files.example/article $first $second",
+            "irc://irc.example/#channel $first $second",
+            "$first, $second",
+            "`$first $second`",
+            "https:///first.jpg $second",
+        ).forEach { text -> assertTrue(text, messageUrls(text).albumUrls.isEmpty()) }
+    }
+
     @Test fun resolves_direct_videos_as_inline_media() {
         assertEquals(
             MessageUrls(

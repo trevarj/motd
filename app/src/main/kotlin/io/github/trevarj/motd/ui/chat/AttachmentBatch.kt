@@ -12,6 +12,7 @@ import io.github.trevarj.motd.attachment.UploadRecord
 import io.github.trevarj.motd.attachment.forBackend
 import io.github.trevarj.motd.attachment.guessMimeType
 import io.github.trevarj.motd.attachment.httpsUploadUri
+import io.github.trevarj.motd.attachment.isHostedImage
 import io.github.trevarj.motd.attachment.isVideoCompressionInputUri
 import io.github.trevarj.motd.attachment.normalizedConfig
 import io.github.trevarj.motd.attachment.sizeOrNull
@@ -75,6 +76,19 @@ internal data class AttachmentBatchReview(
 ) {
     val hasUploads: Boolean get() = rows.any { it.status is AttachmentBatchStatus.Uploaded }
     val hasCompression: Boolean get() = rows.any { it.compression != null }
+
+    fun photoUrls(): List<String> {
+        val urls = mutableListOf<String>()
+        for ((index, row) in rows.withIndex()) {
+            val isPhoto = row.source?.isHostedImage() ?: (request.files[index].mimeType?.startsWith("image/", ignoreCase = true) == true)
+            if (!isPhoto) return emptyList()
+            val record = (row.status as? AttachmentBatchStatus.Uploaded)?.record ?: continue
+            if (record.mimeType?.startsWith("image/", ignoreCase = true) != true) return emptyList()
+            urls += record.url
+        }
+        if (urls.size < 2) return emptyList()
+        return urls.takeIf { photoAlbumUrls(it.joinToString(" ")) == it }.orEmpty()
+    }
 
     fun withoutCompression(): AttachmentBatchReview = if (hasCompression) copy(rows = rows.map(AttachmentBatchRow::withoutCompression)) else this
 }

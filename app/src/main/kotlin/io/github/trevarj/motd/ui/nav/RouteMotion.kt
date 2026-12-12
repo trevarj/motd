@@ -100,4 +100,4 @@ internal fun MotdRouteHost(
 
 private fun NavDestination.isWorkspace(): Boolean = hasRoute<ChatRoute>() || hasRoute<ChatListRoute>() || hasRoute<DickordPortalRoute>()
 
-private fun NavDestination.isViewer(): Boolean = hasRoute<ImageViewerRoute>() || hasRoute<VideoViewerRoute>()
+private fun NavDestination.isViewer(): Boolean = hasRoute<ImageViewerRoute>() || hasRoute<PhotoAlbumViewerRoute>() || hasRoute<VideoViewerRoute>()

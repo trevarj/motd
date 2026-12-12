@@ -946,6 +946,7 @@ internal fun ChatScreen(
         composerUpload = composerUpload,
         onBeginComposerUpload = viewModel::beginComposerUpload,
         onAppendSharedLinks = viewModel::appendSharedLinks,
+        onSeparatePhotoAlbum = viewModel::separatePhotoAlbum,
         scheduledComposer = scheduledComposer,
         aiTextState = aiTextState,
         aiTextEnabled = AiFeature.TEXT_TOOLS in aiLabsState.enabledFeatures,
@@ -1584,7 +1585,8 @@ internal fun ChatContent(
     composerDraft: ComposerDraftState = ComposerDraftState(),
     composerUpload: ComposerUploadCompletion? = null,
     onBeginComposerUpload: ((Long, String?) -> ComposerUploadAttempt)? = null,
-    onAppendSharedLinks: suspend (Long, List<String>) -> Boolean = { _, _ -> false },
+    onAppendSharedLinks: suspend (Long, List<String>, Boolean) -> Boolean = { _, _, _ -> false },
+    onSeparatePhotoAlbum: (ChatUiEvent.PhotoAlbumRejected) -> Unit = {},
     aiTextState: AiTextUiState = AiTextUiState.Closed,
     aiTextEnabled: Boolean = false,
     onAiComposer: () -> Unit = {},
@@ -2098,12 +2100,8 @@ internal fun ChatContent(
         var uploadCurrentDraftDirectly by key(traceBufferId) { rememberSaveable { mutableStateOf(false) } }
         // A shared or pasted file opens the same upload confirmation without changing the draft.
         var sharedFile by remember(traceBufferId) { mutableStateOf<PendingShare.File?>(null) }
-        val attachmentBatch =
-            attachmentViewModel
-                ?.batchRequest
-                ?.collectAsStateWithLifecycle()
-                ?.value
-                ?.takeIf { it.bufferId == traceBufferId }
+        val activeAttachmentBatch = attachmentViewModel?.batchRequest?.collectAsStateWithLifecycle()?.value
+        val attachmentBatch = activeAttachmentBatch?.takeIf { it.bufferId == traceBufferId }
         val activeComposerUpload = composerUpload?.takeIf { it.roomId == traceBufferId }
         var pendingComposerUploadId by key(traceBufferId) { rememberSaveable { mutableStateOf<Long?>(null) } }
         LaunchedEffect(activeComposerUpload?.id, pendingComposerUploadId) {
@@ -2702,6 +2700,10 @@ internal fun ChatContent(
                         stringResource(R.string.chat_send_rejected)
                     }
 
+                    is ChatUiEvent.PhotoAlbumRejected -> {
+                        stringResource(R.string.chat_photo_album_does_not_fit)
+                    }
+
                     ChatUiEvent.SendDropped -> {
                         stringResource(R.string.chat_send_dropped)
                     }
@@ -2748,15 +2750,23 @@ internal fun ChatContent(
                 }
             }
         val retryLabel = stringResource(R.string.chat_retry)
+        val separateAlbumLabel = stringResource(R.string.chat_photo_album_separate_links)
         LaunchedEffect(uiEvent?.id) {
             val pending = uiEvent ?: return@LaunchedEffect
             val text = eventText ?: return@LaunchedEffect
-            val actionLabel = retryLabel.takeIf { pending.value.hasRetryAction() }
+            val albumRejection = pending.value as? ChatUiEvent.PhotoAlbumRejected
+            val actionLabel =
+                when {
+                    albumRejection?.draftRevision != null -> separateAlbumLabel
+                    pending.value.hasRetryAction() -> retryLabel
+                    else -> null
+                }
             val result =
                 snackbarHostState.showSnackbar(
                     message = text,
                     actionLabel = actionLabel,
                 )
+            if (result == SnackbarResult.ActionPerformed && albumRejection != null) onSeparatePhotoAlbum(albumRejection)
             handleChatUiEventResult(
                 event = pending,
                 actionPerformed = result == SnackbarResult.ActionPerformed,
@@ -4962,7 +4972,7 @@ internal fun ChatContent(
                                             if (!stageDirectShareForSend(temporaryShare.room.id, raw)) {
                                                 false
                                             } else {
-                                                if (isLongDraft(raw)) {
+                                                if (isLongDraft(raw) && !isPhotoAlbumDraft(raw)) {
                                                     composerText = TextFieldValue(raw, TextRange(raw.length))
                                                     longDraftPrompt = true
                                                 } else {
@@ -5035,7 +5045,7 @@ internal fun ChatContent(
                                         onSend = {
                                             val text = composerText.text
                                             if (plainIrcText(text).isNotBlank() && !isEbooksSearchOnly(text)) {
-                                                if (isLongDraft(text)) {
+                                                if (isLongDraft(text) && !isPhotoAlbumDraft(text)) {
                                                     AutoFollowTrace.record("long_draft_prompt_open", traceBufferId, traceSessionId)
                                                     longDraftPrompt = true
                                                 } else {
@@ -5815,9 +5825,16 @@ internal fun ChatContent(
                     canAddLinks = composerDraft.hydrated,
                     onFinished = { links ->
                         links.isEmpty() ||
-                            (attachmentBatch.bufferId == latestAttachmentRoom && onAppendSharedLinks(attachmentBatch.bufferId, links))
+                            (attachmentBatch.bufferId == latestAttachmentRoom && onAppendSharedLinks(attachmentBatch.bufferId, links, false))
                     },
                     viewModel = attachmentViewModel,
+                    currentDraft = composerText.text,
+                    onAddAlbum =
+                        if (state.buffer?.type == BufferType.CHANNEL || state.buffer?.type == BufferType.QUERY) {
+                            { links -> attachmentBatch.bufferId == latestAttachmentRoom && onAppendSharedLinks(attachmentBatch.bufferId, links, true) }
+                        } else {
+                            null
+                        },
                 )
             }
         } else if (attachmentSheetOpen) {
@@ -5862,6 +5879,21 @@ internal fun ChatContent(
                 },
                 onDirectFile = onSendDccFile,
                 viewModel = attachmentViewModel ?: hiltViewModel(),
+                onMultiplePhotos =
+                    if (attachmentViewModel != null && traceBufferId != null && activeAttachmentBatch == null &&
+                        (state.buffer?.type == BufferType.CHANNEL || state.buffer?.type == BufferType.QUERY)
+                    ) {
+                        { photos ->
+                            if (traceBufferId == latestAttachmentRoom) {
+                                attachmentViewModel.queueBatch(traceBufferId, photos.map { PendingShare.File(it, "image/*") })
+                                attachmentSheetOpen = false
+                                uploadCurrentDraftDirectly = false
+                                sharedFile = null
+                            }
+                        }
+                    } else {
+                        null
+                    },
                 prepareUploadCompletion =
                     if (traceBufferId != null && onBeginComposerUpload != null) {
                         { replacedDraft ->

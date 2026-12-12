@@ -122,6 +122,13 @@ class ContentPreviewPolicyTest {
     }
 
     @Test
+    fun disabling_images_also_disables_albums() {
+        val parsed = messageUrls("Caption https://example.test/one.png https://example.test/two.jpg")
+        assertEquals(parsed.mediaUrls, parsed.gated(showImages = true, showLinkPreviews = false).albumUrls)
+        assertEquals(MessageUrls.Empty, parsed.gated(showImages = false, showLinkPreviews = true))
+    }
+
+    @Test
     fun disabling_images_removes_link_card_thumbnail_but_keeps_metadata() {
         val preview =
             LinkPreview(
