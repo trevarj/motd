@@ -77,6 +77,7 @@ import io.github.trevarj.motd.audio.AudioAttachment
 import io.github.trevarj.motd.audio.AudioPlaybackState
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
+import io.github.trevarj.motd.data.prefs.AvatarShape
 import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
@@ -953,7 +954,8 @@ class MessageBubbleFooterUiTest {
                 MotdTheme(
                     dynamicColor = false,
                     layoutDensity = LayoutDensity.TWO_LINE,
-                    avatarStyle = AvatarStyle.NONE,
+                    avatarStyle = AvatarStyle.INITIALS,
+                    avatarShape = AvatarShape.SQUARE,
                     nicknameBackgroundsEnabled = false,
                     twoLineMessageBorders = borders.value,
                 ) {
@@ -1013,6 +1015,15 @@ class MessageBubbleFooterUiTest {
         assertTrue("ordinary outlines are visible but faint", contrastRatio(faint, backing) in 1.15..1.35)
 
         assertEquals(bottom(0), top(1))
+        val bodies = compose.onAllNodesWithTag("message_two_line_body", useUnmergedTree = true)
+        assertEquals("joined bottom keeps the original 2dp inset", 4f, rowBounds[0].bottom - bodies[0].fetchSemanticsNode().boundsInRoot.bottom, 0f)
+        assertEquals("joined top keeps the original 2dp inset", 4f, bodies[1].fetchSemanticsNode().boundsInRoot.top - rowBounds[1].top, 0f)
+        assertEquals("exposed bottom has 6dp of inner clearance", 12f, rowBounds[4].bottom - bodies[4].fetchSemanticsNode().boundsInRoot.bottom, 0f)
+        val avatarCenterX = 44
+        for (pixels in listOf(on, off)) {
+            assertEquals("backing is clear just above the avatar's 6dp inset", backing, pixels[avatarCenterX, top(0) + 11])
+            assertTrue("avatar begins at its 6dp inset with or without borders", pixels[avatarCenterX, top(0) + 12] != backing)
+        }
         for (y in top(1) - 2..top(1) + 1) {
             assertEquals("no horizontal seam inside an ordinary turn", backing, on[center, y])
             assertEquals("the ordinary side border is continuous at the join", faint, on[8, y])
@@ -1511,7 +1522,13 @@ class MessageBubbleFooterUiTest {
             assertTrue("$layout marker precedes the paragraph and metadata trails it", bounds.right <= textBounds.left && textBounds.right <= clock.left)
             assertTrue("$layout marker fits within the first line", bounds.center.y in textBounds.top..textBounds.bottom)
             val sample = compose.onNodeWithTag("sample")
-            val origin = sample.fetchSemanticsNode().boundsInRoot.topLeft
+            val sampleBounds = sample.fetchSemanticsNode().boundsInRoot
+            if (layout == LayoutDensity.TWO_LINE) {
+                val inset = with(compose.density) { 7.dp.roundToPx().toFloat() }
+                assertEquals("Two Line ACTION has top cap clearance", inset, minOf(bounds.top, textBounds.top, clock.top) - sampleBounds.top, 0f)
+                assertEquals("Two Line ACTION has bottom cap clearance", inset, sampleBounds.bottom - maxOf(bounds.bottom, textBounds.bottom, clock.bottom), 0f)
+            }
+            val origin = sampleBounds.topLeft
             val pixels = sample.captureToImage().toPixelMap()
             val center = bounds.center - origin
             val corner = bounds.topLeft - origin + Offset(bounds.width / 7f, bounds.height / 7f)

@@ -1492,6 +1492,7 @@ private fun ActionMessageRow(
         }
     val backingInset = if (spacing.twoLine) TwoLineBackingInset else 0.dp
     val backingShape = if (spacing.twoLine) TwoLineSingleBacking else RectangleShape
+    val actionVPad = spacing.actionVPad + if (spacing.twoLine) TwoLineCapVPad else 0.dp
 
     // The caller's modifier carries the stable per-message semantics. Keep the ACTION-specific
     // identity on a nested layout node so its test tag does not compete with that message tag.
@@ -1531,7 +1532,7 @@ private fun ActionMessageRow(
                         onLongPress = onLongPress,
                         onLongPressLabel = onLongPressLabel ?: actionsLabel,
                     ),
-            contentModifier = Modifier.padding(horizontal = spacing.messageOuterHPad, vertical = spacing.actionVPad),
+            contentModifier = Modifier.padding(horizontal = spacing.messageOuterHPad, vertical = actionVPad),
             parentColor = contrastRow,
             sourceWrapper = sourceWrapper,
             trailingContent = trailingContent,
@@ -1787,6 +1788,7 @@ private val TwoLineSingleBacking = RoundedCornerShape(12.dp)
 private val TwoLineStartBacking = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
 private val TwoLineEndBacking = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
 private val TwoLineBackingInset = 4.dp
+private val TwoLineCapVPad = 4.dp
 
 @Composable
 private fun Modifier.twoLineMessageBorder(
@@ -2103,7 +2105,13 @@ private fun TwoLineMessageRow(
                 onLongPress = onLongPress,
                 onLongPressLabel = onLongPressLabel ?: actionsLabel,
             ),
-        contentModifier = Modifier.padding(horizontal = spacing.messageOuterHPad, vertical = spacing.bubbleRowVPad),
+        contentModifier =
+            Modifier.padding(
+                start = spacing.messageOuterHPad,
+                top = spacing.bubbleRowVPad + if (joinAbove) 0.dp else TwoLineCapVPad,
+                end = spacing.messageOuterHPad,
+                bottom = spacing.bubbleRowVPad + if (joinBelow) 0.dp else TwoLineCapVPad,
+            ),
         parentColor = contrastRow,
         sourceWrapper = sourceWrapper,
         trailingContent =
