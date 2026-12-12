@@ -953,6 +953,7 @@ internal fun actionFamilyLabel(family: GestureActionFamily): Int =
     when (family) {
         GestureActionFamily.OPEN_CHAT -> R.string.gesture_action_open_chat
         GestureActionFamily.OPEN_CHAT_LIST -> R.string.gesture_action_open_chat_list
+        GestureActionFamily.SWAP_CHATS -> R.string.gesture_action_swap_chats
         GestureActionFamily.NEXT_UNREAD -> R.string.gesture_action_next_unread
         GestureActionFamily.MARK_ALL_READ -> R.string.gesture_action_mark_all_read
         GestureActionFamily.OPEN_SEARCH -> R.string.gesture_action_open_search
@@ -974,6 +975,8 @@ internal fun providerKindLabel(kind: GestureProviderKind): Int =
         GestureProviderKind.PINNED_CHATS -> R.string.gesture_provider_pinned
         GestureProviderKind.UNREAD_CHATS -> R.string.gesture_provider_unread
         GestureProviderKind.RECENT_DMS -> R.string.gesture_provider_recent_dms
+        GestureProviderKind.RECENTLY_VISITED -> R.string.gesture_provider_recently_visited
+        GestureProviderKind.UNFINISHED_REPLIES -> R.string.gesture_provider_unfinished_replies
         GestureProviderKind.FRIENDS -> R.string.gesture_provider_friends
         GestureProviderKind.NETWORKS -> R.string.gesture_provider_networks
         GestureProviderKind.UNKNOWN -> R.string.gesture_provider_unknown

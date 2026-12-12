@@ -35,6 +35,9 @@ sealed interface GestureAction {
     @Serializable
     data object NextUnread : GestureAction
 
+    @Serializable
+    data object SwapChats : GestureAction
+
     /** Back out to the chat list. */
     @Serializable
     data object OpenChatList : GestureAction
@@ -109,6 +112,7 @@ object GestureActionSerializer : KSerializer<GestureAction> {
     private const val OPEN_SEARCH = "openSearch"
     private const val CHANNEL_INFO_CURRENT = "channelInfoCurrent"
     private const val NEXT_UNREAD = "nextUnread"
+    private const val SWAP_CHATS = "swapChats"
     private const val OPEN_CHAT_LIST = "openChatList"
     private const val INSERT_MENTION = "insertMention"
     private const val INSERT_SNIPPET = "insertSnippet"
@@ -146,6 +150,10 @@ object GestureActionSerializer : KSerializer<GestureAction> {
 
                 is GestureAction.NextUnread -> {
                     json.typed(NEXT_UNREAD, GestureAction.NextUnread.serializer(), value)
+                }
+
+                is GestureAction.SwapChats -> {
+                    json.typed(SWAP_CHATS, GestureAction.SwapChats.serializer(), value)
                 }
 
                 is GestureAction.OpenChatList -> {
@@ -212,6 +220,7 @@ object GestureActionSerializer : KSerializer<GestureAction> {
                 OPEN_SEARCH -> GestureAction.OpenSearch.serializer()
                 CHANNEL_INFO_CURRENT -> GestureAction.ChannelInfoCurrent.serializer()
                 NEXT_UNREAD -> GestureAction.NextUnread.serializer()
+                SWAP_CHATS -> GestureAction.SwapChats.serializer()
                 OPEN_CHAT_LIST -> GestureAction.OpenChatList.serializer()
                 INSERT_MENTION -> GestureAction.InsertMention.serializer()
                 INSERT_SNIPPET -> GestureAction.InsertSnippet.serializer()

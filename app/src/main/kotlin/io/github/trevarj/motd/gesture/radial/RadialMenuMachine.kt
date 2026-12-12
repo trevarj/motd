@@ -39,6 +39,8 @@ data class RadialEntry(
     val action: GestureAction? = null,
     /** True for the synthetic "More…" slice, which continues a ring rather than nesting a new level. */
     val overflow: Boolean = false,
+    val supportingLabel: String? = null,
+    val isBranch: Boolean = children.isNotEmpty(),
 )
 
 /** One open ring. */

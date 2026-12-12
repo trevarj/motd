@@ -134,6 +134,11 @@ monochrome shape of the launcher artwork; Android controls its tint and system a
 
 ## Chat navigation
 
+In **Settings → Labs → Gestures**, turn on the **Gesture orb**. Tap it to open
+labeled shortcuts, hold and slide to choose one directly, or drag before the
+hold to move the orb. **Configure menu** can add **Swap chats**, **Recently visited**,
+or **Unfinished replies** without replacing the built-in shortcuts.
+
 The drawer's Networks header shows total mentions, not total unread messages.
 Per-network unread badges and the scoped Mark all as read action remain available.
 The chat-list overflow shows **Unread Chats** only when the current folder or

@@ -408,6 +408,7 @@ class GestureMenuEditorViewModelTest {
             listOf(
                 GestureAction.OpenChat(3L),
                 GestureAction.OpenChatList,
+                GestureAction.SwapChats,
                 GestureAction.NextUnread,
                 GestureAction.MarkAllRead,
                 GestureAction.OpenSearch,

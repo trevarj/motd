@@ -39,6 +39,7 @@ class GestureMenuSerializationTest {
                 GestureAction.OpenSearch,
                 GestureAction.ChannelInfoCurrent,
                 GestureAction.NextUnread,
+                GestureAction.SwapChats,
                 GestureAction.OpenChatList,
                 GestureAction.InsertMention("trev"),
                 GestureAction.InsertSnippet("brb"),
@@ -67,6 +68,23 @@ class GestureMenuSerializationTest {
             )
 
         assertEquals(config, decodeGestureMenu(encodeGestureMenu(config)))
+    }
+
+    @Test fun chatShortcutsKeepStableWireNamesAndDoNotPersistSupportingLabels() {
+        val source =
+            """
+            {"version":1,"root":{"id":"root","label":"Menu","icon":"MENU","children":[
+            {"type":"leaf","id":"swap","label":"Swap","icon":"BOLT","action":{"type":"swapChats"}},
+            {"type":"provider","id":"recent","label":"Recent","icon":"CHAT","kind":"RECENTLY_VISITED","limit":6},
+            {"type":"provider","id":"drafts","label":"Drafts","icon":"CHAT","kind":"UNFINISHED_REPLIES","limit":6}]}}
+            """.trimIndent().replace("\n", "")
+        val config = decodeGestureMenu(source)
+        val (swap, recent, drafts) = config.root.children
+        assertEquals(GestureAction.SwapChats, (swap as GestureNode.Leaf).action)
+        assertEquals(GestureProviderKind.RECENTLY_VISITED, (recent as GestureNode.Provider).kind)
+        assertEquals(GestureProviderKind.UNFINISHED_REPLIES, (drafts as GestureNode.Provider).kind)
+        val withSubtitle = config.updateNode("swap") { swap.copy(supportingLabel = "Example network") }
+        assertEquals(source, encodeGestureMenu(withSubtitle))
     }
 
     /** The whole point: an unknown node and an unknown action re-encode exactly as they arrived. */

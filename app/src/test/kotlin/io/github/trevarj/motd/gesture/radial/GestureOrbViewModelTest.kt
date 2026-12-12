@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.gesture.radial
 
+import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MotdDatabase
+import io.github.trevarj.motd.data.db.RoomEntity
 import io.github.trevarj.motd.data.db.inMemoryDb
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.gesture.FakeAppearance
@@ -13,10 +15,12 @@ import io.github.trevarj.motd.gesture.FakeReadMarkers
 import io.github.trevarj.motd.gesture.FakeSettings
 import io.github.trevarj.motd.gesture.GestureAction
 import io.github.trevarj.motd.gesture.GestureActionDispatcher
+import io.github.trevarj.motd.gesture.GestureChatHistory
 import io.github.trevarj.motd.gesture.GestureIcon
 import io.github.trevarj.motd.gesture.GestureMenuConfig
 import io.github.trevarj.motd.gesture.GestureMenuProviders
 import io.github.trevarj.motd.gesture.GestureNode
+import io.github.trevarj.motd.gesture.GestureProviderKind
 import io.github.trevarj.motd.gesture.chatRow
 import io.github.trevarj.motd.gesture.readyState
 import io.github.trevarj.motd.gesture.testNetwork
@@ -124,6 +128,47 @@ class GestureOrbViewModelTest {
             assertEquals(listOf(GestureAction.DisconnectNetwork(1L)), networks.children.map { it.action })
         }
 
+    @Test fun `the visit list samples distinct foreground rooms only while enabled`() =
+        runTest {
+            val config =
+                GestureMenuConfig(
+                    root =
+                        GestureNode.Submenu(
+                            "root",
+                            "Menu",
+                            children = listOf(GestureNode.Provider("recent", "Recent", kind = GestureProviderKind.RECENTLY_VISITED)),
+                        ),
+                )
+            val world = world(config)
+            val networkId = db.networkDao().insert(testNetwork(1L, "Libera"))
+
+            suspend fun room(name: String): Long = db.bufferDao().insert(RoomEntity(networkId = networkId, name = name, displayName = name, type = BufferType.CHANNEL))
+
+            val beforeEnable = room("#before")
+            val previous = room("#previous")
+            val current = room("#current")
+            world.foreground.set(beforeEnable)
+            runCurrent()
+            world.foreground.set(null)
+            world.prefs.enabledState.value = true
+            world.foreground.set(previous)
+            runCurrent()
+            world.foreground.set(null)
+            runCurrent()
+            world.foreground.set(current)
+            runCurrent()
+
+            val recent =
+                world.model
+                    .resolveMenu()
+                    .children
+                    .single()
+                    .children
+                    .single()
+            assertEquals(GestureAction.OpenChat(previous), recent.action)
+            assertEquals("Libera", recent.supportingLabel)
+        }
+
     @Test fun `a resolved submenu keeps its own leaves and their actions`() =
         runTest {
             val world = world()
@@ -166,6 +211,7 @@ class GestureOrbViewModelTest {
 
             assertTrue(friends.children.isEmpty())
             assertNull(friends.action)
+            assertTrue(friends.isBranch)
         }
 
     @Test fun `executing a slice goes through the dispatcher`() =
@@ -185,6 +231,7 @@ class GestureOrbViewModelTest {
         val connections: FakeConnections,
         val buffers: FakeBuffers,
         val networks: FakeNetworks,
+        val foreground: FakeForegroundBuffer,
     )
 
     private fun world(menu: GestureMenuConfig = GestureMenuConfig()): World {
@@ -193,6 +240,22 @@ class GestureOrbViewModelTest {
         val buffers = FakeBuffers()
         val networks = FakeNetworks()
         val settings = FakeSettings(Settings())
+        val drafts = ComposerDraftStore(db)
+        val foreground = FakeForegroundBuffer()
+        val actions =
+            GestureActionDispatcher(
+                connections = connections,
+                buffers = buffers,
+                networks = networks,
+                drafts = drafts,
+                attachments = AttachmentRequestStore(),
+                appearance = FakeAppearance(),
+                foregroundBuffer = foreground,
+                readMarkers = FakeReadMarkers(),
+                defaultAwayMessage = { "Away" },
+                systemDark = { false },
+                chatHistory = GestureChatHistory(db.bufferDao()),
+            )
         val providers =
             GestureMenuProviders(
                 buffers = buffers,
@@ -200,19 +263,9 @@ class GestureOrbViewModelTest {
                 connections = connections,
                 settings = settings,
                 networkLeafLabel = { name, connected -> if (connected) "$name · disconnect" else "$name · connect" },
-            )
-        val actions =
-            GestureActionDispatcher(
-                connections = connections,
-                buffers = buffers,
-                networks = networks,
-                drafts = ComposerDraftStore(db),
-                attachments = AttachmentRequestStore(),
-                appearance = FakeAppearance(),
-                foregroundBuffer = FakeForegroundBuffer(null),
-                readMarkers = FakeReadMarkers(),
-                defaultAwayMessage = { "Away" },
-                systemDark = { false },
+                recentChats = actions::recentChats,
+                unfinishedReplies = { limit -> drafts.unfinishedReplies(actions.currentBufferId.value, limit) },
+                chatSupportingLabel = { row -> row.networkName },
             )
         val model =
             GestureOrbViewModel(
@@ -223,6 +276,6 @@ class GestureOrbViewModelTest {
                 appearance = FakeAppearance(),
                 backLabel = "Back",
             )
-        return World(model, prefs, connections, buffers, networks)
+        return World(model, prefs, connections, buffers, networks, foreground)
     }
 }

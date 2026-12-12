@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.res.Configuration
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.data.db.BufferDao
+import io.github.trevarj.motd.data.db.GestureChatRow
 import io.github.trevarj.motd.data.prefs.AppearancePrefs
 import io.github.trevarj.motd.data.prefs.PaletteMode
 import io.github.trevarj.motd.data.prefs.paletteSelection
@@ -62,6 +64,7 @@ class GestureActionDispatcher internal constructor(
     private val appearance: AppearancePrefs,
     foregroundBuffer: ForegroundBufferTracker,
     private val readMarkers: ReadMarkerSnapshotter,
+    private val chatHistory: GestureChatHistory,
     private val defaultAwayMessage: () -> String,
     private val systemDark: () -> Boolean,
 ) {
@@ -76,6 +79,7 @@ class GestureActionDispatcher internal constructor(
         appearance: AppearancePrefs,
         foregroundBuffer: ForegroundBufferTracker,
         readMarkers: ReadMarkerSnapshotter,
+        chatHistory: GestureChatHistory,
     ) : this(
         connections = connections,
         buffers = buffers,
@@ -85,6 +89,7 @@ class GestureActionDispatcher internal constructor(
         appearance = appearance,
         foregroundBuffer = foregroundBuffer,
         readMarkers = readMarkers,
+        chatHistory = chatHistory,
         defaultAwayMessage = { context.getString(R.string.gesture_away_default_message) },
         systemDark = {
             val mode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
@@ -107,6 +112,10 @@ class GestureActionDispatcher internal constructor(
     /** The conversation behind the orb, or null when no chat is on screen. */
     val currentBufferId: StateFlow<Long?> = foregroundBuffer.foregroundBufferId
 
+    fun recordChatVisit(bufferId: Long) = chatHistory.record(bufferId)
+
+    internal suspend fun recentChats(limit: Int): List<GestureChatRow> = chatHistory.recent(currentBufferId.value, limit)
+
     suspend fun execute(action: GestureAction): GestureActionResult =
         when (action) {
             is GestureAction.OpenChat -> {
@@ -127,6 +136,11 @@ class GestureActionDispatcher internal constructor(
 
             GestureAction.NextUnread -> {
                 nextUnread()
+            }
+
+            GestureAction.SwapChats -> {
+                val previous = recentChats(limit = 1).firstOrNull()
+                if (previous == null) GestureActionResult.Unavailable else navigate(GestureNavRequest.OpenChat(previous.bufferId))
             }
 
             is GestureAction.InsertMention -> {
@@ -319,3 +333,41 @@ class GestureActionDispatcher internal constructor(
         const val NAV_BUFFER = 4
     }
 }
+
+@Singleton
+class GestureChatHistory
+    @Inject
+    constructor(
+        private val buffers: BufferDao,
+    ) {
+        private val visited = ArrayDeque<Long>()
+
+        internal fun record(bufferId: Long) {
+            synchronized(visited) {
+                if (visited.firstOrNull() == bufferId) return
+                visited.remove(bufferId)
+                if (visited.size == MAX_VISITS) visited.removeLast()
+                visited.addFirst(bufferId)
+            }
+        }
+
+        internal suspend fun recent(
+            currentBufferId: Long?,
+            limit: Int,
+        ): List<GestureChatRow> {
+            val ids = synchronized(visited) { visited.toList() }
+            if (ids.isEmpty()) return emptyList()
+            val rows = buffers.visitedChats(ids, currentBufferId).associateBy { it.requestedId }
+            return buildList(limit) {
+                for (id in ids) {
+                    val row = rows[id] ?: continue
+                    if (none { it.bufferId == row.bufferId }) add(row)
+                    if (size == limit) break
+                }
+            }
+        }
+
+        private companion object {
+            const val MAX_VISITS = 32
+        }
+    }

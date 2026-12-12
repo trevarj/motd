@@ -5,21 +5,29 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
+import androidx.compose.ui.unit.LayoutDirection
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
@@ -28,9 +36,9 @@ import io.github.trevarj.motd.data.prefs.PaletteChoice
 import io.github.trevarj.motd.data.prefs.PaletteColors
 import io.github.trevarj.motd.data.prefs.PaletteDocument
 import io.github.trevarj.motd.data.prefs.PaletteMode
-import io.github.trevarj.motd.gesture.radial.GESTURE_MENU_A11Y_DIALOG_TAG
 import io.github.trevarj.motd.gesture.radial.GESTURE_MENU_SCRIM_TAG
 import io.github.trevarj.motd.gesture.radial.GESTURE_ORB_TAG
+import io.github.trevarj.motd.gesture.radial.GESTURE_PALETTE_TAG
 import io.github.trevarj.motd.gesture.radial.GestureMenuPreview
 import io.github.trevarj.motd.gesture.radial.GestureOrbSurface
 import io.github.trevarj.motd.gesture.radial.OrbPlacement
@@ -40,7 +48,11 @@ import io.github.trevarj.motd.gesture.radial.gestureMenuSliceTag
 import io.github.trevarj.motd.ui.settings.labs.IconPickerDialog
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.themeIdentityPalette
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,10 +60,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * The gesture orb overlay: gated by the lab flag, opening its ring on a hold, and swapping to a list
- * dialog when touch exploration is on.
- */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp")
@@ -77,6 +85,7 @@ class GestureOrbUiTest {
                         children =
                             listOf(
                                 RadialEntry("search", "Search", GestureIcon.SEARCH, action = GestureAction.OpenSearch),
+                                RadialEntry("people", "People", GestureIcon.FOLDER, isBranch = true),
                             ),
                     ),
                 ),
@@ -88,19 +97,24 @@ class GestureOrbUiTest {
         enabled: Boolean = true,
         accessible: Boolean = false,
         executed: MutableList<GestureAction> = mutableListOf(),
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        resolveMenu: suspend () -> RadialEntry = { menu },
     ) {
         compose.setContent {
             backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             MotdTheme(dynamicColor = false) {
-                GestureOrbSurface(
-                    enabled = enabled,
-                    placement = OrbPlacement(),
-                    accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                    resolveMenu = { menu },
-                    onExecute = { executed += it },
-                    onPlacementChange = {},
-                    accessible = accessible,
-                )
+                var placement by remember { mutableStateOf(OrbPlacement()) }
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    GestureOrbSurface(
+                        enabled = enabled,
+                        placement = placement,
+                        accent = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        resolveMenu = resolveMenu,
+                        onExecute = { executed += it },
+                        onPlacementChange = { placement = it },
+                        accessible = accessible,
+                    )
+                }
             }
         }
     }
@@ -228,18 +242,86 @@ class GestureOrbUiTest {
     }
 
     @Test
-    fun holdingTheOrb_opensTheRingWithASliceForEveryEntry() {
-        setSurface()
-
-        compose.onNodeWithTag(GESTURE_ORB_TAG).performTouchInput { down(center) }
-        compose.mainClock.advanceTimeBy(1_000)
-        compose.waitUntil(WAIT_MILLIS) {
-            compose.onAllNodesWithTag(GESTURE_MENU_SCRIM_TAG).fetchSemanticsNodes().isNotEmpty()
-        }
+    fun holdingTheOrb_opensTheRingButReleaseDoesNotOpenThePalette() {
+        val executed = mutableListOf<GestureAction>()
+        setSurface(executed = executed)
+        holdOrb()
 
         compose.onNodeWithTag(GESTURE_MENU_SCRIM_TAG).assertIsDisplayed()
         compose.onNodeWithTag(gestureMenuSliceTag("jump"), useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag(gestureMenuSliceTag("tools"), useUnmergedTree = true).assertIsDisplayed()
+
+        compose.onNodeWithTag(GESTURE_ORB_TAG).performTouchInput { up() }
+        compose.onNodeWithTag(GESTURE_PALETTE_TAG).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(emptyList<GestureAction>(), executed) }
+    }
+
+    @Test
+    fun draggingBeforeTheHold_repositionsTheOrbOnEitherPhysicalSideInRtlWithoutOpeningAMenu() {
+        setSurface(direction = LayoutDirection.Rtl)
+        val orb = compose.onNodeWithTag(GESTURE_ORB_TAG)
+        val right = orb.fetchSemanticsNode().boundsInRoot
+        assertTrue(right.left > right.width)
+        orb.performTouchInput {
+            down(center)
+            moveTo(Offset(1f - right.left, center.y))
+            up()
+        }
+        val left = orb.fetchSemanticsNode().boundsInRoot
+        assertEquals(0f, left.left, 1f)
+
+        orb.performTouchInput {
+            down(center)
+            moveTo(Offset(right.right - 1f - left.left, center.y))
+            up()
+        }
+        assertEquals(right.right, orb.fetchSemanticsNode().boundsInRoot.right, 1f)
+        compose.onNodeWithTag(GESTURE_PALETTE_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(GESTURE_MENU_SCRIM_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingTheInnerSideOfTheOrb_opensTheAnchoredPaletteAndNavigatesEmptyBranches() {
+        val executed = mutableListOf<GestureAction>()
+        setSurface(executed = executed)
+
+        compose.onNodeWithTag(GESTURE_ORB_TAG).performTouchInput { click(Offset(2f, center.y)) }
+        compose.onNodeWithTag(GESTURE_PALETTE_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(GESTURE_MENU_SCRIM_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(gestureMenuSliceTag("tools")).performClick()
+        compose.onNodeWithTag(gestureMenuSliceTag("people")).performClick()
+        compose.onNodeWithText("No shortcuts available").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Up one level").performClick()
+        compose.onNodeWithTag(gestureMenuSliceTag("search")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithTag(GESTURE_PALETTE_TAG).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(emptyList<GestureAction>(), executed) }
+    }
+
+    @Test
+    fun releasingOverAnAction_executesItOnceWithoutOpeningThePalette() {
+        val executed = mutableListOf<GestureAction>()
+        setSurface(executed = executed)
+        holdOrb()
+        focusJumpSlice()
+
+        compose.onNodeWithTag(GESTURE_ORB_TAG).performTouchInput { up() }
+        compose.onNodeWithTag(GESTURE_PALETTE_TAG).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(GestureAction.OpenChatList), executed) }
+    }
+
+    @Test
+    fun cancelledPointer_doesNotExecuteTheFocusedAction() {
+        val executed = mutableListOf<GestureAction>()
+        setSurface(executed = executed)
+        holdOrb()
+
+        focusJumpSlice()
+        compose.onNodeWithTag(GESTURE_ORB_TAG).performTouchInput { cancel() }
+
+        compose.onNodeWithTag(GESTURE_MENU_SCRIM_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(GESTURE_PALETTE_TAG).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(emptyList<GestureAction>(), executed) }
     }
 
     @Test
@@ -247,11 +329,7 @@ class GestureOrbUiTest {
         val executed = mutableListOf<GestureAction>()
         setSurface(executed = executed)
 
-        compose.onNodeWithTag(GESTURE_ORB_TAG).performTouchInput { down(center) }
-        compose.mainClock.advanceTimeBy(1_000)
-        compose.waitUntil(WAIT_MILLIS) {
-            compose.onAllNodesWithTag(GESTURE_MENU_SCRIM_TAG).fetchSemanticsNodes().isNotEmpty()
-        }
+        holdOrb()
 
         // A back racing an open ring (3-button nav, or an edge swipe past the exclusion rect) must
         // only dismiss the menu; navigating underneath the finger is how the blank-screen race began.
@@ -265,34 +343,82 @@ class GestureOrbUiTest {
     }
 
     @Test
-    fun touchExploration_swapsTheOrbForTheListDialog() {
-        setSurface(accessible = true)
+    fun touchExploration_usesTheSamePaletteWithoutCapturingAHold() {
+        val executed = mutableListOf<GestureAction>()
+        setSurface(accessible = true, executed = executed)
+        val orb = compose.onNodeWithTag(GESTURE_ORB_TAG)
+        orb.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithTag(GESTURE_MENU_SCRIM_TAG).assertDoesNotExist()
+        orb.performTouchInput { cancel() }
 
-        compose.onNodeWithTag(GESTURE_ORB_TAG).performClick()
-        compose.waitUntil(WAIT_MILLIS) {
-            compose.onAllNodesWithTag(GESTURE_MENU_A11Y_DIALOG_TAG).fetchSemanticsNodes().isNotEmpty()
-        }
-
-        compose.onNodeWithTag(GESTURE_MENU_A11Y_DIALOG_TAG).assertIsDisplayed()
-        compose.onNodeWithTag(gestureMenuSliceTag("jump"), useUnmergedTree = true).assertIsDisplayed()
-        // No ring is ever drawn on this path: the dialog is the whole menu, not a companion to it.
-        assertEquals(0, compose.onAllNodesWithTag(GESTURE_MENU_SCRIM_TAG).fetchSemanticsNodes().size)
+        orb.performClick()
+        compose.onNodeWithTag(GESTURE_PALETTE_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(gestureMenuSliceTag("jump")).performClick()
+        compose.onNodeWithTag(GESTURE_PALETTE_TAG).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(GestureAction.OpenChatList), executed) }
     }
 
     @Test
-    fun tappingAnAccessibleEntry_runsItsAction() {
+    fun markAllRead_runsOnlyAfterExplicitConfirmation() {
         val executed = mutableListOf<GestureAction>()
-        setSurface(accessible = true, executed = executed)
+        val markRead = RadialEntry("read", "Mark all as read", GestureIcon.MENU, action = GestureAction.MarkAllRead)
+        setSurface(executed = executed, resolveMenu = { menu.copy(children = listOf(markRead)) })
 
-        compose.onNodeWithTag(GESTURE_ORB_TAG).performClick()
+        val orb = compose.onNodeWithTag(GESTURE_ORB_TAG)
+        val entry = compose.onNodeWithTag(gestureMenuSliceTag("read"))
+        orb.performClick()
+        entry.performClick()
+        compose.onNodeWithText("Mark all as read?", ignoreCase = true).assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertEquals(emptyList<GestureAction>(), executed) }
+
+        orb.performClick()
+        entry.performClick()
+        compose.onNodeWithText("Mark all as read").performClick()
+        compose.runOnIdle { assertEquals(listOf(GestureAction.MarkAllRead), executed) }
+    }
+
+    @Test
+    fun dismissedPalette_ignoresItsLateSnapshotAfterReopening() {
+        val late = CompletableDeferred<RadialEntry>()
+        var reads = 0
+        setSurface(resolveMenu = {
+            if (++reads == 1) withContext(NonCancellable) { late.await() } else menu
+        })
+
+        val orb = compose.onNodeWithTag(GESTURE_ORB_TAG)
+        orb.performClick()
+        compose.onNodeWithContentDescription("Close").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, reads) }
+        compose.onNodeWithContentDescription("Close").performClick()
+        orb.performClick()
+        compose.onNodeWithTag(gestureMenuSliceTag("jump")).assertIsDisplayed()
+
+        compose.runOnIdle { late.complete(menu.copy(label = "Stale", children = emptyList())) }
+        compose.onNodeWithTag(gestureMenuSliceTag("jump")).assertIsDisplayed()
+        compose.onNodeWithText("Stale").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(2, reads) }
+    }
+
+    private fun focusJumpSlice() {
+        val orb = compose.onNodeWithTag(GESTURE_ORB_TAG)
+        val origin = orb.fetchSemanticsNode().boundsInRoot.topLeft
+        val target =
+            compose
+                .onNodeWithTag(gestureMenuSliceTag("jump"), useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot.center
+        orb.performTouchInput { moveTo(target - origin) }
+        compose.onNodeWithText("Release to run").assertIsDisplayed()
+    }
+
+    private fun holdOrb() {
+        compose.onNodeWithTag(GESTURE_ORB_TAG).performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
         compose.waitUntil(WAIT_MILLIS) {
-            compose.onAllNodesWithTag(GESTURE_MENU_A11Y_DIALOG_TAG).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag(gestureMenuSliceTag("jump"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag(gestureMenuSliceTag("jump"), useUnmergedTree = true).performClick()
-        compose.waitForIdle()
-
-        assertEquals(listOf(GestureAction.OpenChatList), executed)
-        assertEquals(0, compose.onAllNodesWithTag(GESTURE_MENU_A11Y_DIALOG_TAG).fetchSemanticsNodes().size)
     }
 
     private companion object {

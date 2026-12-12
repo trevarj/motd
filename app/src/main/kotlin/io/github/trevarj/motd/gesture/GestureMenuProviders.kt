@@ -4,6 +4,7 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.db.GestureChatRow
 import io.github.trevarj.motd.data.db.MonitorQueryRow
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.prefs.normalizeNick
@@ -13,7 +14,8 @@ import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.service.PresenceKey
 import io.github.trevarj.motd.service.PresenceState
-import io.github.trevarj.motd.service.unreadChatRows
+import io.github.trevarj.motd.service.isUnreadChat
+import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,6 +36,9 @@ class GestureMenuProviders internal constructor(
     private val networks: NetworkRepository,
     private val connections: ConnectionManager,
     private val settings: SettingsRepository,
+    private val recentChats: suspend (Int) -> List<GestureChatRow>,
+    private val unfinishedReplies: suspend (Int) -> List<GestureChatRow>,
+    private val chatSupportingLabel: (GestureChatRow) -> String,
     /**
      * The slice has to say which way it will flip, because the action depends on the current state.
      * Injected as a seam so this class stays `Context`-free and the suffix stays localizable.
@@ -47,11 +52,23 @@ class GestureMenuProviders internal constructor(
         networks: NetworkRepository,
         connections: ConnectionManager,
         settings: SettingsRepository,
+        dispatcher: GestureActionDispatcher,
+        drafts: ComposerDraftStore,
     ) : this(
         buffers = buffers,
         networks = networks,
         connections = connections,
         settings = settings,
+        recentChats = dispatcher::recentChats,
+        unfinishedReplies = { limit -> drafts.unfinishedReplies(dispatcher.currentBufferId.value, limit) },
+        chatSupportingLabel = { row ->
+            if (row.hasDraft) {
+                val status = context.getString(if (row.hasReply) R.string.gesture_reply_label else R.string.gesture_draft_label)
+                context.getString(R.string.gesture_draft_subtitle, row.networkName, status)
+            } else {
+                row.networkName
+            }
+        },
         networkLeafLabel = { name, connected ->
             context.getString(
                 if (connected) R.string.gesture_network_leaf_disconnect else R.string.gesture_network_leaf_connect,
@@ -60,40 +77,78 @@ class GestureMenuProviders internal constructor(
         },
     )
 
-    suspend fun resolveProvider(node: GestureNode.Provider): List<GestureNode.Leaf> {
-        val leaves =
-            when (node.kind) {
-                GestureProviderKind.PINNED_CHATS -> chatLeaves(node) { rows -> rows.filter { it.pinned } }
+    suspend fun resolveProvider(node: GestureNode.Provider): List<GestureNode.Leaf> = resolveProvider(node) { buffers.observeChatList().first() }
 
-                GestureProviderKind.UNREAD_CHATS -> chatLeaves(node) { rows -> unreadChatRows(rows) }
-
-                GestureProviderKind.RECENT_DMS -> recentDmLeaves(node)
-
-                GestureProviderKind.FRIENDS -> friendLeaves(node)
-
-                GestureProviderKind.NETWORKS -> networkLeaves(node)
-
-                // A kind invented by a newer build: an empty ring, never a broken menu.
-                GestureProviderKind.UNKNOWN -> emptyList()
+    internal fun snapshotResolver(): suspend (GestureNode.Provider) -> List<GestureNode.Leaf> {
+        var chatRows: List<ChatListRow>? = null
+        return { node ->
+            resolveProvider(node) {
+                chatRows ?: buffers.observeChatList().first().also { chatRows = it }
             }
-        return leaves.take(node.clampedLimit)
+        }
     }
 
-    private suspend fun chatLeaves(
+    private suspend fun resolveProvider(
         node: GestureNode.Provider,
-        select: (List<ChatListRow>) -> List<ChatListRow>,
+        chatRows: suspend () -> List<ChatListRow>,
     ): List<GestureNode.Leaf> =
-        select(buffers.observeChatList().first()).map { row ->
+        when (node.kind) {
+            GestureProviderKind.PINNED_CHATS -> chatLeaves(node, chatRows()) { it.pinned }
+
+            GestureProviderKind.UNREAD_CHATS -> chatLeaves(node, chatRows(), ::isUnreadChat)
+
+            GestureProviderKind.RECENT_DMS -> recentDmLeaves(node)
+
+            GestureProviderKind.RECENTLY_VISITED -> shortcutLeaves(node, recentChats(node.clampedLimit))
+
+            GestureProviderKind.UNFINISHED_REPLIES -> shortcutLeaves(node, unfinishedReplies(node.clampedLimit))
+
+            GestureProviderKind.FRIENDS -> friendLeaves(node)
+
+            GestureProviderKind.NETWORKS -> networkLeaves(node)
+
+            // A kind invented by a newer build: an empty ring, never a broken menu.
+            GestureProviderKind.UNKNOWN -> emptyList()
+        }
+
+    private inline fun chatLeaves(
+        node: GestureNode.Provider,
+        rows: List<ChatListRow>,
+        select: (ChatListRow) -> Boolean,
+    ): List<GestureNode.Leaf> {
+        val limit = node.clampedLimit
+        return buildList {
+            for (row in rows) {
+                if (!select(row)) continue
+                add(
+                    GestureNode.Leaf(
+                        id = providerLeafId(node, "chat", row.bufferId.toString()),
+                        label = row.displayName,
+                        icon = node.icon,
+                        action = GestureAction.OpenChat(row.bufferId),
+                    ),
+                )
+                if (size == limit) break
+            }
+        }
+    }
+
+    private fun shortcutLeaves(
+        node: GestureNode.Provider,
+        rows: List<GestureChatRow>,
+    ): List<GestureNode.Leaf> =
+        rows.mapRing(node) { row ->
             GestureNode.Leaf(
                 id = providerLeafId(node, "chat", row.bufferId.toString()),
                 label = row.displayName,
                 icon = node.icon,
                 action = GestureAction.OpenChat(row.bufferId),
+                supportingLabel = chatSupportingLabel(row),
             )
         }
 
     private suspend fun recentDmLeaves(node: GestureNode.Provider): List<GestureNode.Leaf> =
-        recentDmOrder(buffers.observeQueryConversations().first()).map { row ->
+        recentDmOrder(buffers.observeQueryConversations().first()).mapRing(node) { row ->
             GestureNode.Leaf(
                 id = providerLeafId(node, "dm", "${row.networkId}:${row.displayName}"),
                 label = row.displayName,
@@ -111,7 +166,7 @@ class GestureMenuProviders internal constructor(
                 presence = connections.presenceStates.value,
                 readyNetworks = readyNetworkIds(),
             )
-        return targets.map { target ->
+        return targets.mapRing(node) { target ->
             GestureNode.Leaf(
                 id = providerLeafId(node, "friend", "${target.networkId}:${target.nick}"),
                 label = target.nick,
@@ -123,7 +178,7 @@ class GestureMenuProviders internal constructor(
 
     private suspend fun networkLeaves(node: GestureNode.Provider): List<GestureNode.Leaf> {
         val ready = readyNetworkIds().toSet()
-        return networks.observeNetworks().first().map { network ->
+        return networks.observeNetworks().first().mapRing(node) { network ->
             val connected = network.id in ready
             GestureNode.Leaf(
                 id = providerLeafId(node, "network", network.id.toString()),
@@ -188,6 +243,11 @@ internal fun networkLeafAction(
     networkId: Long,
     connected: Boolean,
 ): GestureAction = if (connected) GestureAction.DisconnectNetwork(networkId) else GestureAction.ReconnectNetwork(networkId)
+
+private inline fun <T> List<T>.mapRing(
+    node: GestureNode.Provider,
+    leaf: (T) -> GestureNode.Leaf,
+): List<GestureNode.Leaf> = subList(0, minOf(size, node.clampedLimit)).map(leaf)
 
 private fun providerLeafId(
     node: GestureNode.Provider,

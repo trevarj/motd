@@ -1,8 +1,13 @@
 package io.github.trevarj.motd.gesture
 
+import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.ComposerDraftEntity
 import io.github.trevarj.motd.data.db.MotdDatabase
+import io.github.trevarj.motd.data.db.buffer
 import io.github.trevarj.motd.data.db.inMemoryDb
+import io.github.trevarj.motd.data.db.network
 import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.InstalledPalette
@@ -29,10 +34,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/**
- * Robolectric only because [ComposerDraftStore] is Room-backed; nothing here touches a table. The
- * prefill queue the dispatcher writes to is process-local.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class GestureActionDispatcherTest {
@@ -68,6 +69,134 @@ class GestureActionDispatcherTest {
             runCurrent()
 
             assertTrue(nav.isEmpty())
+        }
+
+    @Test fun `swap follows actual foreground visits and toggles between the last two chats`() =
+        runTest {
+            val networkId = db.networkDao().insert(network())
+            val rooms = db.bufferDao()
+            val older = rooms.insert(buffer(networkId, "#older"))
+            val first = rooms.insert(buffer(networkId, "#first"))
+            val second = rooms.insert(buffer(networkId, "alice", BufferType.QUERY))
+            val world = world()
+            val nav = world.navLog(this)
+
+            assertEquals(GestureActionResult.Unavailable, world.dispatcher.execute(GestureAction.SwapChats))
+            world.visit(older)
+            assertEquals(GestureActionResult.Unavailable, world.dispatcher.execute(GestureAction.SwapChats))
+            world.visit(first)
+            world.visit(second)
+            world.visit(second)
+
+            assertEquals(GestureActionResult.Done, world.dispatcher.execute(GestureAction.SwapChats))
+            assertEquals(GestureActionResult.Done, world.dispatcher.execute(GestureAction.SwapChats))
+            world.visit(first)
+            assertEquals(GestureActionResult.Done, world.dispatcher.execute(GestureAction.SwapChats))
+            world.visit(second)
+            assertEquals(GestureActionResult.Done, world.dispatcher.execute(GestureAction.SwapChats))
+            runCurrent()
+
+            assertEquals(
+                listOf(first, first, second, first).map { GestureNavRequest.OpenChat(it) },
+                nav,
+            )
+        }
+
+    @Test fun `recent targets follow visits and filter live canonical rows before applying the ring limit`() =
+        runTest {
+            val networkId = db.networkDao().insert(network("Libera"))
+            val hiddenNetwork = db.networkDao().insert(network("Hidden").copy(hiddenLocally = true))
+            val rooms = db.bufferDao()
+            val winner = rooms.insert(buffer(networkId, "alice", BufferType.QUERY))
+            val alias = rooms.insert(buffer(networkId, "oldnick", BufferType.QUERY))
+            val older = rooms.insert(buffer(networkId, "#older"))
+            val dismissed = rooms.insert(buffer(networkId, "closed", BufferType.QUERY))
+            val deleted = rooms.insert(buffer(networkId, "#deleted"))
+            val archived = rooms.insert(buffer(networkId, "#archived"))
+            val pending = rooms.insert(buffer(networkId, "#pending").copy(pendingCloseAt = 1))
+            val server = rooms.insert(buffer(networkId, "*", BufferType.SERVER))
+            val hidden = rooms.insert(buffer(hiddenNetwork, "#hidden"))
+            val current = rooms.insert(buffer(networkId, "#current"))
+            val currentAlias = rooms.insert(buffer(networkId, "#old-current"))
+            val world = world()
+
+            listOf(older, winner, alias, dismissed, deleted, archived, pending, server, hidden, current).forEach {
+                world.visit(it)
+            }
+            db.roomAliasDao().markRedirect(alias, winner)
+            db.roomAliasDao().markRedirect(currentAlias, current)
+            rooms.deleteBuffer(dismissed)
+            rooms.deleteBuffer(deleted)
+            rooms.setArchived(archived, true)
+            world.visit(currentAlias)
+
+            val provider = GestureNode.Provider("recent", "Recent", kind = GestureProviderKind.RECENTLY_VISITED, limit = 2)
+            val leaves = world.providers().resolveProvider(provider)
+            assertEquals(listOf(GestureAction.OpenChat(winner), GestureAction.OpenChat(older)), leaves.map { it.action })
+            assertEquals(listOf("alice", "#older"), leaves.map { it.label })
+            assertEquals(listOf("Libera", "Libera"), leaves.map { it.supportingLabel })
+
+            val nav = world.navLog(this)
+            world.dispatcher.execute(GestureAction.SwapChats)
+            runCurrent()
+            assertEquals(listOf(GestureNavRequest.OpenChat(winner)), nav)
+        }
+
+    @Test fun `unfinished replies show newest eligible metadata and open the untouched composer draft`() =
+        runTest {
+            val networkId = db.networkDao().insert(network("Libera"))
+            val hiddenNetwork = db.networkDao().insert(network("Hidden").copy(hiddenLocally = true))
+            val rooms = db.bufferDao()
+            val older = rooms.insert(buffer(networkId, "#older"))
+            val textOnly = rooms.insert(buffer(networkId, "#text"))
+            val replyOnly = rooms.insert(buffer(networkId, "alice", BufferType.QUERY))
+            val current = rooms.insert(buffer(networkId, "#current"))
+            val alias = rooms.insert(buffer(networkId, "#old-current"))
+            val archived = rooms.insert(buffer(networkId, "#archived").copy(archived = true))
+            val dismissed = rooms.insert(buffer(networkId, "closed", BufferType.QUERY).copy(dismissed = true))
+            val hidden = rooms.insert(buffer(hiddenNetwork, "#hidden"))
+            val server = rooms.insert(buffer(networkId, "*", BufferType.SERVER))
+            val world = world(currentBuffer = alias)
+            val reply = ComposerDraftEntity(replyOnly, "", 42L, 30L)
+            val text = ComposerDraftEntity(textOnly, "private unsent text", null, 20L)
+            db.roomAliasDao().markRedirect(alias, current)
+            val dao = db.composerDraftDao()
+            dao.upsert(reply)
+            dao.upsert(text)
+            dao.upsert(ComposerDraftEntity(older, "older draft", null, 20L))
+            for (id in listOf(current, alias, archived, dismissed, hidden, server)) {
+                dao.upsert(ComposerDraftEntity(id, "not a target", null, 40L))
+            }
+
+            val provider = GestureNode.Provider("drafts", "Drafts", kind = GestureProviderKind.UNFINISHED_REPLIES)
+            val providers = world.providers()
+            val leaves = providers.resolveProvider(provider)
+            val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+            val replySubtitle = context.getString(R.string.gesture_draft_subtitle, "Libera", context.getString(R.string.gesture_reply_label))
+            val draftSubtitle = context.getString(R.string.gesture_draft_subtitle, "Libera", context.getString(R.string.gesture_draft_label))
+
+            assertEquals(listOf("alice", "#text", "#older"), leaves.map { it.label })
+            assertEquals(listOf(replySubtitle, draftSubtitle, draftSubtitle), leaves.map { it.supportingLabel })
+            assertEquals(
+                listOf(replyOnly, textOnly, older).map { GestureAction.OpenChat(it) },
+                leaves.map { it.action },
+            )
+            assertEquals(leaves.take(1), providers.resolveProvider(provider.copy(limit = 1)))
+            world.visit(textOnly)
+            world.visit(replyOnly)
+            val recents = providers.resolveProvider(provider.copy(kind = GestureProviderKind.RECENTLY_VISITED))
+            assertEquals(listOf(draftSubtitle), recents.map { it.supportingLabel })
+
+            val nav = world.navLog(this)
+            for (leaf in leaves.take(2)) {
+                assertEquals(GestureActionResult.Done, world.dispatcher.execute(leaf.action))
+            }
+            runCurrent()
+            assertEquals(listOf(GestureNavRequest.OpenChat(replyOnly), GestureNavRequest.OpenChat(textOnly)), nav)
+            assertEquals(reply, world.drafts.loadDraft(replyOnly))
+            assertEquals(text, world.drafts.loadDraft(textOnly))
+            assertNull(world.drafts.consume(replyOnly))
+            assertNull(world.drafts.consume(textOnly))
         }
 
     @Test fun `search and chat list are plain navigation requests`() =
@@ -421,7 +550,24 @@ class GestureActionDispatcherTest {
         val drafts: ComposerDraftStore,
         val attachments: AttachmentRequestStore,
         val appearance: FakeAppearance,
+        private val foreground: FakeForegroundBuffer,
     ) {
+        fun visit(bufferId: Long) {
+            foreground.set(bufferId)
+            dispatcher.recordChatVisit(bufferId)
+        }
+
+        fun providers(): GestureMenuProviders =
+            GestureMenuProviders(
+                context = ApplicationProvider.getApplicationContext(),
+                buffers = buffers,
+                networks = FakeNetworks(),
+                connections = connections,
+                settings = FakeSettings(),
+                dispatcher = dispatcher,
+                drafts = drafts,
+            )
+
         /** Subscribes before the case acts: a request with no listener is dropped, by design. */
         fun navLog(scope: TestScope): List<GestureNavRequest> {
             val log = mutableListOf<GestureNavRequest>()
@@ -444,6 +590,7 @@ class GestureActionDispatcherTest {
         val drafts = ComposerDraftStore(db)
         val attachments = AttachmentRequestStore()
         val appearancePrefs = FakeAppearance(appearance)
+        val foreground = FakeForegroundBuffer(currentBuffer)
         val dispatcher =
             GestureActionDispatcher(
                 connections = connections,
@@ -452,11 +599,12 @@ class GestureActionDispatcherTest {
                 drafts = drafts,
                 attachments = attachments,
                 appearance = appearancePrefs,
-                foregroundBuffer = FakeForegroundBuffer(currentBuffer),
+                foregroundBuffer = foreground,
                 readMarkers = readMarkers,
+                chatHistory = GestureChatHistory(db.bufferDao()),
                 defaultAwayMessage = { "Away" },
                 systemDark = { systemDark },
             )
-        return World(dispatcher, connections, buffers, drafts, attachments, appearancePrefs)
+        return World(dispatcher, connections, buffers, drafts, attachments, appearancePrefs, foreground)
     }
 }

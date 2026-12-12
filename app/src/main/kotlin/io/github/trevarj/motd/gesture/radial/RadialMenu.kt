@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,10 +26,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.github.trevarj.motd.R
+import io.github.trevarj.motd.data.prefs.EffectSurface
+import io.github.trevarj.motd.gesture.GestureAction
 import io.github.trevarj.motd.gesture.vector
 import io.github.trevarj.motd.ui.components.effectSurface
 import kotlin.math.roundToInt
@@ -98,7 +105,12 @@ internal fun rememberRadialMetrics(): RadialMetrics {
  */
 @Composable
 internal fun RadialMenu(
-    state: RadialMenuState,
+    state: RadialMenuState?,
+    anchor: Offset,
+    leftPadding: Dp,
+    rightPadding: Dp,
+    safeTop: Int,
+    safeBottom: Int,
     metrics: RadialMetrics,
     accent: Color,
     modifier: Modifier = Modifier,
@@ -110,22 +122,123 @@ internal fun RadialMenu(
             modifier
                 .fillMaxSize()
                 .testTag(GESTURE_MENU_SCRIM_TAG)
-                .background(Color.Black.copy(alpha = SCRIM_ALPHA)),
+                .background(Color.Black.copy(alpha = SCRIM_ALPHA))
+                .absolutePadding(left = leftPadding, right = rightPadding),
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            state.rings.forEachIndexed { index, ring ->
-                val active = index == state.rings.lastIndex
-                drawRadialRing(
-                    ring = ring,
-                    metrics = metrics,
-                    bandColor = bandColor,
-                    wellColor = wellColor,
-                    accent = accent,
-                    alpha = if (active) 1f else PARENT_RING_ALPHA,
+        if (state != null) {
+            Canvas(Modifier.fillMaxSize()) {
+                state.rings.forEachIndexed { index, ring ->
+                    drawRadialRing(
+                        ring = ring,
+                        metrics = metrics,
+                        bandColor = bandColor,
+                        wellColor = wellColor,
+                        accent = accent,
+                        alpha = if (index == state.rings.lastIndex) 1f else PARENT_RING_ALPHA,
+                    )
+                }
+            }
+            RadialSliceLabels(ring = state.active, metrics = metrics)
+        }
+        RadialFocusCue(state, anchor, safeTop, safeBottom, metrics)
+    }
+}
+
+@Composable
+private fun RadialFocusCue(
+    state: RadialMenuState?,
+    anchor: Offset,
+    safeTop: Int,
+    safeBottom: Int,
+    metrics: RadialMetrics,
+) {
+    val entry = state?.focusedEntry
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.large
+    val title =
+        entry?.label ?: stringResource(
+            when {
+                state == null -> R.string.gesture_palette_loading
+                state.active.entries.isEmpty() -> R.string.gesture_palette_empty
+                else -> R.string.gesture_radial_choose
+            },
+        )
+    val cue =
+        when {
+            entry?.action == GestureAction.MarkAllRead || entry?.action is GestureAction.DisconnectNetwork -> R.string.gesture_radial_confirm
+            entry?.action != null -> R.string.gesture_radial_release
+            entry?.children?.isNotEmpty() == true -> R.string.gesture_radial_continue
+            entry?.isBranch == true -> R.string.gesture_palette_empty
+            else -> null
+        }
+    Layout(
+        modifier = Modifier.fillMaxSize(),
+        content = {
+            Column(
+                modifier =
+                    Modifier
+                        .clip(shape)
+                        .effectSurface(EffectSurface.MENU, colors.surfaceContainerHighest, shape)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                entry?.supportingLabel?.let { label ->
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (cue != null) {
+                    Text(stringResource(cue), style = MaterialTheme.typography.labelLarge, color = colors.onSurface, textAlign = TextAlign.Center)
+                }
+                Text(
+                    stringResource(R.string.gesture_radial_cancel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
+        },
+    ) { measurables, constraints ->
+        val margin = 12.dp.roundToPx()
+        val top = minOf(safeTop + margin, safeBottom)
+        val bottom = maxOf(safeBottom - margin, top)
+        val width = minOf(288.dp.roundToPx(), (constraints.maxWidth - 2 * margin).coerceAtLeast(0))
+        val cueBox = measurables.single().measure(Constraints.fixedWidth(width).copy(maxHeight = bottom - top))
+        val maxY = bottom - cueBox.height
+        val center = state?.active?.center ?: anchor
+        val verticalReach = if (state == null) 56.dp.toPx() else metrics.labelRadius + 36.dp.toPx() * fontScale.coerceAtLeast(1f)
+        val horizontalReach = metrics.labelRadius + 56.dp.toPx()
+        val above = (center.y - verticalReach).roundToInt() - cueBox.height
+        val below = (center.y + verticalReach).roundToInt()
+        val left = (center.x - horizontalReach).roundToInt() - cueBox.width
+        val right = (center.x + horizontalReach).roundToInt()
+        val centeredX = (constraints.maxWidth - cueBox.width) / 2
+        val centeredY = (center.y - cueBox.height / 2f).roundToInt().coerceIn(top, maxY)
+        val position =
+            when {
+                above >= top -> IntOffset(centeredX, above.coerceAtMost(maxY))
+                below <= maxY -> IntOffset(centeredX, below.coerceAtLeast(top))
+                left >= margin -> IntOffset(left, centeredY)
+                right + cueBox.width + margin <= constraints.maxWidth -> IntOffset(right, centeredY)
+                center.y - top >= bottom - center.y -> IntOffset(centeredX, top)
+                else -> IntOffset(centeredX, maxY)
+            }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            cueBox.place(position.x, position.y)
         }
-        RadialSliceLabels(ring = state.active, metrics = metrics)
     }
 }
 
@@ -194,7 +307,7 @@ private fun RadialSliceLabel(
                 .testTag(gestureMenuSliceTag(entry.id))
                 .widthIn(max = 112.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.MENU, container, RoundedCornerShape(12.dp))
+                .effectSurface(EffectSurface.MENU, container, RoundedCornerShape(12.dp))
                 .then(if (focused) Modifier.border(2.dp, content, RoundedCornerShape(12.dp)) else Modifier)
                 .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {

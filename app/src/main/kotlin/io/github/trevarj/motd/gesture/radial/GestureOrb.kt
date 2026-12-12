@@ -5,7 +5,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
@@ -13,8 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,12 +20,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.data.prefs.EffectSurface
 import io.github.trevarj.motd.ui.components.effectSurface
@@ -45,13 +44,14 @@ const val GESTURE_ORB_TAG = "gesture_orb"
 internal fun OrbTab(
     edge: OrbEdge,
     alpha: Float,
+    pressed: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val shape =
         if (edge == OrbEdge.LEFT) {
-            RoundedCornerShape(topEndPercent = 100, bottomEndPercent = 100)
+            AbsoluteRoundedCornerShape(topRight = 24.dp, bottomRight = 24.dp)
         } else {
-            RoundedCornerShape(topStartPercent = 100, bottomStartPercent = 100)
+            AbsoluteRoundedCornerShape(topLeft = 24.dp, bottomLeft = 24.dp)
         }
     val effects = LocalSurfaceEffects.current
     val opacity = effects[EffectSurface.FLOATING_BUTTON].opacityPercent.coerceIn(0, 100)
@@ -72,124 +72,112 @@ internal fun OrbTab(
                 imageVector = Icons.Outlined.Apps,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(if (pressed) 18.dp else 14.dp),
             )
         }
     }
 }
 
-/**
- * The orb's pointer target.
- *
- * Deliberately separate from [OrbTab] and pinned to the *committed* placement, because every
- * position a pointer reports is local to the node that received it: a target that slid along with
- * the finger would report a damped drag and the orb would never keep up with the thumb.
- *
- * A hold past the platform long-press timeout arms the menu; movement past touch slop before that
- * turns the gesture into a reposition drag instead. Both are decided here so the interpretation of
- * the drag — [RadialMenuMachine] or [placementForDrag] — is settled before any state moves.
- */
 @Composable
 internal fun GestureOrbTouchTarget(
+    origin: IntOffset,
+    captureKey: Any,
+    accessible: Boolean,
+    contentDescription: String,
+    moveActions: List<CustomAccessibilityAction>,
+    onClick: () -> Unit,
+    onPressed: (Boolean) -> Unit,
     onHoldStart: (Offset) -> Unit,
     onHoldMove: (Offset) -> Unit,
     onHoldEnd: () -> Unit,
     onDragMove: (Offset) -> Unit,
     onDragEnd: (Offset) -> Unit,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val origin = remember { mutableStateOf(Offset.Zero) }
-    // Read, never keyed on: a pointerInput restarted mid-gesture drops the pointer it was tracking
-    // (the ServerDrawer trap), and this node's own position is exactly what moves after a drop.
-    val latestOrigin by rememberUpdatedState(origin.value)
+    val latestClick by rememberUpdatedState(onClick)
+    val latestPressed by rememberUpdatedState(onPressed)
     val latestHoldStart by rememberUpdatedState(onHoldStart)
     val latestHoldMove by rememberUpdatedState(onHoldMove)
     val latestHoldEnd by rememberUpdatedState(onHoldEnd)
     val latestDragMove by rememberUpdatedState(onDragMove)
     val latestDragEnd by rememberUpdatedState(onDragEnd)
-    Box(
-        modifier =
-            modifier
-                .testTag(GESTURE_ORB_TAG)
-                .size(RadialDimens.OrbTouchWidth, RadialDimens.OrbTouchHeight)
-                // The tab is docked inside the system back-gesture edge zone, and a radial drag toward
-                // the screen centre is byte-for-byte a back swipe. Without this exclusion the system
-                // dispatches a back alongside the menu gesture, and that back can pop the chat the
-                // released action is concurrently replacing — corrupting the NavHost transition into a
-                // blank screen. Excluding the touch target keeps the whole gesture ours.
-                .systemGestureExclusion()
-                .onGloballyPositioned { origin.value = it.positionInRoot() }
-                .pointerInput(Unit) {
-                    coroutineScope {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            // Claim the press up front: the screen underneath must not also act on it.
-                            down.consume()
-                            var armed = false
-                            var dragging = false
-                            var last = latestOrigin + down.position
-                            val hold =
-                                this@coroutineScope.launch {
-                                    delay(viewConfiguration.longPressTimeoutMillis)
+    val latestCancel by rememberUpdatedState(onCancel)
+    val latestCaptureKey by rememberUpdatedState(captureKey)
+    val capture =
+        if (accessible) {
+            Modifier
+        } else {
+            Modifier.systemGestureExclusion().pointerInput(captureKey, origin) {
+                val targetOrigin = Offset(origin.x.toFloat(), origin.y.toFloat())
+                coroutineScope {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(pass = PointerEventPass.Initial)
+                        down.consume()
+                        val cancel = latestCancel
+                        val press = latestPressed
+                        press(true)
+                        var armed = false
+                        var dragging = false
+                        var released = false
+                        var last = targetOrigin + down.position
+                        val hold =
+                            this@coroutineScope.launch {
+                                delay(viewConfiguration.longPressTimeoutMillis)
+                                if (latestCaptureKey == captureKey) {
                                     armed = true
                                     latestHoldStart(last)
                                 }
+                            }
+                        try {
                             while (true) {
-                                val event = awaitPointerEvent()
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (latestCaptureKey != captureKey || change.isConsumed ||
+                                    event.changes.any { it.id != down.id && it.pressed }
+                                ) {
+                                    break
+                                }
                                 change.consume()
-                                last = latestOrigin + change.position
-                                when {
-                                    armed -> {
+                                val position = targetOrigin + change.position
+                                if (position != last) {
+                                    last = position
+                                    if (armed) {
                                         latestHoldMove(last)
-                                    }
-
-                                    dragging -> {
-                                        latestDragMove(last)
-                                    }
-
-                                    (change.position - down.position).getDistance() > viewConfiguration.touchSlop -> {
+                                    } else if (dragging || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
                                         dragging = true
                                         hold.cancel()
                                         latestDragMove(last)
                                     }
                                 }
-                                if (!change.pressed) break
+                                if (!change.pressed) {
+                                    released = true
+                                    when {
+                                        armed -> latestHoldEnd()
+                                        dragging -> latestDragEnd(last)
+                                        else -> latestClick()
+                                    }
+                                    break
+                                }
                             }
+                        } finally {
                             hold.cancel()
-                            when {
-                                armed -> latestHoldEnd()
-
-                                dragging -> latestDragEnd(last)
-
-                                // A plain tap does nothing: the semantic click is the accessible entry point.
-                                else -> Unit
-                            }
+                            press(false)
+                            if (!released) cancel()
                         }
                     }
-                },
-    )
-}
-
-/**
- * The orb while touch exploration is on.
- *
- * A radial drag is unusable under a screen reader — the gesture is intercepted before it reaches the
- * app — so the same node becomes an ordinary button that opens the list form of the menu.
- */
-@Composable
-internal fun AccessibleGestureOrb(
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val latestClick by rememberUpdatedState(onClick)
+                }
+            }
+        }
     Box(
         modifier =
             modifier
                 .testTag(GESTURE_ORB_TAG)
                 .size(RadialDimens.OrbTouchWidth, RadialDimens.OrbTouchHeight)
                 .clickable(role = Role.Button) { latestClick() }
-                .semantics(mergeDescendants = true) { this.contentDescription = contentDescription },
+                .semantics {
+                    this.contentDescription = contentDescription
+                    customActions = moveActions
+                }.then(capture),
     )
 }

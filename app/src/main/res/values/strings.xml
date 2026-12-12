@@ -425,9 +425,9 @@
     <string name="labs_intro">Experimental work in progress. Labs stay off until you switch them on here, and they are never enabled by restoring a backup.</string>
     <string name="labs_gestures_section">Gestures</string>
     <string name="labs_gestures">Gesture orb</string>
-    <string name="labs_gestures_desc">Dock a small orb at the screen edge; press and hold it to fan out a radial menu of chat actions.</string>
+    <string name="labs_gestures_desc">Tap the docked orb for shortcuts, or hold and slide to choose one without lifting your finger.</string>
     <string name="labs_gestures_configure">Configure menu</string>
-    <string name="labs_gestures_configure_desc">Edit the rings, slices, and actions the orb fans out.</string>
+    <string name="labs_gestures_configure_desc">Arrange shortcuts and add actions or dynamic lists.</string>
     <string name="labs_dickord_section">Bridges</string>
     <string name="labs_dickord">Dickord mode</string>
     <string name="labs_dickord_desc">Browse Discord servers and DMs connected through the Dickord Discord-to-IRC bridge, using your Motd theme.</string>
@@ -1396,6 +1396,25 @@
     <string name="gesture_menu_a11y_title">Gesture Menu</string>
     <string name="gesture_menu_a11y_up">Up one level</string>
     <string name="gesture_menu_a11y_close">Close</string>
+    <string name="gesture_orb_move_left">Move orb to the left edge</string>
+    <string name="gesture_orb_move_right">Move orb to the right edge</string>
+    <string name="gesture_orb_move_up">Move orb up</string>
+    <string name="gesture_orb_move_down">Move orb down</string>
+    <string name="gesture_palette_empty">No shortcuts available</string>
+    <string name="gesture_palette_loading">Loading shortcuts…</string>
+    <string name="gesture_radial_choose">Slide to a shortcut</string>
+    <string name="gesture_radial_release">Release to run</string>
+    <string name="gesture_radial_confirm">Release to confirm</string>
+    <string name="gesture_radial_continue">Slide farther to open</string>
+    <string name="gesture_radial_cancel">Return to the center to cancel</string>
+    <string name="gesture_confirm_mark_all_read_title">Mark All as Read?</string>
+    <string name="gesture_confirm_mark_all_read_message">This marks all conversations as read.</string>
+    <string name="gesture_confirm_mark_all_read">Mark all as read</string>
+    <string name="gesture_confirm_disconnect_title">Disconnect Network?</string>
+    <string name="gesture_confirm_disconnect_message">This stops the connection for the selected network.</string>
+    <string name="gesture_confirm_disconnect">Disconnect</string>
+    <string name="gesture_action_needs_chat">Open a chat to use this shortcut.</string>
+    <string name="gesture_action_unavailable">This shortcut isn’t available right now.</string>
     <!-- Gesture menu editor (Labs > Gestures > Configure menu) -->
     <string name="gesture_editor_title">Gesture Menu</string>
     <string name="gesture_editor_unsaved">Unsaved changes</string>
@@ -1444,6 +1463,7 @@
     <string name="gesture_editor_violation_duplicate">Duplicate id</string>
     <string name="gesture_action_open_chat">Open chat</string>
     <string name="gesture_action_open_chat_list">Chat list</string>
+    <string name="gesture_action_swap_chats">Swap chats</string>
     <string name="gesture_action_next_unread">Next unread</string>
     <string name="gesture_action_mark_all_read">Mark all read</string>
     <string name="gesture_action_open_search">Search</string>
@@ -1460,6 +1480,11 @@
     <string name="gesture_provider_pinned">Pinned chats</string>
     <string name="gesture_provider_unread">Unread chats</string>
     <string name="gesture_provider_recent_dms">Recent DMs</string>
+    <string name="gesture_provider_recently_visited">Recently visited</string>
+    <string name="gesture_provider_unfinished_replies">Unfinished replies</string>
+    <string name="gesture_draft_label">Draft</string>
+    <string name="gesture_reply_label">Reply</string>
+    <string name="gesture_draft_subtitle">%1$s · %2$s</string>
     <string name="gesture_provider_friends">Friends</string>
     <string name="gesture_provider_networks">Networks</string>
     <string name="gesture_provider_unknown">Unsupported source (kept)</string>

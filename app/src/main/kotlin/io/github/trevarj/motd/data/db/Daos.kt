@@ -30,9 +30,25 @@ internal const val CHAT_WALLPAPER_EDIT_PREFIX = "chat-wallpaper-edit"
 private const val CHAT_WALLPAPER_ROWS =
     "type IN ('CHANNEL', 'QUERY') AND redirectToRoomId IS NULL AND wallpaperOverrideEncoded IS NOT NULL"
 
-private const val DIRECT_SHARE_ROOM =
+private const val ELIGIBLE_LOCAL_CHAT =
     "buffers.type IN ('CHANNEL', 'QUERY') AND buffers.archived = 0 AND buffers.dismissed = 0 AND " +
         "buffers.pendingCloseAt IS NULL AND buffers.redirectToRoomId IS NULL AND trim(buffers.displayName) != '' AND networks.hiddenLocally = 0"
+
+private const val OTHER_LOCAL_CHAT =
+    "buffers.id IS NOT (SELECT COALESCE(redirectToRoomId, id) FROM buffers WHERE id = :currentRoomId)"
+
+private const val GESTURE_CHAT_COLUMNS =
+    "buffers.id AS bufferId, buffers.displayName, networks.name AS networkName, " +
+        "draft.roomId IS NOT NULL AS hasDraft, draft.replyToEventId IS NOT NULL AS hasReply"
+
+data class GestureChatRow(
+    val requestedId: Long,
+    val bufferId: Long,
+    val displayName: String,
+    val networkName: String,
+    val hasDraft: Boolean,
+    val hasReply: Boolean,
+)
 
 data class DirectShareRoomRow(
     val id: Long,
@@ -637,18 +653,31 @@ interface BufferDao {
 
     @Query(
         """SELECT buffers.* FROM buffers JOIN networks ON networks.id = buffers.networkId
-           WHERE buffers.id = :id AND $DIRECT_SHARE_ROOM""",
+           WHERE buffers.id = :id AND $ELIGIBLE_LOCAL_CHAT""",
     )
     suspend fun directShareRoom(id: RoomId): RoomEntity?
 
     @Query(
         """SELECT buffers.id, buffers.displayName AS title, networks.name AS network
            FROM buffers JOIN networks ON networks.id = buffers.networkId
-           WHERE $DIRECT_SHARE_ROOM
+           WHERE $ELIGIBLE_LOCAL_CHAT
            ORDER BY (SELECT MAX(m.serverTime) FROM messages m WHERE m.bufferId = buffers.id) DESC, buffers.id DESC
            LIMIT 4""",
     )
     fun observeDirectShareRooms(): Flow<List<DirectShareRoomRow>>
+
+    @Query(
+        """SELECT requested.id AS requestedId, $GESTURE_CHAT_COLUMNS
+           FROM buffers requested
+           JOIN buffers ON buffers.id = COALESCE(requested.redirectToRoomId, requested.id)
+           JOIN networks ON networks.id = buffers.networkId
+           LEFT JOIN composer_drafts draft ON draft.roomId = buffers.id
+           WHERE requested.id IN (:visitedIds) AND $ELIGIBLE_LOCAL_CHAT AND $OTHER_LOCAL_CHAT""",
+    )
+    suspend fun visitedChats(
+        visitedIds: List<RoomId>,
+        currentRoomId: RoomId?,
+    ): List<GestureChatRow>
 
     @Query("SELECT COALESCE(redirectToRoomId, id) FROM buffers WHERE id = :id")
     suspend fun canonicalId(id: RoomId): RoomId?
@@ -2254,6 +2283,20 @@ interface ComposerDraftDao {
            WHERE requested.id = :roomId AND NOT canonical.dismissed""",
     )
     suspend fun byActiveRoom(roomId: RoomId): ComposerDraftEntity?
+
+    @Query(
+        """SELECT buffers.id AS requestedId, $GESTURE_CHAT_COLUMNS
+           FROM composer_drafts draft
+           JOIN buffers ON buffers.id = draft.roomId
+           JOIN networks ON networks.id = buffers.networkId
+           WHERE $ELIGIBLE_LOCAL_CHAT AND $OTHER_LOCAL_CHAT
+           ORDER BY draft.updatedAt DESC, draft.roomId DESC
+           LIMIT :limit""",
+    )
+    suspend fun unfinishedReplies(
+        currentRoomId: RoomId?,
+        limit: Int,
+    ): List<GestureChatRow>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(draft: ComposerDraftEntity)

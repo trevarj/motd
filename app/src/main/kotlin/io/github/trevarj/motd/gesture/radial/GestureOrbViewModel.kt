@@ -10,15 +10,18 @@ import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.AppearancePrefs
 import io.github.trevarj.motd.gesture.GestureAction
 import io.github.trevarj.motd.gesture.GestureActionDispatcher
+import io.github.trevarj.motd.gesture.GestureActionResult
 import io.github.trevarj.motd.gesture.GestureMenuProviders
 import io.github.trevarj.motd.gesture.GestureNavRequest
 import io.github.trevarj.motd.gesture.GestureNode
 import io.github.trevarj.motd.gesture.GesturePrefs
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.ConnectionManager
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -77,15 +80,28 @@ class GestureOrbViewModel internal constructor(
     /** Navigation the dispatcher wants performed; the host owns the `NavController` that can do it. */
     val navRequests: SharedFlow<GestureNavRequest> = dispatcher.navRequests
 
+    private val _actionResults = MutableSharedFlow<GestureActionResult>()
+    val actionResults: SharedFlow<GestureActionResult> = _actionResults.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            combine(prefs.enabled, dispatcher.currentBufferId) { enabled, bufferId -> bufferId.takeIf { enabled } }
+                .collect { bufferId -> bufferId?.let { dispatcher.recordChatVisit(it) } }
+        }
+    }
+
     /** Snapshot of the whole menu with providers fanned out and state-dependent labels resolved. */
     suspend fun resolveMenu(): RadialEntry {
         val config = prefs.menu.first()
         val away = anySelfAway(connections.connectionStates.value, connections.selfAwayStates.value)
-        return resolveNode(config.root, away)
+        return resolveNode(config.root, away, providers.snapshotResolver())
     }
 
     fun execute(action: GestureAction) {
-        viewModelScope.launch { dispatcher.execute(action) }
+        viewModelScope.launch {
+            val result = dispatcher.execute(action)
+            if (result != GestureActionResult.Done) _actionResults.emit(result)
+        }
     }
 
     fun setPlacement(placement: OrbPlacement) {
@@ -95,15 +111,16 @@ class GestureOrbViewModel internal constructor(
     private suspend fun resolveNode(
         node: GestureNode,
         away: Boolean,
+        resolveProvider: suspend (GestureNode.Provider) -> List<GestureNode.Leaf>,
     ): RadialEntry =
         when (node) {
             is GestureNode.Submenu -> {
-                radialEntryOf(node, node.children.map { resolveNode(it, away) }, away, backLabel)
+                radialEntryOf(node, node.children.map { resolveNode(it, away, resolveProvider) }, away, backLabel)
             }
 
             // Resolved leaves are throwaway: they never nest, so no further walk is needed.
             is GestureNode.Provider -> {
-                radialEntryOf(node, providers.resolveProvider(node).map { radialEntryOf(it, emptyList(), away, backLabel) }, away, backLabel)
+                radialEntryOf(node, resolveProvider(node).map { radialEntryOf(it, emptyList(), away, backLabel) }, away, backLabel)
             }
 
             else -> {
@@ -125,6 +142,8 @@ internal fun radialEntryOf(
         icon = node.icon,
         children = children,
         action = (node as? GestureNode.Leaf)?.action,
+        supportingLabel = (node as? GestureNode.Leaf)?.supportingLabel,
+        isBranch = node is GestureNode.Submenu || node is GestureNode.Provider,
     )
 
 /**

@@ -353,6 +353,7 @@ private fun GestureNode.withIcon(icon: GestureIcon): GestureNode =
 enum class GestureActionFamily {
     OPEN_CHAT,
     OPEN_CHAT_LIST,
+    SWAP_CHATS,
     NEXT_UNREAD,
     MARK_ALL_READ,
     OPEN_SEARCH,
@@ -430,6 +431,10 @@ fun gestureActionDraft(action: GestureAction): GestureActionDraft =
 
         is GestureAction.OpenChatList -> {
             GestureActionDraft(GestureActionFamily.OPEN_CHAT_LIST)
+        }
+
+        is GestureAction.SwapChats -> {
+            GestureActionDraft(GestureActionFamily.SWAP_CHATS)
         }
 
         is GestureAction.NextUnread -> {
@@ -510,6 +515,10 @@ fun buildGestureAction(draft: GestureActionDraft): GestureAction? {
 
         GestureActionFamily.OPEN_CHAT_LIST -> {
             GestureAction.OpenChatList
+        }
+
+        GestureActionFamily.SWAP_CHATS -> {
+            GestureAction.SwapChats
         }
 
         GestureActionFamily.NEXT_UNREAD -> {

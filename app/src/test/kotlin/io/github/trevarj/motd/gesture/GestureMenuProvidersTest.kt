@@ -43,6 +43,28 @@ class GestureMenuProvidersTest {
             assertEquals(listOf("#live"), leaves.map { it.label })
         }
 
+    @Test fun `pinned and unread share a lazy snapshot within one menu open`() =
+        runTest {
+            val world = world()
+            val pinned = provider(GestureProviderKind.PINNED_CHATS, limit = 1)
+            val unread = provider(GestureProviderKind.UNREAD_CHATS, limit = 2)
+            val resolve = world.providers.snapshotResolver()
+            resolve(provider(GestureProviderKind.RECENT_DMS))
+
+            world.buffers.chats.value =
+                listOf(
+                    chatRow(9L),
+                    chatRow(3L, pinned = true, unreadCount = 2),
+                    chatRow(1L, pinned = true, unreadCount = 1),
+                    chatRow(2L, unreadCount = 9),
+                )
+            assertEquals(listOf(GestureAction.OpenChat(3L)), resolve(pinned).map { it.action })
+
+            world.buffers.chats.value = listOf(chatRow(4L, unreadCount = 1))
+            assertEquals(listOf(GestureAction.OpenChat(3L), GestureAction.OpenChat(1L)), resolve(unread).map { it.action })
+            assertEquals(listOf(GestureAction.OpenChat(4L)), world.providers.snapshotResolver()(unread).map { it.action })
+        }
+
     @Test fun `a ring never grows past the provider's clamped limit`() =
         runTest {
             val world = world()
@@ -209,6 +231,9 @@ class GestureMenuProvidersTest {
                     FakeNetworks(networks),
                     connections,
                     settings,
+                    recentChats = { emptyList() },
+                    unfinishedReplies = { emptyList() },
+                    chatSupportingLabel = { it.networkName },
                     // Mirrors gesture_network_leaf_connect / _disconnect; the strings themselves are
                     // resources, so the case only asserts which way the slice says it will flip.
                     networkLeafLabel = { name, connected ->

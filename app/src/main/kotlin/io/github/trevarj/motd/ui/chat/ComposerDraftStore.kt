@@ -2,6 +2,7 @@ package io.github.trevarj.motd.ui.chat
 
 import androidx.room.withTransaction
 import io.github.trevarj.motd.data.db.ComposerDraftEntity
+import io.github.trevarj.motd.data.db.GestureChatRow
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.TimelineEventId
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
@@ -63,6 +64,11 @@ class ComposerDraftStore
             val roomId = db.bufferDao().canonicalId(bufferId) ?: bufferId
             return db.composerDraftDao().byRoom(roomId)
         }
+
+        internal suspend fun unfinishedReplies(
+            currentBufferId: Long?,
+            limit: Int,
+        ): List<GestureChatRow> = db.composerDraftDao().unfinishedReplies(currentBufferId, limit)
 
         internal suspend fun stillOwnsDraft(
             bufferId: Long,

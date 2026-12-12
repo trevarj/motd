@@ -2,6 +2,7 @@ package io.github.trevarj.motd.gesture.radial
 
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,18 +10,26 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -30,7 +39,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.graphics.toColorInt
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -44,6 +55,7 @@ import io.github.trevarj.motd.data.prefs.customPalette
 import io.github.trevarj.motd.data.prefs.paletteSelection
 import io.github.trevarj.motd.data.prefs.resolvePalettePreset
 import io.github.trevarj.motd.gesture.GestureAction
+import io.github.trevarj.motd.gesture.GestureActionResult
 import io.github.trevarj.motd.gesture.GestureNavRequest
 import io.github.trevarj.motd.ui.nav.ChannelInfoRoute
 import io.github.trevarj.motd.ui.nav.ChatListRoute
@@ -52,11 +64,12 @@ import io.github.trevarj.motd.ui.nav.SearchRoute
 import io.github.trevarj.motd.ui.nav.isChatRoutePattern
 import io.github.trevarj.motd.ui.nav.openChat
 import io.github.trevarj.motd.ui.theme.MotdMotion
+import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import io.github.trevarj.motd.ui.theme.resolvedMode
 import io.github.trevarj.motd.ui.theme.themeIdentityPalette
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 /** How long the tab stays fully opaque after it was last touched. */
 private const val ORB_IDLE_FADE_DELAY_MILLIS = 4_000L
@@ -77,8 +90,20 @@ fun GestureOrbHost(
     viewModel: GestureOrbViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     LaunchedEffect(viewModel, navController) {
         viewModel.navRequests.collect { navController.perform(it) }
+    }
+    LaunchedEffect(viewModel, context) {
+        viewModel.actionResults.collect { result ->
+            val message =
+                when (result) {
+                    GestureActionResult.NeedsChatContext -> R.string.gesture_action_needs_chat
+                    GestureActionResult.Unavailable -> R.string.gesture_action_unavailable
+                    GestureActionResult.Done -> return@collect
+                }
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
     }
     GestureOrbSurface(
         enabled = state.enabled,
@@ -90,12 +115,27 @@ fun GestureOrbHost(
     )
 }
 
-/**
- * The orb and everything it can open, driven purely by its parameters.
- *
- * [resolveMenu] is called once per hold rather than collected: the ring has to be a snapshot of the
- * moment the gesture armed, or slices would move under a finger already travelling towards one.
- */
+private class OrbPaletteSession {
+    var root by mutableStateOf<RadialEntry?>(null)
+}
+
+private class OrbHold(
+    val origin: Offset,
+) {
+    var pointer = origin
+}
+
+private class OrbCapture(
+    edge: OrbEdge,
+) {
+    var pressed by mutableStateOf(false)
+    var dragEdge by mutableStateOf(edge)
+    var dragY by mutableFloatStateOf(Float.NaN)
+    var hold by mutableStateOf<OrbHold?>(null)
+    var anchor by mutableStateOf(Offset.Zero)
+    var frame by mutableStateOf<RadialMenuState?>(null)
+}
+
 @Composable
 internal fun GestureOrbSurface(
     enabled: Boolean,
@@ -109,140 +149,276 @@ internal fun GestureOrbSurface(
     if (!enabled) return
     val metrics = rememberRadialMetrics()
     val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
+    val resolve by rememberUpdatedState(resolveMenu)
     val moreLabel = stringResource(R.string.gesture_menu_more)
-
-    var menu by remember { mutableStateOf<RadialMenuState?>(null) }
-    // Kept apart from [menu] so the ring can fade out while its last frame is still drawable.
-    var menuVisible by remember { mutableStateOf(false) }
-    var dragPlacement by remember { mutableStateOf<OrbPlacement?>(null) }
-    var accessibleRoot by remember { mutableStateOf<RadialEntry?>(null) }
-    var touches by remember { mutableIntStateOf(0) }
-    var idle by remember { mutableStateOf(false) }
-    // Identifies the hold a resolution belongs to. A hold released before its menu resolved must not
-    // have that menu appear afterwards, with no finger left to close it.
-    var holdId by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(touches, menuVisible) {
-        idle = false
-        if (menuVisible) return@LaunchedEffect
-        delay(ORB_IDLE_FADE_DELAY_MILLIS)
-        idle = true
+    var palette by remember { mutableStateOf<OrbPaletteSession?>(null) }
+    var confirmation by remember { mutableStateOf<GestureAction?>(null) }
+    var optimisticPlacement by remember(placement) { mutableStateOf<OrbPlacement?>(null) }
+    val dock = optimisticPlacement ?: placement
+    val moveOrb: (OrbPlacement) -> Unit = { next ->
+        if (next != dock) {
+            optimisticPlacement = next
+            onPlacementChange(next)
+        }
+    }
+    val choose: (GestureAction) -> Unit = { action ->
+        when (action) {
+            GestureAction.MarkAllRead, is GestureAction.DisconnectNetwork -> confirmation = action
+            else -> onExecute(action)
+        }
     }
 
-    // A back arriving while the ring is open (3-button nav, or an edge swipe the exclusion rect
-    // could not cover) must close the menu, never navigate underneath it: a pop racing the action a
-    // release is about to perform is how the NavHost transition was corrupted into a blank screen.
-    BackHandler(enabled = menuVisible) {
-        holdId++
-        menuVisible = false
+    val openPalette = palette
+    LaunchedEffect(openPalette) {
+        if (openPalette != null) {
+            val root = resolve()
+            if (palette === openPalette) openPalette.root = root
+        }
     }
-    val orbAlpha by animateFloatAsState(
-        targetValue = if (idle) ORB_IDLE_ALPHA else 1f,
-        animationSpec = MotdMotion.fadeOut,
-        label = "gesture_orb_alpha",
-    )
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         val density = LocalDensity.current
-        val screenSize = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
-        val orbSize =
-            with(density) {
-                Size(RadialDimens.OrbWidth.toPx(), RadialDimens.OrbHeight.toPx())
+        val direction = LocalLayoutDirection.current
+        val screen = with(density) { Size(maxWidth.toPx(), maxHeight.toPx()) }
+        val ime = WindowInsets.ime.getBottom(density)
+        val bars = WindowInsets.systemBars
+        val cutout = WindowInsets.displayCutout
+        val safeLeft = maxOf(bars.getLeft(density, direction), cutout.getLeft(density, direction)).coerceAtMost(screen.width.roundToInt())
+        val safeRight =
+            (screen.width.roundToInt() - maxOf(bars.getRight(density, direction), cutout.getRight(density, direction)))
+                .coerceAtLeast(safeLeft)
+        val safeTop = maxOf(bars.getTop(density), cutout.getTop(density)).coerceAtMost(screen.height.roundToInt())
+        val safeBottom =
+            (screen.height.roundToInt() - (maxOf(bars.getBottom(density), cutout.getBottom(density)) - ime).coerceAtLeast(0))
+                .coerceAtLeast(safeTop)
+        val fullScreen = Size(screen.width, screen.height + ime)
+        val radialScreen = Size((safeRight - safeLeft).toFloat(), screen.height)
+        val radialOrigin = Offset(safeLeft.toFloat(), 0f)
+        val orb = with(density) { Size(RadialDimens.OrbWidth.toPx(), RadialDimens.OrbHeight.toPx()) }
+        val hit = with(density) { Size(RadialDimens.OrbTouchWidth.toPx(), RadialDimens.OrbTouchHeight.toPx()) }
+        val minY = minOf(safeTop + hit.height / 2f, (safeTop + safeBottom) / 2f)
+        val maxY = maxOf(safeBottom - hit.height / 2f, minY)
+        val restingY = (dock.verticalFraction * fullScreen.height).coerceIn(minY, maxY)
+        val touchTopLeft =
+            IntOffset(
+                x = if (dock.edge == OrbEdge.LEFT) safeLeft else (safeRight - hit.width).roundToInt().coerceAtLeast(safeLeft),
+                y = (restingY - hit.height / 2f).roundToInt().coerceAtLeast(0),
+            )
+        val capture =
+            remember(screen, ime, safeLeft, safeRight, safeTop, safeBottom, touchTopLeft, metrics, dock, accessible) {
+                OrbCapture(dock.edge)
             }
-        val restPlacement = dragPlacement ?: placement
-        val visualTopLeft = orbTopLeft(restPlacement, screenSize, orbSize)
+        val openHold = capture.hold
+        LaunchedEffect(capture, openHold) {
+            if (openHold != null) {
+                val root = resolve()
+                if (capture.hold === openHold) {
+                    val frame = openRadialMenu(root, openHold.origin, radialScreen, metrics, moreLabel)
+                    if (openHold.pointer == openHold.origin) {
+                        capture.frame = frame
+                    } else {
+                        val update = onRadialPointer(frame, openHold.pointer, radialScreen, metrics, moreLabel)
+                        capture.frame = update.state
+                        haptics.perform(update)
+                    }
+                }
+            }
+        }
+        BackHandler(enabled = openHold != null) { capture.hold = null }
+
+        var touches by remember { mutableIntStateOf(0) }
+        var idle by remember { mutableStateOf(false) }
+        val active = capture.pressed || openPalette != null || openHold != null
+        LaunchedEffect(active, touches) {
+            idle = false
+            if (!active) {
+                delay(ORB_IDLE_FADE_DELAY_MILLIS)
+                idle = true
+            }
+        }
+        val orbAlpha by animateFloatAsState(
+            targetValue = if (idle) ORB_IDLE_ALPHA else 1f,
+            animationSpec = MotdMotion.fadeOut,
+            label = "gesture_orb_alpha",
+        )
+        val shownEdge = capture.dragEdge
         OrbTab(
-            edge = restPlacement.edge,
-            alpha = if (menuVisible) 0f else orbAlpha,
+            edge = shownEdge,
+            alpha =
+                when {
+                    openHold != null -> 0f
+                    active -> 1f
+                    else -> orbAlpha
+                },
+            pressed = capture.pressed,
             modifier =
-                Modifier.offset {
-                    IntOffset(visualTopLeft.x.roundToInt(), visualTopLeft.y.roundToInt())
+                Modifier.absoluteOffset {
+                    val y = capture.dragY
+                    IntOffset(
+                        x = if (shownEdge == OrbEdge.LEFT) safeLeft else (safeRight - orb.width).roundToInt().coerceAtLeast(safeLeft),
+                        y = ((if (y.isNaN()) restingY else y.coerceIn(minY, maxY)) - orb.height / 2f).roundToInt(),
+                    )
                 },
         )
 
-        val touchTopLeft =
-            orbCenter(placement, screenSize, orbSize).let { center ->
-                with(density) {
-                    Offset(
-                        center.x - RadialDimens.OrbTouchWidth.toPx() / 2f,
-                        center.y - RadialDimens.OrbTouchHeight.toPx() / 2f,
+        val moveAcross = stringResource(if (dock.edge == OrbEdge.LEFT) R.string.gesture_orb_move_right else R.string.gesture_orb_move_left)
+        val moveUp = stringResource(R.string.gesture_orb_move_up)
+        val moveDown = stringResource(R.string.gesture_orb_move_down)
+        val latestMoveOrb by rememberUpdatedState(moveOrb)
+        val moveActions =
+            remember(dock, moveAcross, moveUp, moveDown, restingY, minY, maxY, fullScreen.height) {
+                buildList {
+                    add(
+                        CustomAccessibilityAction(moveAcross) {
+                            latestMoveOrb(dock.copy(edge = if (dock.edge == OrbEdge.LEFT) OrbEdge.RIGHT else OrbEdge.LEFT))
+                            true
+                        },
                     )
+                    if (restingY > minY) {
+                        add(
+                            CustomAccessibilityAction(moveUp) {
+                                val y = (restingY - fullScreen.height * 0.1f).coerceAtLeast(minY)
+                                latestMoveOrb(dock.copy(verticalFraction = y / fullScreen.height))
+                                true
+                            },
+                        )
+                    }
+                    if (restingY < maxY) {
+                        add(
+                            CustomAccessibilityAction(moveDown) {
+                                val y = (restingY + fullScreen.height * 0.1f).coerceAtMost(maxY)
+                                latestMoveOrb(dock.copy(verticalFraction = y / fullScreen.height))
+                                true
+                            },
+                        )
+                    }
                 }
             }
-        val touchModifier =
-            Modifier.offset {
-                IntOffset(touchTopLeft.x.roundToInt(), touchTopLeft.y.roundToInt())
-            }
-        if (accessible) {
-            AccessibleGestureOrb(
-                contentDescription = stringResource(R.string.gesture_orb_open),
-                onClick = { scope.launch { accessibleRoot = resolveMenu() } },
-                modifier = touchModifier,
-            )
-        } else {
-            GestureOrbTouchTarget(
-                onHoldStart = { position ->
-                    touches++
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    holdId++
-                    val hold = holdId
-                    scope.launch {
-                        val root = resolveMenu()
-                        if (holdId != hold) return@launch
-                        menu = openRadialMenu(root, position, screenSize, metrics, moreLabel)
-                        menuVisible = true
-                    }
-                },
-                onHoldMove = { position ->
-                    val open = menu?.takeIf { menuVisible } ?: return@GestureOrbTouchTarget
-                    val update = onRadialPointer(open, position, screenSize, metrics, moreLabel)
-                    menu = update.state
-                    haptics.perform(update)
-                },
-                onHoldEnd = {
-                    val open = menu?.takeIf { menuVisible }
-                    holdId++
-                    menuVisible = false
-                    when (val release = open?.let(::onRadialRelease)) {
-                        is RadialRelease.Execute -> {
-                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                            release.entry.action?.let(onExecute)
-                        }
 
-                        // A hold released with nothing selected, or one that never resolved at all.
-                        else -> {
-                            haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                        }
-                    }
-                },
-                onDragMove = { position ->
+        GestureOrbTouchTarget(
+            origin = touchTopLeft,
+            captureKey = capture,
+            accessible = accessible,
+            contentDescription = stringResource(R.string.gesture_orb_open),
+            moveActions = moveActions,
+            onClick = {
+                if (capture.hold == null && palette == null) {
                     touches++
-                    dragPlacement = placementForDrag(position, screenSize, orbSize)
-                },
-                onDragEnd = { position ->
-                    val settled = placementForDrag(position, screenSize, orbSize)
-                    dragPlacement = null
-                    onPlacementChange(settled)
-                },
-                modifier = touchModifier,
+                    palette = OrbPaletteSession()
+                }
+            },
+            onPressed = { capture.pressed = it },
+            onHoldStart = { position ->
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                capture.frame = null
+                val point = position - radialOrigin
+                capture.anchor = point
+                capture.hold = OrbHold(point)
+            },
+            onHoldMove = { position ->
+                capture.hold?.let { hold ->
+                    val point = position - radialOrigin
+                    hold.pointer = point
+                    capture.frame?.let { frame ->
+                        val update = onRadialPointer(frame, point, radialScreen, metrics, moreLabel)
+                        capture.frame = update.state
+                        haptics.perform(update)
+                    }
+                }
+            },
+            onHoldEnd = {
+                if (capture.hold != null) {
+                    capture.hold = null
+                    val release = capture.frame?.let(::onRadialRelease)
+                    if (release is RadialRelease.Execute) {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        release.entry.action?.let(choose)
+                    } else {
+                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                    }
+                }
+            },
+            onDragMove = { position ->
+                capture.dragY = position.y
+                capture.dragEdge = if (position.x < screen.width / 2f) OrbEdge.LEFT else OrbEdge.RIGHT
+            },
+            onDragEnd = { position ->
+                capture.dragY = Float.NaN
+                capture.dragEdge = dock.edge
+                moveOrb(placementForDrag(position, fullScreen, orb))
+            },
+            onCancel = {
+                capture.hold = null
+                capture.dragY = Float.NaN
+                capture.dragEdge = dock.edge
+            },
+            modifier = Modifier.absoluteOffset { touchTopLeft },
+        )
+
+        AnimatedVisibility(
+            visible = openHold != null,
+            enter = fadeIn(MotdMotion.microFadeIn),
+            exit = fadeOut(MotdMotion.fadeOut),
+        ) {
+            RadialMenu(
+                state = capture.frame,
+                anchor = capture.anchor,
+                leftPadding = with(density) { safeLeft.toDp() },
+                rightPadding = with(density) { (screen.width.roundToInt() - safeRight).toDp() },
+                safeTop = safeTop,
+                safeBottom = safeBottom,
+                metrics = metrics,
+                accent = accent,
             )
         }
 
-        AnimatedVisibility(
-            visible = menuVisible,
-            enter = fadeIn(MotdMotion.fadeIn),
-            exit = fadeOut(MotdMotion.fadeOut),
-        ) {
-            menu?.let { RadialMenu(state = it, metrics = metrics, accent = accent) }
+        if (openPalette != null) {
+            GestureTapPalette(
+                root = openPalette.root,
+                edge = dock.edge,
+                anchorY = restingY.roundToInt(),
+                safeLeft = safeLeft,
+                safeRight = safeRight,
+                safeTop = safeTop,
+                safeBottom = safeBottom,
+                onExecute = { action ->
+                    if (palette === openPalette) {
+                        palette = null
+                        choose(action)
+                    }
+                },
+                onDismiss = {
+                    if (palette === openPalette) palette = null
+                },
+            )
         }
     }
 
-    accessibleRoot?.let { root ->
-        AccessibleGestureMenuDialog(
-            root = root,
-            onExecute = onExecute,
-            onDismiss = { accessibleRoot = null },
+    confirmation?.let { action ->
+        val markRead = action == GestureAction.MarkAllRead
+        val title = if (markRead) R.string.gesture_confirm_mark_all_read_title else R.string.gesture_confirm_disconnect_title
+        val message = if (markRead) R.string.gesture_confirm_mark_all_read_message else R.string.gesture_confirm_disconnect_message
+        val confirm = if (markRead) R.string.gesture_confirm_mark_all_read else R.string.gesture_confirm_disconnect
+        AlertDialog(
+            onDismissRequest = { confirmation = null },
+            title = { Text(stringResource(title)) },
+            text = { Text(stringResource(message)) },
+            confirmButton = {
+                TextButton(
+                    colors = readableTextButtonColors(),
+                    onClick = {
+                        if (confirmation == action) {
+                            confirmation = null
+                            onExecute(action)
+                        }
+                    },
+                ) { Text(stringResource(confirm)) }
+            },
+            dismissButton = {
+                TextButton(colors = readableTextButtonColors(), onClick = { confirmation = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
         )
     }
 }

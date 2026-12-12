@@ -87,7 +87,16 @@ internal fun GestureMenuPreview(
                 var menu by remember(entry, size, metrics, more) { mutableStateOf(openRadialMenu(entry, center, size, metrics, more)) }
                 Column {
                     Box(Modifier.fillMaxWidth().height(height)) {
-                        RadialMenu(menu, metrics, MaterialTheme.colorScheme.primary)
+                        RadialMenu(
+                            state = menu,
+                            anchor = center,
+                            leftPadding = 0.dp,
+                            rightPadding = 0.dp,
+                            safeTop = 0,
+                            safeBottom = size.height.toInt(),
+                            metrics = metrics,
+                            accent = MaterialTheme.colorScheme.primary,
+                        )
                     }
                     if (menu.rings.size > 1) TextButton(colors = readableTextButtonColors(), onClick = { menu = menu.copy(rings = menu.rings.dropLast(1)) }) { Text(stringResource(R.string.onboarding_back)) }
                     menu.focusedEntry?.let { Text(stringResource(R.string.settings_gesture_preview_inspecting, it.label)) }

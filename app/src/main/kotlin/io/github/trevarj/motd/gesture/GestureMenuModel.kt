@@ -3,6 +3,7 @@ package io.github.trevarj.motd.gesture
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Transient
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -56,6 +57,8 @@ enum class GestureProviderKind {
     RECENT_DMS,
     FRIENDS,
     NETWORKS,
+    RECENTLY_VISITED,
+    UNFINISHED_REPLIES,
 
     /** A kind this build does not know; resolves to nothing rather than failing the menu. */
     UNKNOWN,
@@ -89,6 +92,7 @@ sealed interface GestureNode {
         override val label: String,
         override val icon: GestureIcon = GestureIcon.BOLT,
         val action: GestureAction,
+        @Transient val supportingLabel: String? = null,
     ) : GestureNode
 
     /** A ring filled in from live app state (pinned chats, friends, networks, …). */
