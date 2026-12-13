@@ -3578,7 +3578,6 @@
     <string name="ai_import_text_model">Импортировать текстовую модель Qwen</string>
     <string name="ai_import_text_model_summary">Выберите именно файл <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Другие файлы GGUF не поддерживаются.</string>
     <string name="ai_download_text_model">Скачать текстовую модель Qwen</string>
-    <string name="ai_text_download_disclosure">Загрузка 1,28 ГБ: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, квантование выполнено Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nТребуется 1,28 ГБ плюс 256 МиБ свободного места. Для работы дополнительно нужна оперативная память.\nПри настройке приложение подключается к Hugging Face/CDN и передаёт обычные сетевые метаданные. Ваш текст никогда не отправляется. Загрузка не включает функцию.</string>
     <string name="ai_error_network">Не удалось скачать модель</string>
     <string name="ai_error_checksum_mismatch">Скачанные файлы не соответствуют поддерживаемой модели</string>
     <string name="ai_error_unsupported_template">Шаблон модели не поддерживается</string>
@@ -3588,10 +3587,6 @@
     <string name="ai_text_translate_message">Перевести сообщение</string>
     <string name="ai_text_quality_caveat">Экспериментальная функция. Проверьте результат: модель может исказить смысл, ошибиться в фактах или выборе языка. Результат — обычный текст без исходного форматирования IRC.</string>
     <string name="ai_text_composer_context">Проверьте новый вариант, прежде чем заменить текст черновика.</string>
-    <string name="ai_text_message_context">Перевод выполняется на устройстве и не меняет исходное сообщение.</string>
-    <string name="ai_text_edit">Исправление текста</string>
-    <string name="ai_text_writing_styles">Стили текста</string>
-    <string name="ai_text_your_styles">Ваши стили</string>
     <string name="ai_text_correct_summary">Исправление грамматики и орфографии с минимумом правок.</string>
     <string name="ai_text_formal_summary">Выверенный официальный тон.</string>
     <string name="ai_text_business_summary">Ясные профессиональные формулировки.</string>
@@ -3604,7 +3599,6 @@
     <string name="ai_text_business">Деловой</string>
     <string name="ai_text_silly">Шутливый</string>
     <string name="ai_text_manage_styles">Управление стилями</string>
-    <string name="ai_text_saving_target">Сохранение выбранного языка…</string>
     <string name="ai_text_translate">Перевести</string>
     <string name="ai_text_working">Обработка на устройстве…</string>
     <string name="ai_text_incomplete_notice">Результат неполный: достигнут предел длины ответа. Применить или скопировать результат нельзя.</string>
@@ -3947,4 +3941,7 @@
     <string name="system_audio_direct_message">Личное сообщение</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Быстрый английский (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Только английский. Без определения языка.</string>
+    <string name="ai_english_fast_disclosure">Загрузка: %1$s. Размер после установки: %2$s. Источник: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Сервер видит ваш IP-адрес, но не получает ваши аудиозаписи. Установка не включает расшифровку речи.</string>
 </resources>

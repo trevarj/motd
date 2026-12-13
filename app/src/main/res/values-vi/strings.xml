@@ -3368,7 +3368,6 @@
     <string name="ai_import_text_model">Nhập mô hình văn bản Qwen</string>
     <string name="ai_import_text_model_summary">Chọn đúng tệp <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Các tệp GGUF khác không được hỗ trợ.</string>
     <string name="ai_download_text_model">Tải mô hình văn bản Qwen</string>
-    <string name="ai_text_download_disclosure">Tệp tải xuống 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, do Unsloth lượng tử hóa. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nCần 1,28 GB cộng với 256 MiB bộ nhớ trống; mô hình còn cần RAM khi chạy.\nQuá trình thiết lập kết nối với Hugging Face/CDN và làm lộ siêu dữ liệu mạng thông thường; văn bản của bạn không bao giờ được tải lên. Tải xuống không tự bật tính năng.</string>
     <string name="ai_error_network">Không tải được mô hình</string>
     <string name="ai_error_checksum_mismatch">Các tệp đã tải không khớp với mô hình được hỗ trợ</string>
     <string name="ai_error_unsupported_template">Mẫu của mô hình không được hỗ trợ</string>
@@ -3378,10 +3377,6 @@
     <string name="ai_text_translate_message">Dịch tin nhắn</string>
     <string name="ai_text_quality_caveat">Đây là tính năng thử nghiệm: hãy kiểm tra kết quả. Ý nghĩa, dữ kiện và cách dùng từ có thể sai. Kết quả là văn bản thuần, không giữ định dạng IRC gốc.</string>
     <string name="ai_text_composer_context">Xem lại phiên bản mới trước khi áp dụng vào bản nháp.</string>
-    <string name="ai_text_message_context">Dịch trên thiết bị mà không thay đổi tin nhắn này.</string>
-    <string name="ai_text_edit">Sửa lỗi</string>
-    <string name="ai_text_writing_styles">Văn phong</string>
-    <string name="ai_text_your_styles">Văn phong của bạn</string>
     <string name="ai_text_correct_summary">Sửa ngữ pháp và chính tả, thay đổi ít nhất có thể.</string>
     <string name="ai_text_formal_summary">Giọng văn chỉn chu, trang trọng.</string>
     <string name="ai_text_business_summary">Cách diễn đạt rõ ràng, chuyên nghiệp.</string>
@@ -3394,7 +3389,6 @@
     <string name="ai_text_business">Chuyên nghiệp</string>
     <string name="ai_text_silly">Vui nhộn</string>
     <string name="ai_text_manage_styles">Quản lý văn phong</string>
-    <string name="ai_text_saving_target">Đang lưu ngôn ngữ đích…</string>
     <string name="ai_text_translate">Dịch</string>
     <string name="ai_text_working">Đang xử lý trên thiết bị…</string>
     <string name="ai_text_incomplete_notice">Kết quả chưa đầy đủ — đã đạt giới hạn đầu ra. Không thể chọn Áp dụng hoặc Sao chép.</string>
@@ -3722,4 +3716,7 @@
     <string name="system_audio_direct_message">Tin nhắn riêng</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Tiếng Anh nhanh (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Chỉ hỗ trợ tiếng Anh. Không tự nhận diện ngôn ngữ.</string>
+    <string name="ai_english_fast_disclosure">Dung lượng tải xuống: %1$s. Dung lượng sau khi cài đặt: %2$s. Nguồn: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Máy chủ thấy địa chỉ IP của bạn nhưng không nhận âm thanh của bạn. Việc cài đặt không bật tính năng chép lời.</string>
 </resources>

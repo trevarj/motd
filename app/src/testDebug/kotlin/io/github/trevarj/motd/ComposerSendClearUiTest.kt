@@ -162,6 +162,7 @@ import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.service.ImmediateWireAcceptance
 import io.github.trevarj.motd.service.SendRejectionReason
 import io.github.trevarj.motd.ui.ai.AiComposerDraftSnapshot
+import io.github.trevarj.motd.ui.ai.AiCustomStylesSheet
 import io.github.trevarj.motd.ui.ai.AiTextAction
 import io.github.trevarj.motd.ui.ai.AiTextSheet
 import io.github.trevarj.motd.ui.ai.AiTextSource
@@ -2310,10 +2311,10 @@ class ComposerSendClearUiTest {
                 onSubmit = { _, _ -> error("translation sent") },
                 onTranslateMessage = { ai = AiTextUiState.Choosing(AiTextSource.StoredMessage(it.bufferId, it.id, it.msgid, it.text)) },
                 aiSheet = {
-                    AiTextSheet(ai, emptyList(), null, onGenerate = {
+                    AiTextSheet(ai, null, onGenerate = {
                         val source = (ai as AiTextUiState.Choosing).source
-                        ai = AiTextUiState.Result(1, source, parent.text, TextTransformResult("Le rapport est prêt.", TextTermination.EOG), 1)
-                    }, onTargetSelected = {}, onDismiss = { ai = AiTextUiState.Closed }, onOpenSetup = {}, onManageStyles = {})
+                        ai = AiTextUiState.Result(1, source, parent.text, TextTransformResult("Le rapport est prêt.", TextTermination.EOG), 1, it)
+                    }, onChange = { ai = AiTextUiState.Choosing(checkNotNull(ai.source())) }, onDismiss = { ai = AiTextUiState.Closed }, onOpenSetup = {})
                 },
             )
             compose
@@ -2685,13 +2686,12 @@ class ComposerSendClearUiTest {
                 aiSheet = {
                     AiTextSheet(
                         ai,
-                        emptyList(),
                         null,
                         onGenerate = {
                             val source = (ai as AiTextUiState.Choosing).source
-                            ai = AiTextUiState.Result(1, source, draft.text, TextTransformResult("I have a report.", TextTermination.EOG), 1)
+                            ai = AiTextUiState.Result(1, source, draft.text, TextTransformResult("I have a report.", TextTermination.EOG), 1, it)
                         },
-                        onTargetSelected = {},
+                        onChange = { ai = AiTextUiState.Choosing(checkNotNull(ai.source())) },
                         onDismiss = { ai = AiTextUiState.Closed },
                         onOpenSetup = {},
                         onManageStyles = {},
@@ -2711,7 +2711,7 @@ class ComposerSendClearUiTest {
                 },
             )
             compose.onNodeWithTag("chat_composer_ai").assertIsDisplayed().performClick()
-            compose.onNodeWithText("Grammar & spelling").performClick()
+            compose.onNodeWithTag("ai_text_correct").performClick()
             compose.onNodeWithTag("ai_text_result").assertTextEquals("I have a report.")
             compose.runOnIdle {
                 assertEquals("I has a report.", draft.text)
@@ -2727,7 +2727,7 @@ class ComposerSendClearUiTest {
             compose.onNodeWithTag("ai_text_close").performClick()
             compose.onNodeWithTag("chat_composer_field").assertTextEquals("I has a report.")
             compose.onNodeWithTag("chat_composer_ai").performClick()
-            compose.onNodeWithText("Grammar & spelling").performClick()
+            compose.onNodeWithTag("ai_text_correct").performClick()
             compose.runOnIdle {
                 val result = ai as AiTextUiState.Result
                 ai = result.copy(result = result.result.copy(termination = TextTermination.OUTPUT_LIMIT))
@@ -2754,7 +2754,7 @@ class ComposerSendClearUiTest {
             compose.onNodeWithTag("chat_composer_field").performTextInput(" More")
             compose.runOnIdle { assertEquals("I have a report. More", draft.text) }
             compose.onNodeWithTag("chat_composer_ai").performClick()
-            compose.runOnIdle { ai = AiTextUiState.Running(2, (ai as AiTextUiState.Choosing).source) }
+            compose.runOnIdle { ai = AiTextUiState.Running(2, (ai as AiTextUiState.Choosing).source, AiTextAction(TextOperation.CORRECT)) }
             compose.onNodeWithTag("ai_text_apply").assertDoesNotExist()
             compose.runOnIdle {
                 enabled = false
@@ -2780,10 +2780,9 @@ class ComposerSendClearUiTest {
         val original = (1..200).joinToString("\n") { "Paragraph $it: please review the report before tomorrow." }
         val draft = ComposerDraftState(original, hydrated = true, revision = 12)
         val source = AiTextSource.Composer(AiComposerDraftSnapshot(7, buffer.id, draft.revision, original, 88))
-        val styles = (1..20).map { AiCustomStyle("00000000-0000-4000-8000-${it.toString().padStart(12, '0')}", "Saved style", "Use a friendly tone.") }
+        val styles = (1..20).map { AiCustomStyle("00000000-0000-4000-8000-${it.toString().padStart(12, '0')}", "Saved style", "Use a friendly tone.", favorite = it == 20) }
         var ai by mutableStateOf<AiTextUiState>(AiTextUiState.Choosing(source))
-        var target by mutableStateOf<AiTranslationTarget?>(null)
-        var pendingTarget: AiTranslationTarget? = null
+        val target = AiTranslationTarget("ja", "Japanese")
         val actions = mutableListOf<AiTextAction>()
         setContent(
             draft = { draft },
@@ -2794,16 +2793,13 @@ class ComposerSendClearUiTest {
             aiSheet = {
                 AiTextSheet(
                     ai,
-                    styles,
                     target,
+                    styles = styles,
                     onGenerate = {
                         actions += it
-                        ai = AiTextUiState.Running(actions.size.toLong(), checkNotNull(ai.source()))
+                        ai = AiTextUiState.Running(actions.size.toLong(), checkNotNull(ai.source()), it)
                     },
-                    onTargetSelected = {
-                        pendingTarget = it
-                        ai = AiTextUiState.Choosing(checkNotNull(ai.source()), isSavingTarget = true)
-                    },
+                    onChange = { ai = AiTextUiState.Choosing(checkNotNull(ai.source())) },
                     onDismiss = { ai = AiTextUiState.Closed },
                     onOpenSetup = {},
                     onManageStyles = {},
@@ -2819,7 +2815,14 @@ class ComposerSendClearUiTest {
             assertTrue("$tag must start inside the fresh viewport", preview.top >= root.top && preview.top < footer.top)
         }
         compose.onNodeWithTag("ai_text_correct").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        compose.onNodeWithTag("ai_text_source").assertTextEquals(original)
+        compose.onNodeWithTag("ai_text_formal").assertDoesNotExist()
+        compose.onNodeWithTag("ai_text_source").assertDoesNotExist()
+        compose.onNodeWithTag("ai_text_favorite_${styles.last().id}").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(styles.last().id, actions.single().customStyleId)
+            ai = AiTextUiState.Choosing(source)
+        }
+        compose.onNodeWithTag("ai_text_rewrite").performScrollTo().performClick()
         // Duplicate names must still select the exact saved ID at every scroll position.
         styles.forEach { style ->
             compose
@@ -2839,33 +2842,20 @@ class ComposerSendClearUiTest {
                 ai = AiTextUiState.Choosing(source)
             }
         }
-        compose.onNodeWithTag("ai_text_target").performScrollTo().assertHeightIsAtLeast(48.dp)
-        val targetTop = compose.onNodeWithTag("ai_text_target").getUnclippedBoundsInRoot().top
-        compose.onNodeWithTag("ai_text_target").performClick()
+        compose.onNodeWithTag("ai_text_back").performClick()
+        compose.onNodeWithTag("ai_text_translate_menu").performScrollTo().performClick()
+        compose.onNodeWithTag("ai_text_source").assertTextEquals(original)
+        compose
+            .onNodeWithTag("ai_text_target")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        compose.onNodeWithTag("ai_language_search").performTextInput("French")
+        compose.onNodeWithTag("ai_language_ja").assertDoesNotExist()
         compose.onNodeWithTag("ai_language_fr").performScrollTo().performClick()
         compose.runOnIdle {
-            assertEquals(styles.size, actions.size) // Picking a target must not start inference.
-            assertEquals(AiTranslationTarget("fr", "French"), pendingTarget)
+            assertEquals(styles.size + 1, actions.size) // Picking a target must not start inference.
             assertEquals(source, (ai as AiTextUiState.Choosing).source)
-        }
-        assertEquals(
-            targetTop.value,
-            compose
-                .onNodeWithTag("ai_text_target")
-                .getUnclippedBoundsInRoot()
-                .top
-                .value,
-            0.5f,
-        )
-        compose.onNodeWithTag("ai_text_translate").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithTag("ai_text_target").assertIsNotEnabled()
-        compose.onNodeWithTag("ai_text_manage_styles").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithTag("ai_text_style_${styles.last().id}").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithTag("ai_text_correct").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithTag("ai_text_close").assertIsDisplayed()
-        compose.runOnIdle {
-            target = pendingTarget
-            ai = AiTextUiState.Choosing(source)
         }
         compose
             .onNodeWithTag("ai_text_translate")
@@ -2874,7 +2864,7 @@ class ComposerSendClearUiTest {
             .performClick()
         compose.runOnIdle {
             assertEquals(TextOperation.TRANSLATE, actions.last().operation)
-            assertEquals(target, actions.last().translationTarget)
+            assertEquals(AiTranslationTarget("fr", "French"), actions.last().translationTarget)
             assertEquals(source, (ai as AiTextUiState.Running).source)
         }
         compose
@@ -2883,7 +2873,7 @@ class ComposerSendClearUiTest {
                     hasAnyAncestor(hasTestTag("ai_text_sheet")),
             ).assertIsDisplayed()
         compose.runOnIdle {
-            ai = AiTextUiState.Result(21, source, original, TextTransformResult((1..120).joinToString("\n") { "Reviewed paragraph $it." }, TextTermination.EOG), 1)
+            ai = AiTextUiState.Result(22, source, original, TextTransformResult((1..120).joinToString("\n") { "Reviewed paragraph $it." }, TextTermination.EOG), 1, actions.last())
         }
         assertPreviewStartsAtTop("ai_text_result")
         compose.onNodeWithTag("ai_text_source").performScrollTo()
@@ -2892,6 +2882,9 @@ class ComposerSendClearUiTest {
         }
         assertPreviewStartsAtTop("ai_text_error")
         compose.onNodeWithTag("ai_text_manage_styles").assertDoesNotExist()
+        compose.onNodeWithTag("ai_text_back").performClick()
+        compose.onNodeWithTag("ai_text_back").performClick()
+        compose.onNodeWithTag("ai_text_rewrite").performScrollTo().performClick()
         compose.onNodeWithTag("ai_text_style_${styles.last().id}").performScrollTo().assertIsEnabled()
         compose.onNodeWithTag("ai_text_formal").performScrollTo().performClick()
         compose.runOnIdle {
@@ -2912,17 +2905,16 @@ class ComposerSendClearUiTest {
         val composerSource = AiTextSource.Composer(AiComposerDraftSnapshot(9, buffer.id, 1, original, null))
         val messageSource = AiTextSource.StoredMessage(buffer.id, 88, null, original)
         var ai by mutableStateOf<AiTextUiState>(
-            AiTextUiState.Result(9, composerSource, original, TextTransformResult("A reviewed report.", TextTermination.EOG), 1),
+            AiTextUiState.Result(9, composerSource, original, TextTransformResult("A reviewed report.", TextTermination.EOG), 1, AiTextAction(TextOperation.CORRECT)),
         )
         var applied = false
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 AiTextSheet(
                     ai,
-                    emptyList(),
                     null,
                     onGenerate = { error("results cannot regenerate") },
-                    onTargetSelected = {},
+                    onChange = { ai = AiTextUiState.Choosing(checkNotNull(ai.source())) },
                     onDismiss = { ai = AiTextUiState.Closed },
                     onOpenSetup = {},
                     onManageStyles = {},
@@ -2934,6 +2926,19 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("ai_text_close").assertIsDisplayed()
         compose.onNodeWithTag("ai_text_apply").assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithTag("ai_text_copy").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithTag("ai_text_literals_changed").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle {
+            val result = ai as AiTextUiState.Result
+            ai = result.copy(result = result.result.copy(text = original))
+        }
+        compose.onNodeWithTag("ai_text_no_changes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("ai_text_apply").assertDoesNotExist()
+        compose.runOnIdle {
+            val result = ai as AiTextUiState.Result
+            ai = result.copy(result = result.result.copy(text = "/raw QUIT"))
+        }
+        compose.onNodeWithTag("ai_text_preview_only").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("ai_text_apply").assertIsNotEnabled()
         compose.runOnIdle {
             val result = ai as AiTextUiState.Result
             ai = result.copy(result = result.result.copy(termination = TextTermination.OUTPUT_LIMIT))
@@ -2958,6 +2963,29 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("ai_text_translate").assertDoesNotExist()
         compose.onNodeWithTag("ai_text_close").performClick()
         compose.runOnIdle { assertEquals(false, applied) }
+    }
+
+    @Test
+    fun savedStyleUndoRestoresTheSameFavoriteAndInstruction() {
+        val style = AiCustomStyle("00000000-0000-4000-8000-000000000001", "Warm", "Be friendly.")
+        var styles by mutableStateOf(listOf(style))
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                AiCustomStylesSheet(
+                    styles,
+                    onSave = { updated -> styles = styles.filterNot { it.id == updated.id } + updated },
+                    onDelete = { id -> styles = styles.filterNot { it.id == id } },
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("ai_style_favorite_${style.id}").performClick().assertIsOn()
+        compose.onNodeWithTag("ai_style_delete_${style.id}").performClick()
+        compose.onNodeWithTag("ai_style_edit_${style.id}").assertDoesNotExist()
+        compose.onNodeWithTag("ai_style_undo").performClick()
+        compose.runOnIdle {
+            assertEquals(style.copy(favorite = true), styles.single())
+        }
     }
 
     private fun headerHistory(): List<MessageEntity> =

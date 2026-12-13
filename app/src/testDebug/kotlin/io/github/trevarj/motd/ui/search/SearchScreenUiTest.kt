@@ -563,10 +563,10 @@ class SearchScreenUiTest {
                     onTranslateLocalHit = { ai = AiTextUiState.Choosing(AiTextSource.StoredMessage(it.message.bufferId, it.message.id, it.message.msgid, it.message.text)) },
                     onTranslateServerHit = { hit, generation, index -> ai = AiTextUiState.Choosing(AiTextSource.TransientMessage("server-search:$generation:$index", hit.text, hit.bufferId, hit.msgid)) },
                 )
-                AiTextSheet(ai, emptyList(), null, onGenerate = {
+                AiTextSheet(ai, null, onGenerate = {
                     val source = (ai as AiTextUiState.Choosing).source
-                    ai = AiTextUiState.Result(1, source, fullText, TextTransformResult("Le rapport est prêt.", TextTermination.EOG), 1)
-                }, onTargetSelected = {}, onDismiss = { ai = AiTextUiState.Closed }, onOpenSetup = {}, onManageStyles = {})
+                    ai = AiTextUiState.Result(1, source, fullText, TextTransformResult("Le rapport est prêt.", TextTermination.EOG), 1, it)
+                }, onChange = { ai = AiTextUiState.Choosing(checkNotNull(ai.source())) }, onDismiss = { ai = AiTextUiState.Closed }, onOpenSetup = {})
             }
         }
         compose.onNodeWithTag("search_result_local").performClick()
@@ -583,6 +583,10 @@ class SearchScreenUiTest {
         compose.runOnIdle { assertEquals("server-search:9:0", ((ai as AiTextUiState.Choosing).source as AiTextSource.TransientMessage).key) }
         compose.onNodeWithTag("ai_text_translate").performClick()
         compose.onNodeWithText("Le rapport est prêt.").assertIsDisplayed()
+        compose.onNodeWithTag("ai_text_apply").assertDoesNotExist()
+        compose.onNodeWithTag("ai_text_back").performClick()
+        compose.onNodeWithTag("ai_text_source").assertTextEquals(fullText)
+        compose.onNodeWithTag("ai_text_translate").performClick()
         // Even identical replacement text belongs to a different server response lease.
         compose.runOnIdle { state = state.copy(server = ServerSearchState.Results(listOf(server), false, 10)) }
         compose.onNodeWithTag("ai_text_sheet").assertDoesNotExist()

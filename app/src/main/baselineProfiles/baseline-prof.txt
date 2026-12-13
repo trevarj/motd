@@ -694,9 +694,9 @@ SPLio/github/trevarj/motd/ai/TextModelArtifact$Companion;-><init>()V
 SPLio/github/trevarj/motd/ai/TextModelArtifact$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 SPLio/github/trevarj/motd/ai/TextModelArtifact$Companion;->getPinned()Lio/github/trevarj/motd/ai/TextModelArtifact;
 Lio/github/trevarj/motd/ai/TextModelRuntime;
-Lio/github/trevarj/motd/ai/WhisperSpeechModelRuntime;
-SPLio/github/trevarj/motd/ai/WhisperSpeechModelRuntime;-><clinit>()V
-SPLio/github/trevarj/motd/ai/WhisperSpeechModelRuntime;-><init>()V
+Lio/github/trevarj/motd/ai/LocalSpeechModelRuntime;
+SPLio/github/trevarj/motd/ai/LocalSpeechModelRuntime;-><clinit>()V
+SPLio/github/trevarj/motd/ai/LocalSpeechModelRuntime;-><init>()V
 Lio/github/trevarj/motd/ai/text/TextException;
 Lio/github/trevarj/motd/ai/whisper/WhisperException;
 Lio/github/trevarj/motd/appearance/LauncherIconController;

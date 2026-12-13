@@ -198,12 +198,10 @@ fun SearchScreen(
     }
     AiTextSheet(
         aiState,
-        aiLabs.customStyles,
-        aiLabs.translationTarget,
+        aiLabs.readTranslationTarget,
         aiTextViewModel::generate,
-        aiTextViewModel::selectTranslationTarget,
+        aiTextViewModel::changeAction,
         aiTextViewModel::close,
-        onOpenAiSetup,
         onOpenAiSetup,
     )
 

@@ -36,6 +36,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -46,6 +47,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import java.util.zip.GZIPOutputStream
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -78,6 +80,266 @@ class AiLabsRepositoryTest {
             val persisted = fixture.store.data.first()[stringPreferencesKey("state_v1")]
             assertNotNull(persisted)
             assertFalse(persisted!!.contains("importState"))
+        }
+
+    @Test
+    fun `recommended voice checks space before download and verifies size and digest before inspection`() =
+        runTest {
+            val expected = whisper(14)
+            val artifact = AiModelArtifact("https://huggingface.co/test/voice.bin", expected.size.toLong(), expected.sha256())
+            var response = whisper(15)
+            var requests = 0
+            val fixture =
+                fixture(voiceArtifact = artifact) { url, _ ->
+                    assertEquals(artifact.url, url)
+                    requests++
+                    ByteArrayInputStream(response)
+                }
+            var inspections = 0
+            fixture.runtime.onInspect = { _, _ -> inspections++ }
+            val voice = AiModelCapability.TRANSCRIPTION
+            fixture.space.bytes = expected.size + 3L
+            val preview = fixture.repository.previewSetup(voice, null).getOrThrow()
+            assertFalse(preview.hasSpace)
+            assertEquals(AiLabsFailureKind.INSUFFICIENT_SPACE, fixture.repository.downloadRecommendedModel(voice).failureKind())
+            assertEquals(0, requests)
+            fixture.space.bytes++
+            assertTrue(
+                fixture.repository
+                    .previewSetup(voice, null)
+                    .getOrThrow()
+                    .hasSpace,
+            )
+            assertEquals(0, requests)
+            for (invalid in listOf(whisper(15), expected.copyOf(8), expected.copyOf(20))) {
+                response = invalid
+                assertEquals(AiLabsFailureKind.CHECKSUM_MISMATCH, fixture.repository.downloadRecommendedModel(voice).failureKind())
+            }
+            assertEquals(0, inspections)
+            assertTrue(fixture.modelFiles().isEmpty())
+            assertTrue(fixture.temporaryFiles().isEmpty())
+            response = expected
+            val installed = fixture.repository.downloadRecommendedModel(voice).getOrThrow()
+            assertEquals(expected.sha256(), installed.id)
+            assertEquals(1, inspections)
+            val state = fixture.repository.state.first { it.models.isNotEmpty() }
+            assertTrue(state.enabledFeatures.isEmpty())
+            assertTrue(state.assignments.isEmpty())
+            assertNotNull(state.transcriptionSettingsFor(installed.id))
+            assertTrue(fixture.repository.importModel(fixture.source.add(whisper(15)), voice).isSuccess)
+        }
+
+    @Test
+    fun `English Fast verifies both parts and persists a fixed English model selectable alongside Whisper`() =
+        runTest {
+            val speech = byteArrayOf(0x54, 0x5a, 0x46, 0x01, 0x14, 0x15)
+            val vad = byteArrayOf(0x01, 0x02, 0x03, 0x04)
+            val expected = speech + vad
+            val (artifact, responses) = englishFastDownload(speech, vad)
+            val requests = mutableListOf<String>()
+            val fixture =
+                fixture(englishFastArtifact = artifact) { url, _ ->
+                    requests += url
+                    ByteArrayInputStream(responses.getValue(url))
+                }
+            val repo = fixture.repository
+            val voice = AiFeature.TRANSCRIPTION
+            fixture.runtime.transcriptionMetadata = englishFastMetadata()
+            fixture.runtime.onInspect = { file, _ -> assertEquals(expected.toList(), file.readBytes().toList()) }
+
+            fixture.space.bytes = expected.size + 3L
+            val preview = repo.previewEnglishFastDownload().getOrThrow()
+            assertFalse(preview.hasSpace)
+            assertEquals(expected.size.toLong(), preview.sizeBytes)
+            assertEquals(AiModelArtifact.WhisperBase.fileName, repo.previewSetup(voice.requiredCapability, null).getOrThrow().displayName)
+            assertEquals(AiLabsFailureKind.INSUFFICIENT_SPACE, repo.downloadEnglishFastModel().failureKind())
+            assertTrue(requests.isEmpty())
+            fixture.space.bytes++
+
+            val model = repo.downloadEnglishFastModel().getOrThrow()
+            assertEquals(artifact.parts.map { it.url }, requests)
+            assertEquals(AiModelFormat.TINYASR_ENGLISH, model.format)
+            assertEquals(englishFastMetadata(), model.metadata)
+            assertEquals(expected.sha256(), model.id)
+            assertEquals(expected.toList(), repo.modelFile(model.id).readBytes().toList())
+            assertTrue(fixture.temporaryFiles().isEmpty())
+            val installed = repo.textToolsConfiguration()!!.state
+            assertNull(installed.assignedModelId(voice))
+            assertEquals(TranscriptionSettings(language = "en", cpuThreads = 4), installed.transcriptionSettingsFor(model.id))
+
+            repo.assignModel(voice, model.id, enable = true).getOrThrow()
+            val incompatibleSettings =
+                listOf(
+                    TranscriptionSettings(),
+                    TranscriptionSettings(language = "uk"),
+                    TranscriptionSettings(language = "en", initialPrompt = " "),
+                )
+            for (candidate in incompatibleSettings) {
+                assertEquals(AiLabsFailureKind.INVALID_SETTINGS, repo.updateTranscriptionSettings(model.id, candidate).failureKind())
+            }
+            repo.updateTranscriptionSettings(model.id, TranscriptionSettings(language = " EN ", cpuThreads = 20)).getOrThrow()
+            assertEquals(TranscriptionSettings(language = "en", cpuThreads = 4), repo.textToolsConfiguration()!!.state.transcriptionSettingsFor(model.id))
+
+            fixture.runtime.transcriptionMetadata = null
+            fixture.runtime.onInspect = { _, _ -> }
+            fixture.runtime.isMultilingual = false
+            fixture.space.bytes = Long.MAX_VALUE
+            val whisperModel = repo.importModel(fixture.source.add(whisper(51)), voice.requiredCapability).getOrThrow()
+            repo.assignModel(voice, whisperModel.id, enable = true).getOrThrow()
+            val whisperSettings = repo.textToolsConfiguration()!!.state.transcriptionSettingsFor(whisperModel.id)
+            assertEquals("auto", whisperSettings?.language)
+            repo.assignModel(voice, model.id, enable = true).getOrThrow()
+            repo.reconcile().getOrThrow()
+            val active = repo.textToolsConfiguration()!!.state
+            assertEquals(model.id, active.assignedModelId(voice))
+            assertTrue(voice in active.enabledFeatures)
+
+            val unapproved = model.copy(id = "f".repeat(64))
+            fixture.store.edit { it[stringPreferencesKey("state_v1")] = Json.encodeToString(active.copy(models = active.models + unapproved)) }
+            val restoredModels = repo.textToolsConfiguration()!!.state.models
+            assertEquals(setOf(model.id, whisperModel.id), restoredModels.map { it.id }.toSet())
+            repo.deleteModel(model.id).getOrThrow()
+            val remaining = repo.textToolsConfiguration()!!.state
+            assertEquals(listOf(whisperModel), remaining.models)
+            assertFalse(voice in remaining.enabledFeatures)
+            assertFalse(repo.modelFile(model.id).exists())
+        }
+
+    @Test
+    fun `English Fast rejects changed digest and part bounds before committing any files`() =
+        runTest {
+            val speech = byteArrayOf(0x54, 0x5a, 0x46, 0x01, 0x14, 0x15)
+            val vad = byteArrayOf(0x01, 0x02, 0x03, 0x04)
+            val (correctArtifact, correctResponses) = englishFastDownload(speech, vad)
+            val wrongDigest = correctArtifact.copy(integrity = correctArtifact.integrity.copy(sha256 = "f".repeat(64)))
+            val second = correctArtifact.parts.last()
+            val trailingBytes = correctResponses + (second.url to (correctResponses.getValue(second.url) + byteArrayOf(0)))
+            val oversizedPart = correctArtifact.copy(parts = listOf(correctArtifact.parts.first(), second.copy(unpackedBytes = second.unpackedBytes - 1)))
+            for ((artifact, responses) in listOf(wrongDigest to correctResponses, correctArtifact to trailingBytes, oversizedPart to correctResponses)) {
+                val fixture = fixture(englishFastArtifact = artifact) { url, _ -> ByteArrayInputStream(responses.getValue(url)) }
+                var inspections = 0
+                fixture.runtime.onInspect = { _, _ -> inspections++ }
+
+                assertEquals(AiLabsFailureKind.CHECKSUM_MISMATCH, fixture.repository.downloadEnglishFastModel().failureKind())
+                assertEquals(0, inspections)
+                assertTrue(fixture.diskSnapshot().isEmpty())
+                assertTrue(
+                    fixture.repository
+                        .textToolsConfiguration()!!
+                        .state.models
+                        .isEmpty(),
+                )
+            }
+
+            val fixture =
+                fixture(englishFastArtifact = correctArtifact) { url, _ ->
+                    ByteArrayInputStream(correctResponses.getValue(url))
+                }
+            assertEquals(AiLabsFailureKind.UNSUPPORTED_ARCHITECTURE, fixture.repository.downloadEnglishFastModel().failureKind())
+            assertTrue(fixture.diskSnapshot().isEmpty())
+            fixture.runtime.transcriptionMetadata = englishFastMetadata()
+            fixture.store.failUpdates = true
+            assertEquals(AiLabsFailureKind.PERSISTENCE, fixture.repository.downloadEnglishFastModel().failureKind())
+            assertTrue(fixture.diskSnapshot().isEmpty())
+        }
+
+    @Test
+    fun `raw GitHub URLs outside the exact English Fast pins are rejected before connecting`() {
+        val pinned =
+            AiEnglishFastArtifact.Pinned.parts
+                .first()
+                .url
+        val attemptedHosts = mutableListOf<String>()
+        val forbidden =
+            listOf(
+                "$pinned?raw=1",
+                pinned.replace("70ba462fabf7683f1da0252f8223a94396aca4f6", "main"),
+                pinned.replace("raw.githubusercontent.com", "raw.githubusercontent.com.example.org"),
+                pinned.replace("https://", "http://"),
+            )
+        for (url in forbidden) {
+            val result = runCatching { openModelDownload(url, onHop = { attemptedHosts += it }).close() }
+            assertEquals(AiLabsFailureKind.NETWORK, result.failureKind())
+        }
+        assertTrue(attemptedHosts.isEmpty())
+    }
+
+    @Test
+    fun `cancelling English Fast while opening the second gzip body removes the staged concatenation`() =
+        runTest {
+            val (artifact, responses) = englishFastDownload(byteArrayOf(0x54, 0x5a, 0x46, 0x01), byteArrayOf(0x02, 0x03))
+            val blocked = BlockingInputStream()
+            val signal = AtomicReference<CancellationSignal>()
+            val fixture =
+                fixture(ioDispatcher = Dispatchers.IO, englishFastArtifact = artifact) { url, cancellationSignal ->
+                    if (url == artifact.parts.last().url) {
+                        signal.set(cancellationSignal)
+                        blocked
+                    } else {
+                        ByteArrayInputStream(responses.getValue(url))
+                    }
+                }
+            val request = launch(start = CoroutineStart.UNDISPATCHED) { fixture.repository.downloadEnglishFastModel().getOrThrow() }
+
+            assertTrue(blocked.awaitRead())
+            assertEquals(artifact.parts.first().unpackedBytes, fixture.temporaryFiles().single().length())
+            request.cancelAndJoin()
+
+            assertTrue(blocked.closed.get())
+            assertTrue(signal.get().isCanceled)
+            assertTrue(fixture.diskSnapshot().isEmpty())
+            assertTrue(
+                fixture.repository
+                    .textToolsConfiguration()!!
+                    .state.models
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `use and enable validates before committing both fields and keeps settings when switching`() =
+        runTest {
+            val fixture = fixture()
+            val repo = fixture.repository
+            val feature = AiFeature.TRANSCRIPTION
+            val first = repo.importModel(fixture.source.add(whisper(17)), feature.requiredCapability).getOrThrow()
+            val other = repo.importModel(fixture.source.add(whisper(18)), feature.requiredCapability).getOrThrow()
+            val hints = TranscriptionSettings(language = "de", initialPrompt = "Server", cpuThreads = 1)
+            repo.updateTranscriptionSettings(first.id, hints).getOrThrow()
+            assertEquals(AiLabsFailureKind.MODEL_NOT_READY, repo.assignModel(AiFeature.TEXT_TOOLS, first.id, enable = true).failureKind())
+            fixture.store.failUpdates = true
+            assertEquals(AiLabsFailureKind.PERSISTENCE, repo.assignModel(feature, first.id, enable = true).failureKind())
+            fixture.store.failUpdates = false
+            val untouched = repo.textToolsConfiguration()!!.state
+            assertNull(untouched.assignedModelId(feature))
+            assertTrue(untouched.enabledFeatures.isEmpty())
+            var writes = 0
+            fixture.store.beforeUpdate = { writes++ }
+            repo.assignModel(feature, first.id, enable = true).getOrThrow()
+            assertEquals(1, writes)
+            assertEquals(setOf(feature), repo.textToolsConfiguration()!!.state.enabledFeatures)
+            repo.assignModel(feature, other.id, enable = true).getOrThrow()
+            assertEquals(other.id, repo.textToolsConfiguration()!!.state.assignedModelId(feature))
+            repo.assignModel(feature, first.id, enable = true).getOrThrow()
+            val restored = repo.textToolsConfiguration()!!.state
+            assertEquals(first.id, restored.assignedModelId(feature))
+            assertEquals(hints, restored.transcriptionSettingsFor(first.id))
+            assertEquals(setOf(feature), restored.enabledFeatures)
+        }
+
+    @Test
+    fun `legacy blank instructions remain editable without allowing a new blank style`() =
+        runTest {
+            val fixture = fixture()
+            val style = AiCustomStyle("00000000-0000-0000-0000-000000000027", "Legacy", " \t ")
+            fixture.store.edit { it[stringPreferencesKey("state_v1")] = Json.encodeToString(AiLabsState(customStyles = listOf(style))) }
+            val repo = fixture.repository
+            repo.setCacheTranscripts(false).getOrThrow()
+            assertEquals(listOf(style), repo.textToolsConfiguration()!!.state.customStyles)
+            assertEquals(AiLabsFailureKind.INVALID_SETTINGS, repo.upsertCustomStyle(style).failureKind())
+            val fixed = style.copy(instruction = "Stay brief.", favorite = true)
+            repo.upsertCustomStyle(fixed).getOrThrow()
+            assertEquals(listOf(fixed), repo.textToolsConfiguration()!!.state.customStyles)
         }
 
     @Test
@@ -523,7 +785,7 @@ class AiLabsRepositoryTest {
     fun `legacy mixed Labs state preserves current features Android voice profile and retired model data`() =
         runTest {
             val textBytes = gguf(27)
-            val artifact = TextModelArtifact("https://huggingface.co/test", textBytes.size.toLong(), textBytes.sha256())
+            val artifact = AiModelArtifact("https://huggingface.co/test", textBytes.size.toLong(), textBytes.sha256())
             val fixture = fixture(textArtifact = artifact)
             val textModel =
                 fixture.repository.importModel(fixture.source.add(textBytes), AiModelCapability.TEXT_TOOLS).getOrThrow()
@@ -621,7 +883,9 @@ class AiLabsRepositoryTest {
                 assertEquals(textModel, migrated.models.single { it.id == textModel.id })
                 assertEquals(textModel.id, migrated.assignedModelId(AiFeature.TEXT_TOOLS))
                 assertEquals(listOf(AiCustomStyle("00000000-0000-0000-0000-000000000027", "Friendly", "Use a friendly tone.")), migrated.customStyles)
-                assertEquals(AiTranslationTarget("fr", "French"), migrated.translationTarget)
+                assertEquals(AiTranslationTarget("fr", "French"), migrated.writeTranslationTarget)
+                assertNull(migrated.readTranslationTarget)
+                assertTrue(migrated.cacheTranscripts)
 
                 fixture.repository.reconcile().getOrThrow()
                 val persisted = fixture.store.data.first()[stringPreferencesKey("state_v1")]!!
@@ -639,7 +903,7 @@ class AiLabsRepositoryTest {
     fun textToolsRestartPreservesVoiceStylesAndTarget() =
         runTest {
             val bytes = gguf(42)
-            val artifact = TextModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256())
+            val artifact = AiModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256())
             val fixture = fixture(textArtifact = artifact)
             val voice = fixture.repository.importModel(fixture.source.add(whisper(41)), AiModelCapability.TRANSCRIPTION).getOrThrow()
             fixture.repository.updateTranscriptionSettings(voice.id, TranscriptionSettings(language = "ja", cpuThreads = 1)).getOrThrow()
@@ -653,10 +917,14 @@ class AiLabsRepositoryTest {
                         .toString(),
                     "Warm",
                     "Be warm.\nKeep facts.",
+                    favorite = true,
                 )
             val target = AiTranslationTarget("ja", "Japanese")
             fixture.repository.upsertCustomStyle(style).getOrThrow()
             fixture.repository.setTranslationTarget(target).getOrThrow()
+            val readTarget = AiTranslationTarget("fr", "French")
+            fixture.repository.setTranslationTarget(readTarget, forDraft = false).getOrThrow()
+            fixture.repository.setCacheTranscripts(false).getOrThrow()
             fixture.repository.assignModel(AiFeature.TEXT_TOOLS, text.id).getOrThrow()
             fixture.repository.setFeatureEnabled(AiFeature.TEXT_TOOLS, true).getOrThrow()
             val retiredBytes = gguf(99)
@@ -706,7 +974,9 @@ class AiLabsRepositoryTest {
             assertEquals(setOf(AiFeature.TRANSCRIPTION, AiFeature.TEXT_TOOLS), state.enabledFeatures)
             assertEquals("ja", state.transcriptionSettingsFor(voice.id)?.language)
             assertEquals(listOf(style), state.customStyles)
-            assertEquals(target, state.translationTarget)
+            assertEquals(target, state.writeTranslationTarget)
+            assertEquals(readTarget, state.readTranslationTarget)
+            assertFalse(state.cacheTranscripts)
             assertTrue(state.isModelReadyFor(text, AiModelCapability.TEXT_TOOLS))
             assertNull(state.transcriptionSettingsFor(text.id))
             assertEquals(setOf(voice.id, text.id), state.models.map { it.id }.toSet())
@@ -717,7 +987,7 @@ class AiLabsRepositoryTest {
     fun textDisableAndDeleteRetainCustomStyles() =
         runTest {
             val bytes = gguf(43)
-            val fixture = fixture(textArtifact = TextModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256()))
+            val fixture = fixture(textArtifact = AiModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256()))
             val text = fixture.repository.importModel(fixture.source.add(bytes), AiModelCapability.TEXT_TOOLS).getOrThrow()
             val style =
                 AiCustomStyle(
@@ -754,7 +1024,7 @@ class AiLabsRepositoryTest {
                 target,
                 fixture.repository
                     .textToolsConfiguration()!!
-                    .state.translationTarget,
+                    .state.writeTranslationTarget,
             )
             fixture.repository.setFeatureEnabled(AiFeature.TEXT_TOOLS, false).getOrThrow()
             assertFalse(fixture.repository.applyIfTextToolsVersion(version) { error("stale apply") })
@@ -763,14 +1033,14 @@ class AiLabsRepositoryTest {
             assertTrue(state.models.isEmpty())
             assertTrue(state.assignments.isEmpty())
             assertEquals(listOf(style), state.customStyles)
-            assertEquals(target, state.translationTarget)
+            assertEquals(target, state.writeTranslationTarget)
         }
 
     @Test
     fun textChecksumFailureAndCancellationKeepInstalledModel() =
         runTest {
             val bytes = gguf(44)
-            val fixture = fixture(textArtifact = TextModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256()))
+            val fixture = fixture(textArtifact = AiModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256()))
             val model = fixture.repository.importModel(fixture.source.add(bytes), AiModelCapability.TEXT_TOOLS).getOrThrow()
             val snapshot = fixture.diskSnapshot()
             for (bad in listOf(gguf(45), bytes.copyOf(8), bytes + byteArrayOf(0), "<html>login</html>".toByteArray())) {
@@ -813,7 +1083,7 @@ class AiLabsRepositoryTest {
             val blocking =
                 fixture(
                     ioDispatcher = Dispatchers.IO,
-                    textArtifact = TextModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256()),
+                    textArtifact = AiModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256()),
                 )
             val kept = blocking.repository.importModel(blocking.source.add(bytes), AiModelCapability.TEXT_TOOLS).getOrThrow()
             val blocked = BlockingInputStream()
@@ -827,7 +1097,7 @@ class AiLabsRepositoryTest {
             assertTrue(blocking.source.openWasCancelled)
             assertTrue(blocking.temporaryFiles().isEmpty())
             assertTrue(bytes.contentEquals(blocking.repository.modelFile(kept.id).readBytes()))
-            val committing = fixture(textArtifact = TextModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256()))
+            val committing = fixture(textArtifact = AiModelArtifact("https://huggingface.co/test", bytes.size.toLong(), bytes.sha256()))
             val voice = committing.repository.importModel(committing.source.add(whisper(46)), AiModelCapability.TRANSCRIPTION).getOrThrow()
             committing.store.failUpdates = true
             assertEquals(
@@ -862,7 +1132,10 @@ class AiLabsRepositoryTest {
         maximumBytes: Long = 128L,
         availableProcessors: Int = 8,
         ioDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
-        textArtifact: TextModelArtifact = TextModelArtifact.Pinned,
+        textArtifact: AiModelArtifact = AiModelArtifact.Qwen,
+        voiceArtifact: AiModelArtifact = AiModelArtifact.WhisperBase,
+        englishFastArtifact: AiEnglishFastArtifact = AiEnglishFastArtifact.Pinned,
+        openDownload: (String, CancellationSignal) -> InputStream = { _, _ -> error("Unexpected download") },
     ): Fixture {
         val root = temporaryFolder.newFolder("repository-${names.incrementAndGet()}")
         val delegate =
@@ -891,6 +1164,9 @@ class AiLabsRepositoryTest {
                 freeSpaceReserveBytes = 4,
                 copyBufferBytes = 4,
                 textArtifact = textArtifact,
+                voiceArtifact = voiceArtifact,
+                openDownload = openDownload,
+                englishFastArtifact = englishFastArtifact,
             )
         return Fixture(repository, store, source, runtime, directory, space)
     }
@@ -1013,6 +1289,7 @@ class AiLabsRepositoryTest {
         var inspectFailure: Throwable? = null
         var onInspect: suspend (File, AiModelCapability) -> Unit = { _, _ -> }
         var isMultilingual = true
+        var transcriptionMetadata: AiModelMetadata? = null
         var unloadFailure: Throwable? = null
         var onUnload: (String) -> Unit = {}
 
@@ -1032,7 +1309,7 @@ class AiLabsRepositoryTest {
                     textTemplateId = "qwen35-nonthinking-v1",
                 )
             }
-            return AiModelMetadata(
+            return transcriptionMetadata ?: AiModelMetadata(
                 architecture = "fake-whisper",
                 quantization = "F16",
                 maximumAudioSeconds = 900,
@@ -1050,6 +1327,32 @@ class AiLabsRepositoryTest {
     }
 
     private fun Result<*>.failureKind(): AiLabsFailureKind = (exceptionOrNull() as AiLabsException).kind
+
+    private fun englishFastMetadata(): AiModelMetadata =
+        AiModelMetadata(
+            architecture = TINYASR_ARCHITECTURE,
+            quantization = "Q8",
+            maximumAudioSeconds = 90,
+            maximumCpuThreads = 4,
+            isMultilingual = false,
+        )
+
+    private fun englishFastDownload(
+        speech: ByteArray,
+        vad: ByteArray,
+    ): Pair<AiEnglishFastArtifact, Map<String, ByteArray>> {
+        val responses = mutableMapOf<String, ByteArray>()
+        val parts =
+            AiEnglishFastArtifact.Pinned.parts.zip(listOf(speech, vad)) { part, plain ->
+                val output = ByteArrayOutputStream()
+                GZIPOutputStream(output).use { it.write(plain) }
+                val gzip = output.toByteArray()
+                responses[part.url] = gzip
+                part.copy(packedBytes = gzip.size.toLong(), unpackedBytes = plain.size.toLong())
+            }
+        val model = speech + vad
+        return AiEnglishFastArtifact(AiModelIntegrity(model.size.toLong(), model.sha256()), parts) to responses
+    }
 
     private fun gguf(
         marker: Int,

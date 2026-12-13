@@ -1,28 +1,33 @@
 package io.github.trevarj.motd.ui.settings.labs
 
-import androidx.annotation.StringRes
+import android.net.Uri
+import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -34,13 +39,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.AiCustomStyle
 import io.github.trevarj.motd.ai.AiFeature
-import io.github.trevarj.motd.ai.AiModelCapability
+import io.github.trevarj.motd.ai.AiModelArtifact
+import io.github.trevarj.motd.ai.AiModelFormat
 import io.github.trevarj.motd.ai.AiModelRecord
 import io.github.trevarj.motd.ai.AiTranslationTarget
 import io.github.trevarj.motd.ai.TranscriptionSettings
+import io.github.trevarj.motd.ai.WHISPER_LANGUAGE_CODES
 import io.github.trevarj.motd.ui.ai.AiCustomStylesSheet
 import io.github.trevarj.motd.ui.ai.AiTranslationTargetPicker
-import io.github.trevarj.motd.ui.ai.defaultTranslationTarget
+import io.github.trevarj.motd.ui.ai.deviceTranslationTarget
+import io.github.trevarj.motd.ui.ai.displayName
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.settings.PersistentStatusNotice
 import io.github.trevarj.motd.ui.settings.RadioRow
@@ -49,14 +57,19 @@ import io.github.trevarj.motd.ui.settings.SettingsDivider
 import io.github.trevarj.motd.ui.settings.SettingsGroup
 import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
 import io.github.trevarj.motd.ui.settings.SettingsScaffold
+import io.github.trevarj.motd.ui.settings.SettingsValueRow
 import io.github.trevarj.motd.ui.settings.SwitchRow
 import io.github.trevarj.motd.ui.settings.disclosureClip
-import io.github.trevarj.motd.ui.theme.readableForeground
+import io.github.trevarj.motd.ui.settings.settingsSearchKey
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
+import java.text.Collator
+import java.util.Locale
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.settings.SettingsTarget as SettingsTargetAnchor
+
+private val MODEL_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
 
 @Composable
 fun AiLabsScreen(
@@ -71,8 +84,13 @@ fun AiLabsScreen(
         onBack = onBack,
         onOpenModelLibrary = onOpenModelLibrary,
         onFeatureEnabled = viewModel::setFeatureEnabled,
-        onAssignModel = viewModel::assignModel,
+        onUseAndEnable = viewModel::useAndEnable,
+        onReviewSetup = viewModel::reviewSetup,
+        onReviewEnglishFast = viewModel::reviewEnglishFastDownload,
+        onConfirmSetup = viewModel::confirmSetup,
+        onCancelSetup = viewModel::cancelSetup,
         onUpdateTranscriptionSettings = viewModel::updateTranscriptionSettings,
+        onCacheTranscripts = viewModel::setCacheTranscripts,
         onClearCaches = viewModel::clearCaches,
         onDismissStatus = viewModel::dismissStatus,
         target = target,
@@ -88,44 +106,121 @@ internal fun AiLabsContent(
     onBack: () -> Unit,
     onOpenModelLibrary: () -> Unit,
     onFeatureEnabled: (AiFeature, Boolean) -> Unit,
-    onAssignModel: (AiFeature, String) -> Unit,
+    onUseAndEnable: (AiFeature, String) -> Unit,
     onUpdateTranscriptionSettings: (String, TranscriptionSettings) -> Unit,
     onClearCaches: () -> Unit,
+    onReviewEnglishFast: () -> Unit,
+    onReviewSetup: (AiFeature, Uri?) -> Unit = { _, _ -> },
+    onConfirmSetup: () -> Unit = {},
+    onCancelSetup: () -> Unit = {},
+    onCacheTranscripts: (Boolean) -> Unit = {},
     onDismissStatus: () -> Unit = {},
     target: SettingsTarget? = null,
     onUpsertCustomStyle: (AiCustomStyle) -> Unit = {},
     onDeleteCustomStyle: (String) -> Unit = {},
-    onTranslationTarget: (AiTranslationTarget) -> Unit = {},
+    onTranslationTarget: (AiTranslationTarget, Boolean) -> Unit = { _, _ -> },
 ) {
-    var selectingFeature by rememberSaveable { mutableStateOf<AiFeature?>(null) }
-    var managingStyles by rememberSaveable { mutableStateOf(false) }
-    var pickingTarget by rememberSaveable { mutableStateOf(false) }
-    val effectiveTarget = state.translationTarget ?: defaultTranslationTarget(LocalLocale.current.platformLocale)
-    val requestedTarget = if (target == SettingsTarget.AI) SettingsTarget.AI_MODELS else target
-    val statusContent: (@Composable () -> Unit)? =
-        state.status?.let { status ->
-            {
-                PersistentStatusNotice(
-                    text = stringResource(status.message),
-                    error = status.error,
-                    onDismiss = onDismissStatus,
-                    modifier = Modifier.testTag("ai_status"),
-                )
-            }
+    var importFeature by rememberSaveable { mutableStateOf<AiFeature?>(null) }
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val feature = importFeature
+            importFeature = null
+            if (feature != null && uri != null) onReviewSetup(feature, uri)
         }
-
+    var managingStyles by rememberSaveable { mutableStateOf(false) }
+    var pickingForDraft by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val locale = LocalLocale.current.platformLocale
+    val deviceTarget = deviceTranslationTarget()
+    val readTarget = state.readTranslationTarget ?: deviceTarget
+    val writeTarget = state.writeTranslationTarget ?: deviceTarget
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.status, managingStyles) {
+        if (state.status?.error == true && !managingStyles) scroll.scrollTo(0)
+    }
     SettingsScaffold(
         title = stringResource(R.string.ai_labs_title),
         onBack = onBack,
         modifier = Modifier.testTag("screen_ai_labs"),
-        status = statusContent,
+        scrollState = scroll,
+        status = {
+            state.status?.let {
+                PersistentStatusNotice(
+                    text = stringResource(it.message),
+                    error = it.error,
+                    onDismiss = onDismissStatus,
+                    modifier = Modifier.testTag("ai_status"),
+                )
+            }
+        },
     ) {
         PersistentStatusNotice(
             text = stringResource(R.string.ai_local_disclosure),
             modifier = Modifier.testTag("ai_local_disclosure"),
         )
-        SettingsTargetAnchor(requestedTarget?.name, SettingsTarget.AI_MODELS.name) { targetModifier ->
-            SettingsGroup(modifier = targetModifier) {
+        AiFeature.entries.forEach { feature ->
+            key(feature) {
+                AiFeatureSection(
+                    featureState = state.feature(feature),
+                    models = state.models,
+                    requestedTarget = target,
+                    onDownload = { onReviewSetup(feature, null) },
+                    onDownloadEnglishFast = onReviewEnglishFast,
+                    onImport = {
+                        importFeature = feature
+                        picker.launch(MODEL_MIME_TYPES)
+                    },
+                    onFeatureEnabled = { onFeatureEnabled(feature, it) },
+                    onUseAndEnable = { onUseAndEnable(feature, it) },
+                    onUpdateTranscriptionSettings = onUpdateTranscriptionSettings,
+                )
+            }
+        }
+        SettingsGroup(title = stringResource(R.string.ai_text_preferences)) {
+            SettingsNavigationRow(
+                title = stringResource(R.string.ai_read_in),
+                summary = stringResource(R.string.ai_read_in_summary),
+                value = readTarget.displayName(locale),
+                modifier = Modifier.testTag("ai_read_translation_target"),
+                onClick = { pickingForDraft = false },
+            )
+            SettingsDivider()
+            SettingsNavigationRow(
+                title = stringResource(R.string.ai_write_in),
+                summary = stringResource(R.string.ai_write_in_summary),
+                value = writeTarget.displayName(locale),
+                modifier = Modifier.testTag("ai_write_translation_target"),
+                onClick = { pickingForDraft = true },
+            )
+            SettingsDivider()
+            SettingsNavigationRow(
+                title = stringResource(R.string.ai_text_custom_styles),
+                value = state.customStyles.size.toString(),
+                modifier = Modifier.testTag("ai_manage_styles"),
+                onClick = {
+                    onDismissStatus()
+                    managingStyles = true
+                },
+            )
+        }
+        SettingsGroup(title = stringResource(R.string.ai_storage_section)) {
+            SwitchRow(
+                title = stringResource(R.string.ai_cache_transcripts),
+                subtitle = stringResource(R.string.ai_cache_transcripts_summary),
+                checked = state.cacheTranscripts,
+                onCheckedChange = onCacheTranscripts,
+                switchTag = "ai_cache_transcripts",
+            )
+            SettingsDivider()
+            SettingsActionRow(
+                title = stringResource(if (state.clearingCaches) R.string.ai_clearing_caches else R.string.ai_clear_caches),
+                summary = stringResource(R.string.ai_clear_caches_summary),
+                enabled = !state.clearingCaches,
+                modifier = Modifier.testTag("ai_clear_caches"),
+                onClick = onClearCaches,
+            )
+        }
+        SettingsTargetAnchor(target?.name, SettingsTarget.AI_MODELS.name) { modifier ->
+            SettingsGroup(title = stringResource(R.string.ai_advanced_settings), modifier = modifier) {
                 SettingsNavigationRow(
                     title = stringResource(R.string.ai_model_library),
                     summary = stringResource(R.string.ai_model_library_summary),
@@ -135,133 +230,124 @@ internal fun AiLabsContent(
                 )
             }
         }
-        AiFeatureSection(
-            featureState = state.feature(AiFeature.TRANSCRIPTION),
-            title = stringResource(R.string.ai_transcription),
-            summary = stringResource(R.string.ai_transcription_summary),
-            target = SettingsTarget.AI_TRANSCRIPTION,
-            requestedTarget = requestedTarget,
-            onSelectModel = { selectingFeature = AiFeature.TRANSCRIPTION },
-            onOpenModelLibrary = onOpenModelLibrary,
-            onFeatureEnabled = onFeatureEnabled,
-            onUpdateTranscriptionSettings = onUpdateTranscriptionSettings,
-        )
-        AiFeatureSection(
-            featureState = state.feature(AiFeature.TEXT_TOOLS),
-            title = stringResource(R.string.ai_text_tools),
-            summary = stringResource(R.string.ai_text_tools_summary),
-            target = SettingsTarget.AI_TEXT_TOOLS,
-            requestedTarget = requestedTarget,
-            onSelectModel = { selectingFeature = AiFeature.TEXT_TOOLS },
-            onOpenModelLibrary = onOpenModelLibrary,
-            onFeatureEnabled = onFeatureEnabled,
-            onUpdateTranscriptionSettings = onUpdateTranscriptionSettings,
-        )
-        SettingsGroup(title = stringResource(R.string.ai_text_preferences)) {
-            SettingsNavigationRow(
-                title = stringResource(R.string.ai_text_translation_language),
-                value = effectiveTarget.name,
-                modifier = Modifier.testTag("ai_translation_target"),
-                onClick = { pickingTarget = true },
-            )
-            SettingsNavigationRow(
-                title = stringResource(R.string.ai_text_custom_styles),
-                value = state.customStyles.size.toString(),
-                modifier = Modifier.testTag("ai_manage_styles"),
-                onClick = { managingStyles = true },
-            )
-        }
-        SettingsGroup(title = stringResource(R.string.ai_storage_section)) {
-            SettingsActionRow(
-                title = if (state.clearingCaches) stringResource(R.string.ai_clearing_caches) else stringResource(R.string.ai_clear_caches),
-                summary = stringResource(R.string.ai_clear_caches_summary),
-                enabled = !state.clearingCaches,
-                modifier = Modifier.testTag("ai_clear_caches"),
-                onClick = onClearCaches,
-            )
-        }
     }
-
-    selectingFeature?.let { feature ->
-        ModelSelectionSheet(
-            featureState = state.feature(feature),
-            onSelect = { modelId -> onAssignModel(feature, modelId) },
-            onOpenModelLibrary = onOpenModelLibrary,
-            onDismiss = { selectingFeature = null },
+    state.setup?.let {
+        AiSetupDialog(it, state, onConfirmSetup, onCancelSetup, onUseAndEnable)
+    }
+    pickingForDraft?.let { forDraft ->
+        AiTranslationTargetPicker(if (forDraft) writeTarget else readTarget, {
+            onTranslationTarget(it, forDraft)
+            pickingForDraft = null
+        }, { pickingForDraft = null })
+    }
+    if (managingStyles) {
+        AiCustomStylesSheet(
+            state.customStyles,
+            onUpsertCustomStyle,
+            onDeleteCustomStyle,
+            { managingStyles = false },
+            error = state.status?.takeIf { it.error }?.let { stringResource(it.message) },
         )
     }
-    if (pickingTarget) {
-        AiTranslationTargetPicker(effectiveTarget, {
-            onTranslationTarget(it)
-            pickingTarget = false
-        }, { pickingTarget = false })
-    }
-    if (managingStyles) AiCustomStylesSheet(state.customStyles, onUpsertCustomStyle, onDeleteCustomStyle, { managingStyles = false })
 }
 
 @Composable
 private fun AiFeatureSection(
     featureState: AiFeatureUiState,
-    title: String,
-    summary: String,
-    target: SettingsTarget,
+    models: List<AiModelUiState>,
     requestedTarget: SettingsTarget?,
-    onSelectModel: () -> Unit,
-    onOpenModelLibrary: () -> Unit,
-    onFeatureEnabled: (AiFeature, Boolean) -> Unit,
+    onDownload: () -> Unit,
+    onDownloadEnglishFast: () -> Unit,
+    onImport: () -> Unit,
+    onFeatureEnabled: (Boolean) -> Unit,
+    onUseAndEnable: (String) -> Unit,
     onUpdateTranscriptionSettings: (String, TranscriptionSettings) -> Unit,
 ) {
-    val tag = featureState.feature.tag()
-    var expanded by rememberSaveable(featureState.feature.name) { mutableStateOf(false) }
-    val chooseModel = {
-        if (featureState.selectableModels.isEmpty()) onOpenModelLibrary() else onSelectModel()
-    }
-    SettingsTargetAnchor(requestedTarget?.name, target.name) { targetModifier ->
-        Column(modifier = targetModifier) {
-            SettingsGroup(title = title, modifier = Modifier.testTag("${tag}_group")) {
-                SettingsNavigationRow(
-                    title = stringResource(R.string.ai_active_model),
-                    summary = if (featureState.ready) stringResource(R.string.ai_active_model_ready) else stringResource(R.string.ai_model_setup_required),
-                    value = featureState.assignedModel?.displayName ?: stringResource(R.string.ai_no_model),
-                    modifier = Modifier.testTag("${tag}_model"),
-                    onClick = chooseModel,
-                )
-                SettingsDivider()
+    val feature = featureState.feature
+    val voice = feature == AiFeature.TRANSCRIPTION
+    val tag = feature.tag()
+    val target = if (voice) SettingsTarget.AI_TRANSCRIPTION else SettingsTarget.AI_TEXT_TOOLS
+    val artifact = if (voice) AiModelArtifact.WhisperBase else AiModelArtifact.Qwen
+    val installed = featureState.compatibleModels
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var candidateId by rememberSaveable(featureState.assignedModel?.id) { mutableStateOf<String?>(null) }
+    val model =
+        installed.firstOrNull { it.id == candidateId }
+            ?: featureState.assignedModel
+            ?: featureState.selectableModels.lastOrNull { it.format != AiModelFormat.TINYASR_ENGLISH }
+            ?: featureState.selectableModels.lastOrNull()
+            ?: installed.lastOrNull()
+    val active = featureState.enabled && model == featureState.assignedModel
+    val ready = model != null && model in featureState.selectableModels
+    val summary = stringResource(if (voice) R.string.ai_transcription_summary else R.string.ai_text_tools_summary)
+    SettingsGroup(modifier = Modifier.testTag("${tag}_group")) {
+        SettingsTargetAnchor(requestedTarget?.name, target.name) { modifier ->
+            Box(modifier) {
                 SwitchRow(
-                    title = stringResource(R.string.ai_enable_feature, title),
-                    subtitle = if (featureState.ready) summary else stringResource(R.string.settings_ai_summary_setup, summary, stringResource(R.string.ai_model_setup_required)),
+                    title = stringResource(if (voice) R.string.ai_transcription else R.string.ai_text_tools),
+                    subtitle = if (featureState.enabled) stringResource(R.string.ai_using_model, featureState.assignedModel!!.displayName) else summary,
                     checked = featureState.enabled,
-                    onCheckedChange = { enabled ->
-                        if (enabled && !featureState.ready) chooseModel() else onFeatureEnabled(featureState.feature, enabled)
+                    onCheckedChange = { enable ->
+                        when {
+                            !enable -> onFeatureEnabled(false)
+                            model == null -> onDownload()
+                            featureState.ready && model == featureState.assignedModel -> onFeatureEnabled(true)
+                            else -> choosing = true
+                        }
                     },
                     switchTag = "${tag}_switch",
                 )
-                if (featureState.feature == AiFeature.TRANSCRIPTION) {
-                    SettingsDivider()
-                    SettingsNavigationRow(
-                        title = stringResource(R.string.ai_advanced_settings),
-                        summary = if (featureState.assignedModel == null) stringResource(R.string.ai_choose_model_first) else stringResource(R.string.ai_advanced_settings_summary),
-                        value = if (expanded) stringResource(R.string.ai_hide) else stringResource(R.string.ai_show),
-                        modifier = Modifier.testTag("${tag}_advanced"),
-                        onClick = {
-                            if (featureState.assignedModel == null) chooseModel() else expanded = !expanded
-                        },
-                    )
-                    val model = featureState.assignedModel
-                    val settings = featureState.settings
-                    if (model != null && settings != null) {
-                        ModelDetails(expanded, model.id, settings) {
-                            TranscriptionSettingsEditor(
-                                model = model,
-                                settings = settings,
-                                tag = tag,
-                                onSave = { onUpdateTranscriptionSettings(model.id, it) },
-                            )
-                        }
-                    }
+            }
+        }
+        SettingsDivider()
+        if (model != null) {
+            SettingsNavigationRow(
+                title = model.displayName,
+                summary = stringResource(if (ready) R.string.ai_active_model_ready else R.string.ai_model_setup_required),
+                modifier = Modifier.testTag("${tag}_model"),
+                onClick = { choosing = true },
+            )
+            if (!active && ready) {
+                SettingsActionRow(
+                    title = stringResource(R.string.ai_use_and_enable),
+                    modifier = Modifier.testTag("${tag}_use_and_enable"),
+                    onClick = { onUseAndEnable(model.id) },
+                )
+            }
+            if (voice) {
+                models.firstOrNull { it.record.id == model.id }?.settings?.let { settings ->
+                    VoicePreferences(model, settings) { onUpdateTranscriptionSettings(model.id, it) }
                 }
             }
         }
+        if (installed.none { it.id == artifact.sha256 }) {
+            SettingsActionRow(
+                title = stringResource(if (voice) R.string.ai_download_voice_model else R.string.ai_download_text_model),
+                summary = stringResource(R.string.ai_recommended_source, formatModelBytes(artifact.sizeBytes), artifact.repository),
+                modifier = Modifier.testTag(if (voice) "ai_recommended_transcription_download" else "ai_download_text_model"),
+                onClick = onDownload,
+            )
+        }
+        if (voice && installed.none { it.format == AiModelFormat.TINYASR_ENGLISH }) {
+            EnglishFastDownloadRow("ai_transcription_english_fast_download", onDownloadEnglishFast)
+        }
+        if (voice || installed.isEmpty()) {
+            SettingsActionRow(
+                title = stringResource(if (voice) R.string.ai_import_model else R.string.ai_import_text_model),
+                summary = stringResource(if (voice) R.string.ai_import_model_summary else R.string.ai_import_text_model_summary),
+                modifier = Modifier.testTag(if (voice) "ai_import_model" else "ai_import_text_model"),
+                onClick = onImport,
+            )
+        }
+    }
+    if (choosing && model != null) {
+        ModelSelectionSheet(
+            featureState = featureState,
+            selected = model,
+            onSelect = { candidateId = it },
+            onUseAndEnable = onUseAndEnable,
+            onDismiss = { choosing = false },
+        )
     }
 }
 
@@ -269,148 +355,229 @@ private fun AiFeatureSection(
 @Composable
 private fun ModelSelectionSheet(
     featureState: AiFeatureUiState,
+    selected: AiModelRecord,
     onSelect: (String) -> Unit,
-    onOpenModelLibrary: () -> Unit,
+    onUseAndEnable: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, contentColor = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("${featureState.feature.tag()}_model_sheet")) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup()) {
-            Text(
-                text = stringResource(R.string.ai_choose_active_model),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, background = MaterialTheme.colorScheme.surfaceContainerLow),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            featureState.selectableModels.forEach { model ->
-                RadioRow(
-                    label = model.displayName,
-                    subtitle = modelMetadataSummary(model),
-                    selected = featureState.assignedModel?.id == model.id,
-                    enabled = true,
-                    onClick = {
-                        onSelect(model.id)
-                        onDismiss()
-                    },
-                    modifier = Modifier.testTag("${featureState.feature.tag()}_model_option_${model.id}"),
-                )
+    val tag = featureState.feature.tag()
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("${tag}_model_sheet")) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Text(stringResource(R.string.ai_choose_active_model), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+            Column(Modifier.selectableGroup()) {
+                featureState.compatibleModels.forEach { model ->
+                    RadioRow(
+                        label = model.displayName,
+                        subtitle =
+                            if (model.format == AiModelFormat.TINYASR_ENGLISH) {
+                                stringResource(R.string.ai_english_fast_summary)
+                            } else {
+                                modelMetadataSummary(model)
+                            },
+                        selected = selected.id == model.id,
+                        enabled = true,
+                        onClick = { onSelect(model.id) },
+                        modifier = Modifier.testTag("${tag}_model_option_${model.id}"),
+                    )
+                }
             }
             SettingsDivider()
-            SettingsActionRow(
-                title = stringResource(R.string.ai_open_model_library),
-                summary = stringResource(R.string.ai_open_model_library_summary),
-                modifier = Modifier.testTag("${featureState.feature.tag()}_model_setup"),
-                onClick = {
-                    onDismiss()
-                    onOpenModelLibrary()
-                },
-            )
-            Spacer(Modifier.height(20.dp))
+            if (selected !in featureState.selectableModels) {
+                SettingsActionRow(title = stringResource(R.string.ai_model_setup_required), onClick = onDismiss)
+            } else if (featureState.enabled && selected == featureState.assignedModel) {
+                SettingsActionRow(title = stringResource(R.string.action_ok), onClick = onDismiss)
+            } else {
+                SettingsActionRow(
+                    title = stringResource(R.string.ai_use_and_enable),
+                    modifier = Modifier.testTag("${tag}_model_confirm"),
+                    onClick = {
+                        onUseAndEnable(selected.id)
+                        onDismiss()
+                    },
+                )
+            }
         }
     }
 }
 
 @Composable
-internal fun ModelDetails(
-    expanded: Boolean,
-    modelId: String,
+private fun VoicePreferences(
+    model: AiModelRecord,
     settings: TranscriptionSettings,
-    content: @Composable () -> Unit,
+    onSave: (TranscriptionSettings) -> Unit,
 ) {
-    val drafts = key(modelId, settings) { rememberSaveableStateHolder() }
+    val englishFast = model.format == AiModelFormat.TINYASR_ENGLISH
+    var picking by rememberSaveable(model.id) { mutableStateOf(false) }
+    var expanded by rememberSaveable(model.id) { mutableStateOf(false) }
+    SettingsDivider()
+    if (englishFast || model.metadata.isMultilingual == false) {
+        SettingsValueRow(
+            title = stringResource(R.string.ai_transcription_language),
+            value = stringResource(R.string.ai_english_only),
+            modifier = Modifier.testTag("ai_transcription_language"),
+        )
+    } else {
+        SettingsNavigationRow(
+            title = stringResource(R.string.ai_transcription_language),
+            value =
+                if (settings.language == "auto") {
+                    stringResource(R.string.ai_language_auto)
+                } else {
+                    whisperLanguageName(settings.language, LocalLocale.current.platformLocale)
+                },
+            modifier = Modifier.testTag("ai_transcription_language"),
+            onClick = { picking = true },
+        )
+        if (picking) {
+            VoiceLanguagePicker(settings.language, { code ->
+                picking = false
+                onSave(settings.copy(language = code))
+            }, { picking = false })
+        }
+    }
+    SettingsNavigationRow(
+        title = stringResource(R.string.ai_advanced_settings),
+        summary = stringResource(if (englishFast) R.string.ai_cpu_threads else R.string.ai_advanced_settings_summary),
+        value = stringResource(if (expanded) R.string.ai_hide else R.string.ai_show),
+        modifier = Modifier.testTag("ai_transcription_advanced"),
+        onClick = { expanded = !expanded },
+    )
+    val drafts = key(model.id, settings.cpuThreads, settings.initialPrompt) { rememberSaveableStateHolder() }
     val reveal = Modifier.disclosureClip(expanded)
     if (expanded) {
-        Box(reveal) { drafts.SaveableStateProvider(modelId, content) }
+        Box(reveal) {
+            drafts.SaveableStateProvider(model.id) { AdvancedVoiceSettings(model, settings, onSave) }
+        }
+    }
+}
+
+private fun whisperLanguageName(
+    code: String,
+    locale: Locale,
+): String {
+    // Whisper uses the deprecated Javanese code; keep its native value for inference only.
+    val language = Locale.forLanguageTag(if (code == "jw") "jv" else code)
+    val name = language.getDisplayLanguage(locale)
+    return if (name == language.language) language.getDisplayLanguage(Locale.ENGLISH) else name
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VoiceLanguagePicker(
+    selected: String,
+    onSelected: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val locale = LocalLocale.current.platformLocale
+    val auto = stringResource(R.string.ai_language_auto)
+    var query by rememberSaveable { mutableStateOf("") }
+    val choices =
+        remember(locale, auto) {
+            val collator = Collator.getInstance(locale)
+            listOf("auto" to auto) + WHISPER_LANGUAGE_CODES.map { it to whisperLanguageName(it, locale) }.sortedWith { a, b -> collator.compare(a.second, b.second) }
+        }
+    val searchKeys = remember(choices, locale) { choices.associate { (code, name) -> code to name.settingsSearchKey(locale) } }
+    val results =
+        remember(searchKeys, query) {
+            val search = query.trim().settingsSearchKey(locale)
+            if (search.isEmpty()) choices else choices.filter { (code, _) -> searchKeys.getValue(code).contains(search) || code.startsWith(search) }
+        }
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag("ai_transcription_language_sheet")) {
+        OutlinedTextField(
+            colors = readableOutlinedTextFieldColors(),
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.ai_search_languages)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("ai_transcription_language_search"),
+        )
+        if (results.isEmpty()) Text(stringResource(R.string.ai_no_languages), modifier = Modifier.padding(16.dp))
+        LazyColumn(Modifier.fillMaxWidth().selectableGroup()) {
+            items(results, key = { it.first }) { (code, name) ->
+                RadioRow(
+                    label = name,
+                    selected = code == selected,
+                    enabled = true,
+                    onClick = { onSelected(code) },
+                    modifier = Modifier.testTag("ai_transcription_language_$code"),
+                )
+            }
+        }
     }
 }
 
 @Composable
-internal fun TranscriptionSettingsEditor(
+private fun AdvancedVoiceSettings(
     model: AiModelRecord,
     settings: TranscriptionSettings,
-    tag: String,
     onSave: (TranscriptionSettings) -> Unit,
 ) {
-    var language by rememberSaveable(model.id, settings) { mutableStateOf(settings.language) }
-    var prompt by rememberSaveable(model.id, settings) { mutableStateOf(settings.initialPrompt) }
-    var threads by rememberSaveable(model.id, settings) { mutableStateOf(settings.cpuThreads.toString()) }
-    var error by rememberSaveable(model.id, settings) { mutableStateOf<Int?>(null) }
-    val maximumThreads = model.maximumThreads()
-
-    SettingsEditorColumn(tag, error) {
-        TextSettingField(language, { language = it }, R.string.ai_transcription_language, R.string.ai_transcription_language_summary, "${tag}_language")
-        TextSettingField(prompt, { prompt = it }, R.string.ai_initial_prompt, R.string.ai_initial_prompt_summary, "${tag}_initial_prompt", singleLine = false)
-        NumberSettingField(threads, { threads = it }, R.string.ai_cpu_threads, "${tag}_cpu_threads")
+    val englishFast = model.format == AiModelFormat.TINYASR_ENGLISH
+    var prompt by rememberSaveable { mutableStateOf(settings.initialPrompt) }
+    var threads by rememberSaveable { mutableStateOf(settings.cpuThreads.toString()) }
+    var error by rememberSaveable { mutableStateOf(false) }
+    val maximum = minOf(Runtime.getRuntime().availableProcessors().coerceAtLeast(1), model.metadata.maximumCpuThreads ?: Int.MAX_VALUE)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("ai_transcription_settings"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (!englishFast) {
+            OutlinedTextField(
+                colors = readableOutlinedTextFieldColors(),
+                value = prompt,
+                onValueChange = { prompt = it },
+                label = { Text(stringResource(R.string.ai_initial_prompt)) },
+                supportingText = { Text(stringResource(R.string.ai_initial_prompt_summary)) },
+                minLines = 2,
+                singleLine = false,
+                modifier = Modifier.fillMaxWidth().testTag("ai_transcription_initial_prompt"),
+            )
+        }
+        OutlinedTextField(
+            colors = readableOutlinedTextFieldColors(),
+            value = threads,
+            onValueChange = { threads = it },
+            label = { Text(stringResource(R.string.ai_cpu_threads)) },
+            supportingText = { Text(stringResource(R.string.ai_metadata_cpu_threads, maximum)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth().testTag("ai_transcription_cpu_threads"),
+        )
+        if (error) {
+            PersistentStatusNotice(text = stringResource(R.string.ai_error_threads_range), error = true, modifier = Modifier.testTag("ai_transcription_settings_error"))
+        }
         SettingsActionRow(
             title = stringResource(R.string.action_save),
-            modifier = Modifier.testTag("${tag}_settings_save"),
+            modifier = Modifier.testTag("ai_transcription_settings_save"),
             onClick = {
-                val threadsValue = threads.toIntOrNull()
-                error =
-                    when {
-                        language.isBlank() -> R.string.ai_error_language
-                        threadsValue == null || threadsValue !in 1..maximumThreads -> R.string.ai_error_threads_range
-                        else -> null
-                    }
-                if (error == null) onSave(TranscriptionSettings(language.trim(), prompt, threadsValue!!))
+                val count = threads.toIntOrNull()
+                if (count == null || count !in 1..maximum) {
+                    error = true
+                } else {
+                    error = false
+                    onSave(
+                        if (englishFast) {
+                            TranscriptionSettings(language = "en", cpuThreads = count)
+                        } else {
+                            settings.copy(initialPrompt = prompt, cpuThreads = count)
+                        },
+                    )
+                }
+            },
+        )
+        SettingsActionRow(
+            title = stringResource(R.string.action_reset),
+            summary = if (englishFast) null else stringResource(R.string.ai_voice_reset_summary),
+            modifier = Modifier.testTag("ai_transcription_settings_reset"),
+            onClick = {
+                val defaults = TranscriptionSettings.defaults(model.metadata)
+                threads = defaults.cpuThreads.toString()
+                prompt = defaults.initialPrompt
+                error = false
+                onSave(if (englishFast) defaults.copy(language = "en") else defaults)
             },
         )
     }
-}
-
-@Composable
-private fun SettingsEditorColumn(
-    tag: String,
-    @StringRes error: Int?,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("${tag}_settings"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        error?.let {
-            PersistentStatusNotice(text = stringResource(it), error = true, modifier = Modifier.testTag("${tag}_settings_error"))
-        }
-        content()
-    }
-}
-
-@Composable
-private fun NumberSettingField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    @StringRes label: Int,
-    tag: String,
-) {
-    OutlinedTextField(
-        colors = readableOutlinedTextFieldColors(),
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(stringResource(label)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth().testTag(tag),
-    )
-}
-
-@Composable
-private fun TextSettingField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    @StringRes label: Int,
-    @StringRes summary: Int,
-    tag: String,
-    singleLine: Boolean = true,
-) {
-    OutlinedTextField(
-        colors = readableOutlinedTextFieldColors(),
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(stringResource(label)) },
-        supportingText = { Text(stringResource(summary)) },
-        singleLine = singleLine,
-        minLines = if (singleLine) 1 else 2,
-        modifier = Modifier.fillMaxWidth().testTag(tag),
-    )
 }
 
 internal fun AiFeature.tag(): String =
@@ -423,12 +590,4 @@ internal fun AiFeature.tag(): String =
 internal fun modelMetadataSummary(model: AiModelRecord): String = stringResource(R.string.settings_ai_model_summary, model.format.name, model.metadata.architecture, model.metadata.quantization, formatModelBytes(model.sizeBytes))
 
 @Composable
-internal fun formatModelBytes(bytes: Long): String =
-    when {
-        bytes < 1_024L -> stringResource(R.string.settings_ai_model_bytes, bytes)
-        bytes < 1_024L * 1_024L -> stringResource(R.string.settings_ai_model_kibibytes, bytes / 1_024L)
-        bytes < 1_024L * 1_024L * 1_024L -> stringResource(R.string.settings_ai_model_mebibytes, bytes / (1_024L * 1_024L))
-        else -> stringResource(R.string.settings_ai_model_gibibytes, bytes / (1_024L * 1_024L * 1_024L))
-    }
-
-private fun AiModelRecord.maximumThreads(): Int = minOf(Runtime.getRuntime().availableProcessors().coerceAtLeast(1), metadata.maximumCpuThreads ?: Int.MAX_VALUE)
+internal fun formatModelBytes(bytes: Long): String = Formatter.formatFileSize(LocalContext.current, bytes)

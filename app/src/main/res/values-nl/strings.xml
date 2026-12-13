@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Qwen-tekstmodel importeren</string>
     <string name="ai_import_text_model_summary">Selecteer exact het <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>-modelbestand. Andere GGUF-bestanden worden niet ondersteund.</string>
     <string name="ai_download_text_model">Qwen-tekstmodel downloaden</string>
-    <string name="ai_text_download_disclosure">Download van 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, gekwantiseerd door Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nVereist 1,28 GB plus 256 MiB aan vrije opslagruimte. Tijdens gebruik is daarnaast RAM nodig.\nBij het instellen wordt verbinding gemaakt met Hugging Face/CDN, waarbij gewone netwerkmetadata worden gedeeld. Je tekst wordt nooit geüpload. Door te downloaden schakel je de functie niet in.</string>
     <string name="ai_error_network">Het model kon niet worden gedownload</string>
     <string name="ai_error_checksum_mismatch">De gedownloade bestanden komen niet overeen met het ondersteunde model</string>
     <string name="ai_error_unsupported_template">De modelsjabloon wordt niet ondersteund</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Bericht vertalen</string>
     <string name="ai_text_quality_caveat">Experimenteel: controleer het resultaat. Betekenis, feiten en taal kunnen onjuist zijn. Resultaten zijn platte tekst; de oorspronkelijke IRC-opmaak gaat verloren.</string>
     <string name="ai_text_composer_context">Bekijk de nieuwe versie voordat je die op je concept toepast.</string>
-    <string name="ai_text_message_context">Vertaal op je apparaat zonder dit bericht te wijzigen.</string>
-    <string name="ai_text_edit">Correctie</string>
-    <string name="ai_text_writing_styles">Schrijfstijlen</string>
-    <string name="ai_text_your_styles">Je stijlen</string>
     <string name="ai_text_correct_summary">Verbeter grammatica en spelling met zo min mogelijk wijzigingen.</string>
     <string name="ai_text_formal_summary">Een verzorgde, formele toon.</string>
     <string name="ai_text_business_summary">Heldere, professionele formuleringen.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Zakelijk</string>
     <string name="ai_text_silly">Speels</string>
     <string name="ai_text_manage_styles">Stijlen beheren</string>
-    <string name="ai_text_saving_target">Doeltaal opslaan…</string>
     <string name="ai_text_translate">Vertalen</string>
     <string name="ai_text_working">Bezig op je apparaat…</string>
     <string name="ai_text_incomplete_notice">Onvolledig resultaat: de uitvoerlimiet is bereikt. Toepassen en Kopiëren zijn niet beschikbaar.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Privébericht</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Snel Engels (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Alleen Engels. Geen taaldetectie.</string>
+    <string name="ai_english_fast_disclosure">Download: %1$s. Grootte na installatie: %2$s. Bron: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. De host ziet je IP-adres, maar ontvangt je audio niet. Installatie schakelt transcriptie niet in.</string>
 </resources>

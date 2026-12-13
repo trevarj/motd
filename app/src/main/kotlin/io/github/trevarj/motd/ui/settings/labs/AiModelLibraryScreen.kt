@@ -1,22 +1,20 @@
 package io.github.trevarj.motd.ui.settings.labs
 
 import android.content.Intent
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -36,14 +34,12 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
-import io.github.trevarj.motd.ai.AiCustomStyle
+import io.github.trevarj.motd.ai.AiEnglishFastArtifact
+import io.github.trevarj.motd.ai.AiFeature
+import io.github.trevarj.motd.ai.AiModelArtifact
 import io.github.trevarj.motd.ai.AiModelCapability
+import io.github.trevarj.motd.ai.AiModelFormat
 import io.github.trevarj.motd.ai.AiModelRecord
-import io.github.trevarj.motd.ai.AiTranslationTarget
-import io.github.trevarj.motd.ai.TranscriptionSettings
-import io.github.trevarj.motd.ui.ai.AiCustomStylesSheet
-import io.github.trevarj.motd.ui.ai.AiTranslationTargetPicker
-import io.github.trevarj.motd.ui.ai.defaultTranslationTarget
 import io.github.trevarj.motd.ui.settings.PersistentStatusNotice
 import io.github.trevarj.motd.ui.settings.SettingsActionRow
 import io.github.trevarj.motd.ui.settings.SettingsDivider
@@ -55,7 +51,176 @@ import java.text.DateFormat
 import java.util.Date
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
-private val MODEL_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
+@Composable
+internal fun AiSetupDialog(
+    setup: AiSetup,
+    state: AiLabsUiState,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    onUseAndEnable: (AiFeature, String) -> Unit,
+) {
+    val dialog = Modifier.semantics { testTagsAsResourceId = true }
+    when (setup) {
+        is AiSetup.Review -> {
+            val voice = setup.feature == AiFeature.TRANSCRIPTION
+            val download = setup.uri == null
+            val action =
+                when {
+                    setup.englishFast -> "english_fast_download"
+                    download -> "download"
+                    else -> "import"
+                }
+            val tag = "${setup.feature.tag()}_$action"
+            val title =
+                when {
+                    setup.englishFast -> R.string.ai_english_fast
+                    download && voice -> R.string.ai_download_voice_model
+                    download -> R.string.ai_download_text_model
+                    voice -> R.string.ai_import_model
+                    else -> R.string.ai_import_text_model
+                }
+            AlertDialog(
+                onDismissRequest = onCancel,
+                modifier = dialog.testTag("${tag}_dialog"),
+                title = { Text(stringResource(title)) },
+                text = { SetupDisclosure(setup) },
+                confirmButton = {
+                    TextButton(
+                        colors = readableTextButtonColors(),
+                        onClick = onConfirm,
+                        enabled = setup.preview?.hasSpace == true,
+                        modifier = Modifier.testTag("${tag}_confirm"),
+                    ) { Text(stringResource(if (download) R.string.ai_download else R.string.ai_import)) }
+                },
+                dismissButton = {
+                    TextButton(colors = readableTextButtonColors(), onClick = onCancel, modifier = Modifier.testTag("${tag}_cancel")) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+
+        is AiSetup.Installing -> {
+            val progress = state.importProgress
+            val fraction = progress?.fraction
+            AlertDialog(
+                onDismissRequest = onCancel,
+                modifier = dialog.testTag("ai_import_progress"),
+                title = {
+                    val title =
+                        when {
+                            setup.englishFast -> R.string.ai_english_fast
+                            setup.feature == AiFeature.TRANSCRIPTION -> R.string.ai_transcription
+                            else -> R.string.ai_text_tools
+                        }
+                    Text(stringResource(title))
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (fraction == null || fraction >= 1f) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        } else {
+                            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                        }
+                        val copied = formatModelBytes(progress?.bytesCopied ?: 0L)
+                        Text(
+                            when {
+                                fraction == 1f -> stringResource(R.string.ai_verifying_model)
+                                progress?.totalBytes != null -> stringResource(R.string.ai_import_progress_of, copied, formatModelBytes(progress.totalBytes))
+                                else -> stringResource(R.string.ai_import_progress_unknown, copied)
+                            },
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(colors = readableTextButtonColors(), onClick = onCancel, modifier = Modifier.testTag("ai_setup_cancel")) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+
+        is AiSetup.Installed -> {
+            val canEnable = setup.model in state.feature(setup.feature).selectableModels
+            AlertDialog(
+                onDismissRequest = onCancel,
+                modifier = dialog.testTag("ai_setup_installed"),
+                title = { Text(stringResource(R.string.ai_model_imported)) },
+                text = {
+                    Text(stringResource(R.string.ai_installed_model, setup.model.displayName, stringResource(if (setup.feature == AiFeature.TRANSCRIPTION) R.string.ai_transcription else R.string.ai_text_tools)))
+                },
+                confirmButton = {
+                    TextButton(
+                        colors = readableTextButtonColors(),
+                        onClick = { onUseAndEnable(setup.feature, setup.model.id) },
+                        enabled = canEnable,
+                        modifier = Modifier.testTag("ai_setup_use_and_enable"),
+                    ) { Text(stringResource(R.string.ai_use_and_enable)) }
+                },
+                dismissButton = {
+                    TextButton(colors = readableTextButtonColors(), onClick = onCancel, modifier = Modifier.testTag("ai_setup_not_now")) {
+                        Text(stringResource(R.string.ai_not_now))
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SetupDisclosure(setup: AiSetup.Review) {
+    val preview = setup.preview
+    if (preview == null) {
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        return
+    }
+    val voice = setup.feature == AiFeature.TRANSCRIPTION
+    val download = setup.uri == null
+    val context = LocalContext.current
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val size = preview.sizeBytes?.let { formatModelBytes(it) } ?: stringResource(R.string.ai_unknown_size)
+        if (setup.englishFast) {
+            val artifact = AiEnglishFastArtifact.Pinned
+            Text(stringResource(R.string.ai_english_fast_summary))
+            artifact.parts.forEach { part ->
+                Text(
+                    stringResource(R.string.ai_setup_file, part.fileName, stringResource(R.string.settings_ai_model_bytes, part.packedBytes)),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+            Text(
+                stringResource(
+                    R.string.ai_english_fast_disclosure,
+                    formatModelBytes(artifact.parts.sumOf { it.packedBytes.toLong() }),
+                    size,
+                    artifact.repository,
+                ),
+            )
+        } else {
+            Text(stringResource(R.string.ai_setup_file, preview.displayName, size), style = MaterialTheme.typography.titleSmall)
+            if (download) {
+                val source = if (voice) AiModelArtifact.WhisperBase else AiModelArtifact.Qwen
+                Text(stringResource(R.string.ai_download_disclosure, source.repository))
+            } else {
+                Text(stringResource(R.string.ai_import_disclosure))
+                if (!voice) Text(stringResource(R.string.ai_import_text_model_summary))
+            }
+        }
+        if (!setup.englishFast && (download || !voice)) {
+            val license = stringResource(if (voice) R.string.ai_whisper_license_url else R.string.ai_text_model_license_url)
+            TextButton(
+                colors = readableTextButtonColors(),
+                onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, license.toUri())) },
+                modifier = Modifier.testTag(if (voice) "ai_whisper_license" else "ai_text_model_license"),
+            ) { Text(stringResource(if (voice) R.string.ai_whisper_license else R.string.ai_text_model_license)) }
+        }
+        val reserve = stringResource(R.string.settings_ai_model_mebibytes, preview.reserveBytes / (1024L * 1024L))
+        Text(stringResource(R.string.ai_setup_space, formatModelBytes(preview.availableBytes), reserve))
+        if (!preview.hasSpace) {
+            PersistentStatusNotice(text = stringResource(R.string.ai_error_insufficient_space), error = true)
+        }
+    }
+}
 
 @Composable
 fun AiModelLibraryScreen(
@@ -66,15 +231,12 @@ fun AiModelLibraryScreen(
     AiModelLibraryContent(
         state = state,
         onBack = onBack,
-        onImport = viewModel::importModel,
-        onUpdateTranscriptionSettings = viewModel::updateTranscriptionSettings,
         onDelete = viewModel::deleteModel,
-        onDismissStatus = viewModel::dismissStatus,
-        onDownloadTextModel = viewModel::downloadTextModel,
+        onReviewEnglishFast = viewModel::reviewEnglishFastDownload,
+        onConfirmSetup = viewModel::confirmSetup,
         onCancelSetup = viewModel::cancelSetup,
-        onUpsertCustomStyle = viewModel::upsertCustomStyle,
-        onDeleteCustomStyle = viewModel::deleteCustomStyle,
-        onTranslationTarget = viewModel::setTranslationTarget,
+        onUseAndEnable = viewModel::useAndEnable,
+        onDismissStatus = viewModel::dismissStatus,
     )
 }
 
@@ -82,33 +244,23 @@ fun AiModelLibraryScreen(
 internal fun AiModelLibraryContent(
     state: AiLabsUiState,
     onBack: () -> Unit,
-    onImport: (Uri, AiModelCapability) -> Unit,
-    onUpdateTranscriptionSettings: (String, TranscriptionSettings) -> Unit,
     onDelete: (String) -> Unit,
+    onReviewEnglishFast: () -> Unit,
+    onConfirmSetup: () -> Unit,
+    onCancelSetup: () -> Unit,
+    onUseAndEnable: (AiFeature, String) -> Unit,
     onDismissStatus: () -> Unit = {},
-    onDownloadTextModel: () -> Unit = {},
-    onCancelSetup: () -> Unit = {},
-    onUpsertCustomStyle: (AiCustomStyle) -> Unit = {},
-    onDeleteCustomStyle: (String) -> Unit = {},
-    onTranslationTarget: (AiTranslationTarget) -> Unit = {},
 ) {
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
-    var importCapability by rememberSaveable { mutableStateOf(AiModelCapability.TRANSCRIPTION) }
-    var confirmDownload by rememberSaveable { mutableStateOf(false) }
-    var managingStyles by rememberSaveable { mutableStateOf(false) }
-    var pickingTarget by rememberSaveable { mutableStateOf(false) }
-    val effectiveTarget = state.translationTarget ?: defaultTranslationTarget(LocalLocale.current.platformLocale)
-    val context = LocalContext.current
-    val modelLicenseUrl = stringResource(R.string.ai_text_model_license_url)
-    val picker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) onImport(uri, importCapability)
-        }
-
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.status) {
+        if (state.status?.error == true) scroll.scrollTo(0)
+    }
     SettingsScaffold(
         title = stringResource(R.string.ai_model_library),
         onBack = onBack,
         modifier = Modifier.testTag("screen_ai_model_library"),
+        scrollState = scroll,
         status = {
             state.status?.let { status ->
                 PersistentStatusNotice(
@@ -124,53 +276,6 @@ internal fun AiModelLibraryContent(
             text = stringResource(R.string.ai_model_responsibility),
             modifier = Modifier.testTag("ai_model_responsibility"),
         )
-        SettingsGroup {
-            SettingsActionRow(
-                title = stringResource(R.string.ai_import_model),
-                summary = stringResource(R.string.ai_import_model_summary),
-                enabled = !state.importing,
-                modifier = Modifier.testTag("ai_import_model"),
-                onClick = {
-                    importCapability = AiModelCapability.TRANSCRIPTION
-                    picker.launch(MODEL_MIME_TYPES)
-                },
-            )
-            SettingsActionRow(
-                title = stringResource(R.string.ai_import_text_model),
-                summary = stringResource(R.string.ai_import_text_model_summary),
-                enabled = !state.importing,
-                modifier = Modifier.testTag("ai_import_text_model"),
-                onClick = {
-                    importCapability = AiModelCapability.TEXT_TOOLS
-                    picker.launch(MODEL_MIME_TYPES)
-                },
-            )
-            SettingsActionRow(
-                title = stringResource(R.string.ai_download_text_model),
-                enabled = !state.importing,
-                modifier = Modifier.testTag("ai_download_text_model"),
-                onClick = { confirmDownload = true },
-            )
-            state.importProgress?.let { progress ->
-                SettingsDivider()
-                Column(Modifier.fillMaxWidth().padding(16.dp).testTag("ai_import_progress")) {
-                    progress.fraction?.let {
-                        LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth())
-                    } ?: LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    Text(
-                        text =
-                            progress.totalBytes?.let {
-                                stringResource(R.string.ai_import_progress_of, formatModelBytes(progress.bytesCopied), formatModelBytes(it))
-                            } ?: stringResource(R.string.ai_import_progress_unknown, formatModelBytes(progress.bytesCopied)),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    TextButton(colors = readableTextButtonColors(), onClick = onCancelSetup, modifier = Modifier.testTag("ai_setup_cancel")) {
-                        Text(stringResource(R.string.action_cancel))
-                    }
-                }
-            }
-        }
         if (state.models.isEmpty()) {
             SettingsGroup {
                 Text(
@@ -184,60 +289,15 @@ internal fun AiModelLibraryContent(
                 key(model.record.id) {
                     AiModelCard(
                         modelState = model,
-                        onUpdateTranscriptionSettings = onUpdateTranscriptionSettings,
                         onDelete = { pendingDelete = model.record.id },
                     )
                 }
             }
         }
-        SettingsGroup(title = stringResource(R.string.ai_text_preferences)) {
-            SettingsNavigationRow(
-                title = stringResource(R.string.ai_text_translation_language),
-                value = effectiveTarget.name,
-                modifier = Modifier.testTag("ai_translation_target"),
-                onClick = { pickingTarget = true },
-            )
-            SettingsNavigationRow(
-                title = stringResource(R.string.ai_text_custom_styles),
-                value = state.customStyles.size.toString(),
-                modifier = Modifier.testTag("ai_manage_styles"),
-                onClick = { managingStyles = true },
-            )
-        }
-        RecommendedModels()
+        RecommendedModels(state.models.none { it.record.format == AiModelFormat.TINYASR_ENGLISH }, onReviewEnglishFast)
     }
 
-    if (pickingTarget) {
-        AiTranslationTargetPicker(effectiveTarget, {
-            onTranslationTarget(it)
-            pickingTarget = false
-        }, { pickingTarget = false })
-    }
-    if (managingStyles) AiCustomStylesSheet(state.customStyles, onUpsertCustomStyle, onDeleteCustomStyle, { managingStyles = false })
-
-    if (confirmDownload) {
-        AlertDialog(
-            onDismissRequest = { confirmDownload = false },
-            title = { Text(stringResource(R.string.ai_download_text_model)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.ai_text_download_disclosure))
-                    TextButton(colors = readableTextButtonColors(), onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, modelLicenseUrl.toUri())) }, modifier = Modifier.testTag("ai_text_model_license")) {
-                        Text(stringResource(R.string.ai_text_model_license))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(colors = readableTextButtonColors(), onClick = {
-                    confirmDownload = false
-                    onDownloadTextModel()
-                }, modifier = Modifier.testTag("ai_download_text_confirm")) {
-                    Text(stringResource(R.string.ai_download_text_model))
-                }
-            },
-            dismissButton = { TextButton(colors = readableTextButtonColors(), onClick = { confirmDownload = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
+    state.setup?.let { AiSetupDialog(it, state, onConfirmSetup, onCancelSetup, onUseAndEnable) }
 
     pendingDelete?.let { modelId ->
         val model = state.models.firstOrNull { it.record.id == modelId }?.record
@@ -270,11 +330,9 @@ internal fun AiModelLibraryContent(
 @Composable
 private fun AiModelCard(
     modelState: AiModelUiState,
-    onUpdateTranscriptionSettings: (String, TranscriptionSettings) -> Unit,
     onDelete: () -> Unit,
 ) {
     val model = modelState.record
-    var expanded by rememberSaveable(model.id) { mutableStateOf(false) }
     val locale = LocalLocale.current.platformLocale
     val imported =
         remember(model.importedAtEpochMillis, locale) {
@@ -288,6 +346,9 @@ private fun AiModelCard(
                 Text(stringResource(R.string.ai_model_sha256, model.id), style = MaterialTheme.typography.bodySmall)
             }
             Text(detailedMetadata(model), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (model.format == AiModelFormat.TINYASR_ENGLISH) {
+                Text(stringResource(R.string.ai_english_fast_summary), style = MaterialTheme.typography.bodySmall)
+            }
             CapabilityBadges(model)
             Text(
                 text =
@@ -300,8 +361,8 @@ private fun AiModelCard(
                                 .map { feature ->
                                     stringResource(
                                         when (feature) {
-                                            io.github.trevarj.motd.ai.AiFeature.TRANSCRIPTION -> R.string.ai_transcription
-                                            io.github.trevarj.motd.ai.AiFeature.TEXT_TOOLS -> R.string.ai_text_tools
+                                            AiFeature.TRANSCRIPTION -> R.string.ai_transcription
+                                            AiFeature.TEXT_TOOLS -> R.string.ai_text_tools
                                         },
                                     )
                                 }.joinToString(),
@@ -310,24 +371,6 @@ private fun AiModelCard(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("ai_model_${model.id}_assignments"),
             )
-        }
-        modelState.settings?.let { settings ->
-            SettingsDivider()
-            SettingsNavigationRow(
-                title = stringResource(R.string.ai_transcription_settings),
-                summary = stringResource(R.string.ai_transcription_settings_summary, settings.language, settings.cpuThreads),
-                value = if (expanded) stringResource(R.string.ai_hide) else stringResource(R.string.ai_show),
-                modifier = Modifier.testTag("ai_model_${model.id}_transcription_advanced"),
-                onClick = { expanded = !expanded },
-            )
-            ModelDetails(expanded, model.id, settings) {
-                TranscriptionSettingsEditor(
-                    model = model,
-                    settings = settings,
-                    tag = "ai_model_${model.id}_transcription",
-                    onSave = { onUpdateTranscriptionSettings(model.id, it) },
-                )
-            }
         }
         SettingsDivider()
         SettingsActionRow(
@@ -359,18 +402,38 @@ private fun CapabilityBadges(model: AiModelRecord) {
 }
 
 @Composable
-private fun RecommendedModels() {
+private fun RecommendedModels(
+    showEnglishFast: Boolean,
+    onReviewEnglishFast: () -> Unit,
+) {
     val context = LocalContext.current
     SettingsGroup(title = stringResource(R.string.ai_recommended_transcription)) {
         ExternalModelLink(R.string.ai_link_whisper_cpp, R.string.ai_link_whisper_cpp_summary, R.string.ai_url_whisper_cpp_models, "ai_link_whisper_cpp") { context.startActivity(Intent(Intent.ACTION_VIEW, it.toUri())) }
         SettingsDivider()
         ExternalModelLink(R.string.ai_link_openai_whisper, R.string.ai_link_openai_whisper_summary, R.string.ai_url_openai_whisper, "ai_link_openai_whisper") { context.startActivity(Intent(Intent.ACTION_VIEW, it.toUri())) }
+        if (showEnglishFast) {
+            SettingsDivider()
+            EnglishFastDownloadRow("ai_library_english_fast_download", onReviewEnglishFast)
+        }
     }
     SettingsGroup(title = stringResource(R.string.ai_text_model_information)) {
         ExternalModelLink(R.string.ai_link_qwen, R.string.ai_link_qwen_summary, R.string.ai_url_qwen, "ai_link_qwen") { context.startActivity(Intent(Intent.ACTION_VIEW, it.toUri())) }
         SettingsDivider()
         ExternalModelLink(R.string.ai_link_qwen_gguf, R.string.ai_link_qwen_gguf_summary, R.string.ai_url_qwen_gguf, "ai_link_qwen_gguf") { context.startActivity(Intent(Intent.ACTION_VIEW, it.toUri())) }
     }
+}
+
+@Composable
+internal fun EnglishFastDownloadRow(
+    tag: String,
+    onClick: () -> Unit,
+) {
+    SettingsActionRow(
+        title = stringResource(R.string.ai_english_fast),
+        summary = stringResource(R.string.ai_english_fast_summary),
+        modifier = Modifier.testTag(tag),
+        onClick = onClick,
+    )
 }
 
 @Composable

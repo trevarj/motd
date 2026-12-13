@@ -1,4 +1,5 @@
-#include <jni.h>
+#include "speech_jni.h"
+
 #include <ggml.h>
 #include <whisper.h>
 
@@ -11,26 +12,18 @@
 #include <limits>
 #include <memory>
 #include <mutex>
-#include <stdexcept>
 #include <string>
 #include <thread>
 #include <unordered_map>
 #include <utility>
-#include <vector>
 
 extern "C" bool motd_whisper_model_load_allocation_failed() noexcept;
 
+using namespace motd_speech;
 namespace {
 constexpr uint64_t MAX_MODEL = 8ULL << 30;
 constexpr uint64_t MAX_SAMPLES = 15ULL * 60 * WHISPER_SAMPLE_RATE;
-constexpr size_t MAX_PATH = 16384, MAX_LANGUAGE = 64, MAX_PROMPT = 65536, MAX_TEXT = 1048576;
-
-enum class Kind { OPEN, MAGIC, TRUNCATED, CORRUPT, UNSUPPORTED, AUDIO, REQUEST, NO_MODEL, TRANSCRIBE, OOM, NATIVE, CANCELLED };
-class Failure final : public std::runtime_error {
-public:
-    Failure(Kind kind, const char * message) : std::runtime_error(message), kind(kind) {}
-    Kind kind;
-};
+constexpr size_t MAX_LANGUAGE = 64, MAX_PROMPT = 65536;
 
 std::mutex request_mutex, model_mutex;
 std::unordered_map<jlong, std::shared_ptr<std::atomic_bool>> requests;
@@ -52,29 +45,22 @@ const char * exception_name(Kind kind) {
         default: return "io/github/trevarj/motd/ai/whisper/WhisperNativeException";
     }
 }
+} // namespace
+
+namespace motd_speech {
 void raise(JNIEnv * env, Kind kind, const char * message) noexcept {
     if (env->ExceptionCheck()) return;
     jclass cls = env->FindClass(exception_name(kind));
     if (!cls) { env->ExceptionClear(); cls = env->FindClass("java/lang/RuntimeException"); }
     if (cls) { env->ThrowNew(cls, message); env->DeleteLocalRef(cls); }
 }
-template<class R, class F> R guard(JNIEnv * env, R fallback, F && body) noexcept {
-    try { return body(); }
-    catch (const Failure & e) { raise(env, e.kind, e.what()); }
-    catch (const std::bad_alloc &) { raise(env, Kind::OOM, "Whisper could not allocate enough memory"); }
-    catch (...) { raise(env, Kind::NATIVE, "Native Whisper operation failed"); }
-    return fallback;
-}
-template<class F> void guard_void(JNIEnv * env, F && body) noexcept {
-    guard<int>(env, 0, [&] { body(); return 0; });
-}
 void cancelled(const std::shared_ptr<std::atomic_bool> & flag) {
-    if (flag->load(std::memory_order_relaxed)) throw Failure(Kind::CANCELLED, "Whisper request cancelled");
+    if (flag->load(std::memory_order_relaxed)) throw Failure(Kind::CANCELLED, "Speech request cancelled");
 }
 std::shared_ptr<std::atomic_bool> flag_for(jlong id) {
     std::lock_guard<std::mutex> lock(request_mutex);
     auto it = requests.find(id);
-    if (it == requests.end()) throw Failure(Kind::NATIVE, "Whisper request is not registered");
+    if (it == requests.end()) throw Failure(Kind::NATIVE, "Speech request is not registered");
     return it->second;
 }
 std::string bytes(JNIEnv * env, jbyteArray array, size_t maximum, Kind kind, const char * empty, const char * too_long) {
@@ -84,11 +70,13 @@ std::string bytes(JNIEnv * env, jbyteArray array, size_t maximum, Kind kind, con
     if (static_cast<size_t>(size) > maximum) throw Failure(kind, too_long);
     std::string value(static_cast<size_t>(size), '\0');
     env->GetByteArrayRegion(array, 0, size, reinterpret_cast<jbyte *>(value.data()));
-    if (env->ExceptionCheck()) { env->ExceptionClear(); throw Failure(Kind::OOM, "Whisper could not read a Kotlin value"); }
-    if (value.find('\0') != std::string::npos) throw Failure(kind, "Whisper input contains an embedded NUL byte");
+    if (env->ExceptionCheck()) { env->ExceptionClear(); throw Failure(Kind::OOM, "Speech runtime could not read a Kotlin value"); }
+    if (value.find('\0') != std::string::npos) throw Failure(kind, "Speech input contains an embedded NUL byte");
     return value;
 }
+} // namespace motd_speech
 
+namespace {
 class Reader final {
 public:
     Reader(const std::string & path, Kind open, Kind short_read, std::shared_ptr<std::atomic_bool> flag)
@@ -257,12 +245,25 @@ struct Progress{JNIEnv*env;jobject callback;jmethodID accept;std::shared_ptr<std
 void progress(Progress&p,int value)noexcept{if(p.error)return;value=std::clamp(value,0,100);if(value==p.last)return;p.last=value;p.env->CallVoidMethod(p.callback,p.accept,jint(value));if(p.env->ExceptionCheck()){p.error=p.env->ExceptionOccurred();p.env->ExceptionClear();p.flag->store(true);}}
 void progress_callback(whisper_context*,whisper_state*,int value,void*p){progress(*static_cast<Progress*>(p),value);}
 bool abort_callback(void*p){return static_cast<std::atomic_bool*>(p)->load();}
-jbyteArray output(JNIEnv*env,const std::string&text){jbyteArray out=env->NewByteArray(jsize(text.size()));if(!out||env->ExceptionCheck()){env->ExceptionClear();throw Failure(Kind::OOM,"Whisper could not allocate transcript");}if(!text.empty())env->SetByteArrayRegion(out,0,jsize(text.size()),reinterpret_cast<const jbyte*>(text.data()));if(env->ExceptionCheck()){env->ExceptionClear();throw Failure(Kind::OOM,"Whisper could not copy transcript");}return out;}
 void discard_log(ggml_log_level,const char*,void*){}
 } // namespace
 
+namespace motd_speech {
+std::vector<float> read_wav(const std::string & path, const std::shared_ptr<std::atomic_bool> & flag) {
+    return read_pcm(path, inspect_wav(path, flag), flag);
+}
+
+jbyteArray output(JNIEnv * env, std::string_view text) {
+    jbyteArray out=env->NewByteArray(jsize(text.size()));
+    if(!out||env->ExceptionCheck()){env->ExceptionClear();throw Failure(Kind::OOM,"Speech runtime could not allocate transcript");}
+    if(!text.empty())env->SetByteArrayRegion(out,0,jsize(text.size()),reinterpret_cast<const jbyte*>(text.data()));
+    if(env->ExceptionCheck()){env->ExceptionClear();throw Failure(Kind::OOM,"Speech runtime could not copy transcript");}
+    return out;
+}
+} // namespace motd_speech
+
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM*,void*){whisper_log_set(discard_log,nullptr);ggml_log_set(discard_log,nullptr);return JNI_VERSION_1_6;}
-extern "C" JNIEXPORT void JNICALL JNI_OnUnload(JavaVM*,void*){std::lock_guard<std::mutex>m(model_mutex);free_model();std::lock_guard<std::mutex>r(request_mutex);requests.clear();}
+extern "C" JNIEXPORT void JNICALL JNI_OnUnload(JavaVM*,void*){unload_tinyasr();std::lock_guard<std::mutex>m(model_mutex);free_model();std::lock_guard<std::mutex>r(request_mutex);requests.clear();}
 extern "C" JNIEXPORT void JNICALL Java_io_github_trevarj_motd_ai_whisper_WhisperRuntime_nativeBegin(JNIEnv*env,jobject,jlong id){guard_void(env,[&]{if(id<=0)throw Failure(Kind::NATIVE,"Whisper request ID must be positive");auto flag=std::make_shared<std::atomic_bool>(false);std::lock_guard<std::mutex>lock(request_mutex);if(!requests.emplace(id,std::move(flag)).second)throw Failure(Kind::NATIVE,"Whisper request ID is already active");});}
 extern "C" JNIEXPORT void JNICALL Java_io_github_trevarj_motd_ai_whisper_WhisperRuntime_nativeEnd(JNIEnv*env,jobject,jlong id){guard_void(env,[&]{std::lock_guard<std::mutex>lock(request_mutex);requests.erase(id);});}
 extern "C" JNIEXPORT void JNICALL Java_io_github_trevarj_motd_ai_whisper_WhisperRuntime_nativeCancel(JNIEnv*env,jobject,jlong id){guard_void(env,[&]{std::lock_guard<std::mutex>lock(request_mutex);auto it=requests.find(id);if(it!=requests.end())it->second->store(true);});}
@@ -271,7 +272,7 @@ extern "C" JNIEXPORT jobject JNICALL Java_io_github_trevarj_motd_ai_whisper_Whis
 extern "C" JNIEXPORT jbyteArray JNICALL Java_io_github_trevarj_motd_ai_whisper_WhisperRuntime_nativeTranscribe(JNIEnv*env,jobject,jlong id,jbyteArray path_bytes,jbyteArray language_bytes,jbyteArray prompt_bytes,jint threads,jobject callback){return guard<jbyteArray>(env,nullptr,[&]{
     auto flag=flag_for(id);auto path=bytes(env,path_bytes,MAX_PATH,Kind::AUDIO,"PCM WAV path is empty","PCM WAV path is too long");auto language=bytes(env,language_bytes,MAX_LANGUAGE,Kind::REQUEST,"Whisper language is empty","Whisper language is too long");std::string prompt;if(prompt_bytes&&env->GetArrayLength(prompt_bytes))prompt=bytes(env,prompt_bytes,MAX_PROMPT,Kind::REQUEST,"","Whisper prompt is too long");if(threads<1||threads>max_threads())throw Failure(Kind::REQUEST,"Whisper thread count is outside limits");if(!callback)throw Failure(Kind::REQUEST,"Whisper progress callback is required");
     std::lock_guard<std::mutex>lock(model_mutex);cancelled(flag);if(!resident)throw Failure(Kind::NO_MODEL,"No Whisper model is loaded");if(language=="auto"){if(!whisper_is_multilingual(resident))language="en";}else{int lang=whisper_lang_id(language.c_str());if(lang<0)throw Failure(Kind::REQUEST,"Whisper language is unsupported");if(!whisper_is_multilingual(resident)&&lang!=whisper_lang_id("en"))throw Failure(Kind::REQUEST,"This Whisper model supports English only");}
-    jclass cls=env->GetObjectClass(callback);jmethodID accept=cls?env->GetMethodID(cls,"accept","(I)V"):nullptr;if(cls)env->DeleteLocalRef(cls);if(!accept){env->ExceptionClear();throw Failure(Kind::REQUEST,"Whisper progress callback is invalid");}Progress p{env,callback,accept,flag};progress(p,0);if(p.error){env->Throw(p.error);return static_cast<jbyteArray>(nullptr);}auto wav=inspect_wav(path,flag);auto pcm=read_pcm(path,wav,flag);
+    jclass cls=env->GetObjectClass(callback);jmethodID accept=cls?env->GetMethodID(cls,"accept","(I)V"):nullptr;if(cls)env->DeleteLocalRef(cls);if(!accept){env->ExceptionClear();throw Failure(Kind::REQUEST,"Whisper progress callback is invalid");}Progress p{env,callback,accept,flag};progress(p,0);if(p.error){env->Throw(p.error);return static_cast<jbyteArray>(nullptr);}auto pcm=read_wav(path,flag);
     auto params=whisper_full_default_params(WHISPER_SAMPLING_GREEDY);params.n_threads=threads;params.translate=false;params.no_context=true;params.no_timestamps=true;params.print_special=false;params.print_progress=false;params.print_realtime=false;params.print_timestamps=false;params.token_timestamps=false;params.initial_prompt=prompt.empty()?nullptr:prompt.c_str();params.language=language.c_str();params.detect_language=false;params.progress_callback=progress_callback;params.progress_callback_user_data=&p;params.abort_callback=abort_callback;params.abort_callback_user_data=flag.get();
     int rc=whisper_full(resident,params,pcm.data(),int(pcm.size()));if(p.error){env->Throw(p.error);return static_cast<jbyteArray>(nullptr);}cancelled(flag);if(rc)throw Failure(Kind::TRANSCRIBE,"Whisper could not transcribe PCM audio");std::string text;int count=whisper_full_n_segments(resident);for(int i=0;i<count;i++){cancelled(flag);const char*part=whisper_full_get_segment_text(resident,i);if(part){size_t n=strlen(part);if(text.size()>MAX_TEXT||n>MAX_TEXT-text.size())throw Failure(Kind::TRANSCRIBE,"Whisper transcript exceeds limit");text.append(part,n);}}progress(p,100);if(p.error){env->Throw(p.error);return static_cast<jbyteArray>(nullptr);}return output(env,text);
 });}

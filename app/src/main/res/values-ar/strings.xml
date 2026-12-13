@@ -3718,7 +3718,6 @@
     <string name="ai_import_text_model">استيراد نموذج Qwen النصي</string>
     <string name="ai_import_text_model_summary">اختر الملف <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> تحديدًا. لا تُدعم ملفات GGUF الأخرى.</string>
     <string name="ai_download_text_model">تنزيل نموذج Qwen النصي</string>
-    <string name="ai_text_download_disclosure">حجم التنزيل 1.28 غيغابايت: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>، كمّمته Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nيتطلب 1.28 غيغابايت بالإضافة إلى 256 ميبيبايت من مساحة التخزين الخالية، كما يتطلب ذاكرة وصول عشوائي عند التشغيل.\nيتصل الإعداد بـ Hugging Face/CDN ويكشف بيانات الشبكة الوصفية المعتادة، لكن لا يُرفع نصك مطلقًا. التنزيل لا يفعّل الميزة.</string>
     <string name="ai_error_network">تعذّر تنزيل النموذج</string>
     <string name="ai_error_checksum_mismatch">الملفات التي تم تنزيلها لا تطابق النموذج المدعوم</string>
     <string name="ai_error_unsupported_template">قالب النموذج غير مدعوم</string>
@@ -3728,10 +3727,6 @@
     <string name="ai_text_translate_message">ترجمة الرسالة</string>
     <string name="ai_text_quality_caveat">ميزة تجريبية: راجع النتيجة، فقد تتضمّن أخطاء في المعنى أو الحقائق أو اللغة. النتائج نص عادي، ويُفقد تنسيق IRC الأصلي.</string>
     <string name="ai_text_composer_context">راجع النسخة الجديدة قبل تطبيقها على مسودتك.</string>
-    <string name="ai_text_message_context">ترجم على الجهاز بدون تغيير هذه الرسالة.</string>
-    <string name="ai_text_edit">تصحيح</string>
-    <string name="ai_text_writing_styles">أساليب الكتابة</string>
-    <string name="ai_text_your_styles">أساليبك</string>
     <string name="ai_text_correct_summary">صحّح الأخطاء النحوية والإملائية بأقل قدر من التعديلات.</string>
     <string name="ai_text_formal_summary">أسلوب رسمي أنيق.</string>
     <string name="ai_text_business_summary">صياغة واضحة ومهنية.</string>
@@ -3744,7 +3739,6 @@
     <string name="ai_text_business">مهني</string>
     <string name="ai_text_silly">مرح</string>
     <string name="ai_text_manage_styles">إدارة الأساليب</string>
-    <string name="ai_text_saving_target">جارٍ حفظ لغة الترجمة…</string>
     <string name="ai_text_translate">ترجمة</string>
     <string name="ai_text_working">جارٍ المعالجة على الجهاز…</string>
     <string name="ai_text_incomplete_notice">النتيجة غير مكتملة بسبب بلوغ الحد الأقصى للإخراج. لا يمكن تطبيقها أو نسخها.</string>
@@ -4097,4 +4091,7 @@
     <string name="system_audio_direct_message">رسالة مباشرة</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">الإنجليزية السريعة (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">الإنجليزية فقط. لا يتم اكتشاف اللغة.</string>
+    <string name="ai_english_fast_disclosure">حجم التنزيل: %1$s. الحجم بعد التثبيت: %2$s. المصدر: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. يرى المضيف عنوان IP الخاص بك، لا تسجيلاتك الصوتية. لا يؤدي التثبيت إلى تفعيل التفريغ الصوتي.</string>
 </resources>

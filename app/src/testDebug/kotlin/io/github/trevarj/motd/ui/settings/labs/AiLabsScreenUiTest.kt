@@ -14,11 +14,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -37,15 +41,16 @@ import io.github.trevarj.motd.ai.AiFeatureAssignment
 import io.github.trevarj.motd.ai.AiLabsRepository
 import io.github.trevarj.motd.ai.AiLabsRuntimeBoundary
 import io.github.trevarj.motd.ai.AiLabsState
+import io.github.trevarj.motd.ai.AiModelArtifact
 import io.github.trevarj.motd.ai.AiModelCapability
 import io.github.trevarj.motd.ai.AiModelFormat
 import io.github.trevarj.motd.ai.AiModelMetadata
 import io.github.trevarj.motd.ai.AiModelRecord
 import io.github.trevarj.motd.ai.AiModelSource
 import io.github.trevarj.motd.ai.AiModelSourceMetadata
+import io.github.trevarj.motd.ai.AiSetupPreview
 import io.github.trevarj.motd.ai.AiTranscriptionSettingsRecord
 import io.github.trevarj.motd.ai.AiTranslationTarget
-import io.github.trevarj.motd.ai.TextModelArtifact
 import io.github.trevarj.motd.ai.TranscriptionSettings
 import io.github.trevarj.motd.ai.aiTranslationTargets
 import io.github.trevarj.motd.ui.ai.AiTranslationTargetPicker
@@ -55,7 +60,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -110,7 +114,7 @@ class AiLabsScreenUiTest {
         val directory = File(context.cacheDir, "text-ui-${System.nanoTime()}").apply { mkdirs() }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { File(directory, "state.preferences_pb") })
-        val model = AiModelRecord(TextModelArtifact.Pinned.sha256, "Qwen", TextModelArtifact.Pinned.sizeBytes, AiModelFormat.QWEN35_GGUF, setOf(AiModelCapability.TEXT_TOOLS), AiModelMetadata("qwen35", "Q4_K_M", maximumContextTokens = 4096, textTemplateId = "qwen35-nonthinking-v1"), 1)
+        val model = AiModelRecord(AiModelArtifact.Qwen.sha256, "Qwen", AiModelArtifact.Qwen.sizeBytes, AiModelFormat.QWEN35_GGUF, setOf(AiModelCapability.TEXT_TOOLS), AiModelMetadata("qwen35", "Q4_K_M", maximumContextTokens = 4096, textTemplateId = "qwen35-nonthinking-v1"), 1)
         runBlocking { store.edit { it[stringPreferencesKey("state_v1")] = Json.encodeToString(AiLabsState(models = listOf(model))) } }
 
         fun createRepository() =
@@ -139,25 +143,33 @@ class AiLabsScreenUiTest {
             )
         var repository by mutableStateOf(createRepository())
         var library by mutableStateOf(false)
-        var downloads = 0
         compose.setContent {
             val raw by repository.state.collectAsState()
             MotdTheme {
                 if (library) {
-                    AiModelLibraryContent(deriveAiLabsUiState(raw, null, false), onBack = { library = false }, onImport = { _, _ -> }, onUpdateTranscriptionSettings = { _, _ -> }, onDelete = {}, onDownloadTextModel = { downloads++ })
+                    AiModelLibraryContent(
+                        deriveAiLabsUiState(raw, null, false),
+                        onBack = { library = false },
+                        onDelete = {},
+                        onReviewEnglishFast = { error("Unexpected transcription setup") },
+                        onConfirmSetup = { error("Unexpected transcription setup") },
+                        onCancelSetup = { error("Unexpected transcription setup") },
+                        onUseAndEnable = { _, _ -> error("Unexpected transcription setup") },
+                    )
                 } else {
                     AiLabsContent(
                         deriveAiLabsUiState(raw, null, false),
                         onBack = {},
                         onOpenModelLibrary = { library = true },
                         onFeatureEnabled = { feature, enabled -> runBlocking { repository.setFeatureEnabled(feature, enabled).getOrThrow() } },
-                        onAssignModel = { feature, id -> runBlocking { repository.assignModel(feature, id).getOrThrow() } },
+                        onUseAndEnable = { feature, id -> runBlocking { repository.assignModel(feature, id, enable = true).getOrThrow() } },
                         onUpdateTranscriptionSettings = { _, _ -> },
                         onClearCaches = {},
+                        onReviewEnglishFast = { error("Unexpected transcription setup") },
                         target = SettingsTarget.AI_TEXT_TOOLS,
                         onUpsertCustomStyle = { runBlocking { repository.upsertCustomStyle(it).getOrThrow() } },
                         onDeleteCustomStyle = { runBlocking { repository.deleteCustomStyle(it).getOrThrow() } },
-                        onTranslationTarget = { runBlocking { repository.setTranslationTarget(it).getOrThrow() } },
+                        onTranslationTarget = { target, forDraft -> runBlocking { repository.setTranslationTarget(target, forDraft).getOrThrow() } },
                     )
                 }
             }
@@ -171,13 +183,8 @@ class AiLabsScreenUiTest {
                         .isNotEmpty()
                 }
             }
-            compose
-                .onNodeWithTag("ai_text_tools_switch_row", useUnmergedTree = true)
-                .performScrollTo()
-                .assertIsOff()
-                .performClick()
-            compose.onNodeWithTag("ai_text_tools_model_option_${model.id}", useUnmergedTree = true).performClick()
-            compose.onNodeWithTag("ai_text_tools_switch_row", useUnmergedTree = true).assertIsOff()
+            compose.onNodeWithTag("ai_text_tools_switch_row", useUnmergedTree = true).performScrollTo().assertIsOff()
+            compose.onNodeWithTag("ai_text_tools_use_and_enable", useUnmergedTree = true).assertExists()
             compose.onNodeWithTag("ai_text_tools_advanced", useUnmergedTree = true).assertDoesNotExist()
             compose.onNodeWithTag("ai_manage_styles", useUnmergedTree = true).performScrollTo().performClick()
             compose.onNodeWithTag("ai_style_add").performClick()
@@ -201,18 +208,23 @@ class AiLabsScreenUiTest {
                 )
             }
             compose.runOnIdle { library = true }
-            compose.onNodeWithTag("ai_download_text_model", useUnmergedTree = true).performScrollTo().performClick()
-            compose.onNodeWithText(context.getString(R.string.action_cancel)).performClick()
-            assertEquals(0, downloads)
+            compose.onNodeWithTag("ai_manage_styles", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag("ai_write_translation_target", useUnmergedTree = true).assertDoesNotExist()
             compose.runOnIdle { library = false }
-            compose.onNodeWithTag("ai_translation_target", useUnmergedTree = true).performScrollTo().performClick()
+            compose.onNodeWithTag("ai_read_translation_target", useUnmergedTree = true).performScrollTo().performClick()
+            compose.onNodeWithTag("ai_language_fr").performScrollTo().performClick()
+            compose.waitUntil(5_000) {
+                repository.state.value.readTranslationTarget
+                    ?.code == "fr"
+            }
+            compose.onNodeWithTag("ai_write_translation_target", useUnmergedTree = true).performScrollTo().performClick()
             compose.onNodeWithTag("ai_language_other").performScrollTo().performClick()
             compose.onNodeWithTag("ai_language_other_name").performTextReplacement("x")
             compose.onNodeWithTag("ai_language_other_save").assertIsNotEnabled()
             compose.onNodeWithTag("ai_language_other_name").performTextReplacement("Welsh (Cymraeg)")
             compose.onNodeWithTag("ai_language_other_save").performClick()
             compose.waitUntil(5_000) {
-                repository.state.value.translationTarget
+                repository.state.value.writeTranslationTarget
                     ?.code == "other"
             }
             compose.runOnIdle { repository = createRepository() }
@@ -230,7 +242,8 @@ class AiLabsScreenUiTest {
                         .single()
                         .name,
                 )
-                assertEquals(AiTranslationTarget("other", "Welsh (Cymraeg)"), repository.state.value.translationTarget)
+                assertEquals(AiTranslationTarget("other", "Welsh (Cymraeg)"), repository.state.value.writeTranslationTarget)
+                assertEquals(AiTranslationTarget("fr", "French"), repository.state.value.readTranslationTarget)
                 assertTrue(
                     repository.state.value.enabledFeatures
                         .isEmpty(),
@@ -252,19 +265,24 @@ class AiLabsScreenUiTest {
     @Test
     fun labsParentOpensCombinedAiWithIndependentDefaultOffSetup() {
         var opened by mutableStateOf(false)
-        var setupOpens = 0
+        var libraryOpens = 0
+        var setup by mutableStateOf<AiSetup?>(null)
         val enableRequests = mutableListOf<AiFeature>()
         compose.setContent {
             MotdTheme {
                 if (opened) {
                     AiLabsContent(
-                        state = deriveAiLabsUiState(AiLabsState(), null, false),
+                        state = deriveAiLabsUiState(AiLabsState(), null, false, setup),
                         onBack = { opened = false },
-                        onOpenModelLibrary = { setupOpens++ },
+                        onOpenModelLibrary = { libraryOpens++ },
                         onFeatureEnabled = { feature, _ -> enableRequests += feature },
-                        onAssignModel = { _, _ -> },
+                        onUseAndEnable = { feature, _ -> enableRequests += feature },
+                        onReviewSetup = { feature, uri -> setup = AiSetup.Review(feature, uri, AiSetupPreview("model", 100, 200, 4)) },
+                        onConfirmSetup = { error("No download before consent") },
+                        onCancelSetup = { setup = null },
                         onUpdateTranscriptionSettings = { _, _ -> },
                         onClearCaches = {},
+                        onReviewEnglishFast = { error("Whisper is the default") },
                         target = SettingsTarget.AI,
                     )
                 } else {
@@ -285,23 +303,13 @@ class AiLabsScreenUiTest {
         compose.onNodeWithTag("labs_ai", useUnmergedTree = true).performClick()
         compose.onNodeWithTag("screen_ai_labs", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("ai_model_library", useUnmergedTree = true).performScrollTo().performClick()
-        assertEquals(1, setupOpens)
-        compose
-            .onNodeWithTag("ai_transcription_switch_row", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsOff()
-            .performClick()
-        assertEquals(2, setupOpens)
-        compose
-            .onNodeWithTag("ai_text_tools_switch_row", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsOff()
-            .performClick()
-        assertEquals(3, setupOpens)
-        compose.onNodeWithTag("ai_text_tools_model", useUnmergedTree = true).performScrollTo().performClick()
-        assertEquals(4, setupOpens)
-        compose.onNodeWithTag("ai_transcription_model", useUnmergedTree = true).performScrollTo().performClick()
-        assertEquals(5, setupOpens)
+        assertEquals(1, libraryOpens)
+        compose.onNodeWithTag("ai_transcription_switch_row", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_transcription_download_confirm").assertExists()
+        compose.onNodeWithTag("ai_transcription_download_cancel").performClick()
+        compose.onNodeWithTag("ai_download_text_model", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_text_tools_download_confirm").assertExists()
+        compose.onNodeWithTag("ai_text_tools_download_cancel").performClick()
         compose.onNodeWithTag("ai_transcription_switch_row", useUnmergedTree = true).performScrollTo().assertIsOff()
         compose.onNodeWithTag("ai_text_tools_switch_row", useUnmergedTree = true).performScrollTo().assertIsOff()
         assertTrue(enableRequests.isEmpty())
@@ -405,9 +413,13 @@ class AiLabsScreenUiTest {
                     onBack = {},
                     onOpenModelLibrary = {},
                     onFeatureEnabled = { feature, enabled -> raw = raw.copy(enabledFeatures = if (enabled) setOf(feature) else emptySet()) },
-                    onAssignModel = { feature, id -> raw = raw.copy(assignments = listOf(AiFeatureAssignment(feature, id))) },
-                    onUpdateTranscriptionSettings = { _, settings -> saves += settings },
+                    onUseAndEnable = { feature, id -> raw = raw.copy(assignments = listOf(AiFeatureAssignment(feature, id)), enabledFeatures = setOf(feature)) },
+                    onUpdateTranscriptionSettings = { id, settings ->
+                        saves += settings
+                        raw = raw.copy(transcriptionSettings = listOf(AiTranscriptionSettingsRecord(id, settings)))
+                    },
                     onClearCaches = { clearingCaches = true },
+                    onReviewEnglishFast = { error("Unexpected download") },
                     target = SettingsTarget.AI_TRANSCRIPTION,
                 )
             }
@@ -422,12 +434,10 @@ class AiLabsScreenUiTest {
             .performClick()
         compose.onNodeWithTag("ai_transcription_model_sheet", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("ai_transcription_model_option_${transcription.id}", useUnmergedTree = true).performClick()
+        assertTrue(raw.enabledFeatures.isEmpty())
+        assertTrue(raw.assignments.isEmpty())
+        compose.onNodeWithTag("ai_transcription_model_confirm", useUnmergedTree = true).performClick()
         compose.onNodeWithTag("ai_transcription_model_sheet", useUnmergedTree = true).assertDoesNotExist()
-        compose
-            .onNodeWithTag("ai_transcription_switch_row", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsOff()
-            .performClick()
         compose.onNodeWithTag("ai_transcription_switch_row", useUnmergedTree = true).assertIsOn()
         compose.onNodeWithTag("settings_target_highlight_AI_TRANSCRIPTION", useUnmergedTree = true).assertExists()
 
@@ -437,10 +447,20 @@ class AiLabsScreenUiTest {
         compose.onNodeWithTag("ai_transcription_settings_error", useUnmergedTree = true).assertExists()
         assertTrue(saves.isEmpty())
         compose.onNodeWithTag("ai_transcription_cpu_threads", useUnmergedTree = true).performScrollTo().performTextReplacement("1")
-        compose.onNodeWithTag("ai_transcription_language", useUnmergedTree = true).performScrollTo().performTextReplacement("en")
+        compose.onNodeWithTag("ai_transcription_initial_prompt", useUnmergedTree = true).performScrollTo().performTextReplacement("IRC")
+        compose.onNodeWithTag("ai_transcription_advanced", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_transcription_settings_save", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("ai_transcription_language", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_transcription_language_auto").assertIsSelected()
+        compose.onNodeWithTag("ai_transcription_language_search").performTextReplacement("de")
+        compose.onNodeWithTag("ai_transcription_language_de").performClick()
+        assertEquals("de", saves.single().language)
+        compose.onNodeWithTag("ai_transcription_advanced", useUnmergedTree = true).performScrollTo().performClick()
         compose.onNodeWithTag("ai_transcription_settings_save", useUnmergedTree = true).performScrollTo().performClick()
-        assertEquals("en", saves.single().language)
+        assertEquals(TranscriptionSettings("de", "IRC", 1), saves.last())
         compose.onNodeWithTag("ai_transcription_settings_error", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("ai_transcription_settings_reset", useUnmergedTree = true).performScrollTo().performClick()
+        assertEquals(TranscriptionSettings.defaults(transcription.metadata), saves.last())
 
         compose
             .onNodeWithTag("ai_clear_caches", useUnmergedTree = true)
@@ -450,36 +470,35 @@ class AiLabsScreenUiTest {
     }
 
     @Test
-    fun `missing assignment stays off and sends setup to the model library`() {
-        var opened = 0
-        val state = deriveAiLabsUiState(AiLabsState(), null, false)
+    fun `an English only model cannot request an unsupported language`() {
+        val speech = model('b').let { it.copy(metadata = it.metadata.copy(isMultilingual = false)) }
+        val raw = AiLabsState(models = listOf(speech), transcriptionSettings = listOf(AiTranscriptionSettingsRecord(speech.id, TranscriptionSettings())))
         compose.setContent {
             MotdTheme {
                 AiLabsContent(
-                    state = state,
+                    state = deriveAiLabsUiState(raw, null, false),
                     onBack = {},
-                    onOpenModelLibrary = { opened++ },
+                    onOpenModelLibrary = {},
                     onFeatureEnabled = { _, _ -> error("feature must stay off") },
-                    onAssignModel = { _, _ -> },
-                    onUpdateTranscriptionSettings = { _, _ -> },
+                    onUseAndEnable = { _, _ -> error("feature must stay off") },
+                    onUpdateTranscriptionSettings = { _, _ -> error("no language selection") },
                     onClearCaches = {},
+                    onReviewEnglishFast = { error("Unexpected download") },
                 )
             }
         }
-
-        compose
-            .onNodeWithTag("ai_transcription_switch_row", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsOff()
-            .performClick()
-            .assertIsOff()
-        assertEquals(1, opened)
+        compose.onNodeWithTag("ai_transcription_language", useUnmergedTree = true).performScrollTo().assertHasNoClickAction()
+        compose.onNodeWithText(ApplicationProvider.getApplicationContext<Context>().getString(R.string.ai_english_only)).assertExists()
+        compose.onNodeWithTag("ai_transcription_language_sheet", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
-    fun `library opens the document picker directly and imports only a selected file`() {
+    fun `file selection requires import consent and installation needs separate activation`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val imported = mutableListOf<Uri>()
+        var setup by mutableStateOf<AiSetup?>(null)
+        var raw by mutableStateOf(AiLabsState())
+        val speech = model('a')
         var lastRequestCode = 0
         var launchedIntent: Intent? = null
         val registry =
@@ -501,54 +520,77 @@ class AiLabsScreenUiTest {
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
                 MotdTheme {
-                    AiModelLibraryContent(
-                        state = deriveAiLabsUiState(AiLabsState(), null, false),
+                    AiLabsContent(
+                        state = deriveAiLabsUiState(raw, null, false, setup),
                         onBack = {},
-                        onImport = { uri, _ -> imported += uri },
+                        onOpenModelLibrary = {},
+                        onFeatureEnabled = { _, _ -> error("Unexpected activation") },
+                        onUseAndEnable = { feature, id ->
+                            raw = raw.copy(assignments = listOf(AiFeatureAssignment(feature, id)), enabledFeatures = setOf(feature))
+                            setup = null
+                        },
                         onUpdateTranscriptionSettings = { _, _ -> },
-                        onDelete = {},
+                        onClearCaches = {},
+                        onReviewEnglishFast = { error("Unexpected download") },
+                        onReviewSetup = { feature, uri -> setup = AiSetup.Review(feature, uri, AiSetupPreview("voice.bin", 100, 200, 4)) },
+                        onCancelSetup = { setup = null },
+                        onConfirmSetup = {
+                            val review = setup as AiSetup.Review
+                            imported += checkNotNull(review.uri)
+                            raw = raw.copy(models = listOf(speech), transcriptionSettings = listOf(AiTranscriptionSettingsRecord(speech.id, TranscriptionSettings())))
+                            setup = AiSetup.Installed(review.feature, speech)
+                        },
                     )
                 }
             }
         }
 
-        compose.onNodeWithTag("ai_import_model", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("ai_import_model", useUnmergedTree = true).performScrollTo().performClick()
         compose.onNodeWithTag("ai_import_role_sheet", useUnmergedTree = true).assertDoesNotExist()
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, launchedIntent?.action)
         compose.runOnIdle { registry.dispatchResult(lastRequestCode, Activity.RESULT_CANCELED, null) }
         assertTrue(imported.isEmpty())
 
         val uri = Uri.parse("content://models/whisper.bin")
-        compose.onNodeWithTag("ai_import_model", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("ai_import_model", useUnmergedTree = true).performScrollTo().performClick()
         compose.runOnIdle { registry.dispatchResult(lastRequestCode, Activity.RESULT_OK, Intent().setData(uri)) }
+        assertTrue(imported.isEmpty())
+        compose.onNodeWithTag("ai_transcription_import_confirm").performClick()
         assertEquals(listOf(uri), imported)
+        assertTrue(raw.enabledFeatures.isEmpty())
+        compose.onNodeWithTag("ai_setup_use_and_enable").performClick()
+        compose.onNodeWithTag("ai_transcription_switch_row", useUnmergedTree = true).assertIsOn()
+        assertEquals(speech.id, raw.assignments.single().modelId)
     }
 
     @Test
-    fun `library import progress and safe errors are observable`() {
+    fun `insufficient space blocks confirmation and active setup offers cancellation`() {
+        var setup by mutableStateOf<AiSetup?>(AiSetup.Review(AiFeature.TRANSCRIPTION, null, AiSetupPreview("model", 100, 103, 4)))
         compose.setContent {
             MotdTheme {
-                AiModelLibraryContent(
-                    state =
-                        AiLabsUiState(
-                            importProgress = AiImportProgress(25, 100),
-                            status = AiLabsStatus(R.string.ai_error_corrupt_model, error = true),
-                        ),
+                AiLabsContent(
+                    state = AiLabsUiState(setup = setup, importProgress = AiImportProgress(25, 100)),
                     onBack = {},
-                    onImport = { _, _ -> },
+                    onOpenModelLibrary = {},
+                    onFeatureEnabled = { _, _ -> },
+                    onUseAndEnable = { _, _ -> },
                     onUpdateTranscriptionSettings = { _, _ -> },
-                    onDelete = {},
+                    onClearCaches = {},
+                    onReviewEnglishFast = { error("Unexpected download") },
+                    onConfirmSetup = { error("not enough space") },
+                    onCancelSetup = { setup = null },
                 )
             }
         }
-
-        compose.onNodeWithTag("ai_library_status", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("ai_transcription_download_confirm").assertIsNotEnabled()
+        compose.runOnIdle { setup = AiSetup.Installing(AiFeature.TRANSCRIPTION) }
         compose.onNodeWithTag("ai_import_progress", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("ai_import_model", useUnmergedTree = true).assertIsNotEnabled()
+        compose.onNodeWithTag("ai_setup_cancel").performClick()
+        compose.onNodeWithTag("ai_import_progress", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test
-    fun `library edits voice settings and requires confirmation before deletion`() {
+    fun `library shows model details and requires confirmation before deletion`() {
         val speech = model('d')
         val state =
             deriveAiLabsUiState(
@@ -556,28 +598,22 @@ class AiLabsScreenUiTest {
                 null,
                 false,
             )
-        val saves = mutableListOf<TranscriptionSettings>()
         var deleted: String? = null
         compose.setContent {
             MotdTheme {
                 AiModelLibraryContent(
                     state = state,
                     onBack = {},
-                    onImport = { _, _ -> },
-                    onUpdateTranscriptionSettings = { _, settings -> saves += settings },
                     onDelete = { deleted = it },
+                    onReviewEnglishFast = { error("Unexpected download") },
+                    onConfirmSetup = { error("Unexpected setup") },
+                    onCancelSetup = { error("Unexpected setup") },
+                    onUseAndEnable = { _, _ -> error("Unexpected setup") },
                 )
             }
         }
 
-        val advanced = compose.onNodeWithTag("ai_model_${speech.id}_transcription_advanced", useUnmergedTree = true)
-        advanced.performScrollTo().performClick()
-        compose.onNodeWithTag("ai_model_${speech.id}_transcription_language", useUnmergedTree = true).performScrollTo().performTextReplacement("de")
-        advanced.performScrollTo().performClick()
-        compose.onNodeWithTag("ai_model_${speech.id}_transcription_settings_save", useUnmergedTree = true).assertDoesNotExist()
-        advanced.performScrollTo().performClick()
-        compose.onNodeWithTag("ai_model_${speech.id}_transcription_settings_save", useUnmergedTree = true).performScrollTo().performClick()
-        assertEquals("de", saves.single().language)
+        compose.onNodeWithTag("ai_model_${speech.id}_assignments", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("ai_model_${speech.id}_delete", useUnmergedTree = true).performScrollTo().performClick()
         compose.onNodeWithTag("ai_delete_cancel", useUnmergedTree = true).performClick()
         assertEquals(null, deleted)
@@ -590,16 +626,16 @@ class AiLabsScreenUiTest {
     @Test
     fun `model information links open only approved addresses without starting setup`() {
         val application = ApplicationProvider.getApplicationContext<Context>() as Application
-        var setupRequests = 0
         compose.setContent {
             MotdTheme {
                 AiModelLibraryContent(
                     state = deriveAiLabsUiState(AiLabsState(), null, false),
                     onBack = {},
-                    onImport = { _, _ -> setupRequests++ },
-                    onUpdateTranscriptionSettings = { _, _ -> },
                     onDelete = {},
-                    onDownloadTextModel = { setupRequests++ },
+                    onReviewEnglishFast = { error("External model links must not start setup") },
+                    onConfirmSetup = { error("Unexpected setup") },
+                    onCancelSetup = { error("Unexpected setup") },
+                    onUseAndEnable = { _, _ -> error("Unexpected setup") },
                 )
             }
         }
@@ -616,10 +652,111 @@ class AiLabsScreenUiTest {
             val intent = shadowOf(application).nextStartedActivity
             assertEquals(Intent.ACTION_VIEW, intent.action)
             assertEquals(url, intent.dataString)
-            compose.onNodeWithTag("ai_download_text_confirm", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag("ai_text_tools_download_confirm", useUnmergedTree = true).assertDoesNotExist()
             compose.onNodeWithTag("ai_model_library_empty", useUnmergedTree = true).assertExists()
-            assertEquals(0, setupRequests)
         }
+    }
+
+    @Test
+    fun `English Fast reviews both downloads and can replace Whisper and switch back`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val transcription = AiFeature.TRANSCRIPTION
+        val whisper = model('a')
+        val tiny =
+            model('b').copy(
+                id = "226f266c092be2a3eb6ec049807e1fe92a3f39dc49fd6d1c6eb101773405892f",
+                displayName = "TinyASR",
+                format = AiModelFormat.TINYASR_ENGLISH,
+                metadata = whisper.metadata.copy(architecture = "tinyasr", isMultilingual = false, maximumCpuThreads = 4),
+                sizeBytes = 40_461_808L,
+            )
+        val whisperSettings = TranscriptionSettings(language = "de", initialPrompt = "IRC", cpuThreads = 1)
+        val tinySettings = TranscriptionSettings(language = "en", cpuThreads = 1)
+        var raw by mutableStateOf(
+            AiLabsState(
+                models = listOf(whisper),
+                assignments = listOf(AiFeatureAssignment(transcription, whisper.id)),
+                enabledFeatures = setOf(transcription),
+                transcriptionSettings = listOf(AiTranscriptionSettingsRecord(whisper.id, whisperSettings)),
+            ),
+        )
+        var setup by mutableStateOf<AiSetup?>(null)
+        var library by mutableStateOf(false)
+        val review: () -> Unit = {
+            setup = AiSetup.Review(transcription, null, AiSetupPreview(tiny.displayName, tiny.sizeBytes, Long.MAX_VALUE, 4), englishFast = true)
+        }
+        val confirm: () -> Unit = {
+            raw = raw.copy(models = raw.models + tiny, transcriptionSettings = raw.transcriptionSettings + AiTranscriptionSettingsRecord(tiny.id, tinySettings))
+            setup = AiSetup.Installed(transcription, tiny)
+        }
+        val assign: (AiFeature, String) -> Unit = { feature, id ->
+            raw = raw.copy(assignments = listOf(AiFeatureAssignment(feature, id)))
+            setup = null
+        }
+        compose.setContent {
+            val state = deriveAiLabsUiState(raw, null, false, setup)
+            MotdTheme {
+                if (library) {
+                    AiModelLibraryContent(
+                        state = state,
+                        onBack = { library = false },
+                        onDelete = { error("Unexpected deletion") },
+                        onReviewEnglishFast = review,
+                        onConfirmSetup = confirm,
+                        onCancelSetup = { setup = null },
+                        onUseAndEnable = assign,
+                    )
+                } else {
+                    AiLabsContent(
+                        state = state,
+                        onBack = {},
+                        onOpenModelLibrary = { library = true },
+                        onFeatureEnabled = { _, _ -> error("Switching models does not toggle the feature") },
+                        onUseAndEnable = assign,
+                        onUpdateTranscriptionSettings = { _, _ -> error("Values above four threads must not save") },
+                        onClearCaches = {},
+                        onReviewEnglishFast = review,
+                        onConfirmSetup = confirm,
+                        onCancelSetup = { setup = null },
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithTag("ai_transcription_english_fast_download", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_transcription_english_fast_download_cancel").performClick()
+        assertEquals(listOf(whisper), raw.models)
+        compose.onNodeWithTag("ai_model_library", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_library_english_fast_download", useUnmergedTree = true).performScrollTo().performClick()
+        compose
+            .onNode(
+                hasText(context.getString(R.string.ai_english_fast_summary)) and
+                    hasAnyAncestor(hasTestTag("ai_transcription_english_fast_download_dialog")),
+            ).assertExists()
+        for ((file, bytes) in listOf("en-ru-uk.tzf.gz" to 33_400_935L, "silero_vad.onnx.gz" to 1_936_861L)) {
+            val size = context.getString(R.string.settings_ai_model_bytes, bytes)
+            compose.onNodeWithText(context.getString(R.string.ai_setup_file, file, size)).assertExists()
+        }
+        compose.onNodeWithTag("ai_transcription_english_fast_download_confirm").performClick()
+        assertEquals(whisper.id, raw.assignments.single().modelId)
+
+        compose.onNodeWithTag("ai_setup_use_and_enable").performClick()
+        compose.onNodeWithTag("settings_back").performClick()
+        assertEquals(tiny.id, raw.assignments.single().modelId)
+        compose.onNodeWithTag("ai_transcription_switch_row", useUnmergedTree = true).assertIsOn()
+        compose.onNodeWithTag("ai_transcription_language", useUnmergedTree = true).performScrollTo().assertHasNoClickAction()
+        compose.onNodeWithTag("ai_transcription_advanced", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_transcription_initial_prompt", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("ai_transcription_cpu_threads", useUnmergedTree = true).performScrollTo().performTextReplacement("5")
+        compose.onNodeWithTag("ai_transcription_settings_save", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_transcription_settings_error", useUnmergedTree = true).assertExists()
+
+        compose.onNodeWithTag("ai_transcription_model", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_transcription_model_option_${whisper.id}", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("ai_transcription_model_confirm", useUnmergedTree = true).performClick()
+        assertEquals(whisper.id, raw.assignments.single().modelId)
+        compose.onNodeWithTag("ai_transcription_language", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("ai_transcription_language_sheet", useUnmergedTree = true).assertExists()
     }
 
     private fun model(idCharacter: Char) =

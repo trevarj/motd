@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Увези го текстуалниот модел Qwen</string>
     <string name="ai_import_text_model_summary">Избери ја токму датотеката <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Други GGUF датотеки не се поддржани.</string>
     <string name="ai_download_text_model">Преземи го текстуалниот модел Qwen</string>
-    <string name="ai_text_download_disclosure">Преземање од 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, квантизиран од Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nПотребни се 1,28 GB плус 256 MiB слободен простор, како и дополнителна RAM за работа.\nПоставувањето се поврзува со Hugging Face/CDN и открива вообичаени мрежни метаподатоци; твојот текст никогаш не се прикачува. Преземањето не ја вклучува функцијата.</string>
     <string name="ai_error_network">Моделот не се презема</string>
     <string name="ai_error_checksum_mismatch">Преземените датотеки не одговараат на поддржаниот модел</string>
     <string name="ai_error_unsupported_template">Шаблонот на моделот не е поддржан</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Преведи порака</string>
     <string name="ai_text_quality_caveat">Експериментално: провери го резултатот. Може да има грешки во значењето, фактите и јазикот. Резултатот е обичен текст; првичното форматирање на IRC се губи.</string>
     <string name="ai_text_composer_context">Прегледај ја новата верзија пред да ја примениш во нацртот.</string>
-    <string name="ai_text_message_context">Преведи на уредот без да ја менуваш оваа порака.</string>
-    <string name="ai_text_edit">Исправка</string>
-    <string name="ai_text_writing_styles">Стилови на пишување</string>
-    <string name="ai_text_your_styles">Твои стилови</string>
     <string name="ai_text_correct_summary">Поправи ги граматиката и правописот со што помалку измени.</string>
     <string name="ai_text_formal_summary">Дотеран, формален тон.</string>
     <string name="ai_text_business_summary">Јасен, професионален израз.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Деловно</string>
     <string name="ai_text_silly">Шеговито</string>
     <string name="ai_text_manage_styles">Управувај со стиловите</string>
-    <string name="ai_text_saving_target">Се зачувува целта…</string>
     <string name="ai_text_translate">Преведи</string>
     <string name="ai_text_working">Се обработува на уредот…</string>
     <string name="ai_text_incomplete_notice">Нецелосен резултат — достигнато е ограничувањето на должината. „Примени“ и „Копирај“ не се достапни.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Приватна порака</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Брз англиски (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Само англиски. Без откривање на јазикот.</string>
+    <string name="ai_english_fast_disclosure">Преземање: %1$s. Големина по инсталацијата: %2$s. Извор: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Серверот ја гледа твојата IP-адреса, но не го добива твоето аудио. Инсталирањето не ја вклучува транскрипцијата.</string>
 </resources>

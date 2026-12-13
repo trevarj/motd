@@ -11,12 +11,15 @@ import io.github.trevarj.motd.ai.AiModelCapability
 import io.github.trevarj.motd.ai.AiModelFormat
 import io.github.trevarj.motd.ai.AiModelMetadata
 import io.github.trevarj.motd.ai.AiModelRecord
+import io.github.trevarj.motd.ai.AiSetupPreview
 import io.github.trevarj.motd.ai.AiTranscriptCache
 import io.github.trevarj.motd.ai.AiTranscriptionSettingsRecord
 import io.github.trevarj.motd.ai.TranscriptionSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -73,6 +76,96 @@ class AiLabsViewModelTest {
     }
 
     @Test
+    fun `preview cancel low storage and cancellation never install or enable without consent`() =
+        withTestMain {
+            val persisted = MutableStateFlow(AiLabsState())
+            var available = 100L
+            var transfers = 0
+            var cancelled = false
+            val vm =
+                AiLabsViewModel(
+                    calls(
+                        persisted,
+                        clearCaches = { Result.success(Unit) },
+                        preview = { Result.success(AiSetupPreview("voice.bin", 100, available, 4)) },
+                        download = {
+                            transfers++
+                            try {
+                                awaitCancellation()
+                            } finally {
+                                cancelled = true
+                            }
+                        },
+                    ),
+                )
+            backgroundScope.launch { vm.state.collect {} }
+            val feature = AiFeature.TRANSCRIPTION
+            vm.reviewSetup(feature, null)
+            runCurrent()
+            vm.confirmSetup()
+            runCurrent()
+            assertEquals(0, transfers)
+            vm.cancelSetup()
+            available = 104L
+            vm.reviewSetup(feature, null)
+            runCurrent()
+            vm.cancelSetup()
+            vm.confirmSetup()
+            runCurrent()
+            assertNull(vm.state.value.setup)
+            assertEquals(0, transfers)
+            vm.reviewSetup(feature, null)
+            runCurrent()
+            vm.confirmSetup()
+            vm.confirmSetup()
+            runCurrent()
+            assertEquals(1, transfers)
+            assertTrue(vm.state.value.setup is AiSetup.Installing)
+            vm.cancelSetup()
+            runCurrent()
+            assertTrue(cancelled)
+            assertNull(vm.state.value.setup)
+        }
+
+    @Test
+    fun `English Fast uses its own download only after consent and leaves Whisper assigned`() =
+        withTestMain {
+            val voice = AiFeature.TRANSCRIPTION
+            val whisper = model('a')
+            val tiny =
+                model('b').copy(
+                    displayName = "TinyASR",
+                    format = AiModelFormat.TINYASR_ENGLISH,
+                    metadata = AiModelMetadata(architecture = "tinyasr", quantization = "q4", isMultilingual = false, maximumCpuThreads = 4),
+                )
+            val assignment = AiFeatureAssignment(voice, whisper.id)
+            val persisted = MutableStateFlow(AiLabsState(models = listOf(whisper), assignments = listOf(assignment), enabledFeatures = setOf(voice)))
+            var transfers = 0
+            val vm =
+                AiLabsViewModel(
+                    calls(
+                        persisted,
+                        clearCaches = { error("Installing an alternative must not clear transcripts") },
+                        englishFastPreview = { Result.success(AiSetupPreview(tiny.displayName, tiny.sizeBytes, Long.MAX_VALUE, 4)) },
+                        englishFastDownload = {
+                            transfers++
+                            persisted.value = persisted.value.copy(models = listOf(whisper, tiny))
+                            Result.success(tiny)
+                        },
+                    ),
+                )
+            backgroundScope.launch { vm.state.collect {} }
+            vm.reviewEnglishFastDownload()
+            runCurrent()
+            assertEquals(0, transfers)
+            vm.confirmSetup()
+            runCurrent()
+            assertEquals(AiSetup.Installed(voice, tiny), vm.state.value.setup)
+            assertEquals(1, transfers)
+            assertEquals(assignment, persisted.value.assignments.single())
+        }
+
+    @Test
     fun `clearing transcripts preserves imported models and settings`() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
@@ -125,7 +218,7 @@ class AiLabsViewModelTest {
             cache.put(key, "completed transcript")
 
             vm.setFeatureEnabled(AiFeature.TEXT_TOOLS, enabled = false)
-            vm.assignModel(AiFeature.TEXT_TOOLS, "d".repeat(64))
+            vm.useAndEnable(AiFeature.TEXT_TOOLS, "d".repeat(64))
             vm.deleteModel("d".repeat(64))
             vm.upsertCustomStyle(
                 io.github.trevarj.motd.ai
@@ -140,11 +233,12 @@ class AiLabsViewModelTest {
             vm.setTranslationTarget(
                 io.github.trevarj.motd.ai
                     .AiTranslationTarget("ja", "Japanese"),
+                forDraft = true,
             )
             runCurrent()
             assertEquals("completed transcript", cache.get(key))
             vm.setFeatureEnabled(AiFeature.TRANSCRIPTION, enabled = true)
-            vm.assignModel(AiFeature.TRANSCRIPTION, speech.id)
+            vm.useAndEnable(AiFeature.TRANSCRIPTION, speech.id)
             runCurrent()
             assertEquals("completed transcript", cache.get(key))
 
@@ -153,12 +247,17 @@ class AiLabsViewModelTest {
             assertNull(cache.get(key))
 
             cache.put(key, "completed transcript")
-            vm.assignModel(AiFeature.TRANSCRIPTION, "c".repeat(64))
+            vm.useAndEnable(AiFeature.TRANSCRIPTION, "c".repeat(64))
             runCurrent()
             assertNull(cache.get(key))
 
             cache.put(key, "completed transcript")
             vm.deleteModel(speech.id)
+            runCurrent()
+            assertNull(cache.get(key))
+
+            cache.put(key, "completed transcript")
+            vm.setCacheTranscripts(false)
             runCurrent()
             assertNull(cache.get(key))
 
@@ -186,7 +285,8 @@ class AiLabsViewModelTest {
             cache.put(key, "completed transcript")
             try {
                 vm.setFeatureEnabled(AiFeature.TRANSCRIPTION, enabled = false)
-                vm.assignModel(AiFeature.TRANSCRIPTION, "c".repeat(64))
+                vm.useAndEnable(AiFeature.TRANSCRIPTION, "c".repeat(64))
+                vm.setCacheTranscripts(false)
                 vm.deleteModel(speech.id)
                 runCurrent()
 
@@ -211,18 +311,26 @@ class AiLabsViewModelTest {
         persisted: MutableStateFlow<AiLabsState>,
         clearCaches: suspend () -> Result<Unit>,
         mutationResult: Result<Unit> = Result.success(Unit),
+        preview: suspend () -> Result<AiSetupPreview> = { error("Unexpected preview") },
+        download: suspend () -> Result<AiModelRecord> = { error("Unexpected download") },
+        englishFastPreview: suspend () -> Result<AiSetupPreview> = { error("Unexpected English Fast preview") },
+        englishFastDownload: suspend () -> Result<AiModelRecord> = { error("Unexpected English Fast download") },
     ) = AiLabsCalls(
         persistedState = persisted,
         setFeatureEnabled = { _, _ -> mutationResult },
         importModel = { _, _ -> Result.failure(IllegalStateException("unused")) },
-        assignModel = { _, _ -> mutationResult },
+        useAndEnable = { _, _ -> mutationResult },
         updateTranscriptionSettings = { _, _ -> mutationResult },
         deleteModel = { mutationResult },
         clearCaches = clearCaches,
-        downloadTextModel = { Result.failure(IllegalStateException("unused")) },
+        previewSetup = { _, _ -> preview() },
+        downloadModel = { download() },
+        setCacheTranscripts = { mutationResult },
         upsertCustomStyle = { mutationResult },
         deleteCustomStyle = { mutationResult },
-        setTranslationTarget = { mutationResult },
+        setTranslationTarget = { _, _ -> mutationResult },
+        previewEnglishFastDownload = englishFastPreview,
+        downloadEnglishFastModel = englishFastDownload,
     )
 
     private fun model(idCharacter: Char) =

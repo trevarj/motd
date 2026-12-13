@@ -265,32 +265,33 @@ hides immediately; leaving waits for reconnect when offline, and local history
 is purged after the server acknowledges the IRC leave. Discord channels and remote
 messages remain intact. Bridge refresh/discovery can rediscover a closed chat.
 
-## Local composer text tools
+## Local AI
 
-Labs → AI → Composer text tools is default-off. Set up the exact Qwen artifact
-through the disclosed Download or selected-file import, assign it, then explicitly
-enable the feature. Setup uses network metadata; drafts, styles and generated text
-are processed locally and are not uploaded. Opening a tool never downloads weights.
-The AI model library also links to the original
-[Qwen3.5-2B model card](https://huggingface.co/Qwen/Qwen3.5-2B) and the
-[packaged Unsloth GGUF model card](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF).
-These information links do not start setup, download weights, or enable a Lab.
+In Labs → Local AI, set up Voice Transcription or Writing & Translation separately.
+Both are off by default. Download the recommended Whisper or Qwen model, or
+import a compatible file, then choose **Use & Enable**. For English-only voice
+messages, choose **English Fast** (TinyASR) instead. It always transcribes in
+English; switch back to Whisper for other languages or automatic detection.
+Explicit model downloads contact Hugging Face or GitHub. Drafts, styles, and
+inference audio are processed locally, not uploaded. Opening a tool never
+downloads weights. Use Manage Models to inspect, switch, or remove installed models.
 
-For a nonblank draft, tap the compact AI wand inside the composer input area,
-beside the expand or attachment button, to open correction, writing styles and
-translation. Its smaller glyph retains a full-size touch target.
-Custom styles and explicit language choices survive disabling or deleting the model.
-The sheet puts correction, writing styles, saved styles and translation before the
-full selectable source preview, so long drafts do not hide the first action.
-Choose a target language, then tap Translate explicitly; choosing a language does
-not generate text. New working, result and error views start at the top.
-Cancel stays available while the on-device model is working. If a tool fails with
-its source retained, choose a tool or translation again without changing the draft.
-Preview does not change a draft. Apply requires the same draft, reply, room and AI
-configuration; editing or sending invalidates the preview. Incomplete results cannot
-be applied or copied. Results are plain text and lose IRC formatting. Experimental
-model output can change meaning or facts: review it before applying or sending.
-Android memory, speed, battery use and hardware quality remain unmeasured.
+For an eligible voice message, choose **Transcribe** and expand the result in chat.
+Transcription may first need to retrieve the original audio from its host. The
+limits are 15 minutes and 100 MiB. You can turn off transcript caching or clear
+saved transcripts in Local AI. Transcripts for encrypted audio are not cached.
+
+For a nonblank draft, tap the wand in the composer, then choose **Fix**, **Rewrite**,
+or **Translate**. Rewrite includes Formal, Business, Silly, and your saved styles.
+Custom styles and language defaults survive disabling or deleting the model.
+**Read in** and **Write in** set independent defaults; choosing a language for one
+translation does not change either default or start generation.
+
+Review the original and result before applying. Apply only updates the current
+draft, never sends it, and can be undone. Editing, sending, or changing the room
+or reply invalidates the preview. Incomplete results cannot be applied or copied.
+Results are plain text and lose IRC formatting. The model can change meaning or
+facts, including times, counts, and who is assigned an action.
 
 Long-hold an actual message to translate it. In chat, Translate opens one picker
 with compatible installed translation apps, Android's text-processing chooser,

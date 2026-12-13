@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.31.6)
 project(motd_whisper LANGUAGES C CXX)
 
-if(NOT ANDROID OR NOT ANDROID_ABI MATCHES "^(arm64-v8a|x86_64)$")
-    message(FATAL_ERROR "motd_whisper supports only Android arm64-v8a and x86_64")
+option(MOTD_MODEL_EVAL "Build the standalone model comparison instead of JNI" OFF)
+if(NOT MOTD_MODEL_EVAL AND (NOT ANDROID OR NOT ANDROID_ABI MATCHES "^(arm64-v8a|x86_64)$"))
+    message(FATAL_ERROR "motd_whisper supports Android arm64-v8a/x86_64 or MOTD_MODEL_EVAL")
 endif()
 
 set(CMAKE_C_STANDARD 11)
@@ -69,9 +70,19 @@ unset(MOTD_WHISPER_PATCH_SOURCE)
 
 add_subdirectory("${WHISPER_SOURCE}" "${CMAKE_CURRENT_BINARY_DIR}/whisper" EXCLUDE_FROM_ALL)
 
-add_library(motd_whisper SHARED whisper_jni.cpp)
-target_include_directories(motd_whisper PRIVATE
+if(MOTD_MODEL_EVAL)
+    set(MOTD_TARGET motd_whisper_eval)
+    add_executable(${MOTD_TARGET} ../../test/cpp/whisper_eval.cpp)
+    target_include_directories(${MOTD_TARGET} PRIVATE "${MOTD_ROOT}/tools")
+    set_target_properties(${MOTD_TARGET} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
+else()
+    set(MOTD_TARGET motd_whisper)
+    add_library(${MOTD_TARGET} SHARED whisper_jni.cpp tinyasr_jni.cpp)
+    include(tinyasr.cmake)
+    target_link_libraries(${MOTD_TARGET} PRIVATE tinyasr unwind dl log m)
+endif()
+target_include_directories(${MOTD_TARGET} PRIVATE
     "${WHISPER_SOURCE}/include"
     "${WHISPER_SOURCE}/ggml/include")
-target_link_libraries(motd_whisper PRIVATE whisper)
-target_link_options(motd_whisper PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,--no-undefined")
+target_link_libraries(${MOTD_TARGET} PRIVATE whisper)
+target_link_options(${MOTD_TARGET} PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,--no-undefined")

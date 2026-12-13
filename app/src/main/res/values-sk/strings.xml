@@ -3578,7 +3578,6 @@
     <string name="ai_import_text_model">Importovať textový model Qwen</string>
     <string name="ai_import_text_model_summary">Vyberte presne súbor <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Iné súbory GGUF nie sú podporované.</string>
     <string name="ai_download_text_model">Stiahnuť textový model Qwen</string>
-    <string name="ai_text_download_disclosure">Na stiahnutie: 1,28 GB. Model <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g> kvantizovaný pomocou Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nVyžaduje 1,28 GB a ďalších 256 MiB voľného miesta v úložisku. Pri spustení je navyše potrebná operačná pamäť.\nPri nastavovaní sa aplikácia pripája k Hugging Face/CDN, čím sprístupňuje bežné sieťové metadáta. Váš text sa nikdy neodosiela. Stiahnutím sa funkcia nezapne.</string>
     <string name="ai_error_network">Model sa nepodarilo stiahnuť</string>
     <string name="ai_error_checksum_mismatch">Stiahnuté súbory nezodpovedajú podporovanému modelu</string>
     <string name="ai_error_unsupported_template">Šablóna modelu nie je podporovaná</string>
@@ -3588,10 +3587,6 @@
     <string name="ai_text_translate_message">Preložiť správu</string>
     <string name="ai_text_quality_caveat">Experimentálna funkcia: skontrolujte výsledok. Význam, fakty aj jazyk môžu byť nesprávne. Výsledkom je obyčajný text bez pôvodného formátovania IRC.</string>
     <string name="ai_text_composer_context">Pred použitím v rozpísanej správe skontrolujte novú verziu.</string>
-    <string name="ai_text_message_context">Preložte správu priamo v zariadení bez zmeny originálu.</string>
-    <string name="ai_text_edit">Oprava textu</string>
-    <string name="ai_text_writing_styles">Štýly písania</string>
-    <string name="ai_text_your_styles">Vaše štýly</string>
     <string name="ai_text_correct_summary">Opraví gramatiku a pravopis s čo najmenšími zásahmi.</string>
     <string name="ai_text_formal_summary">Uhladený a formálny tón.</string>
     <string name="ai_text_business_summary">Jasné a profesionálne vyjadrovanie.</string>
@@ -3604,7 +3599,6 @@
     <string name="ai_text_business">Profesionálny</string>
     <string name="ai_text_silly">Hravý</string>
     <string name="ai_text_manage_styles">Spravovať štýly</string>
-    <string name="ai_text_saving_target">Ukladá sa cieľový jazyk…</string>
     <string name="ai_text_translate">Preložiť</string>
     <string name="ai_text_working">Spracúva sa v zariadení…</string>
     <string name="ai_text_incomplete_notice">Výsledok je neúplný – dosiahol sa limit výstupu. Výsledok sa nedá použiť ani skopírovať.</string>
@@ -3947,4 +3941,7 @@
     <string name="system_audio_direct_message">Súkromná správa</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Rýchla angličtina (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Iba angličtina. Bez rozpoznávania jazyka.</string>
+    <string name="ai_english_fast_disclosure">Stiahnutie: %1$s. Veľkosť po inštalácii: %2$s. Zdroj: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Server vidí vašu IP adresu, no nedostane váš zvuk. Inštalácia prepis nezapne.</string>
 </resources>

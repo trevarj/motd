@@ -909,7 +909,7 @@ flowchart TD
   open the same device-local voice, speed, pitch and gap profile. Voice preview
   never enables chat narration. Preference changes stop audio and cancel/drain
   the old worker before replacing speech at the same cursor and pause state.
-- Local AI is opt-in. `AiExecutionCoordinator` serializes Whisper transcription
+- Local AI is opt-in. `AiExecutionCoordinator` serializes speech recognition
   and text generation with one resident model, cancels and joins actual native
   workers before unload or deletion, and unloads on backgrounding.
   Imported weights and settings are backup-excluded; transcripts are disposable

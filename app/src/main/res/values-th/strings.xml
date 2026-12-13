@@ -3368,7 +3368,6 @@
     <string name="ai_import_text_model">นำเข้าโมเดลข้อความ Qwen</string>
     <string name="ai_import_text_model_summary">เลือกไฟล์ <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> ให้ตรงชื่อนี้ ไม่รองรับไฟล์ GGUF อื่น</string>
     <string name="ai_download_text_model">ดาวน์โหลดโมเดลข้อความ Qwen</string>
-    <string name="ai_text_download_disclosure">ดาวน์โหลด 1.28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g> ที่ Unsloth ทำควอนไทซ์ ใบอนุญาต Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nต้องมีพื้นที่ว่าง 1.28 GB บวกอีก 256 MiB และต้องใช้ RAM เพิ่มขณะทำงาน\nการตั้งค่าจะเชื่อมต่อกับ Hugging Face/CDN และเปิดเผยข้อมูลเมตาเครือข่ายทั่วไป แต่จะไม่อัปโหลดข้อความของคุณ การดาวน์โหลดจะไม่เปิดใช้ฟีเจอร์นี้</string>
     <string name="ai_error_network">ดาวน์โหลดโมเดลไม่สำเร็จ</string>
     <string name="ai_error_checksum_mismatch">ไฟล์ที่ดาวน์โหลดไม่ตรงกับโมเดลที่รองรับ</string>
     <string name="ai_error_unsupported_template">ไม่รองรับเทมเพลตของโมเดล</string>
@@ -3378,10 +3377,6 @@
     <string name="ai_text_translate_message">แปลข้อความ</string>
     <string name="ai_text_quality_caveat">ฟีเจอร์ทดลอง: ตรวจสอบผลลัพธ์ ความหมาย ข้อเท็จจริง และภาษาอาจผิดพลาด ผลลัพธ์เป็นข้อความธรรมดาและไม่เก็บรูปแบบ IRC เดิม</string>
     <string name="ai_text_composer_context">ตรวจสอบข้อความฉบับใหม่ก่อนนำไปใช้กับฉบับร่าง</string>
-    <string name="ai_text_message_context">แปลในอุปกรณ์โดยไม่เปลี่ยนข้อความนี้</string>
-    <string name="ai_text_edit">แก้ไขภาษา</string>
-    <string name="ai_text_writing_styles">สำนวนการเขียน</string>
-    <string name="ai_text_your_styles">สำนวนของคุณ</string>
     <string name="ai_text_correct_summary">แก้ไวยากรณ์และการสะกดโดยเปลี่ยนข้อความให้น้อยที่สุด</string>
     <string name="ai_text_formal_summary">สำนวนสุภาพและเป็นทางการ</string>
     <string name="ai_text_business_summary">ถ้อยคำชัดเจนและเป็นมืออาชีพ</string>
@@ -3394,7 +3389,6 @@
     <string name="ai_text_business">ธุรกิจ</string>
     <string name="ai_text_silly">ขี้เล่น</string>
     <string name="ai_text_manage_styles">จัดการสำนวน</string>
-    <string name="ai_text_saving_target">กำลังบันทึกภาษาเป้าหมาย…</string>
     <string name="ai_text_translate">แปล</string>
     <string name="ai_text_working">กำลังประมวลผลในอุปกรณ์…</string>
     <string name="ai_text_incomplete_notice">ผลลัพธ์ไม่ครบ — ถึงขีดจำกัดแล้ว จึงใช้และคัดลอกไม่ได้</string>
@@ -3722,4 +3716,7 @@
     <string name="system_audio_direct_message">ข้อความส่วนตัว</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">ภาษาอังกฤษแบบเร็ว (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">รองรับเฉพาะภาษาอังกฤษ ไม่มีการตรวจจับภาษา</string>
+    <string name="ai_english_fast_disclosure">ขนาดดาวน์โหลด: %1$s ขนาดหลังติดตั้ง: %2$s แหล่งที่มา: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g> โฮสต์จะเห็นที่อยู่ IP ของคุณ แต่จะไม่ได้รับเสียงของคุณ การติดตั้งจะไม่เปิดใช้งานการถอดเสียง</string>
 </resources>

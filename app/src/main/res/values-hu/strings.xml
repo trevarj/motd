@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Qwen szövegmodell importálása</string>
     <string name="ai_import_text_model_summary">Pontosan a megadott <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> modellfájlt válaszd ki. Más GGUF-fájlok nem támogatottak.</string>
     <string name="ai_download_text_model">Qwen szövegmodell letöltése</string>
-    <string name="ai_text_download_disclosure">1,28 GB-os letöltés: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, az Unsloth által kvantálva. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\n1,28 GB és további 256 MiB szabad tárhely szükséges. A futtatáshoz ezen felül RAM is kell.\nA beállítás kapcsolatba lép a Hugging Face szolgáltatással vagy annak CDN-jével, és így szokásos hálózati metaadatok válnak láthatóvá. A szöveged soha nem töltődik fel. A letöltés nem kapcsolja be a funkciót.</string>
     <string name="ai_error_network">Nem sikerült letölteni a modellt</string>
     <string name="ai_error_checksum_mismatch">A letöltött fájlok nem egyeznek a támogatott modell fájljaival</string>
     <string name="ai_error_unsupported_template">A modell sablonja nem támogatott</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Üzenet fordítása</string>
     <string name="ai_text_quality_caveat">Kísérleti funkció: ellenőrizd a fordítást. Eltérhet az eredeti jelentéstől, tévedéseket vagy nyelvi hibákat tartalmazhat. Az eredmény egyszerű szöveg, az eredeti IRC-formázás elvész.</string>
     <string name="ai_text_composer_context">Nézd át az új változatot, mielőtt alkalmazod a piszkozatodra.</string>
-    <string name="ai_text_message_context">Fordítás az eszközön, az üzenet módosítása nélkül.</string>
-    <string name="ai_text_edit">Javítás</string>
-    <string name="ai_text_writing_styles">Írásstílusok</string>
-    <string name="ai_text_your_styles">Saját stílusok</string>
     <string name="ai_text_correct_summary">A nyelvtan és a helyesírás javítása a lehető legkevesebb módosítással.</string>
     <string name="ai_text_formal_summary">Választékos, hivatalos hangnem.</string>
     <string name="ai_text_business_summary">Világos, professzionális megfogalmazás.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Üzleti</string>
     <string name="ai_text_silly">Bohókás</string>
     <string name="ai_text_manage_styles">Stílusok kezelése</string>
-    <string name="ai_text_saving_target">Célnyelv mentése…</string>
     <string name="ai_text_translate">Fordítás</string>
     <string name="ai_text_working">Feldolgozás az eszközön…</string>
     <string name="ai_text_incomplete_notice">Az eredmény hiányos, mert elérte a kimeneti korlátot. Az Alkalmazás és a Másolás nem érhető el.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Közvetlen üzenet</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Gyors angol (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Csak angolul. Nincs nyelvfelismerés.</string>
+    <string name="ai_english_fast_disclosure">Letöltés: %1$s. Telepített méret: %2$s. Forrás: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. A kiszolgáló látja az IP-címedet, de a hanganyagodat nem kapja meg. A telepítés nem kapcsolja be az átírást.</string>
 </resources>

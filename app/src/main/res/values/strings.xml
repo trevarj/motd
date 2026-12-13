@@ -455,12 +455,12 @@
     <string name="labs_feed_section">Feed</string>
     <string name="labs_global_feed">Global Feed</string>
     <string name="labs_global_feed_desc">Merge every channel and DM into one stream, opened from the drawer or the chat list. Off by default.</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">Local transcription and text tools. Off by default.</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">Transcription and text tools run on this device. Audio and drafts are not uploaded for AI processing. Model setup contacts Hugging Face only when you explicitly download.</string>
-    <string name="ai_model_library">Model Library</string>
-    <string name="ai_model_library_summary">Set up local Whisper transcription and Qwen text tools.</string>
+    <string name="labs_ai">Local AI</string>
+    <string name="labs_ai_desc">Voice transcription, writing and translation on this device. Off by default.</string>
+    <string name="ai_labs_title">Local AI</string>
+    <string name="ai_local_disclosure">AI processing runs on this device. Models download only when you ask. Each tool is off until you enable it.</string>
+    <string name="ai_model_library">Manage Models</string>
+    <string name="ai_model_library_summary">Inspect installed models, check sources and licenses, or free up space.</string>
     <plurals name="ai_model_count">
         <item quantity="one">%1$d model imported</item>
         <item quantity="other">%1$d models imported</item>
@@ -478,7 +478,7 @@
     <string name="ai_transcription_summary">Transcribe voice messages locally when you request it.</string>
     <string name="voice_transcription_title">Local Transcription</string>
     <string name="voice_transcription_setup">Choose a model in Labs &gt; AI to transcribe voice messages locally.</string>
-    <string name="voice_transcription_start">Transcribe locally</string>
+    <string name="voice_transcription_start">Transcribe</string>
     <string name="voice_transcription_preparing">Preparing audio · %1$d%%</string>
     <string name="voice_transcription_waiting">Waiting for the local transcription model…</string>
     <string name="voice_transcription_running">Transcribing locally · %1$d%%</string>
@@ -515,13 +515,13 @@
     <string name="voice_transcription_error_cache">The local transcript cache is unavailable.</string>
     <string name="ai_enable_feature">Enable %1$s</string>
     <string name="ai_active_model">Active model</string>
-    <string name="ai_active_model_ready">Ready for this local feature.</string>
+    <string name="ai_active_model_ready">Ready to use on this device</string>
     <string name="ai_no_model">Not selected</string>
-    <string name="ai_model_setup_required">Choose and configure a compatible local model first.</string>
+    <string name="ai_model_setup_required">Check the language or reset this model’s advanced settings.</string>
     <string name="ai_choose_model_first">Choose a model before editing its settings.</string>
-    <string name="ai_choose_active_model">Choose Active Model</string>
-    <string name="ai_advanced_settings">Advanced Settings</string>
-    <string name="ai_advanced_settings_summary">Voice recognition settings for this model.</string>
+    <string name="ai_choose_active_model">Choose a Model</string>
+    <string name="ai_advanced_settings">Advanced</string>
+    <string name="ai_advanced_settings_summary">Vocabulary hints and CPU threads for this model.</string>
     <string name="ai_show">Show</string>
     <string name="ai_hide">Hide</string>
     <string name="ai_open_model_library">Open Model Library</string>
@@ -532,16 +532,16 @@
     <string name="ai_clear_caches_summary">Remove completed transcript caches. Imported models and transcription settings are kept.</string>
     <string name="ai_caches_cleared">Transcripts cleared. Models and settings were kept.</string>
     <string name="ai_error_cache_clear">Transcripts could not be cleared.</string>
-    <string name="ai_import_model">Import model</string>
-    <string name="ai_import_model_summary">Select a whisper.cpp-compatible local GGML model file.</string>
+    <string name="ai_import_model">Import Voice Model</string>
+    <string name="ai_import_model_summary">Choose a local whisper.cpp GGML file.</string>
     <string name="ai_role_transcription">Transcription</string>
-    <string name="ai_import_progress_of">Importing %1$s of %2$s</string>
-    <string name="ai_import_progress_unknown">Importing %1$s</string>
-    <string name="ai_model_library_empty">No local models installed. Import a transcription model or download a supported model.</string>
+    <string name="ai_import_progress_of">Installing %1$s of %2$s</string>
+    <string name="ai_import_progress_unknown">Installing %1$s</string>
+    <string name="ai_model_library_empty">No models installed. Download or import a model from Local AI.</string>
     <string name="ai_model_responsibility">Imported weights remain your responsibility. Supported downloads are checked against pinned sizes and SHA-256 digests; this does not guarantee model safety.</string>
-    <string name="ai_model_imported">Model installed. Assign it and explicitly enable the feature to use it.</string>
-    <string name="ai_model_assigned">Active model assigned. Enable the feature when ready.</string>
-    <string name="ai_settings_saved">Model settings saved.</string>
+    <string name="ai_model_imported">Model Installed</string>
+    <string name="ai_model_assigned">Model selected and tool enabled.</string>
+    <string name="ai_settings_saved">Settings saved.</string>
     <string name="ai_model_deleted">Model deleted. Features using this model were turned off.</string>
     <string name="ai_model_imported_at">Imported %1$s</string>
     <string name="ai_model_sha256">SHA-256: %1$s</string>
@@ -554,10 +554,10 @@
     <string name="ai_transcription_settings">Transcription Settings</string>
     <string name="ai_transcription_settings_summary">Language %1$s · Threads %2$d</string>
     <string name="ai_cpu_threads">CPU threads</string>
-    <string name="ai_transcription_language">Language</string>
+    <string name="ai_transcription_language">Spoken Language</string>
     <string name="ai_transcription_language_summary">Use auto for detection, or a language code supported by the model.</string>
-    <string name="ai_initial_prompt">Initial prompt</string>
-    <string name="ai_initial_prompt_summary">Optional local context to guide recognition.</string>
+    <string name="ai_initial_prompt">Vocabulary hints</string>
+    <string name="ai_initial_prompt_summary">Optional names, nicknames or terms to help with recognition.</string>
     <string name="ai_error_threads_range">CPU threads must be within this device and model’s supported range.</string>
     <string name="ai_error_language">Enter auto or a supported language code.</string>
     <plurals name="ai_metadata_audio_seconds">
@@ -586,7 +586,7 @@
     <string name="ai_error_source_read">The selected model could not be read.</string>
     <string name="ai_error_storage_write">The model could not be written to local storage.</string>
     <string name="ai_error_too_large">The selected model is larger than 8 GiB.</string>
-    <string name="ai_error_insufficient_space">There is not enough storage space to import this model.</string>
+    <string name="ai_error_insufficient_space">There is not enough free space to install this model.</string>
     <string name="ai_error_truncated_model">The model file is incomplete.</string>
     <string name="ai_error_invalid_format">The file is not a supported model.</string>
     <string name="ai_error_corrupt_model">The model file is corrupt.</string>
@@ -2825,12 +2825,11 @@
     <string name="gesture_icon_power">Power</string>
     <string name="gesture_icon_link">Link</string>
     <string name="gesture_icon_more">More</string>
-    <string name="ai_text_tools">Composer Text Tools</string>
-    <string name="ai_text_tools_summary">Experimental on-device correction, writing styles and translation. Review results: facts and formatting may change.</string>
-    <string name="ai_import_text_model">Import Qwen text model</string>
+    <string name="ai_text_tools">Writing &amp; Translation</string>
+    <string name="ai_text_tools_summary">Fix spelling, rewrite drafts and translate messages. Review results for changes in meaning.</string>
+    <string name="ai_import_text_model">Import Writing Model</string>
     <string name="ai_import_text_model_summary">Select the exact <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> artifact. Other GGUF files are unsupported.</string>
-    <string name="ai_download_text_model">Download Qwen Text Model</string>
-    <string name="ai_text_download_disclosure">1.28 GB download: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, quantized by Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nRequires 1.28 GB plus 256 MiB free storage; runtime RAM is additional.\nSetup contacts Hugging Face/CDN and reveals ordinary network metadata; your text is never uploaded. Downloading does not enable the feature.</string>
+    <string name="ai_download_text_model">Download <xliff:g id="model">Qwen3.5-2B</xliff:g></string>
     <string name="ai_error_network">The model download failed</string>
     <string name="ai_error_checksum_mismatch">The downloaded assets do not match the supported model</string>
     <string name="ai_error_unsupported_template">The model template is unsupported</string>
@@ -2839,24 +2838,19 @@
     <string name="ai_error_no_text">No text to translate</string>
     <string name="ai_text_translate_message">Translate Message</string>
     <string name="ai_text_quality_caveat">Experimental: check the result. Meaning, facts and language may be wrong. Results are plain text; original IRC formatting is lost.</string>
-    <string name="ai_text_composer_context">Review a new version before applying it to your draft.</string>
-    <string name="ai_text_message_context">Translate on-device without changing this message.</string>
-    <string name="ai_text_edit">Correction</string>
-    <string name="ai_text_writing_styles">Writing styles</string>
-    <string name="ai_text_your_styles">Your styles</string>
+    <string name="ai_text_composer_context">Review changes on this device. Nothing is sent.</string>
     <string name="ai_text_correct_summary">Fix grammar and spelling with minimal edits.</string>
-    <string name="ai_text_formal_summary">A polished, formal tone.</string>
-    <string name="ai_text_business_summary">Clear, professional wording.</string>
-    <string name="ai_text_silly_summary">A more playful tone.</string>
+    <string name="ai_text_formal_summary">Rewrite in a courteous, polished tone.</string>
+    <string name="ai_text_business_summary">Get to the point in clear, professional language.</string>
+    <string name="ai_text_silly_summary">Make the whole message playful.</string>
     <string name="ai_text_source">Source</string>
     <string name="ai_text_original">Original</string>
     <string name="ai_text_result">Result</string>
-    <string name="ai_text_correct">Grammar &amp; spelling</string>
+    <string name="ai_text_correct">Fix</string>
     <string name="ai_text_formal">Formal</string>
     <string name="ai_text_business">Business</string>
     <string name="ai_text_silly">Silly</string>
     <string name="ai_text_manage_styles">Manage styles</string>
-    <string name="ai_text_saving_target">Saving target…</string>
     <string name="ai_text_translate">Translate</string>
     <string name="ai_text_working">Working on-device…</string>
     <string name="ai_text_incomplete_notice">Incomplete result — the output limit was reached. Apply and Copy are unavailable.</string>
@@ -2875,7 +2869,62 @@
     <string name="ai_text_writing_style">Writing Style</string>
     <string name="ai_text_style_name">Name (1–40 characters)</string>
     <string name="ai_text_style_instruction">Style instruction (up to 4096 UTF-8 bytes)</string>
-    <string name="ai_text_preferences">Text Preferences</string>
+    <string name="ai_text_preferences">Writing and Translation Preferences</string>
+    <string name="ai_download_voice_model">Download <xliff:g id="model">Whisper Base</xliff:g></string>
+    <string name="ai_recommended_source">Recommended · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">Download</string>
+    <string name="ai_import">Import</string>
+    <string name="ai_using_model">On · %1$s</string>
+    <string name="ai_use_and_enable">Use &amp; Enable</string>
+    <string name="ai_not_now">Not now</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">Size unknown</string>
+    <string name="ai_download_disclosure">Source: Hugging Face / <xliff:g id="repository">%1$s</xliff:g>. The host and its delivery network see your IP address, not your audio or text. The app checks the download’s size and SHA-256 before installation. This does not enable the tool.</string>
+    <string name="ai_import_disclosure">The app will copy this file from your selected provider and check it on this device. Use only a trusted source and check the model’s license. Importing does not enable the tool.</string>
+    <string name="ai_whisper_license">MIT license</string>
+    <string name="ai_whisper_license_url" translatable="false">https://github.com/openai/whisper/blob/main/LICENSE</string>
+    <string name="ai_setup_space">%1$s free. The model needs its file size plus %2$s of free space. Running it also requires memory.</string>
+    <string name="ai_verifying_model">Verifying model…</string>
+    <string name="ai_installed_model">Use “%1$s” for %2$s? You can change models later without losing their settings.</string>
+    <string name="ai_read_in">Read in</string>
+    <string name="ai_read_in_summary">Default for incoming messages.</string>
+    <string name="ai_write_in">Write in</string>
+    <string name="ai_write_in_summary">Default for translating drafts.</string>
+    <string name="ai_cache_transcripts">Save transcripts on this device</string>
+    <string name="ai_cache_transcripts_summary">Reuse completed transcripts. Turning this off clears saved transcripts.</string>
+    <string name="ai_language_auto">Auto-detect</string>
+    <string name="ai_english_only">English only</string>
+    <string name="ai_search_languages">Search languages</string>
+    <string name="ai_no_languages">No matching languages.</string>
+    <string name="ai_voice_reset_summary">Restore language detection and default CPU threads, and clear vocabulary hints.</string>
+    <string name="ai_text_rewrite">Rewrite</string>
+    <string name="ai_text_favorites">Favorite Styles</string>
+    <string name="ai_text_applied">Draft updated. Nothing sent.</string>
+    <string name="ai_text_undo">Undo</string>
+    <string name="ai_text_draft_unavailable">This draft changed or is unavailable. Reopen text tools to try again.</string>
+    <string name="ai_text_preview_only">Preview only. Text tools cannot apply changes to commands, server input or message routing.</string>
+    <string name="ai_text_no_changes">No changes needed</string>
+    <string name="ai_text_edit_detail">Edited section: %1$s</string>
+    <string name="ai_text_edit_range">Edited section: characters %1$d to %2$d</string>
+    <string name="ai_text_literals_changed">A number, link, mention, channel or code snippet differs. Check both versions.</string>
+    <string name="ai_text_one_off_write">Choose a language for this draft only. Your writing default stays the same.</string>
+    <string name="ai_text_one_off_read">Translate on this device without changing the message or your reading default.</string>
+    <string name="ai_text_translation_to">Translation: %1$s</string>
+    <string name="ai_text_read_caveat">Experimental translation. Check the original for meaning and details.</string>
+    <string name="ai_text_search_languages">Search languages</string>
+    <string name="ai_style_favorite">Favorite style: %1$s</string>
+    <string name="ai_style_deleted">Deleted “%1$s”.</string>
+    <string name="ai_style_saved">Style saved.</string>
+    <string name="ai_style_validation">Enter a name and a style instruction within the limits above.</string>
+    <string name="ai_style_sample_label">Sample Message</string>
+    <string name="ai_style_sample">Can you send the two files before our meeting tomorrow?</string>
+    <string name="ai_style_preview">Preview on device</string>
+    <string name="ai_style_preview_setup">Enable text tools with a local model to preview. You can still save this style.</string>
+    <string name="ai_style_preview_cancelled">Preview canceled.</string>
+    <string name="voice_transcription_copy">Copy transcript</string>
+    <string name="voice_transcription_expand">Show more</string>
+    <string name="voice_transcription_collapse">Show less</string>
+    <string name="voice_transcription_cancel">Cancel transcription</string>
     <string name="ai_text_model_license">Apache-2.0 license</string>
     <string name="ai_text_model_license_url" translatable="false">https://www.apache.org/licenses/LICENSE-2.0</string>
     <string name="read_aloud_title">TTS Reader</string>
@@ -3067,4 +3116,7 @@
     <string name="picker_select_date" translatable="false">Select Date</string>
     <string name="picker_select_time" translatable="false">Select Time</string>
     <string name="picker_enter_time" translatable="false">Enter Time</string>
+    <string name="ai_english_fast">English Fast (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">English only. No language detection.</string>
+    <string name="ai_english_fast_disclosure">Download: %1$s. Installed size: %2$s. Source: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. The host sees your IP address, not your audio. Installing does not enable transcription.</string>
 </resources>

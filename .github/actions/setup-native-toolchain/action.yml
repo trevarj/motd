@@ -1,5 +1,5 @@
 name: Setup MOTD native toolchain
-description: Install and expose the exact Android NDK and CMake pinned for native builds.
+description: Install and expose the Android SDK, NDK, CMake, and Rust pinned for native builds.
 
 runs:
   using: composite
@@ -46,6 +46,15 @@ runs:
         "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --install \
           "platforms;android-23" "platforms;android-37.1" "build-tools;36.0.0" \
           "cmake;$CMAKE_VERSION" "ndk;$ANDROID_NDK_VERSION"
+    - name: Install pinned Rust and Android targets
+      shell: bash
+      run: |
+        set -euo pipefail
+        # shellcheck disable=SC1091
+        source third_party/ai/source.lock
+        rustup toolchain install "$TINYASR_RUST_VERSION" --profile minimal \
+          --target aarch64-linux-android,x86_64-linux-android
+        printf 'MOTD_RUST_TOOLCHAIN_BIN=%s/bin\n' "$(rustc +"$TINYASR_RUST_VERSION" --print sysroot)" >> "$GITHUB_ENV"
     - name: Validate and expose pinned native toolchain
       shell: bash
       run: |

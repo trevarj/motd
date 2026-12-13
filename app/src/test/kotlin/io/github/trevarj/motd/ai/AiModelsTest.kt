@@ -15,6 +15,7 @@ class AiModelsTest {
         assertTrue(style.isValid())
         assertFalse(style.copy(name = "🙂".repeat(41)).isValid())
         assertFalse(style.copy(id = style.id.uppercase()).isValid())
+        assertFalse(style.copy(instruction = " \n\t ").isValid())
         assertFalse(style.copy(instruction = "x".repeat(4097)).isValid())
         assertTrue(style.copy(instruction = "x".repeat(4096)).isValid())
         listOf("\u0000", "\u001b", "\u007f", "\u0085", "\ud800", "\udc00").forEach { invalid ->

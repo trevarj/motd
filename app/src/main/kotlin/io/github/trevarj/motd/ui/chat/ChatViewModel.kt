@@ -259,6 +259,39 @@ private data class DraftSubmissionKey(
     val revision: Long,
 )
 
+// Only prose goes to the model. Re-parse the assembled draft before Apply: a result
+// that changes the command, the target, or the literal-slash escape is preview-only.
+internal fun aiProsePrefix(plain: String): String? {
+    when (val command = parseCommand(plain)) {
+        is ChatCommand.Message -> {
+            val trimmed = plain.trimStart()
+            if (!trimmed.startsWith('/')) return ""
+            if (trimmed.startsWith("//")) {
+                if (command.text.startsWith("/me ") || trimmed.drop(2).isBlank()) return null
+                return plain.take(plain.length - trimmed.length + 2)
+            }
+        }
+
+        is ChatCommand.Msg -> {
+            if (command.nick.isAdminTarget() || command.text.startsWith("/me ")) return null
+        }
+
+        is ChatCommand.Notice -> {
+            if (command.target.isAdminTarget()) return null
+        }
+
+        else -> {
+            return null
+        }
+    }
+    val start = messageFormattingRange(plain)?.first ?: return null
+    return plain.take(start).takeIf { it.isNotBlank() }
+}
+
+private fun String.isAdminTarget(): Boolean = startsWith('*') || contains(',') || substringBefore('@').endsWith("Serv", ignoreCase = true)
+
+private fun BufferEntity.isProseRoom(): Boolean = type == BufferType.CHANNEL || (type == BufferType.QUERY && !ircTarget.isAdminTarget())
+
 private sealed interface DraftCommand {
     data class Persist(
         val snapshot: DraftSnapshot,
@@ -1094,6 +1127,8 @@ class ChatViewModel
         private var draftReplyEdited = false
         private var nextAiRequestId = 0L
         private var activeAiDraft: AiComposerDraftSnapshot? = null
+        private val _undoableAiDraft = MutableStateFlow<AiComposerDraftSnapshot?>(null)
+        internal val undoableAiDraft = _undoableAiDraft.asStateFlow()
         private var draftWriter: Job? = null
 
         // A duplicate click can arrive before the UI has observed the accepted draft clear. Keep the
@@ -2006,7 +2041,7 @@ class ChatViewModel
                         runDraftWriter(initialDraftRead)
                     } finally {
                         synchronized(draftStateLock) {
-                            activeAiDraft = null
+                            invalidateAiDraftLocked()
                             draftCommands.close()
                         }
                         withContext(NonCancellable) {
@@ -3601,35 +3636,75 @@ class ChatViewModel
 
         fun beginAiDraftTransform(): AiComposerDraftSnapshot? =
             synchronized(draftStateLock) {
-                if (!canEditDraftLocked() || !_composerDraft.value.hydrated || plainIrcText(currentDraftText).isBlank() || inFlightDraftSubmissions.isNotEmpty() || draftWriter?.isActive != true) return@synchronized null
-                AiComposerDraftSnapshot(++nextAiRequestId, operationalBufferId.value, _composerDraft.value.revision, currentDraftText, currentReplyToEventId).also { activeAiDraft = it }
+                val room = buffer.value ?: return@synchronized null
+                if (!canChangeAiDraftLocked(room.id)) return@synchronized null
+                val plain = plainIrcText(currentDraftText)
+                if (plain.isBlank()) return@synchronized null
+                invalidateAiDraftLocked()
+                AiComposerDraftSnapshot(
+                    ++nextAiRequestId,
+                    room.id,
+                    _composerDraft.value.revision,
+                    currentDraftText,
+                    currentReplyToEventId,
+                    prosePrefix = if (room.isProseRoom()) aiProsePrefix(plain) else null,
+                ).also { activeAiDraft = it }
             }
 
         fun invalidateAiDraftTransform() {
-            synchronized(draftStateLock) { activeAiDraft = null }
+            synchronized(draftStateLock) { invalidateAiDraftLocked() }
+        }
+
+        private fun invalidateAiDraftLocked() {
+            activeAiDraft = null
+            _undoableAiDraft.value = null
+        }
+
+        private fun canChangeAiDraftLocked(roomId: Long): Boolean =
+            isDraftRoom(roomId) && canEditDraftLocked() && _composerDraft.value.hydrated &&
+                inFlightDraftSubmissions.isEmpty() && draftWriter?.isActive == true
+
+        private fun replaceAiDraftLocked(text: String): Boolean {
+            val candidate = DraftSnapshot(operationalBufferId.value, text, currentReplyToEventId, nextDraftRevision + 1)
+            if (!queueDraftPersistLocked(candidate)) return false
+            currentDraftText = text
+            draftTextEdited = true
+            advanceDraftRevisionLocked()
+            return true
         }
 
         fun applyAiDraftTransform(
             snapshot: AiComposerDraftSnapshot,
             replacement: String,
         ): Boolean {
-            if (replacement.isBlank() || !replacement.isValidAiText(65_536)) return false
+            if (!snapshot.canApply(replacement)) return false
             return synchronized(draftStateLock) {
-                if (activeAiDraft != snapshot || operationalBufferId.value != snapshot.roomId ||
-                    !canEditDraftLocked() || !_composerDraft.value.hydrated || _composerDraft.value.revision != snapshot.revision ||
-                    currentDraftText != snapshot.text || currentReplyToEventId != snapshot.replyToEventId ||
-                    inFlightDraftSubmissions.isNotEmpty() || draftWriter?.isActive != true
+                if (activeAiDraft != snapshot || !canChangeAiDraftLocked(snapshot.roomId) || buffer.value?.isProseRoom() != true ||
+                    _composerDraft.value.revision != snapshot.revision || currentDraftText != snapshot.text ||
+                    currentReplyToEventId != snapshot.replyToEventId
                 ) {
                     return@synchronized false
                 }
-                val candidate = DraftSnapshot(snapshot.roomId, replacement, currentReplyToEventId, nextDraftRevision + 1)
-                if (!queueDraftPersistLocked(candidate)) return@synchronized false
-                currentDraftText = replacement
-                draftTextEdited = true
-                advanceDraftRevisionLocked()
+                if (!replaceAiDraftLocked(replacement)) return@synchronized false
+                _undoableAiDraft.value = snapshot
                 true
             }
         }
+
+        internal fun finishAiDraftUndo(
+            snapshot: AiComposerDraftSnapshot,
+            undo: Boolean,
+        ): Boolean =
+            synchronized(draftStateLock) {
+                if (_undoableAiDraft.value != snapshot) return@synchronized false
+                _undoableAiDraft.value = null
+                !undo ||
+                    (
+                        canChangeAiDraftLocked(snapshot.roomId) && buffer.value?.isProseRoom() == true &&
+                            _composerDraft.value.revision == snapshot.revision + 1 && currentReplyToEventId == snapshot.replyToEventId &&
+                            replaceAiDraftLocked(snapshot.text)
+                    )
+            }
 
         internal fun captureScheduledDraft(text: String): ScheduledDraftCapture =
             synchronized(draftStateLock) {
@@ -3852,7 +3927,7 @@ class ChatViewModel
         }
 
         private fun advanceDraftRevisionLocked(hydrated: Boolean = _composerDraft.value.hydrated): DraftSnapshot {
-            activeAiDraft = null
+            invalidateAiDraftLocked()
             val revision = ++nextDraftRevision
             _composerUpload.value?.let { completion ->
                 val url = completion.imageReceipt?.first
@@ -3909,7 +3984,7 @@ class ChatViewModel
                     }
                     val write = draftStore.beginWrite(candidate.roomId, foregroundOwner)
                     val preparation = draftStore.beginWrite(candidate.roomId, foregroundOwner)
-                    activeAiDraft = null
+                    invalidateAiDraftLocked()
                     if (draftCommands.trySend(DraftCommand.PrepareSubmission(candidate, result, preparation)).isFailure) {
                         draftStore.finishWrite(preparation)
                         draftStore.finishWrite(write)

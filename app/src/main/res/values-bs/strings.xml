@@ -3508,7 +3508,6 @@
     <string name="ai_import_text_model">Uvezi Qwen model za tekst</string>
     <string name="ai_import_text_model_summary">Odaberite tačnu datoteku <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Druge GGUF datoteke nisu podržane.</string>
     <string name="ai_download_text_model">Preuzmi Qwen model za tekst</string>
-    <string name="ai_text_download_disclosure">Preuzimanje od 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, kvantizirao Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nPotrebno je 1,28 GB i još 256 MiB slobodnog prostora; radna memorija računa se zasebno.\nPodešavanje se povezuje s Hugging Face/CDN mrežom i otkriva uobičajene mrežne metapodatke; vaš se tekst nikad ne otprema. Preuzimanje ne uključuje ovu funkciju.</string>
     <string name="ai_error_network">Preuzimanje modela nije uspjelo</string>
     <string name="ai_error_checksum_mismatch">Preuzete datoteke ne odgovaraju podržanom modelu</string>
     <string name="ai_error_unsupported_template">Predložak modela nije podržan</string>
@@ -3518,10 +3517,6 @@
     <string name="ai_text_translate_message">Prevedi poruku</string>
     <string name="ai_text_quality_caveat">Eksperimentalno: provjerite rezultat. Značenje, činjenice i jezik mogu biti pogrešni. Rezultat je obični tekst; izvorno IRC formatiranje se gubi.</string>
     <string name="ai_text_composer_context">Pregledajte novu verziju prije primjene na nacrt.</string>
-    <string name="ai_text_message_context">Prevedite na uređaju bez izmjene ove poruke.</string>
-    <string name="ai_text_edit">Ispravka</string>
-    <string name="ai_text_writing_styles">Stilovi pisanja</string>
-    <string name="ai_text_your_styles">Vaši stilovi</string>
     <string name="ai_text_correct_summary">Ispravi gramatičke i pravopisne greške uz što manje izmjena.</string>
     <string name="ai_text_formal_summary">Uglađen, formalan ton.</string>
     <string name="ai_text_business_summary">Jasno i profesionalno izražavanje.</string>
@@ -3534,7 +3529,6 @@
     <string name="ai_text_business">Poslovno</string>
     <string name="ai_text_silly">Šaljivo</string>
     <string name="ai_text_manage_styles">Upravljaj stilovima</string>
-    <string name="ai_text_saving_target">Čuvanje jezika…</string>
     <string name="ai_text_translate">Prevedi</string>
     <string name="ai_text_working">Obrada na uređaju…</string>
     <string name="ai_text_incomplete_notice">Rezultat je nepotpun — dostignuto je ograničenje izlaza. Opcije „Primijeni” i „Kopiraj” nisu dostupne.</string>
@@ -3872,4 +3866,7 @@
     <string name="system_audio_direct_message">Privatna poruka</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Brzi engleski (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Samo engleski. Bez prepoznavanja jezika.</string>
+    <string name="ai_english_fast_disclosure">Preuzimanje: %1$s. Veličina nakon instalacije: %2$s. Izvor: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Domaćin vidi vašu IP adresu, ali ne i vaš zvuk. Instalacija ne uključuje transkripciju.</string>
 </resources>

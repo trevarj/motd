@@ -129,7 +129,7 @@ public object WhisperRuntime {
         }
     }
 
-    private suspend fun <T> nativeRequest(block: (Long) -> T): T =
+    internal suspend fun <T> nativeRequest(block: (Long) -> T): T =
         withContext(Dispatchers.IO) {
             suspendCancellableCoroutine { continuation ->
                 val requestId = nextRequestId()

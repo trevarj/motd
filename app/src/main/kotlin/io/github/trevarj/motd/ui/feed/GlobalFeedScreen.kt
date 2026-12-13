@@ -144,12 +144,10 @@ fun GlobalFeedScreen(
     }
     AiTextSheet(
         aiState,
-        aiLabs.customStyles,
-        aiLabs.translationTarget,
+        aiLabs.readTranslationTarget,
         aiTextViewModel::generate,
-        aiTextViewModel::selectTranslationTarget,
+        aiTextViewModel::changeAction,
         aiTextViewModel::close,
-        onOpenAiSetup,
         onOpenAiSetup,
     )
     val pageBackdrop = rememberSurfaceBackdropSource()
@@ -215,12 +213,10 @@ fun ActivityScreen(
     }
     AiTextSheet(
         aiState,
-        aiLabs.customStyles,
-        aiLabs.translationTarget,
+        aiLabs.readTranslationTarget,
         aiTextViewModel::generate,
-        aiTextViewModel::selectTranslationTarget,
+        aiTextViewModel::changeAction,
         aiTextViewModel::close,
-        onOpenAiSetup,
         onOpenAiSetup,
     )
     ActivityFeed(

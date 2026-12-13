@@ -16,6 +16,7 @@ import io.github.trevarj.motd.ai.AiLabsRepository
 import io.github.trevarj.motd.ai.AiLabsState
 import io.github.trevarj.motd.ai.AiModelCapability
 import io.github.trevarj.motd.ai.AiModelRecord
+import io.github.trevarj.motd.ai.AiSetupPreview
 import io.github.trevarj.motd.ai.AiTranslationTarget
 import io.github.trevarj.motd.ai.TranscriptionSettings
 import io.github.trevarj.motd.ai.assignedModelId
@@ -23,6 +24,7 @@ import io.github.trevarj.motd.ai.isModelReadyFor
 import io.github.trevarj.motd.ai.requiredCapability
 import io.github.trevarj.motd.ai.transcriptionSettingsFor
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,11 +46,27 @@ internal data class AiFeatureUiState(
     val enabled: Boolean,
     val ready: Boolean,
     val assignedModel: AiModelRecord?,
-    val settings: TranscriptionSettings?,
     val compatibleModels: List<AiModelRecord>,
     val selectableModels: List<AiModelRecord>,
-) {
-    val capability: AiModelCapability get() = feature.requiredCapability
+)
+
+internal sealed interface AiSetup {
+    data class Review(
+        val feature: AiFeature,
+        val uri: Uri?,
+        val preview: AiSetupPreview? = null,
+        val englishFast: Boolean = false,
+    ) : AiSetup
+
+    data class Installing(
+        val feature: AiFeature,
+        val englishFast: Boolean = false,
+    ) : AiSetup
+
+    data class Installed(
+        val feature: AiFeature,
+        val model: AiModelRecord,
+    ) : AiSetup
 }
 
 internal data class AiModelUiState(
@@ -69,25 +87,30 @@ internal data class AiLabsUiState(
     val clearingCaches: Boolean = false,
     val status: AiLabsStatus? = null,
     val customStyles: List<AiCustomStyle> = emptyList(),
-    val translationTarget: AiTranslationTarget? = null,
+    val readTranslationTarget: AiTranslationTarget? = null,
+    val writeTranslationTarget: AiTranslationTarget? = null,
+    val cacheTranscripts: Boolean = true,
+    val setup: AiSetup? = null,
 ) {
-    fun feature(feature: AiFeature): AiFeatureUiState = features[feature] ?: AiFeatureUiState(feature, false, false, null, null, emptyList(), emptyList())
-
-    val importing: Boolean get() = importProgress != null
+    fun feature(feature: AiFeature): AiFeatureUiState = features[feature] ?: AiFeatureUiState(feature, false, false, null, emptyList(), emptyList())
 }
 
 internal class AiLabsCalls(
     val persistedState: StateFlow<AiLabsState>,
     val setFeatureEnabled: suspend (AiFeature, Boolean) -> Result<Unit>,
     val importModel: suspend (Uri, AiModelCapability) -> Result<AiModelRecord>,
-    val assignModel: suspend (AiFeature, String) -> Result<Unit>,
+    val useAndEnable: suspend (AiFeature, String) -> Result<Unit>,
     val updateTranscriptionSettings: suspend (String, TranscriptionSettings) -> Result<Unit>,
     val deleteModel: suspend (String) -> Result<Unit>,
     val clearCaches: suspend () -> Result<Unit>,
-    val downloadTextModel: suspend () -> Result<AiModelRecord>,
+    val previewSetup: suspend (AiModelCapability, Uri?) -> Result<AiSetupPreview>,
+    val downloadModel: suspend (AiModelCapability) -> Result<AiModelRecord>,
+    val setCacheTranscripts: suspend (Boolean) -> Result<Unit>,
     val upsertCustomStyle: suspend (AiCustomStyle) -> Result<Unit>,
     val deleteCustomStyle: suspend (String) -> Result<Unit>,
-    val setTranslationTarget: suspend (AiTranslationTarget) -> Result<Unit>,
+    val setTranslationTarget: suspend (AiTranslationTarget, Boolean) -> Result<Unit>,
+    val previewEnglishFastDownload: suspend () -> Result<AiSetupPreview>,
+    val downloadEnglishFastModel: suspend () -> Result<AiModelRecord>,
 ) {
     @Inject
     constructor(
@@ -97,14 +120,18 @@ internal class AiLabsCalls(
         persistedState = repository.state,
         setFeatureEnabled = repository::setFeatureEnabled,
         importModel = { uri, capability -> repository.importModel(uri, capability) },
-        assignModel = repository::assignModel,
+        useAndEnable = { feature, id -> repository.assignModel(feature, id, enable = true) },
         updateTranscriptionSettings = repository::updateTranscriptionSettings,
         deleteModel = repository::deleteModel,
         clearCaches = cacheCleaner::clear,
-        downloadTextModel = { repository.downloadRecommendedTextModel() },
+        previewSetup = repository::previewSetup,
+        downloadModel = { repository.downloadRecommendedModel(it) },
+        setCacheTranscripts = repository::setCacheTranscripts,
         upsertCustomStyle = repository::upsertCustomStyle,
         deleteCustomStyle = repository::deleteCustomStyle,
         setTranslationTarget = repository::setTranslationTarget,
+        previewEnglishFastDownload = repository::previewEnglishFastDownload,
+        downloadEnglishFastModel = { repository.downloadEnglishFastModel() },
     )
 }
 
@@ -116,10 +143,11 @@ class AiLabsViewModel
     ) : ViewModel() {
         private val status = MutableStateFlow<AiLabsStatus?>(null)
         private val clearingCaches = MutableStateFlow(false)
+        private val setup = MutableStateFlow<AiSetup?>(null)
         private var setupJob: Job? = null
 
         internal val state: StateFlow<AiLabsUiState> =
-            combine(calls.persistedState, status, clearingCaches, ::deriveAiLabsUiState)
+            combine(calls.persistedState, status, clearingCaches, setup, ::deriveAiLabsUiState)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), deriveAiLabsUiState(AiLabsState(), null, false))
 
         fun setFeatureEnabled(
@@ -131,39 +159,89 @@ class AiLabsViewModel
                 .andClearTranscripts(clear = !enabled && feature == AiFeature.TRANSCRIPTION)
         }
 
-        fun importModel(
-            uri: Uri,
-            capability: AiModelCapability,
-        ) {
-            if (setupJob?.isActive == true) return
-            setupJob = mutate(R.string.ai_model_imported) { calls.importModel(uri, capability).map {} }
+        fun reviewSetup(
+            feature: AiFeature,
+            uri: Uri?,
+        ) = reviewSetup(AiSetup.Review(feature, uri))
+
+        fun reviewEnglishFastDownload() = reviewSetup(AiSetup.Review(AiFeature.TRANSCRIPTION, null, englishFast = true))
+
+        private fun reviewSetup(review: AiSetup.Review) {
+            if (setup.value != null || setupJob?.isActive == true) return
+            status.value = null
+            setup.value = review
+            setupJob =
+                viewModelScope.launch {
+                    val result =
+                        if (review.englishFast) {
+                            calls.previewEnglishFastDownload()
+                        } else {
+                            calls.previewSetup(review.feature.requiredCapability, review.uri)
+                        }
+                    ensureActive()
+                    result.fold(
+                        onSuccess = { setup.value = review.copy(preview = it) },
+                        onFailure = ::setupFailed,
+                    )
+                }
         }
 
-        fun downloadTextModel() {
-            if (setupJob?.isActive == true) return
-            setupJob = mutate(R.string.ai_model_imported) { calls.downloadTextModel().map {} }
+        fun confirmSetup() {
+            val review = setup.value as? AiSetup.Review ?: return
+            if (review.preview?.hasSpace != true) return
+            val capability = review.feature.requiredCapability
+            setup.value = AiSetup.Installing(review.feature, review.englishFast)
+            setupJob =
+                viewModelScope.launch {
+                    val result =
+                        when {
+                            review.englishFast -> calls.downloadEnglishFastModel()
+                            review.uri == null -> calls.downloadModel(capability)
+                            else -> calls.importModel(review.uri, capability)
+                        }
+                    ensureActive()
+                    result.fold(
+                        onSuccess = { setup.value = AiSetup.Installed(review.feature, it) },
+                        onFailure = ::setupFailed,
+                    )
+                }
+        }
+
+        private fun setupFailed(failure: Throwable) {
+            setup.value = null
+            status.value = AiLabsStatus(failure.aiLabsMessage(), error = true)
         }
 
         fun cancelSetup() {
             setupJob?.cancel()
+            setup.value = null
         }
+
+        fun setCacheTranscripts(enabled: Boolean) =
+            mutate {
+                calls.setCacheTranscripts(enabled).andClearTranscripts(clear = !enabled)
+            }
 
         fun upsertCustomStyle(style: AiCustomStyle) = mutate(R.string.ai_settings_saved) { calls.upsertCustomStyle(style) }
 
         fun deleteCustomStyle(styleId: String) = mutate(R.string.ai_settings_saved) { calls.deleteCustomStyle(styleId) }
 
-        fun setTranslationTarget(target: AiTranslationTarget) = mutate(R.string.ai_settings_saved) { calls.setTranslationTarget(target) }
+        fun setTranslationTarget(
+            target: AiTranslationTarget,
+            forDraft: Boolean,
+        ) = mutate(R.string.ai_settings_saved) { calls.setTranslationTarget(target, forDraft) }
 
-        fun assignModel(
+        fun useAndEnable(
             feature: AiFeature,
             modelId: String,
         ) = mutate(R.string.ai_model_assigned) {
+            setup.value = null
             val replaced =
                 calls.persistedState.value
                     .assignedModelId(feature)
                     ?.let { it != modelId } == true
             calls
-                .assignModel(feature, modelId)
+                .useAndEnable(feature, modelId)
                 .andClearTranscripts(clear = replaced && feature == AiFeature.TRANSCRIPTION)
         }
 
@@ -223,20 +301,19 @@ internal fun deriveAiLabsUiState(
     persisted: AiLabsState,
     status: AiLabsStatus?,
     clearingCaches: Boolean,
+    setup: AiSetup? = null,
 ): AiLabsUiState {
     val featureStates =
         AiFeature.entries.associateWith { feature ->
             val capability = feature.requiredCapability
             val compatible = persisted.models.filter { capability in it.capabilities }
             val assigned = persisted.assignedModelId(feature)?.let { id -> persisted.models.firstOrNull { it.id == id } }
-            val assignedSettings = assigned?.takeIf { capability == AiModelCapability.TRANSCRIPTION }?.let { persisted.transcriptionSettingsFor(it.id) }
             val ready = assigned?.let { persisted.isModelReadyFor(it, capability) } == true
             AiFeatureUiState(
                 feature = feature,
                 enabled = feature in persisted.enabledFeatures && ready,
                 ready = ready,
                 assignedModel = assigned,
-                settings = assignedSettings,
                 compatibleModels = compatible,
                 selectableModels = compatible.filter { persisted.isModelReadyFor(it, capability) },
             )
@@ -253,7 +330,18 @@ internal fun deriveAiLabsUiState(
         (persisted.importState as? AiImportState.Importing)?.let {
             AiImportProgress(it.bytesCopied, it.totalBytes)
         }
-    return AiLabsUiState(featureStates, modelStates, progress, clearingCaches, status, persisted.customStyles, persisted.translationTarget)
+    return AiLabsUiState(
+        features = featureStates,
+        models = modelStates,
+        importProgress = progress,
+        clearingCaches = clearingCaches,
+        status = status,
+        customStyles = persisted.customStyles,
+        readTranslationTarget = persisted.readTranslationTarget,
+        writeTranslationTarget = persisted.writeTranslationTarget,
+        cacheTranscripts = persisted.cacheTranscripts,
+        setup = setup,
+    )
 }
 
 @StringRes

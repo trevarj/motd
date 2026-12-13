@@ -3368,7 +3368,6 @@
     <string name="ai_import_text_model">Impor model teks Qwen</string>
     <string name="ai_import_text_model_summary">Pilih file <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. File GGUF lainnya tidak didukung.</string>
     <string name="ai_download_text_model">Unduh model teks Qwen</string>
-    <string name="ai_text_download_disclosure">Unduhan 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, dikuantisasi oleh Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nMemerlukan ruang penyimpanan kosong sebesar 1,28 GB ditambah 256 MiB. RAM untuk menjalankan fitur dihitung terpisah.\nSaat penyiapan, aplikasi menghubungi Hugging Face/CDN dan mengungkapkan metadata jaringan standar. Teks Anda tidak pernah diunggah. Mengunduh tidak mengaktifkan fitur ini.</string>
     <string name="ai_error_network">Gagal mengunduh model</string>
     <string name="ai_error_checksum_mismatch">File yang diunduh tidak cocok dengan model yang didukung</string>
     <string name="ai_error_unsupported_template">Template model tidak didukung</string>
@@ -3378,10 +3377,6 @@
     <string name="ai_text_translate_message">Terjemahkan pesan</string>
     <string name="ai_text_quality_caveat">Eksperimental: periksa hasilnya. Makna, fakta, dan bahasa bisa keliru. Hasilnya berupa teks biasa; format IRC asli tidak dipertahankan.</string>
     <string name="ai_text_composer_context">Tinjau versi baru sebelum menerapkannya ke draf.</string>
-    <string name="ai_text_message_context">Terjemahkan di perangkat tanpa mengubah pesan ini.</string>
-    <string name="ai_text_edit">Koreksi</string>
-    <string name="ai_text_writing_styles">Gaya penulisan</string>
-    <string name="ai_text_your_styles">Gaya Anda</string>
     <string name="ai_text_correct_summary">Perbaiki tata bahasa dan ejaan dengan perubahan seminimal mungkin.</string>
     <string name="ai_text_formal_summary">Bahasa yang rapi dan formal.</string>
     <string name="ai_text_business_summary">Pilihan kata yang jelas dan profesional.</string>
@@ -3394,7 +3389,6 @@
     <string name="ai_text_business">Bisnis</string>
     <string name="ai_text_silly">Jenaka</string>
     <string name="ai_text_manage_styles">Kelola gaya</string>
-    <string name="ai_text_saving_target">Menyimpan bahasa tujuan…</string>
     <string name="ai_text_translate">Terjemahkan</string>
     <string name="ai_text_working">Memproses di perangkat…</string>
     <string name="ai_text_incomplete_notice">Hasil tidak lengkap karena batas keluaran tercapai. Terapkan dan Salin tidak tersedia.</string>
@@ -3722,4 +3716,7 @@
     <string name="system_audio_direct_message">Pesan langsung</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Inggris Cepat (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Khusus bahasa Inggris. Tanpa deteksi bahasa.</string>
+    <string name="ai_english_fast_disclosure">Unduhan: %1$s. Ukuran setelah dipasang: %2$s. Sumber: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Server melihat alamat IP Anda, tetapi tidak menerima audio Anda. Pemasangan tidak mengaktifkan transkripsi.</string>
 </resources>

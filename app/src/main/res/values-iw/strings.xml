@@ -3508,7 +3508,6 @@
     <string name="ai_import_text_model">ייבוא מודל הטקסט של Qwen</string>
     <string name="ai_import_text_model_summary">יש לבחור בדיוק את הקובץ <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. קובצי GGUF אחרים אינם נתמכים.</string>
     <string name="ai_download_text_model">הורדת מודל הטקסט של Qwen</string>
-    <string name="ai_text_download_disclosure">הורדה בנפח 1.28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, בגרסה שעברה קוונטיזציה בידי Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nנדרשים 1.28 GB ועוד 256 MiB של שטח אחסון פנוי; לתפעול נדרש גם זיכרון RAM.\nההתקנה יוצרת קשר עם Hugging Face/CDN וחושפת מטא־נתוני רשת רגילים; הטקסט שלך לעולם אינו מועלה. ההורדה לא מפעילה את התכונה.</string>
     <string name="ai_error_network">הורדת המודל נכשלה</string>
     <string name="ai_error_checksum_mismatch">הקבצים שהורדו לא תואמים למודל הנתמך</string>
     <string name="ai_error_unsupported_template">תבנית המודל אינה נתמכת</string>
@@ -3518,10 +3517,6 @@
     <string name="ai_text_translate_message">תרגום הודעה</string>
     <string name="ai_text_quality_caveat">ניסיוני: כדאי לבדוק את התוצאה. המשמעות, העובדות והשפה עלולות להיות שגויות. התוצאות הן טקסט פשוט, ללא עיצוב ה־IRC המקורי.</string>
     <string name="ai_text_composer_context">אפשר לבדוק את הגרסה החדשה לפני החלתה על הטיוטה.</string>
-    <string name="ai_text_message_context">תרגום במכשיר בלי לשנות את ההודעה הזו.</string>
-    <string name="ai_text_edit">תיקון</string>
-    <string name="ai_text_writing_styles">סגנונות כתיבה</string>
-    <string name="ai_text_your_styles">הסגנונות שלך</string>
     <string name="ai_text_correct_summary">תיקון תחביר ואיות בשינויים מינימליים.</string>
     <string name="ai_text_formal_summary">ניסוח מלוטש ורשמי.</string>
     <string name="ai_text_business_summary">ניסוח ברור ומקצועי.</string>
@@ -3534,7 +3529,6 @@
     <string name="ai_text_business">עסקי</string>
     <string name="ai_text_silly">משעשע</string>
     <string name="ai_text_manage_styles">ניהול סגנונות</string>
-    <string name="ai_text_saving_target">היעד נשמר…</string>
     <string name="ai_text_translate">תרגום</string>
     <string name="ai_text_working">מתבצע עיבוד במכשיר…</string>
     <string name="ai_text_incomplete_notice">התוצאה חלקית — הגעת למגבלת הפלט. אי אפשר להחיל או להעתיק אותה.</string>
@@ -3872,4 +3866,7 @@
     <string name="system_audio_direct_message">הודעה פרטית</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">אנגלית מהירה (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">אנגלית בלבד. ללא זיהוי שפה.</string>
+    <string name="ai_english_fast_disclosure">הורדה: %1$s. גודל לאחר ההתקנה: %2$s. מקור: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. השרת רואה את כתובת ה־IP שלך, אבל לא מקבל את השמע שלך. ההתקנה לא מפעילה את התמלול.</string>
 </resources>

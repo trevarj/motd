@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ai
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.util.Locale
@@ -8,8 +9,10 @@ private val AI_MODEL_ID = Regex("[0-9a-f]{64}")
 
 private const val MAX_TRANSCRIPTION_PROMPT_UTF8_BYTES = 65_536
 
+internal const val TINYASR_ARCHITECTURE = "tinyasr"
+
 // Mirrors g_lang at pinned whisper.cpp commit 642b5d3260e020c2fc6f34a9569d10ddd7672963.
-private val WHISPER_LANGUAGE_CODES =
+internal val WHISPER_LANGUAGE_CODES =
     """
     en zh de es ru ko fr ja pt tr pl ca nl ar sv it id hi fi vi
     he uk el ms cs ro da hu ta no th ur hr bg lt la mi ml cy sk
@@ -34,6 +37,7 @@ enum class AiModelCapability {
 enum class AiModelFormat {
     WHISPER_GGML,
     QWEN35_GGUF,
+    TINYASR_ENGLISH,
 }
 
 val AiFeature.requiredCapability: AiModelCapability
@@ -45,7 +49,10 @@ val AiFeature.requiredCapability: AiModelCapability
 
 fun AiModelFormat.supports(capability: AiModelCapability): Boolean =
     when (this) {
-        AiModelFormat.WHISPER_GGML -> capability == AiModelCapability.TRANSCRIPTION
+        AiModelFormat.WHISPER_GGML,
+        AiModelFormat.TINYASR_ENGLISH,
+        -> capability == AiModelCapability.TRANSCRIPTION
+
         AiModelFormat.QWEN35_GGUF -> capability == AiModelCapability.TEXT_TOOLS
     }
 
@@ -107,8 +114,10 @@ data class TranscriptionSettings(
             metadata: AiModelMetadata,
             availableProcessors: Int = Runtime.getRuntime().availableProcessors(),
         ): TranscriptionSettings =
-            TranscriptionSettings(cpuThreads = defaultAiCpuThreads(availableProcessors))
-                .clampedTo(metadata, availableProcessors)
+            TranscriptionSettings(
+                language = if (metadata.architecture == TINYASR_ARCHITECTURE) "en" else "auto",
+                cpuThreads = defaultAiCpuThreads(availableProcessors),
+            ).clampedTo(metadata, availableProcessors)
     }
 }
 
@@ -125,6 +134,7 @@ fun TranscriptionSettings.clampedTo(
 
 internal fun TranscriptionSettings.normalizedLanguage(metadata: AiModelMetadata): String? {
     val normalized = language.trim().lowercase(Locale.ROOT)
+    if (metadata.architecture == TINYASR_ARCHITECTURE) return normalized.takeIf { it == "en" }
     return normalized.takeIf {
         it.isNotEmpty() &&
             (it == "auto" || it in WHISPER_LANGUAGE_CODES) &&
@@ -132,7 +142,11 @@ internal fun TranscriptionSettings.normalizedLanguage(metadata: AiModelMetadata)
     }
 }
 
-internal fun TranscriptionSettings.isRuntimeCompatible(metadata: AiModelMetadata): Boolean = normalizedLanguage(metadata) != null && initialPrompt.isValidWhisperPrompt()
+internal fun TranscriptionSettings.isRuntimeCompatible(metadata: AiModelMetadata): Boolean =
+    normalizedLanguage(metadata) != null &&
+        if (metadata.architecture == TINYASR_ARCHITECTURE) initialPrompt.isEmpty() else initialPrompt.isValidWhisperPrompt()
+
+internal fun AiModelMetadata.isEnglishFastMetadata(): Boolean = architecture == TINYASR_ARCHITECTURE && isMultilingual == false && maximumAudioSeconds != null && maximumCpuThreads != null
 
 private fun String.isValidWhisperPrompt(): Boolean {
     var bytes = 0
@@ -179,7 +193,13 @@ fun AiLabsState.isModelReadyFor(
     if (capability !in model.capabilities || !model.format.supports(capability)) return false
     return when (capability) {
         AiModelCapability.TRANSCRIPTION -> {
-            transcriptionSettingsFor(model.id)?.isRuntimeCompatible(model.metadata) == true
+            val compatibleModel =
+                if (model.format == AiModelFormat.TINYASR_ENGLISH) {
+                    model.metadata.isEnglishFastMetadata()
+                } else {
+                    model.metadata.architecture != TINYASR_ARCHITECTURE
+                }
+            compatibleModel && transcriptionSettingsFor(model.id)?.isRuntimeCompatible(model.metadata) == true
         }
 
         AiModelCapability.TEXT_TOOLS -> {
@@ -226,7 +246,9 @@ data class AiLabsState(
     val assignments: List<AiFeatureAssignment> = emptyList(),
     val transcriptionSettings: List<AiTranscriptionSettingsRecord> = emptyList(),
     val customStyles: List<AiCustomStyle> = emptyList(),
-    val translationTarget: AiTranslationTarget? = null,
+    @SerialName("translationTarget") val writeTranslationTarget: AiTranslationTarget? = null,
+    val readTranslationTarget: AiTranslationTarget? = null,
+    val cacheTranscripts: Boolean = true,
     @Transient val importState: AiImportState = AiImportState.Idle,
 )
 
@@ -239,6 +261,7 @@ data class AiCustomStyle(
     val id: String,
     val name: String,
     val instruction: String,
+    val favorite: Boolean = false,
 )
 
 @Serializable
@@ -294,7 +317,10 @@ internal fun String.isValidAiText(maximumBytes: Int): Boolean {
     return toByteArray(Charsets.UTF_8).size <= maximumBytes
 }
 
-internal fun AiCustomStyle.isValid(): Boolean =
+internal fun AiCustomStyle.isValid(): Boolean = instruction.isNotBlank() && isValidStoredStyle()
+
+// Older versions allowed all-whitespace instructions. Preserve them for editing or deletion.
+internal fun AiCustomStyle.isValidStoredStyle(): Boolean =
     runCatching {
         java.util.UUID
             .fromString(id)

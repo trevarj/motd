@@ -37,6 +37,8 @@ import io.github.trevarj.motd.audio.AudioWaveform
 import io.github.trevarj.motd.audio.CompletedVoiceRecording
 import io.github.trevarj.motd.audio.LocalAudioLease
 import io.github.trevarj.motd.audio.LocalPcmAudioLease
+import io.github.trevarj.motd.audio.MAX_AUDIO_INPUT_BYTES
+import io.github.trevarj.motd.audio.MAX_DECODED_AUDIO_SECONDS
 import io.github.trevarj.motd.audio.PcmAudioDecoder
 import io.github.trevarj.motd.audio.PcmAudioException
 import io.github.trevarj.motd.audio.PcmAudioFailureKind
@@ -109,6 +111,7 @@ sealed interface VoiceTranscriptState {
     data class Ready(
         val text: String,
         val cached: Boolean,
+        val cacheUnavailable: Boolean = false,
     ) : VoiceTranscriptState
 
     data class Failed(
@@ -146,8 +149,17 @@ enum class VoiceTranscriptFailureKind {
     NO_MODEL_LOADED,
     INFERENCE_FAILED,
     NATIVE_FAILURE,
-    CACHE_FAILED,
 }
+
+internal fun AudioAttachment.transcriptionLimitFailure(playbackDurationMs: Long? = null): VoiceTranscriptFailureKind? =
+    when {
+        durationMs != null && durationMs > MAX_DECODED_AUDIO_SECONDS * 1_000L ||
+            playbackDurationMs != null && playbackDurationMs > MAX_DECODED_AUDIO_SECONDS * 1_000L -> VoiceTranscriptFailureKind.AUDIO_TOO_LONG
+
+        sizeBytes != null && sizeBytes > MAX_AUDIO_INPUT_BYTES -> VoiceTranscriptFailureKind.INPUT_TOO_LARGE
+
+        else -> null
+    }
 
 data class VoiceMessageUiState(
     val config: VoiceConfig = VoiceConfig(),
@@ -208,13 +220,12 @@ internal class VoiceTranscriptionCalls(
 }
 
 private data class VoiceTranscriptionConfiguration(
-    val enabled: Boolean = false,
-    val modelId: String? = null,
-    val settings: TranscriptionSettings? = null,
-    val ready: Boolean = false,
+    val enabled: Boolean,
+    val modelId: String?,
+    val settings: TranscriptionSettings?,
+    val ready: Boolean,
+    val cacheTranscripts: Boolean,
 )
-
-private class VoiceTranscriptCacheException : Exception()
 
 sealed interface VoiceMessageError {
     data class Localized(
@@ -450,31 +461,20 @@ class VoiceMessageViewModel
             val configuration = transcriptionConfiguration
             val modelId = configuration.modelId
             val settings = configuration.settings
-            val supportsTranscription = request.attachment.supportsTranscription
-            if (
-                !supportsTranscription ||
-                !configuration.ready ||
-                modelId == null ||
-                settings == null
-            ) {
+            val playback = playbackState.value
+            val limitFailure = request.attachment.transcriptionLimitFailure(playback.durationMs.takeIf { playback.activeId == playbackId })
+            if (!request.attachment.supportsTranscription || !configuration.ready || modelId == null || settings == null || limitFailure != null) {
+                val failure =
+                    when {
+                        !request.attachment.supportsTranscription -> VoiceTranscriptFailureKind.INVALID_AUDIO
+                        !configuration.ready -> VoiceTranscriptFailureKind.FEATURE_UNAVAILABLE
+                        else -> limitFailure ?: VoiceTranscriptFailureKind.FEATURE_UNAVAILABLE
+                    }
                 synchronized(transcriptionLock) {
                     if (transcriptionTokens[playbackId] == token) {
                         transcriptionTokens.remove(playbackId)
                         _state.update {
-                            it.copy(
-                                transcripts =
-                                    it.transcripts +
-                                        (
-                                            playbackId to
-                                                VoiceTranscriptState.Failed(
-                                                    if (supportsTranscription) {
-                                                        VoiceTranscriptFailureKind.FEATURE_UNAVAILABLE
-                                                    } else {
-                                                        VoiceTranscriptFailureKind.INVALID_AUDIO
-                                                    },
-                                                )
-                                        ),
-                            )
+                            it.copy(transcripts = it.transcripts + (playbackId to VoiceTranscriptState.Failed(failure)))
                         }
                     }
                 }
@@ -500,27 +500,23 @@ class VoiceMessageViewModel
                         pcmLease = transcriptionCalls.decode(audioLease.file)
                         currentCoroutineContext().ensureActive()
 
+                        // A plaintext fingerprint can also match a clear copy of an encrypted note.
+                        // Never consult or mutate the on-disk transcript cache for encrypted media.
                         val cacheKey =
-                            AiTranscriptCache.key(
-                                plaintextAudioSha256 = pcmLease.plaintextSha256,
-                                transcriptionModelSha256 = modelId,
-                                settings = settings,
-                            )
-                        if (!force) {
-                            cacheCall { transcriptionCalls.cacheGet(cacheKey) }?.let { cached ->
-                                if (cached.toByteArray(Charsets.UTF_8).size > MAX_TRANSCRIPT_BYTES) {
-                                    publishTranscript(
-                                        playbackId,
-                                        token,
-                                        VoiceTranscriptState.Failed(VoiceTranscriptFailureKind.INFERENCE_FAILED),
-                                    )
-                                    return@launch
-                                }
-                                publishTranscript(
-                                    playbackId,
-                                    token,
-                                    VoiceTranscriptState.Ready(cached, cached = true),
+                            if (!request.attachment.encrypted && configuration.cacheTranscripts && transcriptionCalls.labsState.value.cacheTranscripts) {
+                                AiTranscriptCache.key(
+                                    plaintextAudioSha256 = pcmLease.plaintextSha256,
+                                    transcriptionModelSha256 = modelId,
+                                    settings = settings,
                                 )
+                            } else {
+                                null
+                            }
+                        if (cacheKey != null && !force) {
+                            val cached = cacheCall { transcriptionCalls.cacheGet(cacheKey) }
+                            currentCoroutineContext().ensureActive()
+                            if (!cached.isNullOrBlank() && !cached.exceedsTranscriptLimit()) {
+                                publishTranscript(playbackId, token, VoiceTranscriptState.Ready(cached, cached = true))
                                 return@launch
                             }
                         }
@@ -540,7 +536,7 @@ class VoiceMessageViewModel
                                 )
                             }
                         currentCoroutineContext().ensureActive()
-                        if (text.toByteArray(Charsets.UTF_8).size > MAX_TRANSCRIPT_BYTES) {
+                        if (text.exceedsTranscriptLimit()) {
                             publishTranscript(
                                 playbackId,
                                 token,
@@ -548,15 +544,20 @@ class VoiceMessageViewModel
                             )
                             return@launch
                         }
-                        if (text.isBlank()) {
-                            cacheCall { transcriptionCalls.cacheRemove(cacheKey) }
-                        } else {
-                            cacheCall { transcriptionCalls.cachePut(cacheKey, text) }
-                        }
+                        val cacheUnavailable =
+                            cacheKey != null && transcriptionCalls.labsState.value.cacheTranscripts &&
+                                cacheCall {
+                                    if (text.isBlank()) {
+                                        transcriptionCalls.cacheRemove(cacheKey)
+                                    } else {
+                                        transcriptionCalls.cachePut(cacheKey, text)
+                                    }
+                                } == null
+                        currentCoroutineContext().ensureActive()
                         publishTranscript(
                             playbackId,
                             token,
-                            VoiceTranscriptState.Ready(text, cached = false),
+                            VoiceTranscriptState.Ready(text, cached = false, cacheUnavailable = cacheUnavailable),
                         )
                     } catch (_: AiExecutionUnavailableException) {
                         publishTranscript(
@@ -634,13 +635,13 @@ class VoiceMessageViewModel
             }
         }
 
-        private suspend fun <T> cacheCall(block: suspend () -> T): T =
+        private suspend inline fun <T> cacheCall(block: () -> T): T? =
             try {
                 block()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                throw VoiceTranscriptCacheException()
+            } catch (_: IOException) {
+                null
+            } catch (_: SecurityException) {
+                null
             }
 
         fun send() {
@@ -735,12 +736,16 @@ private fun AiLabsState.voiceTranscriptionConfiguration(): VoiceTranscriptionCon
         enabled = enabled,
         modelId = modelId,
         settings = settings,
+        cacheTranscripts = cacheTranscripts,
         ready =
             enabled &&
                 settings != null &&
                 model?.let { isModelReadyFor(it, AiModelCapability.TRANSCRIPTION) } == true,
     )
 }
+
+// Each UTF-16 code unit contributes at most three UTF-8 bytes.
+private fun String.exceedsTranscriptLimit(): Boolean = length > MAX_TRANSCRIPT_BYTES / 3 && (length > MAX_TRANSCRIPT_BYTES || toByteArray(Charsets.UTF_8).size > MAX_TRANSCRIPT_BYTES)
 
 internal fun preparationProgress(
     copied: Long,
@@ -756,10 +761,6 @@ internal fun voiceTranscriptFailure(failure: Throwable): VoiceTranscriptFailureK
     when (failure) {
         is AiExecutionUnavailableException -> {
             VoiceTranscriptFailureKind.FEATURE_UNAVAILABLE
-        }
-
-        is VoiceTranscriptCacheException -> {
-            VoiceTranscriptFailureKind.CACHE_FAILED
         }
 
         is AudioInputException -> {

@@ -12,10 +12,12 @@ import io.github.trevarj.motd.ai.AiModelCapability
 import io.github.trevarj.motd.ai.AiRuntimeException
 import io.github.trevarj.motd.ai.AiRuntimeFailure
 import io.github.trevarj.motd.ai.AiTranslationTarget
+import io.github.trevarj.motd.ai.TextToolsConfiguration
 import io.github.trevarj.motd.ai.assignedModelId
 import io.github.trevarj.motd.ai.defaultAiCpuThreads
 import io.github.trevarj.motd.ai.isModelReadyFor
 import io.github.trevarj.motd.ai.isValid
+import io.github.trevarj.motd.ai.isValidAiText
 import io.github.trevarj.motd.ai.text.TextOperation
 import io.github.trevarj.motd.ai.text.TextTermination
 import io.github.trevarj.motd.ai.text.TextTransformRequest
@@ -25,6 +27,7 @@ import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.repo.MessageRepository
 import io.github.trevarj.motd.irc.format.plainIrcText
+import io.github.trevarj.motd.ui.chat.aiProsePrefix
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -41,7 +44,11 @@ data class AiComposerDraftSnapshot(
     val revision: Long,
     val text: String,
     val replyToEventId: Long?,
-)
+    // Empty for an ordinary message, null for a preview-only command or room.
+    val prosePrefix: String? = "",
+) {
+    internal fun canApply(text: String): Boolean = prosePrefix != null && text.isNotBlank() && text.isValidAiText(65_536) && aiProsePrefix(text) == prosePrefix
+}
 
 sealed interface AiTextSource {
     data class Composer(
@@ -72,14 +79,17 @@ data class AiTextAction(
 sealed interface AiTextUiState {
     data object Closed : AiTextUiState
 
+    data object DraftUnavailable : AiTextUiState
+
     data class Choosing(
         val source: AiTextSource,
-        val isSavingTarget: Boolean = false,
+        val styleSaveFailed: Boolean = false,
     ) : AiTextUiState
 
     data class Running(
         val requestId: Long,
         val source: AiTextSource,
+        val action: AiTextAction,
     ) : AiTextUiState
 
     data class Result(
@@ -88,7 +98,12 @@ sealed interface AiTextUiState {
         val original: String,
         val result: TextTransformResult,
         val configurationVersion: Long,
-    ) : AiTextUiState
+        val action: AiTextAction,
+    ) : AiTextUiState {
+        val complete = result.termination == TextTermination.EOG
+        val unchanged = complete && action.operation == TextOperation.CORRECT && result.text == original
+        val canApply = complete && !unchanged && source is AiTextSource.Composer && source.draft.canApply(result.text)
+    }
 
     data class Failed(
         val source: AiTextSource?,
@@ -98,7 +113,7 @@ sealed interface AiTextUiState {
 
 internal fun aiTextEligibility(message: MessageEntity): Boolean = message.kind != MessageKind.REDACTED && plainIrcText(message.text).isNotBlank() && !isCanonicalVoiceFallback(message.text)
 
-private fun AiTextSource.body(): String =
+internal fun AiTextSource.body(): String =
     when (this) {
         is AiTextSource.Composer -> plainIrcText(draft.text)
         is AiTextSource.StoredMessage -> text
@@ -107,7 +122,7 @@ private fun AiTextSource.body(): String =
 
 fun AiTextUiState.source(): AiTextSource? =
     when (this) {
-        AiTextUiState.Closed -> null
+        AiTextUiState.Closed, AiTextUiState.DraftUnavailable -> null
         is AiTextUiState.Choosing -> source
         is AiTextUiState.Running -> source
         is AiTextUiState.Result -> source
@@ -171,7 +186,12 @@ class AiTextViewModel
             val selectedToken = lease
             observer =
                 viewModelScope.launch {
-                    val initial = messages.byId(eventId) ?: return@launch
+                    val initial = messages.byId(eventId)
+                    if (lease != selectedToken) return@launch
+                    if (initial == null) {
+                        mutableState.value = AiTextUiState.Failed(null, AiRuntimeFailure.NO_TEXT)
+                        return@launch
+                    }
                     var frozen: String? = null
                     messages.observeReplyTarget(roomId, eventId, initial.msgid).collect { row ->
                         if (lease != selectedToken) return@collect
@@ -234,36 +254,39 @@ class AiTextViewModel
             if (selected.key == key && selected.text != text) close()
         }
 
-        fun selectTranslationTarget(target: AiTranslationTarget) {
-            val choosing =
-                when (val current = mutableState.value) {
-                    is AiTextUiState.Choosing -> current
-                    is AiTextUiState.Failed -> current.source?.let { AiTextUiState.Choosing(it) } ?: return
-                    else -> return
-                }
-            if (choosing.isSavingTarget) return
-            val selectedToken = lease
+        fun changeAction() {
+            val current = mutableState.value
+            if (current !is AiTextUiState.Result && current !is AiTextUiState.Failed) return
+            val selected = source ?: return
             generatedVersion = null
-            mutableState.value = choosing.copy(isSavingTarget = true)
-            val previous = request
-            request =
-                viewModelScope.launch {
-                    previous?.cancelAndJoin()
-                    val saved = repository.setTranslationTarget(target)
-                    val committed = repository.textToolsConfiguration()
-                    if (lease != selectedToken || source != choosing.source) return@launch
-                    mutableState.value = if (saved.isSuccess && committed != null) choosing else AiTextUiState.Failed(choosing.source, AiRuntimeFailure.INVALID_REQUEST)
-                }
+            mutableState.value = AiTextUiState.Choosing(selected)
+        }
+
+        private suspend fun transform(
+            configuration: TextToolsConfiguration,
+            request: TextTransformRequest,
+        ): TextTransformResult {
+            val labs = configuration.state
+            val model = labs.models.firstOrNull { it.id == labs.assignedModelId(AiFeature.TEXT_TOOLS) }
+            if (AiFeature.TEXT_TOOLS !in labs.enabledFeatures || model == null || !labs.isModelReadyFor(model, AiModelCapability.TEXT_TOOLS)) {
+                throw AiRuntimeException(AiRuntimeFailure.NO_MODEL_LOADED)
+            }
+            return coordinator.transform(model.id, repository.modelFile(model.id), request) { repository.isTextToolsVersionCurrent(configuration.version) }
+        }
+
+        internal suspend fun previewStyle(
+            style: AiCustomStyle,
+            sample: String,
+        ): TextTransformResult {
+            if (!style.isValid()) throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
+            val configuration = repository.textToolsConfiguration() ?: throw AiRuntimeException(AiRuntimeFailure.NO_MODEL_LOADED)
+            val result = transform(configuration, TextTransformRequest(TextOperation.CUSTOM, sample, style.instruction, cpuThreads = defaultAiCpuThreads()))
+            if (!repository.isTextToolsVersionCurrent(configuration.version)) throw CancellationException()
+            return result
         }
 
         fun generate(action: AiTextAction) {
-            val current = mutableState.value
-            val selected =
-                when (current) {
-                    is AiTextUiState.Choosing -> if (current.isSavingTarget) return else current.source
-                    is AiTextUiState.Failed -> current.source ?: return
-                    else -> return
-                }
+            val selected = (mutableState.value as? AiTextUiState.Choosing)?.source ?: return
             if (selected !is AiTextSource.Composer && action.operation != TextOperation.TRANSLATE) {
                 mutableState.value = AiTextUiState.Failed(selected, AiRuntimeFailure.INVALID_REQUEST)
                 return
@@ -271,7 +294,7 @@ class AiTextViewModel
             val selectedToken = ++token
             val previous = request
             generatedVersion = repository.textToolsVersion.value
-            mutableState.value = AiTextUiState.Running(selectedToken, selected)
+            mutableState.value = AiTextUiState.Running(selectedToken, selected, action)
             request =
                 viewModelScope.launch {
                     previous?.cancelAndJoin()
@@ -280,17 +303,32 @@ class AiTextViewModel
                         if (token != selectedToken || source != selected) return@launch
                         generatedVersion = configuration.version
                         val labs = configuration.state
-                        val model = labs.models.firstOrNull { it.id == labs.assignedModelId(AiFeature.TEXT_TOOLS) }
-                        if (AiFeature.TEXT_TOOLS !in labs.enabledFeatures || model == null || !labs.isModelReadyFor(model, AiModelCapability.TEXT_TOOLS)) throw AiRuntimeException(AiRuntimeFailure.NO_MODEL_LOADED)
-                        val instruction = if (action.operation == TextOperation.CUSTOM) labs.customStyles.firstOrNull { it.id == action.customStyleId }?.instruction ?: throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST) else ""
-                        val target = if (action.operation == TextOperation.TRANSLATE) labs.translationTarget ?: action.translationTarget ?: throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST) else null
-                        if (target != null && !target.isValid()) throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
-                        val result = coordinator.transform(model.id, repository.modelFile(model.id), TextTransformRequest(action.operation, selected.body(), instruction, target?.name.orEmpty(), defaultAiCpuThreads())) { repository.isTextToolsVersionCurrent(configuration.version) }
+                        val instruction =
+                            if (action.operation == TextOperation.CUSTOM) {
+                                labs.customStyles.firstOrNull { it.id == action.customStyleId && it.isValid() }?.instruction
+                                    ?: throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
+                            } else {
+                                ""
+                            }
+                        val target =
+                            if (action.operation == TextOperation.TRANSLATE) {
+                                val default = if (selected is AiTextSource.Composer) labs.writeTranslationTarget else labs.readTranslationTarget
+                                (action.translationTarget ?: default)?.takeIf { it.isValid() } ?: throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
+                            } else {
+                                null
+                            }
+                        val original = selected.body()
+                        val prefix = (selected as? AiTextSource.Composer)?.draft?.prosePrefix.orEmpty()
+                        val body = if (prefix.isEmpty()) original else original.substring(prefix.length)
+                        val generated = transform(configuration, TextTransformRequest(action.operation, body, instruction, target?.name.orEmpty(), defaultAiCpuThreads()))
+                        val result = if (prefix.isEmpty()) generated else generated.copy(text = prefix + generated.text)
+                        val resolved = if (target == action.translationTarget) action else action.copy(translationTarget = target)
+                        val review = AiTextUiState.Result(selectedToken, selected, original, result, configuration.version, resolved)
                         repository.applyIfTextToolsVersion(configuration.version) {
                             if (token != selectedToken || source != selected) {
                                 false
                             } else {
-                                mutableState.value = AiTextUiState.Result(selectedToken, selected, selected.body(), result, configuration.version)
+                                mutableState.value = review
                                 true
                             }
                         }
@@ -305,28 +343,29 @@ class AiTextViewModel
         fun applyComposerResult(apply: (AiComposerDraftSnapshot, String) -> Boolean): Boolean {
             val result = mutableState.value as? AiTextUiState.Result ?: return false
             val composer = result.source as? AiTextSource.Composer ?: return false
-            if (result.result.termination != TextTermination.EOG) return false
+            if (!result.canApply) return false
             val applied = repository.applyIfTextToolsVersion(result.configurationVersion) { apply(composer.draft, result.result.text) }
-            if (applied) close()
+            if (applied) close() else showDraftUnavailable()
             return applied
         }
 
-        fun showUnavailable() {
+        fun showDraftUnavailable() {
             replace(null)
-            mutableState.value = AiTextUiState.Failed(null, AiRuntimeFailure.NO_MODEL_LOADED)
+            mutableState.value = AiTextUiState.DraftUnavailable
         }
 
-        fun upsertCustomStyle(style: AiCustomStyle) {
-            val selectedLease = lease
-            viewModelScope.launch {
-                if (repository.upsertCustomStyle(style).isFailure && selectedLease == lease) mutableState.value = AiTextUiState.Failed(source, AiRuntimeFailure.INVALID_REQUEST)
-            }
-        }
+        fun upsertCustomStyle(style: AiCustomStyle) = editStyles { repository.upsertCustomStyle(style) }
 
-        fun deleteCustomStyle(styleId: String) {
+        fun deleteCustomStyle(styleId: String) = editStyles { repository.deleteCustomStyle(styleId) }
+
+        private fun editStyles(edit: suspend () -> Result<Unit>) {
+            val current = mutableState.value as? AiTextUiState.Choosing ?: return
             val selectedLease = lease
+            mutableState.value = current.copy(styleSaveFailed = false)
             viewModelScope.launch {
-                if (repository.deleteCustomStyle(styleId).isFailure && selectedLease == lease) mutableState.value = AiTextUiState.Failed(source, AiRuntimeFailure.INVALID_REQUEST)
+                if (edit().isFailure && selectedLease == lease && mutableState.value is AiTextUiState.Choosing) {
+                    mutableState.value = current.copy(styleSaveFailed = true)
+                }
             }
         }
 

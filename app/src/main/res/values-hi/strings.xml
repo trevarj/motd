@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Qwen टेक्स्ट मॉडल इंपोर्ट करें</string>
     <string name="ai_import_text_model_summary">ठीक वही <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> मॉडल फ़ाइल चुनें। दूसरी GGUF फ़ाइलें काम नहीं करेंगी।</string>
     <string name="ai_download_text_model">Qwen टेक्स्ट मॉडल डाउनलोड करें</string>
-    <string name="ai_text_download_disclosure">1.28 GB का डाउनलोड: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, जिसे Unsloth ने क्वांटाइज़ किया है। Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nस्टोरेज में 1.28 GB और 256 MiB की खाली जगह चाहिए। मॉडल चलाने के लिए RAM अलग से चाहिए।\nसेटअप के दौरान Hugging Face/CDN से कनेक्ट किया जाता है और सामान्य नेटवर्क मेटाडेटा सामने आता है। आपका टेक्स्ट कभी अपलोड नहीं किया जाता। डाउनलोड करने से यह सुविधा चालू नहीं होती।</string>
     <string name="ai_error_network">मॉडल डाउनलोड नहीं हो सका</string>
     <string name="ai_error_checksum_mismatch">डाउनलोड की गई फ़ाइलें समर्थित मॉडल से मेल नहीं खातीं</string>
     <string name="ai_error_unsupported_template">मॉडल का टेंप्लेट समर्थित नहीं है</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">मैसेज का अनुवाद करें</string>
     <string name="ai_text_quality_caveat">प्रयोगात्मक सुविधा: नतीजा जाँच लें। मतलब, तथ्य और भाषा गलत हो सकते हैं। नतीजे सादे टेक्स्ट में होते हैं; मूल IRC फ़ॉर्मैटिंग हट जाती है।</string>
     <string name="ai_text_composer_context">नए वर्शन को ड्राफ़्ट में इस्तेमाल करने से पहले जाँच लें।</string>
-    <string name="ai_text_message_context">इस मैसेज को बदले बिना, डिवाइस पर ही इसका अनुवाद करें।</string>
-    <string name="ai_text_edit">सुधार</string>
-    <string name="ai_text_writing_styles">लेखन शैलियाँ</string>
-    <string name="ai_text_your_styles">आपकी शैलियाँ</string>
     <string name="ai_text_correct_summary">कम से कम बदलाव करके व्याकरण और वर्तनी सुधारें।</string>
     <string name="ai_text_formal_summary">सधी हुई, औपचारिक भाषा।</string>
     <string name="ai_text_business_summary">साफ़ और पेशेवर भाषा।</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">पेशेवर</string>
     <string name="ai_text_silly">मज़ाकिया</string>
     <string name="ai_text_manage_styles">शैलियाँ मैनेज करें</string>
-    <string name="ai_text_saving_target">अनुवाद की भाषा सेव हो रही है…</string>
     <string name="ai_text_translate">अनुवाद करें</string>
     <string name="ai_text_working">डिवाइस पर प्रोसेस हो रहा है…</string>
     <string name="ai_text_incomplete_notice">नतीजा अधूरा है — नतीजे की लंबाई की सीमा पूरी हो गई। इसे लागू या कॉपी नहीं कर सकते।</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">डायरेक्ट मैसेज</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">तेज़ अंग्रेज़ी (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">सिर्फ़ अंग्रेज़ी। भाषा की पहचान नहीं होती।</string>
+    <string name="ai_english_fast_disclosure">डाउनलोड: %1$s। इंस्टॉल होने के बाद का आकार: %2$s। स्रोत: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>। होस्ट आपका IP पता देखता है, आपका ऑडियो नहीं। इंस्टॉल करने से ट्रांसक्रिप्शन चालू नहीं होता।</string>
 </resources>

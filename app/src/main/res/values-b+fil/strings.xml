@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">I-import ang text model ng Qwen</string>
     <string name="ai_import_text_model_summary">Piliin ang mismong file na <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Hindi sinusuportahan ang ibang GGUF file.</string>
     <string name="ai_download_text_model">I-download ang text model ng Qwen</string>
-    <string name="ai_text_download_disclosure">1.28 GB ang ida-download: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, na-quantize ng Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nKailangan ng 1.28 GB at karagdagang 256 MiB na libreng storage; hiwalay pa ang RAM na kailangan habang tumatakbo ito.\nKokonekta ang setup sa Hugging Face/CDN at makikita roon ang karaniwang metadata ng network; hindi kailanman ia-upload ang text mo. Hindi io-on ng pag-download ang feature.</string>
     <string name="ai_error_network">Hindi na-download ang model</string>
     <string name="ai_error_checksum_mismatch">Hindi tumutugma ang mga na-download na file sa sinusuportahang model</string>
     <string name="ai_error_unsupported_template">Hindi sinusuportahan ang template ng model</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Isalin ang mensahe</string>
     <string name="ai_text_quality_caveat">Eksperimental: suriin ang resulta. Maaaring mali ang kahulugan, mga detalye, o wika. Plain text ang resulta; mawawala ang orihinal na IRC formatting.</string>
     <string name="ai_text_composer_context">Suriin ang bagong bersyon bago ilapat sa draft mo.</string>
-    <string name="ai_text_message_context">Isalin sa device nang hindi binabago ang mensaheng ito.</string>
-    <string name="ai_text_edit">Pagwawasto</string>
-    <string name="ai_text_writing_styles">Mga estilo ng pagsulat</string>
-    <string name="ai_text_your_styles">Mga estilo mo</string>
     <string name="ai_text_correct_summary">Ayusin ang grammar at spelling sa kaunting pagbabago lang.</string>
     <string name="ai_text_formal_summary">Maayos at pormal na tono.</string>
     <string name="ai_text_business_summary">Malinaw at propesyonal na pananalita.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Propesyonal</string>
     <string name="ai_text_silly">Mapaglaro</string>
     <string name="ai_text_manage_styles">Pamahalaan ang mga estilo</string>
-    <string name="ai_text_saving_target">Sine-save ang napiling wika…</string>
     <string name="ai_text_translate">Isalin</string>
     <string name="ai_text_working">Pinoproseso sa device…</string>
     <string name="ai_text_incomplete_notice">Hindi kumpleto ang resulta — naabot na ang limitasyon ng output. Hindi magagamit ang Ilapat at Kopyahin.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Direktang mensahe</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Mabilis na Ingles (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Ingles lang. Walang awtomatikong pagtukoy ng wika.</string>
+    <string name="ai_english_fast_disclosure">Laki ng download: %1$s. Laki kapag naka-install: %2$s. Pinagmulan: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Nakikita ng host ang IP address mo, hindi ang audio mo. Hindi ino-on ng pag-install ang transkripsyon.</string>
 </resources>

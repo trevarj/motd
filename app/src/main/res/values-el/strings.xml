@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Εισαγωγή μοντέλου κειμένου Qwen</string>
     <string name="ai_import_text_model_summary">Επιλέξτε ακριβώς το αρχείο <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Άλλα αρχεία GGUF δεν υποστηρίζονται.</string>
     <string name="ai_download_text_model">Λήψη μοντέλου κειμένου Qwen</string>
-    <string name="ai_text_download_disclosure">Λήψη 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, με κβαντοποίηση από την Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nΑπαιτούνται 1,28 GB συν 256 MiB ελεύθερου χώρου αποθήκευσης. Για τη λειτουργία απαιτείται επιπλέον μνήμη RAM.\nΚατά τη ρύθμιση γίνεται σύνδεση με το Hugging Face/CDN και κοινοποιούνται τα συνήθη μεταδεδομένα δικτύου. Το κείμενό σας δεν μεταφορτώνεται ποτέ. Η λήψη δεν ενεργοποιεί τη λειτουργία.</string>
     <string name="ai_error_network">Η λήψη του μοντέλου απέτυχε</string>
     <string name="ai_error_checksum_mismatch">Τα αρχεία που ελήφθησαν δεν αντιστοιχούν στο υποστηριζόμενο μοντέλο</string>
     <string name="ai_error_unsupported_template">Το πρότυπο του μοντέλου δεν υποστηρίζεται</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Μετάφραση μηνύματος</string>
     <string name="ai_text_quality_caveat">Πειραματική λειτουργία: ελέγξτε το αποτέλεσμα. Το νόημα, τα πραγματολογικά στοιχεία και η γλώσσα μπορεί να είναι λανθασμένα. Τα αποτελέσματα είναι σε απλό κείμενο και η αρχική μορφοποίηση IRC χάνεται.</string>
     <string name="ai_text_composer_context">Ελέγξτε τη νέα εκδοχή πριν την εφαρμόσετε στο πρόχειρό σας.</string>
-    <string name="ai_text_message_context">Μεταφράστε στη συσκευή χωρίς να αλλάξετε αυτό το μήνυμα.</string>
-    <string name="ai_text_edit">Διόρθωση</string>
-    <string name="ai_text_writing_styles">Στιλ γραφής</string>
-    <string name="ai_text_your_styles">Τα στιλ σας</string>
     <string name="ai_text_correct_summary">Διόρθωση γραμματικής και ορθογραφίας με ελάχιστες αλλαγές.</string>
     <string name="ai_text_formal_summary">Προσεγμένο, επίσημο ύφος.</string>
     <string name="ai_text_business_summary">Σαφής, επαγγελματική διατύπωση.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Επαγγελματικό</string>
     <string name="ai_text_silly">Παιχνιδιάρικο</string>
     <string name="ai_text_manage_styles">Διαχείριση στιλ</string>
-    <string name="ai_text_saving_target">Αποθήκευση γλώσσας-στόχου…</string>
     <string name="ai_text_translate">Μετάφραση</string>
     <string name="ai_text_working">Επεξεργασία στη συσκευή…</string>
     <string name="ai_text_incomplete_notice">Ημιτελές αποτέλεσμα — το κείμενο έφτασε στο μέγιστο επιτρεπόμενο μήκος. Δεν μπορείτε να εφαρμόσετε ή να αντιγράψετε το αποτέλεσμα.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Άμεσο μήνυμα</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Γρήγορα Αγγλικά (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Μόνο αγγλικά. Χωρίς ανίχνευση γλώσσας.</string>
+    <string name="ai_english_fast_disclosure">Λήψη: %1$s. Μέγεθος μετά την εγκατάσταση: %2$s. Πηγή: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Ο διακομιστής βλέπει τη διεύθυνση IP σου, αλλά όχι τον ήχο σου. Η εγκατάσταση δεν ενεργοποιεί τη μεταγραφή.</string>
 </resources>

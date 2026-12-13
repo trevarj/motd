@@ -44,19 +44,26 @@ asset, `SHA256SUMS`, the project `LICENSE`, and a rendered release-specific copy
 of this notice. The rendered notice records the archive's actual release URL
 and SHA-256; use that copy as the provenance record for a particular APK.
 
-## On-device voice transcription: whisper.cpp
+## On-device voice transcription: whisper.cpp and tinyasr
 
 Optional Labs voice transcription builds a CPU-only Android JNI library from:
 
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) at commit
   [`642b5d3260e020c2fc6f34a9569d10ddd7672963`](https://github.com/ggml-org/whisper.cpp/commit/642b5d3260e020c2fc6f34a9569d10ddd7672963),
-  licensed under MIT, for on-device voice-message transcription.
+  licensed under MIT.
+- Dmytro Karaush's [tinyasr](https://github.com/dkaraush/tinyasr/tree/70ba462fabf7683f1da0252f8223a94396aca4f6),
+  GPL-3.0-or-later, for the opt-in English Fast mode. Its source and license
+  are retained in [`third_party/ai/tinyasr`](third_party/ai/tinyasr).
+
+English Fast downloads tinyasr's `en-ru-uk.tzf.gz` (GPL-3.0-or-later) and
+[Silero VAD](https://github.com/snakers4/silero-vad)'s `silero_vad.onnx.gz`
+(MIT) from the pinned tinyasr revision. Tinyasr attributes training speech
+to [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0).
 
 Every GitHub release attaches the deterministic
-`motd-ai-source-<tag>.tar.gz` asset containing the pinned source tree, its
-MIT license, motd's native/Kotlin wrapper, and the reproducible build lock.
-Imported model weights remain user-owned; motd never includes them in the app
-or source asset and does not redistribute them.
+`motd-ai-source-<tag>.tar.gz` asset containing the pinned sources, licenses,
+wrappers and build lock. Model weights are not bundled in the app or the
+corresponding-source archive.
 
 ## Local text runtime: llama.cpp / GGML
 

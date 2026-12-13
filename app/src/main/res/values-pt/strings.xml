@@ -3508,7 +3508,6 @@
     <string name="ai_import_text_model">Importar modelo de texto Qwen</string>
     <string name="ai_import_text_model_summary">Selecione o ficheiro <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Outros ficheiros GGUF não são compatíveis.</string>
     <string name="ai_download_text_model">Descarregar modelo de texto Qwen</string>
-    <string name="ai_text_download_disclosure">Download de 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, quantizado pela Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nRequer 1,28 GB mais 256 MiB de espaço livre. A memória RAM necessária para a execução é adicional.\nDurante a configuração, a aplicação comunica com a Hugging Face/CDN e revela metadados de rede comuns. O seu texto nunca é enviado. O download não ativa a funcionalidade.</string>
     <string name="ai_error_network">Falha no download do modelo</string>
     <string name="ai_error_checksum_mismatch">Os recursos descarregados não correspondem ao modelo compatível</string>
     <string name="ai_error_unsupported_template">O modelo de formatação não é compatível</string>
@@ -3518,10 +3517,6 @@
     <string name="ai_text_translate_message">Traduzir mensagem</string>
     <string name="ai_text_quality_caveat">Experimental: verifique o resultado. O sentido, os factos e o idioma podem estar incorretos. O resultado é apresentado em texto simples, sem a formatação IRC original.</string>
     <string name="ai_text_composer_context">Reveja a nova versão antes de a aplicar ao rascunho.</string>
-    <string name="ai_text_message_context">Traduza no dispositivo sem alterar esta mensagem.</string>
-    <string name="ai_text_edit">Correção</string>
-    <string name="ai_text_writing_styles">Estilos de escrita</string>
-    <string name="ai_text_your_styles">Os seus estilos</string>
     <string name="ai_text_correct_summary">Corrija a gramática e a ortografia com o mínimo de alterações.</string>
     <string name="ai_text_formal_summary">Um tom cuidado e formal.</string>
     <string name="ai_text_business_summary">Linguagem clara e profissional.</string>
@@ -3534,7 +3529,6 @@
     <string name="ai_text_business">Profissional</string>
     <string name="ai_text_silly">Brincalhão</string>
     <string name="ai_text_manage_styles">Gerir estilos</string>
-    <string name="ai_text_saving_target">A guardar o idioma de destino…</string>
     <string name="ai_text_translate">Traduzir</string>
     <string name="ai_text_working">A processar no dispositivo…</string>
     <string name="ai_text_incomplete_notice">Resultado incompleto: foi atingido o limite de saída. As opções Aplicar e Copiar estão indisponíveis.</string>
@@ -3872,4 +3866,7 @@
     <string name="system_audio_direct_message">Mensagem direta</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Inglês rápido (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Apenas inglês. Sem detecção de idioma.</string>
+    <string name="ai_english_fast_disclosure">Download: %1$s. Tamanho após a instalação: %2$s. Origem: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. O servidor vê seu endereço IP, mas não recebe seu áudio. A instalação não ativa a transcrição.</string>
 </resources>

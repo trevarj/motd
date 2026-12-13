@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Qwen টেক্সট মডেল ইম্পোর্ট করুন</string>
     <string name="ai_import_text_model_summary">ঠিক <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> ফাইলটিই বেছে নিন। অন্য GGUF ফাইল সমর্থিত নয়।</string>
     <string name="ai_download_text_model">Qwen টেক্সট মডেল ডাউনলোড করুন</string>
-    <string name="ai_text_download_disclosure">১.২৮ জিবি ডাউনলোড: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, Unsloth দ্বারা কোয়ান্টাইজ করা। Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\n১.২৮ জিবির সঙ্গে আরও ২৫৬ MiB খালি স্টোরেজ প্রয়োজন; চালানোর জন্য আলাদা করে RAM লাগবে।\nসেটআপের সময় Hugging Face/CDN-এর সঙ্গে যোগাযোগ করা হয় এবং সাধারণ নেটওয়ার্ক মেটাডেটা প্রকাশ পায়; আপনার লেখা কখনো আপলোড করা হয় না। ডাউনলোড করলেই ফিচারটি চালু হয় না।</string>
     <string name="ai_error_network">মডেল ডাউনলোড করা যায়নি</string>
     <string name="ai_error_checksum_mismatch">ডাউনলোড করা রিসোর্স সমর্থিত মডেলের সঙ্গে মেলে না</string>
     <string name="ai_error_unsupported_template">মডেলের টেমপ্লেট সমর্থিত নয়</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">বার্তা অনুবাদ করুন</string>
     <string name="ai_text_quality_caveat">পরীক্ষামূলক: ফল যাচাই করুন। অর্থ, তথ্য ও ভাষায় ভুল থাকতে পারে। ফল শুধু সাধারণ টেক্সটে দেওয়া হয়; মূল IRC ফরম্যাটিং হারিয়ে যায়।</string>
     <string name="ai_text_composer_context">খসড়ায় প্রয়োগ করার আগে নতুন সংস্করণটি দেখে নিন।</string>
-    <string name="ai_text_message_context">এই বার্তাটি না বদলে ডিভাইসেই অনুবাদ করুন।</string>
-    <string name="ai_text_edit">সংশোধন</string>
-    <string name="ai_text_writing_styles">লেখার ধরন</string>
-    <string name="ai_text_your_styles">আপনার লেখার ধরন</string>
     <string name="ai_text_correct_summary">যত কম সম্ভব বদলে ব্যাকরণ ও বানান ঠিক করুন।</string>
     <string name="ai_text_formal_summary">পরিমার্জিত, আনুষ্ঠানিক ভাষা।</string>
     <string name="ai_text_business_summary">স্পষ্ট, পেশাদার ভাষা।</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">পেশাদার</string>
     <string name="ai_text_silly">মজার ছলে</string>
     <string name="ai_text_manage_styles">লেখার ধরন ম্যানেজ করুন</string>
-    <string name="ai_text_saving_target">লক্ষ্য ভাষা সেভ করা হচ্ছে…</string>
     <string name="ai_text_translate">অনুবাদ করুন</string>
     <string name="ai_text_working">ডিভাইসেই কাজ চলছে…</string>
     <string name="ai_text_incomplete_notice">ফল অসম্পূর্ণ — আউটপুটের সীমায় পৌঁছে গেছে। প্রয়োগ বা কপি করা যাবে না।</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">সরাসরি বার্তা</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">দ্রুত ইংরেজি (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">শুধু ইংরেজি। ভাষা শনাক্ত করা হয় না।</string>
+    <string name="ai_english_fast_disclosure">ডাউনলোড: %1$s। ইনস্টল করার পর আকার: %2$s। উৎস: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>। হোস্ট আপনার IP ঠিকানা দেখতে পায়, আপনার অডিও নয়। ইনস্টল করলে কথাকে লেখায় রূপান্তর চালু হয় না।</string>
 </resources>

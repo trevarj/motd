@@ -4,13 +4,18 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/767b0d3ec98a143ad9ed7dfc0d5553510ac27133";
     flake-utils.url = "github:numtide/flake-utils";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
+  outputs = { self, nixpkgs, flake-utils, rust-overlay }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs {
           inherit system;
+          overlays = [ rust-overlay.overlays.default ];
           config = {
             allowUnfree = true;
             android_sdk.accept_license = true;
@@ -20,6 +25,13 @@
           (builtins.head (pkgs.lib.filter
             (line: pkgs.lib.hasPrefix "ANDROID_NDK_VERSION=" line)
             (pkgs.lib.splitString "\n" (builtins.readFile ./third_party/sing-box/source.lock))));
+        tinyAsrRustVersion = pkgs.lib.removePrefix "TINYASR_RUST_VERSION="
+          (builtins.head (pkgs.lib.filter
+            (line: pkgs.lib.hasPrefix "TINYASR_RUST_VERSION=" line)
+            (pkgs.lib.splitString "\n" (builtins.readFile ./third_party/ai/source.lock))));
+        tinyAsrRust = pkgs.rust-bin.stable.${tinyAsrRustVersion}.minimal.override {
+          targets = [ "aarch64-linux-android" "x86_64-linux-android" ];
+        };
         # Must match third_party/ai/source.lock. Gradle requests the same exact SDK package.
         nativeCmakeVersion = "3.31.6";
         androidRepository = pkgs.lib.importJSON "${nixpkgs}/pkgs/development/mobile/androidenv/repo.json";
@@ -109,7 +121,8 @@
         devShells.default = pkgs.mkShell {
           # imagemagick: test/e2e/showcase-composite.sh merges the light/dark
           # showcase captures into the tracked diagonal-split screenshots.
-          packages = [ pkgs.jdk21 pkgs.ninja pkgs.python3 pkgs.kotlin-language-server pkgs.nodejs_22 pkgs.imagemagick pkgs.actionlint pkgs.stdenv.cc pkgs.curl androidSdk ];
+          packages = [ pkgs.jdk21 pkgs.ninja pkgs.python3 pkgs.kotlin-language-server pkgs.nodejs_22 pkgs.imagemagick pkgs.actionlint pkgs.stdenv.cc pkgs.curl androidSdk tinyAsrRust ];
+          MOTD_RUST_TOOLCHAIN_BIN = "${tinyAsrRust}/bin";
           JAVA_HOME = pkgs.jdk21.home;
           ANDROID_HOME = sdkRoot;
           ANDROID_SDK_ROOT = sdkRoot;
@@ -128,7 +141,8 @@
           nativeBuildInputs = previous.nativeBuildInputs ++ [ gradleMcp ];
         });
         devShells.native = pkgs.mkShell {
-          packages = [ pkgs.jdk21 pkgs.ninja pkgs.stdenv.cc pkgs.curl androidSdk ];
+          packages = [ pkgs.jdk21 pkgs.ninja pkgs.stdenv.cc pkgs.curl androidSdk tinyAsrRust ];
+          MOTD_RUST_TOOLCHAIN_BIN = "${tinyAsrRust}/bin";
           JAVA_HOME = pkgs.jdk21.home;
           ANDROID_HOME = sdkRoot;
           ANDROID_SDK_ROOT = sdkRoot;

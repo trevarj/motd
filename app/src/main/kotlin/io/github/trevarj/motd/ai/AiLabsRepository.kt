@@ -141,6 +141,15 @@ internal data class AiModelSourceMetadata(
     val mimeType: String? = null,
 )
 
+internal data class AiSetupPreview(
+    val displayName: String,
+    val sizeBytes: Long?,
+    val availableBytes: Long,
+    val reserveBytes: Long,
+) {
+    val hasSpace: Boolean get() = availableBytes >= reserveBytes && (sizeBytes ?: 0L) <= availableBytes - reserveBytes
+}
+
 internal interface AiModelSource {
     fun metadata(uri: Uri): AiModelSourceMetadata
 
@@ -252,7 +261,10 @@ class AiLabsRepository internal constructor(
     private val maximumModelBytes: Long = MAX_MODEL_BYTES,
     private val freeSpaceReserveBytes: Long = FREE_SPACE_RESERVE_BYTES,
     private val copyBufferBytes: Int = COPY_BUFFER_BYTES,
-    private val textArtifact: TextModelArtifact = TextModelArtifact.Pinned,
+    private val textArtifact: AiModelArtifact = AiModelArtifact.Qwen,
+    private val voiceArtifact: AiModelArtifact = AiModelArtifact.WhisperBase,
+    private val openDownload: (String, CancellationSignal) -> InputStream = { url, signal -> openModelDownload(url, signal) },
+    private val englishFastArtifact: AiEnglishFastArtifact = AiEnglishFastArtifact.Pinned,
 ) {
     @Inject
     constructor(
@@ -359,13 +371,23 @@ class AiLabsRepository internal constructor(
             }
         }
 
-    suspend fun setTranslationTarget(target: AiTranslationTarget): Result<Unit> =
+    suspend fun setTranslationTarget(
+        target: AiTranslationTarget,
+        forDraft: Boolean = true,
+    ): Result<Unit> =
         repositoryResult {
             textMutation(true) {
                 mutations.withLock {
                     if (!target.isValid()) throw AiLabsException(AiLabsFailureKind.INVALID_SETTINGS)
-                    editState { it.copy(translationTarget = target) }
+                    editState { if (forDraft) it.copy(writeTranslationTarget = target) else it.copy(readTranslationTarget = target) }
                 }
+            }
+        }
+
+    suspend fun setCacheTranscripts(enabled: Boolean): Result<Unit> =
+        repositoryResult {
+            mutations.withLock {
+                editState { it.copy(cacheTranscripts = enabled) }
             }
         }
 
@@ -429,6 +451,7 @@ class AiLabsRepository internal constructor(
     suspend fun assignModel(
         feature: AiFeature,
         modelId: String,
+        enable: Boolean = false,
     ): Result<Unit> =
         repositoryResult {
             textMutation(feature == AiFeature.TEXT_TOOLS, unload = true) {
@@ -445,6 +468,7 @@ class AiLabsRepository internal constructor(
                             assignments =
                                 current.assignments.filterNot { it.feature == feature } +
                                     AiFeatureAssignment(feature, modelId),
+                            enabledFeatures = if (enable) current.enabledFeatures + feature else current.enabledFeatures,
                         )
                     }
                 }
@@ -498,16 +522,83 @@ class AiLabsRepository internal constructor(
             textMutation(true) { mutations.withLock { withContext(ioDispatcher) { reconcileLocked() } } }
         }
 
-    suspend fun downloadRecommendedTextModel(onProgress: (Long, Long?) -> Unit = { _, _ -> }): Result<AiModelRecord> =
+    private fun recommendedArtifact(capability: AiModelCapability): AiModelArtifact =
+        when (capability) {
+            AiModelCapability.TRANSCRIPTION -> voiceArtifact
+            AiModelCapability.TEXT_TOOLS -> textArtifact
+        }
+
+    // Only query local metadata and free space here. No network, file contents or storage reclamation before consent.
+    internal suspend fun previewSetup(
+        capability: AiModelCapability,
+        uri: Uri?,
+    ): Result<AiSetupPreview> =
         repositoryResult {
-            textMutation(true) {
+            withContext(ioDispatcher) {
+                ensureModelDirectory()
+                val metadata = uri?.let { advisoryMetadata(it) }
+                val artifact = recommendedArtifact(capability)
+                val size =
+                    if (uri == null || capability == AiModelCapability.TEXT_TOOLS) {
+                        artifact.sizeBytes
+                    } else {
+                        metadata?.sizeBytes?.takeIf { it > 0 }
+                    }
+                AiSetupPreview(
+                    displayName = if (uri == null) artifact.fileName else cleanDisplayName(metadata?.displayName),
+                    sizeBytes = size,
+                    availableBytes = availableBytes(modelDirectory),
+                    reserveBytes = freeSpaceReserveBytes,
+                )
+            }
+        }
+
+    internal suspend fun previewEnglishFastDownload(): Result<AiSetupPreview> =
+        repositoryResult {
+            withContext(ioDispatcher) {
+                ensureModelDirectory()
+                AiSetupPreview(
+                    displayName = englishFastArtifact.displayName,
+                    sizeBytes = englishFastArtifact.integrity.sizeBytes,
+                    availableBytes = availableBytes(modelDirectory),
+                    reserveBytes = freeSpaceReserveBytes,
+                )
+            }
+        }
+
+    suspend fun downloadEnglishFastModel(onProgress: (Long, Long?) -> Unit = { _, _ -> }): Result<AiModelRecord> =
+        repositoryResult {
+            mutations.withLock {
+                withContext(ioDispatcher) {
+                    val artifact = englishFastArtifact
+                    installLocked(
+                        AiModelSourceMetadata(artifact.displayName, artifact.integrity.sizeBytes),
+                        AiModelCapability.TRANSCRIPTION,
+                        onProgress,
+                        expected = artifact.integrity,
+                        format = AiModelFormat.TINYASR_ENGLISH,
+                        inputs = artifact.parts.map { part -> ModelInput(part) { signal -> openDownload(part.url, signal) } },
+                    )
+                }
+            }
+        }
+
+    suspend fun downloadRecommendedModel(
+        capability: AiModelCapability,
+        onProgress: (Long, Long?) -> Unit = { _, _ -> },
+    ): Result<AiModelRecord> =
+        repositoryResult {
+            textMutation(capability == AiModelCapability.TEXT_TOOLS) {
                 mutations.withLock {
                     withContext(ioDispatcher) {
+                        val artifact = recommendedArtifact(capability)
                         installLocked(
-                            AiModelSourceMetadata(io.github.trevarj.motd.ai.text.BuildConfig.TEXT_MODEL_FILE, textArtifact.sizeBytes),
-                            AiModelCapability.TEXT_TOOLS,
+                            AiModelSourceMetadata(artifact.fileName, artifact.sizeBytes),
+                            capability,
                             onProgress,
-                        ) { signal -> openModelDownload(textArtifact.url, signal) }
+                            expected = artifact.integrity,
+                            inputs = listOf(ModelInput { signal -> openDownload(artifact.url, signal) }),
+                        )
                     }
                 }
             }
@@ -517,30 +608,43 @@ class AiLabsRepository internal constructor(
         uri: Uri,
         capability: AiModelCapability,
         onProgress: (Long, Long?) -> Unit,
-    ): AiModelRecord = installLocked(advisoryMetadata(uri), capability, onProgress) { signal -> openSource(uri, signal) }
+    ): AiModelRecord =
+        installLocked(
+            advisoryMetadata(uri),
+            capability,
+            onProgress,
+            expected = if (capability == AiModelCapability.TEXT_TOOLS) textArtifact.integrity else null,
+            inputs = listOf(ModelInput { signal -> openSource(uri, signal) }),
+        )
 
     private suspend fun installLocked(
         metadata: AiModelSourceMetadata,
         capability: AiModelCapability,
         onProgress: (Long, Long?) -> Unit,
-        opener: (CancellationSignal) -> InputStream,
+        expected: AiModelIntegrity?,
+        format: AiModelFormat =
+            when (capability) {
+                AiModelCapability.TRANSCRIPTION -> AiModelFormat.WHISPER_GGML
+                AiModelCapability.TEXT_TOOLS -> AiModelFormat.QWEN35_GGUF
+            },
+        inputs: List<ModelInput>,
     ): AiModelRecord {
         ensureModelDirectory()
-        val expected = textArtifact.takeIf { capability == AiModelCapability.TEXT_TOOLS }
         val totalBytes = expected?.sizeBytes ?: metadata.sizeBytes?.takeIf { it > 0 }
         reportImportProgress(0, totalBytes, onProgress)
         var temporary: File? = null
         var installed: File? = null
         var committed = false
         try {
+            if (expected != null && expected.sizeBytes > maximumModelBytes) throw AiLabsException(AiLabsFailureKind.TOO_LARGE)
             ensureSpace(expected?.sizeBytes ?: 0)
             val staged = createImportTemporary()
             temporary = staged
-            val copied = copySource(opener, staged, totalBytes, expected?.sizeBytes) { bytes, total -> reportImportProgress(bytes, total, onProgress) }
+            val copied = copySource(inputs, staged, totalBytes, expected?.sizeBytes) { bytes, total -> reportImportProgress(bytes, total, onProgress) }
             if (expected != null && (copied.bytesCopied != expected.sizeBytes || copied.sha256 != expected.sha256)) {
                 throw AiLabsException(AiLabsFailureKind.CHECKSUM_MISMATCH)
             }
-            preflight(staged, capability, copied.prefix, copied.bytesCopied)
+            preflight(staged, capability, format, copied.prefix, copied.bytesCopied)
             val id = copied.sha256
             val destination = modelFile(id)
             val inspectionFile =
@@ -553,6 +657,13 @@ class AiLabsRepository internal constructor(
                     staged
                 }
             val inspected = inspect(id, inspectionFile, capability)
+            val compatibleArchitecture =
+                if (format == AiModelFormat.TINYASR_ENGLISH) {
+                    inspected.isEnglishFastMetadata()
+                } else {
+                    inspected.architecture != TINYASR_ARCHITECTURE
+                }
+            if (!compatibleArchitecture) throw AiLabsException(AiLabsFailureKind.UNSUPPORTED_ARCHITECTURE)
             currentCoroutineContext().ensureActive()
             return withContext(NonCancellable) {
                 if (!destination.exists()) {
@@ -560,7 +671,7 @@ class AiLabsRepository internal constructor(
                     installed = destination
                     temporary = null
                 }
-                val record = addImportedModel(id, cleanDisplayName(metadata.displayName), copied.bytesCopied, capability, inspected)
+                val record = addImportedModel(id, cleanDisplayName(metadata.displayName), copied.bytesCopied, format, capability, inspected)
                 committed = true
                 record
             }
@@ -598,7 +709,7 @@ class AiLabsRepository internal constructor(
         }
 
     private suspend fun copySource(
-        opener: (CancellationSignal) -> InputStream,
+        inputs: List<ModelInput>,
         destination: File,
         totalBytes: Long?,
         expectedBytes: Long?,
@@ -614,60 +725,66 @@ class AiLabsRepository internal constructor(
             }
             try {
                 context.ensureActive()
-                val input = opener(cancellationSignal)
-                activeInput.set(input)
-                context.ensureActive()
                 val digest = MessageDigest.getInstance("SHA-256")
                 val prefix = ByteArray(4)
                 var prefixBytes = 0
                 var copied = 0L
                 val buffer = ByteArray(copyBufferBytes.coerceAtLeast(4))
-                input.use { sourceStream ->
-                    val output =
-                        try {
-                            FileOutputStream(destination)
-                        } catch (_: IOException) {
-                            throw AiLabsException(AiLabsFailureKind.STORAGE_WRITE)
-                        }
-                    output.use { target ->
-                        while (true) {
-                            context.ensureActive()
-                            val count =
-                                try {
-                                    sourceStream.read(buffer)
-                                } catch (failure: CancellationException) {
-                                    throw failure
-                                } catch (_: SecurityException) {
-                                    throw AiLabsException(AiLabsFailureKind.SOURCE_PERMISSION)
-                                } catch (_: IOException) {
-                                    throw AiLabsException(AiLabsFailureKind.SOURCE_READ)
-                                }
-                            if (count < 0) break
-                            if (count == 0) continue
-                            if (expectedBytes != null && copied > expectedBytes - count) throw AiLabsException(AiLabsFailureKind.CHECKSUM_MISMATCH)
-                            if (copied > maximumModelBytes - count) throw AiLabsException(AiLabsFailureKind.TOO_LARGE)
-                            ensureSpace(count.toLong())
-                            try {
-                                target.write(buffer, 0, count)
-                            } catch (_: IOException) {
-                                if (!hasSpace(0)) throw AiLabsException(AiLabsFailureKind.INSUFFICIENT_SPACE)
-                                throw AiLabsException(AiLabsFailureKind.STORAGE_WRITE)
-                            }
-                            if (prefixBytes < prefix.size) {
-                                val prefixCount = minOf(prefix.size - prefixBytes, count)
-                                buffer.copyInto(prefix, prefixBytes, 0, prefixCount)
-                                prefixBytes += prefixCount
-                            }
-                            digest.update(buffer, 0, count)
-                            copied += count
-                            onProgress(copied, totalBytes)
-                        }
+                val output =
+                    try {
+                        FileOutputStream(destination)
+                    } catch (_: IOException) {
+                        throw AiLabsException(AiLabsFailureKind.STORAGE_WRITE)
+                    }
+                output.use { target ->
+                    for (input in inputs) {
                         context.ensureActive()
+                        val raw = input.open(cancellationSignal)
+                        activeInput.set(raw)
                         try {
-                            target.fd.sync()
-                        } catch (_: IOException) {
-                            throw AiLabsException(AiLabsFailureKind.STORAGE_WRITE)
+                            raw.use {
+                                context.ensureActive()
+                                val inflated = input.gzip?.inflate(raw)
+                                try {
+                                    val sourceStream = inflated ?: raw
+                                    while (true) {
+                                        context.ensureActive()
+                                        val count = sourceStream.read(buffer)
+                                        if (count < 0) break
+                                        if (count == 0) continue
+                                        if (expectedBytes != null && copied > expectedBytes - count) {
+                                            throw AiLabsException(AiLabsFailureKind.CHECKSUM_MISMATCH)
+                                        }
+                                        if (copied > maximumModelBytes - count) throw AiLabsException(AiLabsFailureKind.TOO_LARGE)
+                                        ensureSpace(count.toLong())
+                                        try {
+                                            target.write(buffer, 0, count)
+                                        } catch (_: IOException) {
+                                            if (!hasSpace(0)) throw AiLabsException(AiLabsFailureKind.INSUFFICIENT_SPACE)
+                                            throw AiLabsException(AiLabsFailureKind.STORAGE_WRITE)
+                                        }
+                                        if (prefixBytes < prefix.size) {
+                                            val prefixCount = minOf(prefix.size - prefixBytes, count)
+                                            buffer.copyInto(prefix, prefixBytes, 0, prefixCount)
+                                            prefixBytes += prefixCount
+                                        }
+                                        digest.update(buffer, 0, count)
+                                        copied += count
+                                        onProgress(copied, totalBytes)
+                                    }
+                                } finally {
+                                    inflated?.close()
+                                }
+                            }
+                        } finally {
+                            activeInput.set(null)
                         }
+                    }
+                    context.ensureActive()
+                    try {
+                        target.fd.sync()
+                    } catch (_: IOException) {
+                        throw AiLabsException(AiLabsFailureKind.STORAGE_WRITE)
                     }
                 }
                 context.ensureActive()
@@ -688,8 +805,6 @@ class AiLabsRepository internal constructor(
                         else -> failure
                     }
                 if (continuation.isActive) continuation.resumeWith(Result.failure(mapped))
-            } finally {
-                activeInput.getAndSet(null)?.closeQuietly()
             }
         }
     }
@@ -724,12 +839,19 @@ class AiLabsRepository internal constructor(
     private fun preflight(
         file: File,
         capability: AiModelCapability,
-        prefix: ByteArray = readPrefix(file),
+        format: AiModelFormat,
+        prefix: ByteArray? = null,
         sizeBytes: Long = file.length(),
     ) {
-        if (sizeBytes < 4 || prefix.size < 4) throw AiLabsException(AiLabsFailureKind.TRUNCATED_MODEL)
-        val gguf = prefix.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))
-        val whisper = prefix.contentEquals(byteArrayOf(0x6c, 0x6d, 0x67, 0x67))
+        if (format == AiModelFormat.TINYASR_ENGLISH) {
+            // The pinned concatenation is authenticated before inspection; the runtime checks its format.
+            if (sizeBytes != englishFastArtifact.integrity.sizeBytes) throw AiLabsException(AiLabsFailureKind.CHECKSUM_MISMATCH)
+            return
+        }
+        val magic = prefix ?: readPrefix(file)
+        if (sizeBytes < 4 || magic.size < 4) throw AiLabsException(AiLabsFailureKind.TRUNCATED_MODEL)
+        val gguf = magic.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))
+        val whisper = magic.contentEquals(byteArrayOf(0x6c, 0x6d, 0x67, 0x67))
         when {
             gguf && capability == AiModelCapability.TEXT_TOOLS -> Unit
             gguf -> throw AiLabsException(AiLabsFailureKind.UNSUPPORTED_ROLE)
@@ -774,6 +896,7 @@ class AiLabsRepository internal constructor(
         id: String,
         displayName: String,
         sizeBytes: Long,
+        format: AiModelFormat,
         capability: AiModelCapability,
         inspected: AiModelMetadata,
     ): AiModelRecord {
@@ -788,10 +911,7 @@ class AiLabsRepository internal constructor(
                     id,
                     displayName,
                     sizeBytes,
-                    when (capability) {
-                        AiModelCapability.TRANSCRIPTION -> AiModelFormat.WHISPER_GGML
-                        AiModelCapability.TEXT_TOOLS -> AiModelFormat.QWEN35_GGUF
-                    },
+                    format,
                     setOf(capability),
                     inspected,
                     now().coerceAtLeast(0),
@@ -853,7 +973,7 @@ class AiLabsRepository internal constructor(
                     Files.isRegularFile(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) &&
                         file.length() == model.sizeBytes &&
                         run {
-                            preflight(file, model.capabilities.single())
+                            preflight(file, model.capabilities.single(), model.format)
                             sha256(file) == model.id
                         }
                 } catch (failure: CancellationException) {
@@ -1111,15 +1231,30 @@ class AiLabsRepository internal constructor(
                                 JsonArray(
                                     document["models"]?.jsonArray.orEmpty().filter {
                                         val item = runCatching { it.jsonObject }.getOrNull() ?: return@filter false
-                                        item["format"]?.jsonPrimitive?.content == "WHISPER_GGML" ||
-                                            (
-                                                item["format"]?.jsonPrimitive?.content == "QWEN35_GGUF" &&
-                                                    item["id"]?.jsonPrimitive?.content == textArtifact.sha256 &&
+                                        when (item["format"]?.jsonPrimitive?.content) {
+                                            "WHISPER_GGML" -> {
+                                                item["id"]?.jsonPrimitive?.content != englishFastArtifact.integrity.sha256
+                                            }
+
+                                            "QWEN35_GGUF" -> {
+                                                item["id"]?.jsonPrimitive?.content == textArtifact.sha256 &&
                                                     runCatching { AI_LABS_JSON.decodeFromJsonElement<AiModelRecord>(it) }.getOrNull()?.let { record ->
                                                         record.sizeBytes == textArtifact.sizeBytes &&
                                                             AiLabsState().isModelReadyFor(record, AiModelCapability.TEXT_TOOLS)
                                                     } == true
-                                            )
+                                            }
+
+                                            "TINYASR_ENGLISH" -> {
+                                                item["id"]?.jsonPrimitive?.content == englishFastArtifact.integrity.sha256 &&
+                                                    runCatching { AI_LABS_JSON.decodeFromJsonElement<AiModelRecord>(it) }.getOrNull()?.let { record ->
+                                                        record.sizeBytes == englishFastArtifact.integrity.sizeBytes && record.metadata.isEnglishFastMetadata()
+                                                    } == true
+                                            }
+
+                                            else -> {
+                                                false
+                                            }
+                                        }
                                     },
                                 ),
                             )
@@ -1136,16 +1271,16 @@ class AiLabsRepository internal constructor(
                                         .mapNotNull {
                                             runCatching { AI_LABS_JSON.decodeFromJsonElement<AiCustomStyle>(it) }
                                                 .getOrNull()
-                                                ?.takeIf { style -> style.isValid() && seen.add(style.id) }
+                                                ?.takeIf { style -> style.isValidStoredStyle() && seen.add(style.id) }
                                                 ?.let { style -> AI_LABS_JSON.encodeToJsonElement(AiCustomStyle.serializer(), style) }
                                         }.take(20),
                                 ),
                             )
-                            val target =
-                                document["translationTarget"]?.let {
-                                    runCatching { AI_LABS_JSON.decodeFromJsonElement<AiTranslationTarget>(it) }.getOrNull()?.takeIf { target -> target.isValid() }
-                                }
-                            if (target == null) remove("translationTarget")
+                            for (key in listOf("translationTarget", "readTranslationTarget")) {
+                                val target = document[key] ?: continue
+                                val valid = target is JsonObject && runCatching { AI_LABS_JSON.decodeFromJsonElement<AiTranslationTarget>(target).isValid() }.getOrDefault(false)
+                                if (!valid) remove(key)
+                            }
                             remove("generationSettings")
                             remove("embeddingSettings")
                             remove("readAloudConfig")
@@ -1160,6 +1295,11 @@ class AiLabsRepository internal constructor(
     private fun decodeForMutation(raw: String?): AiLabsState = decode(raw) ?: throw AiLabsException(AiLabsFailureKind.PERSISTENCE)
 
     private fun encode(state: AiLabsState): String = AI_LABS_JSON.encodeToString(state.copy(importState = AiImportState.Idle))
+
+    private class ModelInput(
+        val gzip: AiGzipModelPart? = null,
+        val open: (CancellationSignal) -> InputStream,
+    )
 
     private data class CopiedModel(
         val bytesCopied: Long,

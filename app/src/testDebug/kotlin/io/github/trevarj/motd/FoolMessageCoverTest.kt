@@ -31,6 +31,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -661,12 +662,25 @@ class FoolMessageCoverTest {
             assertEquals(1, plays)
             assertTrue(concealed.value)
         }
+        compose.onNodeWithText("Private transcript", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Copy transcript").assertDoesNotExist()
+        revealBody().performTouchInput { click() }
+        compose.onNodeWithText("Private transcript", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Copy transcript").assertIsDisplayed()
+        compose.runOnIdle { concealed.value = true }
         compose.onNodeWithTag("audio_player_details").performClick()
         compose.onNodeWithText("Private transcript", useUnmergedTree = true).assertDoesNotExist()
-        revealBody().performScrollTo().performTouchInput { click() }
-        compose.onNodeWithText("Private transcript", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Copy transcript").assertDoesNotExist()
+        val inDetails = hasAnyAncestor(hasTestTag("audio_transcription_section"))
+        val reveal =
+            org.robolectric.RuntimeEnvironment
+                .getApplication()
+                .getString(R.string.chat_fool_reveal)
+        compose.onNode(inDetails and hasContentDescription(reveal, substring = true), useUnmergedTree = true).performScrollTo().performTouchInput { click() }
+        compose.onNode(inDetails and hasText("Private transcript"), useUnmergedTree = true).assertIsDisplayed()
         compose.runOnIdle { concealed.value = true }
         compose.onNodeWithText("Private transcript", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Copy transcript").assertDoesNotExist()
     }
 
     @Test

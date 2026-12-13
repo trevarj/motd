@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Importer Qwen-tekstmodell</string>
     <string name="ai_import_text_model_summary">Velg nøyaktig denne filen: <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Andre GGUF-filer støttes ikke.</string>
     <string name="ai_download_text_model">Last ned Qwen-tekstmodell</string>
-    <string name="ai_text_download_disclosure">Nedlasting på 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, kvantisert av Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nKrever 1,28 GB pluss 256 MiB ledig lagringsplass. Minne til kjøring kommer i tillegg.\nOppsettet kontakter Hugging Face og tilhørende CDN og deler vanlige nettverksmetadata. Teksten din lastes aldri opp. Nedlasting slår ikke på funksjonen.</string>
     <string name="ai_error_network">Kunne ikke laste ned modellen</string>
     <string name="ai_error_checksum_mismatch">De nedlastede filene samsvarer ikke med modellen som støttes</string>
     <string name="ai_error_unsupported_template">Modellmalen støttes ikke</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Oversett melding</string>
     <string name="ai_text_quality_caveat">Eksperimentelt: Sjekk resultatet. Betydning, fakta og språk kan være feil. Resultatet er ren tekst, så opprinnelig IRC-formatering går tapt.</string>
     <string name="ai_text_composer_context">Se over en ny versjon før du bruker den i utkastet.</string>
-    <string name="ai_text_message_context">Oversett på enheten uten å endre meldingen.</string>
-    <string name="ai_text_edit">Språkvask</string>
-    <string name="ai_text_writing_styles">Skrivestiler</string>
-    <string name="ai_text_your_styles">Dine stiler</string>
     <string name="ai_text_correct_summary">Rett grammatikk og rettskriving med færrest mulig endringer.</string>
     <string name="ai_text_formal_summary">En gjennomarbeidet, formell tone.</string>
     <string name="ai_text_business_summary">Klart og profesjonelt språk.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Profesjonell</string>
     <string name="ai_text_silly">Tøysete</string>
     <string name="ai_text_manage_styles">Administrer stiler</string>
-    <string name="ai_text_saving_target">Lagrer målspråk…</string>
     <string name="ai_text_translate">Oversett</string>
     <string name="ai_text_working">Jobber på enheten…</string>
     <string name="ai_text_incomplete_notice">Ufullstendig resultat — grensen for tekstlengde ble nådd. Bruk og Kopier er ikke tilgjengelige.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Direktemelding</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Rask engelsk (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Kun engelsk. Ingen språkgjenkjenning.</string>
+    <string name="ai_english_fast_disclosure">Nedlasting: %1$s. Størrelse etter installasjon: %2$s. Kilde: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Verten ser IP-adressen din, men får ikke tilgang til lyden din. Installasjonen aktiverer ikke transkripsjon.</string>
 </resources>

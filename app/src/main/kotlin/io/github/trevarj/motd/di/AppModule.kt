@@ -8,9 +8,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.trevarj.motd.ai.LlamaTextModelRuntime
+import io.github.trevarj.motd.ai.LocalSpeechModelRuntime
 import io.github.trevarj.motd.ai.SpeechModelRuntime
 import io.github.trevarj.motd.ai.TextModelRuntime
-import io.github.trevarj.motd.ai.WhisperSpeechModelRuntime
 import io.github.trevarj.motd.attachment.AttachmentPrefs
 import io.github.trevarj.motd.attachment.AttachmentPrefsImpl
 import io.github.trevarj.motd.attachment.AttachmentUploader
@@ -210,7 +210,7 @@ internal abstract class AppModule {
     abstract fun globalFeedPrefs(impl: GlobalFeedPrefsImpl): GlobalFeedPrefs
 
     @Binds @Singleton
-    abstract fun speechModelRuntime(impl: WhisperSpeechModelRuntime): SpeechModelRuntime
+    abstract fun speechModelRuntime(impl: LocalSpeechModelRuntime): SpeechModelRuntime
 
     @Binds @Singleton
     abstract fun textModelRuntime(impl: LlamaTextModelRuntime): TextModelRuntime

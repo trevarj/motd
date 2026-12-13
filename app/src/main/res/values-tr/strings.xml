@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Qwen metin modelini içe aktar</string>
     <string name="ai_import_text_model_summary">Tam olarak <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> dosyasını seçin. Diğer GGUF dosyaları desteklenmez.</string>
     <string name="ai_download_text_model">Qwen metin modelini indir</string>
-    <string name="ai_text_download_disclosure">1,28 GB indirme: Unsloth tarafından nicemlenen <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\n1,28 GB ve buna ek olarak 256 MiB boş depolama alanı gerekir. Çalışırken ayrıca RAM kullanılır.\nKurulum Hugging Face/CDN ile bağlantı kurar ve olağan ağ üst verilerini paylaşır. Metniniz hiçbir zaman yüklenmez. İndirme özelliği etkinleştirmez.</string>
     <string name="ai_error_network">Model indirilemedi</string>
     <string name="ai_error_checksum_mismatch">İndirilen dosyalar desteklenen modelle eşleşmiyor</string>
     <string name="ai_error_unsupported_template">Model şablonu desteklenmiyor</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Mesajı çevir</string>
     <string name="ai_text_quality_caveat">Deneysel: sonucu kontrol edin. Anlam, bilgiler ve dil hatalı olabilir. Sonuç düz metindir; özgün IRC biçimlendirmesi kaybolur.</string>
     <string name="ai_text_composer_context">Yeni sürümü taslağınıza uygulamadan önce gözden geçirin.</string>
-    <string name="ai_text_message_context">Bu mesajı değiştirmeden cihazda çevirin.</string>
-    <string name="ai_text_edit">Düzeltme</string>
-    <string name="ai_text_writing_styles">Yazım stilleri</string>
-    <string name="ai_text_your_styles">Stilleriniz</string>
     <string name="ai_text_correct_summary">Dil bilgisi ve yazım hatalarını olabildiğince az değişiklikle düzelt.</string>
     <string name="ai_text_formal_summary">Özenli ve resmî bir üslup.</string>
     <string name="ai_text_business_summary">Açık ve profesyonel bir anlatım.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Profesyonel</string>
     <string name="ai_text_silly">Muzip</string>
     <string name="ai_text_manage_styles">Stilleri yönet</string>
-    <string name="ai_text_saving_target">Hedef kaydediliyor…</string>
     <string name="ai_text_translate">Çevir</string>
     <string name="ai_text_working">Cihazda işleniyor…</string>
     <string name="ai_text_incomplete_notice">Sonuç eksik — çıktı sınırına ulaşıldı. Uygula ve Kopyala kullanılamıyor.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Özel mesaj</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Hızlı İngilizce (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Yalnızca İngilizce. Dil algılama yoktur.</string>
+    <string name="ai_english_fast_disclosure">İndirme: %1$s. Kurulumdan sonraki boyut: %2$s. Kaynak: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Sunucu IP adresinizi görür ancak sesinizi almaz. Kurulum ses dökümünü etkinleştirmez.</string>
 </resources>

@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Importera Qwen-textmodell</string>
     <string name="ai_import_text_model_summary">Välj exakt rätt <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>-modellfil. Andra GGUF-filer stöds inte.</string>
     <string name="ai_download_text_model">Ladda ned Qwen-textmodell</string>
-    <string name="ai_text_download_disclosure">Nedladdning på 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, kvantiserad av Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nKräver 1,28 GB plus 256 MiB ledigt lagringsutrymme. RAM behövs dessutom vid körning.\nKonfigurationen kontaktar Hugging Face/CDN och lämnar ut vanliga nätverksmetadata. Din text laddas aldrig upp. Funktionen aktiveras inte av nedladdningen.</string>
     <string name="ai_error_network">Det gick inte att ladda ned modellen</string>
     <string name="ai_error_checksum_mismatch">De nedladdade filerna matchar inte den modell som stöds</string>
     <string name="ai_error_unsupported_template">Modellmallen stöds inte</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Översätt meddelande</string>
     <string name="ai_text_quality_caveat">Experimentellt: kontrollera resultatet. Betydelse, fakta och språk kan vara fel. Resultatet är oformaterad text. Den ursprungliga IRC-formateringen går förlorad.</string>
     <string name="ai_text_composer_context">Granska den nya versionen innan du använder den i utkastet.</string>
-    <string name="ai_text_message_context">Översätt direkt på enheten utan att ändra meddelandet.</string>
-    <string name="ai_text_edit">Rättning</string>
-    <string name="ai_text_writing_styles">Skrivstilar</string>
-    <string name="ai_text_your_styles">Dina stilar</string>
     <string name="ai_text_correct_summary">Rätta grammatik och stavning med så få ändringar som möjligt.</string>
     <string name="ai_text_formal_summary">En formell och välformulerad ton.</string>
     <string name="ai_text_business_summary">Tydliga och professionella formuleringar.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Professionell</string>
     <string name="ai_text_silly">Lekfull</string>
     <string name="ai_text_manage_styles">Hantera stilar</string>
-    <string name="ai_text_saving_target">Sparar målspråk…</string>
     <string name="ai_text_translate">Översätt</string>
     <string name="ai_text_working">Bearbetar på enheten…</string>
     <string name="ai_text_incomplete_notice">Ofullständigt resultat – gränsen för hur mycket text som kan genereras har nåtts. Tillämpa och Kopiera är inte tillgängliga.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Direktmeddelande</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Snabb engelska (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Endast engelska. Ingen språkidentifiering.</string>
+    <string name="ai_english_fast_disclosure">Nedladdning: %1$s. Storlek efter installation: %2$s. Källa: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Värden ser din IP-adress men får inte ditt ljud. Installationen aktiverar inte transkribering.</string>
 </resources>

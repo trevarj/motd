@@ -115,6 +115,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -688,6 +689,20 @@ internal fun ChatScreen(
     val localReadAnchor by viewModel.localReadAnchor.collectAsStateWithLifecycle()
     val rawNewestAnchor by viewModel.rawNewestAnchor.collectAsStateWithLifecycle()
     val composerDraft by viewModel.composerDraft.collectAsStateWithLifecycle()
+    val undoableAiDraft by viewModel.undoableAiDraft.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(undoableAiDraft) {
+        val original = undoableAiDraft ?: return@LaunchedEffect
+        val response =
+            snackbarHostState.showSnackbar(
+                message = context.getString(R.string.ai_text_applied),
+                actionLabel = context.getString(R.string.ai_text_undo),
+                duration = SnackbarDuration.Long,
+            )
+        if (!viewModel.finishAiDraftUndo(original, response == SnackbarResult.ActionPerformed)) {
+            snackbarHostState.showSnackbar(context.getString(R.string.ai_text_draft_unavailable))
+        }
+    }
     LaunchedEffect(viewModel, composerDraft.hydrated, destinationResumed) {
         if (composerDraft.hydrated && destinationResumed) {
             viewModel.composerPrefills.collect(::enqueueComposerPrefills)
@@ -696,8 +711,8 @@ internal fun ChatScreen(
     val composerUpload by viewModel.composerUpload.collectAsStateWithLifecycle()
     LaunchedEffect(composerDraft.revision, state.buffer?.id, aiTextState) {
         val source = aiTextState.source() as? AiTextSource.Composer
-        if (source != null && (source.draft.revision != composerDraft.revision || state.buffer?.id?.let { it != source.draft.roomId } == true)) {
-            aiTextViewModel.close()
+        if (source != null && (source.draft.revision != composerDraft.revision || state.buffer?.id != source.draft.roomId)) {
+            aiTextViewModel.showDraftUnavailable()
             viewModel.invalidateAiDraftTransform()
         }
     }
@@ -973,6 +988,7 @@ internal fun ChatScreen(
         onAppendSharedLinks = viewModel::appendSharedLinks,
         onSeparatePhotoAlbum = viewModel::separatePhotoAlbum,
         scheduledComposer = scheduledComposer,
+        snackbarHostState = snackbarHostState,
         aiTextState = aiTextState,
         aiTextEnabled = AiFeature.TEXT_TOOLS in aiLabsState.enabledFeatures,
         onTranslateMessage =
@@ -997,7 +1013,7 @@ internal fun ChatScreen(
         onDismissForward = viewModel::dismissForward,
         onAiComposer = {
             val snapshot = viewModel.beginAiDraftTransform()
-            if (snapshot != null) aiTextViewModel.openComposer(snapshot) else aiTextViewModel.showUnavailable()
+            if (snapshot != null) aiTextViewModel.openComposer(snapshot) else aiTextViewModel.showDraftUnavailable()
         },
         onDraftChanged = viewModel::saveDraft,
         directShareReview = directShareReview,
@@ -1090,9 +1106,9 @@ internal fun ChatScreen(
     AiTextSheet(
         state = aiTextState,
         styles = aiLabsState.customStyles,
-        target = aiLabsState.translationTarget,
+        target = if (aiTextState.source() is AiTextSource.Composer) aiLabsState.writeTranslationTarget else aiLabsState.readTranslationTarget,
         onGenerate = aiTextViewModel::generate,
-        onTargetSelected = aiTextViewModel::selectTranslationTarget,
+        onChange = aiTextViewModel::changeAction,
         onDismiss = {
             aiTextViewModel.close()
             viewModel.invalidateAiDraftTransform()
@@ -1107,7 +1123,13 @@ internal fun ChatScreen(
             },
     )
     if (managingAiStyles && aiTextState is AiTextUiState.Choosing) {
-        AiCustomStylesSheet(aiLabsState.customStyles, aiTextViewModel::upsertCustomStyle, aiTextViewModel::deleteCustomStyle, { managingAiStyles = false })
+        AiCustomStylesSheet(
+            aiLabsState.customStyles,
+            aiTextViewModel::upsertCustomStyle,
+            aiTextViewModel::deleteCustomStyle,
+            onDismiss = { managingAiStyles = false },
+            error = if ((aiTextState as AiTextUiState.Choosing).styleSaveFailed) stringResource(R.string.ai_error_persistence) else null,
+        )
     }
 
     dccSendReview?.let { review ->
@@ -1614,6 +1636,7 @@ internal fun ChatContent(
     onBeginComposerUpload: ((Long, String?) -> ComposerUploadAttempt)? = null,
     onAppendSharedLinks: suspend (Long, List<String>, Boolean) -> Boolean = { _, _, _ -> false },
     onSeparatePhotoAlbum: (ChatUiEvent.PhotoAlbumRejected) -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     aiTextState: AiTextUiState = AiTextUiState.Closed,
     aiTextEnabled: Boolean = false,
     onAiComposer: () -> Unit = {},
@@ -1914,7 +1937,6 @@ internal fun ChatContent(
         val ctx = LocalContext.current
         val ebooksCache = remember(ctx) { EbooksResultCache(ctx) }
         val resources = LocalResources.current
-        val snackbarHostState = remember { SnackbarHostState() }
         val latestExternalTranslationInFlight by rememberUpdatedState(externalTranslationInFlight)
         val translationLauncher =
             rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->

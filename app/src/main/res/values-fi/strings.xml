@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Tuo Qwen-tekstimalli</string>
     <string name="ai_import_text_model_summary">Valitse täsmälleen tiedosto <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Muita GGUF-tiedostoja ei tueta.</string>
     <string name="ai_download_text_model">Lataa Qwen-tekstimalli</string>
-    <string name="ai_text_download_disclosure">Lataus 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, kvantisointi Unslothilta. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nVaatii 1,28 GB ja lisäksi 256 MiB vapaata tallennustilaa sekä erikseen käyttömuistia suorituksen aikana.\nKäyttöönotto ottaa yhteyden Hugging Faceen tai sen CDN:ään, jolloin tavalliset verkon metatiedot välittyvät. Tekstiäsi ei koskaan lähetetä. Lataus ei ota toimintoa käyttöön.</string>
     <string name="ai_error_network">Mallin lataus epäonnistui</string>
     <string name="ai_error_checksum_mismatch">Ladatut tiedostot eivät vastaa tuettua mallia</string>
     <string name="ai_error_unsupported_template">Mallipohjaa ei tueta</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Käännä viesti</string>
     <string name="ai_text_quality_caveat">Kokeellinen: tarkista tulos. Merkityksessä, faktoissa tai kielessä voi olla virheitä. Tulokset ovat pelkkää tekstiä, eikä alkuperäinen IRC-muotoilu säily.</string>
     <string name="ai_text_composer_context">Tarkista uusi versio ennen kuin otat sen käyttöön luonnoksessasi.</string>
-    <string name="ai_text_message_context">Käännä laitteessa muuttamatta tätä viestiä.</string>
-    <string name="ai_text_edit">Korjaus</string>
-    <string name="ai_text_writing_styles">Kirjoitustyylit</string>
-    <string name="ai_text_your_styles">Omat tyylit</string>
     <string name="ai_text_correct_summary">Korjaa kielioppi ja oikeinkirjoitus mahdollisimman pienin muutoksin.</string>
     <string name="ai_text_formal_summary">Viimeistelty, muodollinen sävy.</string>
     <string name="ai_text_business_summary">Selkeä, ammattimainen ilmaisu.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Ammattimainen</string>
     <string name="ai_text_silly">Hassutteleva</string>
     <string name="ai_text_manage_styles">Hallitse tyylejä</string>
-    <string name="ai_text_saving_target">Tallennetaan kohdekieltä…</string>
     <string name="ai_text_translate">Käännä</string>
     <string name="ai_text_working">Käsitellään laitteessa…</string>
     <string name="ai_text_incomplete_notice">Tulos jäi kesken, koska tulosteen enimmäispituus täyttyi. Käytä- ja Kopioi-toiminnot eivät ole käytettävissä.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Yksityisviesti</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Nopea englanti (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Vain englanti. Ei kielentunnistusta.</string>
+    <string name="ai_english_fast_disclosure">Lataus: %1$s. Koko asennettuna: %2$s. Lähde: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Palvelin näkee IP-osoitteesi, mutta ei saa äänitallenteitasi. Asennus ei ota litterointia käyttöön.</string>
 </resources>

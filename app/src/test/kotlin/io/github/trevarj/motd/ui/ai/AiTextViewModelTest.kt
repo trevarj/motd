@@ -8,12 +8,14 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.ai.AiCustomStyle
 import io.github.trevarj.motd.ai.AiExecutionCoordinator
 import io.github.trevarj.motd.ai.AiFeature
 import io.github.trevarj.motd.ai.AiFeatureAssignment
 import io.github.trevarj.motd.ai.AiLabsRepository
 import io.github.trevarj.motd.ai.AiLabsRuntimeBoundary
 import io.github.trevarj.motd.ai.AiLabsState
+import io.github.trevarj.motd.ai.AiModelArtifact
 import io.github.trevarj.motd.ai.AiModelCapability
 import io.github.trevarj.motd.ai.AiModelFormat
 import io.github.trevarj.motd.ai.AiModelMetadata
@@ -23,7 +25,6 @@ import io.github.trevarj.motd.ai.AiModelSourceMetadata
 import io.github.trevarj.motd.ai.AiTranscriptionRequest
 import io.github.trevarj.motd.ai.AiTranslationTarget
 import io.github.trevarj.motd.ai.SpeechModelRuntime
-import io.github.trevarj.motd.ai.TextModelArtifact
 import io.github.trevarj.motd.ai.TextModelRuntime
 import io.github.trevarj.motd.ai.text.TextOperation
 import io.github.trevarj.motd.ai.text.TextTermination
@@ -74,14 +75,9 @@ class AiTextViewModelTest {
         val values = MutableStateFlow(initial)
         var entered: CompletableDeferred<Unit>? = null
         var release: CompletableDeferred<Unit>? = null
-        var failNext = false
         override val data: Flow<Preferences> = values
 
         override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-            if (failNext) {
-                failNext = false
-                throw java.io.IOException()
-            }
             entered?.complete(Unit)
             release?.await()
             return transform(values.value).also { values.value = it }
@@ -94,6 +90,7 @@ class AiTextViewModelTest {
         var cleanup = CompletableDeferred<Unit>()
         var cleanupRelease = CompletableDeferred<Unit>()
         var blocked = true
+        var output = TextTransformResult("Corrected result", TextTermination.EOG)
         val requests = mutableListOf<TextTransformRequest>()
 
         override suspend fun inspect(modelFile: File) = metadata()
@@ -117,7 +114,7 @@ class AiTextViewModelTest {
                     }
                 }
             }
-            return TextTransformResult("Corrected result", TextTermination.EOG)
+            return output
         }
     }
 
@@ -138,7 +135,7 @@ class AiTextViewModelTest {
                 .build()
         val network = db.networkDao().insert(NetworkEntity(name = "test", host = "irc.example", port = 6697, nick = "me", username = "me", realname = "Me", role = NetworkRole.DIRECT))
         val room = db.bufferDao().insert(BufferEntity(networkId = network, name = "#room", displayName = "#room", type = BufferType.CHANNEL))
-        val model = AiModelRecord(TextModelArtifact.Pinned.sha256, "Qwen", TextModelArtifact.Pinned.sizeBytes, AiModelFormat.QWEN35_GGUF, setOf(AiModelCapability.TEXT_TOOLS), metadata(), 1)
+        val model = AiModelRecord(AiModelArtifact.Qwen.sha256, "Qwen", AiModelArtifact.Qwen.sizeBytes, AiModelFormat.QWEN35_GGUF, setOf(AiModelCapability.TEXT_TOOLS), metadata(), 1)
         val initial = AiLabsState(enabledFeatures = setOf(AiFeature.TEXT_TOOLS), models = listOf(model), assignments = listOf(AiFeatureAssignment(AiFeature.TEXT_TOOLS, model.id)))
         val prefs = mutablePreferencesOf(stringPreferencesKey("state_v1") to Json.encodeToString(initial))
         val store = Store(prefs)
@@ -252,25 +249,13 @@ class AiTextViewModelTest {
                 runCurrent()
                 assertEquals(AiTextUiState.Closed, f.vm.state.value)
                 f.text.blocked = false
+                f.repository.setTranslationTarget(AiTranslationTarget("fr", "French")).getOrThrow()
+                runCurrent()
                 f.vm.openComposer(source.copy(requestId = 2))
-                f.store.entered = CompletableDeferred()
-                f.store.release = CompletableDeferred()
-                f.vm.selectTranslationTarget(AiTranslationTarget("fr", "French"))
-                f.store.entered!!.await()
-                val choosing = f.vm.state.value as AiTextUiState.Choosing
-                assertTrue(choosing.isSavingTarget)
-                assertEquals(source.copy(requestId = 2), (choosing.source as AiTextSource.Composer).draft)
-                f.vm.selectTranslationTarget(AiTranslationTarget("ja", "Japanese"))
                 f.vm.generate(AiTextAction(TextOperation.TRANSLATE))
+                f.vm.generate(AiTextAction(TextOperation.SILLY))
                 runCurrent()
-                assertEquals(1, f.text.requests.size)
-                assertFalse(f.repository.isTextToolsVersionCurrent(0))
-                f.store.release!!.complete(Unit)
-                runCurrent()
-                assertFalse((f.vm.state.value as AiTextUiState.Choosing).isSavingTarget)
-                assertEquals(1, f.text.requests.size)
-                f.vm.generate(AiTextAction(TextOperation.TRANSLATE))
-                runCurrent()
+                assertEquals(2, f.text.requests.size)
                 val result = f.vm.state.value as AiTextUiState.Result
                 assertEquals(
                     "French",
@@ -282,7 +267,7 @@ class AiTextViewModelTest {
                 f.store.release = CompletableDeferred()
                 val delayedMutation = launch { f.repository.setTranslationTarget(AiTranslationTarget("en", "English")).getOrThrow() }
                 f.store.entered!!.await()
-                assertEquals(AiTranslationTarget("fr", "French"), f.repository.state.value.translationTarget)
+                assertEquals(AiTranslationTarget("fr", "French"), f.repository.state.value.writeTranslationTarget)
                 var staleApplied = false
                 assertFalse(
                     f.repository.applyIfTextToolsVersion(result.configurationVersion) {
@@ -321,21 +306,125 @@ class AiTextViewModelTest {
                 f.text.cleanupRelease.complete(Unit)
                 runCurrent()
                 assertEquals(4L, (((f.vm.state.value as AiTextUiState.Result).source as AiTextSource.Composer).draft.requestId))
-                f.vm.openComposer(source.copy(requestId = 5))
-                f.store.failNext = true
-                f.vm.selectTranslationTarget(AiTranslationTarget("ja", "Japanese"))
-                runCurrent()
-                val failed = f.vm.state.value as AiTextUiState.Failed
-                assertEquals(source.copy(requestId = 5), (failed.source as AiTextSource.Composer).draft)
-                assertEquals(AiTranslationTarget("fr", "French"), f.repository.state.value.translationTarget)
-                f.vm.selectTranslationTarget(AiTranslationTarget("ja", "Japanese"))
-                runCurrent()
-                assertTrue(f.vm.state.value is AiTextUiState.Choosing)
-                assertEquals(4, f.text.requests.size)
             } finally {
                 f.dispose()
             }
         }
+
+    @Test
+    fun oneOffTranslationKeepsReadAndWriteDefaultsAndOriginalLease() =
+        runTest {
+            val f = fixture()
+            try {
+                f.text.blocked = false
+                val french = AiTranslationTarget("fr", "French")
+                val japanese = AiTranslationTarget("ja", "Japanese")
+                val english = AiTranslationTarget("en", "English")
+                f.repository.setTranslationTarget(french).getOrThrow()
+                f.repository.setTranslationTarget(japanese, forDraft = false).getOrThrow()
+                runCurrent()
+                val version = f.repository.textToolsVersion.value
+                val message = AiTextSource.TransientMessage("row:1", "Two files.")
+                f.vm.openTransientMessage(message)
+                f.vm.generate(AiTextAction(TextOperation.TRANSLATE))
+                runCurrent()
+                assertEquals(japanese, (f.vm.state.value as AiTextUiState.Result).action.translationTarget)
+                assertFalse(f.vm.applyComposerResult { _, _ -> error("read-only translation") })
+                f.vm.changeAction()
+                assertEquals(
+                    message,
+                    f.vm.state.value
+                        .source(),
+                )
+                f.vm.generate(AiTextAction(TextOperation.TRANSLATE, translationTarget = english))
+                runCurrent()
+                assertEquals(english, (f.vm.state.value as AiTextUiState.Result).action.translationTarget)
+                f.vm.openComposer(AiComposerDraftSnapshot(3, f.room, 7, "Write this", null))
+                f.vm.generate(AiTextAction(TextOperation.TRANSLATE))
+                runCurrent()
+                assertEquals(listOf("Japanese", "English", "French"), f.text.requests.map { it.targetLanguage })
+                assertEquals(version, f.repository.textToolsVersion.value)
+                assertEquals(japanese, f.repository.state.value.readTranslationTarget)
+                assertEquals(french, f.repository.state.value.writeTranslationTarget)
+            } finally {
+                f.dispose()
+            }
+        }
+
+    @Test
+    fun routeNeverEntersModelAndReviewRejectsUnchangedIncompleteAndStaleResults() =
+        runTest {
+            val f = fixture()
+            try {
+                f.text.blocked = false
+                val original = AiComposerDraftSnapshot(1, f.room, 7, "/msg Alice hello", null, "/msg Alice ")
+                f.vm.openComposer(original)
+                f.text.output = TextTransformResult("hello", TextTermination.EOG)
+                f.vm.generate(AiTextAction(TextOperation.CORRECT))
+                runCurrent()
+                assertEquals(
+                    "hello",
+                    f.text.requests
+                        .single()
+                        .text,
+                )
+                assertTrue((f.vm.state.value as AiTextUiState.Result).unchanged)
+                assertFalse(f.vm.applyComposerResult { _, _ -> error("unchanged") })
+                f.vm.changeAction()
+                f.text.output = TextTransformResult("hello!", TextTermination.OUTPUT_LIMIT)
+                f.vm.generate(AiTextAction(TextOperation.SILLY))
+                runCurrent()
+                assertFalse(f.vm.applyComposerResult { _, _ -> error("partial result") })
+                f.vm.changeAction()
+                f.text.output = TextTransformResult("hello!", TextTermination.EOG)
+                f.vm.generate(AiTextAction(TextOperation.SILLY))
+                runCurrent()
+                assertFalse(
+                    f.vm.applyComposerResult { snapshot, result ->
+                        assertEquals(original, snapshot)
+                        assertEquals("/msg Alice hello!", result)
+                        false
+                    },
+                )
+                assertEquals(AiTextUiState.DraftUnavailable, f.vm.state.value)
+            } finally {
+                f.dispose()
+            }
+        }
+
+    @Test
+    fun stylePreviewUsesOnlyExplicitSampleAndDoesNotSaveOrReplaceDraft() =
+        runTest {
+            val f = fixture()
+            try {
+                f.text.blocked = false
+                val original = AiComposerDraftSnapshot(1, f.room, 7, "private text", null)
+                f.vm.openComposer(original)
+                val style = AiCustomStyle("00000000-0000-4000-8000-000000000001", "Warm", "Make it friendly.")
+                f.vm.previewStyle(style, "sample")
+                val request = f.text.requests.single()
+                assertEquals(TextOperation.CUSTOM, request.operation)
+                assertEquals("sample", request.text)
+                assertEquals(style.instruction, request.instruction)
+                assertTrue(request.targetLanguage.isEmpty())
+                assertEquals(AiTextUiState.Choosing(AiTextSource.Composer(original)), f.vm.state.value)
+                assertTrue(
+                    f.repository.state.value.customStyles
+                        .isEmpty(),
+                )
+            } finally {
+                f.dispose()
+            }
+        }
+
+    @Test
+    fun literalReviewCatchesDroppedDuplicatesLinksChannelsAndCodeButNotProse() {
+        assertTrue(changedTextLiterals("2 by 2", "2"))
+        assertTrue(changedTextLiterals("visit https://host/old", "visit https://host/new"))
+        assertTrue(changedTextLiterals("tell @sam in #room", "tell @sam in #other"))
+        assertTrue(changedTextLiterals("use `old`", "use `new`"))
+        assertFalse(changedTextLiterals("Meet @sam at 2:30.", "At 2:30, meet @sam!"))
+    }
 
     @Test
     fun redactionClearsSourceResultAndBlocksTransientMsgid() =

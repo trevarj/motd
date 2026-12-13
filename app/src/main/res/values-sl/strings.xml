@@ -3578,7 +3578,6 @@
     <string name="ai_import_text_model">Uvozi besedilni model Qwen</string>
     <string name="ai_import_text_model_summary">Izberite točno datoteko <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Druge datoteke GGUF niso podprte.</string>
     <string name="ai_download_text_model">Prenesi besedilni model Qwen</string>
-    <string name="ai_text_download_disclosure">Prenos 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, kvantiziran z Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nPotrebujete 1,28 GB in dodatnih 256 MiB prostega prostora; delovni pomnilnik za izvajanje ni vštet.\nPri nastavitvi se motd poveže s Hugging Face oziroma CDN, kar razkrije običajne omrežne metapodatke. Vaše besedilo se nikoli ne naloži. Prenos funkcije ne vklopi.</string>
     <string name="ai_error_network">Prenos modela ni uspel</string>
     <string name="ai_error_checksum_mismatch">Prenesene datoteke se ne ujemajo s podprtim modelom</string>
     <string name="ai_error_unsupported_template">Predloga modela ni podprta</string>
@@ -3588,10 +3587,6 @@
     <string name="ai_text_translate_message">Prevedi sporočilo</string>
     <string name="ai_text_quality_caveat">Poskusna funkcija: preverite rezultat. Pomen, dejstva in jezik so lahko napačni. Rezultat je navadno besedilo; prvotno oblikovanje IRC se izgubi.</string>
     <string name="ai_text_composer_context">Preglejte novo različico, preden jo uporabite v osnutku.</string>
-    <string name="ai_text_message_context">Prevedite v napravi, ne da bi spremenili to sporočilo.</string>
-    <string name="ai_text_edit">Popravljanje</string>
-    <string name="ai_text_writing_styles">Slogi pisanja</string>
-    <string name="ai_text_your_styles">Vaši slogi</string>
     <string name="ai_text_correct_summary">Popravite slovnico in pravopis s čim manj spremembami.</string>
     <string name="ai_text_formal_summary">Izbrušen, uraden ton.</string>
     <string name="ai_text_business_summary">Jasno, strokovno izražanje.</string>
@@ -3604,7 +3599,6 @@
     <string name="ai_text_business">Poslovno</string>
     <string name="ai_text_silly">Igrivo</string>
     <string name="ai_text_manage_styles">Upravljaj sloge</string>
-    <string name="ai_text_saving_target">Shranjevanje cilja …</string>
     <string name="ai_text_translate">Prevedi</string>
     <string name="ai_text_working">Obdelava v napravi …</string>
     <string name="ai_text_incomplete_notice">Rezultat ni popoln — dosežena je omejitev izpisa. Možnosti »Uporabi« in »Kopiraj« nista na voljo.</string>
@@ -3947,4 +3941,7 @@
     <string name="system_audio_direct_message">Zasebno sporočilo</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Hitra angleščina (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Samo angleščina. Brez zaznavanja jezika.</string>
+    <string name="ai_english_fast_disclosure">Prenos: %1$s. Velikost po namestitvi: %2$s. Vir: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Gostitelj vidi vaš naslov IP, ne prejme pa vašega zvoka. Namestitev ne vklopi prepisovanja.</string>
 </resources>

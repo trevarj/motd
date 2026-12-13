@@ -11,6 +11,9 @@
 #include <mutex>
 #include <thread>
 #include <vector>
+#ifdef MOTD_MODEL_EVAL
+#include "hy_mt3.h"
+#endif
 #ifdef MOTD_HOST_SMOKE
 #include <condition_variable>
 #include <iostream>
@@ -98,6 +101,15 @@ std::string metadata(llama_model* model, const char* key) {
 }
 ModelInfo information(llama_model* model, bool vocabulary_only) {
     auto architecture = metadata(model, "general.architecture");
+#ifdef MOTD_MODEL_EVAL
+    if (architecture == "hunyuan-dense" && !vocabulary_only) {
+        const int context = llama_model_n_ctx_train(model);
+        if (context < context_size || metadata(model, "general.file_type") != "15" ||
+            !llama_model_chat_template(model, nullptr)) throw Exception(Error::UnsupportedTemplate);
+        hy_mt3::check_vocabulary(llama_model_get_vocab(model));
+        return {std::move(architecture), "Q4_K_M", "hy-mt3-single-turn", context, maximum_threads()};
+    }
+#endif
     if (architecture != "qwen35") throw Exception(Error::UnsupportedArchitecture);
     int trained_context = llama_model_n_ctx_train(model);
     if (vocabulary_only) {
@@ -116,6 +128,9 @@ ModelInfo information(llama_model* model, bool vocabulary_only) {
     catch (...) { throw Exception(Error::UnsupportedTemplate); }
     auto quantization = metadata(model, "general.file_type");
     if (quantization == "15") quantization = "Q4_K_M";
+#ifdef MOTD_MODEL_EVAL
+    if (quantization == "2") quantization = "Q4_0";
+#endif
     return {std::move(architecture), std::move(quantization), MOTD_TEMPLATE_ID, trained_context, maximum_threads()};
 }
 bool progress(float, void* data) {
@@ -350,10 +365,20 @@ Result Engine::transform(const Request& request, Cancellation& cancellation) {
     llama_set_abort_callback(context, abort_compute, &abort);
     llama_set_n_threads(context, threads(request.cpu_threads), threads(request.cpu_threads));
     try {
+#ifdef MOTD_MODEL_EVAL
+        const bool hy = metadata(state->model.get(), "general.architecture") == "hunyuan-dense";
+        auto params = hy ? hy_mt3::render(state->model.get(), sentinel) : render(state->model.get(), request.operation);
+#else
         auto params = render(state->model.get(), request.operation);
+#endif
         auto parser = parser_parameters(params);
         const auto* vocab = llama_model_get_vocab(state->model.get());
+#ifdef MOTD_MODEL_EVAL
+        auto tokens = hy ? hy_mt3::tokens(vocab, request) : prompt_tokens(vocab, params, request);
+        if (tokens.size() + output_limit > context_size) throw Exception(Error::InputTooLong);
+#else
         auto tokens = prompt_tokens(vocab, params, request);
+#endif
         check(cancellation);
         Sampler sampler(llama_sampler_chain_init(llama_sampler_chain_default_params()));
         if (!sampler) throw Exception(Error::OutOfMemory);
@@ -370,6 +395,8 @@ Result Engine::transform(const Request& request, Cancellation& cancellation) {
 #ifdef MOTD_HOST_SMOKE
         abort.stage = Cancellation::Stage::Decode;
         const int cap = state->cap;
+#elif defined(MOTD_MODEL_EVAL)
+        const int cap = 96;
 #else
         const int cap = output_limit;
 #endif

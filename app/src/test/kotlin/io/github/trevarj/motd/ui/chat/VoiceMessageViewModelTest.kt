@@ -680,7 +680,33 @@ class VoiceMessageViewModelTest {
         }
 
     @Test
-    fun `cache hits preserve received and self stored URL request identity`() =
+    fun `known over limit media is rejected before fetching while an exact limit is accepted`() =
+        voiceTest {
+            val harness = Harness()
+            val vm = fixture(harness)
+            val note = request("https://files.test/long.opus")
+            val exact = note.attachment.copy(durationMs = 900_000L, sizeBytes = 100L * 1024 * 1024)
+            vm.transcribe(note.copy(attachment = exact.copy(durationMs = 900_001L)))
+            advanceUntilIdle()
+            assertEquals(
+                VoiceTranscriptState.Failed(VoiceTranscriptFailureKind.AUDIO_TOO_LONG),
+                vm.state.value.transcripts[exact.playbackId],
+            )
+            vm.transcribe(note.copy(attachment = exact.copy(sizeBytes = 100L * 1024 * 1024 + 1)))
+            advanceUntilIdle()
+            assertEquals(
+                VoiceTranscriptState.Failed(VoiceTranscriptFailureKind.INPUT_TOO_LARGE),
+                vm.state.value.transcripts[exact.playbackId],
+            )
+            assertTrue(harness.materializedRequests.isEmpty())
+            vm.transcribe(note.copy(attachment = exact))
+            advanceUntilIdle()
+            assertEquals(listOf(note.copy(attachment = exact)), harness.materializedRequests)
+            assertEquals(VoiceTranscriptState.Ready("transcribed", cached = false), vm.state.value.transcripts[exact.playbackId])
+        }
+
+    @Test
+    fun `encrypted notes keep their request identity but cannot reuse or replace matching cleartext transcripts`() =
         voiceTest {
             val harness = Harness().apply { cachedText = "already local" }
             val vm = fixture(harness)
@@ -692,17 +718,80 @@ class VoiceMessageViewModelTest {
             advanceUntilIdle()
 
             assertEquals(listOf(received, self), harness.materializedRequests)
-            assertEquals(0, harness.nativeCalls)
+            assertEquals(1, harness.cacheGets)
+            assertEquals(1, harness.nativeCalls)
+            assertTrue(harness.writtenTranscripts.isEmpty())
+            assertEquals("already local", harness.cachedText)
             assertEquals(
                 VoiceTranscriptState.Ready("already local", cached = true),
                 vm.state.value.transcripts
                     .getValue(received.attachment.playbackId),
             )
             assertEquals(
-                VoiceTranscriptState.Ready("already local", cached = true),
+                VoiceTranscriptState.Ready("transcribed", cached = false),
                 vm.state.value.transcripts
                     .getValue(self.attachment.playbackId),
             )
+            assertTrue(harness.createdFiles.none(File::exists))
+        }
+
+    @Test
+    fun `an English Fast assignment does not reuse Whisper transcripts for the same English audio`() =
+        voiceTest {
+            val settings = TranscriptionSettings(language = "en", cpuThreads = 1)
+            val whisper = readyLabs(settings = settings)
+            val tinyAsr = readyLabs(modelId = "b".repeat(64), settings = settings, format = AiModelFormat.TINYASR_ENGLISH)
+            val harness =
+                Harness().apply {
+                    labs.value = whisper
+                    cacheValue = { key -> writtenTranscripts.lastOrNull { it.first == key }?.second }
+                    transcriber = { modelId, _, _, _, _ ->
+                        if (modelId == whisper.models.single().id) "Whisper result" else "English Fast result"
+                    }
+                }
+            val vm = fixture(harness)
+            val note = request("https://files.test/english.opus")
+            val playbackId = note.attachment.playbackId
+
+            vm.transcribe(note)
+            advanceUntilIdle()
+            assertEquals(VoiceTranscriptState.Ready("Whisper result", cached = false), vm.state.value.transcripts[playbackId])
+
+            harness.labs.value = tinyAsr
+            runCurrent()
+            vm.transcribe(note)
+            advanceUntilIdle()
+            assertEquals(VoiceTranscriptState.Ready("English Fast result", cached = false), vm.state.value.transcripts[playbackId])
+
+            harness.labs.value = whisper
+            runCurrent()
+            vm.transcribe(note)
+            advanceUntilIdle()
+            assertEquals(VoiceTranscriptState.Ready("Whisper result", cached = true), vm.state.value.transcripts[playbackId])
+            assertEquals(2, harness.nativeCalls)
+        }
+
+    @Test
+    fun `opting out bypasses reads writes and forced blank removal while retaining in memory results`() =
+        voiceTest {
+            val harness =
+                Harness().apply {
+                    labs.value = readyLabs().copy(cacheTranscripts = false)
+                    cachedText = "prior"
+                }
+            val vm = fixture(harness)
+            val note = request("https://files.test/uncached.opus")
+            vm.transcribe(note)
+            advanceUntilIdle()
+            assertEquals(VoiceTranscriptState.Ready("transcribed", cached = false), vm.state.value.transcripts[note.attachment.playbackId])
+            harness.transcriber = { _, _, _, _, _ -> "" }
+            vm.transcribe(note, force = true)
+            advanceUntilIdle()
+            assertEquals(VoiceTranscriptState.Ready("", cached = false), vm.state.value.transcripts[note.attachment.playbackId])
+            assertEquals(0, harness.cacheGets)
+            assertTrue(harness.writtenTranscripts.isEmpty())
+            assertTrue(harness.removedCacheKeys.isEmpty())
+            assertEquals("prior", harness.cachedText)
             assertTrue(harness.createdFiles.none(File::exists))
         }
 
@@ -921,7 +1010,7 @@ class VoiceMessageViewModelTest {
         }
 
     @Test
-    fun `cache failure is typed and closes leases`() =
+    fun `a cache read failure falls back to local inference and closes leases`() =
         voiceTest {
             val harness = Harness().apply { cacheFailure = IOException("private path must not escape") }
             val vm = fixture(harness)
@@ -931,10 +1020,34 @@ class VoiceMessageViewModelTest {
             advanceUntilIdle()
 
             assertEquals(
-                VoiceTranscriptState.Failed(VoiceTranscriptFailureKind.CACHE_FAILED),
+                VoiceTranscriptState.Ready("transcribed", cached = false),
                 vm.state.value.transcripts[request.attachment.playbackId],
             )
+            assertEquals("transcribed", harness.cachedText)
             assertTrue(harness.createdFiles.none(File::exists))
+        }
+
+    @Test
+    fun `cache writes and removals can fail without losing the fresh result or leaking audio`() =
+        voiceTest {
+            val harness =
+                Harness().apply {
+                    cachedText = "prior"
+                    cacheMutationFailure = IOException("private cache path")
+                }
+            val vm = fixture(harness)
+            val note = request("https://files.test/storage-full.opus")
+            for (text in listOf("fresh transcript", "")) {
+                harness.transcriber = { _, _, _, _, _ -> text }
+                vm.transcribe(note, force = true)
+                advanceUntilIdle()
+                assertEquals(
+                    VoiceTranscriptState.Ready(text, cached = false, cacheUnavailable = true),
+                    vm.state.value.transcripts[note.attachment.playbackId],
+                )
+                assertEquals("prior", harness.cachedText)
+                assertTrue(harness.createdFiles.none(File::exists))
+            }
         }
 
     @Test
@@ -981,6 +1094,7 @@ class VoiceMessageViewModelTest {
                 listOf(
                     { _, vm -> vm.stopForBackground() },
                     { harness, _ -> harness.labs.value = readyLabs(enabled = false) },
+                    { harness, _ -> harness.labs.value = readyLabs().copy(cacheTranscripts = false) },
                     { harness, _ -> harness.labs.value = readyLabs(modelId = "b".repeat(64)) },
                     {
                         harness,
@@ -1084,8 +1198,7 @@ class VoiceMessageViewModelTest {
                 AiRuntimeFailure.entries.map {
                     voiceTranscriptFailure(AiRuntimeException(it))
                 } +
-                VoiceTranscriptFailureKind.FEATURE_UNAVAILABLE +
-                VoiceTranscriptFailureKind.CACHE_FAILED
+                VoiceTranscriptFailureKind.FEATURE_UNAVAILABLE
         assertEquals(VoiceTranscriptFailureKind.entries.toSet(), mappedKinds.toSet())
         assertEquals(50, preparationProgress(5, 10))
         assertEquals(0, preparationProgress(5, null))
@@ -1185,7 +1298,9 @@ class VoiceMessageViewModelTest {
         val writtenTranscripts = mutableListOf<Pair<String, String>>()
         var cacheGets = 0
         var cachedText: String? = null
+        var cacheValue: (String) -> String? = { cachedText }
         var cacheFailure: Exception? = null
+        var cacheMutationFailure: Exception? = null
         var nativeCalls = 0
         var decoder: suspend (File) -> LocalPcmAudioLease = { newPcmLease() }
         var transcriber:
@@ -1208,13 +1323,15 @@ class VoiceMessageViewModelTest {
                 cacheGet = {
                     cacheGets++
                     cacheFailure?.let { throw it }
-                    cachedText
+                    cacheValue(it)
                 },
                 cachePut = { key, text ->
+                    cacheMutationFailure?.let { throw it }
                     writtenTranscripts += key to text
                     cachedText = text
                 },
                 cacheRemove = { key ->
+                    cacheMutationFailure?.let { throw it }
                     removedCacheKeys += key
                     cachedText = null
                 },
@@ -1360,20 +1477,23 @@ class VoiceMessageViewModelTest {
             enabled: Boolean = true,
             modelId: String = "a".repeat(64),
             settings: TranscriptionSettings = TranscriptionSettings(cpuThreads = 1),
+            format: AiModelFormat = AiModelFormat.WHISPER_GGML,
         ): AiLabsState {
+            val englishFast = format == AiModelFormat.TINYASR_ENGLISH
             val model =
                 AiModelRecord(
                     id = modelId,
-                    displayName = "Whisper",
+                    displayName = if (englishFast) "TinyASR" else "Whisper",
                     sizeBytes = 1,
-                    format = AiModelFormat.WHISPER_GGML,
+                    format = format,
                     capabilities = setOf(AiModelCapability.TRANSCRIPTION),
                     metadata =
                         AiModelMetadata(
-                            architecture = "whisper",
-                            quantization = "q5",
+                            architecture = if (englishFast) "tinyasr" else "whisper",
+                            quantization = if (englishFast) "int4" else "q5",
                             maximumAudioSeconds = 900,
                             maximumCpuThreads = 4,
+                            isMultilingual = !englishFast,
                         ),
                     importedAtEpochMillis = 0,
                 )

@@ -11,6 +11,18 @@ fun aiSourcePin(name: String): String =
         ?.takeIf(String::isNotBlank)
         ?: error("third_party/ai/source.lock must pin $name")
 
+val tinyAsrSource = rootProject.file("third_party/ai/tinyasr")
+
+// AGP owns the CMake tasks; the Rust sources live outside its native source tree.
+tasks.configureEach {
+    if (name.startsWith("buildCMake")) {
+        inputs
+            .files(fileTree(tinyAsrSource) { include("Cargo.toml", "Cargo.lock", "src/**/*.rs", "include/*.h") })
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.file(layout.projectDirectory.file("src/main/cpp/tinyasr.cmake"))
+    }
+}
+
 val supportedAiAbis = listOf("arm64-v8a", "x86_64")
 val aiAbis =
     providers
@@ -40,6 +52,7 @@ android {
                     listOf(
                         "-DANDROID_STL=c++_static",
                         "-DMOTD_DEBUG_OPTIMIZATION=${aiSourcePin("CMAKE_DEBUG_OPTIMIZATION")}",
+                        "-DMOTD_TINYASR_RUST_VERSION=${aiSourcePin("TINYASR_RUST_VERSION")}",
                         "-DBUILD_SHARED_LIBS=OFF",
                         "-DGGML_NATIVE=OFF",
                         "-DGGML_OPENMP=OFF",
@@ -51,6 +64,9 @@ android {
                         "-DGGML_BLAS=OFF",
                         "-DGGML_RPC=OFF",
                     )
+                providers.environmentVariable("MOTD_RUST_TOOLCHAIN_BIN").orNull?.let {
+                    arguments += "-DMOTD_RUST_TOOLCHAIN_BIN=$it"
+                }
                 providers.environmentVariable("CMAKE_MAKE_PROGRAM").orNull?.let {
                     arguments += "-DCMAKE_MAKE_PROGRAM=$it"
                 }
@@ -81,4 +97,5 @@ kotlin { jvmToolchain(21) }
 
 dependencies {
     implementation(libs.coroutines.core)
+    implementation(libs.serialization.json)
 }

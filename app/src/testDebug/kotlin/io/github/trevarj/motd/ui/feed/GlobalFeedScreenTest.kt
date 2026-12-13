@@ -272,10 +272,10 @@ class GlobalFeedScreenTest {
                         ai = AiTextUiState.Choosing(AiTextSource.StoredMessage(message.bufferId, message.id, message.msgid, message.text))
                     },
                 )
-                AiTextSheet(ai, emptyList(), null, onGenerate = {
+                AiTextSheet(ai, null, onGenerate = {
                     val source = (ai as AiTextUiState.Choosing).source as AiTextSource.StoredMessage
-                    ai = AiTextUiState.Result(1, source, source.text, TextTransformResult("Le rapport est prêt.", TextTermination.EOG), 1)
-                }, onTargetSelected = {}, onDismiss = { ai = AiTextUiState.Closed }, onOpenSetup = {}, onManageStyles = {})
+                    ai = AiTextUiState.Result(1, source, source.text, TextTransformResult("Le rapport est prêt.", TextTermination.EOG), 1, it)
+                }, onChange = { ai = AiTextUiState.Choosing((ai as AiTextUiState.Result).source) }, onDismiss = { ai = AiTextUiState.Closed }, onOpenSetup = {})
             }
         }
         for (scope in listOf(null, ActivityFilter.ALL, ActivityFilter.MENTIONS, ActivityFilter.KEYWORDS)) {
@@ -289,6 +289,10 @@ class GlobalFeedScreenTest {
             compose.onNodeWithTag("ai_text_translate").performClick()
             compose.onNodeWithText("Le rapport est prêt.").assertIsDisplayed()
             compose.onNodeWithTag("ai_text_apply").assertDoesNotExist()
+            compose.onNodeWithTag("ai_text_back").performClick()
+            compose.onNodeWithTag("ai_text_correct").assertDoesNotExist()
+            compose.onNodeWithTag("ai_text_translate").assertIsEnabled()
+            compose.runOnIdle { assertEquals(42L, ((ai as AiTextUiState.Choosing).source as AiTextSource.StoredMessage).eventId) }
             compose.onNodeWithTag("ai_text_close").performClick()
         }
     }

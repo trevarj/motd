@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ai
 
+import io.github.trevarj.motd.ai.whisper.TinyAsrRuntime
 import io.github.trevarj.motd.ai.whisper.TranscriptionRequest
 import io.github.trevarj.motd.ai.whisper.WhisperAudioException
 import io.github.trevarj.motd.ai.whisper.WhisperCorruptModelException
@@ -67,19 +68,39 @@ interface SpeechModelRuntime {
 }
 
 @Singleton
-class WhisperSpeechModelRuntime
+class LocalSpeechModelRuntime
     @Inject
     constructor() : SpeechModelRuntime {
+        private var usesTinyAsr = false
+
         override suspend fun inspect(
             modelFile: File,
             capability: AiModelCapability,
-        ): AiModelMetadata = whisperCall { WhisperRuntime.inspect(modelFile).toMetadata() }
+        ): AiModelMetadata =
+            speechCall {
+                usesTinyAsr = TinyAsrRuntime.isModel(modelFile)
+                if (usesTinyAsr) {
+                    TinyAsrRuntime.load(modelFile)
+                    AiModelMetadata(
+                        architecture = TINYASR_ARCHITECTURE,
+                        quantization = "int4",
+                        maximumAudioSeconds = TinyAsrRuntime.MAX_AUDIO_SECONDS,
+                        maximumCpuThreads = TinyAsrRuntime.MAX_THREADS,
+                        isMultilingual = false,
+                    )
+                } else {
+                    WhisperRuntime.inspect(modelFile).toMetadata()
+                }
+            }
 
         override suspend fun load(
             modelFile: File,
             capability: AiModelCapability,
         ) {
-            whisperCall { WhisperRuntime.load(modelFile) }
+            speechCall {
+                usesTinyAsr = TinyAsrRuntime.isModel(modelFile)
+                if (usesTinyAsr) TinyAsrRuntime.load(modelFile) else WhisperRuntime.load(modelFile)
+            }
         }
 
         override suspend fun transcribe(
@@ -87,22 +108,36 @@ class WhisperSpeechModelRuntime
             request: AiTranscriptionRequest,
             onProgress: (Int) -> Unit,
         ): String =
-            whisperCall {
+            speechCall {
                 val settings = request.settings
-                WhisperRuntime.transcribe(
-                    pcmWav = pcmWav,
-                    request =
-                        TranscriptionRequest(
-                            language = settings.language,
-                            initialPrompt = settings.initialPrompt,
-                            cpuThreads = settings.cpuThreads,
-                        ),
-                    onProgress = onProgress,
-                )
+                if (usesTinyAsr) {
+                    if (settings.language != "en" || settings.initialPrompt.isNotEmpty()) {
+                        throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
+                    }
+                    TinyAsrRuntime.transcribe(pcmWav, settings.cpuThreads, onProgress)
+                } else {
+                    WhisperRuntime.transcribe(
+                        pcmWav = pcmWav,
+                        request =
+                            TranscriptionRequest(
+                                language = settings.language,
+                                initialPrompt = settings.initialPrompt,
+                                cpuThreads = settings.cpuThreads,
+                            ),
+                        onProgress = onProgress,
+                    )
+                }
             }
 
         override fun unload() {
-            whisperCall { WhisperRuntime.unload() }
+            speechCall {
+                if (usesTinyAsr) {
+                    usesTinyAsr = false
+                    TinyAsrRuntime.unload()
+                } else {
+                    WhisperRuntime.unload()
+                }
+            }
         }
     }
 
@@ -115,7 +150,7 @@ private fun io.github.trevarj.motd.ai.whisper.WhisperModelInfo.toMetadata(): AiM
         isMultilingual = isMultilingual,
     )
 
-private inline fun <T> whisperCall(block: () -> T): T =
+private inline fun <T> speechCall(block: () -> T): T =
     try {
         block()
     } catch (failure: CancellationException) {

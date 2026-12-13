@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">وارد کردن مدل متنی Qwen</string>
     <string name="ai_import_text_model_summary">دقیقاً فایل <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> را انتخاب کنید. سایر فایل‌های GGUF پشتیبانی نمی‌شوند.</string>
     <string name="ai_download_text_model">دریافت مدل متنی Qwen</string>
-    <string name="ai_text_download_disclosure">حجم دریافت: ۱٫۲۸ GB. مدل <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>، کوانتیزه‌شده توسط Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nبه ۱٫۲۸ GB به‌علاوهٔ ۲۵۶ MiB فضای آزاد نیاز دارد. حافظهٔ RAM لازم برای اجرا جداست.\nراه‌اندازی با Hugging Face/CDN ارتباط برقرار می‌کند و فرادادهٔ معمول شبکه را در اختیار آن‌ها می‌گذارد؛ متن شما هرگز بارگذاری نمی‌شود. دریافت مدل این قابلیت را فعال نمی‌کند.</string>
     <string name="ai_error_network">مدل دریافت نشد</string>
     <string name="ai_error_checksum_mismatch">فایل‌های دریافت‌شده با مدل پشتیبانی‌شده مطابقت ندارند</string>
     <string name="ai_error_unsupported_template">الگوی مدل پشتیبانی نمی‌شود</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">ترجمهٔ پیام</string>
     <string name="ai_text_quality_caveat">آزمایشی: نتیجه را بررسی کنید. ممکن است معنا، واقعیت‌ها و زبان اشتباه باشند. نتیجه متن ساده است و قالب‌بندی اصلی IRC از بین می‌رود.</string>
     <string name="ai_text_composer_context">نسخهٔ تازه را قبل از اعمال در پیش‌نویس بررسی کنید.</string>
-    <string name="ai_text_message_context">بدون تغییر این پیام، آن را روی دستگاه ترجمه کنید.</string>
-    <string name="ai_text_edit">اصلاح</string>
-    <string name="ai_text_writing_styles">سبک‌های نوشتن</string>
-    <string name="ai_text_your_styles">سبک‌های شما</string>
     <string name="ai_text_correct_summary">دستور زبان و املا را با کمترین تغییر اصلاح می‌کند.</string>
     <string name="ai_text_formal_summary">لحنی رسمی و پرداخت‌شده.</string>
     <string name="ai_text_business_summary">بیانی روشن و حرفه‌ای.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">حرفه‌ای</string>
     <string name="ai_text_silly">شوخ</string>
     <string name="ai_text_manage_styles">مدیریت سبک‌ها</string>
-    <string name="ai_text_saving_target">در حال ذخیرهٔ مقصد…</string>
     <string name="ai_text_translate">ترجمه</string>
     <string name="ai_text_working">در حال پردازش روی دستگاه…</string>
     <string name="ai_text_incomplete_notice">نتیجه ناقص است؛ به سقف خروجی رسید. «اعمال» و «کپی» در دسترس نیستند.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">پیام مستقیم</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">انگلیسی سریع (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">فقط انگلیسی. بدون تشخیص زبان.</string>
+    <string name="ai_english_fast_disclosure">حجم دریافت: %1$s. حجم پس از نصب: %2$s. منبع: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. میزبان نشانی IP شما را می‌بیند، نه صدای شما را. نصب، رونویسی را فعال نمی‌کند.</string>
 </resources>

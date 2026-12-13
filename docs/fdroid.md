@@ -151,8 +151,16 @@ The external fdroiddata recipe must add `third_party/llama.cpp/source/models`
 to `rm`; this repository documentation does not apply that remote change.
 The libbox `build` step runs after scanning and source-tarball creation and
 regenerates its AAR from recursively initialized submodules and F-Droid's pinned
-Go toolchain. Gradle builds Whisper and text libraries from source, and the
-`preassemble` task asserts the exact native packaging contracts.
+Go toolchain. Gradle builds Whisper, tinyasr, and text libraries from source,
+and the `preassemble` task asserts the exact native packaging contracts.
+
+Before the offline build, the external recipe must provision the Rust version
+pinned as `TINYASR_RUST_VERSION` in `third_party/ai/source.lock`, including the
+`aarch64-linux-android` and `x86_64-linux-android` standard libraries, and expose
+that toolchain's `bin` directory to Gradle through `MOTD_RUST_TOOLCHAIN_BIN`.
+The repository vendors the tinyasr source without model weights; Cargo builds
+it offline. Verify APK reproducibility on the updated F-Droid buildserver
+before publishing.
 
 Go must be built from the exact `go1.25.12` source commit
 `d80d9a98f7e3a8f9b3a82d2c6079f84eb1101d46` with `src/make.bash`; a Nixpkgs

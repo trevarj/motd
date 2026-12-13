@@ -3368,7 +3368,6 @@
     <string name="ai_import_text_model">匯入 Qwen 文字模型</string>
     <string name="ai_import_text_model_summary">請選取指定的 <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> 檔案。不支援其他 GGUF 檔案。</string>
     <string name="ai_download_text_model">下載 Qwen 文字模型</string>
-    <string name="ai_text_download_disclosure">下載大小為 1.28 GB：<xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>，由 Unsloth 量化。Apache-2.0：https://www.apache.org/licenses/LICENSE-2.0\n需要 1.28 GB 加上 256 MiB 的可用儲存空間；執行時另需 RAM。\n設定時會連線至 Hugging Face/CDN，並透露一般網路中繼資料；絕不會上傳你的文字。下載後不會啟用這項功能。</string>
     <string name="ai_error_network">模型下載失敗</string>
     <string name="ai_error_checksum_mismatch">下載的檔案與支援的模型不符</string>
     <string name="ai_error_unsupported_template">不支援此模型範本</string>
@@ -3378,10 +3377,6 @@
     <string name="ai_text_translate_message">翻譯訊息</string>
     <string name="ai_text_quality_caveat">實驗功能：請檢查結果。語意、事實和語言都可能有誤。結果為純文字，不會保留原本的 IRC 格式。</string>
     <string name="ai_text_composer_context">先檢查新版文字，再套用至草稿。</string>
-    <string name="ai_text_message_context">在裝置上翻譯，不會變更這則訊息。</string>
-    <string name="ai_text_edit">校正</string>
-    <string name="ai_text_writing_styles">寫作風格</string>
-    <string name="ai_text_your_styles">你的風格</string>
     <string name="ai_text_correct_summary">盡量少改動，只修正文法和拼字。</string>
     <string name="ai_text_formal_summary">用詞得體，語氣正式。</string>
     <string name="ai_text_business_summary">清楚、專業的用詞。</string>
@@ -3394,7 +3389,6 @@
     <string name="ai_text_business">商務</string>
     <string name="ai_text_silly">俏皮</string>
     <string name="ai_text_manage_styles">管理風格</string>
-    <string name="ai_text_saving_target">正在儲存目標語言…</string>
     <string name="ai_text_translate">翻譯</string>
     <string name="ai_text_working">正在裝置上處理…</string>
     <string name="ai_text_incomplete_notice">已達輸出上限，結果不完整。無法套用或複製。</string>
@@ -3722,4 +3716,7 @@
     <string name="system_audio_direct_message">私訊</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">快速英語（<xliff:g id="model">TinyASR</xliff:g>）</string>
+    <string name="ai_english_fast_summary">僅支援英語，不偵測語言。</string>
+    <string name="ai_english_fast_disclosure">下載大小：%1$s。安裝後大小：%2$s。來源：<xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>。主機會看到你的 IP 位址，但無法取得你的音訊。安裝不會啟用語音轉文字。</string>
 </resources>

@@ -2104,6 +2104,61 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun aiDraftReviewPreservesRoutesAndCannotCreateCommands() =
+        runTest {
+            val vm = viewModel(channel, FakeConnectionManager(network.id))
+            vm.composerDraft.first { it.hydrated }
+            for (prefix in listOf("", "/me ", "/describe ", "/MsG  Alice  ", "/notice #room ", "//")) {
+                vm.saveDraft(prefix + "original")
+                val snapshot = requireNotNull(vm.beginAiDraftTransform())
+                assertEquals(prefix, snapshot.prosePrefix)
+                assertFalse(vm.applyAiDraftTransform(snapshot, "/msg Mallory changed"))
+                assertFalse(vm.applyAiDraftTransform(snapshot, "  /raw PRIVMSG Mallory :changed"))
+                assertFalse(vm.applyAiDraftTransform(snapshot, "/join #other"))
+                assertTrue(vm.applyAiDraftTransform(snapshot, prefix + "changed"))
+                assertEquals(prefix + "changed", vm.composerDraft.value.text)
+            }
+            for (input in listOf("/raw QUIT", "/quote WHOIS Alice", "/kick Bob", "/msg NickServ IDENTIFY", "/mode +o bob", "/unknown hi")) {
+                vm.saveDraft(input)
+                val snapshot = requireNotNull(vm.beginAiDraftTransform())
+                assertNull(snapshot.prosePrefix)
+                assertFalse(vm.applyAiDraftTransform(snapshot, "new prose"))
+                assertEquals(input, vm.composerDraft.value.text)
+            }
+            val server = viewModel(channel.copy(type = BufferType.SERVER), FakeConnectionManager(network.id))
+            server.composerDraft.first { it.hydrated }
+            server.saveDraft("WHOIS Alice")
+            val snapshot = requireNotNull(server.beginAiDraftTransform())
+            assertNull(snapshot.prosePrefix)
+            assertFalse(server.applyAiDraftTransform(snapshot, "QUIT"))
+        }
+
+    @Test
+    fun aiUndoRestoresExactFormattingAndReplyOnlyForTheAppliedRevision() =
+        runTest {
+            val vm = viewModel(channel, FakeConnectionManager(network.id))
+            vm.composerDraft.first { it.hydrated }
+            val parent = message(channel.id, "parent", "parent", "alice", 88)
+            vm.setReply(parent)
+            val original = "A \u0002draft\u0002"
+            vm.saveDraft(original)
+            val snapshot = requireNotNull(vm.beginAiDraftTransform())
+            assertTrue(vm.applyAiDraftTransform(snapshot, "A new draft."))
+            assertTrue(vm.finishAiDraftUndo(snapshot, undo = true))
+            assertFalse(vm.finishAiDraftUndo(snapshot, undo = true))
+            advanceUntilIdle()
+            assertEquals(original, vm.composerDraft.value.text)
+            assertEquals(original, db.composerDraftDao().byRoom(channel.id)?.text)
+            assertEquals(parent.id, db.composerDraftDao().byRoom(channel.id)?.replyToEventId)
+            val second = requireNotNull(vm.beginAiDraftTransform())
+            assertTrue(vm.applyAiDraftTransform(second, "A new draft."))
+            vm.saveDraft("Typing")
+            vm.saveDraft("A new draft.")
+            assertFalse(vm.finishAiDraftUndo(second, undo = true))
+            assertEquals("A new draft.", vm.composerDraft.value.text)
+        }
+
+    @Test
     fun aiApplyRejectsEditAbaReplyRoomAndSendReservation() =
         runTest {
             for (accepted in listOf(true, false)) {

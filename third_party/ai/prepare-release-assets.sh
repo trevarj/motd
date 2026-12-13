@@ -48,6 +48,7 @@ git -C "$root_dir" diff --cached --quiet HEAD -- "${root_inputs[@]}" || fail "AI
 # shellcheck disable=SC1090
 source "$lock_file"
 for required in WHISPER_REPOSITORY WHISPER_COMMIT WHISPER_LICENSE WHISPER_LICENSE_FILE \
+  TINYASR_REPOSITORY TINYASR_COMMIT TINYASR_LICENSE TINYASR_LICENSE_FILE TINYASR_RUST_VERSION TINYASR_SOURCE_SHA256 \
   ANDROID_NDK_VERSION CMAKE_VERSION LLAMA_REPOSITORY LLAMA_COMMIT LLAMA_LICENSE LLAMA_LICENSE_FILE \
   TEXT_MODEL_REPOSITORY TEXT_MODEL_REVISION TEXT_MODEL_FILE TEXT_MODEL_BYTES TEXT_MODEL_SHA256 TEXT_MODEL_LICENSE; do
   [[ -n "${!required:-}" ]] || fail "source.lock does not define $required"
@@ -58,6 +59,10 @@ done
   fail "unexpected whisper.cpp license path"
 [[ "$LLAMA_COMMIT" =~ ^[0-9a-f]{40}$ && "$LLAMA_LICENSE" == MIT ]] || fail "invalid llama.cpp pin"
 [[ "$LLAMA_LICENSE_FILE" == third_party/llama.cpp/source/LICENSE ]] || fail "unexpected llama.cpp license path"
+[[ "$TINYASR_COMMIT" =~ ^[0-9a-f]{40}$ && "$TINYASR_LICENSE" == GPL-3.0-or-later ]] || fail "invalid tinyasr pin"
+[[ "$TINYASR_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "invalid tinyasr source checksum"
+[[ "$TINYASR_LICENSE_FILE" == third_party/ai/tinyasr/LICENSE && -f "$root_dir/$TINYASR_LICENSE_FILE" ]] || \
+  fail "tinyasr license is missing"
 verify_source() {
   local name="$1" relative="$2" expected_commit="$3" expected_repository="$4" license_file="$5"
   local source_dir="$root_dir/$relative" actual_commit parent_commit configured_repository first_line
@@ -122,12 +127,19 @@ copy_tracked "$root_dir/third_party/llama.cpp/source" "$package_dir/third_party/
 
 whisper_license_sha256="$(sha256sum "$root_dir/$WHISPER_LICENSE_FILE" | awk '{ print $1 }')"
 llama_license_sha256="$(sha256sum "$root_dir/$LLAMA_LICENSE_FILE" | awk '{ print $1 }')"
+tinyasr_license_sha256="$(sha256sum "$root_dir/$TINYASR_LICENSE_FILE" | awk '{ print $1 }')"
 cat > "$package_dir/SOURCE-MANIFEST.txt" <<EOF
 release-tag=${release_tag}
 whisper-repository=${WHISPER_REPOSITORY}
 whisper-commit=${WHISPER_COMMIT}
 whisper-license=${WHISPER_LICENSE}
 whisper-license-sha256=${whisper_license_sha256}
+tinyasr-repository=${TINYASR_REPOSITORY}
+tinyasr-commit=${TINYASR_COMMIT}
+tinyasr-license=${TINYASR_LICENSE}
+tinyasr-license-sha256=${tinyasr_license_sha256}
+tinyasr-upstream-archive-sha256=${TINYASR_SOURCE_SHA256}
+tinyasr-rust-version=${TINYASR_RUST_VERSION}
 llama-repository=${LLAMA_REPOSITORY}
 llama-commit=${LLAMA_COMMIT}
 llama-license=${LLAMA_LICENSE}
@@ -146,7 +158,7 @@ EOF
 is_model_payload() {
   local path="${1,,}"
   case "$path" in
-    *.gguf|*.ggml|*.bin|*.safetensors|*.ckpt|*.pt|*.pth|*.onnx|*.tflite|*.mlmodel|*.h5|*.hdf5|*.npy|*.npz|*.weights|*.pb|*.tensor|*.engine|*.blob|\
+    *.gguf|*.ggml|*.bin|*.safetensors|*.ckpt|*.pt|*.pth|*.onnx|*.onnx.gz|*.tzf|*.tzf.gz|*.tflite|*.mlmodel|*.h5|*.hdf5|*.npy|*.npz|*.weights|*.pb|*.tensor|*.engine|*.blob|\
     *.mlmodelc|*.mlmodelc/*|*.mlpackage|*.mlpackage/*|\
     */models/*.zip|*/models/*.tar|*/models/*.tar.gz|*/models/*.tgz|\
     *coreml*.zip|*openvino*.zip|*openvino*.xml)
@@ -182,6 +194,14 @@ for required_entry in \
   "$package_name/ai-whisper/src/main/cpp/CMakeLists.txt" \
   "$package_name/third_party/ai/patches/whisper-allocation-failure.cmake" \
   "$package_name/ai-whisper/src/main/cpp/whisper_jni.cpp" \
+  "$package_name/ai-whisper/src/main/cpp/tinyasr.cmake" \
+  "$package_name/ai-whisper/src/main/cpp/tinyasr_jni.cpp" \
+  "$package_name/ai-whisper/src/main/kotlin/io/github/trevarj/motd/ai/whisper/TinyAsrRuntime.kt" \
+  "$package_name/third_party/ai/tinyasr/LICENSE" \
+  "$package_name/third_party/ai/tinyasr/Cargo.toml" \
+  "$package_name/third_party/ai/tinyasr/Cargo.lock" \
+  "$package_name/third_party/ai/tinyasr/include/tinyasr.h" \
+  "$package_name/third_party/ai/tinyasr/src/lib.rs" \
   "$package_name/third_party/llama.cpp/source/LICENSE" \
   "$package_name/third_party/llama.cpp/source/include/llama.h" \
   "$package_name/third_party/ai/patches/llama-build-info.cmake" \
@@ -205,7 +225,7 @@ cat >> "$notice_path" <<EOF
 
 ## Release-specific AI source provenance: ${release_tag}
 
-- Pinned Whisper and llama/GGML sources: [${archive_name}](${source_url})
+- Pinned Whisper, tinyasr, and llama/GGML sources: [${archive_name}](${source_url})
 - AI source archive SHA-256: \`${source_sha256}\`
 
 The archive contains the enabled runtime sources and retained upstream/vendor
@@ -217,7 +237,7 @@ EOF
 
 cat >> "$compliance_path" <<EOF
 
-The optional local AI runtimes use source-built Whisper and llama/GGML.
+The optional local AI runtimes use source-built Whisper, tinyasr, and llama/GGML.
 Their [source archive](${source_url}) (SHA-256: \`${source_sha256}\`) includes
 enabled sources and upstream licenses, wrappers and pinned build settings.
 It contains no model weights; the Qwen artifact identity and Apache-2.0 provenance

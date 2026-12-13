@@ -228,6 +228,33 @@ class RequiredHeadlessE2eTest {
                 ),
             )
         val bufferId = runBlocking { BufferProbe(bootstrap.seams.buffers(), milestones).awaitJoinedChannel(network.childId, bootstrap.args.channel) }
+        SettingsRobot(compose).apply {
+            open()
+            scrollToAndClick("settings_category_labs")
+            scrollToAndClick("labs_ai")
+            assertDisplayed("screen_ai_labs")
+            val voiceSwitch = compose.onNodeWithTag("ai_transcription_switch_row", useUnmergedTree = true)
+            voiceSwitch.performScrollTo().assertIsOff()
+            scrollToAndClick("ai_recommended_transcription_download")
+            assertDisplayed("ai_transcription_download_confirm")
+            click("ai_transcription_download_cancel")
+            awaitTagGone("ai_transcription_download_confirm")
+            voiceSwitch.performScrollTo().assertIsOff()
+            scrollToAndClick("ai_manage_styles")
+            click("ai_style_add")
+            replace("ai_style_name", "Warm")
+            replace("ai_style_instruction", "   ")
+            compose.onNodeWithTag("ai_style_save", useUnmergedTree = true).assertIsNotEnabled()
+            compose.onNodeWithTag("ai_style_preview", useUnmergedTree = true).assertIsNotEnabled()
+            val cancelLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.action_cancel)
+            compose.onNodeWithText(cancelLabel).performClick()
+            awaitTagGone("ai_style_save")
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            awaitTagGone("ai_custom_styles")
+            click("settings_back")
+            returnToRoot()
+            click("settings_back")
+        }
         ChatListRobot(compose).open(bufferId)
         compose.onNodeWithTag("chat_composer_field", useUnmergedTree = true).assertIsDisplayed()
         val pillBounds =

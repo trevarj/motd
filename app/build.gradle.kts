@@ -278,6 +278,7 @@ object AiNativeArtifactVerifier {
                         name.startsWith("libggml") ||
                             name.startsWith("libllama") ||
                             name.startsWith("libwhisper") ||
+                            name.startsWith("libtinyasr") ||
                             name == "libc++_shared.so"
                     )
             }
@@ -312,6 +313,7 @@ object AiNativeArtifactVerifier {
         ) {
             return false
         }
+        if (normalized.endsWith(".tzf.gz") || normalized.endsWith(".onnx.gz")) return true
         return when (normalized.substringAfterLast('.', "")) {
             "bin",
             "ckpt",
@@ -325,6 +327,7 @@ object AiNativeArtifactVerifier {
             "pth",
             "safetensors",
             "tflite",
+            "tzf",
             "weights",
             -> true
 

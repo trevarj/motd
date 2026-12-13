@@ -3368,7 +3368,6 @@
     <string name="ai_import_text_model">Qwen テキストモデルを読み込む</string>
     <string name="ai_import_text_model_summary"><xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> を選んでください。ほかの GGUF ファイルには対応していません。</string>
     <string name="ai_download_text_model">Qwen テキストモデルをダウンロード</string>
-    <string name="ai_text_download_disclosure">ダウンロード容量は 1.28 GB：<xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>（Unsloth が量子化）。Apache-2.0：https://www.apache.org/licenses/LICENSE-2.0\n空き容量が 1.28 GB に加えて 256 MiB 必要です。実行時の RAM は別途必要です。\nセットアップ時に Hugging Face/CDN へ接続するため、通常のネットワークメタデータが相手に伝わります。入力した文章がアップロードされることはありません。ダウンロードしただけでは機能は有効になりません。</string>
     <string name="ai_error_network">モデルのダウンロードに失敗しました</string>
     <string name="ai_error_checksum_mismatch">ダウンロードしたファイルが対応モデルと一致しません</string>
     <string name="ai_error_unsupported_template">このモデルのテンプレートには対応していません</string>
@@ -3378,10 +3377,6 @@
     <string name="ai_text_translate_message">メッセージを翻訳</string>
     <string name="ai_text_quality_caveat">試験運用中：結果を確認してください。意味、事実関係、言語が正しくない場合があります。結果はプレーンテキストになり、元の IRC 書式は失われます。</string>
     <string name="ai_text_composer_context">書き換えた文章を確認してから下書きに反映できます。</string>
-    <string name="ai_text_message_context">このメッセージを変更せず、端末内で翻訳します。</string>
-    <string name="ai_text_edit">校正</string>
-    <string name="ai_text_writing_styles">文体</string>
-    <string name="ai_text_your_styles">マイ文体</string>
     <string name="ai_text_correct_summary">文章を極力変えずに、文法とスペルを修正します。</string>
     <string name="ai_text_formal_summary">洗練されたフォーマルな文体。</string>
     <string name="ai_text_business_summary">明快で仕事にふさわしい言い回し。</string>
@@ -3394,7 +3389,6 @@
     <string name="ai_text_business">ビジネス</string>
     <string name="ai_text_silly">おふざけ</string>
     <string name="ai_text_manage_styles">文体を管理</string>
-    <string name="ai_text_saving_target">翻訳先を保存中…</string>
     <string name="ai_text_translate">翻訳</string>
     <string name="ai_text_working">端末内で処理中…</string>
     <string name="ai_text_incomplete_notice">出力の上限に達したため、結果が途中で切れています。適用とコピーはできません。</string>
@@ -3722,4 +3716,7 @@
     <string name="system_audio_direct_message">ダイレクトメッセージ</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">高速英語（<xliff:g id="model">TinyASR</xliff:g>）</string>
+    <string name="ai_english_fast_summary">英語のみ。言語の自動検出はありません。</string>
+    <string name="ai_english_fast_disclosure">ダウンロードサイズ：%1$s。インストール後のサイズ：%2$s。提供元：<xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>。提供元には IP アドレスが伝わりますが、音声は送信されません。インストールしても文字起こしは有効になりません。</string>
 </resources>

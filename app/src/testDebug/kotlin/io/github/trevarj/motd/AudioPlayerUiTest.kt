@@ -1,5 +1,6 @@
 package io.github.trevarj.motd
 
+import android.content.ClipboardManager
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -78,6 +79,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -836,11 +838,149 @@ class AudioPlayerUiTest {
     }
 
     @Test
+    fun inline_transcription_requires_http_consent_and_can_cancel_without_playing() {
+        val attachment = voiceAudio("http://files.example/received.opus#motd-key=secret").copy(encrypted = true)
+        val origin = audioOrigin(isSelf = false)
+        val requests = mutableListOf<Pair<AudioPlaybackRequest, Boolean>>()
+        var cancelled: String? = null
+        var plays = 0
+        var transcript by mutableStateOf<VoiceTranscriptState?>(null)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                AudioAttachmentPlayers(
+                    attachments = listOf(attachment),
+                    playbackState = AudioPlaybackState(),
+                    networkId = 7,
+                    origin = origin,
+                    isSelf = false,
+                    onToggle = { _, _ -> plays++ },
+                    onSeek = { _, _ -> },
+                    transcriptionEnabled = true,
+                    transcriptionReady = true,
+                    transcripts = transcript?.let { mapOf(attachment.playbackId to it) }.orEmpty(),
+                    onTranscribe = { request, force ->
+                        requests += request to force
+                        transcript = VoiceTranscriptState.Preparing(10)
+                    },
+                    onCancelTranscription = {
+                        cancelled = it
+                        transcript = null
+                    },
+                )
+            }
+        }
+
+        compose.runOnIdle { assertTrue(requests.isEmpty()) }
+        compose
+            .onNodeWithText("Transcribe")
+            .assertIsDisplayed()
+            .assertTouchHeightIsEqualTo(48.dp)
+            .performClick()
+        compose.onNodeWithTag("audio_transcription_http_confirm").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertTrue(requests.isEmpty()) }
+        compose.onNodeWithText("Transcribe").performClick()
+        compose.onNode(hasAnyAncestor(hasTestTag("audio_transcription_http_confirm")) and hasText("Transcribe")).performClick()
+        compose.onNodeWithContentDescription("Cancel transcription").performClick()
+        compose.onNodeWithText("Transcribe").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf(AudioPlaybackRequest(attachment, 7, origin) to false), requests)
+            assertEquals(attachment.playbackId, cancelled)
+            assertEquals(0, plays)
+        }
+    }
+
+    @Test
+    fun inline_preview_copies_the_whole_transcript_and_expands_independently_of_playback_and_details() {
+        val attachment = voiceAudio()
+        val text = "One\nTwo\nThree\nFour\nFive\nSix"
+        var plays = 0
+        var holds = 0
+        var transcript by mutableStateOf<VoiceTranscriptState?>(null)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                AudioAttachmentPlayers(
+                    attachments = listOf(attachment),
+                    playbackState = AudioPlaybackState(),
+                    networkId = 7,
+                    isSelf = false,
+                    onToggle = { _, _ -> plays++ },
+                    onSeek = { _, _ -> },
+                    onLongPress = { holds++ },
+                    transcriptionEnabled = true,
+                    transcriptionReady = true,
+                    transcripts = transcript?.let { mapOf(attachment.playbackId to it) }.orEmpty(),
+                    onTranscribe = { _, _ -> transcript = VoiceTranscriptState.Ready(text, cached = false) },
+                    trailingContent = { Text("External translation") },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Transcribe").performClick()
+        val preview = compose.onNodeWithTag("audio_transcription_inline_text", useUnmergedTree = true)
+        val collapsedHeight = preview.fetchSemanticsNode().boundsInRoot.height
+        compose.onNodeWithContentDescription("Copy transcript").assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            val clipboard = RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
+            assertEquals(
+                text,
+                clipboard.primaryClip
+                    ?.getItemAt(0)
+                    ?.text
+                    ?.toString(),
+            )
+            assertEquals(0, plays)
+            assertEquals(0, holds)
+        }
+        compose.onNodeWithText("Show more").performClick()
+        assertTrue(preview.fetchSemanticsNode().boundsInRoot.height > collapsedHeight)
+        compose.onNodeWithText("Show less").performClick()
+        assertEquals(collapsedHeight, preview.fetchSemanticsNode().boundsInRoot.height, 0.1f)
+        compose.onNodeWithText("External translation").assertIsDisplayed()
+        compose.onNodeWithTag("audio_player_toggle").performClick()
+        compose.onNodeWithTag("audio_player", useUnmergedTree = true).performTouchInput { longClick(Offset(center.x, 2f)) }
+        compose.runOnIdle {
+            assertEquals(1, plays)
+            assertEquals(1, holds)
+        }
+        compose.onNodeWithTag("audio_player_details").performClick()
+        compose.onNodeWithTag("audio_transcription_again").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun known_excess_duration_warns_before_consent_and_unknown_duration_remains_eligible() {
+        val attachment = voiceAudio("http://files.example/long.opus")
+        var playback by mutableStateOf(AudioPlaybackState(activeId = "other", durationMs = 901_000L))
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                AudioAttachmentPlayers(
+                    attachments = listOf(attachment),
+                    playbackState = playback,
+                    networkId = 7,
+                    isSelf = false,
+                    onToggle = { _, _ -> },
+                    onSeek = { _, _ -> },
+                    transcriptionEnabled = true,
+                    transcriptionReady = true,
+                )
+            }
+        }
+        compose.onNodeWithText("Transcribe").assertIsDisplayed()
+        compose.runOnIdle { playback = playback.copy(activeId = attachment.playbackId) }
+        compose.onNodeWithText("Audio must be 15 minutes or shorter.").assertIsDisplayed()
+        compose.onNodeWithText("Transcribe").assertDoesNotExist()
+        compose.onNodeWithTag("audio_player_details").performClick()
+        compose.onNodeWithTag("audio_transcription_limit").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("audio_transcription_start").assertDoesNotExist()
+    }
+
+    @Test
     fun transcription_is_hidden_when_lab_is_off() {
         val attachment = voiceAudio()
         showDetails(attachment, transcriptionEnabled = false, transcriptionReady = true)
 
         compose.onNodeWithTag("audio_transcription_section").assertDoesNotExist()
+        compose.onNodeWithTag("audio_transcription_inline_section").assertDoesNotExist()
     }
 
     @Test
@@ -874,6 +1014,7 @@ class AudioPlayerUiTest {
         )
 
         compose.onNodeWithTag("audio_transcription_section").assertDoesNotExist()
+        compose.onNodeWithTag("audio_transcription_inline_section").assertDoesNotExist()
     }
 
     @Test
@@ -928,7 +1069,8 @@ class AudioPlayerUiTest {
             assertTrue(force)
             transcript = VoiceTranscriptState.Ready("", cached = false)
         }
-        compose.onNodeWithText("No speech detected.").performScrollTo().assertIsDisplayed()
+        compose.onNode(hasAnyAncestor(isDialog()) and hasText("No speech detected.")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Copy transcript").assertDoesNotExist()
     }
 
     @Test
@@ -948,7 +1090,7 @@ class AudioPlayerUiTest {
         )
 
         compose
-            .onNodeWithText("The encrypted audio could not be authenticated.")
+            .onNode(hasAnyAncestor(isDialog()) and hasText("The encrypted audio could not be authenticated."))
             .performScrollTo()
             .assertIsDisplayed()
         compose.onNodeWithTag("audio_transcription_retry").performScrollTo().performClick()
@@ -974,7 +1116,7 @@ class AudioPlayerUiTest {
         compose.onNodeWithTag("audio_transcription_start").performClick()
         compose.onNodeWithTag("audio_transcription_http_confirm").assertIsDisplayed()
         compose.runOnIdle { assertNull(request) }
-        compose.onNodeWithText("Transcribe").performClick()
+        compose.onNode(hasAnyAncestor(hasTestTag("audio_transcription_http_confirm")) and hasText("Transcribe")).performClick()
         compose.runOnIdle {
             assertEquals(AudioPlaybackRequest(attachment, 7, origin), request)
         }

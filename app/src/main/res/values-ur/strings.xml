@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Qwen ٹیکسٹ ماڈل درآمد کریں</string>
     <string name="ai_import_text_model_summary">عین <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> فائل منتخب کریں۔ دیگر GGUF فائلیں معاونت یافتہ نہیں ہیں۔</string>
     <string name="ai_download_text_model">Qwen ٹیکسٹ ماڈل ڈاؤن لوڈ کریں</string>
-    <string name="ai_text_download_disclosure">1.28 جی بی ڈاؤن لوڈ: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>، جسے Unsloth نے کوانٹائز کیا ہے۔ Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nاسٹوریج میں 1.28 جی بی کے علاوہ 256 می بی خالی جگہ درکار ہے۔ چلانے کے لیے درکار ریم اس کے علاوہ ہے۔\nسیٹ اپ کے دوران Hugging Face/CDN سے رابطہ ہوتا ہے اور نیٹ ورک کا معمول کا میٹا ڈیٹا ظاہر ہوتا ہے۔ آپ کا متن کبھی اپ لوڈ نہیں کیا جاتا۔ ڈاؤن لوڈ کرنے سے یہ فیچر فعال نہیں ہوتا۔</string>
     <string name="ai_error_network">ماڈل ڈاؤن لوڈ نہیں ہو سکا</string>
     <string name="ai_error_checksum_mismatch">ڈاؤن لوڈ کی گئی فائلیں معاونت یافتہ ماڈل سے میل نہیں کھاتیں</string>
     <string name="ai_error_unsupported_template">ماڈل ٹیمپلیٹ معاونت یافتہ نہیں ہے</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">پیغام کا ترجمہ کریں</string>
     <string name="ai_text_quality_caveat">آزمائشی: نتیجہ چیک کریں۔ مفہوم، حقائق اور زبان غلط ہو سکتے ہیں۔ نتائج سادہ متن میں ہوتے ہیں؛ اصل IRC فارمیٹنگ برقرار نہیں رہتی۔</string>
     <string name="ai_text_composer_context">نیا ورژن اپنے مسودے پر لاگو کرنے سے پہلے اس کا جائزہ لیں۔</string>
-    <string name="ai_text_message_context">یہ پیغام بدلے بغیر ڈیوائس پر ترجمہ کریں۔</string>
-    <string name="ai_text_edit">تصحیح</string>
-    <string name="ai_text_writing_styles">اسالیبِ تحریر</string>
-    <string name="ai_text_your_styles">آپ کے تحریری انداز</string>
     <string name="ai_text_correct_summary">کم سے کم تبدیلیوں کے ساتھ قواعد اور املا درست کریں۔</string>
     <string name="ai_text_formal_summary">شستہ اور رسمی لہجہ۔</string>
     <string name="ai_text_business_summary">واضح اور پیشہ ورانہ الفاظ۔</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">پیشہ ورانہ</string>
     <string name="ai_text_silly">شوخ</string>
     <string name="ai_text_manage_styles">اسالیب کا نظم کریں</string>
-    <string name="ai_text_saving_target">ترجمے کی زبان محفوظ ہو رہی ہے…</string>
     <string name="ai_text_translate">ترجمہ کریں</string>
     <string name="ai_text_working">ڈیوائس پر کارروائی جاری ہے…</string>
     <string name="ai_text_incomplete_notice">نتیجہ نامکمل ہے — آؤٹ پٹ کی حد پوری ہو گئی۔ لاگو کرنے اور کاپی کرنے کے اختیارات دستیاب نہیں ہیں۔</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">براہِ راست پیغام</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">تیز انگریزی (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">صرف انگریزی۔ زبان کی شناخت نہیں ہوتی۔</string>
+    <string name="ai_english_fast_disclosure">ڈاؤن لوڈ: %1$s۔ انسٹال ہونے کے بعد سائز: %2$s۔ ماخذ: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>۔ ہوسٹ آپ کا IP پتا دیکھتا ہے لیکن آپ کی آڈیو نہیں۔ انسٹال کرنے سے آواز کو متن میں بدلنے کی سہولت فعال نہیں ہوتی۔</string>
 </resources>

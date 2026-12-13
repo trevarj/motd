@@ -3438,7 +3438,6 @@
     <string name="ai_import_text_model">Qwen-Textmodell importieren</string>
     <string name="ai_import_text_model_summary">Wähle genau die Modelldatei <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> aus. Andere GGUF-Dateien werden nicht unterstützt.</string>
     <string name="ai_download_text_model">Qwen-Textmodell herunterladen</string>
-    <string name="ai_text_download_disclosure">Download (1,28 GB): <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, quantisiert von Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nBenötigt 1,28 GB plus 256 MiB freien Speicherplatz. Für den Betrieb ist zusätzlich Arbeitsspeicher erforderlich.\nBei der Einrichtung wird eine Verbindung zu Hugging Face/CDN hergestellt. Dabei werden übliche Netzwerkmetadaten offengelegt. Dein Text wird nie hochgeladen. Der Download aktiviert die Funktion nicht.</string>
     <string name="ai_error_network">Das Modell konnte nicht heruntergeladen werden</string>
     <string name="ai_error_checksum_mismatch">Die heruntergeladenen Dateien entsprechen nicht dem unterstützten Modell</string>
     <string name="ai_error_unsupported_template">Die Modellvorlage wird nicht unterstützt</string>
@@ -3448,10 +3447,6 @@
     <string name="ai_text_translate_message">Nachricht übersetzen</string>
     <string name="ai_text_quality_caveat">Experimentell: Prüfe das Ergebnis. Bedeutung, Fakten und Sprache können fehlerhaft sein. Ergebnisse sind reiner Text; die ursprüngliche IRC-Formatierung geht verloren.</string>
     <string name="ai_text_composer_context">Prüfe die neue Fassung, bevor du sie in deinen Entwurf übernimmst.</string>
-    <string name="ai_text_message_context">Übersetze die Nachricht auf dem Gerät, ohne sie zu ändern.</string>
-    <string name="ai_text_edit">Korrektur</string>
-    <string name="ai_text_writing_styles">Schreibstile</string>
-    <string name="ai_text_your_styles">Deine Stile</string>
     <string name="ai_text_correct_summary">Grammatik und Rechtschreibung mit möglichst wenigen Änderungen korrigieren.</string>
     <string name="ai_text_formal_summary">Ein gepflegter, formeller Ton.</string>
     <string name="ai_text_business_summary">Klare, professionelle Formulierungen.</string>
@@ -3464,7 +3459,6 @@
     <string name="ai_text_business">Geschäftlich</string>
     <string name="ai_text_silly">Albern</string>
     <string name="ai_text_manage_styles">Stile verwalten</string>
-    <string name="ai_text_saving_target">Zielsprache wird gespeichert…</string>
     <string name="ai_text_translate">Übersetzen</string>
     <string name="ai_text_working">Wird auf dem Gerät verarbeitet…</string>
     <string name="ai_text_incomplete_notice">Unvollständiges Ergebnis: Das Ausgabelimit wurde erreicht. „Anwenden“ und „Kopieren“ sind nicht verfügbar.</string>
@@ -3797,4 +3791,7 @@
     <string name="system_audio_direct_message">Direktnachricht</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Schnelles Englisch (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Nur Englisch. Keine automatische Erkennung der Sprache.</string>
+    <string name="ai_english_fast_disclosure">Download: %1$s. Größe nach der Installation: %2$s. Quelle: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Der Host sieht deine IP-Adresse, aber nicht deine Audioaufnahmen. Die Installation aktiviert die Transkription nicht.</string>
 </resources>

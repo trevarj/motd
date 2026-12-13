@@ -3508,7 +3508,6 @@
     <string name="ai_import_text_model">Importă modelul de text Qwen</string>
     <string name="ai_import_text_model_summary">Selectează fișierul <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Alte fișiere GGUF nu sunt acceptate.</string>
     <string name="ai_download_text_model">Descarcă modelul de text Qwen</string>
-    <string name="ai_text_download_disclosure">Descărcare de 1,28 GB: <xliff:g id="text_model_id">Qwen/Qwen3.5-2B</xliff:g>, cuantizat de Unsloth. Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0\nNecesită 1,28 GB plus 256 MiB de spațiu de stocare liber, precum și memorie RAM suplimentară la rulare.\nÎn timpul configurării, aplicația se conectează la Hugging Face/CDN și dezvăluie metadatele obișnuite de rețea. Textul tău nu este trimis niciodată. Descărcarea nu activează funcția.</string>
     <string name="ai_error_network">Descărcarea modelului a eșuat</string>
     <string name="ai_error_checksum_mismatch">Fișierele descărcate nu corespund modelului acceptat</string>
     <string name="ai_error_unsupported_template">Șablonul modelului nu este acceptat</string>
@@ -3518,10 +3517,6 @@
     <string name="ai_text_translate_message">Tradu mesajul</string>
     <string name="ai_text_quality_caveat">Funcție experimentală: verifică rezultatul. Sensul, informațiile și limba pot fi greșite. Rezultatele sunt în format text simplu; formatarea originală IRC se pierde.</string>
     <string name="ai_text_composer_context">Verifică noua versiune înainte de a o aplica în ciornă.</string>
-    <string name="ai_text_message_context">Tradu direct pe dispozitiv, fără a modifica acest mesaj.</string>
-    <string name="ai_text_edit">Corectare</string>
-    <string name="ai_text_writing_styles">Stiluri de scriere</string>
-    <string name="ai_text_your_styles">Stilurile tale</string>
     <string name="ai_text_correct_summary">Corectează gramatica și ortografia cu modificări minime.</string>
     <string name="ai_text_formal_summary">Un ton îngrijit și formal.</string>
     <string name="ai_text_business_summary">O formulare clară și profesională.</string>
@@ -3534,7 +3529,6 @@
     <string name="ai_text_business">Profesional</string>
     <string name="ai_text_silly">Jucăuș</string>
     <string name="ai_text_manage_styles">Gestionează stilurile</string>
-    <string name="ai_text_saving_target">Se salvează limba țintă…</string>
     <string name="ai_text_translate">Tradu</string>
     <string name="ai_text_working">Se procesează pe dispozitiv…</string>
     <string name="ai_text_incomplete_notice">Rezultat incomplet: s-a atins limita textului generat. Opțiunile Aplică și Copiază nu sunt disponibile.</string>
@@ -3872,4 +3866,7 @@
     <string name="system_audio_direct_message">Mesaj direct</string>
     <string name="system_audio_origin">%1$s · %2$s</string>
     <string name="system_audio_origin_on_network">%1$s · %2$s · %3$s</string>
+    <string name="ai_english_fast">Engleză rapidă (<xliff:g id="model">TinyASR</xliff:g>)</string>
+    <string name="ai_english_fast_summary">Doar engleză. Fără detectarea limbii.</string>
+    <string name="ai_english_fast_disclosure">Descărcare: %1$s. Dimensiune după instalare: %2$s. Sursă: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Gazda vede adresa ta IP, dar nu primește fișierele tale audio. Instalarea nu activează transcrierea.</string>
 </resources>
