@@ -382,7 +382,63 @@ class ComposerImeRestoreTest {
         assertRestoreRequests(retries = 0)
     }
 
-    private fun setComposerContent() {
+    @Test
+    fun dictationFromAClosedKeyboardNeverStartsInputEvenWhenThePreviewIsTapped() {
+        setComposerContent(withDictation = true)
+        val field = compose.onNodeWithTag("chat_composer_field")
+        compose.onNodeWithTag("chat_composer_voice").performTouchInput { click() }
+        field.assertIsNotFocused().performTouchInput { click() }
+        compose.onNodeWithTag("composer_dictation_stop").performClick()
+        field.assertIsNotFocused()
+        compose.onNodeWithTag("composer_dictation_cancel").performClick()
+        field.assertIsNotFocused().assertTextEquals("draft")
+        compose.runOnIdle {
+            assertEquals(0, inputSessions)
+            assertEquals(0, keyboardShows)
+            assertEquals(0, keyboardHides)
+            assertEquals(0, focusClears)
+        }
+    }
+
+    @Test
+    fun dictationKeepsTheOpenKeyboardAndRespectsDismissalDuringFinishing() {
+        setComposerContent(withDictation = true)
+        val field = compose.onNodeWithTag("chat_composer_field").performClick().assertIsFocused()
+        dispatchImeInsets(visible = true, heightPx = 320)
+        val shows = compose.runOnIdle { keyboardShows }
+        val hides = compose.runOnIdle { keyboardHides }
+        val mic = compose.onNodeWithTag("chat_composer_voice")
+        mic.performTouchInput { click() }
+        field.assertIsFocused()
+        compose.onNodeWithTag("composer_dictation_cancel").performClick()
+        field.assertIsFocused().assertTextEquals("draft")
+        mic.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithTag("composer_voice_hold").performTouchInput { up() }
+        compose.onNodeWithTag("composer_dictation_preview").assertTextEquals("draft speaking")
+        field.assertIsFocused()
+        compose.runOnIdle {
+            assertEquals(1, inputSessions)
+            assertEquals(shows, keyboardShows)
+            assertEquals(hides, keyboardHides)
+            assertEquals(0, focusClears)
+        }
+
+        dispatchImeInsets(visible = false, heightPx = 0)
+        field.assertIsNotFocused()
+        compose.onNodeWithTag("composer_dictation_cancel").performClick()
+        compose.mainClock.advanceTimeBy(2_000)
+        field.assertIsNotFocused().assertTextEquals("draft")
+        compose.runOnIdle {
+            assertEquals(1, inputSessions)
+            assertEquals(shows, keyboardShows)
+            assertEquals(1, focusClears)
+        }
+    }
+
+    private fun setComposerContent(withDictation: Boolean = false) {
+        val listening = mutableStateOf(false)
+        val finishing = mutableStateOf(false)
         val keyboard =
             object : SoftwareKeyboardController {
                 override fun show() {
@@ -436,6 +492,25 @@ class ComposerImeRestoreTest {
                             enabled = true,
                             imeHeightPx = imeHeightPx.value,
                             ircFormattingEnabled = ircFormattingEnabled.value,
+                            dictation =
+                                if (withDictation) {
+                                    ComposerDictationActions(
+                                        onStart = { listening.value = true },
+                                        onStop = {
+                                            listening.value = false
+                                            finishing.value = true
+                                        },
+                                        onCancel = {
+                                            listening.value = false
+                                            finishing.value = false
+                                        },
+                                        listening = listening.value,
+                                        finishing = finishing.value,
+                                        preview = TextFieldValue("draft speaking"),
+                                    )
+                                } else {
+                                    null
+                                },
                         )
                     }
                 }

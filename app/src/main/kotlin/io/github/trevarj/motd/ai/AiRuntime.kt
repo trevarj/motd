@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ai
 
+import io.github.trevarj.motd.ai.whisper.TinyAsrDictationUpdate
 import io.github.trevarj.motd.ai.whisper.TinyAsrRuntime
 import io.github.trevarj.motd.ai.whisper.TranscriptionRequest
 import io.github.trevarj.motd.ai.whisper.WhisperAudioException
@@ -15,6 +16,7 @@ import io.github.trevarj.motd.ai.whisper.WhisperRuntime
 import io.github.trevarj.motd.ai.whisper.WhisperTranscriptionException
 import io.github.trevarj.motd.ai.whisper.WhisperTruncatedModelException
 import io.github.trevarj.motd.ai.whisper.WhisperUnsupportedModelException
+import kotlinx.coroutines.flow.Flow
 import java.io.File
 import java.util.concurrent.CancellationException
 import javax.inject.Inject
@@ -56,12 +58,19 @@ interface SpeechModelRuntime {
     suspend fun load(
         modelFile: File,
         capability: AiModelCapability,
+        tinyAsrOnly: Boolean = false,
     )
 
     suspend fun transcribe(
         pcmWav: File,
         request: AiTranscriptionRequest,
         onProgress: (Int) -> Unit,
+    ): String
+
+    suspend fun dictate(
+        chunks: Flow<ShortArray>,
+        cpuThreads: Int,
+        onUpdate: (TinyAsrDictationUpdate) -> Unit,
     ): String
 
     fun unload()
@@ -96,9 +105,10 @@ class LocalSpeechModelRuntime
         override suspend fun load(
             modelFile: File,
             capability: AiModelCapability,
+            tinyAsrOnly: Boolean,
         ) {
             speechCall {
-                usesTinyAsr = TinyAsrRuntime.isModel(modelFile)
+                usesTinyAsr = tinyAsrOnly || TinyAsrRuntime.isModel(modelFile)
                 if (usesTinyAsr) TinyAsrRuntime.load(modelFile) else WhisperRuntime.load(modelFile)
             }
         }
@@ -127,6 +137,16 @@ class LocalSpeechModelRuntime
                         onProgress = onProgress,
                     )
                 }
+            }
+
+        override suspend fun dictate(
+            chunks: Flow<ShortArray>,
+            cpuThreads: Int,
+            onUpdate: (TinyAsrDictationUpdate) -> Unit,
+        ): String =
+            speechCall {
+                if (!usesTinyAsr) throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
+                TinyAsrRuntime.dictate(chunks, cpuThreads, onUpdate)
             }
 
         override fun unload() {

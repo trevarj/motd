@@ -165,6 +165,61 @@ class VoiceRecordingPanelUiTest {
         }
     }
 
+    @Test fun lockedCaptureOffersAnIconToSwitchButDoesNotDuplicateTheHeldControls() {
+        val recording = mutableStateOf<VoiceRecordingUi?>(VoiceRecordingUi(elapsedMs = 1_000, locked = false))
+        val dictationAvailable = mutableStateOf(false)
+        val holdControlsVisible = mutableStateOf(false)
+        val unexpectedActions = mutableListOf<String>()
+        var switches = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                VoiceComposerPanel(
+                    state = VoiceMessageUiState(recording = recording.value),
+                    playbackState = AudioPlaybackState(),
+                    onDelete = { unexpectedActions += "delete staged" },
+                    onCancelRecording = { unexpectedActions += "cancel" },
+                    onStopRecording = { unexpectedActions += "stop" },
+                    onSend = { unexpectedActions += "send" },
+                    onPreview = {},
+                    onPreviewSeek = { _, _ -> },
+                    onToggleEncryption = {},
+                    onDestinationSelected = {},
+                    onErrorDismissed = {},
+                    showRecordingControls = !holdControlsVisible.value,
+                    onSwitchToDictation =
+                        if (dictationAvailable.value) {
+                            {
+                                switches++
+                                recording.value = null
+                            }
+                        } else {
+                            null
+                        },
+                )
+            }
+        }
+
+        val panel = compose.onNodeWithTag("voice_recording_panel")
+        val switch = compose.onNodeWithTag("voice_switch_to_dictation")
+        switch.assertDoesNotExist()
+        compose.runOnIdle {
+            dictationAvailable.value = true
+            holdControlsVisible.value = true
+        }
+        panel.assertDoesNotExist()
+        compose.runOnIdle {
+            recording.value = VoiceRecordingUi(elapsedMs = 1_250, locked = true)
+            holdControlsVisible.value = false
+        }
+        switch.assertIsDisplayed().assertContentDescriptionEquals("Discard recording and dictate").performClick()
+        switch.assertDoesNotExist()
+        compose.onNodeWithTag("voice_preview_panel").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(1, switches)
+            assertTrue(unexpectedActions.isEmpty())
+        }
+    }
+
     @Test fun stagedReview_seeksPlayingPreviewAndResetsForUnrelatedAudio() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val staged =

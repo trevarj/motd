@@ -98,4 +98,5 @@ kotlin { jvmToolchain(21) }
 dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.serialization.json)
+    testImplementation(libs.junit)
 }

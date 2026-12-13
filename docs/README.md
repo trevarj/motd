@@ -281,6 +281,22 @@ Transcription may first need to retrieve the original audio from its host. The
 limits are 15 minutes and 100 MiB. You can turn off transcript caching or clear
 saved transcripts in Local AI. Transcripts for encrypted audio are not cached.
 
+With **Voice Transcription** enabled and **English Fast** ready, the microphone
+badge shows the last input mode you used: a waveform for voice messages or text
+lines for dictation. Tap to start that mode hands-free, or hold to capture while
+you press. While holding, the composer reshapes around the microphone. Drag up
+to lock, diagonally to switch modes, or left to the trash to discard. Release
+on the highlighted button to confirm, or slide back to the microphone to clear
+the selection. In right-to-left layouts, these directions mirror. In hands-free
+mode, tap the other mode’s icon to switch. Switching discards the current capture
+but keeps any text you typed before dictating. With Voice Transcription off or
+English Fast unavailable, the microphone works as a normal voice recorder.
+
+Dictation is English-only and works offline, even if you use Whisper for voice
+messages. Starting dictation leaves the keyboard as it is. **Stop dictation**
+puts the result in your editable draft; **Cancel dictation** keeps the original
+draft. Dictation does not send a message or retain a voice recording.
+
 For a nonblank draft, tap the wand in the composer, then choose **Fix**, **Rewrite**,
 or **Translate**. Rewrite includes Formal, Business, Silly, and your saved styles.
 Custom styles and language defaults survive disabling or deleting the model.

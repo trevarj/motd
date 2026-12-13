@@ -1,7 +1,9 @@
 package io.github.trevarj.motd.ui.components
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -12,50 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComposerPanelTest {
-    @Test
-    fun `voice gesture locks on a dominant upward swipe`() {
-        assertEquals(
-            VoiceGestureTarget.LOCK,
-            voiceGestureTarget(
-                holdActivated = true,
-                pointerPressed = true,
-                deltaX = -30f,
-                deltaY = -90f,
-                cancelThreshold = 72f,
-                lockThreshold = 72f,
-            ),
-        )
-    }
-
-    @Test
-    fun `voice gesture cannot lock before hold activates`() {
-        assertEquals(
-            VoiceGestureTarget.NONE,
-            voiceGestureTarget(
-                holdActivated = false,
-                pointerPressed = true,
-                deltaX = -30f,
-                deltaY = -90f,
-                cancelThreshold = 72f,
-                lockThreshold = 72f,
-            ),
-        )
-    }
-
-    @Test
-    fun `voice gesture cannot lock after the pointer is released`() {
-        assertEquals(
-            VoiceGestureTarget.NONE,
-            voiceGestureTarget(
-                holdActivated = true,
-                pointerPressed = false,
-                deltaX = -30f,
-                deltaY = -90f,
-                cancelThreshold = 72f,
-                lockThreshold = 72f,
-            ),
-        )
-    }
+    private val dock = VoiceGestureGeometry(Density(1f), LayoutDirection.Ltr, span = 320, topSpace = 600, enhanced = true)
 
     @Test
     fun `voice recording requires at least half a second hold`() {
@@ -64,33 +23,50 @@ class ComposerPanelTest {
     }
 
     @Test
-    fun `voice gesture cancels on a left swipe`() {
-        assertEquals(
-            VoiceGestureTarget.CANCEL,
-            voiceGestureTarget(
-                holdActivated = true,
-                pointerPressed = true,
-                deltaX = -90f,
-                deltaY = -20f,
-                cancelThreshold = 72f,
-                lockThreshold = 72f,
-            ),
-        )
+    fun `voice only keeps the immediate axis gestures`() {
+        val plain = VoiceGestureGeometry(Density(1f), LayoutDirection.Ltr, span = 320, topSpace = 600, enhanced = false)
+        assertEquals(VoiceGestureTarget.LOCK, plain.target(Offset(-30f, -72f), canSwitch = false))
+        assertEquals(VoiceGestureTarget.CANCEL, plain.target(Offset(-72f, -20f), canSwitch = false))
+        assertEquals(VoiceGestureTarget.NONE, plain.target(Offset(-40f, -40f), canSwitch = false))
     }
 
     @Test
-    fun `voice gesture ignores movement below both thresholds`() {
-        assertEquals(
-            VoiceGestureTarget.NONE,
-            voiceGestureTarget(
-                holdActivated = true,
-                pointerPressed = true,
-                deltaX = -40f,
-                deltaY = -40f,
-                cancelThreshold = 72f,
-                lockThreshold = 72f,
-            ),
-        )
+    fun `discard only arms inside the round touch target even without an alternate mode`() {
+        for (alternate in listOf(false, true)) {
+            for (offset in listOf(Offset(-72f, 0f), Offset(-135f, 0f), Offset(-142f, 18f), Offset(-185f, 0f), Offset(-160f, -25f))) {
+                assertEquals(VoiceGestureTarget.NONE, dock.target(offset, alternate))
+            }
+            assertEquals(VoiceGestureTarget.CANCEL, dock.target(Offset(-137f, 0f), alternate))
+            assertEquals(VoiceGestureTarget.CANCEL, dock.target(Offset(-160f, -23f), alternate))
+        }
+    }
+
+    @Test
+    fun `during the morph the cap moves its hit area and hidden upper actions cannot arm`() {
+        assertEquals(VoiceGestureTarget.NONE, dock.target(Offset(-160f, 0f), true, progress = 0.25f))
+        assertEquals(VoiceGestureTarget.CANCEL, dock.target(Offset(-255f, 0f), true, progress = 0.25f))
+        assertEquals(VoiceGestureTarget.NONE, dock.target(Offset(0f, -24f), true, progress = 0.25f))
+        assertEquals(VoiceGestureTarget.NONE, dock.target(Offset(-255f, 0f), true))
+    }
+
+    @Test
+    fun `upper pads leave a neutral approach gap and overshoot`() {
+        for (offset in listOf(Offset(-72f, -43f), Offset(-47f, -94f), Offset(0f, -119f), Offset(-94f, -119f), Offset(-76f, -76f))) {
+            assertEquals(VoiceGestureTarget.NONE, dock.target(offset, canSwitch = true))
+        }
+        assertEquals(VoiceGestureTarget.SWITCH, dock.target(Offset(-94f, -94f), canSwitch = true))
+        assertEquals(VoiceGestureTarget.NONE, dock.target(Offset(-94f, -94f), canSwitch = false))
+        assertEquals(VoiceGestureTarget.LOCK, dock.target(Offset(0f, -94f), canSwitch = true))
+    }
+
+    @Test
+    fun `narrow rtl dock moves trash and upper pads with their hit areas at display density`() {
+        val rtl = VoiceGestureGeometry(Density(2f), LayoutDirection.Rtl, span = 360, topSpace = 224, enhanced = true)
+        assertEquals(VoiceGestureTarget.SWITCH, rtl.target(Offset(172f, -172f), canSwitch = true))
+        assertEquals(VoiceGestureTarget.CANCEL, rtl.target(Offset(292f, 0f), canSwitch = true))
+        assertEquals(VoiceGestureTarget.NONE, rtl.target(Offset(342f, 0f), canSwitch = true))
+        assertEquals(VoiceGestureTarget.NONE, rtl.target(Offset(-292f, 0f), canSwitch = true))
+        assertEquals(VoiceGestureTarget.LOCK, rtl.target(Offset(0f, -172f), canSwitch = true))
     }
 
     @Test

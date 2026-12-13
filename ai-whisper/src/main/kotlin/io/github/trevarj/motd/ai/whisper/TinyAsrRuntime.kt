@@ -2,16 +2,12 @@ package io.github.trevarj.motd.ai.whisper
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
 import java.security.MessageDigest
 import java.util.concurrent.CancellationException
 import java.util.function.Consumer
@@ -23,7 +19,6 @@ public object TinyAsrRuntime {
     public const val MAX_THREADS: Int = 4
 
     private const val MODEL_BYTES = 40_461_808L
-    private const val MAX_TEXT_LENGTH = 1_048_576
     private val modelMagic = "TZF3".encodeToByteArray()
     private val modelSha256 = "226f266c092be2a3eb6ec049807e1fe92a3f39dc49fd6d1c6eb101773405892f".hexToByteArray()
 
@@ -83,37 +78,54 @@ public object TinyAsrRuntime {
                 pcmWav.absolutePath.toByteArray(Charsets.UTF_8),
                 cpuThreads,
                 IntConsumer(onProgress),
-                Consumer { piece -> appendPiece(transcript, piece) },
+                Consumer { piece -> parseTinyAsrJson(piece) { transcript.appendTinyAsrWords(it) } },
             )
             transcript.toString()
         }
 
-    public fun unload(): Unit = nativeUnload(0L)
-
-    private fun appendPiece(
-        transcript: StringBuilder,
-        piece: ByteArray,
-    ) {
-        try {
-            for (entry in Json.parseToJsonElement(piece.decodeToString(throwOnInvalidSequence = true)).jsonArray) {
-                val word = entry.jsonObject
-                val text = requireNotNull(word["text"]).jsonPrimitive
-                require(text.isString)
-                if (text.content.isEmpty()) continue
-                if (transcript.isNotEmpty() && word["join"]?.jsonPrimitive?.boolean != true) {
-                    transcript.append(' ')
+    /**
+     * Recognizes English from mono 16 kHz PCM16 using the loaded model. Nonempty chunks must contain
+     * at most 5,120 samples (320 ms). Normal flow completion finalizes the text; cancellation aborts.
+     * [onUpdate] runs on the inference dispatcher and reports changes to the current transcript.
+     */
+    public suspend fun dictate(
+        chunks: Flow<ShortArray>,
+        cpuThreads: Int,
+        onUpdate: (TinyAsrDictationUpdate) -> Unit,
+    ): String =
+        withContext(Dispatchers.IO) {
+            val transcript = TinyAsrDictationTranscript()
+            var owner = 0L
+            try {
+                WhisperRuntime.nativeRequest { requestId ->
+                    owner = requestId
+                    nativeStartDictation(requestId, cpuThreads)
                 }
-                if (text.content.length > MAX_TEXT_LENGTH - transcript.length) {
-                    throw WhisperTranscriptionException("TinyASR transcript exceeds limit")
+                chunks.collect { chunk ->
+                    ensureActive()
+                    if (chunk.isNotEmpty()) {
+                        val events = nativePushDictation(owner, chunk)
+                        ensureActive()
+                        transcript.accept(events)?.let { update ->
+                            ensureActive()
+                            onUpdate(update)
+                        }
+                    }
                 }
-                transcript.append(text.content)
+                ensureActive()
+                val events = nativeFinishDictation(owner)
+                ensureActive()
+                transcript.accept(events, finishing = true)?.let { update ->
+                    ensureActive()
+                    onUpdate(update)
+                }
+                transcript.committed
+            } finally {
+                if (owner != 0L) nativeCloseDictation(owner)
             }
-        } catch (_: IllegalArgumentException) {
-            throw WhisperTranscriptionException("TinyASR returned invalid transcript JSON")
-        } catch (_: CharacterCodingException) {
-            throw WhisperTranscriptionException("TinyASR returned invalid transcript UTF-8")
         }
-    }
+
+    public fun unload(): Unit = nativeUnload(0L)
 
     private external fun nativeLoad(
         requestId: Long,
@@ -128,6 +140,20 @@ public object TinyAsrRuntime {
         progress: IntConsumer,
         piece: Consumer<ByteArray>,
     )
+
+    private external fun nativeStartDictation(
+        requestId: Long,
+        threads: Int,
+    )
+
+    private external fun nativePushDictation(
+        owner: Long,
+        chunk: ShortArray,
+    ): ByteArray?
+
+    private external fun nativeFinishDictation(owner: Long): ByteArray?
+
+    private external fun nativeCloseDictation(owner: Long)
 
     private external fun nativeUnload(owner: Long)
 }

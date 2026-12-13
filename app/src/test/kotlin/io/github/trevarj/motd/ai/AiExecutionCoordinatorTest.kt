@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ai
 
+import io.github.trevarj.motd.ai.whisper.TinyAsrDictationUpdate
 import io.github.trevarj.motd.service.AppVisibility
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -7,6 +8,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -245,6 +248,124 @@ class AiExecutionCoordinatorTest {
             }
         }
 
+    @Test
+    fun `dictation releases the microphone on stop even while a cold load is blocked`() =
+        runTest {
+            val world = world()
+            val load = CompletableDeferred<Unit>()
+            val stop = CompletableDeferred<Unit>()
+            world.speech.allowDictationLoad = load
+            world.speech.dictation = { chunks, _ ->
+                buildList<Short> { chunks.collect { addAll(it.toList()) } }.joinToString(" ")
+            }
+            val result =
+                async {
+                    world.dictate(
+                        capture = { emit ->
+                            emit(shortArrayOf(1, 2))
+                            stop.await()
+                            emit(shortArrayOf(3))
+                            world.events += "mic.released"
+                        },
+                    )
+                }
+            runCurrent()
+            assertTrue("Dictation must be loading the TinyASR model", "speech.load-only-tinyasr:tiny.bin" in world.events)
+            stop.complete(Unit)
+            runCurrent()
+            assertTrue("Microphone remained open while model load was blocked", "mic.released" in world.events)
+            assertFalse(result.isCompleted)
+
+            load.complete(Unit)
+            assertEquals("1 2 3", result.await())
+        }
+
+    @Test
+    fun `deleting a dictation model suppresses late updates and waits for microphone and inference cleanup`() =
+        runTest {
+            val world = world()
+            val allowMicCleanup = CompletableDeferred<Unit>()
+            val allowNativeCleanup = CompletableDeferred<Unit>()
+            val updates = mutableListOf<String>()
+            world.speech.dictation = { _, update ->
+                update(TinyAsrDictationUpdate("", "provisional"))
+                try {
+                    awaitCancellation()
+                } finally {
+                    withContext(NonCancellable) {
+                        allowNativeCleanup.await()
+                        update(TinyAsrDictationUpdate("ignored", ""))
+                        world.events += "native.released"
+                    }
+                }
+            }
+            val result =
+                async {
+                    world.dictate(
+                        capture = {
+                            try {
+                                awaitCancellation()
+                            } finally {
+                                withContext(NonCancellable) { allowMicCleanup.await() }
+                                world.events += "mic.released"
+                            }
+                        },
+                        onUpdate = { updates += it.text },
+                    )
+                }
+            runCurrent()
+            val deletion = async { world.coordinator.unloadForDeletion(TRANSCRIPTION_ID) }
+            try {
+                runCurrent()
+                assertFalse(deletion.isCompleted)
+                allowNativeCleanup.complete(Unit)
+                runCurrent()
+                assertFalse("Deletion overtook microphone cleanup", deletion.isCompleted)
+                assertFalse("Unload overtook microphone cleanup", "speech.unload" in world.events)
+            } finally {
+                allowNativeCleanup.complete(Unit)
+                allowMicCleanup.complete(Unit)
+            }
+            deletion.await()
+            result.join()
+            assertTrue(result.isCancelled)
+            assertEquals(listOf("provisional"), updates)
+            val unload = world.events.indexOf("speech.unload")
+            assertTrue(world.events.indexOf("native.released") in 0 until unload)
+            assertTrue(world.events.indexOf("mic.released") in 0 until unload)
+        }
+
+    @Test
+    fun `background cancellation during a cold load releases the microphone before unloading`() =
+        runTest {
+            val world = world()
+            world.speech.allowDictationLoad = CompletableDeferred()
+            val releaseMic = CompletableDeferred<Unit>()
+            val dictation =
+                async {
+                    world.dictate(capture = {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            withContext(NonCancellable) { releaseMic.await() }
+                            world.events += "mic.released"
+                        }
+                    })
+                }
+            runCurrent()
+            try {
+                world.visibility.state.value = false
+                runCurrent()
+                assertFalse("Unload overtook microphone cleanup during a cold load", "speech.unload" in world.events)
+            } finally {
+                releaseMic.complete(Unit)
+            }
+            dictation.join()
+            runCurrent()
+            assertTrue(dictation.isCancelled)
+            assertEquals(listOf("mic.released", "speech.unload"), world.events.takeLast(2))
+        }
+
     private fun TestScope.world(
         unloadDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
     ): World {
@@ -265,6 +386,11 @@ class AiExecutionCoordinatorTest {
         val visibility: FakeVisibility,
         val events: MutableList<String>,
     ) {
+        suspend fun dictate(
+            capture: suspend (emit: (ShortArray) -> Unit) -> Unit,
+            onUpdate: (TinyAsrDictationUpdate) -> Unit = {},
+        ): String = coordinator.dictate(TRANSCRIPTION_ID, File("tiny.bin"), 4, { true }, capture, onUpdate)
+
         suspend fun transcribe(
             modelId: String = TRANSCRIPTION_ID,
             onProgress: (Int) -> Unit = {},
@@ -322,6 +448,8 @@ class AiExecutionCoordinatorTest {
         private val events: MutableList<String>,
     ) : SpeechModelRuntime {
         var blockTranscription = false
+        var allowDictationLoad: CompletableDeferred<Unit>? = null
+        var dictation: (suspend (Flow<ShortArray>, (TinyAsrDictationUpdate) -> Unit) -> String)? = null
         val transcriptionStarted = CompletableDeferred<Unit>()
         val allowTranscription = CompletableDeferred<Unit>()
         val allowTranscriptionCleanup = CompletableDeferred<Unit>()
@@ -341,10 +469,16 @@ class AiExecutionCoordinatorTest {
         override suspend fun load(
             modelFile: File,
             capability: AiModelCapability,
+            tinyAsrOnly: Boolean,
         ) {
             check(residentFile == null) { "Previous model has not been unloaded" }
             residentFile = modelFile
-            events += "speech.load:${modelFile.name}"
+            if (tinyAsrOnly) {
+                events += "speech.load-only-tinyasr:${modelFile.name}"
+                allowDictationLoad?.await()
+            } else {
+                events += "speech.load:${modelFile.name}"
+            }
         }
 
         override suspend fun transcribe(
@@ -368,6 +502,15 @@ class AiExecutionCoordinatorTest {
             }
             onProgress(100)
             return "transcript"
+        }
+
+        override suspend fun dictate(
+            chunks: Flow<ShortArray>,
+            cpuThreads: Int,
+            onUpdate: (TinyAsrDictationUpdate) -> Unit,
+        ): String {
+            checkNotNull(residentFile)
+            return checkNotNull(dictation)(chunks, onUpdate)
         }
 
         override fun unload() {

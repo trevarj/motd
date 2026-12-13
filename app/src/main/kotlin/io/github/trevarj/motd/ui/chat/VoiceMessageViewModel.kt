@@ -44,6 +44,7 @@ import io.github.trevarj.motd.audio.PcmAudioException
 import io.github.trevarj.motd.audio.PcmAudioFailureKind
 import io.github.trevarj.motd.audio.VOICE_AMPLITUDE_INTERVAL_MS
 import io.github.trevarj.motd.audio.VoiceConfig
+import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.audio.VoiceMessageSender
 import io.github.trevarj.motd.audio.VoicePrefs
 import io.github.trevarj.motd.audio.VoiceRecorder
@@ -264,6 +265,7 @@ class VoiceMessageViewModel
             )
         val state: StateFlow<VoiceMessageUiState> = _state.asStateFlow()
         val playbackState = playbackController.state
+        internal val lastInputMode = prefs.lastInputMode.stateIn(viewModelScope, SharingStarted.Eagerly, VoiceInputMode.MESSAGE)
         private val config = prefs.config.stateIn(viewModelScope, SharingStarted.Eagerly, VoiceConfig())
         private var timerJob: Job? = null
         private var sendJob: Job? = null
@@ -320,6 +322,7 @@ class VoiceMessageViewModel
                     error = null,
                 )
             }
+            viewModelScope.launch { prefs.rememberInputMode(VoiceInputMode.MESSAGE) }
             if (active.processingFallback) {
                 viewModelScope.launch {
                     if (prefs.takeNoiseFallbackNotice()) {

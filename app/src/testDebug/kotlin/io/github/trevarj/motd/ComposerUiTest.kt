@@ -2212,7 +2212,7 @@ class ComposerUiTest {
         assertTrue(voice.fetchSemanticsNode().boundsInRoot.right <= field.fetchSemanticsNode().boundsInRoot.left)
         voice.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(1_000)
-        voice.performTouchInput {
+        compose.onNodeWithTag("composer_voice_hold").performTouchInput {
             moveBy(Offset(80.dp.toPx(), 0f))
             up()
         }
@@ -2295,7 +2295,7 @@ class ComposerUiTest {
 
         compose.onNodeWithTag("chat_composer_voice").performTouchInput { down(Offset(1.dp.toPx(), center.y)) }
         compose.mainClock.advanceTimeBy(1_000)
-        compose.onNodeWithTag("chat_composer_voice").performTouchInput { up() }
+        compose.onNodeWithTag("composer_voice_hold").performTouchInput { up() }
         compose.runOnIdle {
             assertEquals(1, holds)
             assertEquals(1, starts)

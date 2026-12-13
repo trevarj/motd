@@ -6,6 +6,7 @@ import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.attachment.finalizeRecordedOpus
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -16,7 +17,9 @@ class AndroidVoiceRecorder
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        private val microphone: MicrophoneArbiter,
     ) : VoiceRecorder {
+        private var microphoneLease: Closeable? = null
         private var recorder: MediaRecorder? = null
         private var active: ActiveVoiceRecording? = null
         private var peaks = RecordingPeaks()
@@ -31,16 +34,24 @@ class AndroidVoiceRecorder
         ): ActiveVoiceRecording {
             check(recorder == null) { context.getString(R.string.voice_record_already_active) }
             val format = recordingFormat()
+            val lease = microphone.tryAcquire() ?: throw IllegalStateException(context.getString(R.string.voice_record_already_active))
             return try {
-                startRecorder(format, profile, nowMs, processingFallback = false)
-            } catch (processedError: Exception) {
-                if (!profile.noiseReduction) throw processedError
-                try {
-                    startRecorder(format, profile.copy(noiseReduction = false), nowMs, processingFallback = true)
-                } catch (naturalError: Exception) {
-                    naturalError.addSuppressed(processedError)
-                    throw naturalError
-                }
+                val recording =
+                    try {
+                        startRecorder(format, profile, nowMs, processingFallback = false)
+                    } catch (processedError: Exception) {
+                        if (!profile.noiseReduction) throw processedError
+                        try {
+                            startRecorder(format, profile.copy(noiseReduction = false), nowMs, processingFallback = true)
+                        } catch (naturalError: Exception) {
+                            naturalError.addSuppressed(processedError)
+                            throw naturalError
+                        }
+                    }
+                microphoneLease = lease
+                recording
+            } finally {
+                if (microphoneLease !== lease) lease.close()
             }
         }
 
@@ -111,6 +122,8 @@ class AndroidVoiceRecorder
                     runCatching { mediaRecorder.release() }
                     started.file.delete()
                     return null
+                } finally {
+                    releaseMicrophone()
                 }
                 val duration = (nowMs - started.startedAtMs).coerceAtLeast(0L)
                 val size = started.file.length()
@@ -144,8 +157,15 @@ class AndroidVoiceRecorder
             runCatching { mediaRecorder?.stop() }
             runCatching { mediaRecorder?.reset() }
             runCatching { mediaRecorder?.release() }
+            releaseMicrophone()
             started?.file?.delete()
             peaks = RecordingPeaks()
+        }
+
+        private fun releaseMicrophone() {
+            val lease = microphoneLease
+            microphoneLease = null
+            lease?.close()
         }
 
         private data class Format(

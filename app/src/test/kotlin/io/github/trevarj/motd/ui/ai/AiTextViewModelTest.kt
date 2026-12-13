@@ -30,6 +30,7 @@ import io.github.trevarj.motd.ai.text.TextOperation
 import io.github.trevarj.motd.ai.text.TextTermination
 import io.github.trevarj.motd.ai.text.TextTransformRequest
 import io.github.trevarj.motd.ai.text.TextTransformResult
+import io.github.trevarj.motd.ai.whisper.TinyAsrDictationUpdate
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -150,12 +151,19 @@ class AiTextViewModelTest {
                 override suspend fun load(
                     modelFile: File,
                     capability: AiModelCapability,
+                    tinyAsrOnly: Boolean,
                 ) = Unit
 
                 override suspend fun transcribe(
                     pcmWav: File,
                     request: AiTranscriptionRequest,
                     onProgress: (Int) -> Unit,
+                ) = error("speech")
+
+                override suspend fun dictate(
+                    chunks: Flow<ShortArray>,
+                    cpuThreads: Int,
+                    onUpdate: (TinyAsrDictationUpdate) -> Unit,
                 ) = error("speech")
 
                 override fun unload() = Unit

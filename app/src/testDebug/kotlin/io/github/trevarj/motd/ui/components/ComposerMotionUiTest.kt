@@ -9,11 +9,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
@@ -24,11 +28,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -155,6 +161,67 @@ class ComposerMotionUiTest {
         assertEquals(editor.id, field.fetchSemanticsNode().id)
         assertEquals(bounds, field.fetchSemanticsNode().boundsInRoot)
         compose.runOnIdle { assertEquals(selection, draft) }
+    }
+
+    private fun mountDictation() {
+        var finishing by mutableStateOf(false)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Composer(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    onSend = {},
+                    enabled = true,
+                    // No pill rim or provisional words: only the label can change these pixels.
+                    composerStyle = ComposerStyle.LARGE,
+                    dictation = ComposerDictationActions({}, { finishing = true }, {}, !finishing, finishing),
+                )
+            }
+        }
+    }
+
+    private fun hasListeningGlyphShimmer(): Boolean {
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithTag("composer_dictation_status")
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+        return layouts
+            .single()
+            .layoutInput
+            .text
+            .spanStyles
+            .any { it.item.brush is ShaderBrush }
+    }
+
+    @Test
+    fun listeningLightIsOnOneLiveRegionAndIsRemovedWhileFinishing() {
+        mountDictation()
+        val resources = RuntimeEnvironment.getApplication().resources
+        val status = compose.onNodeWithTag("composer_dictation_status")
+        val stop = compose.onNodeWithTag("composer_dictation_stop")
+        val cancel = compose.onNodeWithTag("composer_dictation_cancel")
+        status.assertTextEquals(resources.getString(R.string.composer_dictation_listening))
+        val live = status.fetchSemanticsNode()
+        assertEquals(LiveRegionMode.Polite, live.config[SemanticsProperties.LiveRegion])
+        val stopBounds = stop.fetchSemanticsNode().boundsInRoot
+        val cancelBounds = cancel.fetchSemanticsNode().boundsInRoot
+        assertTrue(hasListeningGlyphShimmer())
+
+        stop.performClick()
+        status.assertTextEquals(resources.getString(R.string.composer_dictation_finishing))
+        assertEquals(live.id, status.fetchSemanticsNode().id)
+        assertEquals(stopBounds, stop.fetchSemanticsNode().boundsInRoot)
+        assertEquals(cancelBounds, cancel.fetchSemanticsNode().boundsInRoot)
+        assertFalse(hasListeningGlyphShimmer())
+    }
+
+    @Test
+    fun listeningLightDoesNotAnimateWhenTheSystemDisablesMotion() {
+        scale.scaleFactor = 0f
+        mountDictation()
+        val status = compose.onNodeWithTag("composer_dictation_status")
+        status.assertTextEquals(RuntimeEnvironment.getApplication().resources.getString(R.string.composer_dictation_listening))
+        assertFalse(hasListeningGlyphShimmer())
     }
 
     @Test

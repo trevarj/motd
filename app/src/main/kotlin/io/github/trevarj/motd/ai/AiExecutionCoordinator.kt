@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.ai
 
+import io.github.trevarj.motd.ai.whisper.TinyAsrDictationUpdate
+import io.github.trevarj.motd.audio.PcmCaptureSession
 import io.github.trevarj.motd.di.ApplicationScope
 import io.github.trevarj.motd.di.DefaultDispatcher
 import io.github.trevarj.motd.service.AppVisibility
@@ -9,6 +11,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.joinAll
@@ -129,6 +132,41 @@ class AiExecutionCoordinator
             }
         }
 
+        internal suspend fun dictate(
+            modelId: String,
+            modelFile: File,
+            cpuThreads: Int,
+            isAuthorized: () -> Boolean,
+            capture: suspend (emit: (ShortArray) -> Unit) -> Unit,
+            onUpdate: (TinyAsrDictationUpdate) -> Unit,
+        ): String {
+            requireModelId(modelId)
+            val capability = AiModelCapability.TRANSCRIPTION
+            return withRegisteredOperation(modelId, capability, isAuthorized) {
+                coroutineScope {
+                    val audio = PcmCaptureSession(this, capture)
+                    executionMutex.withLock {
+                        currentCoroutineContext().ensureActive()
+                        if (!isAuthorized()) throw CancellationException("Dictation configuration changed")
+                        ensureResident(modelId, modelFile, capability, tinyAsrOnly = true, onLoadFailure = audio::cancelAndJoin)
+                        try {
+                            if (!isAuthorized()) throw CancellationException("Dictation configuration changed")
+                            val operation = currentCoroutineContext()[Job]!!
+                            val result =
+                                speechRuntime.dictate(audio.chunks, cpuThreads) { update ->
+                                    if (operation.isActive) onUpdate(update)
+                                }
+                            currentCoroutineContext().ensureActive()
+                            result
+                        } finally {
+                            // A model switch or unload cannot overtake the stream and mic cleanup.
+                            audio.cancelAndJoin()
+                        }
+                    }
+                }
+            }
+        }
+
         suspend fun transform(
             modelId: String,
             modelFile: File,
@@ -181,6 +219,8 @@ class AiExecutionCoordinator
             modelId: String,
             modelFile: File,
             capability: AiModelCapability,
+            tinyAsrOnly: Boolean = false,
+            onLoadFailure: suspend () -> Unit = {},
         ) {
             if (residentModelId == modelId && residentCapability == capability && residentReady) return
             unloadResident()
@@ -190,7 +230,7 @@ class AiExecutionCoordinator
             residentReady = false
             try {
                 when (capability) {
-                    AiModelCapability.TRANSCRIPTION -> speechRuntime.load(modelFile, capability)
+                    AiModelCapability.TRANSCRIPTION -> speechRuntime.load(modelFile, capability, tinyAsrOnly)
                     AiModelCapability.TEXT_TOOLS -> textRuntime.load(modelFile)
                 }
                 residentReady = true
@@ -198,6 +238,7 @@ class AiExecutionCoordinator
             } catch (failure: Throwable) {
                 residentReady = false
                 try {
+                    onLoadFailure()
                     unloadResident()
                 } catch (cleanupFailure: Throwable) {
                     failure.addSuppressed(cleanupFailure)
@@ -226,15 +267,22 @@ class AiExecutionCoordinator
             isAuthorized: () -> Boolean = { true },
             block: suspend () -> T,
         ): T =
-            kotlinx.coroutines.coroutineScope {
-                val operation =
-                    async(start = CoroutineStart.LAZY) {
-                        executionMutex.withLock {
-                            currentCoroutineContext().ensureActive()
-                            if (!isAuthorized()) throw CancellationException("Text configuration changed")
-                            block()
-                        }
-                    }
+            withRegisteredOperation(modelId, capability, isAuthorized) {
+                executionMutex.withLock {
+                    currentCoroutineContext().ensureActive()
+                    if (!isAuthorized()) throw CancellationException("Text configuration changed")
+                    block()
+                }
+            }
+
+        private suspend fun <T> withRegisteredOperation(
+            modelId: String,
+            capability: AiModelCapability,
+            isAuthorized: () -> Boolean,
+            block: suspend () -> T,
+        ): T =
+            coroutineScope {
+                val operation = async(start = CoroutineStart.LAZY) { block() }
                 val accepted =
                     synchronized(registryLock) {
                         if (!appVisibility.onScreen.value) acceptingOperations = false

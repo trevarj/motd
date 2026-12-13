@@ -30,8 +30,11 @@ data class VoiceConfig(
     val noiseReduction: Boolean = true,
 )
 
+enum class VoiceInputMode { MESSAGE, DICTATION }
+
 private val Context.voiceDataStore by preferencesDataStore("voice")
 private val CONFIG = stringPreferencesKey("config_v1")
+private val LAST_INPUT_MODE = stringPreferencesKey("last_input_mode")
 private val NOISE_FALLBACK_NOTICED = booleanPreferencesKey("noise_fallback_noticed")
 
 @Singleton
@@ -51,6 +54,16 @@ class VoicePrefs
             store.data.map { prefs ->
                 prefs[CONFIG]?.let(::decode)?.getOrNull() ?: VoiceConfig()
             }
+
+        internal val lastInputMode: Flow<VoiceInputMode> =
+            store.data.map { prefs ->
+                val savedMode = prefs[LAST_INPUT_MODE]
+                VoiceInputMode.entries.firstOrNull { it.name == savedMode } ?: VoiceInputMode.MESSAGE
+            }
+
+        internal suspend fun rememberInputMode(mode: VoiceInputMode) {
+            store.edit { it[LAST_INPUT_MODE] = mode.name }
+        }
 
         suspend fun setEncryptionDefault(enabled: Boolean) {
             store.edit { prefs ->

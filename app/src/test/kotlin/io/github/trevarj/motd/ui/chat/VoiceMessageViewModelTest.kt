@@ -37,6 +37,7 @@ import io.github.trevarj.motd.audio.LocalPcmAudioLease
 import io.github.trevarj.motd.audio.PcmAudioException
 import io.github.trevarj.motd.audio.PcmAudioFailureKind
 import io.github.trevarj.motd.audio.VoiceConfig
+import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.audio.VoiceMessageSender
 import io.github.trevarj.motd.audio.VoicePrefs
 import io.github.trevarj.motd.audio.VoiceRecorder
@@ -107,6 +108,31 @@ class VoiceMessageViewModelTest {
             assertFalse(tracker.recording.value)
             assertNull(vm.state.value.recording)
             assertNotNull(vm.state.value.error)
+        }
+
+    @Test
+    fun `successful voice capture remembers its mode without replacing an earlier mode on a microphone failure`() =
+        voiceTest {
+            val prefs = VoicePrefs(ApplicationProvider.getApplicationContext<Context>())
+            prefs.rememberInputMode(VoiceInputMode.DICTATION)
+            val unavailable =
+                object : VoiceRecorder by FakeRecorder {
+                    override fun start(
+                        profile: VoiceRecordingProfile,
+                        nowMs: Long,
+                    ): ActiveVoiceRecording = throw IOException("microphone busy")
+                }
+            val failed = fixture(Harness(), recorder = unavailable)
+            failed.startRecording(locked = true)
+            runCurrent()
+            assertNull(failed.state.value.recording)
+            assertEquals(VoiceInputMode.DICTATION, prefs.lastInputMode.first())
+
+            val opened = fixture(Harness(), recorder = RecordingRecorder())
+            opened.startRecording(locked = true)
+            assertTrue(requireNotNull(opened.state.value.recording).locked)
+            assertEquals(VoiceInputMode.MESSAGE, prefs.lastInputMode.first { it == VoiceInputMode.MESSAGE })
+            opened.cancelRecording()
         }
 
     @Test

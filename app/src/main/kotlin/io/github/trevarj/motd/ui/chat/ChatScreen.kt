@@ -236,6 +236,7 @@ import io.github.trevarj.motd.audio.CachedAudioMetadata
 import io.github.trevarj.motd.audio.ReadAloudSelection
 import io.github.trevarj.motd.audio.ReadAloudState
 import io.github.trevarj.motd.audio.ReadAloudVoices
+import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.audio.VoiceSendProgress
 import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.avatar.ConversationAvatarOutcome
@@ -306,6 +307,7 @@ import io.github.trevarj.motd.ui.components.AvatarEditorSheet
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ChannelNotificationSheet
 import io.github.trevarj.motd.ui.components.Composer
+import io.github.trevarj.motd.ui.components.ComposerMicGlyph
 import io.github.trevarj.motd.ui.components.ComposerReply
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.components.HistorySyncSpinner
@@ -490,6 +492,7 @@ internal fun ChatScreen(
     viewModel: ChatViewModel = hiltViewModel(),
     voiceViewModel: VoiceMessageViewModel = hiltViewModel(),
     aiTextViewModel: AiTextViewModel = hiltViewModel(),
+    dictationViewModel: DictationViewModel = hiltViewModel(),
     onOpenAiSetup: () -> Unit = {},
     onOpenConversationList: (() -> Unit)? = null,
     pageCache: io.github.trevarj.motd.data.repo.ChatPageCache? = null,
@@ -601,6 +604,7 @@ internal fun ChatScreen(
     val readAloudConfig by viewModel.readAloudConfig.collectAsStateWithLifecycle()
     val readAloudVoices by viewModel.readAloudVoices.collectAsStateWithLifecycle()
     val voiceState by voiceViewModel.state.collectAsStateWithLifecycle()
+    val voiceInputMode by voiceViewModel.lastInputMode.collectAsStateWithLifecycle()
     val aiTextState by aiTextViewModel.state.collectAsStateWithLifecycle()
     val aiLabsState by aiTextViewModel.labsState.collectAsStateWithLifecycle()
     var managingAiStyles by remember { mutableStateOf(false) }
@@ -609,13 +613,18 @@ internal fun ChatScreen(
     }
     val context = LocalContext.current
     val voicePermissionGate =
-        remember(context, voiceViewModel) {
+        remember(context, voiceViewModel, dictationViewModel) {
             VoiceRecordingPermissionGate(
                 permissionGranted = {
                     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                         PackageManager.PERMISSION_GRANTED
                 },
-                onStart = voiceViewModel::startRecording,
+                onStart = { locked ->
+                    when (dictationViewModel.state.value) {
+                        is DictationState.Listening, is DictationState.Finishing -> Unit
+                        else -> voiceViewModel.startRecording(locked)
+                    }
+                },
                 onDenied = voiceViewModel::recordingPermissionDenied,
             )
         }
@@ -637,7 +646,9 @@ internal fun ChatScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val windowActive = LocalChatWindowActive.current
     var destinationResumed by remember(lifecycleOwner) { mutableStateOf(false) }
-    DisposableEffect(lifecycleOwner, viewModel, voiceViewModel, aiTextViewModel, windowActive) {
+    val voiceSwitchScope = rememberCoroutineScope()
+    val captureForeground by rememberUpdatedState(destinationResumed && windowActive)
+    DisposableEffect(lifecycleOwner, viewModel, voiceViewModel, aiTextViewModel, dictationViewModel, windowActive) {
         val gate =
             ChatForegroundLifecycleGate(
                 onResume = {
@@ -648,6 +659,7 @@ internal fun ChatScreen(
                     destinationResumed = false
                     viewModel.onPause()
                     voiceViewModel.stopForBackground()
+                    dictationViewModel.cancel()
                     aiTextViewModel.close()
                     viewModel.invalidateAiDraftTransform()
                 },
@@ -966,6 +978,30 @@ internal fun ChatScreen(
         onVoiceDestinationSelected = voiceViewModel::setDestination,
         onVoiceErrorDismissed = voiceViewModel::clearError,
         onVoiceNoticeDismissed = voiceViewModel::clearNotice,
+        dictation =
+            ChatDictationUi(
+                available = dictationViewModel.available,
+                foreground = destinationResumed && windowActive,
+                state = dictationViewModel.state,
+                start = {
+                    val voice = voiceViewModel.state.value
+                    if (voice.staged == null && !voice.sending) {
+                        dictationViewModel.start {
+                            if (voice.recording != null) voiceViewModel.cancelRecording()
+                        }
+                    }
+                },
+                stop = dictationViewModel::stop,
+                cancel = dictationViewModel::cancel,
+                consumeResult = dictationViewModel::consumeResult,
+                lastVoiceInputMode = voiceInputMode,
+                onSwitchToVoiceRecording = {
+                    voiceSwitchScope.launch {
+                        dictationViewModel.awaitCaptureRelease()
+                        if (captureForeground && dictationViewModel.state.value == DictationState.Idle) startVoiceRecording(locked = true)
+                    }
+                },
+            ),
         composerRequests =
             remember(bufferId, viewModel, composerPrefillRequest, sharedAttachmentRevision, destinationResumed) {
                 if (!destinationResumed) return@remember ChatComposerRequests()
@@ -1568,6 +1604,7 @@ internal fun ChatContent(
     onVoiceDestinationSelected: (io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit = {},
     onVoiceErrorDismissed: () -> Unit = {},
     onVoiceNoticeDismissed: () -> Unit = {},
+    dictation: ChatDictationUi? = null,
     reactionChips: (String) -> List<io.github.trevarj.motd.ui.components.ReactionChip> = { emptyList() },
     replyPreview: (ReplyTarget) -> StateFlow<io.github.trevarj.motd.ui.components.ReplyPreviewData?> = {
         kotlinx.coroutines.flow.MutableStateFlow(null)
@@ -2211,15 +2248,17 @@ internal fun ChatContent(
         }
         var shortcutsOpen by remember(traceBufferId) { mutableStateOf(false) }
         var composerOverlayOpen by remember { mutableStateOf(false) }
+        var voiceGestureHeld by remember(traceBufferId) { mutableStateOf(false) }
         val scheduleFocus = LocalFocusManager.current
         val scheduleKeyboard = LocalSoftwareKeyboardController.current
         var scheduledDraft by remember(traceBufferId) { mutableStateOf<ScheduledDraft?>(null) }
         val showScheduleActions =
             scheduledComposer != null && buffer != null &&
                 (buffer.type == BufferType.CHANNEL || buffer.type == BufferType.QUERY)
-        val scheduleAttachmentPending =
+        val unfinishedAttachment =
             attachmentSheetOpen || attachmentBatch != null || sharedFile != null ||
-                voiceState.recording != null || voiceState.staged != null || voiceState.sending
+                voiceState.staged != null || voiceState.sending
+        val scheduleAttachmentPending = unfinishedAttachment || voiceState.recording != null
 
         fun scheduleDraftRejection(text: String): Int? =
             when {
@@ -4259,20 +4298,36 @@ internal fun ChatContent(
                 36.dp + (TopAppBarDefaults.TopAppBarExpandedHeight - 36.dp) * headerExpansion.value < 48.dp
             }
         }
-        val ordinaryChat =
+        val ordinaryChatOrVoiceRecording =
             !keyboardOverlayOpen && !overflowOpen && !datePickerOpen && !shortcutsOpen && activeSelectionId == null && sheetRequest == null &&
                 !conversationLayoutSheetOpen && !notificationSheetOpen && !presenceModeSheetOpen && !historySyncModeSheetOpen &&
-                !longDraftPrompt && scheduledDraft == null && !scheduleAttachmentPending &&
+                !longDraftPrompt && scheduledDraft == null && !unfinishedAttachment &&
                 !readAloudOptionsOpen && redactionTarget == null && reactionPickerTarget == null && translationTarget == null &&
                 forwardState == null && aiTextState == AiTextUiState.Closed && !ebooksOffersOpen && !ebooksHelpOpen &&
                 ebooksResults == null && ebooksResultsError == null && pendingDccAccept == null
+        val ordinaryChat = ordinaryChatOrVoiceRecording && voiceState.recording == null
         val travelEnabled = sendHandoff != null && (buffer?.type == BufferType.CHANNEL || buffer?.type == BufferType.QUERY)
         val sendTravel =
             remember(travelEnabled, traceBufferId, presentationVisit, conversationLayout.effective) {
                 if (travelEnabled) SendTravel() else null
             }
         val travelMayStart by rememberUpdatedState(ordinaryChat && timelineVisible && initialPositionSettled && payloadAllowed)
-        val keyboardBlocked = !ordinaryChat || composerOverlayOpen || callInviteOpen
+        val dictationBlockingKeyboard =
+            if (dictation != null) {
+                val session = dictation.state.collectAsStateWithLifecycle()
+                val busy by remember(session) {
+                    derivedStateOf {
+                        when (session.value) {
+                            is DictationState.Listening, is DictationState.Finishing, is DictationState.Finished -> true
+                            else -> false
+                        }
+                    }
+                }
+                busy
+            } else {
+                false
+            }
+        val keyboardBlocked = !ordinaryChat || composerOverlayOpen || callInviteOpen || dictationBlockingKeyboard
         DisposableEffect(keyboardBlocked, onKeyboardBlockedChange) {
             onKeyboardBlockedChange(keyboardBlocked)
             onDispose { if (keyboardBlocked) onKeyboardBlockedChange(false) }
@@ -5016,6 +5071,27 @@ internal fun ChatContent(
                                             showAutocomplete = true
                                         }
                                     }
+                                    val dictationProjection =
+                                        if (dictation != null && temporaryShare == null) {
+                                            val conversation = buffer?.type == BufferType.CHANNEL || buffer?.type == BufferType.QUERY
+                                            rememberDictationProjection(
+                                                bufferId = traceBufferId,
+                                                dictation = dictation,
+                                                value = composerText,
+                                                eligible =
+                                                    ordinaryChatOrVoiceRecording && !callInviteOpen && composerEnabled && composerDraft.hydrated &&
+                                                        conversation,
+                                                snackbar = snackbarHostState,
+                                                onSwitchToVoiceRecording = dictation.onSwitchToVoiceRecording.takeIf { voiceEnabled },
+                                                onCommit = {
+                                                    composerText = it
+                                                    onDraftChanged(it.text)
+                                                },
+                                            )
+                                        } else {
+                                            null
+                                        }
+                                    val dictationActive = dictationProjection?.active == true
                                     // Keyed on the buffer like the sibling composer state so the panel's held exit
                                     // content never leaks across a buffer switch.
                                     key(traceBufferId) {
@@ -5031,6 +5107,8 @@ internal fun ChatContent(
                                             onToggleEncryption = onVoiceToggleEncryption,
                                             onDestinationSelected = onVoiceDestinationSelected,
                                             onErrorDismissed = onVoiceErrorDismissed,
+                                            onSwitchToDictation = dictationProjection?.actions?.onStart?.takeUnless { dictationActive },
+                                            showRecordingControls = !voiceGestureHeld,
                                         )
                                     }
                                     // The buffer stays non-null while a rejoin animates the banner out, so the exiting
@@ -5110,8 +5188,10 @@ internal fun ChatContent(
                                     }
                                     Composer(
                                         value = composerText,
-                                        onAi = if (aiTextEnabled && plainIrcText(composerText.text).isNotBlank()) onAiComposer else null,
-                                        onValueChange = {
+                                        dictation = dictationProjection?.actions,
+                                        onAi = if (aiTextEnabled && !dictationActive && plainIrcText(composerText.text).isNotBlank()) onAiComposer else null,
+                                        onValueChange = valueChange@{
+                                            if (dictationActive) return@valueChange
                                             val previousText = composerText.text
                                             composerText = it
                                             if (it.text != previousText) {
@@ -5123,7 +5203,8 @@ internal fun ChatContent(
                                                 }
                                             }
                                         },
-                                        onSend = {
+                                        onSend = send@{
+                                            if (dictationActive) return@send
                                             val text = composerText.text
                                             if (plainIrcText(text).isNotBlank() && !isEbooksSearchOnly(text)) {
                                                 if (isLongDraft(text) && !isPhotoAlbumDraft(text)) {
@@ -5165,11 +5246,11 @@ internal fun ChatContent(
                                             }
                                         },
                                         enabled = composerEnabled,
-                                        sendEnabled = !isEbooksSearchOnly(composerText.text),
+                                        sendEnabled = !dictationActive && !isEbooksSearchOnly(composerText.text),
                                         onSchedule =
                                             openSchedule.takeIf {
-                                                showScheduleActions && buffer?.canScheduleMessage() == true && plainIrcText(composerText.text).isNotBlank() &&
-                                                    !isEbooksSearchOnly(composerText.text)
+                                                !dictationActive && showScheduleActions && buffer?.canScheduleMessage() == true &&
+                                                    plainIrcText(composerText.text).isNotBlank() && !isEbooksSearchOnly(composerText.text)
                                             },
                                         composerStyle = composerStyle,
                                         caretTrailStyle = composerCaretTrailStyle,
@@ -5224,8 +5305,13 @@ internal fun ChatContent(
                                             uploadCurrentDraftDirectly = true
                                             attachmentSheetOpen = true
                                         },
-                                        voiceEnabled = voiceEnabled && voiceState.staged == null && composerText.text.isBlank(),
+                                        voiceEnabled =
+                                            voiceEnabled && voiceState.staged == null &&
+                                                (composerText.text.isBlank() || dictationProjection?.actions != null),
+                                        voiceInputMode = dictation?.lastVoiceInputMode ?: VoiceInputMode.MESSAGE,
                                         voiceRecording = voiceState.recording != null,
+                                        voiceAmplitudes = voiceState.recording?.amplitudes,
+                                        onVoiceGestureHeldChange = { voiceGestureHeld = it },
                                         onVoiceHoldStart = onVoiceHoldStart,
                                         onVoiceAccessibilityStart = onVoiceAccessibilityStart,
                                         onVoiceHoldStop = onVoiceHoldStop,
@@ -5235,10 +5321,12 @@ internal fun ChatContent(
                                         completionNetworkId = state.buffer?.networkId,
                                         completionSource = remember(traceBufferId, memberNicks, recentSpeakers, nickNormalizer, isChannelBuffer) { Any() },
                                         onAutocompletePick = {
-                                            composerText = it
-                                            onDraftChanged(it.text)
+                                            if (!dictationActive) {
+                                                composerText = it
+                                                onDraftChanged(it.text)
+                                            }
                                         },
-                                        keyboardShortcutsEnabled = ordinaryChat,
+                                        keyboardShortcutsEnabled = ordinaryChat && !dictationActive,
                                         onKeyboardOverlayChanged = { composerOverlayOpen = it },
                                         onFieldPositioned = sendTravel?.let { travel -> { bounds -> travel.fieldBounds = bounds } },
                                     )
@@ -7328,6 +7416,8 @@ internal fun VoiceComposerPanel(
     onDestinationSelected: (io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit,
     onErrorDismissed: () -> Unit,
     modifier: Modifier = Modifier,
+    onSwitchToDictation: (() -> Unit)? = null,
+    showRecordingControls: Boolean = true,
 ) {
     var destinationSheet by remember { mutableStateOf(false) }
     val panelColor = MaterialTheme.colorScheme.secondaryContainer
@@ -7354,7 +7444,7 @@ internal fun VoiceComposerPanel(
     var lastStaged by remember { mutableStateOf(state.staged) }
     state.staged?.let { lastStaged = it }
     AnimatedVisibility(
-        visible = state.recording != null,
+        visible = state.recording != null && showRecordingControls,
         enter =
             expandVertically(animationSpec = MotdMotion.contentSize, expandFrom = Alignment.Top) +
                 fadeIn(MotdMotion.microFadeIn),
@@ -7385,23 +7475,17 @@ internal fun VoiceComposerPanel(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     VoiceRecordingTrace(amplitudes = state.recording?.amplitudes, ink = recordingInk)
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(if (recording.locked) R.string.voice_recording_locked else R.string.voice_recording),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            stringResource(
-                                if (recording.locked) R.string.voice_recording_locked_hint else R.string.voice_recording_hold_hint,
-                                formatAudioDuration(recording.elapsedMs),
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                    }
+                    Spacer(Modifier.weight(1f))
                     if (recording.locked) {
+                        if (state.recording != null && onSwitchToDictation != null) {
+                            IconButton(onClick = onSwitchToDictation, modifier = Modifier.testTag("voice_switch_to_dictation")) {
+                                ComposerMicGlyph(
+                                    mode = VoiceInputMode.DICTATION,
+                                    contentDescription = stringResource(R.string.voice_recording_discard_and_dictate),
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                            }
+                        }
                         IconButton(onClick = onCancelRecording, modifier = Modifier.testTag("voice_cancel_locked")) {
                             Icon(Icons.Filled.Delete, stringResource(R.string.voice_recording_cancel))
                         }
@@ -7409,15 +7493,11 @@ internal fun VoiceComposerPanel(
                             Icon(Icons.Filled.Stop, stringResource(R.string.voice_recording_review), tint = recordingInk)
                         }
                     } else {
-                        Column(
-                            // Match IconButton's 48 dp slot so locking swaps controls without
-                            // changing the recording strip's height.
+                        Box(
                             modifier = Modifier.size(48.dp).testTag("voice_lock_hint"),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                            contentAlignment = Alignment.Center,
                         ) {
                             Icon(Icons.Outlined.Lock, null, modifier = Modifier.size(20.dp))
-                            Text(stringResource(R.string.voice_recording_lock), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
