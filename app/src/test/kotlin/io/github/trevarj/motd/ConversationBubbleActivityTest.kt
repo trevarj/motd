@@ -23,7 +23,7 @@ class ConversationBubbleActivityTest {
                 context,
                 0,
                 ConversationBubbleActivity.intent(context, roomId),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
 
         val first = pending(7)

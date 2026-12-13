@@ -375,7 +375,10 @@ class RequiredHeadlessE2eTest {
                 assertTrue(!bubble.autoExpandBubble)
                 assertTrue(!bubble.isNotificationSuppressed)
                 val pendingIntent = checkNotNull(bubble.intent)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) assertTrue(pendingIntent.isActivity)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    assertTrue(pendingIntent.isActivity)
+                    assertTrue(!pendingIntent.isImmutable)
+                }
                 bubbleContent = pendingIntent
             }
             val actions = checkNotNull(notification.actions)

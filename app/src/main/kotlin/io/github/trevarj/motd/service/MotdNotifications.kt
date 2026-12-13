@@ -1238,7 +1238,7 @@ class MotdNotifications
                     context,
                     0,
                     ConversationBubbleActivity.intent(context, room.id),
-                    PendingIntent.FLAG_IMMUTABLE,
+                    PendingIntent.FLAG_MUTABLE,
                 )
             return NotificationCompat.BubbleMetadata
                 .Builder(pendingIntent, icon)

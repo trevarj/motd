@@ -436,7 +436,8 @@ class MotdNotificationsAlertingTest {
         assertEquals(expanded, metadata.autoExpandBubble)
         assertEquals(suppressed, metadata.isNotificationSuppressed)
         val pending = shadowOf(requireNotNull(metadata.intent))
-        assertTrue(pending.flags and PendingIntent.FLAG_IMMUTABLE != 0)
+        assertTrue(pending.flags and PendingIntent.FLAG_MUTABLE != 0)
+        assertFalse(pending.flags and PendingIntent.FLAG_IMMUTABLE != 0)
         assertEquals(ConversationBubbleActivity::class.java.name, pending.savedIntent.component?.className)
         assertEquals(bufferId, bubbleRoomId(pending.savedIntent))
     }
