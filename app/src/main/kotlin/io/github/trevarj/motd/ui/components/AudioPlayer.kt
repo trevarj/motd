@@ -8,6 +8,7 @@ import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -38,7 +38,6 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -56,11 +55,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.AnnotatedString
@@ -78,7 +81,6 @@ import io.github.trevarj.motd.audio.AudioPlaybackOrigin
 import io.github.trevarj.motd.audio.AudioPlaybackRequest
 import io.github.trevarj.motd.audio.AudioPlaybackState
 import io.github.trevarj.motd.audio.AudioWaveform
-import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.ui.chat.VoiceTranscriptFailureKind
 import io.github.trevarj.motd.ui.chat.VoiceTranscriptState
@@ -98,6 +100,10 @@ import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
 private const val MAX_COLLAPSED_AUDIO_PLAYERS = 3
 private const val TRANSCRIPT_PREVIEW_LINES = 3
+private val AudioTranscriptionMarkSize = 20.dp
+private val AudioFooterTopPadding = 2.dp
+private val AudioFooterBottomPadding = 8.dp
+private val AudioFooterPadding = Modifier.padding(top = AudioFooterTopPadding, bottom = AudioFooterBottomPadding)
 
 @Composable
 fun AudioAttachmentPlayers(
@@ -116,7 +122,7 @@ fun AudioAttachmentPlayers(
     pending: Boolean = false,
     failed: Boolean = false,
     onInspectCache: (AudioAttachment) -> Unit = {},
-    onLongPress: (() -> Unit)? = null,
+    onMessageActions: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     reactions: List<ReactionChip> = emptyList(),
@@ -130,17 +136,9 @@ fun AudioAttachmentPlayers(
     sourceWrapper: (@Composable (index: Int, content: @Composable () -> Unit) -> Unit)? = null,
     trailingContent: (@Composable (Color) -> Unit)? = null,
     detailsEnabled: Boolean = true,
-    showTimestampTranscription: Boolean = formattedTime != null,
-    revealPlaybackId: String? = null,
+    inlineTranscriptionEnabled: Boolean = true,
 ) {
     var expanded by remember(attachments) { mutableStateOf(false) }
-    if (revealPlaybackId != null && !expanded && attachments.size > MAX_COLLAPSED_AUDIO_PLAYERS) {
-        LaunchedEffect(attachments, revealPlaybackId) {
-            if (attachments.indexOfFirst { it.playbackId == revealPlaybackId } >= MAX_COLLAPSED_AUDIO_PLAYERS) {
-                expanded = true
-            }
-        }
-    }
     val visible = if (expanded) attachments else attachments.take(MAX_COLLAPSED_AUDIO_PLAYERS)
     Column(
         modifier =
@@ -172,15 +170,16 @@ fun AudioAttachmentPlayers(
                         transcriptionReady = transcriptionReady,
                         onTranscribe = onTranscribe,
                         onCancelTranscription = onCancelTranscription,
-                        showTimestampTranscription = showTimestampTranscription,
-                        formattedTime = formattedTime,
+                        inlineTranscriptionEnabled = inlineTranscriptionEnabled,
+                        formattedTime = formattedTime.takeIf { index == 0 },
+                        isSelf = isSelf,
                         pending = pending,
                         failed = failed,
                         onInspectCache = onInspectCache,
                         onToggle = onToggle,
                         onSeek = onSeek,
                         detailsEnabled = detailsEnabled,
-                        onLongPress = onLongPress,
+                        onMessageActions = onMessageActions,
                         onClick = onClick,
                         onClickLabel = onClickLabel,
                         sourceWrapper = sourceWrapper?.let { wrapper -> { content -> wrapper(index, content) } },
@@ -188,8 +187,7 @@ fun AudioAttachmentPlayers(
                         modifier =
                             Modifier
                                 .fillMaxWidth(0.82f)
-                                .widthIn(max = 320.dp)
-                                .testTag("audio_player"),
+                                .widthIn(max = 320.dp),
                     )
                 }
                 if (!expanded && attachments.size > MAX_COLLAPSED_AUDIO_PLAYERS) {
@@ -220,13 +218,14 @@ private fun AudioAttachmentPlayer(
     cacheStatus: AudioCacheStatus,
     dimmed: Boolean,
     formattedTime: String?,
+    isSelf: Boolean,
     pending: Boolean,
     failed: Boolean,
     onInspectCache: (AudioAttachment) -> Unit,
     onToggle: (AudioAttachment, Long?) -> Unit,
     onSeek: (AudioAttachment, Long) -> Unit,
     detailsEnabled: Boolean,
-    onLongPress: (() -> Unit)?,
+    onMessageActions: (() -> Unit)?,
     onClick: (() -> Unit)?,
     onClickLabel: String?,
     modifier: Modifier = Modifier,
@@ -235,7 +234,7 @@ private fun AudioAttachmentPlayer(
     transcriptionReady: Boolean,
     onTranscribe: ((AudioPlaybackRequest, Boolean) -> Unit)?,
     onCancelTranscription: (String) -> Unit,
-    showTimestampTranscription: Boolean,
+    inlineTranscriptionEnabled: Boolean,
     sourceWrapper: (@Composable (content: @Composable () -> Unit) -> Unit)?,
     trailingContent: (@Composable (Color) -> Unit)?,
 ) {
@@ -265,8 +264,14 @@ private fun AudioAttachmentPlayer(
     var confirmHttp by remember(attachment.playbackId) { mutableStateOf(false) }
     val transcriptionAvailable = transcriptionEnabled && detailsEnabled && attachment.supportsTranscription
     val showTranscriptionAction =
-        showTimestampTranscription && transcriptionAvailable && transcriptionReady && onTranscribe != null &&
-            attachment.canStartAudioTranscription(transcript, duration)
+        inlineTranscriptionEnabled && transcriptionAvailable && transcriptionReady && onTranscribe != null &&
+            transcript == null && attachment.transcriptionLimitFailure(duration) == null
+    val detailsLabel =
+        if (detailsEnabled) {
+            stringResource(if (attachment.voice) R.string.voice_message_details else R.string.audio_player_details)
+        } else {
+            null
+        }
 
     LaunchedEffect(attachment.playbackId) {
         onInspectCache(attachment)
@@ -276,10 +281,17 @@ private fun AudioAttachmentPlayer(
         modifier = modifier,
         color = playerColor,
         sourceModifier =
-            Modifier.combinedClickable(
-                onClick = onClick ?: {},
-                onClickLabel = onClickLabel,
-                onLongClick = (onLongPress ?: { showDetails = true }).takeIf { detailsEnabled },
+            Modifier.testTag("audio_player").then(
+                if (detailsEnabled || onClick != null) {
+                    Modifier.combinedClickable(
+                        onClick = onClick ?: {},
+                        onClickLabel = onClickLabel,
+                        onLongClickLabel = detailsLabel,
+                        onLongClick = if (detailsEnabled) ({ showDetails = true }) else null,
+                    )
+                } else {
+                    Modifier
+                },
             ),
         sourceWrapper = sourceWrapper,
         transcription =
@@ -299,67 +311,55 @@ private fun AudioAttachmentPlayer(
                 null
             },
         trailingContent = trailingContent,
-    ) {
+    ) { railModifier ->
         AudioMessageRail(
+            modifier = railModifier,
             toggle = {
-                Box(Modifier.padding(start = 6.dp), contentAlignment = Alignment.Center) {
-                    AudioDockButton(
-                        icon =
-                            when {
-                                loading -> Icons.Filled.Close
-                                error != null -> Icons.Filled.Refresh
-                                playing -> Icons.Filled.Pause
-                                else -> Icons.Filled.PlayArrow
-                            },
-                        description = toggleLabel,
-                        tint = if (error == null) accent else errorInk,
-                        enabled = true,
-                        onClick = {
-                            if (attachment.cleartextHttp && !active) confirmHttp = true else onToggle(attachment, networkId)
+                AudioDockButton(
+                    icon =
+                        when {
+                            loading -> Icons.Filled.Close
+                            error != null -> Icons.Filled.Refresh
+                            playing -> Icons.Filled.Pause
+                            else -> Icons.Filled.PlayArrow
                         },
-                        loading = loading,
-                        loadingFraction = playbackState.loadingFraction.takeIf { loading },
-                        modifier = Modifier.testTag("audio_player_toggle"),
-                        faceModifier = Modifier.size(MotdSizes.touchTarget).testTag("audio_player_toggle_face"),
-                    )
-                    if (attachment.voice && playing && !loading && error == null && waveform != null) {
-                        RadialPlaybackWave(
-                            playbackId = attachment.playbackId,
-                            waveform = waveform,
-                            positionMs = position,
-                            durationMs = duration,
-                            modifier = Modifier.size(MotdSizes.touchTarget).testTag("audio_player_radial_wave"),
-                        )
-                    }
-                }
+                    description = toggleLabel,
+                    tint = if (error == null) accent else errorInk,
+                    enabled = true,
+                    onClick = {
+                        if (attachment.cleartextHttp && !active) confirmHttp = true else onToggle(attachment, networkId)
+                    },
+                    loading = loading,
+                    loadingFraction = playbackState.loadingFraction.takeIf { loading },
+                    modifier = Modifier.padding(start = 6.dp).testTag("audio_player_toggle"),
+                    faceModifier = Modifier.size(MotdSizes.touchTarget).testTag("audio_player_toggle_face"),
+                )
+            },
+            title = {
+                Text(
+                    text = if (attachment.voice) stringResource(R.string.voice_message_title) else attachment.title,
+                    modifier = Modifier.padding(top = 6.dp),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = playerInk,
+                )
             },
             track = {
-                Column(verticalArrangement = Arrangement.spacedBy((-6).dp)) {
-                    if (!attachment.voice) {
-                        Text(
-                            text = attachment.title,
-                            modifier = Modifier.padding(top = 6.dp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = playerInk,
-                        )
-                    }
-                    key(attachment.playbackId) {
-                        AudioDockScrubber(
-                            waveform = waveform,
-                            positionMs = position,
-                            durationMs = duration,
-                            speed = playbackState.speed,
-                            playing = playing && !loading && error == null,
-                            canSeek = active && !loading && error == null && playbackState.canSeek && duration != null && duration > 0L,
-                            description = stringResource(R.string.audio_player_position),
-                            accent = accent,
-                            remaining = playerInk.copy(alpha = 0.48f),
-                            onSeek = { onSeek(attachment, it) },
-                            modifier = Modifier.fillMaxWidth().testTag("audio_player_scrubber"),
-                        )
-                    }
+                key(attachment.playbackId) {
+                    AudioDockScrubber(
+                        waveform = waveform,
+                        positionMs = position,
+                        durationMs = duration,
+                        speed = playbackState.speed,
+                        playing = playing && !loading && error == null,
+                        canSeek = active && !loading && error == null && playbackState.canSeek && duration != null && duration > 0L,
+                        description = stringResource(R.string.audio_player_position),
+                        accent = accent,
+                        remaining = playerInk.copy(alpha = 0.48f),
+                        onSeek = { onSeek(attachment, it) },
+                        modifier = Modifier.fillMaxWidth().testTag("audio_player_scrubber"),
+                    )
                 }
             },
             clock = {
@@ -390,7 +390,19 @@ private fun AudioAttachmentPlayer(
                     )
                 }
             },
-            actions = {
+            transcription =
+                if (showTranscriptionAction && onTranscribe != null) {
+                    {
+                        AudioTranscriptionAction(
+                            attachment = attachment,
+                            ink = playerInk,
+                            onTranscribe = { force -> onTranscribe(AudioPlaybackRequest(attachment, networkId, origin), force) },
+                        )
+                    }
+                } else {
+                    null
+                },
+            trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (attachment.encrypted) {
                         Icon(
@@ -405,7 +417,7 @@ private fun AudioAttachmentPlayer(
                     }
                     val metadataColor = if (failed) errorInk else playerInk
                     if (formattedTime != null) {
-                        MessageStatusIcon(isSelf = origin?.isSelf == true, pending = pending, failed = failed, contentColor = metadataColor)
+                        MessageStatusIcon(isSelf = isSelf, pending = pending, failed = failed, contentColor = metadataColor)
                         if (LocalTimestampConfig.current.show) {
                             Text(
                                 formattedTime,
@@ -414,27 +426,6 @@ private fun AudioAttachmentPlayer(
                                 color = messageTimestampColor(metadataColor, playerColor),
                             )
                         }
-                    }
-                    if (showTranscriptionAction && onTranscribe != null) {
-                        AudioTimestampTranscriptionAction(
-                            attachment,
-                            metadataColor,
-                            playerColor,
-                            onTranscribe = { target, force -> onTranscribe(AudioPlaybackRequest(target, networkId, origin), force) },
-                            modifier = Modifier.size(MotdSizes.touchTarget),
-                        )
-                    }
-                    IconButton(
-                        onClick = { showDetails = true },
-                        enabled = detailsEnabled,
-                        modifier = Modifier.size(MotdSizes.touchTarget).testTag("audio_player_details"),
-                    ) {
-                        Icon(
-                            Icons.Filled.MoreVert,
-                            contentDescription = stringResource(if (attachment.voice) R.string.voice_message_details else R.string.audio_player_details),
-                            modifier = Modifier.size(20.dp),
-                            tint = if (detailsEnabled) playerInk else playerInk.copy(alpha = 0.38f),
-                        )
                     }
                 }
             },
@@ -487,6 +478,13 @@ private fun AudioAttachmentPlayer(
                 transcript = transcript,
                 onTranscribe = onTranscribe?.let { start -> { force -> start(AudioPlaybackRequest(attachment, networkId, origin), force) } },
                 onCancelTranscription = { onCancelTranscription(attachment.playbackId) },
+                onMessageActions =
+                    onMessageActions?.let { open ->
+                        {
+                            showDetails = false
+                            open()
+                        }
+                    },
                 voicePreview =
                     if (attachment.voice) {
                         { ink ->
@@ -525,50 +523,52 @@ private fun AudioAttachmentPlayer(
 
 @Composable
 private fun AudioMessageRail(
+    modifier: Modifier,
     toggle: @Composable () -> Unit,
+    title: @Composable () -> Unit,
     track: @Composable () -> Unit,
     clock: @Composable () -> Unit,
-    actions: @Composable () -> Unit,
+    transcription: (@Composable () -> Unit)?,
+    trailing: @Composable () -> Unit,
 ) {
-    Layout(
-        modifier = Modifier.fillMaxWidth(),
-        content = {
-            toggle()
+    Row(
+        modifier = modifier.fillMaxWidth().padding(end = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        toggle()
+        Column(Modifier.weight(1f)) {
+            title()
             track()
-            clock()
-            actions()
-        },
-    ) { children, constraints ->
-        val width = constraints.maxWidth
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val cap = children[0].measure(loose)
-        val gap = 8.dp.roundToPx()
-        val target = MotdSizes.touchTarget.roundToPx()
-        val bodyWidth = (width - cap.width - gap).coerceAtLeast(0)
-        val time = children[2].measure(loose.copy(maxWidth = bodyWidth))
-        val end = children[3].measure(loose.copy(maxWidth = (width - gap).coerceAtLeast(0)))
-        val inline = bodyWidth - end.width >= maxOf(time.width, target)
-        val beside = !inline && bodyWidth - time.width - gap >= target
-        val trackWidth =
-            when {
-                inline -> bodyWidth - end.width
-                beside -> bodyWidth - time.width - gap
-                else -> bodyWidth
+            Layout(
+                modifier = Modifier.fillMaxWidth(),
+                content = {
+                    Box(AudioFooterPadding) { clock() }
+                    Box(AudioFooterPadding) { trailing() }
+                    if (transcription != null) transcription()
+                },
+            ) { children, constraints ->
+                val width = constraints.maxWidth
+                val loose = constraints.copy(minWidth = 0, minHeight = 0)
+                val elapsed = children[0].measure(loose)
+                val sendTime = children[1].measure(loose)
+                val hasAction = transcription != null
+                val actionWidth = if (hasAction) MotdSizes.touchTarget.roundToPx().coerceAtMost(width) else 0
+                val wrapAction = elapsed.width + actionWidth > width
+                val actionX = if (wrapAction) 0 else elapsed.width
+                val gap = if (sendTime.width > 0) 4.dp.roundToPx() else 0
+                val wrapTime = actionX + actionWidth + gap + sendTime.width > width
+                val markHeight = if (hasAction) (AudioTranscriptionMarkSize + AudioFooterBottomPadding - AudioFooterTopPadding).roundToPx() else 0
+                val rowTop = if (wrapAction) elapsed.height else 0
+                val rowHeight = maxOf(markHeight, if (wrapAction) 0 else elapsed.height, if (wrapTime) 0 else sendTime.height)
+                val action = children.getOrNull(2)?.measure(loose.copy(maxWidth = actionWidth, maxHeight = rowHeight))
+                val rowBottom = rowTop + rowHeight
+                layout(width, rowBottom + if (wrapTime) sendTime.height else 0) {
+                    elapsed.placeRelative(0, if (wrapAction) 0 else (rowHeight - elapsed.height) / 2)
+                    action?.placeRelative(actionX, rowTop + (rowHeight - action.height) / 2)
+                    sendTime.placeRelative(width - sendTime.width, if (wrapTime) rowBottom else rowTop + (rowHeight - sendTime.height) / 2)
+                }
             }
-        val seek = children[1].measure(loose.copy(minWidth = trackWidth, maxWidth = trackWidth))
-        val timeY = seek.height - 6.dp.roundToPx()
-        val middleHeight = if (beside) maxOf(seek.height, time.height) else timeY + time.height + 4.dp.roundToPx()
-        val band = maxOf(cap.height, middleHeight, if (inline) end.height else 0)
-        layout(width, if (inline) band else band + end.height) {
-            val top = (band - middleHeight) / 2
-            cap.placeRelative(0, (band - cap.height) / 2)
-            seek.placeRelative(cap.width, if (beside) (band - seek.height) / 2 else top)
-            if (beside) {
-                time.placeRelative(width - gap - time.width, (band - time.height) / 2)
-            } else {
-                time.placeRelative(cap.width + (seek.width - time.width) / 2, top + timeY)
-            }
-            end.placeRelative(width - end.width, if (inline) (band - end.height) / 2 else band)
         }
     }
 }
@@ -582,25 +582,26 @@ private fun AudioPlayerSurface(
     sourceWrapper: (@Composable (content: @Composable () -> Unit) -> Unit)?,
     transcription: (@Composable () -> Unit)?,
     trailingContent: (@Composable (Color) -> Unit)?,
-    content: @Composable () -> Unit,
+    content: @Composable (Modifier) -> Unit,
 ) {
     val shape = RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(26.dp, roundedRadius = 32.dp))
     val outline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+    val surfaceTag = Modifier.testTag("audio_player_surface")
+    val source: @Composable () -> Unit = { content(sourceModifier) }
     if (transcription == null && trailingContent == null) {
         if (sourceWrapper == null) {
-            Surface(modifier = modifier.then(sourceModifier), shape = shape, color = color, border = outline, content = content)
+            Surface(modifier = modifier.then(surfaceTag), shape = shape, color = color, border = outline, content = source)
         } else {
             // Constrain and align the player before the full-width source gesture wrapper.
             Box(modifier = modifier, propagateMinConstraints = true) {
                 sourceWrapper {
-                    Surface(modifier = Modifier.fillMaxWidth().then(sourceModifier), shape = shape, color = color, border = outline, content = content)
+                    Surface(modifier = Modifier.fillMaxWidth().then(surfaceTag), shape = shape, color = color, border = outline, content = source)
                 }
             }
         }
     } else {
-        Surface(modifier = modifier, shape = shape, color = color, border = outline) {
+        Surface(modifier = modifier.then(surfaceTag), shape = shape, color = color, border = outline) {
             Column {
-                val source: @Composable () -> Unit = { Box(sourceModifier) { content() } }
                 if (sourceWrapper != null) sourceWrapper(source) else source()
                 if (transcription != null) {
                     Box(Modifier.padding(horizontal = 12.dp)) { transcription() }
@@ -628,6 +629,7 @@ fun AudioDetailsSheet(
     onTranscribe: ((Boolean) -> Unit)? = null,
     onCancelTranscription: (() -> Unit)? = null,
     voicePreview: (@Composable (Color) -> Unit)? = null,
+    onMessageActions: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
@@ -727,6 +729,15 @@ fun AudioDetailsSheet(
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
         }
+        if (onMessageActions != null) {
+            TextButton(
+                colors = readableTextButtonColors(),
+                onClick = onMessageActions,
+                modifier = Modifier.testTag("audio_details_message_actions"),
+            ) {
+                Text(stringResource(R.string.chat_message_actions))
+            }
+        }
         if (attachment.supportsTranscription && transcriptionEnabled) {
             Spacer(Modifier.height(8.dp))
             VoiceTranscriptionSection(
@@ -758,87 +769,46 @@ fun AudioDetailsSheet(
     }
 }
 
-internal fun AudioAttachment.canStartAudioTranscription(
-    transcript: VoiceTranscriptState?,
-    playbackDurationMs: Long?,
-): Boolean = transcript == null && supportsTranscription && transcriptionLimitFailure(playbackDurationMs) == null
-
 @Composable
-internal fun AudioTimestampTranscriptionAction(
+private fun AudioTranscriptionAction(
     attachment: AudioAttachment,
     ink: Color,
-    background: Color,
-    onTranscribe: (AudioAttachment, Boolean) -> Unit,
-    modifier: Modifier = Modifier.height(28.dp),
+    onTranscribe: (Boolean) -> Unit,
 ) {
     val request = rememberAudioTranscriptionConsent(attachment, onTranscribe)
-    AudioTranscriptionIcon(ink, background, modifier) { request(attachment, false) }
-}
-
-@Composable
-internal fun AudioTimestampTranscriptionChooser(
-    attachments: List<IndexedValue<AudioAttachment>>,
-    ink: Color,
-    background: Color,
-    onTranscribe: (AudioAttachment, Boolean) -> Unit,
-) {
-    var expanded by remember(attachments) { mutableStateOf(false) }
-    val request = rememberAudioTranscriptionConsent(attachments, onTranscribe)
-    Box {
-        AudioTranscriptionIcon(ink, background) { expanded = true }
-        EffectDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("audio_transcription_attachment_chooser"),
+    val label = stringResource(R.string.voice_transcription_start)
+    IconButton(
+        onClick = { request(false) },
+        modifier =
+            Modifier
+                .size(MotdSizes.touchTarget)
+                .testTag("audio_transcription_action")
+                .semantics { contentDescription = label },
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = AudioFooterBottomPadding - AudioFooterTopPadding),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            val context = LocalContext.current
-            attachments.forEach { (index, attachment) ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.upload_batch_item, index + 1, attachment.displayTitle(context)),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        request(attachment, false)
-                    },
-                )
+            Canvas(Modifier.size(AudioTranscriptionMarkSize).testTag("audio_transcription_mark")) {
+                val unit = size.minDimension / 20f
+                drawCircle(ink.copy(alpha = 0.45f), 9 * unit, style = Stroke(unit))
+                for (i in -1..1) {
+                    val half = (if (i == 0) 4.5f else 2.75f) * unit
+                    val x = center.x + 4 * i * unit
+                    drawLine(ink, Offset(x, center.y - half), Offset(x, center.y + half), 1.5f * unit, StrokeCap.Round)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AudioTranscriptionIcon(
-    ink: Color,
-    background: Color,
-    modifier: Modifier = Modifier.height(28.dp),
-    onClick: () -> Unit,
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier.width(MotdSizes.touchTarget).testTag("audio_transcription_timestamp_action"),
-    ) {
-        ComposerMicGlyph(
-            mode = VoiceInputMode.DICTATION,
-            contentDescription = stringResource(R.string.voice_transcription_start),
-            tint = ink,
-            modifier = Modifier.size(26.dp),
-            badgeBackground = background,
-        )
-    }
-}
-
-@Composable
 private fun rememberAudioTranscriptionConsent(
-    scope: Any,
-    onTranscribe: (AudioAttachment, Boolean) -> Unit,
-): (AudioAttachment, Boolean) -> Unit {
-    var pending by remember(scope) { mutableStateOf<Pair<AudioAttachment, Boolean>?>(null) }
-    pending?.let { (attachment, force) ->
+    attachment: AudioAttachment,
+    onTranscribe: (Boolean) -> Unit,
+): (Boolean) -> Unit {
+    var pending by remember(attachment) { mutableStateOf<Boolean?>(null) }
+    pending?.let { force ->
         AlertDialog(
             onDismissRequest = { pending = null },
             modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("audio_transcription_http_confirm"),
@@ -850,7 +820,7 @@ private fun rememberAudioTranscriptionConsent(
                     colors = readableTextButtonColors(),
                     onClick = {
                         pending = null
-                        onTranscribe(attachment, force)
+                        onTranscribe(force)
                     },
                 ) {
                     Text(stringResource(R.string.voice_transcription_http_confirm))
@@ -863,11 +833,11 @@ private fun rememberAudioTranscriptionConsent(
             },
         )
     }
-    return { attachment, force ->
+    return { force ->
         if (attachment.cleartextHttp) {
-            pending = attachment to force
+            pending = force
         } else {
-            onTranscribe(attachment, force)
+            onTranscribe(force)
         }
     }
 }
@@ -888,9 +858,7 @@ private fun VoiceTranscriptionSection(
         if (ready && onTranscribe != null && (limit == null || transcript is VoiceTranscriptState.Ready) &&
             (!inPlayer || transcript is VoiceTranscriptState.Failed)
         ) {
-            val request = rememberAudioTranscriptionConsent(attachment) { _, force -> onTranscribe(force) }
-            val invokeRequest: (Boolean) -> Unit = { force -> request(attachment, force) }
-            invokeRequest
+            rememberAudioTranscriptionConsent(attachment, onTranscribe)
         } else {
             null
         }

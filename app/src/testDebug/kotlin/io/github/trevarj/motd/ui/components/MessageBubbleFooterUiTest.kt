@@ -424,7 +424,7 @@ class MessageBubbleFooterUiTest {
                     }
                 }
                 val ordinaryReply = reply.captureToImage().asAndroidBitmap()
-                val audio = compose.onNodeWithTag("audio_player", useUnmergedTree = true).captureToImage().asAndroidBitmap()
+                val audio = compose.onNodeWithTag("audio_player_surface", useUnmergedTree = true).captureToImage().asAndroidBitmap()
                 if (density == LayoutDensity.COMPACT && messageKind == MessageKind.ACTION) {
                     val sampleBounds = sample.fetchSemanticsNode().boundsInRoot
                     val bounds = compose.onNodeWithTag("blur_backing", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -433,7 +433,7 @@ class MessageBubbleFooterUiTest {
                 }
                 compose.runOnIdle { blur.value = 100 }
                 assertTrue("$density $messageKind ordinary reply is independent of backing blur", ordinaryReply.sameAs(reply.captureToImage().asAndroidBitmap()))
-                val blurredAudio = compose.onNodeWithTag("audio_player", useUnmergedTree = true).captureToImage().asAndroidBitmap()
+                val blurredAudio = compose.onNodeWithTag("audio_player_surface", useUnmergedTree = true).captureToImage().asAndroidBitmap()
                 for (x in 16 until audio.width - 16) {
                     for (y in 16 until audio.height - 16) {
                         assertEquals("$density $messageKind audio content and controls stay sharp", audio.getPixel(x, y), blurredAudio.getPixel(x, y))
@@ -2693,7 +2693,8 @@ class MessageBubbleFooterUiTest {
                     audio.value = isAudio
                     opacity.value = 100
                 }
-                val child = if (isAudio) compose.onNodeWithTag("audio_player", useUnmergedTree = true) else compose.onNodeWithText("Quoted reply", useUnmergedTree = true)
+                val child =
+                    if (isAudio) compose.onNodeWithTag("audio_player_surface", useUnmergedTree = true) else compose.onNodeWithText("Quoted reply", useUnmergedTree = true)
                 val original = child.captureToImage().asAndroidBitmap()
                 for (percent in listOf(37, 0, 100)) {
                     compose.runOnIdle { opacity.value = percent }
@@ -3017,9 +3018,9 @@ class MessageBubbleFooterUiTest {
     fun dimmedStandaloneAudioPaintsItsOwnOpaqueReadableSurfaceAndPreservesPlayAction() {
         val dimmed = mutableStateOf(false)
         compose.setContent { ContrastSample(dimmed = dimmed.value, audio = true, showTimestamp = true, wallpaperIntensity = 100) }
-        val normal = compose.onNodeWithTag("audio_player", useUnmergedTree = true).captureToImage().asAndroidBitmap()
+        val normal = compose.onNodeWithTag("audio_player_surface", useUnmergedTree = true).captureToImage().asAndroidBitmap()
         compose.runOnIdle { dimmed.value = true }
-        val subdued = compose.onNodeWithTag("audio_player", useUnmergedTree = true).captureToImage().asAndroidBitmap()
+        val subdued = compose.onNodeWithTag("audio_player_surface", useUnmergedTree = true).captureToImage().asAndroidBitmap()
         assertFalse(normal.sameAs(subdued))
         assertPaintedTextContrast("dimmed standalone audio title", compose.onNodeWithText("Reading audio", useUnmergedTree = true), 4.5)
         assertPaintedTextContrast("dimmed standalone audio timestamp", compose.onNodeWithText(TIME, useUnmergedTree = true), 4.5)

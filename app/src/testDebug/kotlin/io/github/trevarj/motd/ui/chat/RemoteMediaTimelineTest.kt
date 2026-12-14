@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -937,7 +939,7 @@ class RemoteMediaTimelineTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w411dp-h891dp")
-    fun standaloneAudioActionsFollowEachSendTimestampAndMirrorWhenTimeIsHidden() {
+    fun standaloneAudioFootersMirrorAndKeepPerAttachmentActionsWhenSendTimeIsHidden() {
         val text = "https://example.test/first.ogg https://example.test/second.ogg"
         val layoutDirection = mutableStateOf(LayoutDirection.Ltr)
         val showTime = mutableStateOf(true)
@@ -954,33 +956,29 @@ class RemoteMediaTimelineTest {
         )
 
         awaitTag(TRANSCRIBE_ACTION, count = 2)
-        for (file in listOf("first.ogg", "second.ogg")) {
-            val player = hasTestTag("audio_player") and hasAnyDescendant(hasText(file))
-            val action = compose.onNode(hasTestTag(TRANSCRIBE_ACTION) and hasAnyAncestor(player), useUnmergedTree = true)
-            val sendTime = compose.onNode(hasTestTag(AUDIO_SEND_TIME) and hasAnyAncestor(player), useUnmergedTree = true)
-            val timeBounds = sendTime.assertTextEquals("sent 123").fetchSemanticsNode().boundsInRoot
-            val actionBounds = action.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            assertTrue(actionBounds.left >= timeBounds.right)
-            assertTrue(actionBounds.center.y in timeBounds.top..timeBounds.bottom)
-        }
+        val first = audioPlayer("first.ogg")
+        val second = audioPlayer("second.ogg")
+        assertAudioFooter(first)
+        inPlayer(second, AUDIO_SEND_TIME).assertDoesNotExist()
+        compose.onAllNodesWithTag(AUDIO_SEND_TIME, useUnmergedTree = true).assertCountEquals(1)
 
-        val player = hasTestTag("audio_player") and hasAnyDescendant(hasText("second.ogg"))
-        val action = compose.onNode(hasTestTag(TRANSCRIBE_ACTION) and hasAnyAncestor(player), useUnmergedTree = true)
-        val sendTime = compose.onNode(hasTestTag(AUDIO_SEND_TIME) and hasAnyAncestor(player), useUnmergedTree = true)
         compose.runOnIdle { layoutDirection.value = LayoutDirection.Rtl }
-        assertTrue(action.fetchSemanticsNode().boundsInRoot.right <= sendTime.fetchSemanticsNode().boundsInRoot.left)
+        assertAudioFooter(first, rtl = true)
         compose.runOnIdle { showTime.value = false }
-        compose.onNodeWithText("sent 123").assertDoesNotExist()
-        action.assertIsDisplayed().performTouchInput { click() }
+        compose.onNodeWithText("sent 123", useUnmergedTree = true).assertDoesNotExist()
+        compose.onAllNodesWithTag(AUDIO_SEND_TIME, useUnmergedTree = true).assertCountEquals(0)
+        inPlayer(second, TRANSCRIBE_ACTION).assertIsDisplayed().performTouchInput { click() }
+        compose.onNodeWithTag(TRANSCRIBE_CHOOSER, useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle {
-            assertEquals(listOf(parseAudioAttachments(text)[1] to false), requests.map { (request, force) -> request.attachment to force })
+            val origin = AudioPlaybackOrigin(1, 1, "#media", "alice", false, false, 1, "m1", 123)
+            assertEquals(listOf(AudioPlaybackRequest(parseAudioAttachments(text)[1], 1, origin) to false), requests)
         }
     }
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w411dp-h891dp")
-    fun replyAudioActionFollowsTheBubbleSendTimestampInEveryDensityAndActionLayout() {
+    fun replyAudioFooterOwnsTheOriginalSendTimeInEveryDensityAndActionLayout() {
         val text = "https://example.test/recording.ogg"
         val density = mutableStateOf(LayoutDensity.COMFORTABLE)
         val kind = mutableStateOf(MessageKind.PRIVMSG)
@@ -1008,16 +1006,12 @@ class RemoteMediaTimelineTest {
                     kind.value = messageKind
                 }
                 awaitTag(TRANSCRIBE_ACTION)
-                val action = compose.onNodeWithTag(TRANSCRIBE_ACTION, useUnmergedTree = true)
-                val time = compose.onNodeWithTag(AUDIO_SEND_TIME, useUnmergedTree = true).assertTextEquals("sent 123")
-                val timeBounds = time.fetchSemanticsNode().boundsInRoot
-                val actionBounds = action.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-                assertTrue(actionBounds.left >= timeBounds.right)
-                assertTrue(actionBounds.center.y in timeBounds.top..timeBounds.bottom)
+                assertAudioFooter(audioPlayer("recording.ogg"))
+                compose.onAllNodes(hasText("sent 123"), useUnmergedTree = true).assertCountEquals(1)
             }
         }
-        compose.onNodeWithTag(TRANSCRIBE_ACTION).performClick()
-        compose.onNodeWithTag(TRANSCRIBE_CHOOSER).assertDoesNotExist()
+        inPlayer(audioPlayer("recording.ogg"), TRANSCRIBE_ACTION).performClick()
+        compose.onNodeWithTag(TRANSCRIBE_CHOOSER, useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(listOf(parseAudioAttachments(text).single() to false), requests.map { (request, force) -> request.attachment to force })
             selection.value = 1L
@@ -1028,48 +1022,91 @@ class RemoteMediaTimelineTest {
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w411dp-h891dp")
-    fun captionedAudioChooserStartsOnlyTheSelectedEligibleAttachmentEvenWhenItsPlayerIsCollapsed() {
+    fun captionedAudioStartsOnlyTheChosenPlayersTranscriptionWithoutDuplicateMetadataOrChooser() {
         val text =
             "Field recordings https://example.test/first.ogg https://example.test/music.mp3 " +
                 "https://example.test/third.ogg http://example.test/fourth.ogg"
         val requests = mutableListOf<Pair<AudioPlaybackRequest, Boolean>>()
+        val plays = mutableListOf<AudioPlaybackRequest>()
         render(
             automatic = false,
             text = text,
             loadPreview = { _, _ -> null },
             hideInlineAudioLinks = true,
+            onAudioToggle = { plays += it },
             onVoiceTranscribe = { request, force -> requests += request to force },
-            timestampConfig = { TimestampConfig(show = false) },
+            timestampConfig = { TimestampConfig(format = TimeFormat.CUSTOM, customPattern = "'sent' SSS") },
             serverTime = 123,
         )
-        awaitTag(TRANSCRIBE_ACTION)
+        awaitTag(TRANSCRIBE_ACTION, count = 2)
         compose.onNodeWithText("Field recordings").assertIsDisplayed()
-        compose.onNodeWithTag("audio_player_expand").assertIsDisplayed()
-        compose.onNodeWithTag(AUDIO_SEND_TIME, useUnmergedTree = true).assertDoesNotExist()
-        compose.onAllNodesWithTag(TRANSCRIBE_ACTION, useUnmergedTree = true).assertCountEquals(1)
-        val action = compose.onNodeWithTag(TRANSCRIBE_ACTION)
-        action.performClick()
-        compose.onNodeWithTag(TRANSCRIBE_CHOOSER, useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("File 1: first.ogg").assertIsDisplayed()
-        compose.onNodeWithText("File 2: music.mp3").assertDoesNotExist()
-        compose.onNodeWithText("File 3: third.ogg").assertIsDisplayed()
-        compose.onNodeWithText("File 4: fourth.ogg").performClick()
-        compose.onNodeWithTag("audio_transcription_http_confirm").assertIsDisplayed()
-        compose.onNodeWithText("Cancel").performClick()
-        compose.runOnIdle { assertTrue(requests.isEmpty()) }
-        compose.onNodeWithTag("audio_player_expand").assertIsDisplayed()
-
-        action.performClick()
-        compose.onNodeWithText("File 4: fourth.ogg").performClick()
-        compose
-            .onNode(hasAnyAncestor(hasTestTag("audio_transcription_http_confirm")) and hasText("Transcribe"))
-            .performClick()
+        assertAudioFooter(audioPlayer("first.ogg"))
+        compose.onAllNodes(hasText("sent 123"), useUnmergedTree = true).assertCountEquals(1)
+        val music = audioPlayer("music.mp3")
+        inPlayer(music, TRANSCRIBE_ACTION).assertDoesNotExist()
+        inPlayer(music, "audio_player_toggle").performTouchInput { click() }
+        inPlayer(audioPlayer("third.ogg"), TRANSCRIBE_ACTION).assertIsDisplayed()
+        val fourth = audioPlayer("fourth.ogg")
+        compose.onNode(fourth, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("audio_player_expand").assertIsDisplayed().performTouchInput { click() }
         awaitTag("audio_player", count = 4)
-        compose.onNodeWithText("fourth.ogg").assertIsDisplayed()
+        compose.onAllNodesWithTag(TRANSCRIBE_ACTION, useUnmergedTree = true).assertCountEquals(3)
+        compose.onAllNodes(hasText("sent 123"), useUnmergedTree = true).assertCountEquals(1)
+        val action = inPlayer(fourth, TRANSCRIBE_ACTION).assertIsDisplayed()
+        action.performTouchInput { click() }
+        val confirm = hasTestTag("audio_transcription_http_confirm")
+        compose.onNode(confirm).assertIsDisplayed()
+        compose.onNodeWithTag(TRANSCRIBE_CHOOSER, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNode(hasAnyAncestor(confirm) and hasText("Cancel")).performClick()
+        compose.runOnIdle { assertTrue(requests.isEmpty()) }
+
+        action.performTouchInput { click() }
+        compose.onNode(hasAnyAncestor(confirm) and hasText("Transcribe")).performClick()
+        compose.onNode(confirm).assertDoesNotExist()
+        compose.onNodeWithText("fourth.ogg", useUnmergedTree = true).assertIsDisplayed()
         compose.runOnIdle {
+            val attachments = parseAudioAttachments(text)
             val origin = AudioPlaybackOrigin(1, 1, "#media", "alice", false, false, 1, "m1", 123)
-            assertEquals(listOf(AudioPlaybackRequest(parseAudioAttachments(text)[3], 1, origin) to false), requests)
+            assertEquals(listOf(AudioPlaybackRequest(attachments[1], 1, origin)), plays)
+            assertEquals(listOf(AudioPlaybackRequest(attachments[3], 1, origin) to false), requests)
         }
+    }
+
+    private fun audioPlayer(title: String) = hasTestTag("audio_player") and hasAnyDescendant(hasText(title)) and hasAnyDescendant(hasTestTag("audio_player_toggle"))
+
+    private fun inPlayer(
+        player: SemanticsMatcher,
+        tag: String,
+    ) = compose.onNode(hasTestTag(tag) and hasAnyAncestor(player), useUnmergedTree = true)
+
+    private fun assertAudioFooter(
+        player: SemanticsMatcher,
+        rtl: Boolean = false,
+    ) {
+        val rail = compose.onNode(player, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val play = inPlayer(player, "audio_player_toggle_face").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val seek = inPlayer(player, "audio_player_scrubber").fetchSemanticsNode().boundsInRoot
+        val elapsed = inPlayer(player, "audio_player_time").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val action = inPlayer(player, TRANSCRIBE_ACTION).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val mark = inPlayer(player, "audio_transcription_mark").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val send = inPlayer(player, AUDIO_SEND_TIME).assertTextEquals("sent 123").fetchSemanticsNode().boundsInRoot
+        assertEquals(rail.center.y, play.center.y, 1f)
+        assertTrue(play.top < seek.bottom && play.bottom > seek.top)
+        assertTrue(if (rtl) play.left >= seek.right else play.right <= seek.left)
+        assertTrue(seek.width >= with(compose.density) { 48.dp.roundToPx() })
+        assertTrue(seek.bottom <= minOf(elapsed.top, send.top, action.top))
+        assertTrue(if (rtl) elapsed.right == seek.right else elapsed.left == seek.left)
+        assertEquals(if (rtl) send.left else send.right, if (rtl) seek.left else seek.right, 1f)
+        assertEquals(mark.center.y, elapsed.center.y, 1f)
+        val markGap = if (rtl) elapsed.left - mark.right else mark.left - elapsed.right
+        assertEquals(with(compose.density) { 4.dp.toPx() }, markGap, 1f)
+        if (send.top < action.bottom) {
+            assertTrue(if (rtl) send.right <= action.left else send.left >= action.right)
+            assertEquals(mark.center.y, send.center.y, 1f)
+        }
+        val endInset = if (rtl) send.left - rail.left else rail.right - send.right
+        assertEquals(with(compose.density) { 12.dp.toPx() }, endInset, 1f)
+        assertTrue(send.bottom <= rail.bottom)
     }
 
     private fun render(
@@ -1096,6 +1133,7 @@ class RemoteMediaTimelineTest {
         replyToMsgid: String? = null,
         previousSameSenderMessage: Boolean = false,
         serverTime: Long = 1L,
+        onAudioToggle: (AudioPlaybackRequest) -> Unit = {},
         onVoiceTranscribe: ((AudioPlaybackRequest, Boolean) -> Unit)? = null,
         timestampConfig: () -> TimestampConfig = { TimestampConfig() },
         layoutDirection: (() -> LayoutDirection)? = null,
@@ -1138,6 +1176,7 @@ class RemoteMediaTimelineTest {
                         bufferId = initialMessage.bufferId,
                         conversationName = "#media",
                         hideInlineAudioLinks = hideInlineAudioLinks,
+                        onAudioToggle = onAudioToggle,
                         voiceTranscriptionEnabled = onVoiceTranscribe != null,
                         voiceTranscriptionReady = onVoiceTranscribe != null,
                         onVoiceTranscribe = onVoiceTranscribe,
@@ -1208,7 +1247,7 @@ class RemoteMediaTimelineTest {
     private companion object {
         const val LINK = "https://example.test/audio"
         const val AUDIO_SEND_TIME = "audio_message_send_time"
-        const val TRANSCRIBE_ACTION = "audio_transcription_timestamp_action"
+        const val TRANSCRIBE_ACTION = "audio_transcription_action"
         const val TRANSCRIBE_CHOOSER = "audio_transcription_attachment_chooser"
         val PREVIEW = LinkPreview(LINK, "Example preview", null, null, "example.test")
     }

@@ -1020,9 +1020,13 @@ class ComposerSendClearUiTest {
             compose.onNodeWithText(url, substring = true, useUnmergedTree = true).assertDoesNotExist()
             compose.onAllNodesWithTag("audio_player", useUnmergedTree = true).assertCountEquals(1)
         }
-        compose.onNodeWithTag("audio_player_details", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("audio_player_time", useUnmergedTree = true).performTouchInput { longClick() }
         compose.onNodeWithText(url, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Conversation", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("message_action_reply", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("audio_details_message_actions", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("audio_details_message_actions", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("message_action_reply", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -1087,7 +1091,11 @@ class ComposerSendClearUiTest {
         assertTrue(annotated.spanStyles.any { it.item.fontWeight == FontWeight.Bold })
         compose.onNodeWithText(url, substring = true, useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("<>", useUnmergedTree = true).assertDoesNotExist()
-        compose.onAllNodesWithTag("audio_player_details", useUnmergedTree = true).assertCountEquals(2)
+        compose
+            .onAllNodes(
+                hasTestTag("audio_player") and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick),
+                useUnmergedTree = true,
+            ).assertCountEquals(2)
         val timeline = compose.onNodeWithTag("chat_timeline")
         val title = compose.onNodeWithTag("chat_title")
         title.assertHeightIsAtLeast(48.dp)

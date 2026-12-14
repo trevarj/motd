@@ -668,7 +668,7 @@ class FoolMessageCoverTest {
         compose.onNodeWithText("Private transcript", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Copy transcript").assertIsDisplayed()
         compose.runOnIdle { concealed.value = true }
-        compose.onNodeWithTag("audio_player_details").performClick()
+        compose.onNodeWithTag("audio_player_time", useUnmergedTree = true).performTouchInput { longClick() }
         compose.onNodeWithText("Private transcript", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithContentDescription("Copy transcript").assertDoesNotExist()
         val inDetails = hasAnyAncestor(hasTestTag("audio_transcription_section"))

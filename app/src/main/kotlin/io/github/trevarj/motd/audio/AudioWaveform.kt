@@ -12,9 +12,6 @@ data class AudioWaveform(
         require(peaks.all { it in 0..MAX_PEAK }) { "Waveform peaks must be five-bit values." }
     }
 
-    val normalized: List<Float>
-        get() = peaks.map { it.toFloat() / MAX_PEAK }
-
     fun encode(): String? {
         if (peaks.isEmpty() || peaks.size > MAX_PEAKS) return null
         val packed = ByteArray(HEADER_BYTES + ceil(peaks.size * BITS_PER_PEAK / 8.0).toInt())

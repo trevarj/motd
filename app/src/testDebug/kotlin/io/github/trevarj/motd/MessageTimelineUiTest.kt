@@ -2071,7 +2071,7 @@ class MessageTimelineUiTest {
         )
         scrollTo("message_translation_1")
         compose.onAllNodesWithTag("audio_player", useUnmergedTree = true).assertCountEquals(1)
-        assertTranslationContained(1, paintedHostTag = "audio_player")
+        assertTranslationContained(1, paintedHostTag = "audio_player_surface")
         assertTrue(bounds(messageTag(1)).bottom <= bounds("message_translation_1").top)
         compose.onNodeWithTag("audio_player_toggle", useUnmergedTree = true).performClick()
         compose.runOnIdle {
@@ -2120,7 +2120,7 @@ class MessageTimelineUiTest {
             }
             assertEquals(after.first().right, after.last().right, 1f)
             compose.onAllNodesWithTag("message_translation_1", useUnmergedTree = true).assertCountEquals(1)
-            assertTranslationContained(1, paintedHostTag = if (standalone) "audio_player" else "message_translation_host_1")
+            assertTranslationContained(1, paintedHostTag = if (standalone) "audio_player_surface" else "message_translation_host_1")
             for (index in urls.indices) {
                 compose.onAllNodesWithTag("audio_player_toggle", useUnmergedTree = true)[index].performClick()
                 compose.runOnIdle {

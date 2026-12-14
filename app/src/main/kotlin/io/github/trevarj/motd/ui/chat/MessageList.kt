@@ -157,12 +157,11 @@ import io.github.trevarj.motd.dickord.dickordNickLabel
 import io.github.trevarj.motd.dickord.isDickordRelayNick
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.ui.components.AudioAttachmentPlayers
-import io.github.trevarj.motd.ui.components.AudioTimestampTranscriptionAction
-import io.github.trevarj.motd.ui.components.AudioTimestampTranscriptionChooser
 import io.github.trevarj.motd.ui.components.DaySeparator
 import io.github.trevarj.motd.ui.components.DccDownloadMenu
 import io.github.trevarj.motd.ui.components.HistoryGapDivider
 import io.github.trevarj.motd.ui.components.LinkPreviewActions
+import io.github.trevarj.motd.ui.components.LocalAudioPlayerOwnsMessageMetadata
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalCallInvitePreview
 import io.github.trevarj.motd.ui.components.LocalChatLinksEnabled
@@ -172,7 +171,6 @@ import io.github.trevarj.motd.ui.components.LocalLinkMediaConsent
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewAwaiting
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewFailed
-import io.github.trevarj.motd.ui.components.LocalMessageTimestampAction
 import io.github.trevarj.motd.ui.components.LocalTwoLineMentionShimmer
 import io.github.trevarj.motd.ui.components.MessageBubble
 import io.github.trevarj.motd.ui.components.MessagePaintedContent
@@ -183,7 +181,6 @@ import io.github.trevarj.motd.ui.components.ReplyPreviewData
 import io.github.trevarj.motd.ui.components.SwipeToReplyContainer
 import io.github.trevarj.motd.ui.components.SystemEventPill
 import io.github.trevarj.motd.ui.components.botDisplayName
-import io.github.trevarj.motd.ui.components.canStartAudioTranscription
 import io.github.trevarj.motd.ui.components.dayStart
 import io.github.trevarj.motd.ui.components.linkifiedBody
 import io.github.trevarj.motd.ui.components.rememberCallLinkOpener
@@ -2392,37 +2389,7 @@ private fun MessageRow(
         } else {
             null
         }
-    val audioTimestampActionsEnabled = !selecting && linksEnabled && !bodyConcealment.concealed
-    val transcriptionReveal = if (audioAttachments.isNotEmpty()) remember(msg.id) { mutableStateOf<String?>(null) } else null
-    val audioTimestampAction: (@Composable (Color, Color) -> Unit)? =
-        if (!standaloneAudio && audioTimestampActionsEnabled && voiceTranscriptionEnabled &&
-            voiceTranscriptionReady && onVoiceTranscribe != null && audioAttachments.isNotEmpty()
-        ) {
-            val eligible =
-                audioAttachments.mapIndexedNotNull { index, attachment ->
-                    val duration = audioPlaybackState.durationMs.takeIf { audioPlaybackState.activeId == attachment.playbackId }
-                    if (attachment.canStartAudioTranscription(voiceTranscripts[attachment.playbackId], duration)) {
-                        IndexedValue(index, attachment)
-                    } else {
-                        null
-                    }
-                }
-            if (eligible.isEmpty()) {
-                null
-            } else {
-                val start: (AudioAttachment, Boolean) -> Unit = { attachment, force ->
-                    transcriptionReveal?.value = attachment.playbackId
-                    onVoiceTranscribe(AudioPlaybackRequest(attachment, networkId, audioOrigin), force)
-                }
-                if (eligible.size == 1) {
-                    { ink, background -> AudioTimestampTranscriptionAction(eligible[0].value, ink, background, start) }
-                } else {
-                    { ink, background -> AudioTimestampTranscriptionChooser(eligible, ink, background, start) }
-                }
-            }
-        } else {
-            null
-        }
+    val inlineAudioTranscriptionEnabled = !selecting && linksEnabled && !bodyConcealment.concealed
     val source: @Composable (Modifier) -> Unit = { rowModifier ->
         Column(
             modifier =
@@ -2440,7 +2407,7 @@ private fun MessageRow(
                     LocalLinkPreviewActions provides linkUrl?.let { LinkPreviewActions(it, onReadClick) },
                     LocalLinkPreviewAwaiting provides previewAwaiting,
                     LocalLinkPreviewFailed provides previewFailed,
-                    LocalMessageTimestampAction provides audioTimestampAction,
+                    LocalAudioPlayerOwnsMessageMetadata provides audioAttachments.isNotEmpty(),
                     LocalTwoLineMentionShimmer provides mentionShimmer,
                     io.github.trevarj.motd.ui.components.LocalMessageSelection provides onSelectionDismiss.takeIf { selecting },
                     io.github.trevarj.motd.ui.components.LocalMessageActionsEnabled provides !selecting,
@@ -2566,15 +2533,14 @@ private fun MessageRow(
                 networkId = networkId,
                 isSelf = msg.isSelf,
                 dimmed = dimmed,
-                formattedTime = if (standaloneAudio) formattedTime else null,
+                formattedTime = formattedTime,
                 pending = msg.pendingLabel != null,
                 failed = msg.failed,
                 origin = audioOrigin,
                 transcripts = voiceTranscripts,
                 transcriptionEnabled = voiceTranscriptionEnabled,
                 transcriptionReady = voiceTranscriptionReady,
-                showTimestampTranscription = standaloneAudio && audioTimestampActionsEnabled,
-                revealPlaybackId = transcriptionReveal?.value,
+                inlineTranscriptionEnabled = inlineAudioTranscriptionEnabled,
                 onTranscribe = onVoiceTranscribe,
                 onCancelTranscription = onVoiceTranscriptionCancel,
                 onToggle = { attachment, routeNetworkId ->
@@ -2582,7 +2548,7 @@ private fun MessageRow(
                 },
                 onInspectCache = onAudioCacheInspect,
                 onSeek = onAudioSeek,
-                onLongPress = { onLongPress(msg) },
+                onMessageActions = { onLongPress(msg) },
                 onClick = if (standaloneAudio) readMessage?.let { read -> { read(msg) } } else null,
                 onClickLabel = if (standaloneAudio && readMessage != null) stringResource(R.string.read_aloud_message) else null,
                 reactions = if (standaloneAudio) reactions else emptyList(),

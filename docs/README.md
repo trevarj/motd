@@ -276,13 +276,17 @@ Explicit model downloads contact Hugging Face or GitHub. Drafts, styles, and
 inference audio are processed locally, not uploaded. Opening a tool never
 downloads weights. Use Manage Models to inspect, switch, or remove installed models.
 
-For an eligible audio message, tap the microphone icon labeled **Transcribe**
-next to the message's send time. If a caption or reply has several eligible audio
-attachments, choose the one to transcribe. The transcript appears below that
-player, where you can expand it. Transcription may first need to retrieve the
-original audio from its host. The limits are 15 minutes and 100 MiB. You can turn
-off transcript caching or clear saved transcripts in Local AI. Transcripts for
+For eligible audio, tap the three-bar **Transcribe** badge next to the elapsed
+and total playback time. When a message has multiple attachments, use the badge
+on the player for the audio you want. The transcript appears below that player,
+where you can expand it. Transcription may first need to retrieve the original
+audio from its host. The limits are 15 minutes and 100 MiB. You can turn off
+transcript caching or clear saved transcripts in Local AI. Transcripts for
 encrypted audio are not cached.
+
+The message's send time appears at the lower right of the player when timestamps
+are enabled. Press and hold the player outside its controls to open Details.
+Use **Message actions** there for actions on the chat message itself.
 
 Press and hold the microphone to record a voice message. A quick tap does
 nothing. The composer reshapes around the microphone and its edge reacts to

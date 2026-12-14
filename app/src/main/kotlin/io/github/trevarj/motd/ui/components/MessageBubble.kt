@@ -328,9 +328,7 @@ private fun Modifier.chatBubbleWidth(leadingGutter: Dp = 0.dp): Modifier =
 /** Display-only samples keep their text semantics without offering timeline actions. */
 internal val LocalMessageActionsEnabled = staticCompositionLocalOf { true }
 
-internal val LocalMessageTimestampAction = compositionLocalOf<(@Composable (Color, Color) -> Unit)?> { null }
-
-internal fun Modifier.audioSendTimeTag(hasTimestampAction: Boolean): Modifier = if (hasTimestampAction) testTag("audio_message_send_time") else this
+internal val LocalAudioPlayerOwnsMessageMetadata = staticCompositionLocalOf { false }
 
 /** Present only on the arriving Two-line row; sample animation state in draw, not composition. */
 internal val LocalTwoLineMentionShimmer = compositionLocalOf<(() -> Float)?> { null }
@@ -1020,54 +1018,54 @@ fun MessageBubble(
 
             MessageLinkPreviewSlot(linkPreview, networkId, linkPreviewLoading, linkPreviewResolved, onLinkPreviewClick)
 
-            Row(
-                modifier =
-                    Modifier
-                        .align(Alignment.End)
-                        .testTag("message_metadata"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val metadataInk = if (failed) MaterialTheme.colorScheme.error else textColor
-                val metadataColor = if (failed) messageContentColor(metadataInk, bubbleColor, dimmed, bubbleRoles.normalContainer, adjustPaletteReadability = true) else textColor
-                if (isSelf && showSender) {
-                    val selfNameColor =
-                        remember(profileNickInk, textColor, bubbleColor, bubbleRoles.normalContainer, dimmed) {
-                            if (profileNickInk == Color.Unspecified) {
-                                textColor
-                            } else {
-                                messageContentColor(profileNickInk, bubbleColor, dimmed, bubbleRoles.normalContainer, adjustPaletteReadability = true)
+            val showMetadata = !LocalAudioPlayerOwnsMessageMetadata.current
+            if (showMetadata || (isSelf && showSender)) {
+                Row(
+                    modifier = Modifier.align(Alignment.End).testTag("message_metadata"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (isSelf && showSender) {
+                        val selfNameColor =
+                            remember(profileNickInk, textColor, bubbleColor, bubbleRoles.normalContainer, dimmed) {
+                                if (profileNickInk == Color.Unspecified) {
+                                    textColor
+                                } else {
+                                    messageContentColor(profileNickInk, bubbleColor, dimmed, bubbleRoles.normalContainer, adjustPaletteReadability = true)
+                                }
                             }
+                        Text(
+                            text = botDisplayName(displaySender, isBot),
+                            color = selfNameColor,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier =
+                                Modifier
+                                    .weight(1f, fill = false)
+                                    .padding(end = 6.dp)
+                                    .testTag("self_sender_label")
+                                    .reportSenderPosition(onSenderPositioned),
+                        )
+                    }
+                    if (showMetadata) {
+                        val metadataInk = if (failed) MaterialTheme.colorScheme.error else textColor
+                        val metadataColor = if (failed) messageContentColor(metadataInk, bubbleColor, dimmed, bubbleRoles.normalContainer, adjustPaletteReadability = true) else textColor
+                        MessageStatusIcon(
+                            isSelf = isSelf,
+                            pending = pending,
+                            failed = failed,
+                            contentColor = metadataColor,
+                        )
+                        if (LocalTimestampConfig.current.show) {
+                            Text(
+                                text = displayedTime,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = messageTimestampColor(metadataColor, bubbleColor),
+                                modifier = Modifier.align(Alignment.CenterVertically),
+                            )
                         }
-                    Text(
-                        text = botDisplayName(displaySender, isBot),
-                        color = selfNameColor,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier =
-                            Modifier
-                                .weight(1f, fill = false)
-                                .padding(end = 6.dp)
-                                .testTag("self_sender_label")
-                                .reportSenderPosition(onSenderPositioned),
-                    )
+                    }
                 }
-                MessageStatusIcon(
-                    isSelf = isSelf,
-                    pending = pending,
-                    failed = failed,
-                    contentColor = metadataColor,
-                )
-                val timestampAction = LocalMessageTimestampAction.current
-                if (LocalTimestampConfig.current.show) {
-                    Text(
-                        text = displayedTime,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = messageTimestampColor(metadataColor, bubbleColor),
-                        modifier = Modifier.align(Alignment.CenterVertically).audioSendTimeTag(timestampAction != null),
-                    )
-                }
-                timestampAction?.invoke(metadataColor, bubbleColor)
             }
 
             ReactionRow(
@@ -1317,8 +1315,7 @@ private fun ComfortableActionBubble(
                             .testTag("chat_action_text"),
                 )
                 val showTime = LocalTimestampConfig.current.show
-                val timestampAction = LocalMessageTimestampAction.current
-                if (isSelf || showTime || timestampAction != null) {
+                if (!LocalAudioPlayerOwnsMessageMetadata.current && (isSelf || showTime)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier =
@@ -1337,12 +1334,10 @@ private fun ComfortableActionBubble(
                         if (showTime) {
                             Text(
                                 text = formattedTime,
-                                modifier = Modifier.audioSendTimeTag(timestampAction != null),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = messageTimestampColor(metadataColor, rowColor),
                             )
                         }
-                        timestampAction?.invoke(metadataColor, rowColor)
                     }
                 }
             }
@@ -2317,21 +2312,6 @@ private fun TwoLineMessageRow(
             }
 
             MessageLinkPreviewSlot(linkPreview, networkId, linkPreviewLoading, linkPreviewResolved, onLinkPreviewClick)
-
-            if (!showSender && LocalMessageTimestampAction.current != null) {
-                Row(Modifier.align(Alignment.End)) {
-                    DenseMessageMetadata(
-                        formattedTime = formattedTime,
-                        isSelf = isSelf,
-                        pending = pending,
-                        failed = failed,
-                        dimmed = dimmed,
-                        fill = contrastRow,
-                        normalFill = normalPaintedRow,
-                        inline = false,
-                    )
-                }
-            }
 
             ReactionRow(reactions = reactions, onReact = onReact, isSelf = isSelf, onOpenReactions = onOpenReactions)
         }

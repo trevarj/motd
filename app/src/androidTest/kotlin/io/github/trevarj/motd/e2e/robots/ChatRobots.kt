@@ -192,7 +192,7 @@ internal class TimelineRobot(
         diagnostics: TimelineDiagnostics? = null,
     ) {
         val playerMatcher = hasTestTag("audio_player") and hasAnyAncestor(hasTestTag(messageTag))
-        val detailsMatcher = hasTestTag("audio_player_details") and hasAnyAncestor(hasTestTag(messageTag))
+        val clockMatcher = hasTestTag("audio_player_time") and hasAnyAncestor(playerMatcher)
         // A freshly uploaded voice row must round-trip through the filehost, the IRC echo, and Room
         // before Paging can present it. Use the journey's network-dependent timeout rather than the
         // generic 10s component wait, which is a cold-emulator flake edge for this row.
@@ -202,7 +202,7 @@ internal class TimelineRobot(
         }
         val players = rule.onAllNodes(playerMatcher, useUnmergedTree = true).assertCountEquals(1)
         players[0].assertIsDisplayed()
-        rule.onAllNodes(detailsMatcher, useUnmergedTree = true).assertCountEquals(1)[0].performClick()
+        rule.onNode(clockMatcher, useUnmergedTree = true).assertIsDisplayed().performTouchInput { longClick() }
         val sheet = isDialog()
         val inSheet = hasAnyAncestor(sheet)
         val title = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.voice_message_title)
