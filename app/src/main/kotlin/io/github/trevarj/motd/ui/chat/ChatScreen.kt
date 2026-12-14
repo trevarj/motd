@@ -1581,7 +1581,7 @@ internal fun ChatContent(
     onAudioDismiss: () -> Unit = {},
     onOpenAudioOrigin: (AudioPlaybackOrigin) -> Unit = {},
     voiceState: VoiceMessageUiState = VoiceMessageUiState(),
-    onVoiceTranscribe: (AudioPlaybackRequest, Boolean) -> Unit = { _, _ -> },
+    onVoiceTranscribe: ((AudioPlaybackRequest, Boolean) -> Unit)? = null,
     onVoiceTranscriptionCancel: (String) -> Unit = {},
     voiceEnabled: Boolean = true,
     onVoiceHoldStart: () -> Unit = {},

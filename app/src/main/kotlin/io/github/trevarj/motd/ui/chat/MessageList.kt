@@ -157,6 +157,8 @@ import io.github.trevarj.motd.dickord.dickordNickLabel
 import io.github.trevarj.motd.dickord.isDickordRelayNick
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.ui.components.AudioAttachmentPlayers
+import io.github.trevarj.motd.ui.components.AudioTimestampTranscriptionAction
+import io.github.trevarj.motd.ui.components.AudioTimestampTranscriptionChooser
 import io.github.trevarj.motd.ui.components.DaySeparator
 import io.github.trevarj.motd.ui.components.DccDownloadMenu
 import io.github.trevarj.motd.ui.components.HistoryGapDivider
@@ -170,6 +172,7 @@ import io.github.trevarj.motd.ui.components.LocalLinkMediaConsent
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewAwaiting
 import io.github.trevarj.motd.ui.components.LocalLinkPreviewFailed
+import io.github.trevarj.motd.ui.components.LocalMessageTimestampAction
 import io.github.trevarj.motd.ui.components.LocalTwoLineMentionShimmer
 import io.github.trevarj.motd.ui.components.MessageBubble
 import io.github.trevarj.motd.ui.components.MessagePaintedContent
@@ -180,6 +183,7 @@ import io.github.trevarj.motd.ui.components.ReplyPreviewData
 import io.github.trevarj.motd.ui.components.SwipeToReplyContainer
 import io.github.trevarj.motd.ui.components.SystemEventPill
 import io.github.trevarj.motd.ui.components.botDisplayName
+import io.github.trevarj.motd.ui.components.canStartAudioTranscription
 import io.github.trevarj.motd.ui.components.dayStart
 import io.github.trevarj.motd.ui.components.linkifiedBody
 import io.github.trevarj.motd.ui.components.rememberCallLinkOpener
@@ -497,7 +501,7 @@ fun MessageList(
     voiceTranscripts: Map<String, VoiceTranscriptState> = emptyMap(),
     voiceTranscriptionEnabled: Boolean = false,
     voiceTranscriptionReady: Boolean = false,
-    onVoiceTranscribe: (AudioPlaybackRequest, Boolean) -> Unit = { _, _ -> },
+    onVoiceTranscribe: ((AudioPlaybackRequest, Boolean) -> Unit)? = null,
     onVoiceTranscriptionCancel: (String) -> Unit = {},
     liveEntryIds: Set<Long> = emptySet(),
     mentionShimmers: Map<Long, () -> Float> = emptyMap(),
@@ -2021,7 +2025,7 @@ private fun MessageRow(
     voiceTranscripts: Map<String, VoiceTranscriptState>,
     voiceTranscriptionEnabled: Boolean,
     voiceTranscriptionReady: Boolean,
-    onVoiceTranscribe: (AudioPlaybackRequest, Boolean) -> Unit,
+    onVoiceTranscribe: ((AudioPlaybackRequest, Boolean) -> Unit)?,
     onVoiceTranscriptionCancel: (String) -> Unit,
     onOpenLink: (String) -> Unit,
     onOpenPalette: (PaletteDocument, String) -> Unit,
@@ -2372,6 +2376,53 @@ private fun MessageRow(
         } else {
             Modifier
         }
+    val audioOrigin =
+        if (audioAttachments.isNotEmpty() && bufferId != null && networkId != null && conversationName != null) {
+            AudioPlaybackOrigin(
+                bufferId = bufferId,
+                networkId = networkId,
+                conversation = conversationName,
+                sender = dickordNickLabel(msg.sender, dickordEnabled),
+                isSelf = msg.isSelf,
+                directMessage = directMessage,
+                eventId = msg.id,
+                msgid = msg.msgid,
+                serverTime = msg.serverTime,
+            )
+        } else {
+            null
+        }
+    val audioTimestampActionsEnabled = !selecting && linksEnabled && !bodyConcealment.concealed
+    val transcriptionReveal = if (audioAttachments.isNotEmpty()) remember(msg.id) { mutableStateOf<String?>(null) } else null
+    val audioTimestampAction: (@Composable (Color, Color) -> Unit)? =
+        if (!standaloneAudio && audioTimestampActionsEnabled && voiceTranscriptionEnabled &&
+            voiceTranscriptionReady && onVoiceTranscribe != null && audioAttachments.isNotEmpty()
+        ) {
+            val eligible =
+                audioAttachments.mapIndexedNotNull { index, attachment ->
+                    val duration = audioPlaybackState.durationMs.takeIf { audioPlaybackState.activeId == attachment.playbackId }
+                    if (attachment.canStartAudioTranscription(voiceTranscripts[attachment.playbackId], duration)) {
+                        IndexedValue(index, attachment)
+                    } else {
+                        null
+                    }
+                }
+            if (eligible.isEmpty()) {
+                null
+            } else {
+                val start: (AudioAttachment, Boolean) -> Unit = { attachment, force ->
+                    transcriptionReveal?.value = attachment.playbackId
+                    onVoiceTranscribe(AudioPlaybackRequest(attachment, networkId, audioOrigin), force)
+                }
+                if (eligible.size == 1) {
+                    { ink, background -> AudioTimestampTranscriptionAction(eligible[0].value, ink, background, start) }
+                } else {
+                    { ink, background -> AudioTimestampTranscriptionChooser(eligible, ink, background, start) }
+                }
+            }
+        } else {
+            null
+        }
     val source: @Composable (Modifier) -> Unit = { rowModifier ->
         Column(
             modifier =
@@ -2389,6 +2440,7 @@ private fun MessageRow(
                     LocalLinkPreviewActions provides linkUrl?.let { LinkPreviewActions(it, onReadClick) },
                     LocalLinkPreviewAwaiting provides previewAwaiting,
                     LocalLinkPreviewFailed provides previewFailed,
+                    LocalMessageTimestampAction provides audioTimestampAction,
                     LocalTwoLineMentionShimmer provides mentionShimmer,
                     io.github.trevarj.motd.ui.components.LocalMessageSelection provides onSelectionDismiss.takeIf { selecting },
                     io.github.trevarj.motd.ui.components.LocalMessageActionsEnabled provides !selecting,
@@ -2506,27 +2558,6 @@ private fun MessageRow(
             } else if (!standaloneAudio) {
                 messageBubble()
             }
-            val audioOrigin =
-                if (
-                    audioAttachments.isNotEmpty() &&
-                    bufferId != null &&
-                    networkId != null &&
-                    conversationName != null
-                ) {
-                    AudioPlaybackOrigin(
-                        bufferId = bufferId,
-                        networkId = networkId,
-                        conversation = conversationName,
-                        sender = dickordNickLabel(msg.sender, dickordEnabled),
-                        isSelf = msg.isSelf,
-                        directMessage = directMessage,
-                        eventId = msg.id,
-                        msgid = msg.msgid,
-                        serverTime = msg.serverTime,
-                    )
-                } else {
-                    null
-                }
             AudioAttachmentPlayers(
                 attachments = audioAttachments,
                 playbackState = audioPlaybackState,
@@ -2542,6 +2573,8 @@ private fun MessageRow(
                 transcripts = voiceTranscripts,
                 transcriptionEnabled = voiceTranscriptionEnabled,
                 transcriptionReady = voiceTranscriptionReady,
+                showTimestampTranscription = standaloneAudio && audioTimestampActionsEnabled,
+                revealPlaybackId = transcriptionReveal?.value,
                 onTranscribe = onVoiceTranscribe,
                 onCancelTranscription = onVoiceTranscriptionCancel,
                 onToggle = { attachment, routeNetworkId ->

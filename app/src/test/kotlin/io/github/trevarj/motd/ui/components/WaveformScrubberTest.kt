@@ -7,15 +7,6 @@ import org.junit.Test
 
 class WaveformScrubberTest {
     @Test
-    fun `real waveform is resampled to stable bar count`() {
-        val bars = listOf(0.1f, 0.5f, 0.9f).resampleBars(6)
-
-        assertEquals(6, bars.size)
-        assertTrue(bars.all { it in 0.08f..1f })
-        assertEquals(bars, listOf(0.1f, 0.1f, 0.5f, 0.5f, 0.9f, 0.9f))
-    }
-
-    @Test
     fun `waveform heights zoom to the available range`() {
         assertEquals(
             listOf(0.25f, 0.5f, 1f),

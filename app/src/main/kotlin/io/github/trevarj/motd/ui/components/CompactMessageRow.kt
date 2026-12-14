@@ -335,7 +335,8 @@ internal fun RowScope.DenseMessageMetadata(
     inline: Boolean = true,
 ) {
     val showTime = LocalTimestampConfig.current.show
-    if (!isSelf && !showTime) return
+    val timestampAction = LocalMessageTimestampAction.current
+    if (!isSelf && !showTime && timestampAction == null) return
     val metadataInk = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     val adjustPaletteReadability = LocalAdjustPaletteReadability.current
     val metadataColor =
@@ -353,10 +354,12 @@ internal fun RowScope.DenseMessageMetadata(
         if (showTime) {
             Text(
                 text = formattedTime,
+                modifier = Modifier.audioSendTimeTag(timestampAction != null),
                 style = MaterialTheme.typography.labelSmall,
                 color = messageTimestampColor(metadataColor, fill),
             )
         }
+        timestampAction?.invoke(metadataColor, fill)
     }
 }
 

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -54,6 +55,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
@@ -199,14 +201,18 @@ class AudioPlayerUiTest {
                 compose.runOnIdle { corners.value = preset }
                 val radius =
                     when (preset) {
-                        UiCornerStyle.DEFAULT -> 16
+                        UiCornerStyle.DEFAULT -> 26
                         UiCornerStyle.SQUARE -> 0
                         UiCornerStyle.SOFT -> 8
-                        UiCornerStyle.ROUNDED -> 24
+                        UiCornerStyle.ROUNDED -> 32
                     }
                 val label = "branch=$surfaceBranch $preset"
                 val pixels = player.captureToImage().asAndroidBitmap()
-                assertMediaCornerPixels(pixels, radius * pixelsPerDp, fill, pixelsPerDp, label)
+                val border = kotlin.math.ceil(pixelsPerDp).toInt()
+                val inner = IntRect(border, border, pixels.width - border, pixels.height - border)
+                assertMediaCornerPixels(pixels, (radius * pixelsPerDp - border).coerceAtLeast(0f), fill, pixelsPerDp, label, inner)
+                assertTrue("$label has an outline", pixels.getPixel(pixels.width / 2, 0) != fill.toArgb())
+                assertEquals("$label retains the player fill", fill.toArgb(), pixels.getPixel(pixels.width / 2, border + 1))
                 assertEquals("$label unchanged player bounds", bounds, player.fetchSemanticsNode().boundsInRoot)
                 assertEquals("$label unchanged control bounds", toggleBounds, toggle.fetchSemanticsNode().boundsInRoot)
                 toggle
@@ -591,12 +597,21 @@ class AudioPlayerUiTest {
 
         val scrubber = compose.onNodeWithTag("audio_player_scrubber", useUnmergedTree = true)
         val flat = scrubber.captureToImage().asAndroidBitmap()
-        val background = flat.getPixel(flat.width / 2, 0)
-        val trackRows = (0 until flat.height).count { flat.getPixel(flat.width / 2, it) != background }
-        assertTrue("no-data track had $trackRows painted rows", trackRows in 1..with(compose.density) { 4.dp.roundToPx() })
+        val inset = flat.height / 4
+        val background = flat.getPixel(flat.width / 2, inset)
+        val trackRows = (inset until flat.height - inset).count { flat.getPixel(flat.width / 2, it) != background }
+        assertTrue("no-data track had $trackRows painted rows", trackRows in 1..with(compose.density) { 4.dp.roundToPx() + 1 })
         compose.runOnIdle { derived = mapOf(attachment.playbackId to envelope) }
         val analyzed = scrubber.captureToImage().asAndroidBitmap()
         assertFalse("derived envelope must replace the flat track without remounting", flat.sameAs(analyzed))
+
+        fun tallestBar(
+            start: Int,
+            end: Int,
+        ): Int = (start until end).maxOf { x -> (inset until analyzed.height - inset).count { y -> analyzed.getPixel(x, y) != background } }
+
+        assertTrue("middle peak must span the track height", tallestBar(analyzed.width / 3, 2 * analyzed.width / 3) >= with(compose.density) { 20.dp.roundToPx() })
+        assertTrue("quiet samples must stay short", tallestBar(0, analyzed.width / 4) <= with(compose.density) { 6.dp.roundToPx() })
         compose.runOnIdle {
             derived = emptyMap()
             state = state.copy(activeId = attachment.playbackId, attachment = attachment)
@@ -655,7 +670,7 @@ class AudioPlayerUiTest {
             .onNodeWithTag("audio_player_details", useUnmergedTree = true)
             .assertTouchWidthIsEqualTo(48.dp)
             .assertTouchHeightIsEqualTo(48.dp)
-        assertTrue(scrubber.bottom <= details.top)
+        assertTrue(scrubber.right <= details.left)
     }
 
     @Test fun voice_and_generic_controls_keep_separate_touch_targets_with_enlarged_text() {
@@ -693,10 +708,91 @@ class AudioPlayerUiTest {
                 .onNodeWithTag("audio_player_details", useUnmergedTree = true)
                 .assertTouchWidthIsEqualTo(48.dp)
                 .assertTouchHeightIsEqualTo(48.dp)
-            assertTrue(targets[1].bottom <= targets[2].top)
+            assertTrue(targets[1].right <= targets[2].left || targets[1].bottom <= targets[2].top)
             compose.onNodeWithText("12:34 PM").assertIsDisplayed()
             compose.onNodeWithContentDescription("Encrypted audio").assertIsDisplayed()
         }
+    }
+
+    @Test fun inline_voice_rail_keeps_full_clocks_and_independent_targets_at_both_widths() {
+        val attachment = voiceAudio().copy(durationMs = 60_000, waveform = AudioWaveform(listOf(2, 16, 31, 5, 20)))
+        val playback = AudioPlaybackState(activeId = attachment.playbackId, durationMs = 60_000, positionMs = 15_000, canSeek = true)
+        var narrow by mutableStateOf(false)
+        var plays = 0
+        val seeks = mutableListOf<Long>()
+        val transcripts = mutableListOf<AudioAttachment>()
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (narrow) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    LocalDensity provides Density(density.density, if (narrow) 1.6f else 1f),
+                ) {
+                    AudioAttachmentPlayers(
+                        attachments = listOf(attachment),
+                        playbackState = playback,
+                        networkId = 7,
+                        isSelf = false,
+                        modifier = Modifier.width(if (narrow) 320.dp else 411.dp),
+                        formattedTime = "12:34 PM",
+                        transcriptionEnabled = true,
+                        transcriptionReady = true,
+                        onTranscribe = { request, _ -> transcripts += request.attachment },
+                        onToggle = { _, _ -> plays++ },
+                        onSeek = { _, time -> seeks += time },
+                    )
+                }
+            }
+        }
+
+        fun node(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
+        for (compact in listOf(false, true)) {
+            compose.runOnIdle { narrow = compact }
+            val shell = node("audio_player").getUnclippedBoundsInRoot()
+            val face = node("audio_player_toggle_face").getUnclippedBoundsInRoot()
+            val inset = if (compact) shell.right - face.right else face.left - shell.left
+            assertTrue("play face inset $inset", inset in 7.dp..9.dp)
+            if (!compact) assertTrue("single rail $shell", shell.bottom - shell.top <= 64.dp)
+            val targets = listOf("audio_player_toggle", "audio_player_scrubber", "audio_transcription_timestamp_action", "audio_player_details")
+            val bounds = targets.map { node(it).assertIsDisplayed().getUnclippedBoundsInRoot() }
+            bounds.forEachIndexed { index, box ->
+                assertTrue("${targets[index]}: $box", box.right - box.left >= 48.dp && box.bottom - box.top >= 48.dp)
+                assertTrue(box.left >= shell.left && box.top >= shell.top && box.right <= shell.right && box.bottom <= shell.bottom)
+                for (other in bounds.take(index)) {
+                    assertTrue("overlap $box $other", box.right <= other.left || other.right <= box.left || box.bottom <= other.top || other.bottom <= box.top)
+                }
+            }
+            for (value in listOf("0:15 / 1:00", "12:34 PM")) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                val text = compose.onNodeWithText(value, useUnmergedTree = true).assertIsDisplayed()
+                text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+                val layout = layouts.single()
+                val visible = text.fetchSemanticsNode().boundsInRoot
+                val lineWidth = layout.getLineRight(0) - layout.getLineLeft(0)
+                val message = "$value compact=$compact visible=$visible lineWidth=$lineWidth size=${layout.size} limits=${layout.layoutInput.constraints}"
+                assertEquals(message, 1, layout.lineCount)
+                assertEquals(message, value.length, layout.getLineEnd(0))
+                assertFalse(message, layout.isLineEllipsized(0))
+                assertFalse(message, layout.didOverflowHeight)
+                assertTrue(message, lineWidth <= visible.width && layout.multiParagraph.height <= visible.height)
+                if (value.contains('/')) {
+                    assertFalse(message, layout.hasVisualOverflow)
+                    assertEquals(ResolvedTextDirection.Ltr, layout.getParagraphDirection(0))
+                }
+            }
+            val send = node("audio_message_send_time").getUnclippedBoundsInRoot()
+            assertTrue(if (compact) send.left == bounds[2].right else send.right == bounds[2].left)
+            node(targets[0]).performTouchInput { click() }
+            node(targets[1]).performTouchInput { click(Offset(width * 0.25f, center.y)) }
+            node(targets[2]).performTouchInput { click() }
+        }
+        compose.runOnIdle {
+            assertEquals(2, plays)
+            assertEquals(listOf(15_000L, 45_000L), seeks)
+            assertEquals(listOf(attachment, attachment), transcripts)
+        }
+        node("audio_player_details").performTouchInput { click() }
+        compose.onNodeWithText("Voice Message").assertIsDisplayed()
     }
 
     private fun assertMiniRail(
@@ -1098,6 +1194,7 @@ class AudioPlayerUiTest {
                     isSelf = false,
                     onToggle = { _, _ -> plays++ },
                     onSeek = { _, _ -> },
+                    formattedTime = "8:37 PM",
                     transcriptionEnabled = true,
                     transcriptionReady = true,
                     transcripts = transcript?.let { mapOf(attachment.playbackId to it) }.orEmpty(),
@@ -1114,18 +1211,22 @@ class AudioPlayerUiTest {
         }
 
         compose.runOnIdle { assertTrue(requests.isEmpty()) }
-        compose
-            .onNodeWithText("Transcribe")
-            .assertIsDisplayed()
+        compose.onNodeWithTag("audio_transcription_inline_section").assertDoesNotExist()
+        val action = compose.onNodeWithTag("audio_transcription_timestamp_action")
+        compose.onNodeWithContentDescription("Transcribe").assertIsDisplayed()
+        action
             .assertTouchHeightIsEqualTo(48.dp)
-            .performClick()
+            .assertTouchWidthIsEqualTo(48.dp)
+            .performTouchInput { click() }
         compose.onNodeWithTag("audio_transcription_http_confirm").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.runOnIdle { assertTrue(requests.isEmpty()) }
-        compose.onNodeWithText("Transcribe").performClick()
+        action.performClick()
         compose.onNode(hasAnyAncestor(hasTestTag("audio_transcription_http_confirm")) and hasText("Transcribe")).performClick()
+        compose.onNodeWithTag("audio_transcription_inline_progress").assertIsDisplayed()
+        action.assertDoesNotExist()
         compose.onNodeWithContentDescription("Cancel transcription").performClick()
-        compose.onNodeWithText("Transcribe").assertIsDisplayed()
+        action.assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(listOf(AudioPlaybackRequest(attachment, 7, origin) to false), requests)
             assertEquals(attachment.playbackId, cancelled)
@@ -1150,6 +1251,7 @@ class AudioPlayerUiTest {
                     onToggle = { _, _ -> plays++ },
                     onSeek = { _, _ -> },
                     onLongPress = { holds++ },
+                    formattedTime = "8:37 PM",
                     transcriptionEnabled = true,
                     transcriptionReady = true,
                     transcripts = transcript?.let { mapOf(attachment.playbackId to it) }.orEmpty(),
@@ -1159,7 +1261,7 @@ class AudioPlayerUiTest {
             }
         }
 
-        compose.onNodeWithText("Transcribe").performClick()
+        compose.onNodeWithTag("audio_transcription_timestamp_action").performTouchInput { click() }
         val preview = compose.onNodeWithTag("audio_transcription_inline_text", useUnmergedTree = true)
         val collapsedHeight = preview.fetchSemanticsNode().boundsInRoot.height
         compose.onNodeWithContentDescription("Copy transcript").assertIsDisplayed().performClick()
@@ -1203,18 +1305,66 @@ class AudioPlayerUiTest {
                     isSelf = false,
                     onToggle = { _, _ -> },
                     onSeek = { _, _ -> },
+                    formattedTime = "8:37 PM",
                     transcriptionEnabled = true,
                     transcriptionReady = true,
+                    onTranscribe = { _, _ -> },
                 )
             }
         }
-        compose.onNodeWithText("Transcribe").assertIsDisplayed()
+        val action = compose.onNodeWithTag("audio_transcription_timestamp_action")
+        action.assertIsDisplayed()
         compose.runOnIdle { playback = playback.copy(activeId = attachment.playbackId) }
-        compose.onNodeWithText("Audio must be 15 minutes or shorter.").assertIsDisplayed()
-        compose.onNodeWithText("Transcribe").assertDoesNotExist()
+        action.assertDoesNotExist()
+        compose.onNodeWithTag("audio_transcription_inline_section").assertDoesNotExist()
         compose.onNodeWithTag("audio_player_details").performClick()
         compose.onNodeWithTag("audio_transcription_limit").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("audio_transcription_start").assertDoesNotExist()
+    }
+
+    @Test
+    fun timestamp_action_requires_feature_model_eligibility_and_a_start_callback() {
+        var enabled by mutableStateOf(false)
+        var ready by mutableStateOf(true)
+        var start by mutableStateOf<((AudioPlaybackRequest, Boolean) -> Unit)?>({ _, _ -> })
+        var attachment by mutableStateOf(voiceAudio())
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                AudioAttachmentPlayers(
+                    attachments = listOf(attachment),
+                    playbackState = AudioPlaybackState(),
+                    networkId = 7,
+                    isSelf = false,
+                    onToggle = { _, _ -> },
+                    onSeek = { _, _ -> },
+                    formattedTime = "8:37 PM",
+                    transcriptionEnabled = enabled,
+                    transcriptionReady = ready,
+                    onTranscribe = start,
+                )
+            }
+        }
+
+        val action = compose.onNodeWithTag("audio_transcription_timestamp_action")
+        action.assertDoesNotExist()
+        compose.runOnIdle {
+            enabled = true
+            ready = false
+        }
+        action.assertDoesNotExist()
+        compose.runOnIdle { ready = true }
+        action.assertIsDisplayed()
+        compose.runOnIdle { start = null }
+        action.assertDoesNotExist()
+        compose.runOnIdle {
+            start = { _, _ -> }
+            attachment = AudioAttachment(url = "https://files.example/song.mp3")
+        }
+        action.assertDoesNotExist()
+        compose.runOnIdle { attachment = voiceAudio().copy(sizeBytes = 101L * 1024 * 1024) }
+        action.assertDoesNotExist()
+        compose.onNodeWithTag("audio_player_details").performClick()
+        compose.onNodeWithTag("audio_transcription_limit").performScrollTo().assertIsDisplayed()
     }
 
     @Test

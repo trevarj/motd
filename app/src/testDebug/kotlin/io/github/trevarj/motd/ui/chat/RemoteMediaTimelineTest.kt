@@ -11,12 +11,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -26,17 +33,22 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.IntentCompat
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.audio.AudioMetadata
+import io.github.trevarj.motd.audio.AudioPlaybackOrigin
+import io.github.trevarj.motd.audio.AudioPlaybackRequest
 import io.github.trevarj.motd.audio.NetworkMediaHttp
+import io.github.trevarj.motd.audio.parseAudioAttachments
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.LayoutDensity
+import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.data.repo.CachedLinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreviewKind
@@ -48,6 +60,7 @@ import io.github.trevarj.motd.ui.components.LocalOpenIrcChannelLink
 import io.github.trevarj.motd.ui.components.RoutedInlineMediaFixture
 import io.github.trevarj.motd.ui.imageviewer.LocalOpenPhotoAlbum
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import io.github.trevarj.motd.ui.theme.TimestampConfig
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
 import okhttp3.mockwebserver.MockResponse
@@ -921,6 +934,144 @@ class RemoteMediaTimelineTest {
         }
     }
 
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w411dp-h891dp")
+    fun standaloneAudioActionsFollowEachSendTimestampAndMirrorWhenTimeIsHidden() {
+        val text = "https://example.test/first.ogg https://example.test/second.ogg"
+        val layoutDirection = mutableStateOf(LayoutDirection.Ltr)
+        val showTime = mutableStateOf(true)
+        val requests = mutableListOf<Pair<AudioPlaybackRequest, Boolean>>()
+        render(
+            automatic = false,
+            text = text,
+            loadPreview = { _, _ -> null },
+            hideInlineAudioLinks = true,
+            onVoiceTranscribe = { request, force -> requests += request to force },
+            timestampConfig = { TimestampConfig(show = showTime.value, format = TimeFormat.CUSTOM, customPattern = "'sent' SSS") },
+            layoutDirection = { layoutDirection.value },
+            serverTime = 123,
+        )
+
+        awaitTag(TRANSCRIBE_ACTION, count = 2)
+        for (file in listOf("first.ogg", "second.ogg")) {
+            val player = hasTestTag("audio_player") and hasAnyDescendant(hasText(file))
+            val action = compose.onNode(hasTestTag(TRANSCRIBE_ACTION) and hasAnyAncestor(player), useUnmergedTree = true)
+            val sendTime = compose.onNode(hasTestTag(AUDIO_SEND_TIME) and hasAnyAncestor(player), useUnmergedTree = true)
+            val timeBounds = sendTime.assertTextEquals("sent 123").fetchSemanticsNode().boundsInRoot
+            val actionBounds = action.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(actionBounds.left >= timeBounds.right)
+            assertTrue(actionBounds.center.y in timeBounds.top..timeBounds.bottom)
+        }
+
+        val player = hasTestTag("audio_player") and hasAnyDescendant(hasText("second.ogg"))
+        val action = compose.onNode(hasTestTag(TRANSCRIBE_ACTION) and hasAnyAncestor(player), useUnmergedTree = true)
+        val sendTime = compose.onNode(hasTestTag(AUDIO_SEND_TIME) and hasAnyAncestor(player), useUnmergedTree = true)
+        compose.runOnIdle { layoutDirection.value = LayoutDirection.Rtl }
+        assertTrue(action.fetchSemanticsNode().boundsInRoot.right <= sendTime.fetchSemanticsNode().boundsInRoot.left)
+        compose.runOnIdle { showTime.value = false }
+        compose.onNodeWithText("sent 123").assertDoesNotExist()
+        action.assertIsDisplayed().performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(listOf(parseAudioAttachments(text)[1] to false), requests.map { (request, force) -> request.attachment to force })
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w411dp-h891dp")
+    fun replyAudioActionFollowsTheBubbleSendTimestampInEveryDensityAndActionLayout() {
+        val text = "https://example.test/recording.ogg"
+        val density = mutableStateOf(LayoutDensity.COMFORTABLE)
+        val kind = mutableStateOf(MessageKind.PRIVMSG)
+        val selection = mutableStateOf<Long?>(null)
+        val requests = mutableListOf<Pair<AudioPlaybackRequest, Boolean>>()
+        render(
+            automatic = false,
+            text = text,
+            layoutDensity = { density.value },
+            messageKind = { kind.value },
+            selectionMessageId = { selection.value },
+            loadPreview = { _, _ -> null },
+            hideInlineAudioLinks = true,
+            replyToMsgid = "original",
+            previousSameSenderMessage = true,
+            onVoiceTranscribe = { request, force -> requests += request to force },
+            timestampConfig = { TimestampConfig(format = TimeFormat.CUSTOM, customPattern = "'sent' SSS") },
+            serverTime = 123,
+        )
+
+        for (layout in LayoutDensity.entries) {
+            for (messageKind in listOf(MessageKind.PRIVMSG, MessageKind.ACTION)) {
+                compose.runOnIdle {
+                    density.value = layout
+                    kind.value = messageKind
+                }
+                awaitTag(TRANSCRIBE_ACTION)
+                val action = compose.onNodeWithTag(TRANSCRIBE_ACTION, useUnmergedTree = true)
+                val time = compose.onNodeWithTag(AUDIO_SEND_TIME, useUnmergedTree = true).assertTextEquals("sent 123")
+                val timeBounds = time.fetchSemanticsNode().boundsInRoot
+                val actionBounds = action.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                assertTrue(actionBounds.left >= timeBounds.right)
+                assertTrue(actionBounds.center.y in timeBounds.top..timeBounds.bottom)
+            }
+        }
+        compose.onNodeWithTag(TRANSCRIBE_ACTION).performClick()
+        compose.onNodeWithTag(TRANSCRIBE_CHOOSER).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf(parseAudioAttachments(text).single() to false), requests.map { (request, force) -> request.attachment to force })
+            selection.value = 1L
+        }
+        compose.onNodeWithTag(TRANSCRIBE_ACTION, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w411dp-h891dp")
+    fun captionedAudioChooserStartsOnlyTheSelectedEligibleAttachmentEvenWhenItsPlayerIsCollapsed() {
+        val text =
+            "Field recordings https://example.test/first.ogg https://example.test/music.mp3 " +
+                "https://example.test/third.ogg http://example.test/fourth.ogg"
+        val requests = mutableListOf<Pair<AudioPlaybackRequest, Boolean>>()
+        render(
+            automatic = false,
+            text = text,
+            loadPreview = { _, _ -> null },
+            hideInlineAudioLinks = true,
+            onVoiceTranscribe = { request, force -> requests += request to force },
+            timestampConfig = { TimestampConfig(show = false) },
+            serverTime = 123,
+        )
+        awaitTag(TRANSCRIBE_ACTION)
+        compose.onNodeWithText("Field recordings").assertIsDisplayed()
+        compose.onNodeWithTag("audio_player_expand").assertIsDisplayed()
+        compose.onNodeWithTag(AUDIO_SEND_TIME, useUnmergedTree = true).assertDoesNotExist()
+        compose.onAllNodesWithTag(TRANSCRIBE_ACTION, useUnmergedTree = true).assertCountEquals(1)
+        val action = compose.onNodeWithTag(TRANSCRIBE_ACTION)
+        action.performClick()
+        compose.onNodeWithTag(TRANSCRIBE_CHOOSER, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("File 1: first.ogg").assertIsDisplayed()
+        compose.onNodeWithText("File 2: music.mp3").assertDoesNotExist()
+        compose.onNodeWithText("File 3: third.ogg").assertIsDisplayed()
+        compose.onNodeWithText("File 4: fourth.ogg").performClick()
+        compose.onNodeWithTag("audio_transcription_http_confirm").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle { assertTrue(requests.isEmpty()) }
+        compose.onNodeWithTag("audio_player_expand").assertIsDisplayed()
+
+        action.performClick()
+        compose.onNodeWithText("File 4: fourth.ogg").performClick()
+        compose
+            .onNode(hasAnyAncestor(hasTestTag("audio_transcription_http_confirm")) and hasText("Transcribe"))
+            .performClick()
+        awaitTag("audio_player", count = 4)
+        compose.onNodeWithText("fourth.ogg").assertIsDisplayed()
+        compose.runOnIdle {
+            val origin = AudioPlaybackOrigin(1, 1, "#media", "alice", false, false, 1, "m1", 123)
+            assertEquals(listOf(AudioPlaybackRequest(parseAudioAttachments(text)[3], 1, origin) to false), requests)
+        }
+    }
+
     private fun render(
         automatic: Boolean,
         networkId: Long = 1L,
@@ -941,13 +1092,34 @@ class RemoteMediaTimelineTest {
         selectionMessageId: () -> Long? = { null },
         blurredFools: () -> Set<String> = { emptySet() },
         openAlbum: (List<String>, Long?, Int?, Boolean) -> Unit = { _, _, _, _ -> },
+        hideInlineAudioLinks: Boolean = false,
+        replyToMsgid: String? = null,
+        previousSameSenderMessage: Boolean = false,
+        serverTime: Long = 1L,
+        onVoiceTranscribe: ((AudioPlaybackRequest, Boolean) -> Unit)? = null,
+        timestampConfig: () -> TimestampConfig = { TimestampConfig() },
+        layoutDirection: (() -> LayoutDirection)? = null,
     ) {
-        val initialMessage = message(text)
+        val initialMessage = message(text).copy(replyToMsgid = replyToMsgid, serverTime = serverTime)
         compose.setContent {
             val kind = messageKind()
-            val pages = remember(kind) { flowOf(PagingData.from(listOf(initialMessage.copy(kind = kind)))) }
-            MotdTheme(dynamicColor = false, layoutDensity = layoutDensity()) {
+            val pages =
+                remember(kind) {
+                    val current = initialMessage.copy(kind = kind)
+                    val messages =
+                        if (previousSameSenderMessage) {
+                            listOf(
+                                current,
+                                message("Previous message").copy(id = 2L, msgid = "original", dedupKey = "previous", timelineOrder = 0),
+                            )
+                        } else {
+                            listOf(current)
+                        }
+                    flowOf(PagingData.from(messages))
+                }
+            MotdTheme(dynamicColor = false, layoutDensity = layoutDensity(), timestampConfig = timestampConfig()) {
                 CompositionLocalProvider(
+                    LocalLayoutDirection provides (layoutDirection?.invoke() ?: LocalLayoutDirection.current),
                     LocalAutomaticRemoteMedia provides automatic,
                     LocalCallCardOptions provides CallCardOptions(enabled = showCallCards()),
                     LocalNetworkMediaHttp provides networkMediaHttp,
@@ -963,6 +1135,12 @@ class RemoteMediaTimelineTest {
                         fools = blurredFools(),
                         foolsMode = FoolsMode.BLUR,
                         networkId = networkId,
+                        bufferId = initialMessage.bufferId,
+                        conversationName = "#media",
+                        hideInlineAudioLinks = hideInlineAudioLinks,
+                        voiceTranscriptionEnabled = onVoiceTranscribe != null,
+                        voiceTranscriptionReady = onVoiceTranscribe != null,
+                        onVoiceTranscribe = onVoiceTranscribe,
                         readMarkerTime = null,
                         onLongPress = onLongPress,
                         onReply = {},
@@ -1029,6 +1207,9 @@ class RemoteMediaTimelineTest {
 
     private companion object {
         const val LINK = "https://example.test/audio"
+        const val AUDIO_SEND_TIME = "audio_message_send_time"
+        const val TRANSCRIBE_ACTION = "audio_transcription_timestamp_action"
+        const val TRANSCRIBE_CHOOSER = "audio_transcription_attachment_chooser"
         val PREVIEW = LinkPreview(LINK, "Example preview", null, null, "example.test")
     }
 }

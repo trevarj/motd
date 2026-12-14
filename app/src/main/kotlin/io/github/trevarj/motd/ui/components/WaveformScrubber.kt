@@ -6,24 +6,18 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -31,103 +25,11 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
-import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.AudioWaveform
-import io.github.trevarj.motd.ui.theme.MotdSizes
 
-private const val WAVEFORM_SAMPLE_COUNT = 48
 private const val RADIAL_WAVE_POINT_COUNT = 72
 private const val RADIAL_WAVE_CYCLE_MILLIS = 900
 private const val AUDIO_REACTIVE_EASING_MILLIS = 220
-
-/** Compact audio timeline used by both received audio and staged voice-message previews. */
-@Composable
-fun WaveformScrubber(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    waveform: AudioWaveform? = null,
-) {
-    val fraction = value.coerceIn(0f, 1f)
-    val displayedFraction = rememberUpdatedState(fraction)
-    val samples =
-        remember(waveform) {
-            normalizeWaveformHeights(
-                waveform?.normalized?.resampleBars(WAVEFORM_SAMPLE_COUNT).orEmpty(),
-            )
-        }
-    val playedColor = MaterialTheme.colorScheme.tertiary
-    val remainingColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
-    val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
-    // ponytail: cache envelope geometry; playback only changes the clipping boundary.
-    val drawing =
-        remember(samples, playedColor, remainingColor, disabledColor, enabled) {
-            Modifier.drawWithCache {
-                val centerY = size.height / 2f
-                val maximumHalfHeight = 10.dp.toPx().coerceAtMost(centerY)
-                val ribbonPath =
-                    if (samples.size >= 2) {
-                        Path().apply {
-                            val lastIndex = samples.lastIndex
-                            var previousX = 0f
-                            var previousY = centerY - maximumHalfHeight * samples[0]
-                            moveTo(previousX, previousY)
-                            for (index in 1..lastIndex) {
-                                val x = size.width * index / lastIndex
-                                val y = centerY - maximumHalfHeight * samples[index]
-                                val controlOffset = (x - previousX) / 2f
-                                cubicTo(previousX + controlOffset, previousY, x - controlOffset, y, x, y)
-                                previousX = x
-                                previousY = y
-                            }
-                            previousX = size.width
-                            previousY = centerY + maximumHalfHeight * samples[lastIndex]
-                            lineTo(previousX, previousY)
-                            for (index in (lastIndex - 1) downTo 0) {
-                                val x = size.width * index / lastIndex
-                                val y = centerY + maximumHalfHeight * samples[index]
-                                val controlOffset = (previousX - x) / 2f
-                                cubicTo(previousX - controlOffset, previousY, x + controlOffset, y, x, y)
-                                previousX = x
-                                previousY = y
-                            }
-                            close()
-                        }
-                    } else {
-                        null
-                    }
-                val trackWidth = 3.dp.toPx()
-                onDrawBehind {
-                    val progress = displayedFraction.value
-                    val background = if (enabled) remainingColor else disabledColor
-                    if (ribbonPath == null) {
-                        drawLine(background, Offset(0f, centerY), Offset(size.width, centerY), trackWidth, StrokeCap.Round)
-                        if (enabled && progress > 0f) {
-                            drawLine(playedColor, Offset(0f, centerY), Offset(size.width * progress, centerY), trackWidth, StrokeCap.Round)
-                        }
-                    } else {
-                        drawPath(ribbonPath, background)
-                        if (enabled && progress > 0f) {
-                            clipRect(right = size.width * progress) {
-                                drawPath(ribbonPath, playedColor)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-    Spacer(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(MotdSizes.touchTarget)
-                .waveformSeek(fraction, enabled, stringResource(R.string.audio_player_position), onValueChange, onValueChangeFinished)
-                .then(drawing),
-    )
-}
 
 @Composable
 internal fun Modifier.waveformSeek(
@@ -136,7 +38,7 @@ internal fun Modifier.waveformSeek(
     description: String,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
-    onValueChangeCancelled: (() -> Unit)? = null,
+    onValueChangeCancelled: () -> Unit,
 ): Modifier {
     val changeValue = rememberUpdatedState(onValueChange)
     val finishChange = rememberUpdatedState(onValueChangeFinished)
@@ -157,7 +59,7 @@ internal fun Modifier.waveformSeek(
         if (!enabled) return@pointerInput
         awaitEachGesture {
             val cancel = cancelChange.value
-            val down = awaitFirstDown(requireUnconsumed = cancel != null)
+            val down = awaitFirstDown()
 
             fun update(x: Float) {
                 changeValue.value((x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
@@ -167,9 +69,8 @@ internal fun Modifier.waveformSeek(
                 update(down.position.x)
                 down.consume()
                 while (true) {
-                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
-                    if (cancel != null && (change == null || change.isConsumed)) return@awaitEachGesture
-                    if (change == null) break
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                    if (change.isConsumed) return@awaitEachGesture
                     update(change.position.x)
                     change.consume()
                     if (!change.pressed) break
@@ -177,7 +78,7 @@ internal fun Modifier.waveformSeek(
                 released = true
                 finishChange.value()
             } finally {
-                if (!released) cancel?.invoke()
+                if (!released) cancel()
             }
         }
     }
@@ -186,17 +87,13 @@ internal fun Modifier.waveformSeek(
 @Composable
 internal fun RadialPlaybackWave(
     playbackId: String,
-    waveform: AudioWaveform?,
+    waveform: AudioWaveform,
     positionMs: Long,
     durationMs: Long?,
-    playing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val samples =
-        remember(waveform) {
-            waveform?.let { normalizeWaveformHeights(it.normalized) }.orEmpty()
-        }
-    if (!playing || samples.isEmpty()) return
+    val samples = remember(waveform) { normalizeWaveformHeights(waveform.normalized) }
+    if (samples.isEmpty()) return
 
     val amplitudeTarget = playbackWaveformAmplitude(samples, positionMs, durationMs)
     val amplitude by animateFloatAsState(
@@ -240,7 +137,6 @@ internal fun RadialPlaybackWave(
             if (point == 0) path.moveTo(offset.x, offset.y) else path.lineTo(offset.x, offset.y)
         }
         path.close()
-        drawPath(path = path, color = color)
         drawPath(
             path = path,
             color = color,
@@ -299,14 +195,3 @@ internal fun normalizeWaveformHeights(samples: List<Float>): List<Float> {
     val maximum = samples.maxOrNull()?.takeIf { it > 0f } ?: return samples
     return samples.map { (it / maximum).coerceIn(0.08f, 1f) }
 }
-
-internal fun List<Float>.resampleBars(count: Int): List<Float> {
-    if (isEmpty()) return emptyList()
-    return List(count.coerceAtLeast(1)) { index ->
-        val start = index * size / count
-        val end = ((index + 1) * size / count).coerceAtLeast(start + 1)
-        subList(start.coerceAtMost(lastIndex), end.coerceAtMost(size)).maxOrNull().orEmptyPeak()
-    }
-}
-
-private fun Float?.orEmptyPeak(): Float = (this ?: 0f).coerceIn(0.08f, 1f)

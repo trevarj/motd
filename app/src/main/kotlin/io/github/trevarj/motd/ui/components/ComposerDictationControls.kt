@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -43,7 +44,7 @@ internal fun ComposerMicGlyph(
 ) {
     val ink = remember(tint, badgeBackground) { ensureContrast(tint, listOf(badgeBackground)) }
     Box(modifier.size(36.dp), contentAlignment = Alignment.Center) {
-        Icon(Icons.Filled.Mic, contentDescription, Modifier.size(ComposerGlyphSize), tint)
+        Icon(Icons.Filled.Mic, contentDescription, Modifier.fillMaxSize(2f / 3f), tint)
         Canvas(Modifier.matchParentSize()) {
             val unit = size.minDimension / 52f
             val end = if (layoutDirection == LayoutDirection.Ltr) unit else -unit

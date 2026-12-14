@@ -328,6 +328,10 @@ private fun Modifier.chatBubbleWidth(leadingGutter: Dp = 0.dp): Modifier =
 /** Display-only samples keep their text semantics without offering timeline actions. */
 internal val LocalMessageActionsEnabled = staticCompositionLocalOf { true }
 
+internal val LocalMessageTimestampAction = compositionLocalOf<(@Composable (Color, Color) -> Unit)?> { null }
+
+internal fun Modifier.audioSendTimeTag(hasTimestampAction: Boolean): Modifier = if (hasTimestampAction) testTag("audio_message_send_time") else this
+
 /** Present only on the arriving Two-line row; sample animation state in draw, not composition. */
 internal val LocalTwoLineMentionShimmer = compositionLocalOf<(() -> Float)?> { null }
 
@@ -1054,14 +1058,16 @@ fun MessageBubble(
                     failed = failed,
                     contentColor = metadataColor,
                 )
+                val timestampAction = LocalMessageTimestampAction.current
                 if (LocalTimestampConfig.current.show) {
                     Text(
                         text = displayedTime,
                         style = MaterialTheme.typography.labelSmall,
                         color = messageTimestampColor(metadataColor, bubbleColor),
-                        modifier = Modifier.align(Alignment.CenterVertically),
+                        modifier = Modifier.align(Alignment.CenterVertically).audioSendTimeTag(timestampAction != null),
                     )
                 }
+                timestampAction?.invoke(metadataColor, bubbleColor)
             }
 
             ReactionRow(
@@ -1311,7 +1317,8 @@ private fun ComfortableActionBubble(
                             .testTag("chat_action_text"),
                 )
                 val showTime = LocalTimestampConfig.current.show
-                if (isSelf || showTime) {
+                val timestampAction = LocalMessageTimestampAction.current
+                if (isSelf || showTime || timestampAction != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier =
@@ -1330,10 +1337,12 @@ private fun ComfortableActionBubble(
                         if (showTime) {
                             Text(
                                 text = formattedTime,
+                                modifier = Modifier.audioSendTimeTag(timestampAction != null),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = messageTimestampColor(metadataColor, rowColor),
                             )
                         }
+                        timestampAction?.invoke(metadataColor, rowColor)
                     }
                 }
             }
@@ -2308,6 +2317,21 @@ private fun TwoLineMessageRow(
             }
 
             MessageLinkPreviewSlot(linkPreview, networkId, linkPreviewLoading, linkPreviewResolved, onLinkPreviewClick)
+
+            if (!showSender && LocalMessageTimestampAction.current != null) {
+                Row(Modifier.align(Alignment.End)) {
+                    DenseMessageMetadata(
+                        formattedTime = formattedTime,
+                        isSelf = isSelf,
+                        pending = pending,
+                        failed = failed,
+                        dimmed = dimmed,
+                        fill = contrastRow,
+                        normalFill = normalPaintedRow,
+                        inline = false,
+                    )
+                }
+            }
 
             ReactionRow(reactions = reactions, onReact = onReact, isSelf = isSelf, onOpenReactions = onOpenReactions)
         }
