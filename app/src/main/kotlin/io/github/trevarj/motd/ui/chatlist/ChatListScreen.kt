@@ -671,7 +671,7 @@ internal fun ChatListContent(
     state.selectedNetworkName?.let { lastScopeName = it }
     var confirmRemoval by remember { mutableStateOf(false) }
     var swipeRemoval by remember { mutableStateOf<ChatListRow?>(null) }
-    var archiveRevealSignal by rememberSaveable(state.selectedNetworkId) { mutableStateOf(0) }
+    var archiveRevealSignal by rememberSaveable(state.selectedNetworkId) { mutableIntStateOf(0) }
     var archiveSwipeUndoJob by remember { mutableStateOf<Job?>(null) }
     var showShortcuts by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
@@ -2143,7 +2143,7 @@ private fun ChatList(
     var archiveSettleJob by remember { mutableStateOf<Job?>(null) }
     var archiveHoldJob by remember { mutableStateOf<Job?>(null) }
     var archiveAnnouncement by remember { mutableStateOf<String?>(null) }
-    var handledArchiveRevealSignal by remember { mutableStateOf(archiveRevealSignal) }
+    var handledArchiveRevealSignal by remember { mutableIntStateOf(archiveRevealSignal) }
     val view = LocalView.current
     val archivedRevealedAnnouncement = stringResource(R.string.chatlist_archived_revealed_announcement)
     val archivedHiddenAnnouncement = stringResource(R.string.chatlist_archived_hidden_announcement)

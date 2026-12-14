@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -1042,10 +1043,11 @@ private fun VoiceTranscriptResult(
             }
         }
         if (!noSpeech && !concealment.concealed) {
+            val resources = LocalResources.current
             IconButton(
                 onClick = {
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
-                        ClipData.newPlainText(context.getString(R.string.voice_transcription_transcript), transcript.text),
+                        ClipData.newPlainText(resources.getString(R.string.voice_transcription_transcript), transcript.text),
                     )
                 },
                 modifier = Modifier.testTag("${tag}_copy"),

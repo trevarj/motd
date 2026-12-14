@@ -664,6 +664,7 @@ class MotdNotifications
             }
         }
 
+        @RequiresApi(Build.VERSION_CODES.R)
         @Suppress("DEPRECATION") // Android 11 did not expose the full bubble preference.
         private fun NotificationManager.canOpenBubbleOn(channelId: String): Boolean {
             val channel = getNotificationChannel(channelId) ?: return false
@@ -1190,7 +1191,7 @@ class MotdNotifications
             get() = extras.getString(EXTRA_MESSAGE_CHANNEL) ?: channelId
 
         private val Notification.isBubble: Boolean
-            get() = flags and Notification.FLAG_BUBBLE != 0
+            get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && flags and Notification.FLAG_BUBBLE != 0
 
         private val Notification.platformBubble: Notification.BubbleMetadata?
             get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) bubbleMetadata else null

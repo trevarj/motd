@@ -1,3 +1,4 @@
-- Dictate in English offline and see words appear in the composer without closing the keyboard. Hold the mic and follow the dotted paths to discard, lock, or switch between dictation and a voice message.
-- Local AI settings make it easier to choose and manage transcription, writing, and translation models.
-- Send photos as an album, open chats in Android conversation bubbles, and use the redesigned gesture orb.
+- Dictate in English offline with live text. Hold the mic to lock, discard, or switch between dictation and voice messages.
+- Review recordings and play voice messages with compact controls. Tap to transcribe and cancel long jobs.
+- Edit nicknames in Fools. Profile marks follow verified IRC accounts across nick changes on the same network.
+- Send photo albums, open chat bubbles, and use updated AI settings and gesture controls.

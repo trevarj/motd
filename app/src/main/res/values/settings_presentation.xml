@@ -88,12 +88,9 @@
         <item quantity="one">%1$d context token</item>
         <item quantity="other">%1$d context tokens</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_app_language">App Language</string>
     <string name="settings_app_language_summary">Choose the language motd uses</string>
     <string name="settings_app_language_device_summary">Change the device language used by motd</string>

@@ -582,12 +582,9 @@
     <plurals name="settings_ai_model_context_tokens">
         <item quantity="other">โทเค็นบริบท %1$d โทเค็น</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_app_language">ภาษาของแอป</string>
     <string name="settings_app_language_summary">เลือกภาษาที่ motd ใช้</string>
     <string name="settings_app_language_device_summary">เปลี่ยนภาษาของอุปกรณ์ที่ motd ใช้</string>
@@ -1202,19 +1199,13 @@
     <string name="voice_transcription_error_inference">โมเดลในเครื่องถอดเสียงนี้ไม่ได้</string>
     <string name="voice_transcription_error_runtime">ระบบประมวลผลการถอดเสียงในเครื่องทำงานไม่สำเร็จ</string>
     <string name="voice_transcription_error_cache">แคชข้อความถอดเสียงในเครื่องไม่พร้อมใช้งาน</string>
-    <string name="ai_enable_feature">เปิด %1$s</string>
-    <string name="ai_active_model">โมเดลที่ใช้งาน</string>
     <string name="ai_active_model_ready">พร้อมใช้กับฟีเจอร์ในเครื่องนี้</string>
-    <string name="ai_no_model">ยังไม่ได้เลือก</string>
     <string name="ai_model_setup_required">เลือกและตั้งค่าโมเดลในเครื่องที่รองรับก่อน</string>
-    <string name="ai_choose_model_first">เลือกโมเดลก่อนแก้ไขการตั้งค่า</string>
     <string name="ai_choose_active_model">เลือกโมเดลที่จะใช้</string>
     <string name="ai_advanced_settings">การตั้งค่าขั้นสูง</string>
     <string name="ai_advanced_settings_summary">การตั้งค่ารู้จำเสียงของโมเดลนี้</string>
     <string name="ai_show">แสดง</string>
     <string name="ai_hide">ซ่อน</string>
-    <string name="ai_open_model_library">เปิดคลังโมเดล</string>
-    <string name="ai_open_model_library_summary">นำเข้าโมเดลหรือตั้งค่าโมเดลที่มีอยู่ให้เสร็จ</string>
     <string name="ai_storage_section">แคชข้อความถอดเสียง</string>
     <string name="ai_clear_caches">ล้างข้อความถอดเสียง</string>
     <string name="ai_clearing_caches">กำลังล้างข้อความถอดเสียง…</string>
@@ -1240,15 +1231,11 @@
     <string name="ai_delete_model_summary">นำโมเดลนี้ออกจากพื้นที่จัดเก็บในเครื่อง</string>
     <string name="ai_delete_model_title">ลบโมเดลหรือไม่</string>
     <string name="ai_delete_model_message">ลบ “%1$s” หรือไม่ ฟีเจอร์ที่ใช้โมเดลนี้จะถูกปิด ย้อนกลับไม่ได้</string>
-    <string name="ai_transcription_settings">การตั้งค่าการถอดเสียง</string>
-    <string name="ai_transcription_settings_summary">ภาษา %1$s · %2$d เธรด</string>
     <string name="ai_cpu_threads">เธรด CPU</string>
     <string name="ai_transcription_language">ภาษา</string>
-    <string name="ai_transcription_language_summary">ใช้ auto เพื่อตรวจหาภาษาอัตโนมัติ หรือใช้รหัสภาษาที่โมเดลรองรับ</string>
     <string name="ai_initial_prompt">พรอมต์เริ่มต้น</string>
     <string name="ai_initial_prompt_summary">เพิ่มบริบทในเครื่องเพื่อช่วยให้รู้จำเสียงได้ดีขึ้น (ไม่บังคับ)</string>
     <string name="ai_error_threads_range">จำนวนเธรด CPU ต้องอยู่ในช่วงที่อุปกรณ์และโมเดลนี้รองรับ</string>
-    <string name="ai_error_language">ป้อน auto หรือรหัสภาษาที่รองรับ</string>
     <plurals name="ai_metadata_audio_seconds">
         <item quantity="other">ความยาวเสียงสูงสุด: %1$d วินาที</item>
     </plurals>
@@ -1615,10 +1602,8 @@
     <string name="composer_dictation_cancel">ยกเลิกการพิมพ์ด้วยเสียง</string>
     <string name="composer_dictation_failed">พิมพ์ด้วยเสียงไม่สำเร็จ ลองอีกครั้ง</string>
     <string name="voice_record">บันทึกข้อความเสียง</string>
-    <string name="voice_stop_recording">หยุดบันทึก</string>
     <string name="voice_recording">กำลังบันทึก</string>
     <string name="voice_recording_locked">ล็อกการบันทึกแล้ว</string>
-    <string name="voice_recording_hold_status">กำลังบันทึก เลื่อนไปทางซ้ายเพื่อยกเลิก หรือปัดขึ้นเพื่อล็อก</string>
     <string name="voice_recording_locked_status">ล็อกการบันทึกแล้ว ยกเลิกหรือหยุดเพื่อฟังตัวอย่างได้</string>
     <string name="voice_recording_cancel">ยกเลิกการบันทึก</string>
     <string name="voice_recording_review">หยุดแล้วฟังเสียงที่บันทึก</string>
@@ -3729,4 +3714,76 @@
     <string name="ai_english_fast">ภาษาอังกฤษแบบเร็ว (<xliff:g id="model">TinyASR</xliff:g>)</string>
     <string name="ai_english_fast_summary">รองรับเฉพาะภาษาอังกฤษ ไม่มีการตรวจจับภาษา</string>
     <string name="ai_english_fast_disclosure">ขนาดดาวน์โหลด: %1$s ขนาดหลังติดตั้ง: %2$s แหล่งที่มา: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g> โฮสต์จะเห็นที่อยู่ IP ของคุณ แต่จะไม่ได้รับเสียงของคุณ การติดตั้งจะไม่เปิดใช้งานการถอดเสียง</string>
+    <string name="ai_download_voice_model">ดาวน์โหลด <xliff:g id="model">Whisper Base</xliff:g></string>
+    <string name="ai_recommended_source">แนะนำ · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">ดาวน์โหลด</string>
+    <string name="ai_import">นำเข้า</string>
+    <string name="ai_using_model">เปิดอยู่ · %1$s</string>
+    <string name="ai_use_and_enable">ใช้โมเดลและเปิดเครื่องมือ</string>
+    <string name="ai_not_now">ไว้ทีหลัง</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">ไม่ทราบขนาด</string>
+    <string name="ai_download_disclosure">แหล่งที่มา: Hugging Face / <xliff:g id="repository">%1$s</xliff:g> โฮสต์และเครือข่ายส่งเนื้อหาจะเห็นที่อยู่ IP ของคุณ แต่จะไม่ได้รับเสียงหรือข้อความของคุณ แอปจะตรวจสอบขนาดและค่า SHA-256 ของไฟล์ที่ดาวน์โหลดก่อนติดตั้ง การดาวน์โหลดจะไม่เปิดใช้งานเครื่องมือ</string>
+    <string name="ai_import_disclosure">แอปจะคัดลอกไฟล์นี้จากผู้ให้บริการที่คุณเลือกและตรวจสอบในอุปกรณ์นี้ ใช้เฉพาะแหล่งที่เชื่อถือได้และตรวจสอบสัญญาอนุญาตของโมเดล การนำเข้าจะไม่เปิดใช้งานเครื่องมือ</string>
+    <string name="ai_whisper_license">สัญญาอนุญาต MIT</string>
+    <string name="ai_setup_space">พื้นที่ว่าง %1$s ต้องมีพื้นที่ว่างเท่าขนาดไฟล์โมเดลและเผื่ออีก %2$s การใช้งานโมเดลยังต้องใช้หน่วยความจำด้วย</string>
+    <string name="ai_verifying_model">กำลังตรวจสอบโมเดล…</string>
+    <string name="ai_installed_model">ใช้ “%1$s” สำหรับ %2$s ไหม? คุณเปลี่ยนโมเดลภายหลังได้โดยไม่เสียการตั้งค่า</string>
+    <string name="ai_read_in">ภาษาที่ใช้อ่าน</string>
+    <string name="ai_read_in_summary">ภาษาเริ่มต้นสำหรับแปลข้อความที่ได้รับ</string>
+    <string name="ai_write_in">ภาษาที่ใช้เขียน</string>
+    <string name="ai_write_in_summary">ภาษาเริ่มต้นสำหรับแปลฉบับร่าง</string>
+    <string name="ai_cache_transcripts">บันทึกข้อความที่ถอดเสียงไว้ในอุปกรณ์นี้</string>
+    <string name="ai_cache_transcripts_summary">นำข้อความที่ถอดเสียงเสร็จแล้วกลับมาใช้ได้ หากปิดการตั้งค่านี้ ระบบจะลบข้อความที่ถอดเสียงที่บันทึกไว้</string>
+    <string name="ai_language_auto">ตรวจหาอัตโนมัติ</string>
+    <string name="ai_english_only">ภาษาอังกฤษเท่านั้น</string>
+    <string name="ai_search_languages">ค้นหาภาษา</string>
+    <string name="ai_no_languages">ไม่พบภาษาที่ตรงกัน</string>
+    <string name="ai_voice_reset_summary">เปิดการตรวจหาภาษาอีกครั้ง คืนจำนวนเธรด CPU เป็นค่าเริ่มต้น และล้างคำศัพท์ที่ใช้เป็นคำใบ้</string>
+    <string name="ai_text_rewrite">เขียนใหม่</string>
+    <string name="ai_text_favorites">สำนวนโปรด</string>
+    <string name="ai_text_applied">อัปเดตฉบับร่างแล้ว ยังไม่ได้ส่งอะไร</string>
+    <string name="ai_text_undo">เลิกทำ</string>
+    <string name="ai_text_draft_unavailable">ฉบับร่างนี้เปลี่ยนไปหรือไม่พร้อมใช้งาน เปิดเครื่องมือข้อความอีกครั้งเพื่อลองใหม่</string>
+    <string name="ai_text_preview_only">ดูตัวอย่างเท่านั้น เครื่องมือข้อความใช้แก้ไขคำสั่ง ข้อมูลที่ป้อนให้เซิร์ฟเวอร์ หรือเส้นทางการส่งข้อความไม่ได้</string>
+    <string name="ai_text_no_changes">ไม่ต้องแก้ไข</string>
+    <string name="ai_text_edit_detail">ส่วนที่แก้ไข: %1$s</string>
+    <string name="ai_text_edit_range">ส่วนที่แก้ไข: อักขระที่ %1$d ถึง %2$d</string>
+    <string name="ai_text_literals_changed">ตัวเลข ลิงก์ การกล่าวถึง ช่อง หรือส่วนของโค้ดไม่ตรงกัน โปรดตรวจสอบทั้งสองฉบับ</string>
+    <string name="ai_text_one_off_write">เลือกภาษาสำหรับฉบับร่างนี้เท่านั้น ภาษาเริ่มต้นที่ใช้เขียนจะไม่เปลี่ยน</string>
+    <string name="ai_text_one_off_read">แปลในอุปกรณ์นี้โดยไม่เปลี่ยนข้อความต้นฉบับหรือภาษาเริ่มต้นที่ใช้อ่าน</string>
+    <string name="ai_text_translation_to">คำแปล: %1$s</string>
+    <string name="ai_text_read_caveat">คำแปลนี้ยังอยู่ในขั้นทดลอง ตรวจสอบความหมายและรายละเอียดจากต้นฉบับ</string>
+    <string name="ai_text_search_languages">ค้นหาภาษา</string>
+    <string name="ai_style_favorite">สำนวนโปรด: %1$s</string>
+    <string name="ai_style_deleted">ลบ “%1$s” แล้ว</string>
+    <string name="ai_style_saved">บันทึกสำนวนแล้ว</string>
+    <string name="ai_style_validation">ป้อนชื่อและคำสั่งกำหนดสำนวนตามขีดจำกัดด้านบน</string>
+    <string name="ai_style_sample_label">ข้อความตัวอย่าง</string>
+    <string name="ai_style_sample">ส่งไฟล์สองไฟล์ให้ก่อนประชุมพรุ่งนี้ได้ไหม?</string>
+    <string name="ai_style_preview">ดูตัวอย่างในอุปกรณ์</string>
+    <string name="ai_style_preview_setup">หากต้องการดูตัวอย่าง ให้เปิดเครื่องมือข้อความด้วยโมเดลในอุปกรณ์ คุณยังบันทึกสำนวนนี้ได้โดยไม่ต้องดูตัวอย่าง</string>
+    <string name="ai_style_preview_cancelled">ยกเลิกการดูตัวอย่างแล้ว</string>
+    <string name="voice_transcription_copy">คัดลอกข้อความที่ถอดเสียง</string>
+    <string name="voice_transcription_expand">แสดงเพิ่มเติม</string>
+    <string name="voice_transcription_collapse">แสดงน้อยลง</string>
+    <string name="voice_transcription_cancel">ยกเลิกการถอดเสียง</string>
+    <string name="upload_photos_browse_multiple">เลือกหลายรูป</string>
+    <string name="upload_batch_add_album">เพิ่มเป็นอัลบั้ม</string>
+    <string name="upload_batch_add_separate_links">เพิ่มเป็นลิงก์แยกกัน</string>
+    <string name="upload_batch_album_caption_unsupported">อัลบั้มต้องใช้คำบรรยายบรรทัดเดียวที่ไม่มีลิงก์หรือคำสั่ง เพิ่มเป็นลิงก์แยกกันเพื่อคงฉบับร่างนี้ไว้ตามเดิม</string>
+    <string name="chat_photo_album_does_not_fit">อัลบั้มใหญ่เกินกว่าจะส่งในข้อความเดียว ลองใช้คำบรรยายบรรทัดเดียวที่สั้นลง ลดจำนวนรูป หรือใช้ลิงก์แยกกัน</string>
+    <string name="chat_photo_album_separate_links">ใช้ลิงก์แยกกัน</string>
+    <string name="scheduled_photo_album_unsupported">ตั้งเวลาส่งอัลบั้มรูปไม่ได้ แตะ “ส่ง” เมื่อพร้อม</string>
+    <string name="chat_photo_album_view_all">ดูทั้งหมด</string>
+    <string name="chat_photo_album_mixed_origins">มาจากหลายแหล่ง</string>
+    <string name="chat_photo_album_photo">รูปที่ %1$d จาก %2$d รูป, %3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+    <string name="photo_album_viewer_overview">รูปในข้อความ</string>
+    <string name="photo_album_viewer_view_all">ดูทั้งหมด</string>
+    <string name="photo_album_viewer_previous">รูปก่อนหน้า</string>
+    <string name="photo_album_viewer_next">รูปถัดไป</string>
+    <string name="photo_album_viewer_position">%1$d จาก %2$d</string>
+    <string name="photo_album_viewer_origin">รูปที่ %1$d จาก %2$d รูป · %3$s</string>
+    <string name="photo_album_viewer_load">โหลดจาก %1$s</string>
 </resources>

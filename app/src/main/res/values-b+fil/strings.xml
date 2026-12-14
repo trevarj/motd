@@ -606,12 +606,9 @@
         <item quantity="one">%1$d token ng konteksto</item>
         <item quantity="other">%1$d token ng konteksto</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_app_language">Wika ng app</string>
     <string name="settings_app_language_summary">Piliin ang wikang gagamitin ng motd</string>
     <string name="settings_app_language_device_summary">Baguhin ang wika ng device na ginagamit ng motd</string>
@@ -1233,19 +1230,13 @@
     <string name="voice_transcription_error_inference">Hindi na-transcribe ng lokal na modelo ang audio na ito.</string>
     <string name="voice_transcription_error_runtime">Hindi gumana ang runtime ng lokal na transkripsyon.</string>
     <string name="voice_transcription_error_cache">Hindi available ang lokal na cache ng transcript.</string>
-    <string name="ai_enable_feature">I-enable ang %1$s</string>
-    <string name="ai_active_model">Aktibong modelo</string>
     <string name="ai_active_model_ready">Handa na para sa lokal na feature na ito.</string>
-    <string name="ai_no_model">Wala pang napili</string>
     <string name="ai_model_setup_required">Pumili at mag-set up muna ng compatible na lokal na modelo.</string>
-    <string name="ai_choose_model_first">Pumili ng modelo bago i-edit ang mga setting nito.</string>
     <string name="ai_choose_active_model">Pumili ng aktibong modelo</string>
     <string name="ai_advanced_settings">Mga advanced na setting</string>
     <string name="ai_advanced_settings_summary">Mga setting ng pagkilala sa boses para sa modelong ito.</string>
     <string name="ai_show">Ipakita</string>
     <string name="ai_hide">Itago</string>
-    <string name="ai_open_model_library">Buksan ang Library ng mga modelo</string>
-    <string name="ai_open_model_library_summary">Mag-import ng modelo o tapusin ang pag-set up ng isang modelo.</string>
     <string name="ai_storage_section">Cache ng mga transcript</string>
     <string name="ai_clear_caches">Burahin ang mga transcript</string>
     <string name="ai_clearing_caches">Binubura ang mga transcript…</string>
@@ -1271,15 +1262,11 @@
     <string name="ai_delete_model_summary">Alisin ang modelong ito sa lokal na storage.</string>
     <string name="ai_delete_model_title">Burahin ang modelo?</string>
     <string name="ai_delete_model_message">Burahin ang “%1$s”? Mao-off ang mga feature na gumagamit ng modelong ito. Hindi ito mababawi.</string>
-    <string name="ai_transcription_settings">Mga setting ng transkripsyon</string>
-    <string name="ai_transcription_settings_summary">Wika %1$s · Mga thread %2$d</string>
     <string name="ai_cpu_threads">Mga thread ng CPU</string>
     <string name="ai_transcription_language">Wika</string>
-    <string name="ai_transcription_language_summary">Gamitin ang auto para awtomatikong matukoy ang wika, o gumamit ng code ng wikang suportado ng modelo.</string>
     <string name="ai_initial_prompt">Paunang prompt</string>
     <string name="ai_initial_prompt_summary">Opsyonal na lokal na konteksto para gabayan ang pagkilala sa boses.</string>
     <string name="ai_error_threads_range">Dapat nasa saklaw na sinusuportahan ng device at modelong ito ang bilang ng mga thread ng CPU.</string>
-    <string name="ai_error_language">Ilagay ang auto o ang code ng suportadong wika.</string>
     <plurals name="ai_metadata_audio_seconds">
         <item quantity="one">Pinakamahabang audio: %1$d segundo</item>
         <item quantity="other">Pinakamahabang audio: %1$d segundo</item>
@@ -1649,10 +1636,8 @@
     <string name="composer_dictation_cancel">Kanselahin ang pagdidikta</string>
     <string name="composer_dictation_failed">Hindi natuloy ang pagdidikta. Subukan ulit.</string>
     <string name="voice_record">Mag-record ng voice message</string>
-    <string name="voice_stop_recording">Ihinto ang pag-record</string>
     <string name="voice_recording">Nagre-record</string>
     <string name="voice_recording_locked">Naka-lock ang pag-record</string>
-    <string name="voice_recording_hold_status">Nagre-record. I-slide pakaliwa para kanselahin o i-swipe pataas para i-lock.</string>
     <string name="voice_recording_locked_status">Naka-lock ang pag-record. Kanselahin o ihinto ito at suriin ang recording.</string>
     <string name="voice_recording_cancel">Kanselahin ang pag-record</string>
     <string name="voice_recording_review">Ihinto at suriin ang recording</string>
@@ -3804,4 +3789,77 @@
     <string name="ai_english_fast">Mabilis na Ingles (<xliff:g id="model">TinyASR</xliff:g>)</string>
     <string name="ai_english_fast_summary">Ingles lang. Walang awtomatikong pagtukoy ng wika.</string>
     <string name="ai_english_fast_disclosure">Laki ng download: %1$s. Laki kapag naka-install: %2$s. Pinagmulan: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Nakikita ng host ang IP address mo, hindi ang audio mo. Hindi ino-on ng pag-install ang transkripsyon.</string>
+
+    <string name="ai_download_voice_model">I-download ang <xliff:g id="model">Whisper Base</xliff:g></string>
+    <string name="ai_recommended_source">Inirerekomenda · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">I-download</string>
+    <string name="ai_import">I-import</string>
+    <string name="ai_using_model">Naka-on · %1$s</string>
+    <string name="ai_use_and_enable">Gamitin at i-enable</string>
+    <string name="ai_not_now">Huwag muna</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">Hindi alam ang laki</string>
+    <string name="ai_download_disclosure">Pinagmulan: Hugging Face / <xliff:g id="repository">%1$s</xliff:g>. Nakikita ng host at ng network na ginagamit nito para maghatid ng mga file ang IP address mo, hindi ang audio o text mo. Bineberipika ng app ang laki at SHA-256 ng na-download na file bago ito i-install. Hindi nito ine-enable ang tool.</string>
+    <string name="ai_import_disclosure">Kokopyahin ng app ang file mula sa pinili mong provider at susuriin ito sa device na ito. Gumamit lang ng mapagkakatiwalaang source at suriin ang lisensya ng modelo. Hindi ine-enable ng pag-import ang tool.</string>
+    <string name="ai_whisper_license">Lisensya ng MIT</string>
+    <string name="ai_setup_space">May %1$s na bakanteng espasyo. Bukod sa laki ng file ng modelo, kailangan pa ng %2$s na bakanteng espasyo. Kailangan din ng memory para patakbuhin ito.</string>
+    <string name="ai_verifying_model">Bineberipika ang modelo…</string>
+    <string name="ai_installed_model">Gamitin ang “%1$s” para sa %2$s? Maaari kang magpalit ng modelo sa ibang pagkakataon nang hindi nawawala ang mga setting nito.</string>
+    <string name="ai_read_in">Wika sa pagbabasa</string>
+    <string name="ai_read_in_summary">Default na wika para sa mga natatanggap na mensahe.</string>
+    <string name="ai_write_in">Wika sa pagsulat</string>
+    <string name="ai_write_in_summary">Default na wika para sa pagsasalin ng mga draft.</string>
+    <string name="ai_cache_transcripts">I-save ang mga transcript sa device na ito</string>
+    <string name="ai_cache_transcripts_summary">Gamitin ulit ang mga transcript na tapos na. Kapag in-off ito, mabubura ang mga naka-save na transcript.</string>
+    <string name="ai_language_auto">Awtomatikong tukuyin</string>
+    <string name="ai_english_only">Ingles lang</string>
+    <string name="ai_search_languages">Maghanap ng wika</string>
+    <string name="ai_no_languages">Walang wikang tumutugma sa paghahanap.</string>
+    <string name="ai_voice_reset_summary">Ibalik ang pagtukoy ng wika at ang default na bilang ng mga CPU thread, at burahin ang mga pahiwatig sa bokabularyo.</string>
+    <string name="ai_text_rewrite">Isulat muli</string>
+    <string name="ai_text_favorites">Mga Paboritong Estilo</string>
+    <string name="ai_text_applied">Na-update ang draft. Walang ipinadala.</string>
+    <string name="ai_text_undo">Ibalik sa dati</string>
+    <string name="ai_text_draft_unavailable">Nagbago ang draft na ito o hindi ito available. Buksan ulit ang mga tool sa text para subukang muli.</string>
+    <string name="ai_text_preview_only">Preview lang. Hindi mababago ng mga tool sa text ang mga command, ang input sa server, o kung saan ipapadala ang mensahe.</string>
+    <string name="ai_text_no_changes">Hindi kailangang baguhin</string>
+    <string name="ai_text_edit_detail">Binagong bahagi: %1$s</string>
+    <string name="ai_text_edit_range">Binagong bahagi: character %1$d hanggang %2$d</string>
+    <string name="ai_text_literals_changed">May nagbago sa isang numero, link, mention, channel, o bahagi ng code. Suriin ang parehong bersyon.</string>
+    <string name="ai_text_one_off_write">Pumili ng wika para lang sa draft na ito. Hindi magbabago ang default mong wika sa pagsulat.</string>
+    <string name="ai_text_one_off_read">Isalin sa device na ito nang hindi binabago ang mensahe o ang default mong wika sa pagbabasa.</string>
+    <string name="ai_text_translation_to">Salin: %1$s</string>
+    <string name="ai_text_read_caveat">Eksperimental ang salin. Suriin ang orihinal na mensahe para sa kahulugan at mga detalye.</string>
+    <string name="ai_text_search_languages">Maghanap ng wika</string>
+    <string name="ai_style_favorite">Paboritong estilo: %1$s</string>
+    <string name="ai_style_deleted">Nabura ang “%1$s”.</string>
+    <string name="ai_style_saved">Na-save ang estilo.</string>
+    <string name="ai_style_validation">Maglagay ng pangalan at tagubilin sa estilo na pasok sa mga limitasyon sa itaas.</string>
+    <string name="ai_style_sample_label">Halimbawang Mensahe</string>
+    <string name="ai_style_sample">Puwede mo bang ipadala ang dalawang file bago ang meeting natin bukas?</string>
+    <string name="ai_style_preview">I-preview sa device</string>
+    <string name="ai_style_preview_setup">I-enable ang mga tool sa text gamit ang lokal na modelo para makita ang preview. Maaari mo pa ring i-save ang estilong ito.</string>
+    <string name="ai_style_preview_cancelled">Kinansela ang preview.</string>
+    <string name="voice_transcription_copy">Kopyahin ang transcript</string>
+    <string name="voice_transcription_expand">Magpakita pa</string>
+    <string name="voice_transcription_collapse">Magpakita ng mas kaunti</string>
+    <string name="voice_transcription_cancel">Kanselahin ang transkripsyon</string>
+    <string name="upload_photos_browse_multiple">Pumili ng maraming larawan</string>
+    <string name="upload_batch_add_album">Idagdag bilang album</string>
+    <string name="upload_batch_add_separate_links">Magdagdag ng magkakahiwalay na link</string>
+    <string name="upload_batch_album_caption_unsupported">Kailangan ng album ng isang linyang caption na walang link o command. Magdagdag ng magkakahiwalay na link para hindi mabago ang draft na ito.</string>
+    <string name="chat_photo_album_does_not_fit">Hindi kasya ang album sa isang mensahe. Subukan ang mas maikling caption na isang linya lang, bawasan ang mga larawan, o gumamit ng magkakahiwalay na link.</string>
+    <string name="chat_photo_album_separate_links">Gumamit ng magkakahiwalay na link</string>
+    <string name="scheduled_photo_album_unsupported">Hindi puwedeng iiskedyul ang pagpapadala ng album ng larawan. Piliin ang Ipadala kapag handa ka na.</string>
+    <string name="chat_photo_album_view_all">Tingnan lahat</string>
+    <string name="chat_photo_album_mixed_origins">Iba’t ibang pinagmulan</string>
+    <string name="chat_photo_album_photo">Larawan %1$d sa %2$d, %3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+    <string name="photo_album_viewer_overview">Mga larawan sa mensahe</string>
+    <string name="photo_album_viewer_view_all">Tingnan lahat</string>
+    <string name="photo_album_viewer_previous">Nakaraang larawan</string>
+    <string name="photo_album_viewer_next">Susunod na larawan</string>
+    <string name="photo_album_viewer_position">%1$d sa %2$d</string>
+    <string name="photo_album_viewer_origin">Larawan %1$d sa %2$d · %3$s</string>
+    <string name="photo_album_viewer_load">I-load mula sa %1$s</string>
 </resources>

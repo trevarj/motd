@@ -582,12 +582,9 @@
     <plurals name="settings_ai_model_context_tokens">
         <item quantity="other">コンテキストトークン %1$d 個</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_app_language">アプリの言語</string>
     <string name="settings_app_language_summary">motd の表示言語を選びます</string>
     <string name="settings_app_language_device_summary">motd が使用する端末の言語を変更します</string>
@@ -1202,19 +1199,13 @@
     <string name="voice_transcription_error_inference">端末内のモデルでこの音声を文字起こしできませんでした。</string>
     <string name="voice_transcription_error_runtime">端末内の文字起こし処理に失敗しました。</string>
     <string name="voice_transcription_error_cache">端末内の文字起こしキャッシュを利用できません。</string>
-    <string name="ai_enable_feature">%1$s を有効にする</string>
-    <string name="ai_active_model">使用するモデル</string>
     <string name="ai_active_model_ready">この端末内機能で使う準備ができています。</string>
-    <string name="ai_no_model">未選択</string>
     <string name="ai_model_setup_required">先に対応するローカルモデルを選んで設定してください。</string>
-    <string name="ai_choose_model_first">設定を編集する前にモデルを選んでください。</string>
     <string name="ai_choose_active_model">使用するモデルを選ぶ</string>
     <string name="ai_advanced_settings">詳細設定</string>
     <string name="ai_advanced_settings_summary">このモデルの音声認識設定です。</string>
     <string name="ai_show">表示</string>
     <string name="ai_hide">非表示</string>
-    <string name="ai_open_model_library">モデルライブラリを開く</string>
-    <string name="ai_open_model_library_summary">モデルをインポートするか、既存のモデルの設定を完了してください。</string>
     <string name="ai_storage_section">文字起こしキャッシュ</string>
     <string name="ai_clear_caches">文字起こし結果を消去</string>
     <string name="ai_clearing_caches">文字起こし結果を消去中…</string>
@@ -1240,15 +1231,11 @@
     <string name="ai_delete_model_summary">このモデルを端末のストレージから削除します。</string>
     <string name="ai_delete_model_title">モデルを削除しますか？</string>
     <string name="ai_delete_model_message">「%1$s」を削除しますか？ このモデルを使う機能はオフになります。この操作は元に戻せません。</string>
-    <string name="ai_transcription_settings">文字起こしの設定</string>
-    <string name="ai_transcription_settings_summary">言語 %1$s · スレッド数 %2$d</string>
     <string name="ai_cpu_threads">CPU スレッド数</string>
     <string name="ai_transcription_language">言語</string>
-    <string name="ai_transcription_language_summary">自動検出するには auto を指定してください。または、モデルが対応する言語コードを入力してください。</string>
     <string name="ai_initial_prompt">初期プロンプト</string>
     <string name="ai_initial_prompt_summary">認識の手がかりになる文脈を端末内で指定できます（任意）。</string>
     <string name="ai_error_threads_range">CPU スレッド数は、この端末とモデルの対応範囲内にしてください。</string>
-    <string name="ai_error_language">auto または対応する言語コードを入力してください。</string>
     <plurals name="ai_metadata_audio_seconds">
         <item quantity="other">最長音声: %1$d 秒</item>
     </plurals>
@@ -1615,10 +1602,8 @@
     <string name="composer_dictation_cancel">音声入力をキャンセル</string>
     <string name="composer_dictation_failed">音声入力に失敗しました。もう一度お試しください。</string>
     <string name="voice_record">音声メッセージを録音</string>
-    <string name="voice_stop_recording">録音を停止</string>
     <string name="voice_recording">録音中</string>
     <string name="voice_recording_locked">録音をロック済み</string>
-    <string name="voice_recording_hold_status">録音中。左にスライドするとキャンセル、上にスワイプすると録音をロックできます。</string>
     <string name="voice_recording_locked_status">録音をロックしました。キャンセルするか、停止して確認できます。</string>
     <string name="voice_recording_cancel">録音をキャンセル</string>
     <string name="voice_recording_review">録音を停止して確認</string>
@@ -3729,4 +3714,76 @@
     <string name="ai_english_fast">高速英語（<xliff:g id="model">TinyASR</xliff:g>）</string>
     <string name="ai_english_fast_summary">英語のみ。言語の自動検出はありません。</string>
     <string name="ai_english_fast_disclosure">ダウンロードサイズ：%1$s。インストール後のサイズ：%2$s。提供元：<xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>。提供元には IP アドレスが伝わりますが、音声は送信されません。インストールしても文字起こしは有効になりません。</string>
+    <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> をダウンロード</string>
+    <string name="ai_recommended_source">おすすめ · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">ダウンロード</string>
+    <string name="ai_import">インポート</string>
+    <string name="ai_using_model">有効 · %1$s</string>
+    <string name="ai_use_and_enable">使用して有効化</string>
+    <string name="ai_not_now">今はしない</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">サイズ不明</string>
+    <string name="ai_download_disclosure">提供元：Hugging Face / <xliff:g id="repository">%1$s</xliff:g>。提供元のサーバーと配信ネットワークには IP アドレスが伝わりますが、音声やテキストは送信されません。インストール前に、ダウンロードしたファイルのサイズと SHA-256 を確認します。ダウンロードだけではツールは有効になりません。</string>
+    <string name="ai_import_disclosure">選択した提供元からファイルをコピーし、この端末で検証します。信頼できる提供元のみを使い、モデルのライセンスを確認してください。インポートだけではツールは有効になりません。</string>
+    <string name="ai_whisper_license">MIT ライセンス</string>
+    <string name="ai_setup_space">空き容量：%1$s。モデルを使うには、ファイルサイズに加えて %2$s の空き容量が必要です。実行時にはメモリも必要です。</string>
+    <string name="ai_verifying_model">モデルを検証中…</string>
+    <string name="ai_installed_model">%2$sに「%1$s」を使用しますか？あとでモデルを変更しても設定は保持されます。</string>
+    <string name="ai_read_in">読むときの言語</string>
+    <string name="ai_read_in_summary">受信したメッセージの翻訳に使う既定の言語です。</string>
+    <string name="ai_write_in">書くときの言語</string>
+    <string name="ai_write_in_summary">下書きの翻訳に使う既定の言語です。</string>
+    <string name="ai_cache_transcripts">文字起こしの結果を端末に保存</string>
+    <string name="ai_cache_transcripts_summary">完了した文字起こしの結果を再利用します。オフにすると、保存済みの結果が削除されます。</string>
+    <string name="ai_language_auto">自動検出</string>
+    <string name="ai_english_only">英語のみ</string>
+    <string name="ai_search_languages">言語を検索</string>
+    <string name="ai_no_languages">該当する言語がありません。</string>
+    <string name="ai_voice_reset_summary">言語の自動検出と既定の CPU スレッド数に戻し、単語のヒントを消去します。</string>
+    <string name="ai_text_rewrite">書き換え</string>
+    <string name="ai_text_favorites">お気に入りの文体</string>
+    <string name="ai_text_applied">下書きを更新しました。メッセージは送信されていません。</string>
+    <string name="ai_text_undo">元に戻す</string>
+    <string name="ai_text_draft_unavailable">下書きが変更されたか、利用できなくなりました。文章ツールを開き直してください。</string>
+    <string name="ai_text_preview_only">プレビューのみ。文章ツールでは、コマンド、サーバーへの入力、メッセージの送信先は変更できません。</string>
+    <string name="ai_text_no_changes">変更は不要です</string>
+    <string name="ai_text_edit_detail">編集箇所：%1$s</string>
+    <string name="ai_text_edit_range">編集箇所：%1$d～%2$d 文字目</string>
+    <string name="ai_text_literals_changed">数値、リンク、メンション、チャンネル、コード片のいずれかが異なります。両方の文章を確認してください。</string>
+    <string name="ai_text_one_off_write">この下書きだけに使う言語を選んでください。書くときの既定の言語は変わりません。</string>
+    <string name="ai_text_one_off_read">端末内で翻訳します。元のメッセージや読むときの既定の言語は変更されません。</string>
+    <string name="ai_text_translation_to">翻訳：%1$s</string>
+    <string name="ai_text_read_caveat">試験的な翻訳です。意味や詳細は原文で確認してください。</string>
+    <string name="ai_text_search_languages">言語を検索</string>
+    <string name="ai_style_favorite">お気に入りの文体：%1$s</string>
+    <string name="ai_style_deleted">「%1$s」を削除しました。</string>
+    <string name="ai_style_saved">文体を保存しました。</string>
+    <string name="ai_style_validation">上記の制限内で名前と文体の指示を入力してください。</string>
+    <string name="ai_style_sample_label">メッセージの例</string>
+    <string name="ai_style_sample">明日の打ち合わせまでに、例のファイルを 2 つ送ってもらえますか？</string>
+    <string name="ai_style_preview">端末でプレビュー</string>
+    <string name="ai_style_preview_setup">プレビューするには、端末内モデルで文章ツールを有効にしてください。プレビューしなくても、この文体は保存できます。</string>
+    <string name="ai_style_preview_cancelled">プレビューをキャンセルしました。</string>
+    <string name="voice_transcription_copy">文字起こしの結果をコピー</string>
+    <string name="voice_transcription_expand">もっと見る</string>
+    <string name="voice_transcription_collapse">閉じる</string>
+    <string name="voice_transcription_cancel">文字起こしをキャンセル</string>
+    <string name="upload_photos_browse_multiple">複数の写真を選択</string>
+    <string name="upload_batch_add_album">アルバムとして追加</string>
+    <string name="upload_batch_add_separate_links">個別のリンクを追加</string>
+    <string name="upload_batch_album_caption_unsupported">アルバムのキャプションは、リンクやコマンドを含まない 1 行にしてください。下書きをそのまま残すには、個別のリンクを追加してください。</string>
+    <string name="chat_photo_album_does_not_fit">アルバムが 1 件のメッセージに収まりません。1 行の短いキャプションにするか、写真を減らすか、個別のリンクを使ってください。</string>
+    <string name="chat_photo_album_separate_links">個別のリンクを使用</string>
+    <string name="scheduled_photo_album_unsupported">写真アルバムは予約送信できません。準備ができたら「送信」を選んでください。</string>
+    <string name="chat_photo_album_view_all">すべて表示</string>
+    <string name="chat_photo_album_mixed_origins">複数の配信元</string>
+    <string name="chat_photo_album_photo">%2$d 枚中 %1$d 枚目の写真、%3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+    <string name="photo_album_viewer_overview">メッセージ内の写真</string>
+    <string name="photo_album_viewer_view_all">すべて表示</string>
+    <string name="photo_album_viewer_previous">前の写真</string>
+    <string name="photo_album_viewer_next">次の写真</string>
+    <string name="photo_album_viewer_position">%2$d 枚中 %1$d 枚目</string>
+    <string name="photo_album_viewer_origin">%2$d 枚中 %1$d 枚目の写真 · %3$s</string>
+    <string name="photo_album_viewer_load">%1$s から読み込む</string>
 </resources>

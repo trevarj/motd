@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.core.content.ContextCompat
@@ -58,6 +59,7 @@ internal fun rememberDictationProjection(
     onCommit: (TextFieldValue) -> Unit,
 ): DictationProjection {
     val context = LocalContext.current
+    val latestResources by rememberUpdatedState(LocalResources.current)
     val scope = rememberCoroutineScope()
     var anchor by remember(bufferId) { mutableStateOf<TextFieldValue?>(null) }
     var awaitingPermission by remember(bufferId) { mutableStateOf(false) }
@@ -91,7 +93,7 @@ internal fun rememberDictationProjection(
                     grantedPermission = true
                 } else {
                     anchor = null
-                    scope.launch { snackbar.showSnackbar(context.getString(R.string.voice_record_permission_denied)) }
+                    scope.launch { snackbar.showSnackbar(latestResources.getString(R.string.voice_record_permission_denied)) }
                 }
             }
         }
@@ -123,7 +125,7 @@ internal fun rememberDictationProjection(
             DictationState.Failed -> {
                 anchor = null
                 dictation.consumeResult()
-                snackbar.showSnackbar(context.getString(R.string.composer_dictation_failed))
+                snackbar.showSnackbar(latestResources.getString(R.string.composer_dictation_failed))
             }
 
             else -> {

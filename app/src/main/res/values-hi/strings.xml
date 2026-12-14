@@ -606,12 +606,9 @@
         <item quantity="one">%1$d कॉन्टेक्स्ट टोकन</item>
         <item quantity="other">%1$d कॉन्टेक्स्ट टोकन</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_surface_accessibility_label">%1$s: %2$s</string>
     <string name="settings_search_keywords_about">वर्शन मदद सहायता</string>
     <string name="settings_search_keywords_adjust_palette_readability">तय किए गए पैलेट रंग कंट्रास्ट सुलभता सुधार पठनीयता</string>
@@ -1233,19 +1230,13 @@
     <string name="voice_transcription_error_inference">लोकल मॉडल इस ऑडियो को टेक्स्ट में नहीं बदल सका।</string>
     <string name="voice_transcription_error_runtime">लोकल ट्रांसक्रिप्शन रनटाइम काम नहीं कर सका।</string>
     <string name="voice_transcription_error_cache">डिवाइस पर ट्रांसक्रिप्ट कैश उपलब्ध नहीं है।</string>
-    <string name="ai_enable_feature">%1$s चालू करें</string>
-    <string name="ai_active_model">सक्रिय मॉडल</string>
     <string name="ai_active_model_ready">डिवाइस पर चलने वाली इस सुविधा के लिए तैयार है।</string>
-    <string name="ai_no_model">नहीं चुना गया</string>
     <string name="ai_model_setup_required">पहले कोई संगत लोकल मॉडल चुनें और सेट अप करें।</string>
-    <string name="ai_choose_model_first">सेटिंग बदलने से पहले कोई मॉडल चुनें।</string>
     <string name="ai_choose_active_model">सक्रिय मॉडल चुनें</string>
     <string name="ai_advanced_settings">ऐडवांस सेटिंग</string>
     <string name="ai_advanced_settings_summary">इस मॉडल के लिए आवाज़ पहचानने की सेटिंग।</string>
     <string name="ai_show">दिखाएँ</string>
     <string name="ai_hide">छिपाएँ</string>
-    <string name="ai_open_model_library">मॉडल लाइब्रेरी खोलें</string>
-    <string name="ai_open_model_library_summary">कोई मॉडल इंपोर्ट करें या मौजूदा मॉडल का सेटअप पूरा करें।</string>
     <string name="ai_storage_section">ट्रांसक्रिप्ट कैश</string>
     <string name="ai_clear_caches">ट्रांसक्रिप्ट मिटाएँ</string>
     <string name="ai_clearing_caches">ट्रांसक्रिप्ट मिटाए जा रहे हैं…</string>
@@ -1271,15 +1262,11 @@
     <string name="ai_delete_model_summary">इस मॉडल को डिवाइस के स्टोरेज से हटाएँ।</string>
     <string name="ai_delete_model_title">मॉडल मिटाएँ?</string>
     <string name="ai_delete_model_message">“%1$s” मिटाएँ? इस मॉडल का इस्तेमाल करने वाली सुविधाएँ बंद हो जाएँगी। इसे पहले जैसा नहीं किया जा सकता।</string>
-    <string name="ai_transcription_settings">ट्रांसक्रिप्शन सेटिंग</string>
-    <string name="ai_transcription_settings_summary">भाषा: %1$s · थ्रेड: %2$d</string>
     <string name="ai_cpu_threads">CPU थ्रेड</string>
     <string name="ai_transcription_language">भाषा</string>
-    <string name="ai_transcription_language_summary">भाषा की पहचान के लिए auto या मॉडल का कोई समर्थित भाषा कोड इस्तेमाल करें।</string>
     <string name="ai_initial_prompt">शुरुआती प्रॉम्प्ट</string>
     <string name="ai_initial_prompt_summary">पहचान में मदद के लिए डिवाइस पर इस्तेमाल होने वाला वैकल्पिक संदर्भ।</string>
     <string name="ai_error_threads_range">CPU थ्रेड की संख्या इस डिवाइस और मॉडल की समर्थित सीमा में होनी चाहिए।</string>
-    <string name="ai_error_language">auto या कोई समर्थित भाषा कोड डालें।</string>
     <plurals name="ai_metadata_audio_seconds">
         <item quantity="one">ऑडियो की अधिकतम अवधि: %1$d सेकंड</item>
         <item quantity="other">ऑडियो की अधिकतम अवधि: %1$d सेकंड</item>
@@ -1649,10 +1636,8 @@
     <string name="composer_dictation_cancel">बोलकर लिखना रद्द करें</string>
     <string name="composer_dictation_failed">बोलकर लिखा नहीं जा सका। फिर से कोशिश करें।</string>
     <string name="voice_record">वॉइस मैसेज रिकॉर्ड करें</string>
-    <string name="voice_stop_recording">रिकॉर्डिंग रोकें</string>
     <string name="voice_recording">रिकॉर्डिंग जारी है</string>
     <string name="voice_recording_locked">रिकॉर्डिंग लॉक है</string>
-    <string name="voice_recording_hold_status">रिकॉर्डिंग जारी है। रद्द करने के लिए बाईं ओर खिसकाएँ या लॉक करने के लिए ऊपर स्वाइप करें।</string>
     <string name="voice_recording_locked_status">रिकॉर्डिंग लॉक है। इसे रद्द करें या रोककर सुनें।</string>
     <string name="voice_recording_cancel">रिकॉर्डिंग रद्द करें</string>
     <string name="voice_recording_review">रिकॉर्डिंग रोककर सुनें</string>
@@ -3804,4 +3789,77 @@
     <string name="ai_english_fast">तेज़ अंग्रेज़ी (<xliff:g id="model">TinyASR</xliff:g>)</string>
     <string name="ai_english_fast_summary">सिर्फ़ अंग्रेज़ी। भाषा की पहचान नहीं होती।</string>
     <string name="ai_english_fast_disclosure">डाउनलोड: %1$s। इंस्टॉल होने के बाद का आकार: %2$s। स्रोत: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>। होस्ट आपका IP पता देखता है, आपका ऑडियो नहीं। इंस्टॉल करने से ट्रांसक्रिप्शन चालू नहीं होता।</string>
+
+    <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> डाउनलोड करें</string>
+    <string name="ai_recommended_source">सुझाया गया · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">डाउनलोड करें</string>
+    <string name="ai_import">इंपोर्ट करें</string>
+    <string name="ai_using_model">चालू · %1$s</string>
+    <string name="ai_use_and_enable">इस्तेमाल करें और चालू करें</string>
+    <string name="ai_not_now">अभी नहीं</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">साइज़ पता नहीं है</string>
+    <string name="ai_download_disclosure">स्रोत: Hugging Face / <xliff:g id="repository">%1$s</xliff:g>। होस्ट और उसका डिलीवरी नेटवर्क आपका IP पता देख सकते हैं, लेकिन आपका ऑडियो या टेक्स्ट नहीं। ऐप इंस्टॉल करने से पहले डाउनलोड की गई फ़ाइल का साइज़ और SHA-256 जाँचता है। इससे टूल चालू नहीं होता।</string>
+    <string name="ai_import_disclosure">ऐप आपके चुने हुए प्रदाता से इस फ़ाइल को कॉपी करके इसी डिवाइस पर जाँचेगा। सिर्फ़ भरोसेमंद स्रोत इस्तेमाल करें और मॉडल का लाइसेंस जाँच लें। इंपोर्ट करने से टूल चालू नहीं होता।</string>
+    <string name="ai_whisper_license">MIT लाइसेंस</string>
+    <string name="ai_setup_space">%1$s जगह खाली है। मॉडल के लिए उसकी फ़ाइल के साइज़ से %2$s ज़्यादा खाली जगह चाहिए। उसे चलाने के लिए मेमोरी भी चाहिए।</string>
+    <string name="ai_verifying_model">मॉडल की जाँच हो रही है…</string>
+    <string name="ai_installed_model">क्या %2$s के लिए “%1$s” इस्तेमाल करें? आप बाद में सेटिंग गँवाए बिना मॉडल बदल सकते हैं।</string>
+    <string name="ai_read_in">पढ़ने की भाषा</string>
+    <string name="ai_read_in_summary">आने वाले मैसेज के लिए डिफ़ॉल्ट भाषा।</string>
+    <string name="ai_write_in">लिखने की भाषा</string>
+    <string name="ai_write_in_summary">ड्राफ़्ट के अनुवाद के लिए डिफ़ॉल्ट भाषा।</string>
+    <string name="ai_cache_transcripts">इस डिवाइस पर ट्रांसक्रिप्ट सेव करें</string>
+    <string name="ai_cache_transcripts_summary">पहले से तैयार ट्रांसक्रिप्ट फिर से इस्तेमाल करें। इसे बंद करने पर सेव किए गए ट्रांसक्रिप्ट मिट जाएँगे।</string>
+    <string name="ai_language_auto">अपने आप पहचानें</string>
+    <string name="ai_english_only">सिर्फ़ अंग्रेज़ी</string>
+    <string name="ai_search_languages">भाषाएँ खोजें</string>
+    <string name="ai_no_languages">खोज से मेल खाने वाली कोई भाषा नहीं मिली।</string>
+    <string name="ai_voice_reset_summary">भाषा की पहचान और CPU थ्रेड की डिफ़ॉल्ट सेटिंग बहाल करें और शब्दों के संकेत हटाएँ।</string>
+    <string name="ai_text_rewrite">दोबारा लिखें</string>
+    <string name="ai_text_favorites">पसंदीदा लेखन शैलियाँ</string>
+    <string name="ai_text_applied">ड्राफ़्ट अपडेट हो गया। कुछ भी नहीं भेजा गया।</string>
+    <string name="ai_text_undo">बदलाव वापस लें</string>
+    <string name="ai_text_draft_unavailable">यह ड्राफ़्ट बदल गया है या उपलब्ध नहीं है। फिर से कोशिश करने के लिए टेक्स्ट टूल दोबारा खोलें।</string>
+    <string name="ai_text_preview_only">सिर्फ़ झलक। टेक्स्ट टूल कमांड, सर्वर इनपुट या मैसेज कहाँ भेजा जाए, इसमें बदलाव नहीं कर सकते।</string>
+    <string name="ai_text_no_changes">बदलाव की ज़रूरत नहीं</string>
+    <string name="ai_text_edit_detail">बदला गया हिस्सा: %1$s</string>
+    <string name="ai_text_edit_range">बदला गया हिस्सा: %1$d से %2$d तक के वर्ण</string>
+    <string name="ai_text_literals_changed">कोई संख्या, लिंक, मेंशन, चैनल या कोड का हिस्सा बदल गया है। दोनों वर्शन जाँच लें।</string>
+    <string name="ai_text_one_off_write">सिर्फ़ इस ड्राफ़्ट के लिए भाषा चुनें। लिखने की डिफ़ॉल्ट भाषा नहीं बदलेगी।</string>
+    <string name="ai_text_one_off_read">मैसेज या पढ़ने की डिफ़ॉल्ट भाषा बदले बिना इसी डिवाइस पर अनुवाद करें।</string>
+    <string name="ai_text_translation_to">अनुवाद: %1$s</string>
+    <string name="ai_text_read_caveat">प्रयोगात्मक अनुवाद। मतलब और जानकारी के लिए मूल मैसेज देखें।</string>
+    <string name="ai_text_search_languages">भाषाएँ खोजें</string>
+    <string name="ai_style_favorite">पसंदीदा लेखन शैली: %1$s</string>
+    <string name="ai_style_deleted">“%1$s” मिटा दी गई।</string>
+    <string name="ai_style_saved">लेखन शैली सेव हो गई।</string>
+    <string name="ai_style_validation">ऊपर दी गई सीमाओं के अंदर नाम और लेखन शैली के लिए निर्देश लिखें।</string>
+    <string name="ai_style_sample_label">नमूना मैसेज</string>
+    <string name="ai_style_sample">क्या आप कल हमारी मीटिंग से पहले दोनों फ़ाइलें भेज सकते हैं?</string>
+    <string name="ai_style_preview">डिवाइस पर झलक देखें</string>
+    <string name="ai_style_preview_setup">झलक देखने के लिए किसी लोकल मॉडल के साथ टेक्स्ट टूल चालू करें। आप इसके बिना भी यह शैली सेव कर सकते हैं।</string>
+    <string name="ai_style_preview_cancelled">झलक रद्द कर दी गई।</string>
+    <string name="voice_transcription_copy">ट्रांसक्रिप्ट कॉपी करें</string>
+    <string name="voice_transcription_expand">और दिखाएँ</string>
+    <string name="voice_transcription_collapse">कम दिखाएँ</string>
+    <string name="voice_transcription_cancel">ट्रांसक्रिप्शन रद्द करें</string>
+    <string name="upload_photos_browse_multiple">एक से ज़्यादा फ़ोटो चुनें</string>
+    <string name="upload_batch_add_album">ऐल्बम के तौर पर जोड़ें</string>
+    <string name="upload_batch_add_separate_links">अलग-अलग लिंक जोड़ें</string>
+    <string name="upload_batch_album_caption_unsupported">ऐल्बम के लिए बिना लिंक या कमांड वाला एक लाइन का कैप्शन चाहिए। ड्राफ़्ट जैसा है वैसा रखने के लिए अलग-अलग लिंक जोड़ें।</string>
+    <string name="chat_photo_album_does_not_fit">ऐल्बम एक मैसेज में नहीं समा रहा। एक लाइन का छोटा कैप्शन लिखें, कम फ़ोटो चुनें या अलग-अलग लिंक इस्तेमाल करें।</string>
+    <string name="chat_photo_album_separate_links">अलग-अलग लिंक इस्तेमाल करें</string>
+    <string name="scheduled_photo_album_unsupported">फ़ोटो ऐल्बम भेजने का समय तय नहीं किया जा सकता। तैयार होने पर ‘भेजें’ चुनें।</string>
+    <string name="chat_photo_album_view_all">सभी देखें</string>
+    <string name="chat_photo_album_mixed_origins">अलग-अलग स्रोत</string>
+    <string name="chat_photo_album_photo">%2$d में से फ़ोटो %1$d, %3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+    <string name="photo_album_viewer_overview">मैसेज की फ़ोटो</string>
+    <string name="photo_album_viewer_view_all">सभी देखें</string>
+    <string name="photo_album_viewer_previous">पिछली फ़ोटो</string>
+    <string name="photo_album_viewer_next">अगली फ़ोटो</string>
+    <string name="photo_album_viewer_position">%2$d में से %1$d</string>
+    <string name="photo_album_viewer_origin">%2$d में से फ़ोटो %1$d · %3$s</string>
+    <string name="photo_album_viewer_load">%1$s से लोड करें</string>
 </resources>

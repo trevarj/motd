@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
@@ -133,7 +134,7 @@ class ConversationBubbleActivity :
 private const val ACTION_OPEN_BUBBLE = "io.github.trevarj.motd.OPEN_CONVERSATION_BUBBLE"
 private const val EXTRA_ROOM_ID = "motd.bubble.roomId"
 
-private fun bubbleRoomUri(bufferId: Long): Uri = Uri.parse("motd://conversation-bubble/$bufferId")
+private fun bubbleRoomUri(bufferId: Long): Uri = "motd://conversation-bubble/$bufferId".toUri()
 
 internal fun bubbleRoomId(intent: Intent): Long? {
     if (intent.action != ACTION_OPEN_BUBBLE) return null

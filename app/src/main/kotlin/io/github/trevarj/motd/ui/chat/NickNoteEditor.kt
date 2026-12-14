@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,7 +86,7 @@ internal fun NickNoteEditor(
         var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf<String?>(null) }
         var original by remember { mutableStateOf<String?>(null) }
         var readFailed by remember { mutableStateOf(false) }
-        var readAttempt by remember { mutableStateOf(0) }
+        var readAttempt by remember { mutableIntStateOf(0) }
         var writing by remember { mutableStateOf(false) }
         var writeFailed by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()

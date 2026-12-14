@@ -27,6 +27,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -83,9 +84,9 @@ internal fun WallpaperColorDialog(
 ) {
     val previewLabel = stringResource(R.string.settings_wallpaper_color_preview)
     val initial = remember { FloatArray(3).also { AndroidColor.colorToHSV(value ?: defaultColor, it) } }
-    var hue by rememberSaveable { mutableStateOf(initial[0]) }
-    var saturation by rememberSaveable { mutableStateOf(initial[1]) }
-    var brightness by rememberSaveable { mutableStateOf(initial[2]) }
+    var hue by rememberSaveable { mutableFloatStateOf(initial[0]) }
+    var saturation by rememberSaveable { mutableFloatStateOf(initial[1]) }
+    var brightness by rememberSaveable { mutableFloatStateOf(initial[2]) }
     var useDefault by rememberSaveable { mutableStateOf(value == null) }
     var hex by rememberSaveable { mutableStateOf(wallpaperColorHex(value ?: defaultColor)) }
     val parsed = parseColorHex(hex)

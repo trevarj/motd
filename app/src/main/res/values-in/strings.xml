@@ -582,12 +582,9 @@
     <plurals name="settings_ai_model_context_tokens">
         <item quantity="other">%1$d token konteks</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_surface_accessibility_label">%1$s: %2$s</string>
     <string name="settings_search_keywords_about">versi bantuan dukungan</string>
     <string name="settings_search_keywords_adjust_palette_readability">palet buatan warna kontras aksesibilitas koreksi keterbacaan</string>
@@ -1202,19 +1199,13 @@
     <string name="voice_transcription_error_inference">Model lokal tidak dapat mentranskripsikan audio ini.</string>
     <string name="voice_transcription_error_runtime">Runtime transkripsi lokal gagal.</string>
     <string name="voice_transcription_error_cache">Cache transkrip lokal tidak tersedia.</string>
-    <string name="ai_enable_feature">Aktifkan %1$s</string>
-    <string name="ai_active_model">Model aktif</string>
     <string name="ai_active_model_ready">Siap digunakan untuk fitur lokal ini.</string>
-    <string name="ai_no_model">Belum dipilih</string>
     <string name="ai_model_setup_required">Pilih dan konfigurasikan model lokal yang kompatibel terlebih dahulu.</string>
-    <string name="ai_choose_model_first">Pilih model sebelum mengubah setelannya.</string>
     <string name="ai_choose_active_model">Pilih model aktif</string>
     <string name="ai_advanced_settings">Setelan lanjutan</string>
     <string name="ai_advanced_settings_summary">Setelan pengenalan suara untuk model ini.</string>
     <string name="ai_show">Tampilkan</string>
     <string name="ai_hide">Sembunyikan</string>
-    <string name="ai_open_model_library">Buka koleksi model</string>
-    <string name="ai_open_model_library_summary">Impor model atau selesaikan penyiapan model yang sudah ada.</string>
     <string name="ai_storage_section">Cache transkrip</string>
     <string name="ai_clear_caches">Hapus transkrip</string>
     <string name="ai_clearing_caches">Menghapus transkrip…</string>
@@ -1240,15 +1231,11 @@
     <string name="ai_delete_model_summary">Hapus model ini dari penyimpanan lokal.</string>
     <string name="ai_delete_model_title">Hapus model?</string>
     <string name="ai_delete_model_message">Hapus “%1$s”? Fitur yang menggunakan model ini akan dinonaktifkan. Tindakan ini tidak dapat diurungkan.</string>
-    <string name="ai_transcription_settings">Setelan transkripsi</string>
-    <string name="ai_transcription_settings_summary">Bahasa %1$s · Thread %2$d</string>
     <string name="ai_cpu_threads">Thread CPU</string>
     <string name="ai_transcription_language">Bahasa</string>
-    <string name="ai_transcription_language_summary">Gunakan auto untuk mendeteksi bahasa atau masukkan kode bahasa yang didukung model.</string>
     <string name="ai_initial_prompt">Prompt awal</string>
     <string name="ai_initial_prompt_summary">Konteks lokal opsional untuk membantu pengenalan ucapan.</string>
     <string name="ai_error_threads_range">Jumlah thread CPU harus berada dalam rentang yang didukung perangkat dan model ini.</string>
-    <string name="ai_error_language">Masukkan auto atau kode bahasa yang didukung.</string>
     <plurals name="ai_metadata_audio_seconds">
         <item quantity="other">Durasi audio maksimum: %1$d detik</item>
     </plurals>
@@ -1615,10 +1602,8 @@
     <string name="composer_dictation_cancel">Batalkan dikte</string>
     <string name="composer_dictation_failed">Dikte gagal. Coba lagi.</string>
     <string name="voice_record">Rekam pesan suara</string>
-    <string name="voice_stop_recording">Hentikan rekaman</string>
     <string name="voice_recording">Sedang merekam</string>
     <string name="voice_recording_locked">Perekaman dikunci</string>
-    <string name="voice_recording_hold_status">Sedang merekam. Geser ke kiri untuk membatalkan atau ke atas untuk mengunci.</string>
     <string name="voice_recording_locked_status">Perekaman dikunci. Batalkan perekaman atau hentikan dan tinjau rekaman.</string>
     <string name="voice_recording_cancel">Batalkan perekaman</string>
     <string name="voice_recording_review">Hentikan dan tinjau rekaman</string>
@@ -3729,4 +3714,77 @@
     <string name="ai_english_fast">Inggris Cepat (<xliff:g id="model">TinyASR</xliff:g>)</string>
     <string name="ai_english_fast_summary">Khusus bahasa Inggris. Tanpa deteksi bahasa.</string>
     <string name="ai_english_fast_disclosure">Unduhan: %1$s. Ukuran setelah dipasang: %2$s. Sumber: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Server melihat alamat IP Anda, tetapi tidak menerima audio Anda. Pemasangan tidak mengaktifkan transkripsi.</string>
+
+    <string name="ai_download_voice_model">Unduh <xliff:g id="model">Whisper Base</xliff:g></string>
+    <string name="ai_recommended_source">Direkomendasikan · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">Unduh</string>
+    <string name="ai_import">Impor</string>
+    <string name="ai_using_model">Aktif · %1$s</string>
+    <string name="ai_use_and_enable">Gunakan dan aktifkan</string>
+    <string name="ai_not_now">Nanti saja</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">Ukuran tidak diketahui</string>
+    <string name="ai_download_disclosure">Sumber: Hugging Face / <xliff:g id="repository">%1$s</xliff:g>. Host dan jaringan distribusinya dapat melihat alamat IP Anda, tetapi tidak dapat melihat audio atau teks Anda. Aplikasi memeriksa ukuran dan SHA-256 file unduhan sebelum memasangnya. Ini tidak mengaktifkan alat tersebut.</string>
+    <string name="ai_import_disclosure">Aplikasi akan menyalin file dari penyedia yang Anda pilih dan memeriksanya di perangkat ini. Gunakan hanya sumber tepercaya dan periksa lisensi model. Mengimpor file tidak mengaktifkan alat tersebut.</string>
+    <string name="ai_whisper_license">Lisensi MIT</string>
+    <string name="ai_setup_space">Ruang kosong: %1$s. Model memerlukan ruang sebesar ukuran filenya ditambah %2$s. Model juga memerlukan memori saat dijalankan.</string>
+    <string name="ai_verifying_model">Memverifikasi model…</string>
+    <string name="ai_installed_model">Gunakan “%1$s” untuk %2$s? Anda bisa mengganti model nanti tanpa kehilangan setelannya.</string>
+    <string name="ai_read_in">Bahasa untuk membaca</string>
+    <string name="ai_read_in_summary">Bahasa bawaan untuk pesan masuk.</string>
+    <string name="ai_write_in">Bahasa untuk menulis</string>
+    <string name="ai_write_in_summary">Bahasa bawaan untuk menerjemahkan draf.</string>
+    <string name="ai_cache_transcripts">Simpan transkrip di perangkat ini</string>
+    <string name="ai_cache_transcripts_summary">Gunakan kembali transkrip yang sudah dibuat. Menonaktifkan setelan ini akan menghapus transkrip yang tersimpan.</string>
+    <string name="ai_language_auto">Deteksi otomatis</string>
+    <string name="ai_english_only">Hanya bahasa Inggris</string>
+    <string name="ai_search_languages">Cari bahasa</string>
+    <string name="ai_no_languages">Tidak ada bahasa yang cocok.</string>
+    <string name="ai_voice_reset_summary">Pulihkan deteksi bahasa dan jumlah thread CPU bawaan, lalu hapus petunjuk kosakata.</string>
+    <string name="ai_text_rewrite">Tulis ulang</string>
+    <string name="ai_text_favorites">Gaya favorit</string>
+    <string name="ai_text_applied">Draf diperbarui. Tidak ada yang dikirim.</string>
+    <string name="ai_text_undo">Urungkan</string>
+    <string name="ai_text_draft_unavailable">Draf ini telah berubah atau tidak tersedia. Buka kembali alat teks untuk mencoba lagi.</string>
+    <string name="ai_text_preview_only">Hanya pratinjau. Alat teks tidak dapat mengubah perintah, input server, atau tujuan pengiriman pesan.</string>
+    <string name="ai_text_no_changes">Tidak perlu perubahan</string>
+    <string name="ai_text_edit_detail">Bagian yang diedit: %1$s</string>
+    <string name="ai_text_edit_range">Bagian yang diedit: karakter %1$d hingga %2$d</string>
+    <string name="ai_text_literals_changed">Ada angka, tautan, sebutan, kanal, atau cuplikan kode yang berubah. Periksa kedua versi.</string>
+    <string name="ai_text_one_off_write">Pilih bahasa khusus untuk draf ini. Bahasa bawaan untuk menulis tidak akan berubah.</string>
+    <string name="ai_text_one_off_read">Terjemahkan di perangkat ini tanpa mengubah pesan atau bahasa bawaan untuk membaca.</string>
+    <string name="ai_text_translation_to">Terjemahan: %1$s</string>
+    <string name="ai_text_read_caveat">Terjemahan eksperimental. Periksa pesan asli untuk memastikan makna dan detailnya.</string>
+    <string name="ai_text_search_languages">Cari bahasa</string>
+    <string name="ai_style_favorite">Gaya favorit: %1$s</string>
+    <string name="ai_style_deleted">“%1$s” dihapus.</string>
+    <string name="ai_style_saved">Gaya disimpan.</string>
+    <string name="ai_style_validation">Masukkan nama dan petunjuk gaya sesuai batas di atas.</string>
+    <string name="ai_style_sample_label">Contoh pesan</string>
+    <string name="ai_style_sample">Bisakah Anda mengirim kedua file itu sebelum rapat kita besok?</string>
+    <string name="ai_style_preview">Pratinjau di perangkat</string>
+    <string name="ai_style_preview_setup">Aktifkan alat teks dengan model lokal untuk melihat pratinjau. Anda tetap bisa menyimpan gaya ini.</string>
+    <string name="ai_style_preview_cancelled">Pratinjau dibatalkan.</string>
+    <string name="voice_transcription_copy">Salin transkrip</string>
+    <string name="voice_transcription_expand">Tampilkan lebih banyak</string>
+    <string name="voice_transcription_collapse">Tampilkan lebih sedikit</string>
+    <string name="voice_transcription_cancel">Batalkan transkripsi</string>
+    <string name="upload_photos_browse_multiple">Pilih beberapa foto</string>
+    <string name="upload_batch_add_album">Tambahkan sebagai album</string>
+    <string name="upload_batch_add_separate_links">Tambahkan tautan terpisah</string>
+    <string name="upload_batch_album_caption_unsupported">Album memerlukan keterangan satu baris tanpa tautan atau perintah. Tambahkan tautan terpisah untuk mempertahankan draf ini apa adanya.</string>
+    <string name="chat_photo_album_does_not_fit">Album tidak muat dalam satu pesan. Coba persingkat keterangan menjadi satu baris, kurangi jumlah foto, atau gunakan tautan terpisah.</string>
+    <string name="chat_photo_album_separate_links">Gunakan tautan terpisah</string>
+    <string name="scheduled_photo_album_unsupported">Album foto tidak dapat dijadwalkan. Pilih Kirim saat sudah siap.</string>
+    <string name="chat_photo_album_view_all">Lihat semua</string>
+    <string name="chat_photo_album_mixed_origins">Berbagai sumber</string>
+    <string name="chat_photo_album_photo">Foto %1$d dari %2$d, %3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+    <string name="photo_album_viewer_overview">Foto dalam pesan</string>
+    <string name="photo_album_viewer_view_all">Lihat semua</string>
+    <string name="photo_album_viewer_previous">Foto sebelumnya</string>
+    <string name="photo_album_viewer_next">Foto berikutnya</string>
+    <string name="photo_album_viewer_position">%1$d dari %2$d</string>
+    <string name="photo_album_viewer_origin">Foto %1$d dari %2$d · %3$s</string>
+    <string name="photo_album_viewer_load">Muat dari %1$s</string>
 </resources>

@@ -606,12 +606,9 @@
         <item quantity="one">%1$d কনটেক্সট টোকেন</item>
         <item quantity="other">%1$d কনটেক্সট টোকেন</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_surface_accessibility_label">%1$s: %2$s</string>
     <string name="settings_search_keywords_about">সংস্করণ সহায়তা সাপোর্ট</string>
     <string name="settings_search_keywords_adjust_palette_readability">মূল প্যালেট রং কনট্রাস্ট অ্যাক্সেসিবিলিটি সংশোধন পাঠযোগ্যতা</string>
@@ -1233,19 +1230,13 @@
     <string name="voice_transcription_error_inference">ডিভাইসে থাকা মডেলটি এই অডিও লেখায় রূপান্তর করতে পারেনি।</string>
     <string name="voice_transcription_error_runtime">ডিভাইসে কথাকে লেখায় রূপান্তরের রানটাইম কাজ করেনি।</string>
     <string name="voice_transcription_error_cache">ডিভাইসে থাকা লিখিত রূপের ক্যাশ ব্যবহার করা যাচ্ছে না।</string>
-    <string name="ai_enable_feature">%1$s চালু করুন</string>
-    <string name="ai_active_model">সক্রিয় মডেল</string>
     <string name="ai_active_model_ready">ডিভাইসেই চলা এই ফিচারের জন্য প্রস্তুত।</string>
-    <string name="ai_no_model">বেছে নেওয়া হয়নি</string>
     <string name="ai_model_setup_required">প্রথমে এই ডিভাইসের উপযোগী একটি মডেল বেছে নিয়ে সেট আপ করুন।</string>
-    <string name="ai_choose_model_first">সেটিংস বদলানোর আগে একটি মডেল বেছে নিন।</string>
     <string name="ai_choose_active_model">সক্রিয় মডেল বেছে নিন</string>
     <string name="ai_advanced_settings">উন্নত সেটিংস</string>
     <string name="ai_advanced_settings_summary">এই মডেলের কথা শনাক্তকরণের সেটিংস।</string>
     <string name="ai_show">দেখান</string>
     <string name="ai_hide">লুকান</string>
-    <string name="ai_open_model_library">মডেল লাইব্রেরি খুলুন</string>
-    <string name="ai_open_model_library_summary">একটি মডেল ইম্পোর্ট করুন বা আগে থেকে থাকা মডেলের সেটআপ শেষ করুন।</string>
     <string name="ai_storage_section">লিখিত রূপের ক্যাশ</string>
     <string name="ai_clear_caches">লিখিত রূপ মুছুন</string>
     <string name="ai_clearing_caches">লিখিত রূপ মোছা হচ্ছে…</string>
@@ -1271,15 +1262,11 @@
     <string name="ai_delete_model_summary">ডিভাইসের স্টোরেজ থেকে এই মডেল মুছুন।</string>
     <string name="ai_delete_model_title">মডেল মুছবেন?</string>
     <string name="ai_delete_model_message">“%1$s” মুছবেন? যেসব ফিচার এই মডেল ব্যবহার করে, সেগুলো বন্ধ হয়ে যাবে। একবার মুছে ফেললে আর ফেরানো যাবে না।</string>
-    <string name="ai_transcription_settings">কথা থেকে লেখার সেটিংস</string>
-    <string name="ai_transcription_settings_summary">ভাষা %1$s · থ্রেড %2$d</string>
     <string name="ai_cpu_threads">CPU থ্রেড</string>
     <string name="ai_transcription_language">ভাষা</string>
-    <string name="ai_transcription_language_summary">স্বয়ংক্রিয়ভাবে ভাষা শনাক্ত করতে auto ব্যবহার করুন, অথবা মডেল সমর্থন করে এমন ভাষার কোড দিন।</string>
     <string name="ai_initial_prompt">প্রাথমিক প্রম্পট</string>
     <string name="ai_initial_prompt_summary">কথা শনাক্ত করতে সহায়তার জন্য ঐচ্ছিক প্রসঙ্গ, যা শুধু ডিভাইসেই ব্যবহৃত হয়।</string>
     <string name="ai_error_threads_range">CPU থ্রেডের সংখ্যা এই ডিভাইস ও মডেল উভয়ের সমর্থিত সীমার মধ্যে হতে হবে।</string>
-    <string name="ai_error_language">auto অথবা সমর্থিত ভাষার কোড লিখুন।</string>
     <plurals name="ai_metadata_audio_seconds">
         <item quantity="one">অডিওর সর্বোচ্চ দৈর্ঘ্য: %1$d সেকেন্ড</item>
         <item quantity="other">অডিওর সর্বোচ্চ দৈর্ঘ্য: %1$d সেকেন্ড</item>
@@ -1649,10 +1636,8 @@
     <string name="composer_dictation_cancel">বলে লেখা বাতিল করুন</string>
     <string name="composer_dictation_failed">বলে লেখা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="voice_record">ভয়েস বার্তা রেকর্ড করুন</string>
-    <string name="voice_stop_recording">রেকর্ডিং থামান</string>
     <string name="voice_recording">রেকর্ড হচ্ছে</string>
     <string name="voice_recording_locked">রেকর্ডিং লক করা হয়েছে</string>
-    <string name="voice_recording_hold_status">রেকর্ড হচ্ছে। বাতিল করতে বাঁ দিকে স্লাইড করুন বা লক করতে ওপরের দিকে সোয়াইপ করুন।</string>
     <string name="voice_recording_locked_status">রেকর্ডিং লক করা হয়েছে। রেকর্ডিং বাতিল করুন অথবা থামিয়ে শুনে দেখুন।</string>
     <string name="voice_recording_cancel">রেকর্ডিং বাতিল করুন</string>
     <string name="voice_recording_review">রেকর্ডিং থামিয়ে শুনে দেখুন</string>
@@ -3804,4 +3789,77 @@
     <string name="ai_english_fast">দ্রুত ইংরেজি (<xliff:g id="model">TinyASR</xliff:g>)</string>
     <string name="ai_english_fast_summary">শুধু ইংরেজি। ভাষা শনাক্ত করা হয় না।</string>
     <string name="ai_english_fast_disclosure">ডাউনলোড: %1$s। ইনস্টল করার পর আকার: %2$s। উৎস: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>। হোস্ট আপনার IP ঠিকানা দেখতে পায়, আপনার অডিও নয়। ইনস্টল করলে কথাকে লেখায় রূপান্তর চালু হয় না।</string>
+
+    <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> ডাউনলোড করুন</string>
+    <string name="ai_recommended_source">প্রস্তাবিত · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">ডাউনলোড করুন</string>
+    <string name="ai_import">ইম্পোর্ট করুন</string>
+    <string name="ai_using_model">চালু · %1$s</string>
+    <string name="ai_use_and_enable">ব্যবহার করুন ও চালু করুন</string>
+    <string name="ai_not_now">এখন নয়</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">আকার জানা নেই</string>
+    <string name="ai_download_disclosure">উৎস: Hugging Face / <xliff:g id="repository">%1$s</xliff:g>। হোস্ট ও তার ডেলিভারি নেটওয়ার্ক আপনার IP ঠিকানা দেখতে পায়, আপনার অডিও বা লেখা নয়। ইনস্টল করার আগে অ্যাপটি ডাউনলোড করা ফাইলের আকার ও SHA-256 যাচাই করে। এতে টুলটি চালু হয় না।</string>
+    <string name="ai_import_disclosure">অ্যাপটি আপনার বেছে নেওয়া উৎস থেকে ফাইলটি কপি করে এই ডিভাইসেই যাচাই করবে। কেবল বিশ্বস্ত উৎস ব্যবহার করুন এবং মডেলের লাইসেন্স দেখে নিন। ইম্পোর্ট করলে টুলটি চালু হয় না।</string>
+    <string name="ai_whisper_license">MIT লাইসেন্স</string>
+    <string name="ai_setup_space">%1$s জায়গা খালি আছে। মডেলটির জন্য ফাইলের আকারের চেয়ে %2$s বেশি খালি জায়গা দরকার। মডেল চালাতে মেমরিও লাগে।</string>
+    <string name="ai_verifying_model">মডেল যাচাই করা হচ্ছে…</string>
+    <string name="ai_installed_model">%2$s-এর জন্য “%1$s” ব্যবহার করবেন? পরে সেটিংস না হারিয়েই মডেল বদলাতে পারবেন।</string>
+    <string name="ai_read_in">পড়ার ভাষা</string>
+    <string name="ai_read_in_summary">আসা বার্তাগুলোর ডিফল্ট ভাষা।</string>
+    <string name="ai_write_in">লেখার ভাষা</string>
+    <string name="ai_write_in_summary">খসড়া অনুবাদের ডিফল্ট ভাষা।</string>
+    <string name="ai_cache_transcripts">লিখিত রূপ এই ডিভাইসে সেভ করুন</string>
+    <string name="ai_cache_transcripts_summary">আগে তৈরি করা লিখিত রূপ আবার ব্যবহার করুন। এটি বন্ধ করলে সেভ করা লিখিত রূপগুলো মুছে যাবে।</string>
+    <string name="ai_language_auto">স্বয়ংক্রিয়ভাবে শনাক্ত করুন</string>
+    <string name="ai_english_only">শুধু ইংরেজি</string>
+    <string name="ai_search_languages">ভাষা খুঁজুন</string>
+    <string name="ai_no_languages">মিল আছে এমন কোনো ভাষা পাওয়া যায়নি।</string>
+    <string name="ai_voice_reset_summary">আবার স্বয়ংক্রিয়ভাবে ভাষা শনাক্ত করার সেটিং ও ডিফল্ট CPU থ্রেড সংখ্যা ফিরিয়ে আনুন এবং শব্দের ইঙ্গিতগুলো মুছুন।</string>
+    <string name="ai_text_rewrite">নতুন করে লিখুন</string>
+    <string name="ai_text_favorites">পছন্দের লেখার ধরন</string>
+    <string name="ai_text_applied">খসড়া আপডেট হয়েছে। কিছু পাঠানো হয়নি।</string>
+    <string name="ai_text_undo">আগের অবস্থায় ফেরান</string>
+    <string name="ai_text_draft_unavailable">এই খসড়াটি বদলে গেছে বা পাওয়া যাচ্ছে না। আবার চেষ্টা করতে লেখার টুল খুলুন।</string>
+    <string name="ai_text_preview_only">শুধু প্রিভিউ। লেখার টুল দিয়ে কমান্ড, সার্ভারের ইনপুট বা বার্তা কোথায় যাবে তা বদলানো যায় না।</string>
+    <string name="ai_text_no_changes">কিছু বদলানোর দরকার নেই</string>
+    <string name="ai_text_edit_detail">বদলানো অংশ: %1$s</string>
+    <string name="ai_text_edit_range">বদলানো অংশ: %1$d থেকে %2$d নম্বর অক্ষর</string>
+    <string name="ai_text_literals_changed">কোনো সংখ্যা, লিংক, মেনশন, চ্যানেল বা কোডের অংশ বদলেছে। দুই সংস্করণই দেখে নিন।</string>
+    <string name="ai_text_one_off_write">শুধু এই খসড়ার জন্য একটি ভাষা বেছে নিন। লেখার ডিফল্ট ভাষা বদলাবে না।</string>
+    <string name="ai_text_one_off_read">বার্তা বা পড়ার ডিফল্ট ভাষা না বদলিয়ে এই ডিভাইসেই অনুবাদ করুন।</string>
+    <string name="ai_text_translation_to">অনুবাদ: %1$s</string>
+    <string name="ai_text_read_caveat">পরীক্ষামূলক অনুবাদ। অর্থ ও বিস্তারিত তথ্য মূল বার্তার সঙ্গে মিলিয়ে নিন।</string>
+    <string name="ai_text_search_languages">ভাষা খুঁজুন</string>
+    <string name="ai_style_favorite">পছন্দের লেখার ধরন: %1$s</string>
+    <string name="ai_style_deleted">“%1$s” মুছে ফেলা হয়েছে।</string>
+    <string name="ai_style_saved">লেখার ধরন সেভ করা হয়েছে।</string>
+    <string name="ai_style_validation">ওপরে দেওয়া সীমার মধ্যে একটি নাম ও লেখার ধরন সম্পর্কে নির্দেশনা লিখুন।</string>
+    <string name="ai_style_sample_label">নমুনা বার্তা</string>
+    <string name="ai_style_sample">আগামীকাল আমাদের মিটিংয়ের আগে ফাইল দুটো পাঠাতে পারবেন?</string>
+    <string name="ai_style_preview">ডিভাইসে প্রিভিউ দেখুন</string>
+    <string name="ai_style_preview_setup">প্রিভিউ দেখতে ডিভাইসে থাকা মডেল দিয়ে লেখার টুল চালু করুন। তা না করেও লেখার এই ধরনটি সেভ করতে পারবেন।</string>
+    <string name="ai_style_preview_cancelled">প্রিভিউ বাতিল হয়েছে।</string>
+    <string name="voice_transcription_copy">লিখিত রূপ কপি করুন</string>
+    <string name="voice_transcription_expand">আরও দেখুন</string>
+    <string name="voice_transcription_collapse">কম দেখুন</string>
+    <string name="voice_transcription_cancel">লেখায় রূপান্তর বাতিল করুন</string>
+    <string name="upload_photos_browse_multiple">একাধিক ছবি বেছে নিন</string>
+    <string name="upload_batch_add_album">অ্যালবাম হিসেবে যোগ করুন</string>
+    <string name="upload_batch_add_separate_links">আলাদা লিংক যোগ করুন</string>
+    <string name="upload_batch_album_caption_unsupported">অ্যালবামের ক্যাপশন এক লাইনের হতে হবে, তাতে লিংক বা কমান্ড রাখা যাবে না। খসড়া যেমন আছে তেমন রাখতে আলাদা লিংক যোগ করুন।</string>
+    <string name="chat_photo_album_does_not_fit">অ্যালবামটি একটি বার্তায় ধরছে না। এক লাইনে আরও ছোট ক্যাপশন লিখুন, কম ছবি দিন বা আলাদা লিংক ব্যবহার করুন।</string>
+    <string name="chat_photo_album_separate_links">আলাদা লিংক ব্যবহার করুন</string>
+    <string name="scheduled_photo_album_unsupported">ছবির অ্যালবাম পাঠানোর সময় নির্ধারণ করা যায় না। প্রস্তুত হলে ‘পাঠান’ বেছে নিন।</string>
+    <string name="chat_photo_album_view_all">সব দেখুন</string>
+    <string name="chat_photo_album_mixed_origins">বিভিন্ন উৎস</string>
+    <string name="chat_photo_album_photo">ছবি %1$d / %2$d, %3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+    <string name="photo_album_viewer_overview">বার্তার ছবি</string>
+    <string name="photo_album_viewer_view_all">সব দেখুন</string>
+    <string name="photo_album_viewer_previous">আগের ছবি</string>
+    <string name="photo_album_viewer_next">পরের ছবি</string>
+    <string name="photo_album_viewer_position">%1$d / %2$d</string>
+    <string name="photo_album_viewer_origin">ছবি %1$d / %2$d · %3$s</string>
+    <string name="photo_album_viewer_load">%1$s থেকে লোড করুন</string>
 </resources>

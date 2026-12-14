@@ -49,6 +49,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -157,7 +158,7 @@ private fun IgnoreSection(
 ) {
     var pattern by rememberSaveable(state.networkId) { mutableStateOf("") }
     var selective by rememberSaveable(state.networkId) { mutableStateOf(false) }
-    var signals by rememberSaveable(state.networkId) { mutableStateOf(0) }
+    var signals by rememberSaveable(state.networkId) { mutableIntStateOf(0) }
     SettingsGroup(title = stringResource(R.string.network_tools_privacy_section)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(

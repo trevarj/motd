@@ -695,16 +695,17 @@ internal fun ChatScreen(
     val composerDraft by viewModel.composerDraft.collectAsStateWithLifecycle()
     val undoableAiDraft by viewModel.undoableAiDraft.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val latestResources by rememberUpdatedState(LocalResources.current)
     LaunchedEffect(undoableAiDraft) {
         val original = undoableAiDraft ?: return@LaunchedEffect
         val response =
             snackbarHostState.showSnackbar(
-                message = context.getString(R.string.ai_text_applied),
-                actionLabel = context.getString(R.string.ai_text_undo),
+                message = latestResources.getString(R.string.ai_text_applied),
+                actionLabel = latestResources.getString(R.string.ai_text_undo),
                 duration = SnackbarDuration.Long,
             )
         if (!viewModel.finishAiDraftUndo(original, response == SnackbarResult.ActionPerformed)) {
-            snackbarHostState.showSnackbar(context.getString(R.string.ai_text_draft_unavailable))
+            snackbarHostState.showSnackbar(latestResources.getString(R.string.ai_text_draft_unavailable))
         }
     }
     LaunchedEffect(viewModel, composerDraft.hydrated, destinationResumed) {

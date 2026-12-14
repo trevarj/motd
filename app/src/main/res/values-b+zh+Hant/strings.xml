@@ -582,12 +582,9 @@
     <plurals name="settings_ai_model_context_tokens">
         <item quantity="other">%1$d 個上下文權杖</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_surface_accessibility_label">%1$s: %2$s</string>
     <string name="settings_search_keywords_about">版本 說明 支援</string>
     <string name="settings_search_keywords_adjust_palette_readability">自訂調色盤 色彩 對比 無障礙 校正 易讀性</string>
@@ -1202,19 +1199,13 @@
     <string name="voice_transcription_error_inference">裝置上的模型無法將這段音訊轉成文字。</string>
     <string name="voice_transcription_error_runtime">裝置端語音轉文字執行環境發生錯誤。</string>
     <string name="voice_transcription_error_cache">無法使用裝置上的逐字稿快取。</string>
-    <string name="ai_enable_feature">啟用%1$s</string>
-    <string name="ai_active_model">使用中的模型</string>
     <string name="ai_active_model_ready">已可用於這項裝置端功能。</string>
-    <string name="ai_no_model">未選取</string>
     <string name="ai_model_setup_required">請先選取並設定相容的裝置端模型。</string>
-    <string name="ai_choose_model_first">請先選取模型，再編輯模型設定。</string>
     <string name="ai_choose_active_model">選取要使用的模型</string>
     <string name="ai_advanced_settings">進階設定</string>
     <string name="ai_advanced_settings_summary">這個模型的語音辨識設定。</string>
     <string name="ai_show">顯示</string>
     <string name="ai_hide">隱藏</string>
-    <string name="ai_open_model_library">開啟模型庫</string>
-    <string name="ai_open_model_library_summary">匯入模型，或完成現有模型的設定。</string>
     <string name="ai_storage_section">逐字稿快取</string>
     <string name="ai_clear_caches">清除逐字稿</string>
     <string name="ai_clearing_caches">正在清除逐字稿…</string>
@@ -1240,15 +1231,11 @@
     <string name="ai_delete_model_summary">從裝置儲存空間移除這個模型。</string>
     <string name="ai_delete_model_title">要刪除模型嗎？</string>
     <string name="ai_delete_model_message">要刪除「%1$s」嗎？使用這個模型的功能將會關閉。這項操作無法復原。</string>
-    <string name="ai_transcription_settings">語音轉文字設定</string>
-    <string name="ai_transcription_settings_summary">語言：%1$s · 執行緒數：%2$d</string>
     <string name="ai_cpu_threads">CPU 執行緒數</string>
     <string name="ai_transcription_language">語言</string>
-    <string name="ai_transcription_language_summary">輸入 auto 以自動偵測，或輸入模型支援的語言代碼。</string>
     <string name="ai_initial_prompt">初始提示詞</string>
     <string name="ai_initial_prompt_summary">可選填。提供在裝置上使用的背景資訊，輔助語音辨識。</string>
     <string name="ai_error_threads_range">CPU 執行緒數必須在這部裝置與模型支援的範圍內。</string>
-    <string name="ai_error_language">請輸入 auto 或支援的語言代碼。</string>
     <plurals name="ai_metadata_audio_seconds">
         <item quantity="other">音訊長度上限：%1$d 秒</item>
     </plurals>
@@ -1615,10 +1602,8 @@
     <string name="composer_dictation_cancel">取消聽寫</string>
     <string name="composer_dictation_failed">聽寫失敗。請再試一次。</string>
     <string name="voice_record">錄製語音訊息</string>
-    <string name="voice_stop_recording">停止錄音</string>
     <string name="voice_recording">錄音中</string>
     <string name="voice_recording_locked">錄音已鎖定</string>
-    <string name="voice_recording_hold_status">錄音中。向左滑動可取消，向上滑動可鎖定。</string>
     <string name="voice_recording_locked_status">錄音已鎖定。可取消錄音，或停止錄音後試聽。</string>
     <string name="voice_recording_cancel">取消錄音</string>
     <string name="voice_recording_review">停止錄音並試聽</string>
@@ -3729,4 +3714,76 @@
     <string name="ai_english_fast">快速英語（<xliff:g id="model">TinyASR</xliff:g>）</string>
     <string name="ai_english_fast_summary">僅支援英語，不偵測語言。</string>
     <string name="ai_english_fast_disclosure">下載大小：%1$s。安裝後大小：%2$s。來源：<xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>。主機會看到你的 IP 位址，但無法取得你的音訊。安裝不會啟用語音轉文字。</string>
+    <string name="ai_download_voice_model">下載 <xliff:g id="model">Whisper Base</xliff:g></string>
+    <string name="ai_recommended_source">推薦 · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">下載</string>
+    <string name="ai_import">匯入</string>
+    <string name="ai_using_model">已啟用 · %1$s</string>
+    <string name="ai_use_and_enable">使用並啟用</string>
+    <string name="ai_not_now">暫時不要</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">大小不明</string>
+    <string name="ai_download_disclosure">來源：Hugging Face / <xliff:g id="repository">%1$s</xliff:g>。主機及其內容傳遞網路會看到你的 IP 位址，但無法取得你的音訊或文字。安裝前，應用程式會驗證下載檔案的大小和 SHA-256 雜湊值。下載不會啟用工具。</string>
+    <string name="ai_import_disclosure">應用程式會從你選取的提供者複製這個檔案，並在此裝置上驗證。請只使用可信任的來源，並確認模型的授權條款。匯入不會啟用工具。</string>
+    <string name="ai_whisper_license">MIT 授權條款</string>
+    <string name="ai_setup_space">可用空間：%1$s。除了模型檔案所占的空間，還需要另外保留 %2$s。執行模型也需要記憶體。</string>
+    <string name="ai_verifying_model">正在驗證模型…</string>
+    <string name="ai_installed_model">要將「%1$s」用於 %2$s 嗎？日後可以更換模型，原有設定會保留。</string>
+    <string name="ai_read_in">閱讀語言</string>
+    <string name="ai_read_in_summary">收到的訊息預設會翻譯成這個語言。</string>
+    <string name="ai_write_in">撰寫語言</string>
+    <string name="ai_write_in_summary">翻譯草稿時預設使用這個語言。</string>
+    <string name="ai_cache_transcripts">將語音轉文字結果儲存在此裝置</string>
+    <string name="ai_cache_transcripts_summary">重複使用已完成的語音轉文字結果。關閉後會清除已儲存的結果。</string>
+    <string name="ai_language_auto">自動偵測</string>
+    <string name="ai_english_only">僅限英語</string>
+    <string name="ai_search_languages">搜尋語言</string>
+    <string name="ai_no_languages">找不到符合的語言。</string>
+    <string name="ai_voice_reset_summary">恢復語言偵測和預設的 CPU 執行緒數，並清除詞彙提示。</string>
+    <string name="ai_text_rewrite">改寫</string>
+    <string name="ai_text_favorites">收藏的風格</string>
+    <string name="ai_text_applied">已更新草稿，未傳送任何內容。</string>
+    <string name="ai_text_undo">復原</string>
+    <string name="ai_text_draft_unavailable">草稿已變更或無法使用。請重新開啟撰寫工具再試一次。</string>
+    <string name="ai_text_preview_only">僅供預覽。撰寫工具無法修改指令、伺服器輸入內容或訊息傳送路徑。</string>
+    <string name="ai_text_no_changes">不需變更</string>
+    <string name="ai_text_edit_detail">修改的段落：%1$s</string>
+    <string name="ai_text_edit_range">修改的範圍：第 %1$d 至 %2$d 個字元</string>
+    <string name="ai_text_literals_changed">數字、連結、提及、頻道或程式碼片段有出入。請比對兩個版本。</string>
+    <string name="ai_text_one_off_write">為這份草稿單獨選擇語言，不會變更預設撰寫語言。</string>
+    <string name="ai_text_one_off_read">在此裝置上翻譯，不會更動原始訊息或預設閱讀語言。</string>
+    <string name="ai_text_translation_to">翻譯：%1$s</string>
+    <string name="ai_text_read_caveat">這是實驗性翻譯。請對照原文確認意思與細節。</string>
+    <string name="ai_text_search_languages">搜尋語言</string>
+    <string name="ai_style_favorite">收藏的風格：%1$s</string>
+    <string name="ai_style_deleted">已刪除「%1$s」。</string>
+    <string name="ai_style_saved">已儲存風格。</string>
+    <string name="ai_style_validation">請輸入名稱及風格指示，長度須符合上方限制。</string>
+    <string name="ai_style_sample_label">訊息範例</string>
+    <string name="ai_style_sample">你可以在明天開會前把那兩個檔案傳過來嗎？</string>
+    <string name="ai_style_preview">在此裝置上預覽</string>
+    <string name="ai_style_preview_setup">要使用預覽，請先以本機模型啟用撰寫工具。你仍可儲存這個風格。</string>
+    <string name="ai_style_preview_cancelled">已取消預覽。</string>
+    <string name="voice_transcription_copy">複製語音轉文字結果</string>
+    <string name="voice_transcription_expand">顯示更多</string>
+    <string name="voice_transcription_collapse">收合</string>
+    <string name="voice_transcription_cancel">取消語音轉文字</string>
+    <string name="upload_photos_browse_multiple">選取多張相片</string>
+    <string name="upload_batch_add_album">新增為相簿</string>
+    <string name="upload_batch_add_separate_links">分別加入連結</string>
+    <string name="upload_batch_album_caption_unsupported">相簿說明只能有一行，且不得包含連結或指令。若要保留原本的草稿，請分別加入連結。</string>
+    <string name="chat_photo_album_does_not_fit">這本相簿無法用一則訊息傳送。請縮短單行說明、減少相片張數，或改用個別連結。</string>
+    <string name="chat_photo_album_separate_links">改用個別連結</string>
+    <string name="scheduled_photo_album_unsupported">相簿無法排程傳送。準備好後，請點選「傳送」。</string>
+    <string name="chat_photo_album_view_all">查看全部</string>
+    <string name="chat_photo_album_mixed_origins">來自多個來源</string>
+    <string name="chat_photo_album_photo">第 %1$d 張相片，共 %2$d 張，%3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+    <string name="photo_album_viewer_overview">訊息中的相片</string>
+    <string name="photo_album_viewer_view_all">查看全部</string>
+    <string name="photo_album_viewer_previous">上一張相片</string>
+    <string name="photo_album_viewer_next">下一張相片</string>
+    <string name="photo_album_viewer_position">%1$d / %2$d</string>
+    <string name="photo_album_viewer_origin">第 %1$d 張相片，共 %2$d 張 · %3$s</string>
+    <string name="photo_album_viewer_load">從 %1$s 載入</string>
 </resources>

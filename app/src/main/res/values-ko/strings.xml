@@ -582,12 +582,9 @@
     <plurals name="settings_ai_model_context_tokens">
         <item quantity="other">문맥 토큰 %1$d개</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_app_language">앱 언어</string>
     <string name="settings_app_language_summary">motd에서 사용할 언어를 선택합니다</string>
     <string name="settings_app_language_device_summary">motd에서 사용하는 기기 언어를 변경합니다</string>
@@ -1202,19 +1199,13 @@
     <string name="voice_transcription_error_inference">기기 내 모델이 이 오디오를 받아쓰지 못했습니다.</string>
     <string name="voice_transcription_error_runtime">기기 내 받아쓰기 실행 환경에 오류가 발생했습니다.</string>
     <string name="voice_transcription_error_cache">기기에 캐시된 받아쓰기 결과를 사용할 수 없습니다.</string>
-    <string name="ai_enable_feature">%1$s 사용</string>
-    <string name="ai_active_model">사용 중인 모델</string>
     <string name="ai_active_model_ready">이 기기 내 기능을 사용할 준비가 되었습니다.</string>
-    <string name="ai_no_model">선택되지 않음</string>
     <string name="ai_model_setup_required">먼저 호환되는 기기 내 모델을 선택하고 설정하세요.</string>
-    <string name="ai_choose_model_first">설정을 편집하기 전에 모델을 선택하세요.</string>
     <string name="ai_choose_active_model">사용할 모델 선택</string>
     <string name="ai_advanced_settings">고급 설정</string>
     <string name="ai_advanced_settings_summary">이 모델의 음성 인식 설정입니다.</string>
     <string name="ai_show">보기</string>
     <string name="ai_hide">숨기기</string>
-    <string name="ai_open_model_library">모델 라이브러리 열기</string>
-    <string name="ai_open_model_library_summary">모델을 가져오거나 기존 모델 설정을 완료합니다.</string>
     <string name="ai_storage_section">받아쓰기 캐시</string>
     <string name="ai_clear_caches">받아쓰기 결과 지우기</string>
     <string name="ai_clearing_caches">받아쓰기 결과 지우는 중…</string>
@@ -1240,15 +1231,11 @@
     <string name="ai_delete_model_summary">이 모델을 기기 저장공간에서 제거합니다.</string>
     <string name="ai_delete_model_title">모델을 삭제할까요?</string>
     <string name="ai_delete_model_message">‘%1$s’을(를) 삭제할까요? 이 모델을 사용하는 기능이 꺼집니다. 이 작업은 되돌릴 수 없습니다.</string>
-    <string name="ai_transcription_settings">받아쓰기 설정</string>
-    <string name="ai_transcription_settings_summary">언어 %1$s · 스레드 %2$d개</string>
     <string name="ai_cpu_threads">CPU 스레드</string>
     <string name="ai_transcription_language">언어</string>
-    <string name="ai_transcription_language_summary">언어를 감지하려면 auto를 사용하거나 모델이 지원하는 언어 코드를 입력하세요.</string>
     <string name="ai_initial_prompt">초기 프롬프트</string>
     <string name="ai_initial_prompt_summary">음성 인식을 돕는 기기 내 문맥 정보입니다(선택사항).</string>
     <string name="ai_error_threads_range">CPU 스레드 수는 기기와 모델이 지원하는 범위 내에 있어야 합니다.</string>
-    <string name="ai_error_language">auto 또는 지원하는 언어 코드를 입력하세요.</string>
     <plurals name="ai_metadata_audio_seconds">
         <item quantity="other">최대 오디오 길이: %1$d초</item>
     </plurals>
@@ -1615,10 +1602,8 @@
     <string name="composer_dictation_cancel">음성 입력 취소</string>
     <string name="composer_dictation_failed">음성 입력에 실패했습니다. 다시 시도해 주세요.</string>
     <string name="voice_record">음성 메시지 녹음</string>
-    <string name="voice_stop_recording">녹음 중지</string>
     <string name="voice_recording">녹음 중</string>
     <string name="voice_recording_locked">녹음 고정됨</string>
-    <string name="voice_recording_hold_status">녹음 중입니다. 왼쪽으로 밀면 취소되고 위로 밀면 녹음이 고정됩니다.</string>
     <string name="voice_recording_locked_status">녹음이 고정되었습니다. 녹음을 취소하거나 중지한 뒤 확인하세요.</string>
     <string name="voice_recording_cancel">녹음 취소</string>
     <string name="voice_recording_review">녹음을 중지하고 확인</string>
@@ -3729,4 +3714,76 @@
     <string name="ai_english_fast">빠른 영어 (<xliff:g id="model">TinyASR</xliff:g>)</string>
     <string name="ai_english_fast_summary">영어 전용입니다. 언어를 감지하지 않습니다.</string>
     <string name="ai_english_fast_disclosure">다운로드 크기: %1$s. 설치 후 크기: %2$s. 출처: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. 호스트는 IP 주소를 볼 수 있지만 오디오는 받지 않습니다. 설치해도 받아쓰기가 활성화되지 않습니다.</string>
+    <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> 다운로드</string>
+    <string name="ai_recommended_source">추천 · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">다운로드</string>
+    <string name="ai_import">가져오기</string>
+    <string name="ai_using_model">켜짐 · %1$s</string>
+    <string name="ai_use_and_enable">사용하고 켜기</string>
+    <string name="ai_not_now">나중에</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">크기 알 수 없음</string>
+    <string name="ai_download_disclosure">출처: Hugging Face / <xliff:g id="repository">%1$s</xliff:g>. 호스트와 콘텐츠 전송 네트워크는 IP 주소를 볼 수 있지만 오디오나 텍스트는 받지 않습니다. 설치하기 전에 앱에서 다운로드한 파일의 크기와 SHA-256을 확인합니다. 다운로드해도 도구가 켜지지 않습니다.</string>
+    <string name="ai_import_disclosure">앱에서 선택한 제공업체의 파일을 복사하여 이 기기에서 검사합니다. 신뢰할 수 있는 출처만 이용하고 모델 라이선스를 확인하세요. 가져오기를 해도 도구가 켜지지 않습니다.</string>
+    <string name="ai_whisper_license">MIT 라이선스</string>
+    <string name="ai_setup_space">사용 가능한 공간: %1$s. 모델 파일 크기에 더해 %2$s의 여유 공간이 필요합니다. 모델을 실행하려면 메모리도 필요합니다.</string>
+    <string name="ai_verifying_model">모델을 확인하는 중…</string>
+    <string name="ai_installed_model">‘%1$s’ 모델로 %2$s 기능을 사용할까요? 나중에 모델을 바꿔도 설정은 유지됩니다.</string>
+    <string name="ai_read_in">읽기 언어</string>
+    <string name="ai_read_in_summary">받은 메시지를 번역할 때 기본으로 사용하는 언어입니다.</string>
+    <string name="ai_write_in">쓰기 언어</string>
+    <string name="ai_write_in_summary">작성 중인 메시지를 번역할 때 기본으로 사용하는 언어입니다.</string>
+    <string name="ai_cache_transcripts">이 기기에 받아쓰기 결과 저장</string>
+    <string name="ai_cache_transcripts_summary">완료된 받아쓰기 결과를 다시 사용합니다. 이 설정을 끄면 저장된 결과가 삭제됩니다.</string>
+    <string name="ai_language_auto">자동 감지</string>
+    <string name="ai_english_only">영어만</string>
+    <string name="ai_search_languages">언어 검색</string>
+    <string name="ai_no_languages">일치하는 언어가 없습니다.</string>
+    <string name="ai_voice_reset_summary">언어 감지와 CPU 스레드 수를 기본값으로 되돌리고 단어 힌트를 지웁니다.</string>
+    <string name="ai_text_rewrite">다시 쓰기</string>
+    <string name="ai_text_favorites">즐겨찾는 문체</string>
+    <string name="ai_text_applied">작성 중인 메시지를 업데이트했습니다. 전송된 내용은 없습니다.</string>
+    <string name="ai_text_undo">실행 취소</string>
+    <string name="ai_text_draft_unavailable">작성 중인 메시지가 변경되었거나 사용할 수 없습니다. 텍스트 도구를 다시 열어 보세요.</string>
+    <string name="ai_text_preview_only">미리보기 전용입니다. 텍스트 도구는 명령어, 서버 입력 또는 메시지 전송 경로를 변경할 수 없습니다.</string>
+    <string name="ai_text_no_changes">변경할 내용 없음</string>
+    <string name="ai_text_edit_detail">수정한 부분: %1$s</string>
+    <string name="ai_text_edit_range">수정한 부분: %1$d번째~%2$d번째 문자</string>
+    <string name="ai_text_literals_changed">숫자, 링크, 멘션, 채널 또는 코드 조각이 다릅니다. 두 버전을 모두 확인하세요.</string>
+    <string name="ai_text_one_off_write">이 메시지에만 사용할 언어를 선택하세요. 기본 쓰기 언어는 그대로 유지됩니다.</string>
+    <string name="ai_text_one_off_read">원본 메시지나 기본 읽기 언어를 바꾸지 않고 이 기기에서 번역합니다.</string>
+    <string name="ai_text_translation_to">번역: %1$s</string>
+    <string name="ai_text_read_caveat">실험용 번역입니다. 뜻과 세부 내용은 원본에서 확인하세요.</string>
+    <string name="ai_text_search_languages">언어 검색</string>
+    <string name="ai_style_favorite">즐겨찾는 문체: %1$s</string>
+    <string name="ai_style_deleted">‘%1$s’ 문체를 삭제했습니다.</string>
+    <string name="ai_style_saved">문체를 저장했습니다.</string>
+    <string name="ai_style_validation">위의 제한에 맞춰 이름과 문체 지시를 입력하세요.</string>
+    <string name="ai_style_sample_label">예시 메시지</string>
+    <string name="ai_style_sample">내일 회의 전에 파일 두 개를 보내 주실 수 있나요?</string>
+    <string name="ai_style_preview">기기에서 미리보기</string>
+    <string name="ai_style_preview_setup">미리 보려면 로컬 모델로 텍스트 도구를 켜세요. 미리 보지 않고도 이 문체를 저장할 수 있습니다.</string>
+    <string name="ai_style_preview_cancelled">미리보기를 취소했습니다.</string>
+    <string name="voice_transcription_copy">받아쓰기 결과 복사</string>
+    <string name="voice_transcription_expand">더 보기</string>
+    <string name="voice_transcription_collapse">접기</string>
+    <string name="voice_transcription_cancel">받아쓰기 취소</string>
+    <string name="upload_photos_browse_multiple">여러 사진 선택</string>
+    <string name="upload_batch_add_album">앨범으로 추가</string>
+    <string name="upload_batch_add_separate_links">개별 링크로 추가</string>
+    <string name="upload_batch_album_caption_unsupported">앨범에는 링크나 명령어가 없는 한 줄 설명이 필요합니다. 작성 중인 내용을 그대로 두려면 개별 링크로 추가하세요.</string>
+    <string name="chat_photo_album_does_not_fit">앨범을 메시지 하나에 담을 수 없습니다. 설명을 한 줄로 짧게 줄이거나, 사진 수를 줄이거나, 개별 링크를 사용하세요.</string>
+    <string name="chat_photo_album_separate_links">개별 링크 사용</string>
+    <string name="scheduled_photo_album_unsupported">사진 앨범은 예약 전송할 수 없습니다. 준비되면 ‘보내기’를 누르세요.</string>
+    <string name="chat_photo_album_view_all">모두 보기</string>
+    <string name="chat_photo_album_mixed_origins">여러 출처</string>
+    <string name="chat_photo_album_photo">사진 %2$d장 중 %1$d번째, %3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+    <string name="photo_album_viewer_overview">메시지의 사진</string>
+    <string name="photo_album_viewer_view_all">모두 보기</string>
+    <string name="photo_album_viewer_previous">이전 사진</string>
+    <string name="photo_album_viewer_next">다음 사진</string>
+    <string name="photo_album_viewer_position">%2$d장 중 %1$d번째</string>
+    <string name="photo_album_viewer_origin">사진 %2$d장 중 %1$d번째 · %3$s</string>
+    <string name="photo_album_viewer_load">%1$s에서 불러오기</string>
 </resources>

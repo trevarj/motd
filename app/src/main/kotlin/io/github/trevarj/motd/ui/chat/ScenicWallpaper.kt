@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -206,7 +207,7 @@ private fun rememberScenicCalendar(): ScenicCalendar {
     val lifecycleOwner = LocalLifecycleOwner.current
     var date by remember { mutableStateOf(LocalDate.now()) }
     var resumed by remember { mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
-    var revision by remember { mutableStateOf(0L) }
+    var revision by remember { mutableLongStateOf(0L) }
     DisposableEffect(context, lifecycleOwner) {
         fun refresh() {
             date = LocalDate.now()

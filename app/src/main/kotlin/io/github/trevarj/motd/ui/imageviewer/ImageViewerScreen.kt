@@ -505,25 +505,20 @@ internal fun shareImage(
     )
 }
 
-/**
- * Stream the image into a pending MediaStore row. The result is shown only after finalization.
- * Only called on API 29+ (the caller hides Save below Q).
- */
-@androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+/** Stream the image into a pending MediaStore row on API 29+. Report success only after finalization. */
 internal suspend fun saveImage(
     context: Context,
     url: String,
     callFactory: Call.Factory?,
 ): ImageSaveFeedback {
-    if (callFactory == null) return ImageSaveFeedback.FAILED
-    val result =
-        withContext(Dispatchers.IO) {
-            ImageSaveOperation(
-                connectionFactory = OkHttpImageSaveConnectionFactory(callFactory),
-                store = MediaStoreImageSaveStore(context.contentResolver),
-            ).save(url)
-        }
-    return result.feedback()
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || callFactory == null) return ImageSaveFeedback.FAILED
+    val store = MediaStoreImageSaveStore(context.contentResolver)
+    return withContext(Dispatchers.IO) {
+        ImageSaveOperation(
+            connectionFactory = OkHttpImageSaveConnectionFactory(callFactory),
+            store = store,
+        ).save(url).feedback()
+    }
 }
 
 /** Copy exact original bytes through the owning network route, never a text URL or screenshot. */

@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -398,7 +399,7 @@ internal fun incomingContentNavigation(
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var errorTitle by rememberSaveable { mutableStateOf<Int?>(null) }
     val delivery by intake.delivery.collectAsStateWithLifecycle()
-    var shownDelivery by rememberSaveable { mutableStateOf(delivery) }
+    var shownDelivery by rememberSaveable { mutableLongStateOf(delivery) }
     LaunchedEffect(delivery) {
         if (shownDelivery != delivery) {
             error = null

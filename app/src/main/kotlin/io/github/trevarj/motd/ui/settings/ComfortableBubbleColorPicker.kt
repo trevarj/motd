@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -419,9 +420,9 @@ private fun ComfortableBubbleCustomColorDialog(
     onDismiss: () -> Unit,
 ) {
     val initialHsv = remember(initial) { FloatArray(3).also { AndroidColor.colorToHSV(initial, it) } }
-    var hue by rememberSaveable { mutableStateOf(initialHsv[0]) }
-    var saturation by rememberSaveable { mutableStateOf(initialHsv[1]) }
-    var brightness by rememberSaveable { mutableStateOf(initialHsv[2]) }
+    var hue by rememberSaveable { mutableFloatStateOf(initialHsv[0]) }
+    var saturation by rememberSaveable { mutableFloatStateOf(initialHsv[1]) }
+    var brightness by rememberSaveable { mutableFloatStateOf(initialHsv[2]) }
     var hex by rememberSaveable { mutableStateOf(wallpaperColorHex(initial)) }
     val parsed = parseColorHex(hex)
     val draft = parsed ?: AndroidColor.HSVToColor(floatArrayOf(hue, saturation, brightness))

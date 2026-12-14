@@ -582,12 +582,9 @@
     <plurals name="settings_ai_model_context_tokens">
         <item quantity="other">%1$d token ngữ cảnh</item>
     </plurals>
-    <string name="settings_ai_model_gibibytes">%1$d GiB</string>
-    <string name="settings_ai_model_kibibytes">%1$d KiB</string>
     <string name="settings_ai_model_mebibytes">%1$d MiB</string>
     <string name="settings_ai_model_metadata_separator">" · "</string>
     <string name="settings_ai_model_summary">%1$s · %2$s · %3$s · %4$s</string>
-    <string name="settings_ai_summary_setup">%1$s %2$s</string>
     <string name="settings_app_language">Ngôn ngữ ứng dụng</string>
     <string name="settings_app_language_summary">Chọn ngôn ngữ motd sử dụng</string>
     <string name="settings_app_language_device_summary">Đổi ngôn ngữ thiết bị mà motd sử dụng</string>
@@ -1202,19 +1199,13 @@
     <string name="voice_transcription_error_inference">Mô hình trên thiết bị không chép lời được âm thanh này.</string>
     <string name="voice_transcription_error_runtime">Môi trường chạy công cụ chép lời trên thiết bị gặp lỗi.</string>
     <string name="voice_transcription_error_cache">Bộ nhớ đệm bản chép lời trên thiết bị không khả dụng.</string>
-    <string name="ai_enable_feature">Bật %1$s</string>
-    <string name="ai_active_model">Mô hình đang dùng</string>
     <string name="ai_active_model_ready">Sẵn sàng cho tính năng chạy trên thiết bị này.</string>
-    <string name="ai_no_model">Chưa chọn</string>
     <string name="ai_model_setup_required">Trước tiên hãy chọn và thiết lập một mô hình tương thích trên thiết bị.</string>
-    <string name="ai_choose_model_first">Chọn mô hình trước khi chỉnh sửa cài đặt của mô hình đó.</string>
     <string name="ai_choose_active_model">Chọn mô hình để dùng</string>
     <string name="ai_advanced_settings">Cài đặt nâng cao</string>
     <string name="ai_advanced_settings_summary">Thiết lập nhận dạng giọng nói cho mô hình này.</string>
     <string name="ai_show">Hiện</string>
     <string name="ai_hide">Ẩn</string>
-    <string name="ai_open_model_library">Mở Thư viện mô hình</string>
-    <string name="ai_open_model_library_summary">Nhập mô hình hoặc hoàn tất thiết lập mô hình hiện có.</string>
     <string name="ai_storage_section">Bộ nhớ đệm bản chép lời</string>
     <string name="ai_clear_caches">Xóa bản chép lời</string>
     <string name="ai_clearing_caches">Đang xóa bản chép lời…</string>
@@ -1240,15 +1231,11 @@
     <string name="ai_delete_model_summary">Xóa mô hình này khỏi bộ nhớ thiết bị.</string>
     <string name="ai_delete_model_title">Xóa mô hình?</string>
     <string name="ai_delete_model_message">Xóa “%1$s”? Những tính năng dùng mô hình này sẽ bị tắt. Không thể hoàn tác.</string>
-    <string name="ai_transcription_settings">Cài đặt chép lời</string>
-    <string name="ai_transcription_settings_summary">Ngôn ngữ %1$s · Số luồng %2$d</string>
     <string name="ai_cpu_threads">Số luồng CPU</string>
     <string name="ai_transcription_language">Ngôn ngữ</string>
-    <string name="ai_transcription_language_summary">Dùng auto để tự phát hiện hoặc nhập mã ngôn ngữ mà mô hình hỗ trợ.</string>
     <string name="ai_initial_prompt">Câu lệnh ban đầu</string>
     <string name="ai_initial_prompt_summary">Có thể cung cấp ngữ cảnh trên thiết bị để hỗ trợ nhận dạng.</string>
     <string name="ai_error_threads_range">Số luồng CPU phải nằm trong phạm vi mà thiết bị và mô hình này hỗ trợ.</string>
-    <string name="ai_error_language">Nhập auto hoặc mã ngôn ngữ được hỗ trợ.</string>
     <plurals name="ai_metadata_audio_seconds">
         <item quantity="other">Âm thanh tối đa: %1$d giây</item>
     </plurals>
@@ -1615,10 +1602,8 @@
     <string name="composer_dictation_cancel">Hủy nhập bằng giọng nói</string>
     <string name="composer_dictation_failed">Không nhập được bằng giọng nói. Hãy thử lại.</string>
     <string name="voice_record">Ghi âm tin nhắn thoại</string>
-    <string name="voice_stop_recording">Dừng ghi âm</string>
     <string name="voice_recording">Đang ghi âm</string>
     <string name="voice_recording_locked">Đã khóa ghi âm</string>
-    <string name="voice_recording_hold_status">Đang ghi âm. Trượt sang trái để hủy hoặc vuốt lên để khóa.</string>
     <string name="voice_recording_locked_status">Đã khóa ghi âm. Hãy hủy hoặc dừng để nghe lại.</string>
     <string name="voice_recording_cancel">Hủy ghi âm</string>
     <string name="voice_recording_review">Dừng và nghe lại bản ghi</string>
@@ -3729,4 +3714,77 @@
     <string name="ai_english_fast">Tiếng Anh nhanh (<xliff:g id="model">TinyASR</xliff:g>)</string>
     <string name="ai_english_fast_summary">Chỉ hỗ trợ tiếng Anh. Không tự nhận diện ngôn ngữ.</string>
     <string name="ai_english_fast_disclosure">Dung lượng tải xuống: %1$s. Dung lượng sau khi cài đặt: %2$s. Nguồn: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Máy chủ thấy địa chỉ IP của bạn nhưng không nhận âm thanh của bạn. Việc cài đặt không bật tính năng chép lời.</string>
+
+    <string name="ai_download_voice_model">Tải <xliff:g id="model">Whisper Base</xliff:g> xuống</string>
+    <string name="ai_recommended_source">Đề xuất · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
+    <string name="ai_download">Tải xuống</string>
+    <string name="ai_import">Nhập</string>
+    <string name="ai_using_model">Đang bật · %1$s</string>
+    <string name="ai_use_and_enable">Dùng và bật</string>
+    <string name="ai_not_now">Để sau</string>
+    <string name="ai_setup_file">%1$s · %2$s</string>
+    <string name="ai_unknown_size">Không rõ dung lượng</string>
+    <string name="ai_download_disclosure">Nguồn: Hugging Face / <xliff:g id="repository">%1$s</xliff:g>. Máy chủ lưu trữ và mạng phân phối của họ thấy địa chỉ IP của bạn, nhưng không thấy âm thanh hay văn bản của bạn. Ứng dụng kiểm tra dung lượng và mã băm SHA-256 của tệp đã tải xuống trước khi cài đặt. Thao tác này không bật công cụ.</string>
+    <string name="ai_import_disclosure">Ứng dụng sẽ sao chép tệp từ nhà cung cấp bạn chọn và kiểm tra tệp trên thiết bị này. Chỉ dùng nguồn đáng tin cậy và hãy kiểm tra giấy phép của mô hình. Việc nhập tệp không bật công cụ.</string>
+    <string name="ai_whisper_license">Giấy phép MIT</string>
+    <string name="ai_setup_space">Còn trống %1$s. Mô hình cần dung lượng bằng kích thước tệp cộng thêm %2$s. Khi chạy, mô hình cũng cần bộ nhớ.</string>
+    <string name="ai_verifying_model">Đang xác minh mô hình…</string>
+    <string name="ai_installed_model">Dùng “%1$s” cho %2$s? Bạn có thể đổi mô hình sau mà không mất cài đặt.</string>
+    <string name="ai_read_in">Ngôn ngữ đọc</string>
+    <string name="ai_read_in_summary">Ngôn ngữ mặc định cho tin nhắn đến.</string>
+    <string name="ai_write_in">Ngôn ngữ viết</string>
+    <string name="ai_write_in_summary">Ngôn ngữ mặc định khi dịch bản nháp.</string>
+    <string name="ai_cache_transcripts">Lưu bản chép lời trên thiết bị này</string>
+    <string name="ai_cache_transcripts_summary">Dùng lại các bản chép lời đã hoàn tất. Khi tắt tùy chọn này, các bản chép lời đã lưu sẽ bị xóa.</string>
+    <string name="ai_language_auto">Tự phát hiện</string>
+    <string name="ai_english_only">Chỉ tiếng Anh</string>
+    <string name="ai_search_languages">Tìm ngôn ngữ</string>
+    <string name="ai_no_languages">Không tìm thấy ngôn ngữ phù hợp.</string>
+    <string name="ai_voice_reset_summary">Khôi phục chế độ phát hiện ngôn ngữ và số luồng CPU mặc định, đồng thời xóa gợi ý từ vựng.</string>
+    <string name="ai_text_rewrite">Viết lại</string>
+    <string name="ai_text_favorites">Văn phong yêu thích</string>
+    <string name="ai_text_applied">Đã cập nhật bản nháp. Chưa gửi gì.</string>
+    <string name="ai_text_undo">Hoàn tác</string>
+    <string name="ai_text_draft_unavailable">Bản nháp này đã thay đổi hoặc không còn khả dụng. Hãy mở lại công cụ văn bản để thử lại.</string>
+    <string name="ai_text_preview_only">Chỉ xem trước. Công cụ văn bản không thể thay đổi lệnh, dữ liệu nhập vào máy chủ hoặc nơi gửi tin nhắn.</string>
+    <string name="ai_text_no_changes">Không cần thay đổi</string>
+    <string name="ai_text_edit_detail">Phần đã chỉnh sửa: %1$s</string>
+    <string name="ai_text_edit_range">Phần đã chỉnh sửa: từ ký tự %1$d đến ký tự %2$d</string>
+    <string name="ai_text_literals_changed">Có sự khác biệt về số, liên kết, lượt nhắc tên, kênh hoặc đoạn mã. Hãy kiểm tra cả hai phiên bản.</string>
+    <string name="ai_text_one_off_write">Chọn ngôn ngữ chỉ cho bản nháp này. Ngôn ngữ viết mặc định không thay đổi.</string>
+    <string name="ai_text_one_off_read">Dịch trên thiết bị này mà không thay đổi tin nhắn hoặc ngôn ngữ đọc mặc định.</string>
+    <string name="ai_text_translation_to">Bản dịch: %1$s</string>
+    <string name="ai_text_read_caveat">Bản dịch thử nghiệm. Hãy đối chiếu với bản gốc để kiểm tra ý nghĩa và chi tiết.</string>
+    <string name="ai_text_search_languages">Tìm ngôn ngữ</string>
+    <string name="ai_style_favorite">Văn phong yêu thích: %1$s</string>
+    <string name="ai_style_deleted">Đã xóa “%1$s”.</string>
+    <string name="ai_style_saved">Đã lưu văn phong.</string>
+    <string name="ai_style_validation">Nhập tên và chỉ dẫn về văn phong trong giới hạn nêu trên.</string>
+    <string name="ai_style_sample_label">Tin nhắn mẫu</string>
+    <string name="ai_style_sample">Bạn gửi giúp mình hai tệp trước cuộc họp ngày mai được không?</string>
+    <string name="ai_style_preview">Xem trước trên thiết bị</string>
+    <string name="ai_style_preview_setup">Bật công cụ văn bản với một mô hình trên thiết bị để xem trước. Bạn vẫn có thể lưu văn phong này.</string>
+    <string name="ai_style_preview_cancelled">Đã hủy xem trước.</string>
+    <string name="voice_transcription_copy">Sao chép bản chép lời</string>
+    <string name="voice_transcription_expand">Hiện thêm</string>
+    <string name="voice_transcription_collapse">Thu gọn</string>
+    <string name="voice_transcription_cancel">Hủy chép lời</string>
+    <string name="upload_photos_browse_multiple">Chọn nhiều ảnh</string>
+    <string name="upload_batch_add_album">Thêm dưới dạng album</string>
+    <string name="upload_batch_add_separate_links">Thêm liên kết riêng</string>
+    <string name="upload_batch_album_caption_unsupported">Album cần chú thích trên một dòng, không chứa liên kết hoặc lệnh. Hãy thêm liên kết riêng để giữ nguyên bản nháp này.</string>
+    <string name="chat_photo_album_does_not_fit">Album quá dài để gửi trong một tin nhắn. Hãy thử dùng chú thích một dòng ngắn hơn, chọn ít ảnh hơn hoặc dùng liên kết riêng.</string>
+    <string name="chat_photo_album_separate_links">Dùng liên kết riêng</string>
+    <string name="scheduled_photo_album_unsupported">Không thể lên lịch gửi album ảnh. Hãy chọn Gửi khi bạn đã sẵn sàng.</string>
+    <string name="chat_photo_album_view_all">Xem tất cả</string>
+    <string name="chat_photo_album_mixed_origins">Nhiều nguồn</string>
+    <string name="chat_photo_album_photo">Ảnh %1$d trên %2$d, %3$s</string>
+    <string name="chat_photo_album_more">+%1$d</string>
+    <string name="photo_album_viewer_overview">Ảnh trong tin nhắn</string>
+    <string name="photo_album_viewer_view_all">Xem tất cả</string>
+    <string name="photo_album_viewer_previous">Ảnh trước</string>
+    <string name="photo_album_viewer_next">Ảnh tiếp theo</string>
+    <string name="photo_album_viewer_position">%1$d trên %2$d</string>
+    <string name="photo_album_viewer_origin">Ảnh %1$d trên %2$d · %3$s</string>
+    <string name="photo_album_viewer_load">Tải từ %1$s</string>
 </resources>

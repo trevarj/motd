@@ -30,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -115,7 +116,7 @@ internal fun CallInviteSheet(
     var selected by rememberSaveable(stateSaver = CallInviteNicksSaver) { mutableStateOf(listOfNotNull(initialNick)) }
     var filter by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
-    var queued by rememberSaveable { mutableStateOf(0) }
+    var queued by rememberSaveable { mutableIntStateOf(0) }
     var rejected by rememberSaveable(stateSaver = CallInviteRejectedNicksSaver) { mutableStateOf<List<String>?>(null) }
     var wireFailures by rememberSaveable(stateSaver = CallInviteNicksSaver) { mutableStateOf(emptyList<String>()) }
     var retryBlocked by rememberSaveable { mutableStateOf(false) }
