@@ -64,6 +64,7 @@ import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.components.ComposerDictationActions
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -320,6 +321,26 @@ class ComposerDictationUiTest {
     private fun release() {
         touch.performTouchInput { up() }
         compose.onNodeWithTag("composer_voice_hold").assertDoesNotExist()
+    }
+
+    @Test
+    fun microphoneShowsContactBeforeTheHoldAndClearsItOnReleaseOrCancel() {
+        mountHold(VoiceInputMode.DICTATION)
+        val center = mic.fetchSemanticsNode().boundsInRoot.center
+        val idle = mic.captureToImage().asAndroidBitmap()
+        val faceX = idle.width / 4
+        val faceY = idle.height / 2
+        for (cancelled in listOf(false, true)) {
+            touch.performTouchInput { down(center) }
+            compose.mainClock.advanceTimeBy(32)
+            val pressed = mic.captureToImage().asAndroidBitmap()
+            assertNotEquals(idle.getPixel(faceX, faceY), pressed.getPixel(faceX, faceY))
+            assertEquals(idle.getPixel(1, 1), pressed.getPixel(1, 1))
+            touch.performTouchInput { if (cancelled) cancel() else up() }
+            compose.mainClock.advanceTimeBy(32)
+            assertTrue(idle.sameAs(mic.captureToImage().asAndroidBitmap()))
+        }
+        compose.runOnIdle { assertTrue(events.isEmpty()) }
     }
 
     @Test

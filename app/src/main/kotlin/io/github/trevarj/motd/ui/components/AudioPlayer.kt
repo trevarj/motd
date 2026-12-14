@@ -9,7 +9,9 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -55,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -63,6 +67,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -777,19 +782,27 @@ private fun AudioTranscriptionAction(
 ) {
     val request = rememberAudioTranscriptionConsent(attachment, onTranscribe)
     val label = stringResource(R.string.voice_transcription_start)
-    IconButton(
-        onClick = { request(false) },
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
         modifier =
             Modifier
                 .size(MotdSizes.touchTarget)
                 .testTag("audio_transcription_action")
-                .semantics { contentDescription = label },
+                .semantics { contentDescription = label }
+                .clip(CircleShape)
+                .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) { request(false) },
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = AudioFooterBottomPadding - AudioFooterTopPadding),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Canvas(Modifier.size(AudioTranscriptionMarkSize).testTag("audio_transcription_mark")) {
+            Canvas(
+                Modifier
+                    .size(AudioTranscriptionMarkSize)
+                    .testTag("audio_transcription_mark")
+                    .circularActionIndication(interactionSource, ink),
+            ) {
                 val unit = size.minDimension / 20f
                 drawCircle(ink.copy(alpha = 0.45f), 9 * unit, style = Stroke(unit))
                 for (i in -1..1) {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -323,13 +324,16 @@ private fun RailSpeed(
     val locale = LocalResources.current.configuration.locales[0]
     val value = remember(locale, speed) { NumberFormat.getNumberInstance(locale).format(speed) }
     val ink = MaterialTheme.colorScheme.onSurface
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier =
             Modifier
                 .testTag("audio_mini_speed")
                 .size(MotdSizes.touchTarget)
                 .clip(CircleShape)
-                .clickable(role = Role.Button) { onSpeed(nextVoiceSpeed(speed)) },
+                .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
+                    onSpeed(nextVoiceSpeed(speed))
+                },
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -337,6 +341,7 @@ private fun RailSpeed(
                 .size(32.dp)
                 .testTag("audio_mini_speed_face")
                 .background(ink.copy(alpha = 0.08f), CircleShape)
+                .circularActionIndication(interactionSource, ink)
                 .padding(2.dp),
             contentAlignment = Alignment.Center,
         ) {

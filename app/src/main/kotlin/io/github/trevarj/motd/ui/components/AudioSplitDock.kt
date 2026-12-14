@@ -3,6 +3,9 @@ package io.github.trevarj.motd.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +26,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -203,6 +207,13 @@ internal fun AudioSplitDock(
     }
 }
 
+internal fun Modifier.circularActionIndication(
+    interactionSource: InteractionSource,
+    color: Color,
+): Modifier =
+    // The press coordinates belong to the hit target, not this face.
+    clip(CircleShape).indication(interactionSource, ripple(bounded = false, color = color))
+
 internal val AudioMiniRailHeight = 36.dp
 
 internal enum class AudioDockButtonPlacement(
@@ -227,6 +238,7 @@ internal fun AudioDockButton(
     faceModifier: Modifier = Modifier,
 ) {
     val endCap = placement != AudioDockButtonPlacement.REGULAR
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier =
             Modifier
@@ -234,11 +246,20 @@ internal fun AudioDockButton(
                 .then(modifier)
                 .size(MotdSizes.touchTarget)
                 .clip(CircleShape)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
         contentAlignment = placement.faceAlignment,
     ) {
         Box(
-            faceModifier.size(if (endCap) AudioMiniRailHeight else 44.dp).background(tint.copy(alpha = 0.12f), CircleShape),
+            faceModifier
+                .size(if (endCap) AudioMiniRailHeight else 44.dp)
+                .background(tint.copy(alpha = 0.12f), CircleShape)
+                .circularActionIndication(interactionSource, tint),
             contentAlignment = Alignment.Center,
         ) {
             if (loading) {

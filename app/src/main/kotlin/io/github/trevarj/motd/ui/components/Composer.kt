@@ -126,6 +126,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
@@ -1441,6 +1442,14 @@ fun Composer(
                             composerFill
                         } else {
                             colors.disabledContainerColor
+                        },
+                    ).then(
+                        if (!showSend && active) {
+                            Modifier.drawBehind {
+                                if (gestures.micContact) drawCircle((if (besideSend) composerInk else ink).copy(alpha = 0.18f))
+                            }
+                        } else {
+                            Modifier
                         },
                     ),
             contentAlignment = Alignment.Center,

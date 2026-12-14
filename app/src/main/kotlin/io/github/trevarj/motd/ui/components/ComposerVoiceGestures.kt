@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -188,6 +188,7 @@ internal class VoiceGestureHost {
     var tools: LayoutCoordinates? = null
     lateinit var editor: LayoutCoordinates
     var accessoryWidth = 0
+    var micContact by mutableStateOf(false)
     var hold by mutableStateOf<VoiceHold?>(null)
 
     fun anchor(
@@ -290,15 +291,20 @@ internal fun Modifier.voiceHoldGestures(
             val point = button.localPositionOf(root, down.position)
             if (point.x < 0 || point.x >= button.size.width || point.y < 0 || point.y >= button.size.height) return@awaitEachGesture
             down.consume()
+            host.micContact = true
             val endedBeforeHold =
-                withTimeoutOrNull<Unit>(voiceRecordHoldDelay(viewConfiguration.longPressTimeoutMillis)) {
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: return@withTimeoutOrNull
-                        if (change.isConsumed || change.id != down.id) return@withTimeoutOrNull
-                        val up = change.changedToUp()
-                        change.consume()
-                        if (up) return@withTimeoutOrNull
+                try {
+                    withTimeoutOrNull<Unit>(voiceRecordHoldDelay(viewConfiguration.longPressTimeoutMillis)) {
+                        while (true) {
+                            val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: return@withTimeoutOrNull
+                            if (change.isConsumed || change.id != down.id) return@withTimeoutOrNull
+                            val up = change.changedToUp()
+                            change.consume()
+                            if (up) return@withTimeoutOrNull
+                        }
                     }
+                } finally {
+                    host.micContact = false
                 }
             if (endedBeforeHold != null || latestMode != input || !button.isAttached || !latestStart(input)) return@awaitEachGesture
             val hold = host.anchor(button, input, this, direction, latestStyle, latestMotion)
@@ -428,6 +434,7 @@ internal fun VoiceHoldSurface(
         }
     val accent = remember(colors, surface) { ensureContrast(colors.primary, listOf(surface)) }
     val error = remember(colors, surface) { ensureContrast(colors.error, listOf(surface)) }
+    val stopPresses = if (locked) remember { MutableInteractionSource() } else null
     LaunchedEffect(hold) {
         if (hold.reveal.value < 1f) hold.reveal.animateTo(1f, MotdMotion.microFadeIn)
     }
@@ -510,7 +517,7 @@ internal fun VoiceHoldSurface(
                     } else {
                         contentDescription = grip
                     }
-                }.voiceAction(if (locked) onStop else null)
+                }.voiceAction(if (locked) onStop else null, stopPresses)
                 .composerActionFace(
                     g.style,
                     when {
@@ -518,7 +525,7 @@ internal fun VoiceHoldSurface(
                         handsFree -> colors.error
                         else -> colors.primary
                     },
-                ),
+                ).then(if (stopPresses != null) Modifier.circularActionIndication(stopPresses, colors.onError) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             if (finishing) {
@@ -591,7 +598,10 @@ internal fun Modifier.consumeCaptureTouches(): Modifier =
         }
     }
 
-private fun Modifier.voiceAction(onClick: (() -> Unit)?): Modifier = if (onClick == null) this else clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+private fun Modifier.voiceAction(
+    onClick: (() -> Unit)?,
+    presses: MutableInteractionSource?,
+): Modifier = if (onClick == null) this else clickable(presses, indication = null, role = Role.Button, onClick = onClick)
 
 @Composable
 private fun VoiceTarget(
@@ -612,6 +622,7 @@ private fun VoiceTarget(
         if (!visible) return
     }
     val armed = hold.armed == target
+    val presses = if (onClick != null) remember { MutableInteractionSource() } else null
     val fill =
         when {
             armed -> ink
@@ -625,10 +636,11 @@ private fun VoiceTarget(
             .semantics {
                 contentDescription = description
                 selected = armed || locked
-            }.voiceAction(onClick)
+            }.voiceAction(onClick, presses)
             .graphicsLayer { alpha = hold.reveal.value }
             .then(if (locked) Modifier.consumeCaptureTouches().lockGlow(ink, motionEnabled) else Modifier)
-            .composerActionFace(g.style, fill),
+            .composerActionFace(g.style, fill)
+            .then(if (presses != null) Modifier.circularActionIndication(presses, ink) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         content(if (armed) bestOnColor(ink) else ink, fill)

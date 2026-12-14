@@ -20,7 +20,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -34,6 +38,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
@@ -52,6 +57,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -707,6 +713,39 @@ class AudioPlayerUiTest {
             assertEquals(2, seeks.size)
             assertTrue("seek reaches the trailing waveform: $seeks", seeks.last() in 53_000L..55_000L)
             assertEquals(listOf(voice, voice), requests)
+        }
+    }
+
+    @Test fun keyboard_focus_activates_transcription_without_toggling_playback() {
+        val attachment = voiceAudio()
+        lateinit var inputMode: InputModeManager
+        var toggles = 0
+        val transcriptions = mutableListOf<AudioAttachment>()
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                inputMode = LocalInputModeManager.current
+                AudioAttachmentPlayers(
+                    attachments = listOf(attachment),
+                    playbackState = AudioPlaybackState(),
+                    networkId = null,
+                    isSelf = false,
+                    onToggle = { _, _ -> toggles++ },
+                    onSeek = { _, _ -> },
+                    transcriptionEnabled = true,
+                    transcriptionReady = true,
+                    onTranscribe = { request, _ -> transcriptions += request.attachment },
+                )
+            }
+        }
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        val action = compose.onNodeWithTag("audio_transcription_action", useUnmergedTree = true)
+        action.performSemanticsAction(SemanticsActions.RequestFocus) { assertTrue(it()) }
+        action.assertIsFocused().performKeyInput { keyDown(Key.Enter) }
+        compose.runOnIdle { assertTrue(transcriptions.isEmpty()) }
+        action.performKeyInput { keyUp(Key.Enter) }
+        compose.runOnIdle {
+            assertEquals(listOf(attachment), transcriptions)
+            assertEquals(0, toggles)
         }
     }
 
