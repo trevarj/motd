@@ -1,27 +1,38 @@
 package io.github.trevarj.motd.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.core.EaseInOutSine
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,13 +40,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -55,23 +66,32 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.VoiceInputMode
+import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.data.prefs.ComposerStyle
 import io.github.trevarj.motd.ui.chat.VoiceRecordingTrace
+import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.bestOnColor
 import io.github.trevarj.motd.ui.theme.ensureContrast
-import kotlinx.coroutines.flow.Flow
 import kotlin.math.roundToInt
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
@@ -83,10 +103,10 @@ internal val VoiceInputMode.description: Int
 
 internal enum class VoiceGestureTarget { NONE, CANCEL, LOCK, SWITCH }
 
-private val LegacyTargetSize = 52.dp
-
 // Keep the accidental-touch guard even when a device configures a shorter long-press timeout.
 internal fun voiceRecordHoldDelay(longPressTimeoutMillis: Long): Long = maxOf(500L, longPressTimeoutMillis)
+
+internal val DictationRise = 94.dp
 
 /** Pixels from the real mic toward start and up. Layout and hit testing use the same path. */
 internal class VoiceGestureGeometry(
@@ -94,37 +114,44 @@ internal class VoiceGestureGeometry(
     direction: LayoutDirection,
     val span: Int,
     val topSpace: Int,
-    val enhanced: Boolean,
     val style: ComposerStyle = ComposerStyle.COMFORTABLE,
+    val editorHeight: Int = 0,
+    val toolsCenter: Int? = null,
 ) {
     private val start = if (direction == LayoutDirection.Ltr) -1 else 1
-    private val threshold = with(density) { 72.dp.toPx() }
-    private val diameter = with(density) { (if (enhanced) ComposerActionSize else LegacyTargetSize).roundToPx() }
+    val diameter = with(density) { ComposerActionSize.roundToPx() }
     private val radius = diameter / 2f
     val inset =
         with(density) {
-            when {
-                !enhanced -> 30.dp
-                style == ComposerStyle.COMPACT -> 24.dp
-                style == ComposerStyle.LARGE -> 28.dp
-                else -> 26.dp
+            when (style) {
+                ComposerStyle.COMPACT -> 24.dp
+                ComposerStyle.COMFORTABLE -> 26.dp
+                ComposerStyle.LARGE -> 28.dp
             }.roundToPx()
         }
     val reach = span - with(density) { 8.dp.roundToPx() }
-    val discard =
-        with(density) {
-            if (enhanced) (reach - inset).coerceIn(diameter, 160.dp.roundToPx()) else 100.dp.roundToPx()
+    val dictating = editorHeight > 0
+    val raisedDiscard = dictating && toolsCenter == null
+    val extra = (editorHeight - 2 * inset).coerceAtLeast(0)
+    private val discard =
+        if (dictating) {
+            if (toolsCenter != null) span - toolsCenter else reach - inset
+        } else {
+            with(density) { (reach - inset).coerceIn(diameter, 160.dp.roundToPx()) }
         }
-    val lift =
+    private val lift =
         with(density) {
-            if (enhanced) (topSpace - inset).coerceIn(56.dp.roundToPx(), 94.dp.roundToPx()) else 100.dp.roundToPx()
+            if (dictating) DictationRise.roundToPx() else (topSpace - inset).coerceIn(56.dp.roundToPx(), 94.dp.roundToPx())
         }
-    val diagonal = if (enhanced) minOf(lift, (discard - inset).coerceAtLeast(diameter)) else 0
-    val gripY = if (enhanced) lift + inset else inset
+    val diagonal = minOf(lift, (discard - if (raisedDiscard) diameter else inset).coerceAtLeast(diameter))
+    val switchFits = !raisedDiscard || discard >= 2 * diameter
+    val gripY = lift + extra + inset
 
-    fun discardAt(progress: Float): Int = discard + ((reach - inset - discard) * (1f - progress)).roundToInt()
+    fun discardAt(progress: Float): Int = if (dictating) discard else discard + ((reach - inset - discard) * (1f - progress)).roundToInt()
 
-    fun liftAt(progress: Float): Int = (lift * progress).roundToInt()
+    fun liftAt(progress: Float): Int = extra + (lift * progress).roundToInt()
+
+    fun upperVisible(progress: Float): Boolean = liftAt(progress) - extra >= diameter
 
     fun padOffset(
         across: Int,
@@ -143,19 +170,13 @@ internal class VoiceGestureGeometry(
     ): VoiceGestureTarget {
         val across = offset.x * start
         val up = -offset.y
-        if (enhanced) {
-            val rise = liftAt(progress)
-            return when {
-                inside(across - discardAt(progress), up) -> VoiceGestureTarget.CANCEL
-                rise < diameter -> VoiceGestureTarget.NONE
-                inside(across, up - rise) -> VoiceGestureTarget.LOCK
-                canSwitch && inside(across - diagonal, up - rise) -> VoiceGestureTarget.SWITCH
-                else -> VoiceGestureTarget.NONE
-            }
-        }
+        val rise = liftAt(progress)
         return when {
-            up >= threshold && up >= across -> VoiceGestureTarget.LOCK
-            across >= threshold -> VoiceGestureTarget.CANCEL
+            !raisedDiscard && inside(across - discardAt(progress), up) -> VoiceGestureTarget.CANCEL
+            !upperVisible(progress) -> VoiceGestureTarget.NONE
+            raisedDiscard && inside(across - discard, up - rise) -> VoiceGestureTarget.CANCEL
+            inside(across, up - rise) -> VoiceGestureTarget.LOCK
+            canSwitch && switchFits && inside(across - diagonal, up - rise) -> VoiceGestureTarget.SWITCH
             else -> VoiceGestureTarget.NONE
         }
     }
@@ -164,7 +185,35 @@ internal class VoiceGestureGeometry(
 internal class VoiceGestureHost {
     lateinit var root: LayoutCoordinates
     var button: LayoutCoordinates? = null
+    var tools: LayoutCoordinates? = null
+    lateinit var editor: LayoutCoordinates
+    var accessoryWidth = 0
     var hold by mutableStateOf<VoiceHold?>(null)
+
+    fun anchor(
+        button: LayoutCoordinates,
+        input: VoiceInputMode,
+        density: Density,
+        direction: LayoutDirection,
+        style: ComposerStyle,
+        motionEnabled: Boolean,
+    ): VoiceHold {
+        val local = root.localPositionOf(button, Offset(button.size.width / 2f, button.size.height / 2f))
+        val center = root.localToWindow(local)
+        val span = (if (direction == LayoutDirection.Ltr) local.x else root.size.width - local.x).roundToInt()
+        val isDictation = input == VoiceInputMode.DICTATION
+        val toolsCenter =
+            if (isDictation) {
+                tools?.takeIf { it.isAttached }?.let {
+                    val x = root.localPositionOf(it, Offset(it.size.width / 2f, 0f)).x
+                    (if (direction == LayoutDirection.Ltr) x else root.size.width - x).roundToInt()
+                }
+            } else {
+                null
+            }
+        val geometry = VoiceGestureGeometry(density, direction, span, center.y.roundToInt(), style, if (isDictation) editor.size.height else 0, toolsCenter)
+        return VoiceHold(input, center, root, root.size.width - span, root.size.height - local.y.roundToInt(), geometry, motionEnabled)
+    }
 }
 
 internal class VoiceHold(
@@ -176,13 +225,12 @@ internal class VoiceHold(
     initial: VoiceGestureGeometry,
     motionEnabled: Boolean,
 ) {
-    private val enhanced = initial.enhanced
     var geometry by mutableStateOf(initial)
-    val reveal = Animatable(if (enhanced && motionEnabled) 0f else 1f)
+    val reveal = Animatable(if (motionEnabled) 0f else 1f)
     var armed by mutableStateOf(VoiceGestureTarget.NONE)
 
     fun centerInWindow(direction: LayoutDirection): Offset {
-        if (!enhanced || !root.isAttached) return initialCenterInWindow
+        if (!root.isAttached) return initialCenterInWindow
         val x = if (direction == LayoutDirection.Ltr) root.size.width - endGap else endGap
         val y = root.size.height - bottomGap
         return root.localToWindow(Offset(x.toFloat(), y.toFloat()))
@@ -196,37 +244,39 @@ internal class VoiceHold(
 @Composable
 internal fun Modifier.voiceHoldGestures(
     host: VoiceGestureHost,
+    pin: MutableState<VoiceHold?>?,
+    dictating: Boolean,
     enabled: Boolean,
     mode: VoiceInputMode?,
-    enhanced: Boolean,
     style: ComposerStyle,
     motionEnabled: Boolean,
     canSwitch: Boolean,
-    onTap: () -> Unit,
     onStart: (VoiceInputMode) -> Boolean,
     onFinish: (VoiceInputMode, VoiceGestureTarget) -> Unit,
 ): Modifier {
     val haptics = LocalHapticFeedback.current
     val direction = LocalLayoutDirection.current
     val latestMode by rememberUpdatedState(mode)
-    val latestEnhanced by rememberUpdatedState(enhanced)
     val latestStyle by rememberUpdatedState(style)
     val latestMotion by rememberUpdatedState(motionEnabled)
     val latestSwitch by rememberUpdatedState(canSwitch)
-    val latestTap by rememberUpdatedState(onTap)
     val latestStart by rememberUpdatedState(onStart)
     val latestFinish by rememberUpdatedState(onFinish)
     val density = LocalDensity.current
     val placed = onPlaced { host.root = it }
     val positioned =
         placed.onGloballyPositioned {
-            val hold = host.hold ?: return@onGloballyPositioned
+            if (pin != null && pin.value == null) {
+                val button = host.button?.takeIf { it.isAttached } ?: return@onGloballyPositioned
+                pin.value = host.anchor(button, if (dictating) VoiceInputMode.DICTATION else VoiceInputMode.MESSAGE, density, direction, style, motionEnabled)
+            }
+            val hold = host.hold ?: pin?.value ?: return@onGloballyPositioned
             val g = hold.geometry
-            if (!g.enhanced) return@onGloballyPositioned
             val span = host.root.size.width - hold.endGap
             val top = hold.centerInWindow(direction).y.roundToInt()
-            if (span != g.span || top != g.topSpace) {
-                hold.geometry = VoiceGestureGeometry(density, direction, span, top, true, g.style)
+            val editorHeight = if (g.dictating) host.editor.size.height else 0
+            if (span != g.span || top != g.topSpace || g.editorHeight != editorHeight) {
+                hold.geometry = VoiceGestureGeometry(density, direction, span, top, g.style, editorHeight, g.toolsCenter)
                 hold.armed = VoiceGestureTarget.NONE
             }
         }
@@ -240,31 +290,18 @@ internal fun Modifier.voiceHoldGestures(
             val point = button.localPositionOf(root, down.position)
             if (point.x < 0 || point.x >= button.size.width || point.y < 0 || point.y >= button.size.height) return@awaitEachGesture
             down.consume()
-            val origin = root.localToWindow(down.position)
-            val local = root.localPositionOf(button, Offset(button.size.width / 2f, button.size.height / 2f))
-            val center = root.localToWindow(local)
-            val span = (if (direction == LayoutDirection.Ltr) local.x else root.size.width - local.x).roundToInt()
-            val bottomGap = root.size.height - local.y.roundToInt()
-            val endGap = root.size.width - span
-            var tap = true
-            val released =
-                withTimeoutOrNull(voiceRecordHoldDelay(viewConfiguration.longPressTimeoutMillis)) {
+            val endedBeforeHold =
+                withTimeoutOrNull<Unit>(voiceRecordHoldDelay(viewConfiguration.longPressTimeoutMillis)) {
                     while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val change = event.changes.singleOrNull() ?: return@withTimeoutOrNull true
-                        if (change.isConsumed || change.id != down.id) return@withTimeoutOrNull true
-                        if ((host.root.localToWindow(change.position) - origin).getDistance() > viewConfiguration.touchSlop) tap = false
-                        if (change.changedToUp()) {
-                            change.consume()
-                            if (tap && latestMode == input) latestTap()
-                            return@withTimeoutOrNull true
-                        }
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: return@withTimeoutOrNull
+                        if (change.isConsumed || change.id != down.id) return@withTimeoutOrNull
+                        val up = change.changedToUp()
                         change.consume()
+                        if (up) return@withTimeoutOrNull
                     }
                 }
-            if (released != null || latestMode != input || !latestStart(input)) return@awaitEachGesture
-            val geometry = VoiceGestureGeometry(this, direction, span, center.y.roundToInt(), latestEnhanced, latestStyle)
-            val hold = VoiceHold(input, center, root, endGap, bottomGap, geometry, latestMotion)
+            if (endedBeforeHold != null || latestMode != input || !button.isAttached || !latestStart(input)) return@awaitEachGesture
+            val hold = host.anchor(button, input, this, direction, latestStyle, latestMotion)
             host.hold = hold
             var result = VoiceGestureTarget.CANCEL
             try {
@@ -277,8 +314,11 @@ internal fun Modifier.voiceHoldGestures(
                     }
                     val change = event.changes.single()
                     if (change.id != down.id || change.isConsumed) break
-                    val destination = root.localToWindow(change.position)
-                    val delta = destination - if (geometry.enhanced) hold.centerInWindow(direction) else origin
+                    if (host.hold !== hold) {
+                        change.consume()
+                        break
+                    }
+                    val delta = root.localToWindow(change.position) - hold.centerInWindow(direction)
                     val target = hold.geometry.target(delta, latestSwitch, hold.reveal.value)
                     val up = change.changedToUp()
                     change.consume()
@@ -291,14 +331,58 @@ internal fun Modifier.voiceHoldGestures(
                     hold.armed = target
                     if (target == VoiceGestureTarget.NONE) continue
                     haptics.performHapticFeedback(if (target == VoiceGestureTarget.CANCEL) HapticFeedbackType.Reject else HapticFeedbackType.LongPress)
-                    if (!geometry.enhanced) {
-                        result = target
-                        break
-                    }
                 }
             } finally {
-                host.hold = null
-                latestFinish(input, result)
+                if (host.hold === hold) {
+                    hold.armed = VoiceGestureTarget.NONE
+                    host.hold = null
+                    latestFinish(input, result)
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.positionDock(hold: VoiceHold): Modifier =
+    layout { measurable, constraints ->
+        val g = hold.geometry
+        val dock = measurable.measure(Constraints.fixed(g.reach + g.inset, g.gripY + g.inset))
+        val gripX = if (layoutDirection == LayoutDirection.Ltr) g.reach else g.inset
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            coordinates?.windowToLocal(hold.centerInWindow(layoutDirection))?.let { center ->
+                dock.place(center.x.roundToInt() - gripX, center.y.roundToInt() - g.gripY)
+            }
+        }
+    }
+
+@Composable
+internal fun BoxScope.VoiceShoulder(
+    hold: VoiceHold,
+    recording: VoiceRecordingUi?,
+    dictation: ComposerDictationActions?,
+    held: Boolean,
+    canSwitch: Boolean,
+    surface: Color,
+    ink: Color,
+    cursor: Color,
+    motionEnabled: Boolean,
+) {
+    val g = hold.geometry
+    val colors = MaterialTheme.colorScheme
+    val accent = remember(colors, surface) { ensureContrast(colors.primary, listOf(surface)) }
+    val error = remember(colors, surface) { ensureContrast(colors.error, listOf(surface)) }
+    Box(Modifier.matchParentSize().positionDock(hold).then(if (g.dictating) Modifier.testTag("chat_composer_pill") else Modifier)) {
+        RaisedShoulder(hold, canSwitch, surface, accent, error, ink, recording != null, held)
+        if (g.dictating && dictation?.finishing != true) {
+            val radius = with(LocalDensity.current) { g.inset.toDp() }
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(with(LocalDensity.current) { (2 * g.inset + g.extra).toDp() })
+                    .clip(RoundedCornerShape(radius)),
+            ) {
+                DictationRim(radius, cursor, surface, motionEnabled)
             }
         }
     }
@@ -307,39 +391,57 @@ internal fun Modifier.voiceHoldGestures(
 @Composable
 internal fun VoiceHoldSurface(
     hold: VoiceHold,
-    canSwitch: Boolean,
-    amplitudes: Flow<Int>?,
+    recording: VoiceRecordingUi?,
+    dictation: ComposerDictationActions?,
+    held: Boolean,
+    motionEnabled: Boolean,
     surface: Color,
-    surfaceInk: Color,
+    ink: Color,
+    onCancel: () -> Unit,
+    onStop: () -> Unit,
+    onSwitch: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val mode = hold.mode
-    val status = stringResource(if (mode == VoiceInputMode.MESSAGE) R.string.voice_recording else R.string.composer_dictation_listening)
+    val finishing = dictation?.finishing == true
+    val handsFree = !held && (mode == VoiceInputMode.DICTATION || recording?.locked == true)
+    val locked = handsFree && !finishing
+    val status =
+        stringResource(
+            when {
+                finishing -> R.string.composer_dictation_finishing
+                mode == VoiceInputMode.DICTATION -> R.string.composer_dictation_listening
+                locked -> R.string.voice_recording_locked_status
+                else -> R.string.voice_recording
+            },
+        )
     val cancel = stringResource(if (mode == VoiceInputMode.MESSAGE) R.string.voice_recording_cancel else R.string.composer_dictation_cancel)
-    val lock = stringResource(R.string.voice_recording_lock)
+    val lock = stringResource(if (locked) R.string.voice_recording_locked else R.string.voice_recording_lock)
     val g = hold.geometry
-    val other = if (g.enhanced && canSwitch) stringResource(mode.opposite.description) else null
-    val background = if (g.enhanced) surface else colors.surfaceContainerHigh
-    val accent = remember(colors, background) { ensureContrast(colors.primary, listOf(background)) }
-    val error = remember(colors, background) { ensureContrast(colors.error, listOf(background)) }
-    val ink = if (g.enhanced) surfaceInk else remember(colors) { ensureContrast(colors.onSurface, listOf(background)) }
+    val grip = if (handsFree) stringResource(if (g.dictating) R.string.composer_dictation_stop else R.string.voice_recording_review) else status
+    val other =
+        if (onSwitch != null) {
+            stringResource(if (locked && !g.dictating) R.string.voice_recording_discard_and_dictate else mode.opposite.description)
+        } else {
+            null
+        }
+    val accent = remember(colors, surface) { ensureContrast(colors.primary, listOf(surface)) }
+    val error = remember(colors, surface) { ensureContrast(colors.error, listOf(surface)) }
     LaunchedEffect(hold) {
         if (hold.reveal.value < 1f) hold.reveal.animateTo(1f, MotdMotion.microFadeIn)
     }
     Box(
         modifier =
             modifier
-                .layout { measurable, constraints ->
-                    val dock = measurable.measure(Constraints.fixed(g.reach + g.inset, g.gripY + g.inset))
-                    val gripX = if (layoutDirection == LayoutDirection.Ltr) g.reach else g.inset
-                    layout(constraints.maxWidth, constraints.maxHeight) {
-                        coordinates?.windowToLocal(hold.centerInWindow(layoutDirection))?.let { center ->
-                            dock.place(center.x.roundToInt() - gripX, center.y.roundToInt() - g.gripY)
-                        }
-                    }
-                }.testTag("composer_voice_hold")
-                .semantics {
+                .positionDock(hold)
+                .testTag(
+                    when {
+                        !handsFree -> "composer_voice_hold"
+                        g.dictating -> "composer_dictation_panel"
+                        else -> "voice_recording_panel"
+                    },
+                ).semantics {
                     contentDescription =
                         when (hold.armed) {
                             VoiceGestureTarget.CANCEL -> cancel
@@ -351,28 +453,33 @@ internal fun VoiceHoldSurface(
                 },
         contentAlignment = Alignment.TopEnd,
     ) {
-        if (g.enhanced) {
-            RaisedShoulder(hold, other != null, background, accent, error, ink)
-        } else {
-            LegacyVoiceRail(amplitudes)
-        }
+        if (recording != null) VoiceLiveEdge(recording, g, ink, error)
         VoiceTarget(
             hold,
             VoiceGestureTarget.CANCEL,
             cancel,
             error,
-            Modifier.offset { g.padOffset(if (g.enhanced) g.discardAt(hold.reveal.value) else g.discard, 0) }.testTag("composer_voice_discard"),
+            Modifier
+                .offset {
+                    val progress = hold.reveal.value
+                    g.padOffset(g.discardAt(progress), if (g.raisedDiscard) g.liftAt(progress) else 0)
+                }.testTag("composer_voice_discard"),
+            onClick = if (handsFree) onCancel else null,
         ) { tint, _ ->
             Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(ComposerGlyphSize), tint = tint)
         }
-        VoiceTarget(
-            hold,
-            VoiceGestureTarget.LOCK,
-            lock,
-            ink,
-            Modifier.offset { g.padOffset(0, g.liftAt(hold.reveal.value)) }.testTag("composer_voice_lock"),
-        ) { tint, _ ->
-            Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(ComposerGlyphSize), tint = tint)
+        if (!finishing) {
+            VoiceTarget(
+                hold,
+                VoiceGestureTarget.LOCK,
+                lock,
+                if (locked) error else ink,
+                Modifier.offset { g.padOffset(0, g.liftAt(hold.reveal.value)) }.testTag("composer_voice_lock"),
+                locked = locked,
+                motionEnabled = motionEnabled,
+            ) { tint, _ ->
+                Icon(if (locked) Icons.Outlined.Lock else Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(ComposerGlyphSize), tint = tint)
+            }
         }
         if (other != null) {
             VoiceTarget(
@@ -381,38 +488,110 @@ internal fun VoiceHoldSurface(
                 other,
                 accent,
                 Modifier.offset { g.padOffset(g.diagonal, g.liftAt(hold.reveal.value)) }.testTag("composer_voice_switch"),
+                onClick = if (locked) onSwitch else null,
             ) { tint, fill ->
-                ComposerMicGlyph(mode.opposite, null, tint, badgeBackground = fill.compositeOver(background))
+                ComposerMicGlyph(mode.opposite, null, tint, badgeBackground = fill.compositeOver(surface))
             }
         }
         Box(
             Modifier
-                .align(if (g.enhanced) Alignment.TopEnd else Alignment.BottomEnd)
-                .then(if (g.enhanced) Modifier.offset { g.padOffset(0, 0) } else Modifier)
-                .size(if (g.enhanced) ComposerActionSize else 60.dp)
-                .testTag("composer_voice_grip")
-                .semantics { contentDescription = status }
-                .then(
-                    if (g.enhanced) {
-                        Modifier.composerActionFace(g.style, colors.primary)
+                .offset { g.padOffset(0, 0) }
+                .size(ComposerActionSize)
+                .testTag(
+                    when {
+                        !handsFree -> "composer_voice_grip"
+                        g.dictating -> "composer_dictation_stop"
+                        else -> "voice_stop_locked"
+                    },
+                ).semantics {
+                    if (finishing) {
+                        disabled()
+                        progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
                     } else {
-                        Modifier
-                            .border(1.dp, accent.copy(alpha = 0.38f), CircleShape)
-                            .padding(4.dp)
-                            .background(accent.copy(alpha = 0.12f), CircleShape)
-                            .border(2.dp, accent, CircleShape)
+                        contentDescription = grip
+                    }
+                }.voiceAction(if (locked) onStop else null)
+                .composerActionFace(
+                    g.style,
+                    when {
+                        finishing -> accent.copy(alpha = 0.12f)
+                        handsFree -> colors.error
+                        else -> colors.primary
                     },
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            if (g.enhanced) {
+            if (finishing) {
+                val ring = Modifier.size(20.dp).clearAndSetSemantics {}
+                if (motionEnabled) {
+                    CircularProgressIndicator(modifier = ring, color = accent, strokeWidth = 2.dp)
+                } else {
+                    CircularProgressIndicator(progress = { 0.75f }, modifier = ring, color = accent, strokeWidth = 2.dp)
+                }
+            } else if (handsFree) {
+                Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.size(ComposerGlyphSize), tint = colors.onError)
+            } else if (mode == VoiceInputMode.DICTATION || other != null) {
                 ComposerMicGlyph(mode, null, colors.onPrimary, badgeBackground = colors.primary)
             } else {
-                Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(28.dp), tint = accent)
+                Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(ComposerGlyphSize), tint = colors.onPrimary)
             }
         }
     }
 }
+
+@Composable
+private fun VoiceLiveEdge(
+    recording: VoiceRecordingUi,
+    geometry: VoiceGestureGeometry,
+    ink: Color,
+    error: Color,
+) {
+    val gap = geometry.discardAt(1f)
+    val inset = geometry.inset
+    val width = (gap - 2 * inset).coerceAtLeast(0)
+    val elapsed = remember(recording.elapsedMs) { formatAudioDuration(recording.elapsedMs).padStart(5, '0') }
+    BasicText(
+        text = elapsed,
+        modifier =
+            Modifier
+                .layout { measurable, constraints ->
+                    val text = measurable.measure(Constraints(maxWidth = width, maxHeight = 20.dp.roundToPx()))
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        text.placeRelative(constraints.maxWidth - inset - (gap + text.width) / 2, geometry.gripY - 10.dp.roundToPx() - text.height / 2)
+                    }
+                }.testTag("composer_voice_elapsed"),
+        style =
+            MaterialTheme.typography.titleMedium.copy(
+                color = ink,
+                fontFeatureSettings = "tnum",
+                textDirection = TextDirection.Ltr,
+                lineHeight = TextUnit.Unspecified,
+            ),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 16.sp),
+    )
+    VoiceRecordingTrace(
+        amplitudes = recording.amplitudes,
+        ink = error,
+        modifier =
+            Modifier
+                .layout { measurable, constraints ->
+                    val edge = measurable.measure(Constraints.fixed(width, 14.dp.roundToPx()))
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        edge.placeRelative(constraints.maxWidth - gap, constraints.maxHeight - edge.height)
+                    }
+                }.testTag("composer_voice_edge"),
+    )
+}
+
+internal fun Modifier.consumeCaptureTouches(): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent().changes.forEach { it.consume() }
+        }
+    }
+
+private fun Modifier.voiceAction(onClick: (() -> Unit)?): Modifier = if (onClick == null) this else clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
 
 @Composable
 private fun VoiceTarget(
@@ -421,39 +600,73 @@ private fun VoiceTarget(
     description: String,
     ink: Color,
     modifier: Modifier,
+    locked: Boolean = false,
+    motionEnabled: Boolean = false,
+    onClick: (() -> Unit)? = null,
     content: @Composable (Color, Color) -> Unit,
 ) {
     val g = hold.geometry
+    if (target != VoiceGestureTarget.CANCEL || g.raisedDiscard) {
+        // An upper pad is neither visible nor tappable while travelling through the editor.
+        val visible by remember(hold, g) { derivedStateOf { g.upperVisible(hold.reveal.value) } }
+        if (!visible) return
+    }
     val armed = hold.armed == target
-    val colors = MaterialTheme.colorScheme
-    val fill = if (armed) ink else ink.copy(alpha = if (target == VoiceGestureTarget.LOCK) 0.095f else 0.13f)
-    val style =
-        if (g.enhanced) {
-            Modifier
-                .graphicsLayer {
-                    val progress = hold.reveal.value
-                    alpha = if (target == VoiceGestureTarget.CANCEL || g.liftAt(progress) >= ComposerActionSize.roundToPx()) progress else 0f
-                }.composerActionFace(g.style, fill)
-        } else {
-            Modifier
-                .shadow(4.dp, CircleShape)
-                .background(ink.copy(alpha = 0.09f).compositeOver(colors.surface), CircleShape)
-                .border(1.dp, ink.copy(alpha = 0.52f), CircleShape)
+    val fill =
+        when {
+            armed -> ink
+            locked -> ink.copy(alpha = 0.07f)
+            target == VoiceGestureTarget.LOCK -> ink.copy(alpha = 0.095f)
+            else -> ink.copy(alpha = 0.13f)
         }
     Box(
         modifier
-            .size(if (g.enhanced) ComposerActionSize else LegacyTargetSize)
+            .size(ComposerActionSize)
             .semantics {
                 contentDescription = description
-                selected = armed
-            }.then(style),
+                selected = armed || locked
+            }.voiceAction(onClick)
+            .graphicsLayer { alpha = hold.reveal.value }
+            .then(if (locked) Modifier.consumeCaptureTouches().lockGlow(ink, motionEnabled) else Modifier)
+            .composerActionFace(g.style, fill),
         contentAlignment = Alignment.Center,
     ) {
-        content(if (armed && g.enhanced) bestOnColor(ink) else ink, fill)
+        content(if (armed) bestOnColor(ink) else ink, fill)
     }
 }
 
-/** The leading round cap travels with trash. Only the trailing shoulder rises above the row. */
+/** Only the soft light breathes. The icon, its contrast and its bounds stay steady. */
+@Composable
+private fun Modifier.lockGlow(
+    ink: Color,
+    motionEnabled: Boolean,
+): Modifier {
+    val pulse =
+        if (motionEnabled) {
+            rememberInfiniteTransition(label = "capture_locked").animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(MotdMotion.StandardDurationMs * 4, easing = EaseInOutSine), RepeatMode.Reverse),
+                label = "lock_light",
+            )
+        } else {
+            null
+        }
+    return drawWithCache {
+        val halo =
+            Brush.radialGradient(
+                0f to ink.copy(alpha = 0.12f),
+                0.55f to ink.copy(alpha = 0.28f),
+                1f to ink.copy(alpha = 0f),
+                radius = size.minDimension / 2f,
+            )
+        onDrawBehind {
+            drawCircle(halo, alpha = 0.38f + (pulse?.value ?: 0.5f) * 0.62f)
+        }
+    }
+}
+
+/** Voice pulls the leading cap in with Trash; dictation keeps the entire editor under the shoulder. */
 @Composable
 private fun BoxScope.RaisedShoulder(
     hold: VoiceHold,
@@ -462,6 +675,8 @@ private fun BoxScope.RaisedShoulder(
     accent: Color,
     error: Color,
     ink: Color,
+    recording: Boolean,
+    held: Boolean,
 ) {
     val g = hold.geometry
     Spacer(
@@ -469,14 +684,13 @@ private fun BoxScope.RaisedShoulder(
             val x = g.reach.toFloat()
             val y = g.gripY.toFloat()
             val r = g.inset.toFloat()
-            val baseline = y - r
+            val baseline = y - r - g.extra
             val bottom = y + r
-            val outline = Stroke(1.dp.toPx())
+            val outline = Stroke(if (recording) 1.5.dp.toPx() else 1.dp.toPx())
+            val border = if (recording) error.copy(alpha = 0.60f) else ink.copy(alpha = 0.19f)
             val path = Path()
-            val grip = Offset(x, y)
-            val actionSize = ComposerActionSize.toPx()
+            val grip = Offset(x, y - g.extra)
             val diagonal = if (canSwitch) g.diagonal.toFloat() else 0f
-            val shoulder = x - diagonal - r
             val endTravel = (hold.endGap - 8.dp.toPx() - r).coerceAtLeast(0f)
             val gap = 34.dp.toPx()
             val dotRadius = 1.4.dp.toPx()
@@ -484,27 +698,34 @@ private fun BoxScope.RaisedShoulder(
             onDrawBehind {
                 scale(scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f) {
                     val progress = hold.reveal.value
-                    val distance = g.discardAt(progress).toFloat()
-                    val rise = g.liftAt(progress).toFloat()
-                    val left = x - distance - r
+                    val rise = (g.liftAt(progress) - g.extra).toFloat()
+                    val left = if (g.dictating) 0f else x - g.discardAt(progress) - r
                     val top = baseline - rise
                     val right = x + r + endTravel * (1f - progress)
-                    val join = minOf(r, rise / 2, (shoulder - left - r).coerceAtLeast(0f))
+                    val shoulder = x - diagonal - r
+                    val start = if (g.raisedDiscard || shoulder - left < r) left else shoulder
+                    val join = minOf(r, rise / 2, (start - left - r).coerceAtLeast(0f))
                     val corner = minOf(r, rise - join)
                     path.reset()
                     path.moveTo(left + r, bottom)
-                    path.arcTo(Rect(left, baseline, left + 2 * r, bottom), 90f, 180f, false)
-                    path.lineTo(shoulder - join, baseline)
-                    path.quadraticTo(shoulder, baseline, shoulder, baseline - join)
-                    path.lineTo(shoulder, top + corner)
-                    path.quadraticTo(shoulder, top, shoulder + corner, top)
+                    path.arcTo(Rect(left, bottom - 2 * r, left + 2 * r, bottom), 90f, 90f, false)
+                    if (start == left) {
+                        path.arcTo(Rect(left, top, left + 2 * r, top + 2 * r), 180f, 90f, false)
+                    } else {
+                        path.arcTo(Rect(left, baseline, left + 2 * r, baseline + 2 * r), 180f, 90f, false)
+                        path.lineTo(start - join, baseline)
+                        path.quadraticTo(start, baseline, start, baseline - join)
+                        path.lineTo(start, top + corner)
+                        path.quadraticTo(start, top, start + corner, top)
+                    }
                     path.lineTo(right - r, top)
                     path.arcTo(Rect(right - 2 * r, top, right, top + 2 * r), -90f, 90f, false)
                     path.lineTo(right, y)
-                    path.arcTo(Rect(right - 2 * r, baseline, right, bottom), 0f, 90f, false)
+                    path.arcTo(Rect(right - 2 * r, bottom - 2 * r, right, bottom), 0f, 90f, false)
                     path.close()
                     drawPath(path, surface)
-                    drawPath(path, ink.copy(alpha = 0.19f), style = outline)
+                    drawPath(path, border, style = outline)
+                    if (!held) return@scale
                     val armed = hold.armed
                     val muted = ink.copy(alpha = (if (armed == VoiceGestureTarget.NONE) 0.34f else 0.14f) * progress)
 
@@ -525,9 +746,8 @@ private fun BoxScope.RaisedShoulder(
                             dot += stride
                         }
                     }
-                    lane(VoiceGestureTarget.CANCEL, Offset(-distance, 0f), distance, error)
                     lane(VoiceGestureTarget.LOCK, Offset(0f, -rise), rise, ink)
-                    if (canSwitch && rise >= actionSize) {
+                    if (canSwitch && rise >= g.diameter) {
                         val vector = Offset(-diagonal, -rise)
                         lane(VoiceGestureTarget.SWITCH, vector, vector.getDistance(), accent)
                     }
@@ -535,35 +755,4 @@ private fun BoxScope.RaisedShoulder(
             }
         },
     )
-}
-
-@Composable
-private fun BoxScope.LegacyVoiceRail(amplitudes: Flow<Int>?) {
-    val colors = MaterialTheme.colorScheme
-    Spacer(
-        Modifier
-            .matchParentSize()
-            .shadow(3.dp, CircleShape, clip = false)
-            .background(colors.surfaceContainerHigh, CircleShape)
-            .border(1.dp, colors.outlineVariant, CircleShape),
-    )
-    Row(
-        Modifier.align(Alignment.CenterStart).padding(start = 16.dp, end = 164.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(Modifier.size(9.dp).background(colors.error, CircleShape))
-        Spacer(Modifier.width(10.dp))
-        VoiceRecordingTrace(amplitudes, colors.primary)
-    }
-    Canvas(Modifier.matchParentSize()) {
-        val rtl = layoutDirection == LayoutDirection.Rtl
-        val x = if (rtl) 30.dp.toPx() else size.width - 30.dp.toPx()
-        val step = if (rtl) 1.dp.toPx() else -1.dp.toPx()
-        for (i in 0..1) {
-            val tip = Offset(x + step * (48 + i * 10), center.y)
-            val tail = Offset(-4 * step, 4.dp.toPx())
-            drawLine(colors.onSurfaceVariant, tip, tip + tail, 2.dp.toPx(), StrokeCap.Round)
-            drawLine(colors.onSurfaceVariant, tip, tip + tail.copy(y = -tail.y), 2.dp.toPx(), StrokeCap.Round)
-        }
-    }
 }

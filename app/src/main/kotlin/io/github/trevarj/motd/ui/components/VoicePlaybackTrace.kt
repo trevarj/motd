@@ -1,18 +1,18 @@
 package io.github.trevarj.motd.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawWithCache
@@ -20,58 +20,110 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.AudioWaveform
 import io.github.trevarj.motd.ui.theme.MotdSizes
 
 @Composable
-internal fun VoiceReviewWaveform(
-    waveform: AudioWaveform,
-    positionMs: Long,
-    durationMs: Long,
-    speed: Float,
-    playing: Boolean,
-    canSeek: Boolean,
-    ink: Color,
-    onSeek: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val duration = durationMs.coerceAtLeast(1L)
-    val fraction = (positionMs.toFloat() / duration).coerceIn(0f, 1f)
-    Box(
-        modifier =
-            modifier
-                .height(MotdSizes.touchTarget)
-                .waveformSeek(
-                    fraction = fraction,
-                    enabled = canSeek,
-                    description = stringResource(R.string.voice_review_position),
-                    onValueChange = { onSeek((it * duration).toLong()) },
-                    onValueChangeFinished = {},
-                ),
-        contentAlignment = Alignment.Center,
-    ) {
-        VoicePlaybackTrace(waveform, positionMs, duration, speed, playing, ink)
-    }
-}
-
-@Composable
-internal fun VoicePlaybackTrace(
-    waveform: AudioWaveform,
+internal fun AudioDockScrubber(
+    waveform: AudioWaveform?,
     positionMs: Long,
     durationMs: Long?,
     speed: Float,
     playing: Boolean,
-    ink: Color,
+    canSeek: Boolean,
+    description: String,
+    accent: Color,
+    remaining: Color,
+    onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    drag: MutableFloatState = remember(canSeek) { mutableFloatStateOf(Float.NaN) },
 ) {
     val duration = durationMs?.takeIf { it > 0L }
     val fraction = duration?.let { (positionMs.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
+    val renderedPosition = rememberUpdatedState(projectedPosition(fraction, duration, speed, playing))
+    // A seek can immediately enter buffering and revoke canSeek. Preview locally until release.
+    val track =
+        remember(waveform, accent, remaining, canSeek, drag) {
+            Modifier.drawWithCache {
+                val center = size.height / 2f
+                val peaks = waveform?.peaks.orEmpty()
+                val inset = (if (peaks.isEmpty()) 6.dp else 2.dp).toPx()
+                val span = (size.width - 2f * inset).coerceAtLeast(0f)
+
+                fun cursorX(): Float {
+                    val target = drag.floatValue
+                    return inset + span * if (target.isNaN()) renderedPosition.value.floatValue else target
+                }
+                if (peaks.isEmpty()) {
+                    val stroke = 4.dp.toPx()
+                    val thumb = 6.dp.toPx()
+                    val start = Offset(inset, center)
+                    val end = Offset(inset + span, center)
+                    onDrawBehind {
+                        val cursor = Offset(cursorX(), center)
+                        drawLine(remaining, start, end, stroke, StrokeCap.Round)
+                        if (cursor.x > inset) drawLine(accent, start, cursor, stroke, StrokeCap.Round)
+                        if (canSeek) drawCircle(accent, thumb, cursor)
+                    }
+                } else {
+                    val count = (span / 4.dp.toPx()).toInt().coerceIn(2, AudioWaveform.DISPLAY_PEAKS)
+                    val maximum = (peaks.maxOrNull() ?: 0).coerceAtLeast(1)
+                    val bars = Path()
+                    for (i in 0 until count) {
+                        val start = i * peaks.size / count
+                        val end = ((i + 1) * peaks.size / count).coerceAtLeast(start + 1)
+                        var peak = peaks[start]
+                        for (sample in start + 1 until end) peak = maxOf(peak, peaks[sample])
+                        val x = inset + span * i / (count - 1)
+                        val height = 1.dp.toPx() + 10.dp.toPx() * peak / maximum
+                        bars.moveTo(x, center - height)
+                        bars.lineTo(x, center + height)
+                    }
+                    val stroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                    val marker = 13.dp.toPx()
+                    onDrawBehind {
+                        val x = cursorX()
+                        drawPath(bars, remaining, style = stroke)
+                        clipRect(right = x) { drawPath(bars, accent, style = stroke) }
+                        if (canSeek) drawLine(accent, Offset(x, center - marker), Offset(x, center + marker), stroke.width, StrokeCap.Round)
+                    }
+                }
+            }
+        }
+    Spacer(
+        modifier =
+            modifier
+                .height(MotdSizes.touchTarget)
+                .then(if (LocalLayoutDirection.current == LayoutDirection.Rtl) Modifier.graphicsLayer(scaleX = -1f) else Modifier)
+                .waveformSeek(
+                    fraction = fraction,
+                    enabled = canSeek,
+                    description = description,
+                    onValueChange = { drag.floatValue = it },
+                    onValueChangeFinished = {
+                        val target = drag.floatValue
+                        drag.floatValue = Float.NaN
+                        duration?.let { onSeek((target * it).toLong()) }
+                    },
+                    onValueChangeCancelled = { drag.floatValue = Float.NaN },
+                ).then(track),
+    )
+}
+
+@Composable
+private fun projectedPosition(
+    fraction: Float,
+    duration: Long?,
+    speed: Float,
+    playing: Boolean,
+): FloatState {
     val displayed = remember(fraction, playing, speed, duration) { mutableFloatStateOf(fraction) }
-    val renderedPosition = rememberUpdatedState(displayed)
     LaunchedEffect(displayed) {
         if (!playing || duration == null || fraction >= 1f) return@LaunchedEffect
         val motionScale = coroutineContext[MotionDurationScale]
@@ -86,6 +138,22 @@ internal fun VoicePlaybackTrace(
             }
         } while (elapsed < PreviewProjectionMs && displayed.floatValue < 1f)
     }
+    return displayed
+}
+
+@Composable
+internal fun VoicePlaybackTrace(
+    waveform: AudioWaveform,
+    positionMs: Long,
+    durationMs: Long?,
+    speed: Float,
+    playing: Boolean,
+    ink: Color,
+    modifier: Modifier = Modifier,
+) {
+    val duration = durationMs?.takeIf { it > 0L }
+    val fraction = duration?.let { (positionMs.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
+    val renderedPosition = rememberUpdatedState(projectedPosition(fraction, duration, speed, playing))
     val track =
         remember(waveform, ink) {
             Modifier

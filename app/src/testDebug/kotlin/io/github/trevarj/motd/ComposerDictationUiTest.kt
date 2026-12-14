@@ -5,7 +5,9 @@ import android.view.inputmethod.InputConnection
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,15 +18,19 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -39,18 +45,21 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
 import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.components.ComposerDictationActions
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -74,7 +83,7 @@ class ComposerDictationUiTest {
     val compose = createComposeRule()
 
     @Test
-    fun oneMicTapsTheRememberedModeOffersAnAccessibleAlternativeAndKeepsDictationNextToSend() {
+    fun oneMicOffersAccessibleActivationInEitherModeAndKeepsDictationNextToSend() {
         var mode by mutableStateOf(VoiceInputMode.DICTATION)
         val style = mutableStateOf(ComposerStyle.COMFORTABLE)
         val draft = mutableStateOf(TextFieldValue())
@@ -93,7 +102,21 @@ class ComposerDictationUiTest {
                     voiceEnabled = draft.value.text.isBlank(),
                     voiceInputMode = mode,
                     onVoiceAccessibilityStart = { voiceStarts++ },
-                    dictation = if (ready.value) ComposerDictationActions({ starts++ }, {}, {}, false, false) else null,
+                    dictation =
+                        if (ready.value) {
+                            ComposerDictationActions(
+                                onStart = {
+                                    starts++
+                                    true
+                                },
+                                onStop = {},
+                                onCancel = {},
+                                listening = false,
+                                finishing = false,
+                            )
+                        } else {
+                            null
+                        },
                 )
             }
         }
@@ -116,10 +139,10 @@ class ComposerDictationUiTest {
                 draft.value = TextFieldValue()
             }
             compose.onAllNodesWithTag("chat_composer_voice").assertCountEquals(1)
-            mic.assertContentDescriptionEquals("Record voice message").performTouchInput { click() }
+            mic.assertContentDescriptionEquals("Record voice message").performSemanticsAction(SemanticsActions.OnClick)
             alternate("Dictate")
             compose.runOnIdle { mode = VoiceInputMode.DICTATION }
-            mic.assertContentDescriptionEquals("Dictate").performTouchInput { click() }
+            mic.assertContentDescriptionEquals("Dictate").performSemanticsAction(SemanticsActions.OnClick)
             alternate("Record voice message")
 
             compose.runOnIdle {
@@ -127,7 +150,7 @@ class ComposerDictationUiTest {
                 draft.value = TextFieldValue("Existing draft")
             }
             compose.onAllNodesWithTag("chat_composer_voice").assertCountEquals(1)
-            mic.assertContentDescriptionEquals("Dictate").assert(noAlternate).performClick()
+            mic.assertContentDescriptionEquals("Dictate").assert(noAlternate).performSemanticsAction(SemanticsActions.OnClick)
             compose.onNodeWithTag("chat_composer_send").assertIsDisplayed().performClick()
         }
         compose.runOnIdle {
@@ -148,6 +171,18 @@ class ComposerDictationUiTest {
     private val discard get() = compose.onNodeWithTag("composer_voice_discard")
     private val lock get() = compose.onNodeWithTag("composer_voice_lock")
     private val mic get() = compose.onNodeWithTag("chat_composer_voice")
+    private val stop get() = compose.onNodeWithTag("voice_stop_locked")
+    private val dictateStop get() = compose.onNodeWithTag("composer_dictation_stop")
+    private val tools get() = compose.onNodeWithTag("chat_composer_tools")
+    private val editor get() = compose.onNodeWithTag("chat_composer_field")
+    private val preview get() = compose.onNodeWithTag("composer_dictation_preview")
+    private val listeningHint get() = compose.onNodeWithTag("composer_dictation_listening_hint")
+    private var listening by mutableStateOf(false)
+    private var finishing by mutableStateOf(false)
+    private var partial by mutableStateOf("provisional")
+    private var acceptStart = true
+    private var textOrigin = Offset.Unspecified
+    private var holdDelayMillis = 0L
 
     private fun mountHold(
         mode: VoiceInputMode,
@@ -155,46 +190,59 @@ class ComposerDictationUiTest {
         voice: Boolean = true,
         rtl: Boolean = false,
         draft: String = "",
+        showTools: Boolean = true,
+        caret: Int = draft.length,
     ) {
-        var recording by mutableStateOf(false)
-        var listening by mutableStateOf(false)
+        var recording by mutableStateOf<VoiceRecordingUi?>(null)
         compose.setContent {
+            val platformHoldDelay = LocalViewConfiguration.current.longPressTimeoutMillis
+            SideEffect { holdDelayMillis = maxOf(500L, platformHoldDelay) }
             MotdTheme(dynamicColor = false) {
                 CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     Box(Modifier.fillMaxSize().testTag("touch_host"), contentAlignment = Alignment.BottomCenter) {
                         if (mounted) {
                             Composer(
                                 modifier = Modifier.padding(bottom = bottomInset, end = sideInset),
-                                value = TextFieldValue(draft),
+                                value = TextFieldValue(draft, TextRange(caret)),
                                 composerStyle = style,
+                                showEmojiTool = showTools,
+                                onFieldTextPositioned = { textOrigin = it },
                                 onValueChange = { events += "edit" },
                                 onSend = { events += "send" },
                                 enabled = enabled,
                                 voiceInputMode = mode,
                                 voiceEnabled = voice && !listening,
                                 voiceRecording = recording,
-                                onVoiceGestureHeldChange = { events += if (it) "held" else "released" },
                                 onVoiceHoldStart = {
-                                    recording = true
+                                    recording = VoiceRecordingUi(elapsedMs = 8_000, locked = false)
                                     events += "record"
                                 },
                                 onVoiceHoldStop = {
-                                    recording = false
+                                    recording = null
                                     events += "stage"
                                 },
                                 onVoiceHoldCancel = {
-                                    recording = false
+                                    recording = null
                                     events += "discard"
                                 },
-                                onVoiceLock = { events += "lock" },
-                                onVoiceAccessibilityStart = { events += "tap" },
+                                onVoiceLock = {
+                                    recording = checkNotNull(recording).copy(elapsedMs = 9_000, locked = true)
+                                    events += "lock"
+                                },
+                                onVoiceAccessibilityStart = {
+                                    recording = VoiceRecordingUi(elapsedMs = 0, locked = true)
+                                    events += "activate voice"
+                                },
                                 dictation =
                                     if (model) {
                                         ComposerDictationActions(
                                             onStart = {
-                                                recording = false
-                                                listening = true
-                                                events += "dictate"
+                                                if (acceptStart) {
+                                                    recording = null
+                                                    listening = true
+                                                    events += "dictate"
+                                                }
+                                                acceptStart
                                             },
                                             onStop = {
                                                 listening = false
@@ -202,16 +250,24 @@ class ComposerDictationUiTest {
                                             },
                                             onCancel = {
                                                 listening = false
+                                                finishing = false
                                                 events += "cancel"
                                             },
                                             listening = listening,
-                                            finishing = false,
-                                            preview = if (listening) TextFieldValue("$draft provisional") else null,
+                                            finishing = finishing,
+                                            provisionalText = partial,
+                                            preview =
+                                                if ((listening || finishing) && partial.isNotEmpty()) {
+                                                    val projected = "$draft $partial".trimStart()
+                                                    TextFieldValue(projected, TextRange(projected.length))
+                                                } else {
+                                                    null
+                                                },
                                             onSwitchToVoice =
                                                 if (listening && voice) {
                                                     {
                                                         listening = false
-                                                        recording = true
+                                                        recording = VoiceRecordingUi(elapsedMs = 0, locked = true)
                                                         events += "switch to voice"
                                                     }
                                                 } else {
@@ -242,7 +298,6 @@ class ComposerDictationUiTest {
                 .boundsInRoot
                 .center
         assertTrue("Grip moved in $style: idle mic $center, held grip $grip", (grip - center).getDistance() <= 1f)
-        compose.onNodeWithTag("composer_dictation_status").assertDoesNotExist()
         return center
     }
 
@@ -268,6 +323,76 @@ class ComposerDictationUiTest {
     }
 
     @Test
+    fun physicalVoicePressWaitsThenRecordsUntilReleaseUnlessDraggedToLock() {
+        assertPhysicalPress(VoiceInputMode.MESSAGE)
+    }
+
+    @Test
+    fun physicalDictationPressWaitsThenListensUntilReleaseUnlessDraggedToLock() {
+        assertPhysicalPress(VoiceInputMode.DICTATION)
+    }
+
+    private fun assertPhysicalPress(mode: VoiceInputMode) {
+        mountHold(mode)
+        val message = mode == VoiceInputMode.MESSAGE
+        val started = if (message) "record" else "dictate"
+        val ended = if (message) "stage" else "finish"
+        val handsFreeStop = if (message) stop else dictateStop
+        val origin = mic.fetchSemanticsNode().boundsInRoot.center
+
+        touch.performTouchInput { click(origin) }
+        mic.assertIsDisplayed()
+        lock.assertDoesNotExist()
+        compose.runOnIdle { assertTrue(events.isEmpty()) }
+
+        touch.performTouchInput { down(origin) }
+        compose.mainClock.advanceTimeBy(holdDelayMillis - 64)
+        mic.assertIsDisplayed()
+        lock.assertDoesNotExist()
+        compose.runOnIdle { assertTrue(events.isEmpty()) }
+
+        compose.mainClock.advanceTimeBy(128)
+        compose.onNodeWithTag("composer_voice_hold").assertIsDisplayed()
+        lock.assertIsNotSelected().assertHasNoClickAction()
+        handsFreeStop.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(started), events) }
+
+        release()
+        mic.assertIsDisplayed()
+        lock.assertDoesNotExist()
+        handsFreeStop.assertDoesNotExist()
+        val afterRelease = listOf(started, ended)
+        compose.runOnIdle { assertEquals(afterRelease, events) }
+
+        hold()
+        touch.performTouchInput { moveTo(lock.fetchSemanticsNode().boundsInRoot.center) }
+        lock.assertIsSelected().assertContentDescriptionEquals("Swipe up")
+        handsFreeStop.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(afterRelease + started, events) }
+        release()
+        lock.assertIsSelected().assertContentDescriptionEquals("Recording locked")
+        handsFreeStop.assertHasClickAction().performSemanticsAction(SemanticsActions.OnClick)
+        val locked = if (message) listOf(started, "lock", ended) else listOf(started, ended)
+        compose.runOnIdle { assertEquals(afterRelease + locked, events) }
+    }
+
+    @Test
+    fun keyboardAndDpadReleaseStartHandsFreeInTheRememberedMode() {
+        mountHold(VoiceInputMode.DICTATION)
+        for ((index, key) in listOf(Key.Enter, Key.DirectionCenter).withIndex()) {
+            mic.performSemanticsAction(SemanticsActions.RequestFocus) { assertTrue(it()) }
+            mic.assertIsFocused().performKeyInput { keyDown(key) }
+            lock.assertDoesNotExist()
+            compose.runOnIdle { assertEquals(index * 2, events.size) }
+
+            touch.performKeyInput { keyUp(key) }
+            lock.assertIsSelected().assertContentDescriptionEquals("Recording locked")
+            dictateStop.assertHasClickAction().performSemanticsAction(SemanticsActions.OnClick)
+        }
+        compose.runOnIdle { assertEquals(listOf("dictate", "finish", "dictate", "finish"), events) }
+    }
+
+    @Test
     fun draggingAcrossTheRailOnlyArmsAtTrashAndDiscardsOnRelease() {
         mountHold(VoiceInputMode.MESSAGE)
         val origin = hold()
@@ -283,9 +408,9 @@ class ComposerDictationUiTest {
         discard.assertIsNotSelected()
         touch.performTouchInput { moveTo(trash.center) }
         discard.assertIsSelected()
-        compose.runOnIdle { assertEquals(listOf("held", "record"), events) }
+        compose.runOnIdle { assertEquals(listOf("record"), events) }
         release()
-        compose.runOnIdle { assertEquals(listOf("held", "record", "released", "discard"), events) }
+        compose.runOnIdle { assertEquals(listOf("record", "discard"), events) }
     }
 
     @Test
@@ -302,7 +427,7 @@ class ComposerDictationUiTest {
         touch.performTouchInput { moveTo(origin) }
         discard.assertIsNotSelected()
         release()
-        compose.runOnIdle { assertEquals(listOf("held", "record", "released", "stage"), events) }
+        compose.runOnIdle { assertEquals(listOf("record", "stage"), events) }
     }
 
     @Test
@@ -324,38 +449,148 @@ class ComposerDictationUiTest {
         lock.assertIsNotSelected()
         touch.performTouchInput { moveTo(upper) }
         lock.assertIsSelected()
-        compose.runOnIdle { assertEquals(listOf("held", "record"), events) }
+        compose.runOnIdle { assertEquals(listOf("record"), events) }
         release()
-        compose.runOnIdle { assertEquals(listOf("held", "record", "released", "lock"), events) }
+        compose.runOnIdle { assertEquals(listOf("record", "lock"), events) }
+        switch.assertContentDescriptionEquals("Discard recording and dictate").performTouchInput { click() }
+        dictateStop.assertHasClickAction()
+        stop.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf("record", "lock", "dictate"), events) }
     }
 
     @Test
     @Config(qualifiers = "en-w260dp-h700dp")
     fun narrowRtlComposerKeepsFullSizePadsAndCancelsDictationOnlyOnTrashRelease() {
-        mountHold(VoiceInputMode.DICTATION, rtl = true, draft = "Keep this")
+        val draft = "שלום 👩‍👩‍👧‍👦"
+        partial = ""
+        mountHold(VoiceInputMode.DICTATION, rtl = true, draft = draft, caret = 0)
+        val plus = tools.fetchSemanticsNode().boundsInRoot
+        val field = editor.fetchSemanticsNode().boundsInRoot
         val origin = hold()
+        val layouts = mutableListOf<TextLayoutResult>()
+        listeningHint.assertTextEquals("Listening… $draft")
+        listeningHint.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals(ResolvedTextDirection.Rtl, layouts.single().getParagraphDirection(0))
         val trash = discard.assertWidthIsEqualTo(48.dp).fetchSemanticsNode().boundsInRoot
+        assertEquals(plus, trash)
+        assertEquals(field, editor.fetchSemanticsNode().boundsInRoot)
+        assertTrue(!trash.overlaps(field))
         val alternate = switch.assertWidthIsEqualTo(48.dp).fetchSemanticsNode().boundsInRoot
         val upper = lock.assertWidthIsEqualTo(48.dp).fetchSemanticsNode().boundsInRoot
         assertTrue(trash.center.x > alternate.center.x && alternate.left > upper.right)
         assertEquals(origin.y, trash.center.y, 1f)
         touch.performTouchInput { moveTo(trash.center) }
         discard.assertIsSelected()
-        compose.runOnIdle { assertEquals(listOf("held", "dictate"), events) }
+        compose.runOnIdle { assertEquals(listOf("dictate"), events) }
         release()
-        compose.onNodeWithTag("chat_composer_field").assertTextEquals("Keep this")
-        compose.runOnIdle { assertEquals(listOf("held", "dictate", "released", "cancel"), events) }
+        editor.assertTextEquals(draft)
+        compose.runOnIdle { assertEquals(listOf("dictate", "cancel"), events) }
+    }
+
+    @Test
+    fun originalLineAndPadsStayPutThroughPartialLockAndAccessibleRestart() {
+        partial = ""
+        mountHold(VoiceInputMode.DICTATION, draft = "Meet me")
+        editor.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        val original = editor.assertIsFocused().fetchSemanticsNode()
+        val field = original.boundsInRoot
+        val start = textOrigin
+        val plus = tools.fetchSemanticsNode().boundsInRoot
+        val button = mic.fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("chat_composer_send").assertHasClickAction()
+        hold()
+        listeningHint.assertIsDisplayed().assertTextEquals("Meet me Listening…")
+        assertEquals(start, textOrigin)
+        assertEquals(plus, discard.fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle { partial = "at 6" }
+        val upper = lock.assertHasNoClickAction().fetchSemanticsNode().boundsInRoot
+        val other = switch.fetchSemanticsNode().boundsInRoot
+
+        fun assertInPlace() {
+            listeningHint.assertDoesNotExist()
+            preview.assertTextEquals("Meet me at 6")
+            val frozen = editor.assertIsFocused().fetchSemanticsNode()
+            assertEquals(original.id, frozen.id)
+            assertEquals(field, frozen.boundsInRoot)
+            assertEquals(start, textOrigin)
+            assertEquals(plus, discard.fetchSemanticsNode().boundsInRoot)
+            assertEquals(upper, lock.fetchSemanticsNode().boundsInRoot)
+            assertEquals(other, switch.fetchSemanticsNode().boundsInRoot)
+            compose.onNodeWithTag("chat_composer_send").assertDoesNotExist()
+            tools.assertDoesNotExist()
+        }
+        assertInPlace()
+        touch.performTouchInput { moveTo(upper.center) }
+        lock.assertIsSelected().assertContentDescriptionEquals("Swipe up")
+        release()
+        assertInPlace()
+        assertEquals(button, dictateStop.fetchSemanticsNode().boundsInRoot)
+        lock.assertHasNoClickAction().assertIsSelected().assertContentDescriptionEquals("Recording locked")
+        touch.performTouchInput { click(upper.center) }
+        compose.runOnIdle { assertEquals(listOf("dictate"), events) }
+        discard.performTouchInput { click() }
+        editor.assertIsFocused().assertTextEquals("Meet me")
+        mic.performSemanticsAction(SemanticsActions.OnClick)
+        assertInPlace()
+        assertEquals(button, dictateStop.fetchSemanticsNode().boundsInRoot)
+        touch.performTouchInput { click(button.center) }
+        compose.runOnIdle { assertEquals(listOf("dictate", "cancel", "dictate", "finish"), events) }
+    }
+
+    @Test
+    fun noToolsKeepsRaisedTrashClearOfTheEditorAndOtherGestures() {
+        mountHold(VoiceInputMode.DICTATION, draft = "Keep\nmy draft", showTools = false, rtl = true)
+        tools.assertDoesNotExist()
+        val field = editor.fetchSemanticsNode().boundsInRoot
+        hold()
+        val trash = discard.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(trash.bottom <= field.top)
+        assertTrue(trash.left >= switch.fetchSemanticsNode().boundsInRoot.right)
+        assertEquals(field, editor.fetchSemanticsNode().boundsInRoot)
+        touch.performTouchInput { moveTo(trash.center) }
+        discard.assertIsSelected()
+        release()
+        compose.runOnIdle { assertEquals(listOf("dictate", "cancel"), events) }
+    }
+
+    @Test
+    fun rejectedOrInterruptedCaptureCannotLeaveAStaleRelease() {
+        acceptStart = false
+        mountHold(VoiceInputMode.DICTATION)
+        mic.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithTag("composer_voice_hold").assertDoesNotExist()
+        touch.performTouchInput { up() }
+        compose.runOnIdle {
+            assertTrue(events.isEmpty())
+            acceptStart = true
+        }
+        hold()
+        compose.runOnIdle { listening = false }
+        mic.assertIsDisplayed()
+        release()
+        hold()
+        compose.runOnIdle {
+            listening = false
+            finishing = true
+        }
+        lock.assertDoesNotExist()
+        switch.assertDoesNotExist()
+        dictateStop.assertIsNotEnabled().assertHasNoClickAction()
+        release()
+        discard.performTouchInput { click() }
+        compose.runOnIdle { assertEquals(listOf("dictate", "dictate", "cancel"), events) }
     }
 
     @Test
     fun releaseOnTheOtherMicStartsHandsFreeDictationWithoutStagingVoice() {
         mountHold(VoiceInputMode.MESSAGE)
         enterSwitch(hold())
-        compose.runOnIdle { assertEquals(listOf("held", "record"), events) }
+        compose.runOnIdle { assertEquals(listOf("record"), events) }
         release()
-        compose.onNodeWithTag("composer_dictation_status").assertIsDisplayed()
-        compose.runOnIdle { assertEquals(listOf("held", "record", "released", "dictate"), events) }
-        compose.onNodeWithTag("composer_dictation_switch_voice").performClick()
+        dictateStop.assertHasClickAction()
+        compose.runOnIdle { assertEquals(listOf("record", "dictate"), events) }
+        switch.performTouchInput { click() }
         compose.runOnIdle { assertEquals("switch to voice", events.last()) }
     }
 
@@ -380,8 +615,10 @@ class ComposerDictationUiTest {
         assertTrue(alternate.center.x > moved.x)
         enterSwitch(moved)
         release()
+        stop.assertHasClickAction()
+        discard.performTouchInput { click() }
         compose.onNodeWithTag("chat_composer_field").assertTextEquals("Keep this")
-        compose.runOnIdle { assertEquals(listOf("held", "dictate", "released", "switch to voice"), events) }
+        compose.runOnIdle { assertEquals(listOf("dictate", "switch to voice", "discard"), events) }
     }
 
     @Test
@@ -392,7 +629,7 @@ class ComposerDictationUiTest {
         touch.performTouchInput { moveTo(center) }
         switch.assertIsNotSelected()
         release()
-        compose.runOnIdle { assertEquals(listOf("held", "dictate", "released", "finish"), events) }
+        compose.runOnIdle { assertEquals(listOf("dictate", "finish"), events) }
     }
 
     @Test
@@ -414,38 +651,110 @@ class ComposerDictationUiTest {
         val target = switch.fetchSemanticsNode().boundsInRoot.center
         touch.performTouchInput { moveTo(target + (target - origin) / 2f) }
         release()
-        compose.runOnIdle { assertEquals(listOf("held", "record", "released", "stage"), events) }
+        compose.runOnIdle { assertEquals(listOf("record", "stage"), events) }
     }
 
     @Test
-    fun voiceWithoutAModelKeepsTheTapGuardAndBothAxisGestures() {
+    fun voiceWithoutAModelIgnoresTapsAndCommitsOnlyOnReleaseInsideTheTwoPads() {
         mountHold(VoiceInputMode.DICTATION, model = false)
         mic.performTouchInput { click() }
-        hold()
+        compose.runOnIdle { assertTrue(events.isEmpty()) }
+        val origin = hold()
         switch.assertDoesNotExist()
+        val upper =
+            lock
+                .assertIsDisplayed()
+                .assertWidthIsEqualTo(48.dp)
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .center
+        val trash =
+            discard
+                .assertIsDisplayed()
+                .assertWidthIsEqualTo(48.dp)
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .center
+        assertEquals(origin.x, upper.x, 1f)
+        assertTrue(upper.y < origin.y)
+        assertEquals(origin.y, trash.y, 1f)
+        assertTrue(trash.x < origin.x)
+        touch.performTouchInput { moveTo(Offset(origin.x - (origin.y - upper.y), upper.y)) }
+        lock.assertIsNotSelected()
+        discard.assertIsNotSelected()
         release()
+        compose.runOnIdle { assertEquals(listOf("record", "stage"), events) }
         for (target in listOf(discard, lock)) {
-            hold()
-            val center =
-                target
-                    .assertIsDisplayed()
-                    .fetchSemanticsNode()
-                    .boundsInRoot
-                    .center
+            val grip = hold()
+            val center = target.fetchSemanticsNode().boundsInRoot.center
             touch.performTouchInput { moveTo(center) }
-            compose.onNodeWithTag("composer_voice_hold").assertDoesNotExist()
-            touch.performTouchInput { up() }
+            target.assertIsSelected()
+            touch.performTouchInput { moveTo(grip) }
+            target.assertIsNotSelected()
+            touch.performTouchInput { moveTo(center) }
+            target.assertIsSelected()
+            compose.runOnIdle { assertEquals("record", events.last()) }
+            release()
         }
-        mic.performTouchInput { click() }
+        switch.assertDoesNotExist()
+        stop.performTouchInput { click() }
         compose.runOnIdle {
-            assertEquals(
-                listOf("held", "record", "released", "stage", "held", "record", "released", "discard", "held", "record", "released", "lock", "stage"),
-                events,
-            )
+            assertEquals(listOf("record", "stage", "record", "discard", "record", "lock", "stage"), events)
             enabled = false
         }
         mic.assertIsNotEnabled().performTouchInput { click() }
         compose.runOnIdle { assertEquals("stage", events.last()) }
+    }
+
+    @Test
+    fun recordingPinsAllCentersOnLockWithoutDictation() {
+        assertPinnedRecording(model = false)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w260dp-h250dp")
+    fun narrowRtlRecordingPinsAllCentersOnLockWithDictation() {
+        assertPinnedRecording(model = true)
+    }
+
+    private fun assertPinnedRecording(model: Boolean) {
+        val draft = if (model) "Keep this" else ""
+        mountHold(VoiceInputMode.MESSAGE, model = model, rtl = model, draft = draft)
+        hold()
+        val grip = compose.onNodeWithTag("composer_voice_grip").fetchSemanticsNode().boundsInRoot
+        val upper = lock.fetchSemanticsNode().boundsInRoot
+        val trash = discard.fetchSemanticsNode().boundsInRoot
+        val alternate = if (model) switch.fetchSemanticsNode().boundsInRoot else null
+        if (!model) switch.assertDoesNotExist()
+        lock.assertContentDescriptionEquals("Swipe up").assertIsNotSelected().assertHasNoClickAction()
+        compose.onNodeWithTag("composer_voice_elapsed").assertTextEquals("00:08")
+        val edge = compose.onNodeWithTag("composer_voice_edge").fetchSemanticsNode().boundsInRoot
+        touch.performTouchInput { moveTo(upper.center) }
+        lock.assertContentDescriptionEquals("Swipe up").assertIsSelected()
+        stop.assertDoesNotExist()
+        release()
+        compose.runOnIdle { assertEquals(listOf("record", "lock"), events) }
+        lock.assertContentDescriptionEquals("Recording locked").assertIsSelected().assertHasNoClickAction()
+        stop.assertHasClickAction().assertContentDescriptionEquals("Stop and review recording")
+        discard.assertHasClickAction()
+        compose.onNodeWithTag("composer_voice_elapsed").assertTextEquals("00:09")
+        assertEquals(upper, lock.fetchSemanticsNode().boundsInRoot)
+        assertEquals(trash, discard.fetchSemanticsNode().boundsInRoot)
+        assertEquals(grip, stop.fetchSemanticsNode().boundsInRoot)
+        assertEquals(edge, compose.onNodeWithTag("composer_voice_edge").fetchSemanticsNode().boundsInRoot)
+        if (model) {
+            switch.assertHasClickAction()
+            assertEquals(alternate, switch.fetchSemanticsNode().boundsInRoot)
+        } else {
+            switch.assertDoesNotExist()
+        }
+        touch.performTouchInput { click(upper.center) }
+        compose.runOnIdle { assertEquals(listOf("record", "lock"), events) }
+        touch.performTouchInput { click(grip.center) }
+        compose
+            .onNodeWithTag("chat_composer_field")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(draft)))
+        compose.runOnIdle { assertEquals(listOf("record", "lock", "stage"), events) }
     }
 
     @Test
@@ -466,12 +775,12 @@ class ComposerDictationUiTest {
             target.assertIsSelected()
             release()
         }
-        compose.onNodeWithTag("composer_dictation_status").assertIsDisplayed()
-        compose.onNodeWithTag("composer_dictation_switch_voice").assertDoesNotExist()
+        dictateStop.assertHasClickAction()
+        switch.assertDoesNotExist()
         compose.onNodeWithTag("composer_dictation_stop").performClick()
         compose.runOnIdle {
             assertEquals(
-                listOf("held", "dictate", "released", "finish", "held", "dictate", "released", "cancel", "held", "dictate", "released", "finish"),
+                listOf("dictate", "finish", "dictate", "cancel", "dictate", "finish"),
                 events,
             )
         }
@@ -482,7 +791,7 @@ class ComposerDictationUiTest {
         mountHold(VoiceInputMode.MESSAGE)
         enterSwitch(hold())
         compose.runOnIdle { mounted = false }
-        compose.runOnIdle { assertEquals(listOf("held", "record", "released", "discard"), events) }
+        compose.runOnIdle { assertEquals(listOf("record", "discard"), events) }
         touch.performTouchInput { cancel() }
     }
 
@@ -544,7 +853,10 @@ class ComposerDictationUiTest {
                     ircFormattingEnabled = true,
                     dictation =
                         ComposerDictationActions(
-                            onStart = { listening.value = true },
+                            onStart = {
+                                listening.value = true
+                                true
+                            },
                             onStop = {
                                 listening.value = false
                                 finishing.value = true
@@ -567,16 +879,17 @@ class ComposerDictationUiTest {
         val tools = compose.onNodeWithTag("chat_composer_tools")
         val upload = compose.onNodeWithTag("chat_composer_upload_draft")
         val stop = compose.onNodeWithTag("composer_dictation_stop")
-        val cancel = compose.onNodeWithTag("composer_dictation_cancel")
+        val cancel = discard
         val readOnly = SemanticsMatcher.keyNotDefined(SemanticsActions.SetText)
         field.assert(!readOnly)
         tools.performClick()
         upload.assertExists()
 
-        compose.onNodeWithTag("chat_composer_voice").performClick()
-        compose.onNodeWithText("Listening…").assertIsDisplayed()
+        compose.onNodeWithTag("chat_composer_voice").performSemanticsAction(SemanticsActions.OnClick)
+        listeningHint.assertIsDisplayed().assertTextEquals("Keep Listening… suffix")
         compose.runOnIdle { preview.value = TextFieldValue("Keep new suffix", TextRange(8)) }
         val projection = compose.onNodeWithTag("composer_dictation_preview")
+        listeningHint.assertDoesNotExist()
         projection.assertIsDisplayed().assertTextEquals("Keep new suffix").assert(readOnly)
         field.assert(readOnly).assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetSelection))
         send.assertDoesNotExist()
@@ -592,9 +905,9 @@ class ComposerDictationUiTest {
         projection.assertTextEquals(longTranscript)
         compose.runOnIdle { assertTrue("Dictation should scroll to the projected caret", textTop < shortTextTop) }
         stop.assertIsEnabled().performClick()
-        compose.onNodeWithText("Finishing dictation…").assertIsDisplayed()
+        listeningHint.assertDoesNotExist()
         projection.assertTextEquals(longTranscript).assert(readOnly)
-        stop.assertIsNotEnabled()
+        stop.assertIsNotEnabled().assertHasNoClickAction()
         cancel.assertIsEnabled().performClick()
 
         projection.assertDoesNotExist()
@@ -606,8 +919,10 @@ class ComposerDictationUiTest {
 
     @Test
     fun imeSeesTheSameDraftAndSelectionUntilAnAcceptedStop() {
+        var recording by mutableStateOf<VoiceRecordingUi?>(null)
         var listening by mutableStateOf(false)
         var finishing by mutableStateOf(false)
+        var hasRecognizedWords by mutableStateOf(false)
         var draft by mutableStateOf(TextFieldValue("Keep this", TextRange(9)))
         val edits = mutableListOf<TextFieldValue>()
         lateinit var connection: InputConnection
@@ -632,20 +947,30 @@ class ComposerDictationUiTest {
             InterceptPlatformTextInput(interceptor) {
                 MotdTheme(dynamicColor = false) {
                     Composer(
+                        modifier = Modifier.fillMaxSize().wrapContentHeight(Alignment.Bottom),
                         value = draft,
                         onValueChange = {
                             edits += it
                             draft = it
                         },
                         onSend = { events += "send" },
+                        onSchedule = { events += "schedule" },
                         enabled = true,
+                        voiceEnabled = true,
+                        voiceInputMode = VoiceInputMode.DICTATION,
+                        voiceRecording = recording,
+                        onVoiceAccessibilityStart = { recording = VoiceRecordingUi(elapsedMs = 0, locked = true) },
+                        onVoiceHoldCancel = { recording = null },
                         onImageContent = { _, _ ->
                             events += "attachment"
                             true
                         },
                         dictation =
                             ComposerDictationActions(
-                                onStart = { listening = true },
+                                onStart = {
+                                    listening = true
+                                    true
+                                },
                                 onStop = {
                                     listening = false
                                     finishing = true
@@ -656,8 +981,8 @@ class ComposerDictationUiTest {
                                 },
                                 listening = listening,
                                 finishing = finishing,
-                                preview = TextFieldValue("Keep speech suffix", TextRange(11)),
-                                provisionalText = "speech",
+                                preview = if (hasRecognizedWords) TextFieldValue("Keep speech suffix", TextRange(11)) else null,
+                                provisionalText = if (hasRecognizedWords) "speech" else "",
                             ),
                     )
                 }
@@ -678,7 +1003,28 @@ class ComposerDictationUiTest {
             edits.clear()
         }
 
+        val voiceAction = mic.fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
+        compose.runOnIdle { assertTrue(voiceAction.action()) }
+        listeningHint.assertDoesNotExist()
+        stop.assertHasClickAction()
+        compose.onNodeWithTag("chat_composer_send").assertDoesNotExist()
+        compose.runOnIdle {
+            connection.commitText("typed", 1)
+            connection.setSelection(0, 0)
+            connection.performEditorAction(EditorInfo.IME_ACTION_SEND)
+            assertEquals("Keep ", connection.getTextBeforeCursor(100, 0).toString())
+            assertEquals("this", connection.getSelectedText(0).toString())
+            assertEquals(" suffix", connection.getTextAfterCursor(100, 0).toString())
+            assertEquals(1, sessions)
+            assertEquals(0, closes)
+        }
+        discard.performTouchInput { click() }
+        listeningHint.assertDoesNotExist()
+        field.assertIsFocused().assertTextEquals("Keep this suffix")
+        assertEquals(identity, field.fetchSemanticsNode().id)
+
         fun assertFrozen() {
+            listeningHint.assertDoesNotExist()
             compose.onNodeWithTag("composer_dictation_preview").assertTextEquals("Keep speech suffix")
             field.assertIsFocused()
             assertEquals(identity, field.fetchSemanticsNode().id)
@@ -703,11 +1049,26 @@ class ComposerDictationUiTest {
                 assertEquals(0, closes)
             }
         }
-        mic.performClick()
+        mic.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithTag("composer_voice_hold").assertExists()
+        listeningHint.assertTextEquals("Keep Listening… suffix")
+        compose.runOnIdle { hasRecognizedWords = true }
+        val upper = lock.fetchSemanticsNode().boundsInRoot.center
+        val gripNode = compose.onNodeWithTag("composer_voice_grip")
+        val grip = gripNode.fetchSemanticsNode().boundsInRoot.center
+        gripNode.performTouchInput { moveBy(upper - grip) }
+        lock.assertIsSelected()
+        compose.runOnIdle {
+            assertEquals("this", connection.getSelectedText(0).toString())
+            assertEquals(1, sessions)
+            assertEquals(0, closes)
+        }
+        lock.performTouchInput { up() }
         assertFrozen()
-        compose.onNodeWithTag("composer_dictation_cancel").performClick()
+        discard.performClick()
         field.assertIsFocused().assertTextEquals("Keep this suffix")
-        mic.performClick()
+        mic.performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("composer_dictation_stop").performClick()
         assertFrozen()
         compose.runOnIdle {

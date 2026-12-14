@@ -128,29 +128,45 @@ private fun dictationInk(
 ): Color = ensureContrast(lerp(accent, fill, 0.24f), listOf(fill))
 
 @Composable
-internal fun rememberListeningLight(
+internal fun rememberListeningGlint(
+    range: TextRange,
     accent: Color,
     background: Color,
-): Brush {
+    motionEnabled: Boolean,
+): DictationGlint {
     val position =
-        rememberInfiniteTransition(label = "dictation_listening").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec =
-                infiniteRepeatable(
-                    keyframes {
-                        durationMillis = MotdMotion.StandardDurationMs * 9
-                        1f at MotdMotion.StandardDurationMs * 7
-                    },
-                ),
-            label = "listening_light",
-        )
+        if (motionEnabled) {
+            rememberInfiniteTransition(label = "dictation_listening").animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec =
+                    infiniteRepeatable(
+                        keyframes {
+                            durationMillis = MotdMotion.StandardDurationMs * 9
+                            1f at MotdMotion.StandardDurationMs * 7
+                        },
+                    ),
+                label = "listening_light",
+            )
+        } else {
+            null
+        }
     val radius = with(LocalDensity.current) { 24.dp.toPx() }
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
-    return remember(accent, background, radius, rightToLeft, position) {
-        WordGlintBrush(dictationInk(accent, background), bestOnColor(background), radius) {
-            if (rightToLeft) 1f - position.value else position.value
-        }
+    return remember(range, accent, background, radius, rightToLeft, position) {
+        val ink = dictationInk(accent, background)
+        val style =
+            if (position == null) {
+                SpanStyle(color = ink)
+            } else {
+                SpanStyle(
+                    brush =
+                        WordGlintBrush(ink, bestOnColor(background), radius) {
+                            if (rightToLeft) 1f - position.value else position.value
+                        },
+                )
+            }
+        DictationGlint(range, style)
     }
 }
 

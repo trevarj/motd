@@ -1,9 +1,6 @@
 package io.github.trevarj.motd.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,13 +10,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -28,12 +26,12 @@ import kotlin.math.sqrt
 
 @Composable
 internal fun VoiceRecordingTrace(
-    amplitudes: Flow<Int>?,
+    amplitudes: Flow<Int>,
     ink: Color,
+    modifier: Modifier = Modifier,
 ) {
     val trace = remember(amplitudes) { VoiceLevelTrace() }
     LaunchedEffect(amplitudes) {
-        if (amplitudes == null) return@LaunchedEffect
         val motionScale = coroutineContext[MotionDurationScale]
         var frames: Job? = null
         amplitudes.collect { peak ->
@@ -51,15 +49,7 @@ internal fun VoiceRecordingTrace(
             }
         }
     }
-    Box(
-        Modifier
-            .size(width = 64.dp, height = 36.dp)
-            .background(ink.copy(alpha = 0.10f), RoundedCornerShape(10.dp))
-            .drawWithCache {
-                val fill = Brush.horizontalGradient(listOf(ink.copy(alpha = 0f), ink.copy(alpha = 0.55f)))
-                onDrawBehind { with(trace) { draw(ink, fill) } }
-            },
-    )
+    Spacer(modifier.drawBehind { with(trace) { draw(ink) } })
 }
 
 internal class VoiceLevelTrace {
@@ -118,40 +108,31 @@ internal class VoiceLevelTrace {
 
     private fun visibleAt(time: Long): Boolean = lastCrest != Long.MIN_VALUE && time - lastCrest < HistoryNanos
 
-    fun DrawScope.draw(
-        ink: Color,
-        fill: Brush,
-    ) {
+    fun DrawScope.draw(ink: Color) {
         revision
-        val left = 5.dp.toPx()
-        val right = size.width - left
-        if (right <= left) return
-        val center = size.height / 2f
-        val height = center - 4.dp.toPx()
-        if (height <= 0f) return
-        drawLine(ink, Offset(left, center), Offset(right, center), 1.dp.toPx(), StrokeCap.Round, alpha = 0.32f)
-        if (visibleAt(now)) {
-            val span = right - left
-            outline.rewind()
-            outline.moveTo(right, center - height * tip)
-            for (offset in 1..count) {
-                val index = (next - offset + levels.size) % levels.size
-                val age = now - times[index]
-                if (age >= HistoryNanos) break
-                outline.lineTo(right - span * age / HistoryNanos, center - height * levels[index])
-            }
-            for (offset in count downTo 1) {
-                val index = (next - offset + levels.size) % levels.size
-                val age = now - times[index]
-                if (age >= HistoryNanos) continue
-                outline.lineTo(right - span * age / HistoryNanos, center + height * levels[index])
-            }
-            outline.lineTo(right, center + height * tip)
-            outline.close()
-            drawPath(outline, fill)
+        val bottom = size.height
+        val width = size.width
+        drawLine(ink, Offset(0f, bottom), Offset(width, bottom), 1.5.dp.toPx())
+        if (!visibleAt(now)) {
+            if (count == 0 && tip > 0f) drawRect(ink, Offset(0f, bottom * (1f - tip)), Size(width, bottom * tip))
+            return
         }
-        val marker = (height * tip).coerceAtLeast(1.dp.toPx())
-        drawLine(ink, Offset(right, center - marker), Offset(right, center + marker), 2.dp.toPx(), StrokeCap.Round)
+        val step = width / levels.size
+        outline.rewind()
+        outline.moveTo(width, bottom)
+        var x = width
+        for (offset in 1..count) {
+            val index = (next - offset + levels.size) % levels.size
+            val age = now - times[index]
+            if (age >= HistoryNanos) break
+            x = (width - step) * (1f - age.toFloat() / HistoryNanos)
+            outline.lineTo(x, bottom * (1f - levels[index]))
+        }
+        outline.lineTo((x - step).coerceAtLeast(0f), bottom)
+        outline.close()
+        scale(scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f) {
+            drawPath(outline, ink)
+        }
     }
 
     private companion object {

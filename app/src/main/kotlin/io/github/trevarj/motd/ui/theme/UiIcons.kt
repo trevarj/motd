@@ -267,6 +267,9 @@ internal fun resolveUiIcon(
             "Outlined.Lock",
             -> LucideIcon.LOCK_KEYHOLE
 
+            "Outlined.LockOpen",
+            -> LucideIcon.LOCK_KEYHOLE_OPEN
+
             "AutoMirrored.Filled.Login",
             -> LucideIcon.LOG_IN
 

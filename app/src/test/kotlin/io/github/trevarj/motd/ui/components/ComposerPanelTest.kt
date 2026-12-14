@@ -14,20 +14,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComposerPanelTest {
-    private val dock = VoiceGestureGeometry(Density(1f), LayoutDirection.Ltr, span = 320, topSpace = 600, enhanced = true)
+    private val dock = VoiceGestureGeometry(Density(1f), LayoutDirection.Ltr, span = 320, topSpace = 600)
 
     @Test
     fun `voice recording requires at least half a second hold`() {
         assertEquals(500L, voiceRecordHoldDelay(longPressTimeoutMillis = 300L))
         assertEquals(700L, voiceRecordHoldDelay(longPressTimeoutMillis = 700L))
-    }
-
-    @Test
-    fun `voice only keeps the immediate axis gestures`() {
-        val plain = VoiceGestureGeometry(Density(1f), LayoutDirection.Ltr, span = 320, topSpace = 600, enhanced = false)
-        assertEquals(VoiceGestureTarget.LOCK, plain.target(Offset(-30f, -72f), canSwitch = false))
-        assertEquals(VoiceGestureTarget.CANCEL, plain.target(Offset(-72f, -20f), canSwitch = false))
-        assertEquals(VoiceGestureTarget.NONE, plain.target(Offset(-40f, -40f), canSwitch = false))
     }
 
     @Test
@@ -61,12 +53,34 @@ class ComposerPanelTest {
 
     @Test
     fun `narrow rtl dock moves trash and upper pads with their hit areas at display density`() {
-        val rtl = VoiceGestureGeometry(Density(2f), LayoutDirection.Rtl, span = 360, topSpace = 224, enhanced = true)
+        val rtl = VoiceGestureGeometry(Density(2f), LayoutDirection.Rtl, span = 360, topSpace = 224)
         assertEquals(VoiceGestureTarget.SWITCH, rtl.target(Offset(172f, -172f), canSwitch = true))
         assertEquals(VoiceGestureTarget.CANCEL, rtl.target(Offset(292f, 0f), canSwitch = true))
         assertEquals(VoiceGestureTarget.NONE, rtl.target(Offset(342f, 0f), canSwitch = true))
         assertEquals(VoiceGestureTarget.NONE, rtl.target(Offset(-292f, 0f), canSwitch = true))
         assertEquals(VoiceGestureTarget.LOCK, rtl.target(Offset(0f, -172f), canSwitch = true))
+    }
+
+    @Test
+    fun `dictation keeps the measured tools target clear of a multiline editor during reveal`() {
+        val corner = VoiceGestureGeometry(Density(1f), LayoutDirection.Ltr, span = 276, topSpace = 500, editorHeight = 100, toolsCenter = 36)
+        for (progress in listOf(0f, 0.5f, 1f)) {
+            assertEquals(VoiceGestureTarget.CANCEL, corner.target(Offset(-240f, 0f), true, progress))
+            assertEquals(VoiceGestureTarget.NONE, corner.target(Offset(-160f, 0f), true, progress))
+        }
+        assertEquals(VoiceGestureTarget.NONE, corner.target(Offset(-94f, -94f), true, 0.5f))
+        assertEquals(VoiceGestureTarget.SWITCH, corner.target(Offset(-94f, -142f), true))
+        assertEquals(VoiceGestureTarget.LOCK, corner.target(Offset(0f, -142f), true))
+    }
+
+    @Test
+    fun `rtl without tools lifts discard out of text and keeps it separate from switch`() {
+        val corner = VoiceGestureGeometry(Density(2f), LayoutDirection.Rtl, span = 320, topSpace = 700, editorHeight = 104)
+        assertEquals(VoiceGestureTarget.NONE, corner.target(Offset(252f, 0f), true))
+        assertEquals(VoiceGestureTarget.CANCEL, corner.target(Offset(252f, -188f), true))
+        assertEquals(VoiceGestureTarget.SWITCH, corner.target(Offset(156f, -188f), true))
+        assertEquals(VoiceGestureTarget.NONE, corner.target(Offset(156f, -188f), false))
+        assertEquals(VoiceGestureTarget.LOCK, corner.target(Offset(0f, -188f), true))
     }
 
     @Test

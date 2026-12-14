@@ -117,6 +117,7 @@ import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.MarkChatRead
 import androidx.compose.material.icons.outlined.MarkChatUnread
@@ -312,6 +313,7 @@ class UiIconsTest {
             Icons.Outlined.LightMode,
             Icons.Outlined.Link,
             Icons.Outlined.Lock,
+            Icons.Outlined.LockOpen,
             Icons.Outlined.Mail,
             Icons.Outlined.MarkChatRead,
             Icons.Outlined.MarkChatUnread,

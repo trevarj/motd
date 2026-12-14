@@ -1098,32 +1098,8 @@ internal enum class LucideIcon(
             lineToRelative(1.71f, -1.71f)
         }
     }),
-    LOCK_KEYHOLE({
-        stroke {
-            moveTo(13.0f, 16.0f)
-            arcToRelative(1.0f, 1.0f, 0.0f, true, false, -2.0f, 0.0f)
-            arcToRelative(1.0f, 1.0f, 0.0f, true, false, 2.0f, 0.0f)
-            close()
-        }
-        stroke {
-            moveTo(5.0f, 10.0f)
-            horizontalLineToRelative(14.0f)
-            arcToRelative(2.0f, 2.0f, 0.0f, false, true, 2.0f, 2.0f)
-            verticalLineToRelative(8.0f)
-            arcToRelative(2.0f, 2.0f, 0.0f, false, true, -2.0f, 2.0f)
-            horizontalLineToRelative(-14.0f)
-            arcToRelative(2.0f, 2.0f, 0.0f, false, true, -2.0f, -2.0f)
-            verticalLineToRelative(-8.0f)
-            arcToRelative(2.0f, 2.0f, 0.0f, false, true, 2.0f, -2.0f)
-            close()
-        }
-        stroke {
-            moveTo(7.0f, 10.0f)
-            verticalLineTo(7.0f)
-            arcToRelative(5.0f, 5.0f, 0.0f, false, true, 10.0f, 0.0f)
-            verticalLineToRelative(3.0f)
-        }
-    }),
+    LOCK_KEYHOLE({ lockKeyhole(open = false) }),
+    LOCK_KEYHOLE_OPEN({ lockKeyhole(open = true) }),
     LOG_IN({
         stroke {
             moveToRelative(10.0f, 17.0f)
@@ -2503,6 +2479,37 @@ internal enum class LucideIcon(
                 autoMirror = autoMirror,
             ).apply(draw)
             .build()
+}
+
+private fun ImageVector.Builder.lockKeyhole(open: Boolean) {
+    stroke {
+        moveTo(13.0f, 16.0f)
+        arcToRelative(1.0f, 1.0f, 0.0f, true, false, -2.0f, 0.0f)
+        arcToRelative(1.0f, 1.0f, 0.0f, true, false, 2.0f, 0.0f)
+        close()
+    }
+    stroke {
+        moveTo(5.0f, 10.0f)
+        horizontalLineToRelative(14.0f)
+        arcToRelative(2.0f, 2.0f, 0.0f, false, true, 2.0f, 2.0f)
+        verticalLineToRelative(8.0f)
+        arcToRelative(2.0f, 2.0f, 0.0f, false, true, -2.0f, 2.0f)
+        horizontalLineToRelative(-14.0f)
+        arcToRelative(2.0f, 2.0f, 0.0f, false, true, -2.0f, -2.0f)
+        verticalLineToRelative(-8.0f)
+        arcToRelative(2.0f, 2.0f, 0.0f, false, true, 2.0f, -2.0f)
+        close()
+    }
+    stroke {
+        moveTo(7.0f, 10.0f)
+        verticalLineTo(7.0f)
+        if (open) {
+            arcToRelative(5.0f, 5.0f, 0.0f, false, true, 9.33f, -2.5f)
+        } else {
+            arcToRelative(5.0f, 5.0f, 0.0f, false, true, 10.0f, 0.0f)
+            verticalLineToRelative(3.0f)
+        }
+    }
 }
 
 private fun ImageVector.Builder.stroke(

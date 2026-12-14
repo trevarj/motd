@@ -3437,8 +3437,8 @@ class ComposerSendClearUiTest {
         assertPanelCleared("chat_ebooks_dcc_offers")
         assertTrue("Eligible ebooks controls must increase the occupied host", withEbooks > withReply)
         compose.runOnIdle { voice = VoiceMessageUiState(recording = VoiceRecordingUi(elapsedMs = 1_000, locked = true)) }
-        assertTrue("The recording panel must increase the occupied host", assertNewestAboveHost() > withEbooks)
-        assertPanelCleared("voice_recording_panel")
+        compose.onNodeWithTag("voice_recording_panel").assertIsDisplayed()
+        assertEquals("Pinning a recording must not resize the timeline", withEbooks, assertNewestAboveHost(), 1f)
         compose.runOnIdle {
             voice = VoiceMessageUiState()
             ebooksRoom = null

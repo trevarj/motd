@@ -6,7 +6,7 @@ internal class VoiceRecordingPermissionGate(
     private val onStart: (locked: Boolean) -> Unit,
     private val onDenied: () -> Unit,
 ) {
-    private var pendingLocked: Boolean? = null
+    private var pending = false
 
     /** Returns whether the caller must launch Android's permission request. */
     fun start(locked: Boolean): Boolean {
@@ -14,14 +14,15 @@ internal class VoiceRecordingPermissionGate(
             onStart(locked)
             return false
         }
-        if (pendingLocked != null) return false
-        pendingLocked = locked
+        if (pending) return false
+        pending = true
         return true
     }
 
     fun onPermissionResult(granted: Boolean) {
-        val locked = pendingLocked ?: return
-        pendingLocked = null
-        if (granted) onStart(locked) else onDenied()
+        if (!pending) return
+        pending = false
+        // The permission dialog took the initiating pointer; only hands-free controls can finish now.
+        if (granted) onStart(true) else onDenied()
     }
 }

@@ -386,11 +386,11 @@ class ComposerImeRestoreTest {
     fun dictationFromAClosedKeyboardNeverStartsInputEvenWhenThePreviewIsTapped() {
         setComposerContent(withDictation = true)
         val field = compose.onNodeWithTag("chat_composer_field")
-        compose.onNodeWithTag("chat_composer_voice").performTouchInput { click() }
+        compose.onNodeWithTag("chat_composer_voice").performSemanticsAction(SemanticsActions.OnClick)
         field.assertIsNotFocused().performTouchInput { click() }
         compose.onNodeWithTag("composer_dictation_stop").performClick()
         field.assertIsNotFocused()
-        compose.onNodeWithTag("composer_dictation_cancel").performClick()
+        compose.onNodeWithTag("composer_voice_discard").performClick()
         field.assertIsNotFocused().assertTextEquals("draft")
         compose.runOnIdle {
             assertEquals(0, inputSessions)
@@ -408,9 +408,9 @@ class ComposerImeRestoreTest {
         val shows = compose.runOnIdle { keyboardShows }
         val hides = compose.runOnIdle { keyboardHides }
         val mic = compose.onNodeWithTag("chat_composer_voice")
-        mic.performTouchInput { click() }
+        mic.performSemanticsAction(SemanticsActions.OnClick)
         field.assertIsFocused()
-        compose.onNodeWithTag("composer_dictation_cancel").performClick()
+        compose.onNodeWithTag("composer_voice_discard").performClick()
         field.assertIsFocused().assertTextEquals("draft")
         mic.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(1_000)
@@ -426,7 +426,7 @@ class ComposerImeRestoreTest {
 
         dispatchImeInsets(visible = false, heightPx = 0)
         field.assertIsNotFocused()
-        compose.onNodeWithTag("composer_dictation_cancel").performClick()
+        compose.onNodeWithTag("composer_voice_discard").performClick()
         compose.mainClock.advanceTimeBy(2_000)
         field.assertIsNotFocused().assertTextEquals("draft")
         compose.runOnIdle {
@@ -495,7 +495,10 @@ class ComposerImeRestoreTest {
                             dictation =
                                 if (withDictation) {
                                     ComposerDictationActions(
-                                        onStart = { listening.value = true },
+                                        onStart = {
+                                            listening.value = true
+                                            true
+                                        },
                                         onStop = {
                                             listening.value = false
                                             finishing.value = true

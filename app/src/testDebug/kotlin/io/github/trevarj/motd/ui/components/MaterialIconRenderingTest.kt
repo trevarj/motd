@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +24,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.data.prefs.UiIconSet
+import io.github.trevarj.motd.ui.theme.LocalUiIconSet
+import io.github.trevarj.motd.ui.theme.UiIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -40,6 +45,28 @@ class MaterialIconRenderingTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    @Test fun openAndClosedLocksHaveDistinctShacklesInBothIconSets() {
+        val family = mutableStateOf(UiIconSet.MATERIAL)
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalUiIconSet provides family.value) {
+                Row {
+                    UiIcon(Icons.Outlined.LockOpen, null, Modifier.size(72.dp).background(Color.White).testTag("open"), Color.Black)
+                    UiIcon(Icons.Outlined.Lock, null, Modifier.size(72.dp).background(Color.White).testTag("closed"), Color.Black)
+                }
+            }
+        }
+        for (choice in UiIconSet.entries) {
+            compose.runOnIdle { family.value = choice }
+            val open = compose.onNodeWithTag("open").captureToImage().asAndroidBitmap()
+            val closed = compose.onNodeWithTag("closed").captureToImage().asAndroidBitmap()
+            val y = open.height * 7 / 24
+
+            fun inkAtShackle(image: android.graphics.Bitmap) = (0 until image.width).count { image.getPixel(it, y) == android.graphics.Color.BLACK }
+
+            assertTrue("Open $choice shackle should have only one arm", inkAtShackle(open) in 1 until inkAtShackle(closed))
+        }
+    }
 
     @Test fun replyMirrorsInRtlWhileForumKeepsItsGeometryAndBothReuseTheirVectors() {
         val direction = mutableStateOf(LayoutDirection.Ltr)

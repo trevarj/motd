@@ -52,6 +52,8 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.audio.AudioAttachment
+import io.github.trevarj.motd.audio.AudioPlaybackState
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatFolderEntity
 import io.github.trevarj.motd.data.db.ChatListRow
@@ -423,6 +425,44 @@ class ChatFolderUiTest {
             assertEquals(7L, foldered.folderId)
             assertEquals(true, archived.archived)
         }
+    }
+
+    @Test
+    fun audioDockClearsFolderHeaderAndDefersToOpenChatInSplitView() {
+        val playback = AudioAttachment(url = "https://files.example/track.ogg")
+        val selected = mutableStateOf<Long?>(null)
+        val state =
+            ChatListState(
+                rows = listOf(row(), row(2, "#other", folderId = null)),
+                folders = listOf(folder()),
+                folderDisplayMode = FolderDisplayMode.TABS,
+                loading = false,
+            )
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                ChatListContent(
+                    state = state,
+                    selectedBufferId = selected.value,
+                    audioPlaybackState = AudioPlaybackState(activeId = playback.playbackId, attachment = playback),
+                    onOpenBuffer = {},
+                    onOpenSettings = {},
+                    onOpenSearch = {},
+                    onSetPinned = { _, _ -> },
+                    onSetMuted = { _, _ -> },
+                    onSetArchived = { _, _ -> },
+                    onJoinChannel = { _, _, _ -> },
+                    onMessageUser = { _, _ -> },
+                )
+            }
+        }
+        val folder = compose.onNodeWithTag("chatlist_folder_overlay").fetchSemanticsNode().boundsInRoot
+        val mini = compose.onNodeWithTag("audio_mini_player")
+        val dock = mini.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(folder.bottom, dock.top, 1f)
+        compose.runOnIdle { selected.value = 1 }
+        mini.assertDoesNotExist()
+        compose.runOnIdle { selected.value = null }
+        mini.assertIsDisplayed()
     }
 
     @Test

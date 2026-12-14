@@ -21,7 +21,10 @@ class AudioPlaybackViewModel
 
         fun dismiss() = state.value.activeId?.let(controller::dismiss)
 
-        fun seek(positionMs: Long) = state.value.activeId?.let { controller.seekTo(it, positionMs) }
+        fun seek(
+            itemId: String,
+            positionMs: Long,
+        ) = controller.seekTo(itemId, positionMs)
 
         fun setSpeed(speed: Float) = state.value.activeId?.let { controller.setSpeed(it, speed) }
     }

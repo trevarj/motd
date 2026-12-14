@@ -37,6 +37,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -75,13 +76,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -92,6 +88,7 @@ import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.RecordVoiceOver
@@ -107,7 +104,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -194,6 +190,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -204,7 +201,6 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -238,7 +234,6 @@ import io.github.trevarj.motd.audio.ReadAloudState
 import io.github.trevarj.motd.audio.ReadAloudVoices
 import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.audio.VoiceSendProgress
-import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.avatar.ConversationAvatarOutcome
 import io.github.trevarj.motd.bouncer.isBouncerConsole
 import io.github.trevarj.motd.data.db.BufferType
@@ -302,12 +297,12 @@ import io.github.trevarj.motd.ui.ai.AiTextViewModel
 import io.github.trevarj.motd.ui.ai.source
 import io.github.trevarj.motd.ui.channelinfo.ModeCatalog
 import io.github.trevarj.motd.ui.components.AudioMiniPlayer
+import io.github.trevarj.motd.ui.components.AudioSplitDock
 import io.github.trevarj.motd.ui.components.Avatar
 import io.github.trevarj.motd.ui.components.AvatarEditorSheet
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ChannelNotificationSheet
 import io.github.trevarj.motd.ui.components.Composer
-import io.github.trevarj.motd.ui.components.ComposerMicGlyph
 import io.github.trevarj.motd.ui.components.ComposerReply
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.components.HistorySyncSpinner
@@ -318,7 +313,6 @@ import io.github.trevarj.motd.ui.components.ReadAloudVoiceOptions
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
 import io.github.trevarj.motd.ui.components.SurfaceBackdropPage
 import io.github.trevarj.motd.ui.components.TypingIndicatorRow
-import io.github.trevarj.motd.ui.components.VoiceReviewWaveform
 import io.github.trevarj.motd.ui.components.avatarsHidden
 import io.github.trevarj.motd.ui.components.captureSurfaceBackdrop
 import io.github.trevarj.motd.ui.components.densityLabel
@@ -349,7 +343,6 @@ import io.github.trevarj.motd.ui.share.PendingShare
 import io.github.trevarj.motd.ui.share.callInviteFromSharedText
 import io.github.trevarj.motd.ui.share.sharedCallDraft
 import io.github.trevarj.motd.ui.theme.ConversationTypography
-import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
 import io.github.trevarj.motd.ui.theme.LocalCompactNickBrackets
 import io.github.trevarj.motd.ui.theme.LocalMessageBackgroundBlur
 import io.github.trevarj.motd.ui.theme.LocalMessageBackgroundOpacityPercent
@@ -359,8 +352,6 @@ import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdSizes
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
-import io.github.trevarj.motd.ui.theme.ensureContrast
-import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import io.github.trevarj.motd.ui.theme.spacingFor
 import kotlinx.coroutines.Dispatchers
@@ -2248,7 +2239,6 @@ internal fun ChatContent(
         }
         var shortcutsOpen by remember(traceBufferId) { mutableStateOf(false) }
         var composerOverlayOpen by remember { mutableStateOf(false) }
-        var voiceGestureHeld by remember(traceBufferId) { mutableStateOf(false) }
         val scheduleFocus = LocalFocusManager.current
         val scheduleKeyboard = LocalSoftwareKeyboardController.current
         var scheduledDraft by remember(traceBufferId) { mutableStateOf<ScheduledDraft?>(null) }
@@ -5091,7 +5081,7 @@ internal fun ChatContent(
                                         } else {
                                             null
                                         }
-                                    val dictationActive = dictationProjection?.active == true
+                                    val captureActive = dictationProjection?.active == true || voiceState.recording != null
                                     // Keyed on the buffer like the sibling composer state so the panel's held exit
                                     // content never leaks across a buffer switch.
                                     key(traceBufferId) {
@@ -5099,16 +5089,12 @@ internal fun ChatContent(
                                             state = voiceState,
                                             playbackState = audioPlaybackState,
                                             onDelete = onVoiceDelete,
-                                            onCancelRecording = onVoiceHoldCancel,
-                                            onStopRecording = onVoiceHoldStop,
                                             onSend = onVoiceSend,
                                             onPreview = { attachment -> onAudioToggle(AudioPlaybackRequest(attachment, null)) },
                                             onPreviewSeek = { attachment, positionMs -> onAudioSeek(attachment, positionMs) },
                                             onToggleEncryption = onVoiceToggleEncryption,
                                             onDestinationSelected = onVoiceDestinationSelected,
                                             onErrorDismissed = onVoiceErrorDismissed,
-                                            onSwitchToDictation = dictationProjection?.actions?.onStart?.takeUnless { dictationActive },
-                                            showRecordingControls = !voiceGestureHeld,
                                         )
                                     }
                                     // The buffer stays non-null while a rejoin animates the banner out, so the exiting
@@ -5189,9 +5175,9 @@ internal fun ChatContent(
                                     Composer(
                                         value = composerText,
                                         dictation = dictationProjection?.actions,
-                                        onAi = if (aiTextEnabled && !dictationActive && plainIrcText(composerText.text).isNotBlank()) onAiComposer else null,
+                                        onAi = if (aiTextEnabled && !captureActive && plainIrcText(composerText.text).isNotBlank()) onAiComposer else null,
                                         onValueChange = valueChange@{
-                                            if (dictationActive) return@valueChange
+                                            if (captureActive) return@valueChange
                                             val previousText = composerText.text
                                             composerText = it
                                             if (it.text != previousText) {
@@ -5204,7 +5190,7 @@ internal fun ChatContent(
                                             }
                                         },
                                         onSend = send@{
-                                            if (dictationActive) return@send
+                                            if (captureActive) return@send
                                             val text = composerText.text
                                             if (plainIrcText(text).isNotBlank() && !isEbooksSearchOnly(text)) {
                                                 if (isLongDraft(text) && !isPhotoAlbumDraft(text)) {
@@ -5246,10 +5232,10 @@ internal fun ChatContent(
                                             }
                                         },
                                         enabled = composerEnabled,
-                                        sendEnabled = !dictationActive && !isEbooksSearchOnly(composerText.text),
+                                        sendEnabled = !captureActive && !isEbooksSearchOnly(composerText.text),
                                         onSchedule =
                                             openSchedule.takeIf {
-                                                !dictationActive && showScheduleActions && buffer?.canScheduleMessage() == true &&
+                                                !captureActive && showScheduleActions && buffer?.canScheduleMessage() == true &&
                                                     plainIrcText(composerText.text).isNotBlank() && !isEbooksSearchOnly(composerText.text)
                                             },
                                         composerStyle = composerStyle,
@@ -5309,9 +5295,7 @@ internal fun ChatContent(
                                             voiceEnabled && voiceState.staged == null &&
                                                 (composerText.text.isBlank() || dictationProjection?.actions != null),
                                         voiceInputMode = dictation?.lastVoiceInputMode ?: VoiceInputMode.MESSAGE,
-                                        voiceRecording = voiceState.recording != null,
-                                        voiceAmplitudes = voiceState.recording?.amplitudes,
-                                        onVoiceGestureHeldChange = { voiceGestureHeld = it },
+                                        voiceRecording = voiceState.recording,
                                         onVoiceHoldStart = onVoiceHoldStart,
                                         onVoiceAccessibilityStart = onVoiceAccessibilityStart,
                                         onVoiceHoldStop = onVoiceHoldStop,
@@ -5321,12 +5305,12 @@ internal fun ChatContent(
                                         completionNetworkId = state.buffer?.networkId,
                                         completionSource = remember(traceBufferId, memberNicks, recentSpeakers, nickNormalizer, isChannelBuffer) { Any() },
                                         onAutocompletePick = {
-                                            if (!dictationActive) {
+                                            if (!captureActive) {
                                                 composerText = it
                                                 onDraftChanged(it.text)
                                             }
                                         },
-                                        keyboardShortcutsEnabled = ordinaryChat && !dictationActive,
+                                        keyboardShortcutsEnabled = ordinaryChat && !captureActive,
                                         onKeyboardOverlayChanged = { composerOverlayOpen = it },
                                         onFieldPositioned = sendTravel?.let { travel -> { bounds -> travel.fieldBounds = bounds } },
                                     )
@@ -5728,7 +5712,6 @@ internal fun ChatContent(
                                     }
                                 }
 
-                                val stagedVoicePlaybackId = voiceState.staged?.let { "voice:${it.file.toURI()}" }
                                 TimelineTopOverlays(
                                     modifier = Modifier.padding(top = padding.calculateTopPadding()),
                                     audioPlayer = {
@@ -5744,24 +5727,21 @@ internal fun ChatContent(
                                                 readAloudOptionsOpen = true
                                             },
                                         )
-                                        if (audioPlaybackState.activeId != stagedVoicePlaybackId) {
-                                            AudioMiniPlayer(
-                                                state = audioPlaybackState,
-                                                onToggle = onAudioToggleActive,
-                                                onCancelLoading = onAudioCancelLoading,
-                                                onRetry = onAudioRetry,
-                                                onDismiss = onAudioDismiss,
-                                                onSeek = { positionMs ->
-                                                    audioPlaybackState.attachment?.let { onAudioSeek(it, positionMs) }
-                                                },
-                                                onOpenOrigin = onOpenAudioOrigin,
-                                                onSpeed = { speed ->
-                                                    audioPlaybackState.attachment?.let { onAudioSpeed(it, speed) }
-                                                },
-                                                includeNetwork =
-                                                    audioPlaybackState.origin?.networkId != state.buffer?.networkId,
-                                            )
-                                        }
+                                        AudioMiniPlayer(
+                                            state = audioPlaybackState,
+                                            onToggle = onAudioToggleActive,
+                                            onCancelLoading = onAudioCancelLoading,
+                                            onRetry = onAudioRetry,
+                                            onDismiss = onAudioDismiss,
+                                            onSeek = { positionMs ->
+                                                audioPlaybackState.attachment?.let { onAudioSeek(it, positionMs) }
+                                            },
+                                            onOpenOrigin = onOpenAudioOrigin,
+                                            onSpeed = { speed ->
+                                                audioPlaybackState.attachment?.let { onAudioSpeed(it, speed) }
+                                            },
+                                            includeNetwork = audioPlaybackState.origin?.networkId != state.buffer?.networkId,
+                                        )
                                     },
                                     historyFailure = {
                                         TimelineHistorySyncFailure(
@@ -7407,8 +7387,6 @@ internal fun VoiceComposerPanel(
     state: VoiceMessageUiState,
     playbackState: AudioPlaybackState,
     onDelete: () -> Unit,
-    onCancelRecording: () -> Unit,
-    onStopRecording: () -> Unit,
     onSend: () -> Unit,
     onPreview: (AudioAttachment) -> Unit,
     onPreviewSeek: (AudioAttachment, Long) -> Unit,
@@ -7416,94 +7394,11 @@ internal fun VoiceComposerPanel(
     onDestinationSelected: (io.github.trevarj.motd.attachment.PasteBackendConfig?) -> Unit,
     onErrorDismissed: () -> Unit,
     modifier: Modifier = Modifier,
-    onSwitchToDictation: (() -> Unit)? = null,
-    showRecordingControls: Boolean = true,
 ) {
-    var destinationSheet by remember { mutableStateOf(false) }
-    val panelColor = MaterialTheme.colorScheme.secondaryContainer
-    val adjustPaletteReadability = LocalAdjustPaletteReadability.current
-    val recordingInkSeed = MaterialTheme.colorScheme.error
-    val recordingInk =
-        if (adjustPaletteReadability) {
-            remember(recordingInkSeed, panelColor) { ensureContrast(recordingInkSeed, listOf(panelColor)) }
-        } else {
-            MaterialTheme.colorScheme.readableForeground(recordingInkSeed, background = panelColor)
-        }
-    val previewInkSeed = MaterialTheme.colorScheme.primary
-    val previewInk =
-        if (adjustPaletteReadability) {
-            remember(previewInkSeed, panelColor) { ensureContrast(previewInkSeed, listOf(panelColor)) }
-        } else {
-            MaterialTheme.colorScheme.readableForeground(previewInkSeed, background = panelColor)
-        }
-    // Hold the last non-null panel models so the exit animation still has content to draw after
-    // the state field clears; live fields (state.sending, state.progress, playbackState) keep reading current
-    // state as before.
-    var lastRecording by remember { mutableStateOf(state.recording) }
-    state.recording?.let { lastRecording = it }
+    var destinationSheet by remember(state.staged?.file) { mutableStateOf(false) }
+    // Keep the preview visible during its exit, but read sending and playback state live.
     var lastStaged by remember { mutableStateOf(state.staged) }
     state.staged?.let { lastStaged = it }
-    AnimatedVisibility(
-        visible = state.recording != null && showRecordingControls,
-        enter =
-            expandVertically(animationSpec = MotdMotion.contentSize, expandFrom = Alignment.Top) +
-                fadeIn(MotdMotion.microFadeIn),
-        exit =
-            shrinkVertically(animationSpec = MotdMotion.contentSize, shrinkTowards = Alignment.Top) +
-                fadeOut(MotdMotion.microFadeOut),
-    ) {
-        val recording = lastRecording ?: return@AnimatedVisibility
-        val recordingStatus =
-            stringResource(if (recording.locked) R.string.voice_recording_locked_status else R.string.voice_recording_hold_status)
-        Surface(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .testTag("voice_recording_panel")
-                    .semantics {
-                        liveRegion = LiveRegionMode.Polite
-                        contentDescription = recordingStatus
-                    },
-            color = panelColor,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            tonalElevation = 3.dp,
-        ) {
-            Column {
-                HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
-                Row(
-                    Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    VoiceRecordingTrace(amplitudes = state.recording?.amplitudes, ink = recordingInk)
-                    Spacer(Modifier.weight(1f))
-                    if (recording.locked) {
-                        if (state.recording != null && onSwitchToDictation != null) {
-                            IconButton(onClick = onSwitchToDictation, modifier = Modifier.testTag("voice_switch_to_dictation")) {
-                                ComposerMicGlyph(
-                                    mode = VoiceInputMode.DICTATION,
-                                    contentDescription = stringResource(R.string.voice_recording_discard_and_dictate),
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                )
-                            }
-                        }
-                        IconButton(onClick = onCancelRecording, modifier = Modifier.testTag("voice_cancel_locked")) {
-                            Icon(Icons.Filled.Delete, stringResource(R.string.voice_recording_cancel))
-                        }
-                        IconButton(onClick = onStopRecording, modifier = Modifier.testTag("voice_stop_locked")) {
-                            Icon(Icons.Filled.Stop, stringResource(R.string.voice_recording_review), tint = recordingInk)
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier.size(48.dp).testTag("voice_lock_hint"),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Outlined.Lock, null, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
     AnimatedVisibility(
         visible = state.staged != null,
         enter =
@@ -7529,126 +7424,32 @@ internal fun VoiceComposerPanel(
                     waveform = staged.waveform,
                 )
             }
-        val previewActive = state.staged != null && playbackState.activeId == preview.playbackId
-        val previewPlaying = previewActive && playbackState.playing
-        val previewDurationMs = playbackState.durationMs?.takeIf { previewActive && it > 0 } ?: staged.durationMs
-        val previewPositionMs = playbackState.positionMs.takeIf { previewActive } ?: 0L
-        val previewLoading = previewActive && playbackState.loading
-        val previewError = playbackState.error.takeIf { previewActive }
-        val playbackAction =
-            when {
-                previewLoading -> Icons.Filled.Close to R.string.audio_cancel_loading
-                previewError != null -> Icons.Filled.Refresh to R.string.voice_review_retry
-                previewPlaying -> Icons.Filled.Pause to R.string.voice_review_pause
-                else -> Icons.Filled.PlayArrow to R.string.voice_review_play
-            }
-        Surface(
-            modifier = modifier.fillMaxWidth().testTag("voice_preview_panel"),
-            color = panelColor,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            tonalElevation = 3.dp,
-        ) {
+        AudioSplitDock(
+            attachment = preview,
+            playback = playbackState,
+            enabled = reviewEnabled,
+            onDismiss = onDelete,
+            onPlayback = { onPreview(preview) },
+            onSeek = { onPreviewSeek(preview, it) },
+            modifier = modifier.padding(vertical = 4.dp).testTag("voice_preview_panel").semantics { paneTitle = title },
+        ) { accent ->
             Column {
-                HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
-                Column(
-                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            stringResource(
-                                R.string.voice_review_time,
-                                formatAudioDuration(previewPositionMs),
-                                formatAudioDuration(previewDurationMs),
-                            ),
-                            style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr),
-                            color = previewInk,
+                VoiceUploadActions(
+                    staged = staged,
+                    accent = accent,
+                    enabled = reviewEnabled,
+                    onOptions = { destinationSheet = true },
+                    onSend = onSend,
+                )
+                if (state.sending && progress !is VoiceSendProgress.Complete) {
+                    val bar = Modifier.padding(horizontal = 24.dp, vertical = 4.dp).fillMaxWidth().testTag("voice_send_progress")
+                    if (progress is VoiceSendProgress.Uploading && progress.totalBytes != null && progress.totalBytes > 0) {
+                        LinearProgressIndicator(
+                            progress = { (progress.bytesSent.toFloat() / progress.totalBytes).coerceIn(0f, 1f) },
+                            modifier = bar,
                         )
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = { onPreview(preview) },
-                            enabled = reviewEnabled,
-                            modifier = Modifier.testTag("voice_preview_play"),
-                        ) {
-                            Icon(playbackAction.first, stringResource(playbackAction.second))
-                        }
-                        VoiceReviewWaveform(
-                            waveform = staged.waveform,
-                            positionMs = previewPositionMs,
-                            durationMs = previewDurationMs,
-                            speed = playbackState.speed,
-                            playing = reviewEnabled && previewPlaying && !previewLoading && previewError == null,
-                            canSeek = reviewEnabled && previewActive && playbackState.canSeek && !previewLoading && previewError == null,
-                            ink = previewInk,
-                            onSeek = { onPreviewSeek(preview, it) },
-                            modifier = Modifier.weight(1f).testTag("voice_preview_scrubber"),
-                        )
-                        IconButton(onClick = onDelete, enabled = reviewEnabled, modifier = Modifier.testTag("voice_delete")) {
-                            Icon(Icons.Filled.Delete, stringResource(R.string.voice_review_discard))
-                        }
-                    }
-                    if (previewError != null) {
-                        Text(
-                            previewError,
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = recordingInk,
-                        )
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TextButton(
-                            onClick = { destinationSheet = true },
-                            enabled = reviewEnabled,
-                            modifier = Modifier.weight(1f).testTag("voice_destination"),
-                            colors = readableTextButtonColors(background = panelColor),
-                        ) {
-                            Icon(Icons.Outlined.Tune, stringResource(R.string.voice_review_upload_options), modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    staged.destination?.backend?.label ?: AttachmentBackend.SOJU_FILEHOST.label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                                Text(
-                                    stringResource(if (staged.encrypted) R.string.voice_review_encrypted else R.string.voice_review_standard),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        }
-                        Button(onClick = onSend, enabled = reviewEnabled, modifier = Modifier.testTag("voice_send")) {
-                            Icon(Icons.Outlined.CloudUpload, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.voice_review_send))
-                        }
-                    }
-                    when (progress) {
-                        is VoiceSendProgress.Uploading -> {
-                            if (progress.totalBytes != null && progress.totalBytes > 0) {
-                                LinearProgressIndicator(
-                                    progress = { (progress.bytesSent.toFloat() / progress.totalBytes).coerceIn(0f, 1f) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            } else {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            }
-                        }
-
-                        null -> {
-                            if (state.sending) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        }
-
-                        is VoiceSendProgress.Complete -> {}
+                    } else {
+                        LinearProgressIndicator(modifier = bar)
                     }
                 }
             }
@@ -7673,25 +7474,107 @@ internal fun VoiceComposerPanel(
         }
     }
     state.error?.let { error ->
-        AlertDialog(
-            onDismissRequest = onErrorDismissed,
-            title = { Text(stringResource(R.string.voice_message_title)) },
-            text = {
-                Text(
-                    when (error) {
-                        is VoiceMessageError.Raw -> {
-                            error.detail
-                        }
+        val message =
+            when (error) {
+                is VoiceMessageError.Raw -> {
+                    error.detail
+                }
 
-                        is VoiceMessageError.Localized -> {
-                            val detail = error.argument ?: error.fallbackArgumentRes?.let { stringResource(it) }
-                            if (detail == null) stringResource(error.resourceId) else stringResource(error.resourceId, detail)
-                        }
-                    },
+                is VoiceMessageError.Localized -> {
+                    val detail = error.argument ?: error.fallbackArgumentRes?.let { stringResource(it) }
+                    if (detail == null) stringResource(error.resourceId) else stringResource(error.resourceId, detail)
+                }
+            }
+        if (state.staged != null) {
+            Surface(
+                modifier = Modifier.padding(horizontal = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.errorContainer,
+            ) {
+                Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(message, Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = onErrorDismissed, colors = readableTextButtonColors(background = MaterialTheme.colorScheme.errorContainer)) {
+                        Text(stringResource(R.string.action_ok))
+                    }
+                }
+            }
+        } else {
+            AlertDialog(
+                onDismissRequest = onErrorDismissed,
+                title = { Text(stringResource(R.string.voice_message_title)) },
+                text = { Text(message) },
+                confirmButton = { TextButton(onClick = onErrorDismissed, colors = readableTextButtonColors()) { Text(stringResource(R.string.action_ok)) } },
+            )
+        }
+    }
+}
+
+@Composable
+private fun VoiceUploadActions(
+    staged: StagedVoiceMessage,
+    accent: Color,
+    enabled: Boolean,
+    onOptions: () -> Unit,
+    onSend: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = LocalDensity.current.fontScale
+        val stack = maxWidth < 216.dp * scale
+        val showChevron = stack || maxWidth >= 260.dp * scale
+        val destination: @Composable (Modifier) -> Unit = { modifier ->
+            Row(
+                modifier =
+                    modifier
+                        .heightIn(min = MotdSizes.touchTarget)
+                        .testTag("voice_destination")
+                        .clickable(enabled = enabled, role = Role.Button, onClick = onOptions)
+                        .padding(start = 10.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    if (staged.encrypted) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                    stringResource(R.string.voice_review_upload_options),
+                    Modifier.size(18.dp),
+                    tint = accent,
                 )
-            },
-            confirmButton = { TextButton(onClick = onErrorDismissed, colors = readableTextButtonColors()) { Text(stringResource(R.string.action_ok)) } },
-        )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        staged.destination?.backend?.label ?: AttachmentBackend.SOJU_FILEHOST.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        stringResource(if (staged.encrypted) R.string.voice_review_encrypted else R.string.voice_review_standard),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                if (showChevron) Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(16.dp))
+            }
+        }
+        val send: @Composable (Modifier) -> Unit = { modifier ->
+            Button(
+                onClick = onSend,
+                enabled = enabled,
+                modifier = modifier.heightIn(min = MotdSizes.touchTarget).testTag("voice_send"),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Icon(Icons.Outlined.CloudUpload, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.voice_review_send), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (stack) {
+            Column {
+                destination(Modifier.fillMaxWidth().padding(vertical = 4.dp))
+                send(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                destination(Modifier.weight(0.58f))
+                send(Modifier.weight(0.42f))
+            }
+        }
     }
 }
 

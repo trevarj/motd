@@ -12,11 +12,17 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
@@ -24,6 +30,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -172,9 +179,8 @@ class ComposerMotionUiTest {
                     onValueChange = { draft = it },
                     onSend = {},
                     enabled = true,
-                    // No pill rim or provisional words: only the label can change these pixels.
                     composerStyle = ComposerStyle.LARGE,
-                    dictation = ComposerDictationActions({}, { finishing = true }, {}, !finishing, finishing),
+                    dictation = ComposerDictationActions({ false }, { finishing = true }, {}, !finishing, finishing),
                 )
             }
         }
@@ -183,7 +189,7 @@ class ComposerMotionUiTest {
     private fun hasListeningGlyphShimmer(): Boolean {
         val layouts = mutableListOf<TextLayoutResult>()
         compose
-            .onNodeWithTag("composer_dictation_status")
+            .onNodeWithTag("composer_dictation_listening_hint")
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
         return layouts
             .single()
@@ -194,34 +200,69 @@ class ComposerMotionUiTest {
     }
 
     @Test
-    fun listeningLightIsOnOneLiveRegionAndIsRemovedWhileFinishing() {
+    fun listeningLightGivesWayToProgressInTheStopSlot() {
         mountDictation()
         val resources = RuntimeEnvironment.getApplication().resources
-        val status = compose.onNodeWithTag("composer_dictation_status")
+        val hint = compose.onNodeWithTag("composer_dictation_listening_hint")
+        val panel = compose.onNodeWithTag("composer_dictation_panel")
         val stop = compose.onNodeWithTag("composer_dictation_stop")
-        val cancel = compose.onNodeWithTag("composer_dictation_cancel")
-        status.assertTextEquals(resources.getString(R.string.composer_dictation_listening))
-        val live = status.fetchSemanticsNode()
-        assertEquals(LiveRegionMode.Polite, live.config[SemanticsProperties.LiveRegion])
+        val cancel = compose.onNodeWithTag("composer_voice_discard")
+        val listening = resources.getString(R.string.composer_dictation_listening)
+        hint.assertTextEquals(listening).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+        panel.assertContentDescriptionEquals(listening)
+        assertEquals(LiveRegionMode.Polite, panel.fetchSemanticsNode().config[SemanticsProperties.LiveRegion])
         val stopBounds = stop.fetchSemanticsNode().boundsInRoot
         val cancelBounds = cancel.fetchSemanticsNode().boundsInRoot
         assertTrue(hasListeningGlyphShimmer())
 
         stop.performClick()
-        status.assertTextEquals(resources.getString(R.string.composer_dictation_finishing))
-        assertEquals(live.id, status.fetchSemanticsNode().id)
+        val finishing = resources.getString(R.string.composer_dictation_finishing)
+        hint.assertDoesNotExist()
+        compose.onNodeWithText(finishing).assertDoesNotExist()
+        panel.assertContentDescriptionEquals(finishing)
+        assertEquals(LiveRegionMode.Polite, panel.fetchSemanticsNode().config[SemanticsProperties.LiveRegion])
+        stop.assertIsNotEnabled().assertHasNoClickAction().assertRangeInfoEquals(ProgressBarRangeInfo.Indeterminate)
         assertEquals(stopBounds, stop.fetchSemanticsNode().boundsInRoot)
         assertEquals(cancelBounds, cancel.fetchSemanticsNode().boundsInRoot)
-        assertFalse(hasListeningGlyphShimmer())
     }
 
     @Test
     fun listeningLightDoesNotAnimateWhenTheSystemDisablesMotion() {
         scale.scaleFactor = 0f
         mountDictation()
-        val status = compose.onNodeWithTag("composer_dictation_status")
-        status.assertTextEquals(RuntimeEnvironment.getApplication().resources.getString(R.string.composer_dictation_listening))
+        compose
+            .onNodeWithTag("composer_dictation_listening_hint")
+            .assertTextEquals(RuntimeEnvironment.getApplication().resources.getString(R.string.composer_dictation_listening))
         assertFalse(hasListeningGlyphShimmer())
+    }
+
+    @Test
+    fun lockedCaptureBreathesInsideAFixedRedTargetAndSettlesWithReducedMotion() {
+        compose.mainClock.autoAdvance = false
+        mountDictation()
+        compose.mainClock.advanceTimeBy(200)
+        val lock = compose.onNodeWithTag("composer_voice_lock").assertIsSelected().assertHasNoClickAction()
+        val bounds = lock.fetchSemanticsNode().boundsInRoot
+        val before = lock.captureToImage().asAndroidBitmap()
+        compose.mainClock.advanceTimeBy(480)
+        assertFalse(before.sameAs(lock.captureToImage().asAndroidBitmap()))
+        compose.runOnIdle { scale.scaleFactor = 0f }
+        compose.mainClock.advanceTimeBy(64)
+        val still = lock.captureToImage().asAndroidBitmap()
+        assertTrue(
+            (0 until still.height).any { y ->
+                (0 until still.width).any { x ->
+                    val color = still.getColor(x, y)
+                    color.red() > maxOf(color.green(), color.blue()) + 0.15f
+                }
+            },
+        )
+        compose.mainClock.advanceTimeBy(600)
+        assertEquals(bounds, lock.fetchSemanticsNode().boundsInRoot)
+        assertTrue(still.sameAs(lock.captureToImage().asAndroidBitmap()))
+        compose.onNodeWithTag("composer_dictation_stop").performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(64)
+        lock.assertDoesNotExist()
     }
 
     @Test

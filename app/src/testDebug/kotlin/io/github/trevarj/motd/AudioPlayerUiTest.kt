@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
@@ -26,11 +27,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -48,7 +51,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -693,8 +699,46 @@ class AudioPlayerUiTest {
         }
     }
 
-    @Test fun mini_player_scrubber_uses_the_full_player_height() {
+    private fun assertMiniRail(
+        voice: Boolean,
+        rtl: Boolean,
+    ) {
+        val band = compose.onNodeWithTag("audio_mini_player").assertHeightIsEqualTo(48.dp).getUnclippedBoundsInRoot()
+        val shell = compose.onNodeWithTag("audio_mini_shell").assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
+        assertTrue(shell.top > band.top && shell.bottom < band.bottom)
+        val slots =
+            buildList {
+                addAll(listOf("toggle", "context", "scrubber", "time"))
+                if (voice) add("speed")
+                add("close")
+            }
+        val bounds =
+            slots.map { slot ->
+                val node = compose.onNodeWithTag("audio_mini_$slot").assertIsDisplayed()
+                if (slot != "time") node.assertHeightIsEqualTo(48.dp).assertWidthIsAtLeast(48.dp)
+                node.getUnclippedBoundsInRoot().also {
+                    assertTrue("$slot outside player", it.left >= band.left && it.right <= band.right && it.top >= band.top && it.bottom <= band.bottom)
+                }
+            }
+        for ((first, next) in bounds.zipWithNext()) {
+            assertTrue("overlapping or reversed slots: $bounds", if (rtl) first.left >= next.right else first.right <= next.left)
+        }
+        val play = compose.onNodeWithTag("audio_mini_play_face", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val close = compose.onNodeWithTag("audio_mini_close_face", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        for (cap in listOf(play, close)) {
+            assertEquals(shell.top.value, cap.top.value, 0.5f)
+            assertEquals(shell.bottom.value, cap.bottom.value, 0.5f)
+            assertEquals(36f, (cap.right - cap.left).value, 0.5f)
+        }
+        assertEquals(shell.left.value, (if (rtl) close else play).left.value, 0.5f)
+        assertEquals(shell.right.value, (if (rtl) play else close).right.value, 0.5f)
+    }
+
+    @Test fun mini_player_keeps_all_targets_in_one_band_and_opens_origin_and_details() {
         val attachment = audio().copy(voice = true, waveform = AudioWaveform(listOf(0, 31, 0)))
+        val origin = audioOrigin(isSelf = false)
+        var opened: AudioPlaybackOrigin? = null
+        var toggles = 0
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 AudioMiniPlayer(
@@ -707,31 +751,163 @@ class AudioPlayerUiTest {
                             playing = true,
                             canSeek = true,
                             waveform = attachment.waveform,
+                            origin = origin,
                         ),
-                    onToggle = {},
+                    onToggle = { toggles++ },
                     onCancelLoading = {},
                     onRetry = {},
                     onDismiss = {},
                     onSeek = {},
-                    onOpenOrigin = {},
+                    onOpenOrigin = { opened = it },
                 )
             }
         }
 
-        val scrubberBounds = compose.onNodeWithTag("audio_mini_scrubber").getUnclippedBoundsInRoot()
-        val scrubberHeight = scrubberBounds.bottom - scrubberBounds.top
-        assertTrue("scrubber touch height was $scrubberHeight", scrubberHeight >= 48.dp)
-        val bannerBounds = compose.onNodeWithTag("audio_mini_player").getUnclippedBoundsInRoot()
-        val bannerHeight = bannerBounds.bottom - bannerBounds.top
-        assertTrue("mini player height was $bannerHeight", bannerHeight >= 48.dp)
-        compose.onNodeWithTag("audio_mini_radial_wave", useUnmergedTree = true).assertIsDisplayed()
+        assertMiniRail(voice = true, rtl = false)
+        compose.onNodeWithText("0:30 / 1:00").assertIsDisplayed()
+        compose.onNodeWithContentDescription("alice · #voice").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Pause audio").performClick()
+        compose.runOnIdle {
+            assertEquals(1, toggles)
+            assertNull(opened)
+        }
+        val source = compose.onNodeWithTag("audio_mini_context")
+        source.performClick()
+        compose.runOnIdle {
+            assertEquals(origin, opened)
+            opened = null
+        }
+        source.performTouchInput { longClick() }
+        compose.onNode(isDialog()).assertIsDisplayed()
+        compose.runOnIdle { assertNull(opened) }
     }
 
-    @Test fun mini_player_error_disables_seek_until_recovery() {
-        val attachment = audio()
+    @Test fun narrow_rtl_voice_keeps_full_time_accessible_and_compacts_numbers_without_clipping() {
+        val item = voiceAudio().copy(encrypted = true)
+        val origin = audioOrigin(isSelf = false).copy(sender = "very-long-sender-name")
+        var large by mutableStateOf(false)
+        val seeks = mutableListOf<Long>()
+        var speed: Float? = null
+        var toggles = 0
+        var closes = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                    LocalDensity provides Density(LocalDensity.current.density, if (large) 2f else 1f),
+                ) {
+                    AudioMiniPlayer(
+                        state =
+                            AudioPlaybackState(
+                                activeId = item.playbackId,
+                                attachment = item,
+                                durationMs = if (large) 3_720_000L else 60_000L,
+                                positionMs = if (large) 3_615_000L else 15_000L,
+                                speed = 1.5f,
+                                origin = origin,
+                                canSeek = true,
+                            ),
+                        onToggle = { toggles++ },
+                        onCancelLoading = {},
+                        onRetry = {},
+                        onDismiss = { closes++ },
+                        onSeek = { seeks += it },
+                        onOpenOrigin = {},
+                        onSpeed = { speed = it },
+                        modifier = Modifier.width(320.dp),
+                    )
+                }
+            }
+        }
+        for (enlarged in listOf(false, true)) {
+            compose.runOnIdle { large = enlarged }
+            assertMiniRail(voice = true, rtl = true)
+            compose.onNodeWithContentDescription("very-long-sender-name · #voice").assertIsDisplayed()
+            compose.onNodeWithContentDescription(if (enlarged) "1:00:15 / 1:02:00" else "0:15 / 1:00").assertIsDisplayed()
+            for (value in listOf(if (enlarged) "1:00:15" else "0:15", "1.5x")) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                compose.onNodeWithText(value, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val layout = layouts.single()
+                assertFalse("$value clipped", layout.hasVisualOverflow)
+                assertEquals(1, layout.lineCount)
+                assertEquals(ResolvedTextDirection.Ltr, layout.getParagraphDirection(0))
+            }
+        }
+        compose.onNodeWithContentDescription("Play audio").performTouchInput { click(Offset(center.x, 2f)) }
+        compose.onNodeWithTag("audio_mini_scrubber").performTouchInput { click(Offset(width * 0.25f, center.y)) }
+        compose.onNodeWithTag("audio_mini_speed").performTouchInput { click() }
+        compose.onNodeWithTag("audio_mini_close").performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(1, toggles)
+            assertEquals(listOf(2_790_000L), seeks)
+            assertEquals(2f, speed)
+            assertEquals(1, closes)
+        }
+    }
+
+    @Test fun narrow_rtl_remote_track_seeks_without_peaks_then_draws_received_peaks_and_hides_local_preview() {
+        val item = audio()
         var state by mutableStateOf(
-            AudioPlaybackState(activeId = attachment.playbackId, attachment = attachment, durationMs = 60_000, error = "Failed"),
+            AudioPlaybackState(
+                activeId = item.playbackId,
+                attachment = item,
+                durationMs = 60_000,
+                positionMs = 15_000,
+                canSeek = true,
+            ),
         )
+        var seek = -1L
+        var closes = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                    LocalDensity provides Density(LocalDensity.current.density, 2f),
+                ) {
+                    Box(Modifier.width(300.dp)) {
+                        AudioMiniPlayer(
+                            state = state,
+                            onToggle = {},
+                            onCancelLoading = {},
+                            onRetry = {},
+                            onDismiss = { closes++ },
+                            onSeek = { seek = it },
+                            onOpenOrigin = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("audio_mini_speed").assertDoesNotExist()
+        val close = compose.onNodeWithTag("audio_mini_close")
+        assertMiniRail(voice = false, rtl = true)
+        val track = compose.onNodeWithTag("audio_mini_scrubber")
+        val flat = track.captureToImage().asAndroidBitmap()
+        val x = flat.width / 2
+        val inset = flat.height / 4
+        val rows = (inset until flat.height - inset).count { flat.getPixel(x, it) != flat.getPixel(x, inset) }
+        assertTrue("fallback track was $rows px tall", rows in 1..with(compose.density) { 6.dp.roundToPx() })
+        track.performTouchInput { click(Offset(width * 0.25f, center.y)) }
+        compose.runOnIdle { assertEquals(45_000L, seek) }
+        track.performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(0.5f)) }
+        compose.runOnIdle {
+            assertEquals(30_000L, seek)
+            state = state.copy(waveform = AudioWaveform(listOf(2, 31, 7)))
+        }
+        assertFalse(flat.sameAs(track.captureToImage().asAndroidBitmap()))
+        close.performClick()
+        compose.runOnIdle {
+            assertEquals(1, closes)
+            val preview = voiceAudio("file:/cache/preview.ogg")
+            state = AudioPlaybackState(activeId = preview.playbackId, attachment = preview)
+        }
+        compose.onNodeWithTag("audio_mini_player").assertDoesNotExist()
+    }
+
+    @Test fun mini_drag_does_not_transfer_to_a_new_attachment_or_survive_loss_of_seekability() {
+        val first = audio().copy(durationMs = 60_000)
+        val second = first.copy(url = "https://files.example/other.ogg")
+        var state by mutableStateOf(AudioPlaybackState(activeId = first.playbackId, attachment = first, canSeek = true))
         val seeks = mutableListOf<Long>()
         compose.setContent {
             MotdTheme(dynamicColor = false) {
@@ -746,7 +922,75 @@ class AudioPlayerUiTest {
                 )
             }
         }
+        val track = compose.onNodeWithTag("audio_mini_scrubber")
+        track.performTouchInput { down(Offset(width * 0.25f, center.y)) }
+        compose.onNodeWithText("0:15 / 1:00").assertIsDisplayed()
+        track.performTouchInput { cancel() }
+        compose.onNodeWithText("0:00 / 1:00").assertIsDisplayed()
+        compose.runOnIdle { assertTrue(seeks.isEmpty()) }
+
+        track.performTouchInput { down(center) }
+        compose.runOnIdle { state = state.copy(activeId = second.playbackId, attachment = second) }
+        track.performTouchInput { up() }
+        compose.runOnIdle { assertTrue(seeks.isEmpty()) }
+
+        track.performTouchInput { down(center) }
+        compose.runOnIdle { state = state.copy(canSeek = false, loading = true) }
+        track.assertIsNotEnabled()
+        compose.runOnIdle { state = state.copy(canSeek = true, loading = false) }
+        track.performTouchInput { up() }
+        compose.runOnIdle { assertTrue(seeks.isEmpty()) }
+
+        track.performTouchInput { down(Offset(width * 0.25f, center.y)) }
+        track.performTouchInput { moveTo(Offset(width * 0.75f, center.y)) }
+        compose.onNodeWithText("0:45 / 1:00").assertIsDisplayed()
+        compose.runOnIdle { assertTrue(seeks.isEmpty()) }
+        track.performTouchInput { up() }
+        compose.runOnIdle { assertEquals(listOf(45_000L), seeks) }
+    }
+
+    @Test fun mini_player_error_disables_seek_until_recovery() {
+        val attachment = audio()
+        var state by mutableStateOf(
+            AudioPlaybackState(activeId = attachment.playbackId, attachment = attachment, durationMs = 60_000, error = "Failed"),
+        )
+        val seeks = mutableListOf<Long>()
+        var retries = 0
+        var cancellations = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                AudioMiniPlayer(
+                    state = state,
+                    onToggle = { error("Unprepared media must not toggle") },
+                    onCancelLoading = { cancellations++ },
+                    onRetry = { retries++ },
+                    onDismiss = {},
+                    onSeek = { seeks += it },
+                    onOpenOrigin = {},
+                )
+            }
+        }
         val scrubber = compose.onNodeWithTag("audio_mini_scrubber", useUnmergedTree = true)
+        compose.onNodeWithTag("audio_mini_player").assertHeightIsEqualTo(48.dp)
+        compose
+            .onNodeWithContentDescription("Retry audio")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Couldn’t play"))
+            .assertTouchHeightIsEqualTo(48.dp)
+            .assertTouchWidthIsEqualTo(48.dp)
+            .performClick()
+        compose.runOnIdle {
+            assertEquals(1, retries)
+            state = state.copy(error = null, loading = true, loadingFraction = 0.2f)
+        }
+        compose
+            .onNodeWithContentDescription("Cancel audio loading")
+            .assertTouchHeightIsEqualTo(48.dp)
+            .assertTouchWidthIsEqualTo(48.dp)
+            .performClick()
+        compose.runOnIdle {
+            assertEquals(1, cancellations)
+            state = state.copy(loading = false, loadingFraction = null, error = "Failed")
+        }
         scrubber
             .assertIsNotEnabled()
             .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetProgress))
@@ -793,7 +1037,6 @@ class AudioPlayerUiTest {
             }
         }
 
-        compose.onAllNodesWithTag("audio_mini_radial_wave", useUnmergedTree = true).assertCountEquals(0)
         compose.onAllNodesWithTag("audio_player_radial_wave", useUnmergedTree = true).assertCountEquals(0)
         compose.onAllNodesWithTag("audio_speed").assertCountEquals(0)
         compose.onNodeWithTag("audio_mini_speed").assertIsDisplayed().performClick()

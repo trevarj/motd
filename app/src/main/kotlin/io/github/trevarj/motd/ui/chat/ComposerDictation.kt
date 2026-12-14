@@ -76,9 +76,11 @@ internal fun rememberDictationProjection(
         dictation.cancel()
     }
 
-    fun startSession() {
+    fun startSession(): Boolean {
         dictation.start()
-        if (dictation.state.value == DictationState.Idle) anchor = null
+        val accepted = dictation.state.value is DictationState.Listening
+        if (!accepted) anchor = null
+        return accepted
     }
 
     val permission =
@@ -152,17 +154,21 @@ internal fun rememberDictationProjection(
         } else {
             ComposerDictationActions(
                 onStart = {
-                    if (modelAvailable && foreground && displayedState == DictationState.Idle && !awaitingPermission && !grantedPermission) {
+                    if (modelAvailable && foreground && dictation.state.value == DictationState.Idle && !awaitingPermission && !grantedPermission) {
                         anchor = value.copy(composition = null)
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                             startSession()
                         } else {
                             awaitingPermission = true
                             permission.launch(Manifest.permission.RECORD_AUDIO)
+                            // A later grant starts hands-free, never a hold on the old pointer.
+                            false
                         }
+                    } else {
+                        false
                     }
                 },
-                onStop = dictation.stop,
+                onStop = { if (dictation.state.value is DictationState.Listening) dictation.stop() },
                 onCancel = ::cancel,
                 listening = listening,
                 finishing = finishing,
@@ -171,8 +177,10 @@ internal fun rememberDictationProjection(
                 onSwitchToVoice =
                     if (listening && modelAvailable && foreground && onSwitchToVoiceRecording != null) {
                         {
-                            cancel()
-                            onSwitchToVoiceRecording()
+                            if (dictation.state.value is DictationState.Listening) {
+                                cancel()
+                                onSwitchToVoiceRecording()
+                            }
                         }
                     } else {
                         null

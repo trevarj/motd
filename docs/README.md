@@ -281,21 +281,39 @@ Transcription may first need to retrieve the original audio from its host. The
 limits are 15 minutes and 100 MiB. You can turn off transcript caching or clear
 saved transcripts in Local AI. Transcripts for encrypted audio are not cached.
 
+Press and hold the microphone to record a voice message. A quick tap does
+nothing. The composer reshapes around the microphone and its edge reacts to
+your voice. Release at the microphone to open the recording preview.
+To lock and keep recording hands-free, drag up and release on the highlighted
+lock. To discard, drag left and release on the trash button. Slide back to the
+microphone to clear the selection. The directions mirror in right-to-left
+layouts. Lock and discard work even when Voice Transcription is off or English
+Fast is unavailable.
+
+After you lock, the controls stay in place, the closed lock pulses red, and
+the microphone becomes **Stop**. Stop opens the recording preview without
+sending it. Use the waveform to review the recording, and check the upload
+destination and encryption before tapping **Send voice**. The separate trash
+button discards the recording.
+
 With **Voice Transcription** enabled and **English Fast** ready, the microphone
-badge shows the last input mode you used: a waveform for voice messages or text
-lines for dictation. Tap to start that mode hands-free, or hold to capture while
-you press. While holding, the composer reshapes around the microphone. Drag up
-to lock, diagonally to switch modes, or left to the trash to discard. Release
-on the highlighted button to confirm, or slide back to the microphone to clear
-the selection. In right-to-left layouts, these directions mirror. In hands-free
-mode, tap the other mode’s icon to switch. Switching discards the current capture
-but keeps any text you typed before dictating. With Voice Transcription off or
-English Fast unavailable, the microphone works as a normal voice recorder.
+badge shows the last mode you used: a waveform for voice messages or text lines
+for dictation. Press and hold to start that mode. Release at the microphone to
+finish dictation or review a voice message, or drag up and release on the lock
+to continue hands-free. Drag diagonally while holding, or tap the other mode’s
+icon once locked, to switch. Switching discards the current capture but keeps
+any text you typed before dictating.
+
+With a screen reader, keyboard, or D-pad, activate the microphone to start
+hands-free. When both modes are available, screen readers also offer an action
+to start the other mode.
 
 Dictation is English-only and works offline, even if you use Whisper for voice
-messages. Starting dictation leaves the keyboard as it is. **Stop dictation**
-puts the result in your editable draft; **Cancel dictation** keeps the original
-draft. Dictation does not send a message or retain a voice recording.
+messages. The composer grows a shoulder around the capture controls while the
+draft and keyboard stay in place. The trash control replaces the attachment
+button. **Stop dictation** puts the result in your editable draft; **Cancel
+dictation** keeps the original draft. Dictation does not send a message or retain
+a voice recording.
 
 For a nonblank draft, tap the wand in the composer, then choose **Fix**, **Rewrite**,
 or **Translate**. Rewrite includes Formal, Business, Silly, and your saved styles.

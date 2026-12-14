@@ -136,9 +136,11 @@ internal fun Modifier.waveformSeek(
     description: String,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
+    onValueChangeCancelled: (() -> Unit)? = null,
 ): Modifier {
     val changeValue = rememberUpdatedState(onValueChange)
     val finishChange = rememberUpdatedState(onValueChangeFinished)
+    val cancelChange = rememberUpdatedState(onValueChangeCancelled)
     return semantics {
         contentDescription = description
         progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
@@ -154,22 +156,29 @@ internal fun Modifier.waveformSeek(
     }.pointerInput(enabled) {
         if (!enabled) return@pointerInput
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
+            val cancel = cancelChange.value
+            val down = awaitFirstDown(requireUnconsumed = cancel != null)
 
             fun update(x: Float) {
                 changeValue.value((x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
             }
-            update(down.position.x)
-            down.consume()
-            var pressed = true
-            while (pressed) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                update(change.position.x)
-                pressed = change.pressed
-                change.consume()
+            var released = false
+            try {
+                update(down.position.x)
+                down.consume()
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                    if (cancel != null && (change == null || change.isConsumed)) return@awaitEachGesture
+                    if (change == null) break
+                    update(change.position.x)
+                    change.consume()
+                    if (!change.pressed) break
+                }
+                released = true
+                finishChange.value()
+            } finally {
+                if (!released) cancel?.invoke()
             }
-            finishChange.value()
         }
     }
 }

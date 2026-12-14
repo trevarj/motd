@@ -335,7 +335,7 @@ internal fun ChatListScreen(
             onCancel = viewModel::cancelCommunity,
         )
     }
-    val audioPlaybackState by audioViewModel.state.collectAsStateWithLifecycle()
+    val audioPlaybackState = audioViewModel.state.collectAsStateWithLifecycle().value
     // Collected once here, outside the ChatListState combine (see ChatListViewModel), so a
     // buffer's sync transition recomposes only its own row rather than the whole list.
     val syncIndicators by viewModel.syncIndicators.collectAsStateWithLifecycle()
@@ -397,7 +397,7 @@ internal fun ChatListScreen(
         onAudioCancelLoading = audioViewModel::cancelLoading,
         onAudioRetry = audioViewModel::retry,
         onAudioDismiss = audioViewModel::dismiss,
-        onAudioSeek = audioViewModel::seek,
+        onAudioSeek = { position -> audioPlaybackState.activeId?.let { audioViewModel.seek(it, position) } },
         onAudioSpeed = audioViewModel::setSpeed,
         onOpenAudioOrigin = onOpenAudioOrigin,
         onOpenBuffer = onOpenBuffer,
@@ -1234,7 +1234,8 @@ internal fun ChatListContent(
                 val stationaryHeaderHeight = with(density) { stationaryHeaderHeightPx.toDp() }
                 val folderHeaderHeight = with(density) { folderHeaderHeightPx.toDp() }
                 val headerOffset = topBarPadding + stationaryHeaderHeight
-                val listTopPaddingPx = with(density) { headerOffset.roundToPx() } + if (folderTabsVisible) folderHeaderHeightPx else 0
+                val headerBottom = headerOffset + if (folderTabsVisible) folderHeaderHeight else 0.dp
+                val listTopPaddingPx = with(density) { headerBottom.roundToPx() }
                 Box(
                     modifier =
                         Modifier.fillMaxSize().padding(
@@ -1267,7 +1268,7 @@ internal fun ChatListContent(
                                     },
                                 modifier =
                                     Modifier
-                                        .padding(top = headerOffset + if (folderTabsVisible) folderHeaderHeight else 0.dp)
+                                        .padding(top = headerBottom)
                                         .then(if (filterUnread) Modifier.testTag("chatlist_unread_empty") else Modifier),
                                 actionLabel =
                                     when {
@@ -1416,18 +1417,20 @@ internal fun ChatListContent(
                         }
                         communityInvitation()
                     }
-                    AudioMiniPlayer(
-                        state = audioPlaybackState,
-                        onToggle = onAudioToggle,
-                        onCancelLoading = onAudioCancelLoading,
-                        onRetry = onAudioRetry,
-                        onDismiss = onAudioDismiss,
-                        onSeek = onAudioSeek,
-                        onOpenOrigin = onOpenAudioOrigin,
-                        onSpeed = onAudioSpeed,
-                        includeNetwork = state.networks.size > 1,
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = topBarPadding),
-                    )
+                    if (selectedBufferId == null) {
+                        AudioMiniPlayer(
+                            state = audioPlaybackState,
+                            onToggle = onAudioToggle,
+                            onCancelLoading = onAudioCancelLoading,
+                            onRetry = onAudioRetry,
+                            onDismiss = onAudioDismiss,
+                            onSeek = onAudioSeek,
+                            onOpenOrigin = onOpenAudioOrigin,
+                            onSpeed = onAudioSpeed,
+                            includeNetwork = state.networks.size > 1,
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = headerBottom),
+                        )
+                    }
                 }
             }
         }

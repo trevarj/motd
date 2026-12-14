@@ -106,6 +106,7 @@ import io.github.trevarj.motd.irc.format.IRC_RESET
 import io.github.trevarj.motd.irc.format.IrcColor
 import io.github.trevarj.motd.irc.format.IrcTextStyle
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
+import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
 import io.github.trevarj.motd.ui.chat.assertEmojiCategoryVisible
 import io.github.trevarj.motd.ui.chat.emojiScrollPosition
 import io.github.trevarj.motd.ui.chat.findEmoji
@@ -2189,7 +2190,7 @@ class ComposerUiTest {
 
     @Test
     @Config(qualifiers = "ur-rPK-ldrtl-w411dp-h891dp")
-    fun urduVoiceHoldCancelsOnRightwardDrag() {
+    fun urduVoiceHoldCancelsOnReleaseOverRightHandTrash() {
         var holds = 0
         var cancels = 0
         var stops = 0
@@ -2209,13 +2210,23 @@ class ComposerUiTest {
         }
         val voice = compose.onNodeWithTag("chat_composer_voice")
         val field = compose.onNodeWithTag("chat_composer_field")
-        assertTrue(voice.fetchSemanticsNode().boundsInRoot.right <= field.fetchSemanticsNode().boundsInRoot.left)
+        val button = voice.fetchSemanticsNode().boundsInRoot
+        assertTrue(button.right <= field.fetchSemanticsNode().boundsInRoot.left)
         voice.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(1_000)
-        compose.onNodeWithTag("composer_voice_hold").performTouchInput {
-            moveBy(Offset(80.dp.toPx(), 0f))
-            up()
-        }
+        val trash = compose.onNodeWithTag("composer_voice_discard")
+        val target =
+            trash
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .center
+        assertTrue(target.x > button.right)
+        val hold = compose.onNodeWithTag("composer_voice_hold")
+        hold.performTouchInput { moveBy(target - button.center) }
+        trash.assertIsSelected()
+        compose.runOnIdle { assertEquals(0, cancels) }
+        hold.performTouchInput { up() }
         compose.runOnIdle {
             assertEquals(1, holds)
             assertEquals(1, cancels)
@@ -2229,7 +2240,7 @@ class ComposerUiTest {
         var stops = 0
         var holds = 0
         var pixelsPerDp = 0f
-        val recording = mutableStateOf(false)
+        val recording = mutableStateOf<VoiceRecordingUi?>(null)
         val enabled = mutableStateOf(true)
         val voiceEnabled = mutableStateOf(true)
         val style = mutableStateOf(ComposerStyle.COMFORTABLE)
@@ -2246,15 +2257,15 @@ class ComposerUiTest {
                     composerStyle = style.value,
                     onVoiceAccessibilityStart = {
                         starts++
-                        recording.value = true
+                        recording.value = VoiceRecordingUi(elapsedMs = 0L, locked = true)
                     },
                     onVoiceHoldStart = {
                         holds++
-                        recording.value = true
+                        recording.value = VoiceRecordingUi(elapsedMs = 0L, locked = false)
                     },
                     onVoiceHoldStop = {
                         stops++
-                        recording.value = false
+                        recording.value = null
                     },
                 )
             }
@@ -2286,7 +2297,11 @@ class ComposerUiTest {
         compose.waitForIdle()
         compose.runOnIdle { assertEquals(1, starts) }
 
-        compose.onNodeWithTag("chat_composer_voice").performClick()
+        compose.onNodeWithTag("composer_voice_switch").assertDoesNotExist()
+        compose.onNodeWithTag("composer_voice_lock").assertIsSelected().assertHasNoClickAction()
+        compose.onNodeWithTag("composer_voice_discard").assertHasClickAction()
+        compose.onNodeWithTag("chat_composer_send").assertDoesNotExist()
+        compose.onNodeWithTag("voice_stop_locked").assertHasClickAction().performTouchInput { click() }
         compose.waitForIdle()
         compose.runOnIdle {
             assertEquals(1, starts)

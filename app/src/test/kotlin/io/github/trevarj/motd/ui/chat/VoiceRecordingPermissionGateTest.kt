@@ -26,6 +26,15 @@ class VoiceRecordingPermissionGateTest {
     }
 
     @Test
+    fun permissionDialogInterruptingAHoldLeavesHandsFreeControls() {
+        val starts = mutableListOf<Boolean>()
+        val gate = VoiceRecordingPermissionGate({ false }, { starts += it }, {})
+        assertTrue(gate.start(locked = false))
+        gate.onPermissionResult(granted = true)
+        assertEquals(listOf(true), starts)
+    }
+
+    @Test
     fun repeatedPendingSemanticStart_requestsOnceAndStartsLockedOnce() {
         var starts = 0
         var locked: Boolean? = null
