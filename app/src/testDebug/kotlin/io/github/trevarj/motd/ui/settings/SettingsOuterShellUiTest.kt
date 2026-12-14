@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -72,6 +73,8 @@ class SettingsOuterShellUiTest {
                     onSetColor = { _, _ -> },
                     onUpdateFoolPreferences = { _, _ -> },
                     onRenameFool = { _, _ -> error("Friends must not offer fool renaming") },
+                    onRemoveFoolAccount = { _, _ -> error("Friends must not offer fool accounts") },
+                    onUpdateFoolAccount = { _, _, _ -> error("Friends must not offer fool accounts") },
                 )
             }
         }
@@ -89,7 +92,7 @@ class SettingsOuterShellUiTest {
             repo.setFoolsMode(FoolsMode.DIMMED)
             repo.setFool("managed", true)
         }
-        val vm = ManageNicksViewModel(repo, repo)
+        val vm = ManageNicksViewModel(repo, repo, repo, ManageNicksTestNetworks())
         compose.setContent { MotdTheme(dynamicColor = false) { ManageNicksScreen(NickListKind.FOOLS, viewModel = vm) } }
         compose.onNodeWithTag("manage_nick_managed").performClick()
         compose.onNodeWithTag("fool_visibility_inherit").assertIsSelected()
@@ -121,6 +124,40 @@ class SettingsOuterShellUiTest {
             compose.onAllNodesWithTag("fool_settings_sheet").fetchSemanticsNodes().isEmpty()
         }
         assertEquals(emptyMap<String, FoolPreferences>(), runBlocking { repo.settings.first() }.foolPreferences)
+    }
+
+    @Test
+    fun fool_account_settings_show_network_and_only_edit_or_remove_the_selected_entry() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repo = DataStoreSettingsRepository(context)
+        runBlocking {
+            context.settingsDataStore.edit { it.clear() }
+            repo.setFoolAccount(1, "shared", enabled = true)
+            repo.setFoolAccount(2, "shared", enabled = true)
+        }
+        val vm = ManageNicksViewModel(repo, repo, repo, ManageNicksTestNetworks(1L to "First network", 2L to "Second network"))
+        compose.setContent { MotdTheme(dynamicColor = false) { ManageNicksScreen(NickListKind.FOOLS, viewModel = vm) } }
+
+        compose.onNodeWithTag("manage_fool_account:1:shared").assertIsDisplayed()
+        compose.onNodeWithTag("manage_fool_account:2:shared").performClick()
+        compose.onNodeWithTag("fool_notify_mentions").assertIsOff().performClick()
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            val accounts = runBlocking { repo.settings.first() }.foolAccounts
+            accounts[2L]?.get("shared")?.notifyMentions == true
+        }
+        compose
+            .onNode(hasText("Network: Second network") and hasAnyAncestor(hasTestTag("fool_settings_sheet")))
+            .assertIsDisplayed()
+        val accounts = runBlocking { repo.settings.first() }.foolAccounts
+        assertEquals(FoolPreferences(), accounts[1L]?.get("shared"))
+        dismissFoolSettings()
+
+        compose.onNodeWithTag("manage_remove_account:2:shared").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("manage_fool_account:2:shared").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("manage_fool_account:1:shared").assertIsDisplayed()
     }
 
     private fun awaitFoolPreferences(

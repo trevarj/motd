@@ -44,6 +44,8 @@ import io.github.trevarj.motd.service.SendAcceptance
 import io.github.trevarj.motd.testing.NoopConnectionManager
 import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import io.github.trevarj.motd.ui.chat.ComposerPrefill
+import io.github.trevarj.motd.ui.chat.NickFoolTarget
+import io.github.trevarj.motd.ui.chat.ProfileTestAccountStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +92,8 @@ class ChannelInfoTopicMutationTest {
                     ApplicationProvider.getApplicationContext(),
                     MotdDatabase::class.java,
                 ).allowMainThreadQueries()
+                .setQueryExecutor { it.run() }
+                .setTransactionExecutor { it.run() }
                 .build()
     }
 
@@ -611,6 +615,57 @@ class ChannelInfoTopicMutationTest {
         }
 
     @Test
+    fun `channel profile edits and removes the verified local account before the overlapping legacy nickname`() =
+        runTest {
+            val wire = BanTransport()
+            val client = readyBanClient(wire, accountTag = true)
+            val settings = FakeSettingsRepository()
+            val remote = mapOf("Stable" to FoolPreferences(FoolsMode.HIDE))
+            val local = FoolPreferences(FoolsMode.COLLAPSE)
+            settings.settings.value =
+                Settings(
+                    fools = setOf("renamed"),
+                    foolPreferences = mapOf("renamed" to FoolPreferences(FoolsMode.BLUR)),
+                    foolAccounts = mapOf(BAN_NETWORK_ID to mapOf("Stable" to local), OTHER_NETWORK_ID to remote),
+                )
+            val vm = viewModel(banManager(client), buffers = banBuffers(), settings = settings)
+            vm.init(BUFFER_ID)
+            vm.state.first { it.buffer?.id == CANONICAL_BAN_ID }
+
+            suspend fun openProfile() {
+                vm.openNickSheet("Renamed")
+                runCurrent()
+                assertNull(vm.nickSheet.value?.fool)
+                wire.feed(":srv 330 me RENAMED Stable :is logged in as")
+                wire.feed(":srv 318 me RENAMED :End of WHOIS")
+            }
+
+            try {
+                openProfile()
+                val member = checkNotNull(vm.nickSheet.first { it?.fool != null }?.fool)
+                assertEquals(NickFoolTarget.Account("Stable", BAN_NETWORK_ID), member.target)
+                assertEquals(local, member.preferences)
+                vm.editFool(member)
+                vm.updateFoolPreferences(member.target) { it.copy(notifyDirectMessages = true) }
+                val edited = local.copy(notifyDirectMessages = true)
+                vm.nickSheet.first { it?.fool?.preferences == edited }
+                val accountPreferences = settings.settings.value.foolAccounts[BAN_NETWORK_ID]
+                assertEquals(edited, accountPreferences?.get("Stable"))
+                openProfile()
+                val remove = checkNotNull(vm.nickSheet.first { it?.fool != null }?.fool)
+                vm.toggleFool(remove)
+                val nickname = checkNotNull(vm.nickSheet.first { it?.fool?.target is NickFoolTarget.Nickname }?.fool)
+                assertEquals("Renamed", nickname.target.name)
+                assertEquals(FoolPreferences(FoolsMode.BLUR), nickname.preferences)
+                assertEquals(mapOf(OTHER_NETWORK_ID to remote), settings.settings.value.foolAccounts)
+                assertEquals(setOf("renamed"), settings.settings.value.fools)
+            } finally {
+                vm.dismissNickSheet()
+                client.stop()
+            }
+        }
+
+    @Test
     fun `fool controls serialize rapid distinct changes while writes and settings emissions are delayed`() =
         runTest {
             val gate = CompletableDeferred<Unit>()
@@ -623,9 +678,12 @@ class ChannelInfoTopicMutationTest {
             viewModel.init(BUFFER_ID)
             viewModel.state.first { it.buffer != null }
 
-            viewModel.updateFoolPreferences("NICK{") { it.copy(notifyMentions = true) }
-            viewModel.updateFoolPreferences("NICK{") { it.copy(notifyDirectMessages = true) }
-            viewModel.updateFoolPreferences("NICK{") { it.copy(visibility = FoolsMode.COLLAPSE) }
+            viewModel.openNickSheet("NICK{")
+            val fool = checkNotNull(viewModel.nickSheet.first { it?.fool != null }?.fool)
+            viewModel.editFool(fool)
+            viewModel.updateFoolPreferences(fool.target) { it.copy(notifyMentions = true) }
+            viewModel.updateFoolPreferences(fool.target) { it.copy(notifyDirectMessages = true) }
+            viewModel.updateFoolPreferences(fool.target) { it.copy(visibility = FoolsMode.COLLAPSE) }
             runCurrent()
             assertEquals(listOf(FoolPreferences(notifyMentions = true)), settings.foolWrites)
             assertTrue(
@@ -664,7 +722,7 @@ class ChannelInfoTopicMutationTest {
         buffers: BufferRepository = FakeBufferRepository(),
         notificationSettings: NotificationSettings = NotificationSettings.Noop,
         clock: AppClock = AppClock(System::currentTimeMillis),
-        settings: SettingsRepository = FakeSettingsRepository(),
+        settings: FakeSettingsRepository = FakeSettingsRepository(),
         drafts: ComposerDraftStore = ComposerDraftStore(database),
         callPrefs: CallPrefs = CallPrefs(ApplicationProvider.getApplicationContext()),
     ) = ChannelInfoViewModel(
@@ -672,6 +730,7 @@ class ChannelInfoTopicMutationTest {
         connectionManager = manager,
         draftStore = drafts,
         settingsRepository = settings,
+        foolAccountStore = ProfileTestAccountStore(settings.settings),
         userDao = database.userDao(),
         networkIdentityDao = database.networkIdentityDao(),
         networkDao = database.networkDao(),
@@ -697,7 +756,10 @@ class ChannelInfoTopicMutationTest {
             members = MutableStateFlow(listOf(MemberEntity(CANONICAL_BAN_ID, "ME", prefixes))),
         )
 
-    private suspend fun TestScope.readyBanClient(wire: BanTransport): IrcClient {
+    private suspend fun TestScope.readyBanClient(
+        wire: BanTransport,
+        accountTag: Boolean = false,
+    ): IrcClient {
         val client =
             IrcClient(
                 IrcClientConfig("irc.example", 6697, true, "me", "me", "Me"),
@@ -706,7 +768,7 @@ class ChannelInfoTopicMutationTest {
             )
         client.start()
         runCurrent()
-        val caps = "batch message-tags server-time"
+        val caps = if (accountTag) "batch message-tags server-time account-tag" else "batch message-tags server-time"
         wire.feed(":srv CAP * LS :$caps")
         runCurrent()
         wire.feed(":srv CAP me ACK :$caps")

@@ -350,7 +350,7 @@ class MessageVisibilityReader
             spec: MessageVisibilitySpec,
             messagesOnly: Boolean = false,
         ): List<ChatListRow> {
-            if ((spec.fools.isEmpty() && spec.showRedactedMessages) || rows.isEmpty()) return rows
+            if ((!spec.hasFools && spec.showRedactedMessages) || rows.isEmpty()) return rows
             val replacements =
                 rows
                     .groupBy { row -> IrcIdentityRules.from(row.caseMapping, row.chanTypes) }
@@ -396,7 +396,7 @@ class MessageVisibilityReader
             messagesOnly: Boolean,
         ): SimpleSQLiteQuery {
             val selectedIds = rows.joinToString(",") { it.bufferId.toString() }
-            val visibility = MessageVisibilitySql(spec, identityRules)
+            val visibility = MessageVisibilitySql(spec, identityRules, networkIdExpr = "b.networkId")
             val newestOrder = "ORDER BY m.serverTime DESC, m.timelineOrder DESC, m.id DESC LIMIT 1"
 
             fun previewColumn(column: String): String =

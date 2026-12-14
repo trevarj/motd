@@ -467,7 +467,8 @@ class ChatSoundDecisionTest {
 
         assertTrue(
             isFoolForChatSound(
-                fools = setOf("stable-account"),
+                settings = Settings(fools = setOf("stable-account")),
+                networkId = 1,
                 identityRules = rules,
                 senderAccount = "stable-account",
                 normalizedActor = rules.normalize("new-nick"),
@@ -475,7 +476,8 @@ class ChatSoundDecisionTest {
         )
         assertFalse(
             isFoolForChatSound(
-                fools = setOf("old-nick"),
+                settings = Settings(fools = setOf("old-nick")),
+                networkId = 1,
                 identityRules = rules,
                 senderAccount = null,
                 normalizedActor = rules.normalize("new-nick"),
@@ -546,7 +548,7 @@ class ChatSoundDecisionTest {
         assertEquals(ChatSoundCue.RECEIVE, cue(canonical))
         assertNull(cue(canonical.copy(hasMention = false)))
         assertFalse(policy.mentionAttention(canonical, directMessage = false))
-        assertTrue(isFoolForChatSound(settings.fools, rules, canonical.senderAccount, canonical.normalizedActor))
+        assertTrue(isFoolForChatSound(settings, 1, rules, canonical.senderAccount, canonical.normalizedActor))
 
         val colliding =
             MessageVisibilityPolicy(

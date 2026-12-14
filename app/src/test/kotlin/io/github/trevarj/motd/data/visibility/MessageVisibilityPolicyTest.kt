@@ -164,6 +164,42 @@ class MessageVisibilityPolicyTest {
     }
 
     @Test
+    fun `scoped account inherits visibility and follows only authenticated messages on its network`() {
+        val spec =
+            MessageVisibilitySpec(
+                foolsMode = FoolsMode.HIDE,
+                foolAccounts = mapOf(1L to mapOf("Account[" to FoolPreferences())),
+            )
+        val policy = MessageVisibilityPolicy(spec, networkId = 1L)
+        val before = message(sender = "Account[").copy(senderAccount = "Account[")
+        val after = message(sender = "renamed").copy(senderAccount = "Account[")
+
+        assertFalse(policy.timeline(before))
+        assertFalse(policy.timeline(after))
+        assertTrue(policy.timeline(before.copy(senderAccount = "other")))
+        assertTrue(policy.timeline(before.copy(senderAccount = "account{")))
+        assertTrue(policy.timeline(before.copy(senderAccount = null)))
+        assertTrue(MessageVisibilityPolicy(spec, networkId = 2L).timeline(after))
+        assertTrue(MessageVisibilityPolicy(spec).timeline(after))
+    }
+
+    @Test
+    fun `scoped and legacy preferences take the stricter visibility and independent alert vetoes`() {
+        val spec =
+            MessageVisibilitySpec(
+                fools = setOf("legacy"),
+                foolPreferences = mapOf("legacy" to FoolPreferences(FoolsMode.COLLAPSE, notifyDirectMessages = true)),
+                foolAccounts = mapOf(1L to mapOf("Account" to FoolPreferences(FoolsMode.BLUR, notifyMentions = true))),
+            )
+        val policy = MessageVisibilityPolicy(spec, networkId = 1L)
+        assertTrue(policy.allowsNotification("Account", "renamed", directMessage = false, hasMention = true))
+        assertTrue(policy.allowsNotification(null, "legacy", directMessage = true, hasMention = false))
+        assertEquals(FoolPreferences(FoolsMode.COLLAPSE), policy.foolPreferences("Account", "legacy"))
+        assertFalse(policy.allowsNotification("Account", "legacy", directMessage = false, hasMention = true))
+        assertFalse(policy.allowsNotification("Account", "legacy", directMessage = true, hasMention = true))
+    }
+
+    @Test
     fun `mixed visibility separates ordinary unread from opted in attention`() {
         val spec =
             MessageVisibilitySpec(

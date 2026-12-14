@@ -8,6 +8,7 @@ import io.github.trevarj.motd.data.db.ChatFolderEntity
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.InvitationEventRow
 import io.github.trevarj.motd.data.db.InviteState
+import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.sync.InvitePayloadV1
 import io.github.trevarj.motd.dickord.DickordLabsPrefs
 import kotlinx.coroutines.flow.Flow
@@ -466,6 +467,22 @@ class ChatListSectioningTest {
         assertEquals(listOf(1L), s.friends.map { it.bufferId })
         assertEquals(listOf(2L), s.fools.map { it.bufferId })
         assertEquals(listOf(3L), s.regular.map { it.bufferId })
+    }
+
+    @Test
+    fun `account fools group only verified queries on their network`() {
+        val renamed = row(1, "renamed").copy(peerAccount = "account")
+        val unrelatedNick = row(2, "account")
+        val otherNetwork = row(3, "renamed", networkId = 2).copy(peerAccount = "account")
+        val sections =
+            sectionChatList(
+                listOf(renamed, unrelatedNick, otherNetwork),
+                friends = emptySet(),
+                fools = emptySet(),
+                foolAccounts = mapOf(1L to mapOf("account" to FoolPreferences())),
+            )
+        assertEquals(listOf(renamed), sections.fools)
+        assertEquals(listOf(unrelatedNick, otherNetwork), sections.regular)
     }
 
     @Test

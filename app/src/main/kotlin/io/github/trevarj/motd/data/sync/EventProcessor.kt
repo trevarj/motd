@@ -35,6 +35,7 @@ import io.github.trevarj.motd.data.db.canReceiveReactionActivity
 import io.github.trevarj.motd.data.db.identityRules
 import io.github.trevarj.motd.data.db.suppressesNotifications
 import io.github.trevarj.motd.data.db.suppressesUnread
+import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
 import io.github.trevarj.motd.data.prefs.KeywordMatch
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.prefs.matchKeywordHighlight
@@ -154,6 +155,7 @@ class EventProcessor
         private val incomingMessageReader: IncomingMessageReader = IncomingMessageReader.Noop,
         private val settingsRepository: SettingsRepository? = null,
         private val liveMentionArrivals: LiveMentionArrivals = LiveMentionArrivals(),
+        private val accountSettings: DataStoreSettingsRepository? = null,
     ) : IrcEventSink {
         private val networkDao get() = db.networkDao()
         private val networkIdentityDao get() = db.networkIdentityDao()
@@ -4040,7 +4042,8 @@ class EventProcessor
             val existing = networkDao.childrenOf(root.id).firstOrNull { it.bouncerNetId == e.netId }
             // "*" attrs (empty map) signals deletion of the child network.
             if (e.attrs.isEmpty() && existing != null) {
-                networkDao.deleteLocalTree(existing.id)
+                val deleted = networkDao.deleteLocalTree(existing.id)
+                accountSettings?.clearFoolAccounts(deleted)
                 return
             }
             if (e.attrs.isEmpty()) return

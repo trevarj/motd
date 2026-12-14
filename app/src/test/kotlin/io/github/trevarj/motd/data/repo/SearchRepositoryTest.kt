@@ -448,6 +448,34 @@ class SearchRepositoryTest {
         }
 
     @Test
+    fun accountFoolSearchFiltersOnlyAuthenticatedHitsOnTheConfiguredNetwork() =
+        runTest {
+            val firstNetwork = db.networkDao().insert(network("first"))
+            val otherNetwork = db.networkDao().insert(network("other"))
+            val firstRoom = db.bufferDao().insert(buffer(firstNetwork, "#first"))
+            val otherRoom = db.bufferDao().insert(buffer(otherNetwork, "#other"))
+            val account = "Account"
+            db.messageDao().insertAll(
+                listOf(
+                    message(otherRoom, "scoped other network", sender = "renamed", serverTime = 100, dedupKey = "other")
+                        .copy(senderAccount = account),
+                    message(firstRoom, "scoped nick reused", sender = account, serverTime = 200, dedupKey = "reused")
+                        .copy(senderAccount = "different"),
+                    message(firstRoom, "scoped unauthenticated", sender = "renamed", serverTime = 300, dedupKey = "no-account"),
+                    message(firstRoom, "scoped linked", sender = "renamed", serverTime = 400, dedupKey = "linked")
+                        .copy(senderAccount = account),
+                ),
+            )
+            settings.state.value =
+                Settings(foolAccounts = mapOf(firstNetwork to mapOf(account to FoolPreferences(FoolsMode.HIDE))))
+            val expected = listOf("scoped unauthenticated", "scoped nick reused", "scoped other network")
+            for (filters in listOf(LocalSearchFilters(), LocalSearchFilters(startInclusive = 100))) {
+                val result = repo.search("scoped", null, filters).first()
+                assertEquals(expected, result.hits.map { it.message.text })
+            }
+        }
+
+    @Test
     fun foolFilteringUsesEachHitsPersistedAsciiOrStrictRules() =
         runTest {
             val asciiNetwork = db.networkDao().insert(network("ascii"))

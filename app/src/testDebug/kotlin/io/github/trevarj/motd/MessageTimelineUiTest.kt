@@ -104,6 +104,8 @@ import io.github.trevarj.motd.data.repo.LinkPreviewKind
 import io.github.trevarj.motd.data.sync.COMMAND_RESPONSE_PAYLOAD_PREFIX
 import io.github.trevarj.motd.data.sync.InvitePayloadV1
 import io.github.trevarj.motd.data.sync.NetworkBatchPayloadV1
+import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
+import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.dickord.LocalDickordLabsEnabled
 import io.github.trevarj.motd.ui.chat.InlineTranslation
 import io.github.trevarj.motd.ui.chat.MessageList
@@ -1034,6 +1036,20 @@ class MessageTimelineUiTest {
         compose.onNodeWithText("alice joined", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("bob left", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("carol quit", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun accountFoolConcealsTheRenamedSenderButNotTheNextOwnerOfTheNick() {
+        val renamed = message(2, 200, MessageKind.PRIVMSG, "private text").copy(sender = "new", normalizedActor = "new", senderAccount = "Account")
+        val unrelated = message(1, 100, MessageKind.PRIVMSG, "visible text").copy(sender = "old", normalizedActor = "old", senderAccount = null)
+        render(
+            flowOf(PagingData.from(listOf(renamed, unrelated))),
+            foolAccounts = mapOf(1L to mapOf("Account" to FoolPreferences(FoolsMode.COLLAPSE))),
+        )
+
+        compose.onNodeWithText(renamed.text, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText(unrelated.text, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag(messageTag(renamed.id), useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -2205,6 +2221,7 @@ class MessageTimelineUiTest {
         richContentReady: Boolean = false,
         fools: Set<String> = emptySet(),
         foolsMode: FoolsMode = FoolsMode.COLLAPSE,
+        foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
         temporaryFoolVisibilityMotion: () -> Boolean = { false },
         hiddenFoolVisibility: (@Composable () -> Transition<Boolean>)? = null,
         preserveOutgoingHiddenBodies: () -> Boolean = { false },
@@ -2310,8 +2327,10 @@ class MessageTimelineUiTest {
                         onOpenLink = {},
                         onOpenPalette = onOpenPalette,
                         onAudioToggle = onAudioToggle,
-                        fools = fools,
-                        foolsMode = foolsMode,
+                        foolPolicy =
+                            remember(fools, foolsMode, foolAccounts) {
+                                MessageVisibilityPolicy(MessageVisibilitySpec(fools = fools, foolsMode = foolsMode, foolAccounts = foolAccounts), networkId = 1)
+                            },
                         temporaryFoolVisibilityMotion = temporaryFoolVisibilityMotion(),
                         hiddenFoolVisibility = hiddenFoolVisibility?.invoke(),
                         preserveOutgoingHiddenBodies = preserveOutgoingHiddenBodies(),

@@ -27,6 +27,7 @@ import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.DEFAULT_WALLPAPER_INTENSITY
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
+import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.InstalledPalette
 import io.github.trevarj.motd.data.prefs.LauncherIcon
 import io.github.trevarj.motd.data.prefs.MAX_WALLPAPER_DESIGNS
@@ -52,6 +53,7 @@ import io.github.trevarj.motd.data.prefs.decodePaletteTree
 import io.github.trevarj.motd.data.prefs.decodeWallpaperValue
 import io.github.trevarj.motd.data.prefs.encodePalette
 import io.github.trevarj.motd.data.prefs.encodeWallpaperLibrary
+import io.github.trevarj.motd.data.prefs.isFoolAccountName
 import io.github.trevarj.motd.data.prefs.isValidIn
 import io.github.trevarj.motd.data.prefs.normalizeEmojiSetId
 import io.github.trevarj.motd.data.prefs.normalizePaletteSelection
@@ -354,41 +356,46 @@ class ConfigurationBackupRepositoryImpl
             includeSecrets: Boolean,
             importMode: BackupImportMode,
             preflight: suspend (ImportPlan) -> Unit = {},
-        ): Map<String, Long> =
-            db.withTransaction {
-                val current = db.networkDao().allNow()
-                val plan = planImport(payload, importMode, current)
-                preflight(plan)
-                val existing = current.associateBy(NetworkEntity::id)
-                val idMap = mutableMapOf<String, Long>()
-                val byOrder = payload.networks.sortedBy(PortableNetwork::ordering)
+        ): Map<String, Long> {
+            val deletedIds = mutableSetOf<Long>()
+            val restoredIds =
+                db.withTransaction {
+                    val current = db.networkDao().allNow()
+                    val plan = planImport(payload, importMode, current)
+                    preflight(plan)
+                    val existing = current.associateBy(NetworkEntity::id)
+                    val idMap = mutableMapOf<String, Long>()
+                    val byOrder = payload.networks.sortedBy(PortableNetwork::ordering)
 
-                suspend fun restore(
-                    portable: PortableNetwork,
-                    parentId: Long?,
-                ) {
-                    val local = existing[plan.networkIds.getValue(portable.exportId)]
-                    idMap[portable.exportId] = upsertResolvedNetwork(portable.toEntity(includeSecrets, parentId, local))
+                    suspend fun restore(
+                        portable: PortableNetwork,
+                        parentId: Long?,
+                    ) {
+                        val local = existing[plan.networkIds.getValue(portable.exportId)]
+                        idMap[portable.exportId] = upsertResolvedNetwork(portable.toEntity(includeSecrets, parentId, local))
+                    }
+                    byOrder.filter { it.role != NetworkRole.BOUNCER_CHILD }.forEach { restore(it, null) }
+                    byOrder.filter { it.role == NetworkRole.BOUNCER_CHILD }.forEach { portable ->
+                        restore(portable, idMap.getValue(requireNotNull(portable.parentExportId)))
+                    }
+                    if (importMode == BackupImportMode.REPLACE) {
+                        val importedIds = idMap.values.toSet()
+                        current
+                            .asSequence()
+                            .filter { it.id !in importedIds && it.id !in deletedIds }
+                            .forEach { deletedIds.addAll(db.networkDao().deleteLocalTree(it.id)) }
+                    }
+                    idMap
                 }
-                byOrder.filter { it.role != NetworkRole.BOUNCER_CHILD }.forEach { restore(it, null) }
-                byOrder.filter { it.role == NetworkRole.BOUNCER_CHILD }.forEach { portable ->
-                    restore(portable, idMap.getValue(requireNotNull(portable.parentExportId)))
-                }
-                if (importMode == BackupImportMode.REPLACE) {
-                    val importedIds = idMap.values.toSet()
-                    current
-                        .asSequence()
-                        .filter { it.id !in importedIds }
-                        .filter { it.parentId == null || it.parentId !in importedIds }
-                        .forEach { db.networkDao().deleteLocalTree(it.id) }
-                }
-                idMap
-            }
+            settingsRepository.clearFoolAccounts(deletedIds)
+            return restoredIds
+        }
 
         private suspend fun snapshotPayload(includeSecrets: Boolean): BackupPayload {
             val networks = db.networkDao().allNow().sortedWith(compareBy<NetworkEntity> { it.parentId ?: 0L }.thenBy { it.ordering })
             val exportIds = networks.associate { it.id to "network-${it.id}" }
             val zncIds = bouncerKindPrefs.zncNetworkIds.first()
+            val settings = settingsRepository.settings.first()
             val folderSnapshot = chatFolders.backupSnapshot()
             val appearance = snapshotAppearance()
             val library = requireNotNull(appearance.wallpaperLibrary)
@@ -406,6 +413,13 @@ class ConfigurationBackupRepositoryImpl
                 }
             return BackupPayload(
                 networks = networks.map { it.toPortable(exportIds, includeSecrets, zncIds) },
+                foolAccounts =
+                    buildList {
+                        for ((networkId, accounts) in settings.foolAccounts) {
+                            val exportId = exportIds[networkId] ?: continue
+                            for ((account, preferences) in accounts) add(PortableFoolAccount(exportId, account, preferences))
+                        }
+                    },
                 chatPlacements =
                     buffers.chatPlacementSnapshot().mapNotNull { placement ->
                         exportIds[placement.networkId]?.let { PortablePlacement.fromRepository(placement, it) }
@@ -425,7 +439,7 @@ class ConfigurationBackupRepositoryImpl
                     },
                 settings =
                     PortableSettings(
-                        general = settingsRepository.settings.first(),
+                        general = settings,
                         appearance = appearance,
                         contentPreviews =
                             contentPreviewPrefs.config.first().let {
@@ -845,6 +859,12 @@ class ConfigurationBackupRepositoryImpl
             val networksById = payload.networks.associateBy(PortableNetwork::exportId)
             require(networksById.size == payload.networks.size) { "Backup contains duplicate network ids." }
             val idSet = networksById.keys
+            val foolAccountIdentities = mutableSetOf<Pair<String, String>>()
+            payload.foolAccounts.orEmpty().forEach { entry ->
+                require(entry.networkExportId in idSet) { "Backup contains an invalid fool account network." }
+                require(isFoolAccountName(entry.account)) { "Backup contains an invalid fool account name." }
+                require(foolAccountIdentities.add(entry.networkExportId to entry.account)) { "Backup contains duplicate fool accounts." }
+            }
             val library = payload.settings.appearance?.wallpaperLibrary
             val assignments = payload.chatWallpaperAssignments
             require((library == null) == (assignments == null))
@@ -1033,8 +1053,7 @@ class ConfigurationBackupRepositoryImpl
                 settingsRepository.settings.first().fools.forEach { nick ->
                     settingsRepository.setFoolPreferences(
                         nick,
-                        io.github.trevarj.motd.data.prefs
-                            .FoolPreferences(),
+                        FoolPreferences(),
                     )
                 }
                 it.foolPreferences.forEach { (nick, preferences) ->
@@ -1150,6 +1169,13 @@ class ConfigurationBackupRepositoryImpl
                 val localId = idMap[entry.networkExportId] ?: return@forEach
                 avatarPrefs.setSelfSetting(localId, entry.setting.toSelfAvatarSetting())
             }
+            // Old backups do not describe account membership. Retained networks keep what was set locally.
+            payload.foolAccounts?.let { accounts ->
+                settingsRepository.restoreFoolAccounts(
+                    accounts.groupBy({ idMap.getValue(it.networkExportId) }, { it.account to it.preferences }),
+                    replace = importMode == BackupImportMode.REPLACE,
+                )
+            }
         }
 
         private fun encryptPayload(
@@ -1264,6 +1290,14 @@ private data class BackupPayload(
     val ignoredAutoGroupPatterns: List<PortableIgnoredAutoGroupPattern> = emptyList(),
     val chatPlacements: List<PortablePlacement>? = null,
     val chatWallpaperAssignments: List<PortableWallpaperAssignment>? = null,
+    val foolAccounts: List<PortableFoolAccount>? = null,
+)
+
+@Serializable
+private data class PortableFoolAccount(
+    val networkExportId: String,
+    val account: String,
+    val preferences: FoolPreferences = FoolPreferences(),
 )
 
 @Serializable

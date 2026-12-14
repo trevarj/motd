@@ -52,6 +52,7 @@ import io.github.trevarj.motd.data.prefs.CertTrustStore
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefsImpl
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
+import io.github.trevarj.motd.data.prefs.FoolAccountStore
 import io.github.trevarj.motd.data.prefs.FoolNickRenamer
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefs
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefsImpl
@@ -158,12 +159,15 @@ internal abstract class AppModule {
         impl: ConfigurationBackupRepositoryImpl,
     ): ConfigurationBackupRepository
 
-    // -- data/prefs (WP4): DataStoreSettingsRepository implements both seams --
+    // -- DataStore settings and preference mutations --
     @Binds @Singleton
     abstract fun settingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
 
     @Binds @Singleton
     abstract fun foolNickRenamer(impl: DataStoreSettingsRepository): FoolNickRenamer
+
+    @Binds @Singleton
+    abstract fun foolAccountStore(impl: DataStoreSettingsRepository): FoolAccountStore
 
     @Binds @Singleton
     abstract fun appearancePrefs(impl: AppearancePrefsImpl): AppearancePrefs

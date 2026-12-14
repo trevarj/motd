@@ -1528,6 +1528,8 @@ data class ChatListRow(
     val advertisedUnread: Boolean = false,
     val anchorOrder: Int? = null,
     val previewTime: Long? = lastMessageTime,
+    /** Verified account alias for this query room, not inferred from its displayed nick. */
+    val peerAccount: String? = null,
 )
 
 /** Batched fool-aware replacement for chat-list preview and badge fields. */
@@ -3778,6 +3780,11 @@ internal const val CHAT_LIST_SQL =
         ni.chanTypes AS chanTypes,
         b.displayName AS displayName,
         b.type AS type,
+        CASE WHEN b.type = 'QUERY' THEN (
+            SELECT CASE WHEN COUNT(*) = 1 THEN MAX(a.value) END
+            FROM room_aliases a
+            WHERE a.roomId = b.id AND a.networkId = b.networkId AND a.namespace = 'ACCOUNT' AND a.verified = 1
+        ) END AS peerAccount,
         b.pinned AS pinned,
         b.anchorOrder AS anchorOrder,
         b.muted AS muted,

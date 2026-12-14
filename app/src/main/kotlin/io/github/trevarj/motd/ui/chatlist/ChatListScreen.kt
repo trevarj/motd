@@ -212,6 +212,7 @@ import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.ChatListSwipeAction
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
+import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.MentionsPlacement
 import io.github.trevarj.motd.data.repo.FolderIconRef
 import io.github.trevarj.motd.irc.event.IrcClientState
@@ -1306,6 +1307,7 @@ internal fun ChatListContent(
                                 recoveringActivityIds = recoveringActivityIds,
                                 friends = state.friends,
                                 fools = state.fools,
+                                foolAccounts = state.foolAccounts,
                                 foolsExpansion = foolsExpansion,
                                 multiNetwork = showNetworkChip,
                                 onOpenBuffer = onOpenBuffer,
@@ -2041,6 +2043,7 @@ private fun ChatList(
     recoveringActivityIds: Set<Long>,
     friends: Set<String>,
     fools: Set<String>,
+    foolAccounts: Map<Long, Map<String, FoolPreferences>>,
     multiNetwork: Boolean,
     onOpenBuffer: (Long) -> Unit,
     onSwipe: (ChatListRow) -> Unit,
@@ -2062,8 +2065,8 @@ private fun ChatList(
     val presence = if (queryPresenceKeys.isEmpty()) null else presenceStates?.collectAsStateWithLifecycle()
     // Extract anchors only from authoritative scoped rows; all lower tiers exclude them.
     val presentation =
-        remember(rows, folders, friends, fools, activeBufferId) {
-            presentChatFolders(rows, folders, friends, fools, activeBufferId)
+        remember(rows, folders, friends, fools, activeBufferId, foolAccounts) {
+            presentChatFolders(rows, folders, friends, fools, activeBufferId, foolAccounts)
         }
     val authoritativeAnchorIds = remember(presentation.anchored) { presentation.anchored.map(ChatListRow::bufferId) }
     // Discard pending moves when the visible anchor order changes, not when a row's content changes.

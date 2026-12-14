@@ -761,10 +761,14 @@ flowchart TD
   A lazy hour-grace gate skips redundant recent/threshold seeks for silent actors;
   recent speech is a subset of that grace window. Exact counts still traverse room
   candidates, but each evidence seek excludes presence churn before its time range.
-- Fool membership stays global; sparse preferences independently inherit or override
-  Dimmed/Blurred/Collapsed/Hidden visibility and opt into mention/reply or DM notifications.
-  Fresh lists default to Dimmed; legacy populated lists retain implicit Collapsed.
-  Shared Kotlin/SQL policy merges matching account/nick entries conservatively.
+- Nickname entries in Fools remain global and editable. Marking a verified IRC account
+  from a profile follows that account through nick changes on the same saved network.
+  An account mark never applies to someone just because they use the same nickname.
+  When an account cannot be confirmed, marking uses the nickname.
+  Per-entry preferences inherit or override Dimmed/Blurred/Collapsed/Hidden visibility
+  and independently opt into mention/reply or DM notifications. Fresh lists default to
+  Dimmed; legacy populated lists retain implicit Collapsed. When both rules apply,
+  the more restrictive visibility and notification choices win.
   Dimmed messages and Collapsed placeholders count as ordinary unread; Hidden never
   counts, even during temporary reveal. Mention attention additionally requires its
   category permission. Previews, activity ordering and the ALL feed still exclude fools.

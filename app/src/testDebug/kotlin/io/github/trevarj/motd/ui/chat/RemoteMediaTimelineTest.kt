@@ -55,6 +55,8 @@ import io.github.trevarj.motd.data.repo.CachedLinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreview
 import io.github.trevarj.motd.data.repo.LinkPreviewKind
 import io.github.trevarj.motd.data.repo.RetryableLinkPreviewException
+import io.github.trevarj.motd.data.visibility.MessageVisibilityPolicy
+import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
 import io.github.trevarj.motd.ui.components.LinkActionsSheet
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
@@ -1165,13 +1167,16 @@ class RemoteMediaTimelineTest {
                     LocalOpenPhotoAlbum provides openAlbum,
                     LocalUriHandler provides (uriHandler ?: LocalUriHandler.current),
                 ) {
+                    val fools = blurredFools()
                     MessageList(
                         onOpenPalette = { _, _ -> },
                         items = pages.collectAsLazyPagingItems(),
                         listState = rememberLazyListState(),
                         selectionMessageId = selectionMessageId(),
-                        fools = blurredFools(),
-                        foolsMode = FoolsMode.BLUR,
+                        foolPolicy =
+                            remember(fools, networkId) {
+                                MessageVisibilityPolicy(MessageVisibilitySpec(fools = fools, foolsMode = FoolsMode.BLUR), networkId = networkId)
+                            },
                         networkId = networkId,
                         bufferId = initialMessage.bufferId,
                         conversationName = "#media",

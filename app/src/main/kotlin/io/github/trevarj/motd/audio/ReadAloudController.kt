@@ -553,18 +553,23 @@ class ReadAloudController
         }
 
         private suspend fun eligible(message: MessageEntity): Boolean {
-            val currentRoom = db.bufferDao().observeById(message.bufferId)
-            val rules = currentRoom?.let { db.networkIdentityDao().byNetwork(it.networkId)?.identityRules ?: IrcIdentityRules() } ?: return false
+            val currentRoom = db.bufferDao().observeById(message.bufferId) ?: return false
+            val rules = db.networkIdentityDao().byNetwork(currentRoom.networkId)?.identityRules ?: IrcIdentityRules()
             activeRules = rules
             val settings = settingsState.filter { it != null }.first()!!
-            return eligibleRoom(currentRoom, message.bufferId) && !isFoolForChatSound(settings.fools, rules, message.senderAccount, message.normalizedActor) &&
+            return eligibleRoom(currentRoom, message.bufferId) &&
+                !isFoolForChatSound(settings, currentRoom.networkId, rules, message.senderAccount, message.normalizedActor) &&
                 foreground.foregroundBufferId.value == message.bufferId && audioEligible()
         }
 
-        private fun eligibleCached(message: MessageEntity): Boolean =
-            eligibleRoom(room, message.bufferId) &&
+        private fun eligibleCached(message: MessageEntity): Boolean {
+            val currentRoom = room ?: return false
+            return eligibleRoom(currentRoom, message.bufferId) &&
                 foreground.foregroundBufferId.value == message.bufferId && audioEligible() &&
-                settingsState.value?.let { !isFoolForChatSound(it.fools, activeRules, message.senderAccount, message.normalizedActor) } == true
+                settingsState.value?.let {
+                    !isFoolForChatSound(it, currentRoom.networkId, activeRules, message.senderAccount, message.normalizedActor)
+                } == true
+        }
 
         private fun eligibleRoom(
             value: BufferEntity?,

@@ -842,6 +842,136 @@ class ConfigurationBackupRepositoryTest {
         }
 
     @Test
+    fun foolAccountsRoundTripWithRemappedIdsAndConservativeMerge() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val settings = DataStoreSettingsRepository(context)
+            val source = inMemoryDb()
+            val target = inMemoryDb()
+            try {
+                val sourceId = source.networkDao().insert(secretNetwork("device-cert"))
+                val localId = target.networkDao().insert(secretNetwork(null).copy(name = "local", host = "local.example"))
+                val imported = FoolPreferences(FoolsMode.BLUR, notifyMentions = true)
+                settings.setFoolAccount(sourceId, "Canonical", true)
+                settings.updateFoolAccount(sourceId, "Canonical") { imported }
+                settings.setFoolAccount(sourceId, "Inherits", true)
+                val raw = repository(source).exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)
+                settings.clearFoolAccounts(listOf(sourceId))
+                settings.setFoolAccount(localId, "Canonical", true)
+                val backup = repository(target)
+                backup.import(raw, importMode = BackupImportMode.MERGE)
+
+                val restored = target.networkDao().allNow().single { it.id != localId }
+                assertTrue(restored.id != sourceId)
+                assertFalse(restored.pendingCredentialRequirements.isNullOrEmpty())
+                assertEquals(
+                    mapOf(
+                        localId to mapOf("Canonical" to FoolPreferences()),
+                        restored.id to mapOf("Canonical" to imported, "Inherits" to FoolPreferences()),
+                    ),
+                    settings.settings.first().foolAccounts,
+                )
+
+                val stricterLocal = FoolPreferences(FoolsMode.HIDE, notifyDirectMessages = true)
+                settings.updateFoolAccount(restored.id, "Canonical") { stricterLocal }
+                settings.setFoolAccount(restored.id, "LocalOnly", true)
+                backup.import(raw, importMode = BackupImportMode.MERGE)
+                assertEquals(
+                    mapOf("Canonical" to FoolPreferences(FoolsMode.HIDE), "Inherits" to FoolPreferences(), "LocalOnly" to FoolPreferences()),
+                    settings.settings.first().foolAccounts[restored.id],
+                )
+
+                backup.import(raw, importMode = BackupImportMode.REPLACE)
+                assertEquals(
+                    mapOf(restored.id to mapOf("Canonical" to imported, "Inherits" to FoolPreferences())),
+                    settings.settings.first().foolAccounts,
+                )
+                assertNull(target.networkDao().byId(localId))
+
+                val empty = editBackupPayload(raw) { JsonObject(it + ("foolAccounts" to JsonArray(emptyList()))) }
+                backup.import(empty, importMode = BackupImportMode.REPLACE)
+                val restoredSettings = settings.settings.first()
+                assertTrue(restoredSettings.foolAccounts.isEmpty())
+            } finally {
+                context.settingsDataStore.edit { it.remove(PrefKeys.FOOL_ACCOUNTS) }
+                source.close()
+                target.close()
+            }
+        }
+
+    @Test
+    fun oldBackupPreservesRetainedNetworksAndCleansUpEveryRemovedNetworkAccount() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val settings = DataStoreSettingsRepository(context)
+            val source = inMemoryDb()
+            val target = inMemoryDb()
+            try {
+                val root = secretNetwork(null).copy(role = NetworkRole.BOUNCER_ROOT)
+                source.networkDao().insert(root)
+                val targetDao = target.networkDao()
+                val retained = targetDao.insert(root)
+                val omittedChild = targetDao.insert(root.copy(role = NetworkRole.BOUNCER_CHILD, parentId = retained, bouncerNetId = "42"))
+                val removedRoot = targetDao.insert(root.copy(host = "other.example"))
+                val removedChild = targetDao.insert(root.copy(role = NetworkRole.BOUNCER_CHILD, parentId = removedRoot, bouncerNetId = "42"))
+                val preferences = FoolPreferences(FoolsMode.BLUR, notifyDirectMessages = true)
+                val accounts = mapOf("Account" to preferences)
+                val networkIds = listOf(retained, omittedChild, removedRoot, removedChild)
+                networkIds.forEach { id ->
+                    settings.setFoolAccount(id, "Account", true)
+                    settings.updateFoolAccount(id, "Account") { preferences }
+                }
+                settings.setFool("LegacyNick", true)
+                val raw = repository(source).exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)
+                val legacy = editBackupPayload(raw) { JsonObject(it - "foolAccounts") }
+                val backup = repository(target)
+
+                backup.import(legacy, importMode = BackupImportMode.MERGE)
+                assertEquals(networkIds.associateWith { accounts }, settings.settings.first().foolAccounts)
+
+                backup.import(legacy, importMode = BackupImportMode.REPLACE)
+                val restored = settings.settings.first()
+                assertEquals(setOf("legacynick"), restored.fools)
+                assertEquals(mapOf(retained to accounts), restored.foolAccounts)
+                assertEquals(listOf(retained), targetDao.allNow().map(NetworkEntity::id))
+
+                val added = targetDao.insert(root.copy(host = "new.example"))
+                assertTrue(added > removedChild)
+                assertEquals(mapOf(retained to accounts), settings.settings.first().foolAccounts)
+            } finally {
+                context.settingsDataStore.edit {
+                    it.remove(PrefKeys.FOOL_ACCOUNTS)
+                    it.remove(PrefKeys.FOOL_NICKS)
+                }
+                source.close()
+                target.close()
+            }
+        }
+
+    @Test
+    fun backupWithDanglingFoolAccountReferenceFailsBeforeReplacingNetworks() =
+        runTest {
+            val db = inMemoryDb()
+            try {
+                val backup = repository(db)
+                val raw = backup.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)
+                val account =
+                    JsonObject(mapOf("networkExportId" to JsonPrimitive("missing"), "account" to JsonPrimitive("Canonical")))
+                val invalid = editBackupPayload(raw) { JsonObject(it + ("foolAccounts" to JsonArray(listOf(account)))) }
+                val localId = db.networkDao().insert(secretNetwork(null))
+                try {
+                    backup.import(invalid, importMode = BackupImportMode.REPLACE)
+                    fail("An account must reference a network in the backup")
+                } catch (_: BackupFormatException) {
+                    val retained = db.networkDao().allNow()
+                    assertEquals(localId, retained.single().id)
+                }
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
     fun plaintextBackupCannotReplaceTrustedFileHostAndMalformedImportFailsClosed() =
         runTest {
             val sourceDb = inMemoryDb()

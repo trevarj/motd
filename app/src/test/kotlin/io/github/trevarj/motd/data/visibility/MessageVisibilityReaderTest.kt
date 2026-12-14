@@ -200,6 +200,45 @@ class MessageVisibilityReaderTest {
         }
 
     @Test
+    fun hiddenScopedAccountFiltersTimelineAnchorsAndOverviewOnlyForItsOwnNetwork() =
+        runTest {
+            val otherNetwork = db.networkDao().insert(network("other"))
+            val otherRoom = db.bufferDao().insert(buffer(otherNetwork, "#other", readMarkerTime = 50))
+            val account = "Account-'λ"
+            val ids =
+                db.messageDao().insertAll(
+                    listOf(
+                        message(bufferId, "nick reused", sender = account, serverTime = 100, dedupKey = "reused", hasMention = true)
+                            .copy(senderAccount = "different"),
+                        message(bufferId, "authenticated", sender = "renamed", serverTime = 300, dedupKey = "hidden", hasMention = true)
+                            .copy(senderAccount = account),
+                        message(otherRoom, "other network", sender = "renamed", serverTime = 200, dedupKey = "other", hasMention = true)
+                            .copy(senderAccount = account),
+                    ),
+                )
+            val spec =
+                MessageVisibilitySpec(
+                    foolsMode = FoolsMode.HIDE,
+                    foolAccounts = mapOf(networkId to mapOf(account to FoolPreferences(notifyMentions = true))),
+                )
+            val marker = TimelineAnchor(50, 0)
+            val rows = reader.resolveChatList(db.bufferDao().observeChatList().first(), spec)
+            assertEquals(listOf(otherRoom, bufferId), rows.map { it.bufferId })
+            assertEquals(listOf("other network", "nick reused"), rows.map { it.lastMessageText })
+            assertEquals(listOf(1, 1), rows.map { it.unreadCount })
+            assertEquals(listOf(1, 1), rows.map { it.mentionCount })
+            assertEquals(ids[0], reader.latestEffectiveAnchor(bufferId, spec)?.id)
+            assertEquals(ids[0], reader.firstVisibleUnreadAnchor(bufferId, marker, spec)?.eventId)
+            assertEquals(1, reader.countVisibleUnreadInTimelinePrefix(bufferId, 3, marker, 10, spec))
+            assertEquals(1, reader.countTimelineNewer(bufferId, marker, spec))
+            val rules = IrcIdentityRules()
+            assertNull(reader.firstRetainedConversationOnDay(bufferId, 200, 400, spec, rules))
+            assertEquals(ids[2], reader.firstRetainedConversationOnDay(otherRoom, 200, 400, spec, rules)?.id)
+            assertEquals(listOf(ids[0]), db.messageDao().rawMessages(messagePagingQuery(bufferId, spec)).map { it.id })
+            assertEquals(listOf(ids[2]), db.messageDao().rawMessages(messagePagingQuery(otherRoom, spec)).map { it.id })
+        }
+
+    @Test
     fun directMentionAttentionUsesQueryPermissionNotChannelMentionPermission() =
         runTest {
             val queryId = db.bufferDao().insert(buffer(networkId, "alice", type = BufferType.QUERY, readMarkerTime = 50))

@@ -706,7 +706,7 @@ internal class ViewportPagingSource(
 
         val entry = cacheEntry ?: return null
         val spec = entry.key.spec
-        if (spec.fools.isNotEmpty()) return fallback("visibility")
+        if (spec.hasFools) return fallback("visibility")
         val coverage = entry.compactNewestViewport() ?: return fallback("unmeasured")
         val pageSize = MESSAGE_PAGING_CONFIG.pageSize
         val prefetch = MESSAGE_PAGING_CONFIG.prefetchDistance

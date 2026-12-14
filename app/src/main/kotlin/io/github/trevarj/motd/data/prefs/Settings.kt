@@ -340,6 +340,8 @@ data class Settings(
     val fools: Set<String> = emptySet(),
     /** Sparse overrides; [fools] remains the membership authority. */
     val foolPreferences: Map<String, FoolPreferences> = emptyMap(),
+    /** Local network ID -> exact authenticated account -> preferences. Backups remap network IDs separately. */
+    @Transient val foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
     val foolsMode: FoolsMode = FoolsMode.DIMMED,
     /** Global presence-event presentation; a conversation may override it (RoomEntity). */
     val presenceMode: PresenceMode = PresenceMode.SMART,
@@ -572,6 +574,23 @@ fun interface FoolNickRenamer {
         replacement: String,
     ): Boolean
 }
+
+interface FoolAccountStore {
+    suspend fun setFoolAccount(
+        networkId: Long,
+        account: String,
+        enabled: Boolean,
+    )
+
+    /** Atomically edit a member's preferences without adding a missing account. */
+    suspend fun updateFoolAccount(
+        networkId: Long,
+        account: String,
+        transform: (FoolPreferences) -> FoolPreferences,
+    )
+}
+
+internal fun isFoolAccountName(account: String): Boolean = account.isNotEmpty() && account != "*" && account.none { it.isWhitespace() || it.isISOControl() }
 
 /** Webpush endpoint + client keypair persistence (DataStore). Implemented by WP4 alongside
  *  SettingsRepository; consumed by WP9. All values base64url. */

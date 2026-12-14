@@ -334,8 +334,6 @@ import io.github.trevarj.motd.ui.profile.ircIdentityLabels
 import io.github.trevarj.motd.ui.profile.rememberIrcProfile
 import io.github.trevarj.motd.ui.profile.rememberProfileMetadataSupported
 import io.github.trevarj.motd.ui.saved.SavedMessagesViewModel
-import io.github.trevarj.motd.ui.settings.FoolSettingsSheet
-import io.github.trevarj.motd.ui.settings.foolEditorPreferences
 import io.github.trevarj.motd.ui.share.AssignedAttachment
 import io.github.trevarj.motd.ui.share.DirectShareDraftConfirmation
 import io.github.trevarj.motd.ui.share.DirectShareTextComposer
@@ -550,7 +548,6 @@ internal fun ChatScreen(
     var avatarUploadOpen by rememberSaveable { mutableStateOf(false) }
     var inviteNick by rememberSaveable { mutableStateOf<String?>(null) }
     var inviteChannelOpen by rememberSaveable { mutableStateOf(false) }
-    var editingFool by rememberSaveable { mutableStateOf<String?>(null) }
     var privateNote by rememberNickNoteTarget(bufferId)
     val ebooksHelperRoomId by viewModel.ebooksHelperRoomId.collectAsStateWithLifecycle()
     val ebooksDccOffers by viewModel.ebooksDccOffers.collectAsStateWithLifecycle()
@@ -797,7 +794,7 @@ internal fun ChatScreen(
         onKeyboardNavigate = onKeyboardNavigate,
         onKeyboardBlockedChange = onKeyboardBlockedChange,
         keyboardOverlayOpen =
-            avatarEditorOpen || avatarUploadOpen || inviteNick != null || inviteChannelOpen || editingFool != null ||
+            avatarEditorOpen || avatarUploadOpen || inviteNick != null || inviteChannelOpen ||
                 privateNote != null || nickSheet != null || conversationLinks != null || dccSendReview != null || dccSendFailure != null,
         ebooksHelperRoomId = ebooksHelperRoomId,
         ebooksDccOffers = ebooksDccOffers,
@@ -819,6 +816,7 @@ internal fun ChatScreen(
         fools = settings.fools,
         foolsMode = settings.foolsMode,
         foolPreferences = settings.foolPreferences,
+        foolAccounts = settings.foolAccounts,
         presentedVisibilitySpec = pagingGeneration?.spec,
         showRedactedMessages = settings.showRedactedMessages,
         hiddenFoolsRevealed = hiddenFoolsRevealed,
@@ -1221,23 +1219,6 @@ internal fun ChatScreen(
         )
     }
 
-    editingFool?.let { nick ->
-        val preferences = foolEditorPreferences(nick, settings.foolsMode, settings.fools, settings.foolPreferences, identityRules)
-        LaunchedEffect(preferences) {
-            if (preferences == null) editingFool = null
-        }
-        if (preferences != null) {
-            FoolSettingsSheet(
-                nick = nick,
-                globalMode = settings.foolsMode,
-                preferences = preferences,
-                onChange = { viewModel.updateFoolPreferences(nick, it) },
-                onDismiss = { editingFool = null },
-            )
-        }
-    }
-
-    // Nick sheet: actions render immediately; whois fills in when it lands.
     nickSheet?.let { sheet ->
         val norm = identityRules::normalize
         val presenceKey = state.buffer?.let { PresenceKey(it.networkId, norm(sheet.nick)) }
@@ -1260,7 +1241,7 @@ internal fun ChatScreen(
             networkId = state.buffer?.networkId,
             isSelf = isSelf,
             isFriend = identityRules.matchesConfiguredNick(sheet.nick, settings.friends),
-            isFool = identityRules.matchesConfiguredNick(sheet.nick, settings.fools),
+            fool = sheet.fool,
             canModerate = viewModel.canModerate(),
             whois = sheet.details,
             aliases = sheet.aliases,
@@ -1275,11 +1256,9 @@ internal fun ChatScreen(
                 viewModel.dismissNickSheet()
             },
             onToggleFriend = { viewModel.toggleFriend(sheet.nick) },
-            onToggleFool = { viewModel.toggleFool(sheet.nick) },
-            onOpenFoolSettings = {
-                viewModel.dismissNickSheet()
-                editingFool = sheet.nick
-            },
+            onToggleFool = viewModel::toggleFool,
+            onOpenFoolSettings = viewModel::editFool,
+            onUpdateFoolPreferences = viewModel::updateFoolPreferences,
             onPrivateNote =
                 if (isPrivateNoteNick(sheet.nick, identityRules)) {
                     {
@@ -1620,6 +1599,7 @@ internal fun ChatContent(
     fools: Set<String> = emptySet(),
     foolsMode: FoolsMode = FoolsMode.DIMMED,
     foolPreferences: Map<String, FoolPreferences> = emptyMap(),
+    foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
     presentedVisibilitySpec: MessageVisibilitySpec? = null,
     showRedactedMessages: Boolean = true,
     hiddenFoolsRevealed: Boolean = false,
@@ -1816,8 +1796,10 @@ internal fun ChatContent(
         var restoreDispatched by remember(presentationVisit) { mutableStateOf(false) }
         var restorePolicy by remember(presentationVisit) { mutableStateOf<MessageVisibilitySpec?>(null) }
         var restoreIntent by remember(presentationVisit) { mutableLongStateOf(entryPositionIntent) }
+        val networkId = state.buffer?.networkId
+        val hasFools = fools.isNotEmpty() || (networkId != null && !foolAccounts[networkId].isNullOrEmpty())
         val hiddenFoolVisibility =
-            if (fools.isNotEmpty()) updateTransition(!restoringHiddenFools, label = "hidden_fools") else null
+            if (hasFools) updateTransition(!restoringHiddenFools, label = "hidden_fools") else null
         val measuredSnapshot =
             if (presentationLease != null) {
                 remember(presentationLease, items) {
@@ -1850,6 +1832,7 @@ internal fun ChatContent(
                 fools,
                 foolsMode,
                 foolPreferences,
+                foolAccounts,
                 hiddenFoolsRevealed,
                 showRedactedMessages,
             ) {
@@ -1860,10 +1843,11 @@ internal fun ChatContent(
                     fools = fools,
                     foolsMode = foolsMode,
                     foolPreferences = foolPreferences,
+                    foolAccounts = foolAccounts,
                     revealHiddenFools = hiddenFoolsRevealed,
                 )
             }
-        val visibilityPolicy = remember(visibleSpec, identityRules) { MessageVisibilityPolicy(visibleSpec, identityRules) }
+        val visibilityPolicy = remember(visibleSpec, identityRules, networkId) { MessageVisibilityPolicy(visibleSpec, identityRules, networkId) }
         var liveEntryIds by remember(items, visibilityPolicy) { mutableStateOf(emptySet<Long>()) }
         var awaitingLiveRender by remember(items, visibilityPolicy) { mutableStateOf<TimelineAnchor?>(null) }
         val lastLivePresentation =
@@ -4488,7 +4472,7 @@ internal fun ChatContent(
                         },
                     )
                 }
-                if (fools.isNotEmpty()) {
+                if (hasFools) {
                     val foolsShown = expandAllFools && !restoringHiddenFools
                     DropdownMenuItem(
                         modifier = Modifier.testTag("chat_toggle_fools_visibility"),
@@ -4527,7 +4511,7 @@ internal fun ChatContent(
                     )
                 }
 
-                if (compactHeader || showScheduleActions || showInvite || fools.isNotEmpty()) {
+                if (compactHeader || showScheduleActions || showInvite || hasFools) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp).testTag("chat_overflow_actions_divider"))
                 }
 
@@ -5613,9 +5597,7 @@ internal fun ChatContent(
                                                 knownNicks = knownNicks,
                                                 channelSenderPrefixes = channelSenderPrefixes.takeIf { state.buffer?.type == BufferType.CHANNEL }.orEmpty(),
                                                 friends = friends,
-                                                fools = fools,
-                                                foolsMode = foolsMode,
-                                                foolPreferences = foolPreferences,
+                                                foolPolicy = visibilityPolicy,
                                                 identityRules = identityRules,
                                                 historyUiState = historyUiState,
                                                 foolExpanded = foolExpanded,

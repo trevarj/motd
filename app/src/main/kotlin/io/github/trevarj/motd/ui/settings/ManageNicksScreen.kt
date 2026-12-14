@@ -98,6 +98,8 @@ fun ManageNicksScreen(
         onSetColor = viewModel::setColor,
         onUpdateFoolPreferences = viewModel::updateFoolPreferences,
         onRenameFool = viewModel::renameFool,
+        onRemoveFoolAccount = viewModel::removeFoolAccount,
+        onUpdateFoolAccount = viewModel::updateFoolAccount,
     )
 }
 
@@ -110,6 +112,8 @@ fun ManageNicksContent(
     onSetColor: (String, Int) -> Unit,
     onUpdateFoolPreferences: (String, (FoolPreferences) -> FoolPreferences) -> Unit,
     onRenameFool: suspend (String, String) -> Boolean,
+    onRemoveFoolAccount: (Long, String) -> Unit,
+    onUpdateFoolAccount: (Long, String, (FoolPreferences) -> FoolPreferences) -> Unit,
 ) {
     val scheme = LocalNickColors.current
     val titleRes =
@@ -123,6 +127,7 @@ fun ManageNicksContent(
     // Nick whose color is being edited (COLORS): existing row tap or a freshly-added nick.
     var editingNick by remember { mutableStateOf<String?>(null) }
     var editingFool by remember { mutableStateOf<String?>(null) }
+    var editingAccount by remember { mutableStateOf<String?>(null) }
     var renamingFool by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(renamingFool, state.nicks, state.kind) {
         if (state.kind == NickListKind.FOOLS && renamingFool !in state.nicks) renamingFool = null
@@ -144,6 +149,21 @@ fun ManageNicksContent(
             preferences = state.foolPreferences[nick] ?: FoolPreferences(),
             onChange = { onUpdateFoolPreferences(nick, it) },
             onDismiss = { editingFool = null },
+        )
+    }
+
+    val accountEditor = editingAccount?.let { key -> state.foolAccounts.firstOrNull { it.key == key } }
+    LaunchedEffect(accountEditor) {
+        if (accountEditor == null) editingAccount = null
+    }
+    accountEditor?.let { entry ->
+        FoolSettingsSheet(
+            nick = entry.account,
+            globalMode = state.foolsMode,
+            preferences = entry.preferences,
+            onChange = { onUpdateFoolAccount(entry.networkId, entry.account, it) },
+            onDismiss = { editingAccount = null },
+            networkName = entry.networkName,
         )
     }
 
@@ -206,7 +226,7 @@ fun ManageNicksContent(
             }
 
             // List --------------------------------------------------------------------------
-            if (state.nicks.isEmpty()) {
+            if (state.nicks.isEmpty() && state.foolAccounts.isEmpty()) {
                 val emptyRes =
                     when (state.kind) {
                         NickListKind.FRIENDS -> R.string.manage_empty_friends
@@ -228,7 +248,7 @@ fun ManageNicksContent(
                     modifier = Modifier.fillMaxSize().padding(top = 12.dp),
                 ) {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        items(state.nicks, key = { it }) { nick ->
+                        items(state.nicks, key = { "nick:$it" }) { nick ->
                             // Nick keys are stable, so add/remove edits fade and the surviving rows
                             // settle into place instead of snapping.
                             val animatedModifier =
@@ -248,18 +268,7 @@ fun ManageNicksContent(
                                 supportingContent =
                                     if (state.kind == NickListKind.FOOLS) {
                                         {
-                                            val preferences = state.foolPreferences[nick] ?: FoolPreferences()
-                                            val mode = stringResource(foolVisibilityLabel(preferences.visibility ?: state.foolsMode))
-                                            val visibility =
-                                                if (preferences.visibility == null) stringResource(R.string.fool_visibility_inherit, mode) else mode
-                                            val notifications =
-                                                when {
-                                                    preferences.notifyMentions && preferences.notifyDirectMessages -> R.string.fool_notifications_both
-                                                    preferences.notifyMentions -> R.string.fool_notifications_mentions
-                                                    preferences.notifyDirectMessages -> R.string.fool_notifications_direct
-                                                    else -> R.string.fool_notifications_none
-                                                }
-                                            Text("$visibility\n${stringResource(notifications)}")
+                                            FoolRuleSummary(state.foolPreferences[nick] ?: FoolPreferences(), state.foolsMode)
                                         }
                                     } else {
                                         null
@@ -313,11 +322,58 @@ fun ManageNicksContent(
                                         .colors(containerColor = Color.Transparent),
                             )
                         }
+                        items(state.foolAccounts, key = ManageFoolAccount::key) { entry ->
+                            ListItem(
+                                headlineContent = { Text(stringResource(R.string.whois_account, entry.account)) },
+                                supportingContent = {
+                                    Column {
+                                        Text(stringResource(R.string.new_sheet_network_selected, entry.networkName))
+                                        FoolRuleSummary(entry.preferences, state.foolsMode)
+                                    }
+                                },
+                                trailingContent = {
+                                    IconButton(
+                                        onClick = { onRemoveFoolAccount(entry.networkId, entry.account) },
+                                        modifier = Modifier.testTag("manage_remove_${entry.key}"),
+                                    ) {
+                                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.manage_remove))
+                                    }
+                                },
+                                modifier =
+                                    Modifier
+                                        .animateItem(
+                                            fadeInSpec = MotdMotion.microFadeIn,
+                                            placementSpec = MotdMotion.rowPlacement,
+                                            fadeOutSpec = MotdMotion.microFadeOut,
+                                        ).clickable { editingAccount = entry.key }
+                                        .testTag("manage_fool_${entry.key}"),
+                                colors =
+                                    androidx.compose.material3.ListItemDefaults
+                                        .colors(containerColor = Color.Transparent),
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun FoolRuleSummary(
+    preferences: FoolPreferences,
+    globalMode: FoolsMode,
+) {
+    val mode = stringResource(foolVisibilityLabel(preferences.visibility ?: globalMode))
+    val visibility = if (preferences.visibility == null) stringResource(R.string.fool_visibility_inherit, mode) else mode
+    val notifications =
+        when {
+            preferences.notifyMentions && preferences.notifyDirectMessages -> R.string.fool_notifications_both
+            preferences.notifyMentions -> R.string.fool_notifications_mentions
+            preferences.notifyDirectMessages -> R.string.fool_notifications_direct
+            else -> R.string.fool_notifications_none
+        }
+    Text("$visibility\n${stringResource(notifications)}")
 }
 
 @Composable
@@ -413,6 +469,8 @@ internal fun FoolSettingsSheet(
     preferences: FoolPreferences,
     onChange: ((FoolPreferences) -> FoolPreferences) -> Unit,
     onDismiss: () -> Unit,
+    networkName: String? = null,
+    accountScoped: Boolean = networkName != null,
 ) {
     ModalBottomSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -427,7 +485,11 @@ internal fun FoolSettingsSheet(
             item { Box(Modifier.padding(horizontal = 12.dp)) { SectionHeader(stringResource(R.string.fool_visibility)) } }
             item {
                 Column(Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.settings_fool_person_scope))
+                    if (networkName != null) {
+                        Text(stringResource(R.string.new_sheet_network_selected, networkName))
+                    } else if (!accountScoped) {
+                        Text(stringResource(R.string.settings_fool_person_scope))
+                    }
                     io.github.trevarj.motd.ui.components
                         .FoolVisibilityExample(preferences.visibility ?: globalMode)
                 }
@@ -497,6 +559,8 @@ private fun ManageNicksFriendsPreview() {
             onSetColor = { _, _ -> },
             onUpdateFoolPreferences = { _, _ -> },
             onRenameFool = { _, _ -> false },
+            onRemoveFoolAccount = { _, _ -> },
+            onUpdateFoolAccount = { _, _, _ -> },
         )
     }
 }
@@ -518,6 +582,8 @@ private fun ManageNicksColorsPreview() {
             onSetColor = { _, _ -> },
             onUpdateFoolPreferences = { _, _ -> },
             onRenameFool = { _, _ -> false },
+            onRemoveFoolAccount = { _, _ -> },
+            onUpdateFoolAccount = { _, _, _ -> },
         )
     }
 }
@@ -534,6 +600,8 @@ private fun ManageNicksEmptyPreview() {
             onSetColor = { _, _ -> },
             onUpdateFoolPreferences = { _, _ -> },
             onRenameFool = { _, _ -> false },
+            onRemoveFoolAccount = { _, _ -> },
+            onUpdateFoolAccount = { _, _, _ -> },
         )
     }
 }

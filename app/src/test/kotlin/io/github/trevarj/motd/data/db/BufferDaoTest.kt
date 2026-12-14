@@ -46,6 +46,24 @@ class BufferDaoTest {
         }
 
     @Test
+    fun `chat list follows verified account bindings without guessing from a query nick`() =
+        runTest {
+            val dao = db.bufferDao()
+            val roomId = dao.insert(buffer(networkId, "nick", type = BufferType.QUERY))
+            val alias = RoomAliasEntity(networkId = networkId, namespace = RoomAliasNamespace.ACCOUNT, value = "RealAccount", roomId = roomId)
+            val aliases = db.roomAliasDao()
+            aliases.insertIgnore(alias.copy(namespace = RoomAliasNamespace.VERIFIED_NICK, value = "nick", verified = true))
+            aliases.insertIgnore(alias.copy(value = "Unverified"))
+            dao.observeChatList(roomId).test {
+                assertNull(awaitItem().single().peerAccount)
+                aliases.insertIgnore(alias.copy(verified = true))
+                assertEquals("RealAccount", awaitItem().single().peerAccount)
+                aliases.insertIgnore(alias.copy(value = "OtherAccount", verified = true))
+                assertNull(awaitItem().single().peerAccount)
+            }
+        }
+
+    @Test
     fun `anchors append globally preserve pin state and clear to null through redirects`() =
         runTest {
             val dao = db.bufferDao()

@@ -55,6 +55,7 @@ import io.github.trevarj.motd.data.prefs.CompactNickBrackets
 import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.EbooksLabsPrefs
+import io.github.trevarj.motd.data.prefs.FoolAccountStore
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
@@ -117,7 +118,6 @@ import io.github.trevarj.motd.ui.components.ReplyPreviewData
 import io.github.trevarj.motd.ui.components.deriveChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.insertAtCursor
 import io.github.trevarj.motd.ui.nav.ChatRoute
-import io.github.trevarj.motd.ui.settings.FoolPreferencesEditor
 import io.github.trevarj.motd.ui.share.AssignedAttachment
 import io.github.trevarj.motd.ui.share.PendingShareStore
 import io.github.trevarj.motd.ui.share.filterShareTargets
@@ -419,6 +419,7 @@ class ChatViewModel
         // The single wire-fetch primitive; the jump AROUND prefetch admits on its per-network wire gate.
         private val historyPageLoader: HistoryPageLoader,
         private val settingsRepository: SettingsRepository,
+        foolAccountStore: FoolAccountStore,
         private val replyPrefs: ReplyPrefs,
         private val ebooksLabsPrefs: EbooksLabsPrefs,
         private val visibilityReader: MessageVisibilityReader,
@@ -443,7 +444,6 @@ class ChatViewModel
         internal val liveMentionArrivals: LiveMentionArrivals = LiveMentionArrivals(),
         private val callPrefs: CallPrefs,
     ) : ViewModel() {
-        private val foolPreferencesEditor = FoolPreferencesEditor(settingsRepository)
         internal val shownMentionShimmers = mutableSetOf<Long>()
 
         val contentPreviews: StateFlow<ContentPreviewConfig> =
@@ -1830,7 +1830,7 @@ class ChatViewModel
             rows: List<RetainedGalleryRow>,
         ): List<ConversationLinkOccurrence> =
             withContext(Dispatchers.Default) {
-                val policy = MessageVisibilityPolicy(context.spec, context.rules)
+                val policy = MessageVisibilityPolicy(context.spec, context.rules, context.networkId)
                 buildList {
                     for ((row, filename) in rows) {
                         ensureActive()
@@ -3279,7 +3279,9 @@ class ChatViewModel
         // --- nick sheet + whois ---
 
         private val nickSheets =
-            NickSheetController(viewModelScope, connectionManager.connectionStates, networkIdentityDao, networkDao, networkIgnoreRepository) { buffer.value }
+            NickSheetController(viewModelScope, connectionManager, networkIdentityDao, networkDao, networkIgnoreRepository, settingsRepository, foolAccountStore) {
+                buffer.value
+            }
         val nickSheet: StateFlow<NickSheetState?> = nickSheets.state
         private var nickDetailsJob: Job? = null
 
@@ -3298,12 +3300,11 @@ class ChatViewModel
             // Moderation visibility depends on our prefixes in the channel roster. Load it on this
             // explicit interaction, not on every channel entry.
             ensureMembersObserved()
-            val networkId = state.value.buffer?.networkId ?: return
-            val client = connectionManager.clientFor(networkId)
+            val networkId = sheet.networkId ?: return
+            val client = sheet.client
             val normalizedNick = identityRules.value.normalize(nick)
             nickDetailsJob =
                 viewModelScope.launch {
-                    if (client != null) launch { sheet.loadWhois(client, connectionManager) }
                     userDao.observeByNick(networkId, normalizedNick).collect { cached ->
                         sheet.update { it.copy(cached = cached) }
                     }
@@ -3316,7 +3317,7 @@ class ChatViewModel
             }
         }
 
-        internal suspend fun privateNoteTarget(nick: String): NickNoteTarget? = nickSheets.privateNoteTarget(nick, connectionManager)
+        internal suspend fun privateNoteTarget(nick: String): NickNoteTarget? = nickSheets.privateNoteTarget(nick)
 
         fun dismissNickSheet() {
             nickDetailsJob?.cancel()
@@ -3412,23 +3413,14 @@ class ChatViewModel
                 settingsRepository.setFriend(nick, !exists, rules)
             }
 
-        fun toggleFool(nick: String) =
-            viewModelScope.launch {
-                val settings = settingsRepository.settings.firstOrNull() ?: return@launch
-                val rules = identityRules.value
-                val exists =
-                    settings.fools.any {
-                        rules.normalize(it.trim()) == rules.normalize(nick.trim())
-                    }
-                settingsRepository.setFool(nick, !exists, rules)
-            }
+        fun toggleFool(expected: NickFoolState) = nickSheets.toggleFool(expected)
+
+        fun editFool(expected: NickFoolState) = nickSheets.editFool(expected)
 
         fun updateFoolPreferences(
-            nick: String,
+            target: NickFoolTarget,
             transform: (FoolPreferences) -> FoolPreferences,
-        ) = viewModelScope.launch {
-            foolPreferencesEditor.update(nick, identityRules.value, transform)
-        }
+        ) = nickSheets.updateFoolPreferences(target, transform)
 
         fun setNickIgnored(expected: NickIgnoreState) = nickSheets.setIgnored(expected)
 
@@ -4149,7 +4141,7 @@ class ChatViewModel
         ): ChatPositionTarget {
             var spec = filterSpecs.first()
             val row = if (id != Long.MAX_VALUE) messageRepository.byId(id) else null
-            if (row != null && !spec.revealHiddenFools && spec.fools.isNotEmpty()) {
+            if (row != null && !spec.revealHiddenFools && spec.hasFools) {
                 val networkId = bufferRepository.observeBuffer(row.bufferId).first()?.networkId
                 val rules =
                     networkId?.let {
@@ -4161,7 +4153,7 @@ class ChatViewModel
                             }
                         live ?: networkIdentityDao.byNetwork(it)?.identityRules
                     } ?: IrcIdentityRules()
-                if (MessageVisibilityPolicy(spec, rules).foolPreferences(row)?.visibility == FoolsMode.HIDE) {
+                if (MessageVisibilityPolicy(spec, rules, networkId).foolPreferences(row)?.visibility == FoolsMode.HIDE) {
                     _hiddenFoolsRevealed.value = true
                     spec = filterSpecs.first { it.revealHiddenFools }
                 }
@@ -5013,7 +5005,7 @@ class ChatViewModel
             val body = row.conversationLinkBody()
             val matches =
                 withContext(Dispatchers.Default) {
-                    MessageVisibilityPolicy(context.spec, context.rules).allowsConversationLink(row) &&
+                    MessageVisibilityPolicy(context.spec, context.rules, context.networkId).allowsConversationLink(row) &&
                         when {
                             link.day != null -> row.kind in CONVERSATION_KINDS && row.serverTime in link.day
                             link.occurrence?.displayFilename != null -> row.kind == MessageKind.DCC_TRANSFER

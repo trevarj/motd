@@ -3,6 +3,14 @@ package io.github.trevarj.motd.data.prefs
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
+import io.github.trevarj.motd.data.db.NetworkEntity
+import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.db.inMemoryDb
+import io.github.trevarj.motd.data.repo.NetworkRepositoryImpl
+import io.github.trevarj.motd.data.sync.EventProcessor
+import io.github.trevarj.motd.data.sync.MessageNotifier
+import io.github.trevarj.motd.data.sync.TypingTrackerImpl
+import io.github.trevarj.motd.irc.event.IrcEvent
 import io.github.trevarj.motd.irc.proto.IrcCaseMapping
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import kotlinx.coroutines.flow.first
@@ -28,6 +36,95 @@ class FoolsRepositoryTest {
     fun resetPreferences() =
         runTest {
             ApplicationProvider.getApplicationContext<Context>().settingsDataStore.edit { it.clear() }
+        }
+
+    @Test
+    fun accountMembershipUsesExactNetworkAndAccountWithoutChangingNickRules() =
+        runTest {
+            val optedIn = FoolPreferences(FoolsMode.HIDE, notifyMentions = true)
+            repo.setFool("Canonical", true)
+            repo.setFoolAccount(10, "Canonical", true)
+            repo.setFoolAccount(11, "Canonical", true)
+            repo.setFoolAccount(10, "canonical", true)
+            repo.updateFoolAccount(10, "Canonical") { optedIn }
+            repo.setFoolAccount(10, "Canonical", true)
+            repo.updateFoolAccount(11, "missing") { error("A missing entry must not be edited") }
+
+            assertEquals(
+                mapOf(
+                    10L to mapOf("Canonical" to optedIn, "canonical" to FoolPreferences()),
+                    11L to mapOf("Canonical" to FoolPreferences()),
+                ),
+                repo.settings.first().foolAccounts,
+            )
+            assertTrue(repo.renameFool("canonical", "new-nick"))
+
+            repo.setFoolAccount(10, "canonical", false)
+            val saved = repo.settings.first()
+            assertEquals(setOf("new-nick"), saved.fools)
+            assertEquals(
+                mapOf(10L to mapOf("Canonical" to optedIn), 11L to mapOf("Canonical" to FoolPreferences())),
+                saved.foolAccounts,
+            )
+        }
+
+    @Test
+    fun removingBouncerChildAndDeletingLocalTreeOnlyClearTheirAccountRules() =
+        runTest {
+            val db = inMemoryDb()
+            try {
+                val dao = db.networkDao()
+                val root =
+                    NetworkEntity(
+                        name = "soju",
+                        role = NetworkRole.BOUNCER_ROOT,
+                        host = "bnc.example",
+                        port = 6697,
+                        nick = "me",
+                        username = "me",
+                        realname = "Me",
+                    )
+                val parent = dao.insert(root)
+                val child = root.copy(role = NetworkRole.BOUNCER_CHILD, parentId = parent, bouncerNetId = "42")
+                val remotelyRemoved = dao.insert(child)
+                val locallyRemoved = dao.insert(child.copy(bouncerNetId = "43"))
+                val unrelated = dao.insert(root.copy(role = NetworkRole.DIRECT, host = "irc.example"))
+                val accounts = mapOf("Exact" to FoolPreferences())
+                listOf(parent, remotelyRemoved, locallyRemoved, unrelated).forEach { repo.setFoolAccount(it, "Exact", true) }
+
+                val processor = EventProcessor(db, TypingTrackerImpl(), MessageNotifier.Noop, accountSettings = repo)
+                processor.process(parent, IrcEvent.BouncerNetworkState("42", emptyMap()))
+                assertEquals(mapOf(parent to accounts, locallyRemoved to accounts, unrelated to accounts), repo.settings.first().foolAccounts)
+
+                NetworkRepositoryImpl(dao, accountSettings = repo).deleteNetwork(parent)
+                assertEquals(mapOf(unrelated to accounts), repo.settings.first().foolAccounts)
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
+    fun corruptAccountOverridesDoNotEnableAlertsOrDiscardOtherNetworks() =
+        runTest {
+            ApplicationProvider.getApplicationContext<Context>().settingsDataStore.edit {
+                it[PrefKeys.FOOL_ACCOUNTS] =
+                    """
+                    {
+                      "4": {"Exact": {"visibility": "UNKNOWN", "notifyMentions": true}, "*": {}},
+                      "5": {"Exact": {"visibility": "HIDE", "notifyMentions": true, "notifyDirectMessages": "true"}},
+                      "6": false
+                    }
+                    """.trimIndent()
+            }
+
+            val saved = repo.settings.first()
+            assertEquals(
+                mapOf(
+                    4L to mapOf("Exact" to FoolPreferences(notifyMentions = true)),
+                    5L to mapOf("Exact" to FoolPreferences()),
+                ),
+                saved.foolAccounts,
+            )
         }
 
     @Test

@@ -18,8 +18,8 @@ import io.github.trevarj.motd.data.db.NetworkIdentityDao
 import io.github.trevarj.motd.data.db.UserDao
 import io.github.trevarj.motd.data.db.identityRules
 import io.github.trevarj.motd.data.db.ircTarget
+import io.github.trevarj.motd.data.prefs.FoolAccountStore
 import io.github.trevarj.motd.data.prefs.FoolPreferences
-import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.prefs.matchesConfiguredNick
 import io.github.trevarj.motd.data.repo.BufferRepository
@@ -38,6 +38,8 @@ import io.github.trevarj.motd.service.NotificationSettings
 import io.github.trevarj.motd.service.RosterLoadState
 import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import io.github.trevarj.motd.ui.chat.ComposerPrefill
+import io.github.trevarj.motd.ui.chat.NickFoolState
+import io.github.trevarj.motd.ui.chat.NickFoolTarget
 import io.github.trevarj.motd.ui.chat.NickIgnoreState
 import io.github.trevarj.motd.ui.chat.NickNoteTarget
 import io.github.trevarj.motd.ui.chat.NickSheetController
@@ -45,7 +47,6 @@ import io.github.trevarj.motd.ui.chat.NickSheetState
 import io.github.trevarj.motd.ui.chat.parseWhois
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.deriveChannelNotificationPresentation
-import io.github.trevarj.motd.ui.settings.FoolPreferencesEditor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -77,9 +78,6 @@ data class ChannelInfoUiState(
     // Round 4: global friend/fool sets. Fools are pulled into their own section.
     val foolMembers: List<MemberEntity> = emptyList(),
     val friends: Set<String> = emptySet(),
-    val fools: Set<String> = emptySet(),
-    val foolsMode: FoolsMode = FoolsMode.DIMMED,
-    val foolPreferences: Map<String, FoolPreferences> = emptyMap(),
     val identityRules: IrcIdentityRules = IrcIdentityRules(),
     // Round 5: true when the viewer holds op in this channel (moderation gate).
     val canModerate: Boolean = false,
@@ -204,6 +202,7 @@ class ChannelInfoViewModel
         private val connectionManager: ConnectionManager,
         private val draftStore: ComposerDraftStore,
         private val settingsRepository: SettingsRepository,
+        foolAccountStore: FoolAccountStore,
         private val userDao: UserDao,
         private val networkIdentityDao: NetworkIdentityDao,
         private val networkDao: NetworkDao,
@@ -214,7 +213,6 @@ class ChannelInfoViewModel
         private val clock: AppClock = AppClock(System::currentTimeMillis),
     ) : ViewModel() {
         private val bufferIdFlow = MutableStateFlow<Long?>(null)
-        private val foolPreferencesEditor = FoolPreferencesEditor(settingsRepository)
         val presenceStates = connectionManager.presenceStates
         internal val callInvitesEnabled = callPrefs.enabled
 
@@ -297,8 +295,6 @@ class ChannelInfoViewModel
             val query: String,
             val friends: Set<String>,
             val fools: Set<String>,
-            val foolsMode: FoolsMode,
-            val foolPreferences: Map<String, FoolPreferences>,
             val identityRules: IrcIdentityRules,
             val joinedChannels: List<JoinedChannelRow>,
         )
@@ -311,7 +307,7 @@ class ChannelInfoViewModel
                 identityRulesFlow,
                 joinedChannelsFlow,
             ) { lastSpoke, query, settings, identityRules, joinedChannels ->
-                DerivedRoster(lastSpoke, query, settings.friends, settings.fools, settings.foolsMode, settings.foolPreferences, identityRules, joinedChannels)
+                DerivedRoster(lastSpoke, query, settings.friends, settings.fools, identityRules, joinedChannels)
             }
 
         // Latency, Ready flag and the live ISUPPORT snapshot for this channel's network. Reading
@@ -377,9 +373,6 @@ class ChannelInfoViewModel
                     hasStaleMembers = presentation.hasStaleMembers,
                     foolMembers = foolMembers,
                     friends = derived.friends,
-                    fools = derived.fools,
-                    foolsMode = derived.foolsMode,
-                    foolPreferences = derived.foolPreferences,
                     identityRules = identityRules,
                     canModerate = viewerCanModerate(buffer, members, order),
                     canRemoveActiveBan = buffer != null && liveBanClient(buffer)?.let { hasBanRemovalRole(it, buffer.id, members) } == true,
@@ -558,23 +551,14 @@ class ChannelInfoViewModel
                 )
             }
 
-        /** Toggle [nick]'s fool membership (adding removes it from friends). */
-        fun toggleFool(nick: String) =
-            viewModelScope.launch {
-                val current = state.value
-                settingsRepository.setFool(
-                    nick,
-                    !current.identityRules.matchesConfiguredNick(nick, current.fools),
-                    current.identityRules,
-                )
-            }
+        fun toggleFool(expected: NickFoolState) = nickSheets.toggleFool(expected)
+
+        fun editFool(expected: NickFoolState) = nickSheets.editFool(expected)
 
         fun updateFoolPreferences(
-            nick: String,
+            target: NickFoolTarget,
             transform: (FoolPreferences) -> FoolPreferences,
-        ) = viewModelScope.launch {
-            foolPreferencesEditor.update(nick, state.value.identityRules, transform)
-        }
+        ) = nickSheets.updateFoolPreferences(target, transform)
 
         fun setNickIgnored(expected: NickIgnoreState) = nickSheets.setIgnored(expected)
 
@@ -590,7 +574,7 @@ class ChannelInfoViewModel
         // --- nick sheet + whois ---
 
         private val nickSheets =
-            NickSheetController(viewModelScope, connectionManager.connectionStates, networkIdentityDao, networkDao, networkIgnoreRepository) {
+            NickSheetController(viewModelScope, connectionManager, networkIdentityDao, networkDao, networkIgnoreRepository, settingsRepository, foolAccountStore) {
                 state.value.buffer
             }
         val nickSheet: StateFlow<NickSheetState?> = nickSheets.state
@@ -601,13 +585,12 @@ class ChannelInfoViewModel
             nickDetailsJob?.cancel()
             nickDetailsJob = null
             val sheet = nickSheets.open(nick)
-            val networkId = state.value.buffer?.networkId ?: return
+            val networkId = sheet.networkId ?: return
             viewModelScope.launch { state.value.buffer?.let { connectionManager.requestMembers(it.id) } }
-            val client = connectionManager.clientFor(networkId)
+            val client = sheet.client
             val normalized = client?.isupport?.normalize(nick) ?: state.value.identityRules.normalize(nick)
             nickDetailsJob =
                 viewModelScope.launch {
-                    if (client != null) launch { sheet.loadWhois(client, connectionManager) }
                     combine(
                         userDao.observeByNick(networkId, normalized),
                         connectionManager.presenceStates,
@@ -623,7 +606,7 @@ class ChannelInfoViewModel
                 }
         }
 
-        internal suspend fun privateNoteTarget(nick: String): NickNoteTarget? = nickSheets.privateNoteTarget(nick, connectionManager)
+        internal suspend fun privateNoteTarget(nick: String): NickNoteTarget? = nickSheets.privateNoteTarget(nick)
 
         fun dismissNickSheet() {
             nickDetailsJob?.cancel()

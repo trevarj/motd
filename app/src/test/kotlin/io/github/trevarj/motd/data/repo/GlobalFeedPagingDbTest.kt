@@ -147,6 +147,46 @@ class GlobalFeedPagingDbTest {
         }
 
     @Test
+    fun scopedAccountAppliesToFeedAndEachActivityCategoryIncludingReactionActor() =
+        runTest {
+            val query = db.bufferDao().insert(buffer(networkA, "private", type = BufferType.QUERY))
+            val account = "Scope-'λ"
+            val rooms = listOf(bufferA, query, bufferB)
+            val parents =
+                db.messageDao().insertAll(
+                    rooms.mapIndexed { index, room ->
+                        message(room, "parent-$index", serverTime = 50, dedupKey = "parent", isSelf = true, msgid = "parent-$index")
+                            .copy(senderAccount = account)
+                    },
+                )
+            db.messageDao().insertAll(
+                rooms.mapIndexed { index, room ->
+                    message(room, "mention-$index", sender = "renamed", serverTime = 100L + index, dedupKey = "mention", hasMention = true)
+                        .copy(senderAccount = account)
+                },
+            )
+            for ((index, room) in rooms.withIndex()) {
+                db.reactionDao().upsert(
+                    activityReaction(parents[index], at = 200L + index, actor = "renamed", room = room, target = "parent-$index")
+                        .copy(activityAccount = account),
+                )
+            }
+            db.reactionDao().upsert(activityReaction(parents[0], at = 300, actor = account, target = "parent-0"))
+            val spec =
+                MessageVisibilitySpec(
+                    foolAccounts = mapOf(networkA to mapOf(account to FoolPreferences(notifyDirectMessages = true))),
+                )
+
+            val feed = GlobalFeedPagingSource(db, spec).refresh(key = null, loadSize = 10)
+            assertEquals(listOf("mention-2"), feed.data.filterNot { it.message.isSelf }.map { it.message.text })
+            val activity = GlobalFeedPagingSource(db, spec, ActivityFilter.ALL).refresh(key = null, loadSize = 10)
+            assertEquals(
+                listOf("parent-0", "parent-2", "parent-1", "mention-2", "mention-1"),
+                activity.data.map { it.message.text },
+            )
+        }
+
+    @Test
     fun interleavesConversationRowsAcrossNetworksAndScopesFoolsToTheirOwnCasemap() =
         runTest {
             // The configured fool "Ann[ie]" folds to "ann{ie}" under RFC1459 (brackets fold) and

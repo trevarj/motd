@@ -125,8 +125,9 @@ class SearchScreenUiTest {
     }
 
     @Test
-    fun accountOnlyServerFoolWithDifferentNickStaysConcealedUntilReveal() {
+    fun accountOnlyServerFoolStaysConcealedOnlyOnItsNetwork() {
         var opens = 0
+        val networkId = mutableStateOf(1L)
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 SearchContent(
@@ -136,12 +137,14 @@ class SearchScreenUiTest {
                             scope = SearchScope.SERVER,
                             visibility =
                                 io.github.trevarj.motd.data.visibility.MessageVisibilitySpec(
-                                    fools = setOf("account-owner"),
-                                    foolPreferences =
+                                    foolAccounts =
                                         mapOf(
-                                            "account-owner" to
-                                                io.github.trevarj.motd.data.prefs
-                                                    .FoolPreferences(io.github.trevarj.motd.data.prefs.FoolsMode.BLUR),
+                                            1L to
+                                                mapOf(
+                                                    "account-owner" to
+                                                        io.github.trevarj.motd.data.prefs
+                                                            .FoolPreferences(io.github.trevarj.motd.data.prefs.FoolsMode.BLUR),
+                                                ),
                                         ),
                                 ),
                             server =
@@ -149,6 +152,7 @@ class SearchScreenUiTest {
                                     listOf(ServerHitUi(1, "different-nick", "Secret account preview", SearchResultKind.PRIVMSG, 1000L, "account-hit", senderAccount = "account-owner")),
                                     false,
                                     1,
+                                    networkId = networkId.value,
                                 ),
                         ),
                     onQueryChange = {},
@@ -160,6 +164,9 @@ class SearchScreenUiTest {
             }
         }
         compose.onNodeWithText("Secret account preview").assertDoesNotExist()
+        compose.runOnIdle { networkId.value = 2L }
+        compose.onNodeWithText("Secret account preview", useUnmergedTree = true).assertIsDisplayed()
+        compose.runOnIdle { networkId.value = 1L }
         compose.onNodeWithTag("search_result_account-hit_reveal", useUnmergedTree = true).assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(0, opens) }
         compose.onNodeWithText("Secret account preview", useUnmergedTree = true).assertIsDisplayed()
@@ -183,7 +190,7 @@ class SearchScreenUiTest {
                             visibility =
                                 io.github.trevarj.motd.data.visibility
                                     .MessageVisibilitySpec(fools = setOf("alice"), foolsMode = io.github.trevarj.motd.data.prefs.FoolsMode.BLUR),
-                            server = ServerSearchState.Results(listOf(ServerHitUi(1, "alice", "Secret preview", SearchResultKind.PRIVMSG, 1000L, "blur")), false, 1),
+                            server = ServerSearchState.Results(listOf(ServerHitUi(1, "alice", "Secret preview", SearchResultKind.PRIVMSG, 1000L, "blur")), false, 1, networkId = 1),
                         ),
                     onQueryChange = {},
                     onScopeChange = {},
@@ -231,7 +238,7 @@ class SearchScreenUiTest {
                                 io.github.trevarj.motd.data.visibility
                                     .MessageVisibilitySpec(fools = setOf("alice"), foolsMode = io.github.trevarj.motd.data.prefs.FoolsMode.BLUR),
                             server =
-                                ServerSearchState.Results(listOf(ServerHitUi(1, "alice", body, SearchResultKind.PRIVMSG, 1000L, "blur-${id.value}")), false, id.value),
+                                ServerSearchState.Results(listOf(ServerHitUi(1, "alice", body, SearchResultKind.PRIVMSG, 1000L, "blur-${id.value}")), false, id.value, networkId = 1),
                         ),
                     onQueryChange = {},
                     onScopeChange = {},
@@ -491,7 +498,7 @@ class SearchScreenUiTest {
                                 rawQuery = "matched",
                                 scope = if (server.value) SearchScope.SERVER else SearchScope.ALL,
                                 groups = listOf(group(hit(1, "neutral", text))),
-                                server = ServerSearchState.Results(listOf(ServerHitUi(1, "alice", text, SearchResultKind.PRIVMSG, 1000, null)), false, 1),
+                                server = ServerSearchState.Results(listOf(ServerHitUi(1, "alice", text, SearchResultKind.PRIVMSG, 1000, null)), false, 1, networkId = 1),
                             ),
                         onQueryChange = {},
                         onScopeChange = {},
@@ -577,7 +584,7 @@ class SearchScreenUiTest {
         compose.onNodeWithText("Le rapport est prêt.").assertIsDisplayed()
         compose.onNodeWithTag("ai_text_apply").assertDoesNotExist()
         compose.onNodeWithTag("ai_text_close").performClick()
-        compose.runOnIdle { state = state.copy(scope = SearchScope.SERVER, server = ServerSearchState.Results(listOf(server), false, 9)) }
+        compose.runOnIdle { state = state.copy(scope = SearchScope.SERVER, server = ServerSearchState.Results(listOf(server), false, 9, networkId = 1)) }
         compose.onNodeWithTag("search_result_123").performSemanticsAction(SemanticsActions.OnLongClick)
         compose.onNodeWithTag("ai_text_source").assertTextEquals(fullText)
         compose.runOnIdle { assertEquals("server-search:9:0", ((ai as AiTextUiState.Choosing).source as AiTextSource.TransientMessage).key) }
@@ -588,7 +595,7 @@ class SearchScreenUiTest {
         compose.onNodeWithTag("ai_text_source").assertTextEquals(fullText)
         compose.onNodeWithTag("ai_text_translate").performClick()
         // Even identical replacement text belongs to a different server response lease.
-        compose.runOnIdle { state = state.copy(server = ServerSearchState.Results(listOf(server), false, 10)) }
+        compose.runOnIdle { state = state.copy(server = ServerSearchState.Results(listOf(server), false, 10, networkId = 1)) }
         compose.onNodeWithTag("ai_text_sheet").assertDoesNotExist()
         compose.onNodeWithTag("search_field").performTextClearance()
         compose.onNodeWithTag("search_field").performTextInput("replacement")

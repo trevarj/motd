@@ -502,7 +502,7 @@ fun ChatSettingsContent(
             SettingsNavigationRow(
                 icon = Icons.Outlined.Block,
                 title = stringResource(R.string.settings_fools),
-                value = pluralStringResource(R.plurals.settings_nick_count, settings.fools.size, settings.fools.size),
+                value = formatSettingsCount(settings.fools.size + settings.foolAccounts.values.sumOf { it.size }),
                 modifier = Modifier.testTag("settings_fools"),
                 requestedTarget = target?.name,
                 targetName = SettingsTarget.FOOLS.name,

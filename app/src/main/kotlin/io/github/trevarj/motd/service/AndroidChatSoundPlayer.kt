@@ -60,11 +60,12 @@ internal fun shouldPlayOutgoingChatSound(
 ): Boolean = enabled && foregroundBufferId == bufferId && !muted
 
 internal fun isFoolForChatSound(
-    fools: Set<String>,
+    settings: Settings,
+    networkId: Long,
     identityRules: IrcIdentityRules,
     senderAccount: String?,
     normalizedActor: String,
-): Boolean = MessageVisibilityPolicy(MessageVisibilitySpec(fools = fools), identityRules).matchesFoolIdentity(senderAccount, normalizedActor)
+): Boolean = MessageVisibilityPolicy(MessageVisibilitySpec.from(settings), identityRules, networkId).matchesFoolIdentity(senderAccount, normalizedActor)
 
 internal fun incomingChatSoundCue(
     enabled: Boolean,
@@ -465,11 +466,12 @@ class AndroidChatSoundPlayer
             if (audioActivityTracker.recording.value || audioPlaybackController.state.value.playing) return
             val settings = settingsRepository.settings.first()
             val rules = db.networkIdentityDao().byNetwork(buffer.networkId)?.identityRules ?: IrcIdentityRules()
+            val actor = normalizedActor ?: rules.normalize(senderNick.orEmpty())
 
             fun senderAllowed(current: Settings): Boolean =
-                MessageVisibilityPolicy(MessageVisibilitySpec.from(current), rules).allowsNotification(
+                MessageVisibilityPolicy(MessageVisibilitySpec.from(current), rules, buffer.networkId).allowsNotification(
                     senderAccount,
-                    normalizedActor ?: rules.normalize(senderNick.orEmpty()),
+                    actor,
                     directMessage = type == BufferType.QUERY,
                     hasMention = hasMention,
                 )

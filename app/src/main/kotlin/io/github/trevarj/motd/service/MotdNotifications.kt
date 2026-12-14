@@ -780,6 +780,7 @@ class MotdNotifications
                     MessageVisibilityPolicy(
                         MessageVisibilitySpec.from(settings),
                         identityRules,
+                        networkId,
                     )
 
                 // Only a watch bypasses buffer mute, never sender category permission or read/foreground.
@@ -2015,7 +2016,7 @@ class MotdNotifications
                         if (suppressionOnly) Settings() else null
                     }
                 val identityRules = db.networkIdentityDao().byNetwork(room.networkId)?.identityRules ?: IrcIdentityRules()
-                val policy = settings?.let { MessageVisibilityPolicy(MessageVisibilitySpec.from(it), identityRules) }
+                val policy = settings?.let { MessageVisibilityPolicy(MessageVisibilitySpec.from(it), identityRules, room.networkId) }
                 val remaining =
                     if (policy == null) {
                         emptyList()

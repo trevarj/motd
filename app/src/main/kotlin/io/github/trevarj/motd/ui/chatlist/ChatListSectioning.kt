@@ -2,6 +2,7 @@ package io.github.trevarj.motd.ui.chatlist
 
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.matchesConfiguredNick
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 
@@ -9,7 +10,7 @@ import io.github.trevarj.motd.irc.proto.IrcIdentityRules
  * Chat-list priority sectioning. Pure and unit-tested.
  *
  * Anchored rows lead in manual order. Pinned rows follow, then friends, regular chats and fools.
- * Only queries classify by nick. Unanchored tiers preserve the activity-ordered input.
+ * Only queries classify by nick or verified peer account. Unanchored tiers preserve the activity-ordered input.
  *
  * Note: QUERY `displayName` is the nick today (`ensureQueryBuffer`); if display renaming ever
  * lands, classification should switch to the underlying buffer name.
@@ -366,6 +367,7 @@ fun sectionChatList(
     rows: List<ChatListRow>,
     friends: Set<String>,
     fools: Set<String>,
+    foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
 ): ChatListSections {
     val anchored = ArrayList<ChatListRow>()
     val pinnedRows = ArrayList<ChatListRow>()
@@ -382,7 +384,10 @@ fun sectionChatList(
             isFriendQuery(row, friends) -> friendRows.add(row)
 
             row.type == BufferType.QUERY &&
-                row.identityRules.matchesConfiguredNick(row.displayName, fools) -> foolRows.add(row)
+                (
+                    row.peerAccount?.let { foolAccounts[row.networkId]?.containsKey(it) } == true ||
+                        row.identityRules.matchesConfiguredNick(row.displayName, fools)
+                ) -> foolRows.add(row)
 
             else -> regular.add(row)
         }

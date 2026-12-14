@@ -99,6 +99,8 @@ class MessageRepositoryPagingTest {
                         message(room, "b", "b", 200, "b", hasMention = true),
                         message(room, "c", "c", 300, "c", hasMention = true),
                         message(room, "collision", "actor", 400, "collision", hasMention = true).copy(senderAccount = "account"),
+                        message(room, "scoped collision", "actor", 410, "scoped collision", hasMention = true).copy(senderAccount = "Scoped"),
+                        message(room, "scoped only", "renamed", 420, "scoped only", hasMention = true).copy(senderAccount = "Scoped"),
                         message(room, "equivalent", "nick[", 500, "equivalent", hasMention = true),
                         message(room, "tilde", "nick^", 600, "tilde", hasMention = true),
                         message(room, "quoted", quoted, 700, "quoted", hasMention = true),
@@ -131,8 +133,9 @@ class MessageRepositoryPagingTest {
                                 fools = (if (reverse) configured.reversed() else configured).toSet(),
                                 foolPreferences = preferences,
                                 revealHiddenFools = reveal,
+                                foolAccounts = mapOf(networkId to mapOf("Scoped" to FoolPreferences(FoolsMode.COLLAPSE, notifyDirectMessages = true))),
                             )
-                        val policy = MessageVisibilityPolicy(spec, rules)
+                        val policy = MessageVisibilityPolicy(spec, rules, networkId)
                         val sql = MessageVisibilitySql(spec, rules)
 
                         suspend fun assertParity(

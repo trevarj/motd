@@ -77,6 +77,7 @@ sealed interface ServerSearchState {
         val hits: List<ServerHitUi>,
         val truncated: Boolean,
         val generation: Long,
+        val networkId: Long,
     ) : ServerSearchState
 
     data class Failed(
@@ -390,6 +391,7 @@ class SearchViewModel
             val self = (connectionManager.connectionStates.value[buffer.networkId] as? io.github.trevarj.motd.irc.event.IrcClientState.Ready)?.nick?.let(rules::normalize)
             return ServerSearchState.Results(
                 generation = generation,
+                networkId = buffer.networkId,
                 hits =
                     map { hit ->
                         ServerHitUi(

@@ -138,7 +138,6 @@ import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.db.alertsAsMention
-import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.PaletteDocument
 import io.github.trevarj.motd.data.repo.CachedLinkPreview
@@ -521,10 +520,8 @@ fun MessageList(
     // Behavioral settings threaded from viewModel.settings. Style-only
     // concerns (density, nick color) flow through CompositionLocals instead.
     friends: Set<String> = emptySet(),
-    fools: Set<String> = emptySet(),
-    foolsMode: FoolsMode = FoolsMode.DIMMED,
-    foolPreferences: Map<String, FoolPreferences> = emptyMap(),
     identityRules: IrcIdentityRules = IrcIdentityRules(),
+    foolPolicy: MessageVisibilityPolicy = remember(networkId, identityRules) { MessageVisibilityPolicy(MessageVisibilitySpec(), identityRules, networkId) },
     historyUiState: ChatHistoryUiState = ChatHistoryUiState.Hidden,
     onHistoryRetry: () -> Unit = {},
     // Effective per-row expansion (global expand-all + per-row overrides live in the caller); toggle
@@ -558,13 +555,6 @@ fun MessageList(
 ) {
     val dickordEnabled = LocalDickordLabsEnabled.current
     val twoLine = LocalSpacing.current.twoLine
-    val foolPolicy =
-        remember(fools, foolsMode, foolPreferences, identityRules) {
-            MessageVisibilityPolicy(
-                MessageVisibilitySpec(fools = fools, foolsMode = foolsMode, foolPreferences = foolPreferences),
-                identityRules,
-            )
-        }
     val scrolling by remember(listState) { derivedStateOf { listState.isScrollInProgress } }
     val failedDeleteTarget = remember(bufferId) { mutableStateOf<Long?>(null) }
     // Keep the user's expanded JOIN/PART runs above the volatile Paging rows. A history sync may

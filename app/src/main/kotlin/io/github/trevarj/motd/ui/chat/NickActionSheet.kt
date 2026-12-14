@@ -69,6 +69,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.notes.NickNoteKey
 import io.github.trevarj.motd.data.notes.NickNoteKind
+import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.dickord.dickordNickLabel
 import io.github.trevarj.motd.dickord.isDickordRelayNick
 import io.github.trevarj.motd.profile.ProfileKey
@@ -83,6 +84,7 @@ import io.github.trevarj.motd.ui.components.openChatLinkInBrowser
 import io.github.trevarj.motd.ui.profile.LocalIrcProfileRepository
 import io.github.trevarj.motd.ui.profile.ircIdentityLabels
 import io.github.trevarj.motd.ui.profile.safeProfileHomepage
+import io.github.trevarj.motd.ui.settings.FoolSettingsSheet
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
@@ -120,7 +122,7 @@ internal fun NickActionSheet(
     networkId: Long? = null,
     isSelf: Boolean,
     isFriend: Boolean,
-    isFool: Boolean,
+    fool: NickFoolState?,
     canModerate: Boolean,
     whois: WhoisInfo?,
     presence: PresenceState? = null,
@@ -128,8 +130,9 @@ internal fun NickActionSheet(
     onMessage: () -> Unit,
     onMention: () -> Unit,
     onToggleFriend: () -> Unit,
-    onToggleFool: () -> Unit,
-    onOpenFoolSettings: () -> Unit,
+    onToggleFool: (NickFoolState) -> Unit,
+    onOpenFoolSettings: (NickFoolState) -> Unit,
+    onUpdateFoolPreferences: (NickFoolTarget, (FoolPreferences) -> FoolPreferences) -> Unit,
     ignoreActions: NickIgnoreActions? = null,
     onInviteToChannel: (() -> Unit)? = null,
     onOp: (grant: Boolean) -> Unit,
@@ -151,6 +154,19 @@ internal fun NickActionSheet(
     onCallInvite: (() -> Unit)? = null,
     aliases: List<String> = emptyList(),
 ) {
+    if (fool?.editing == true && fool.preferences != null) {
+        val accountScoped = fool.target is NickFoolTarget.Account
+        FoolSettingsSheet(
+            nick = fool.target.name,
+            globalMode = fool.globalMode,
+            preferences = fool.preferences,
+            onChange = { onUpdateFoolPreferences(fool.target, it) },
+            onDismiss = onDismiss,
+            networkName = fool.networkName.takeIf { accountScoped },
+            accountScoped = accountScoped,
+        )
+        return
+    }
     var kickTarget by remember { mutableStateOf(false) }
     var banTarget by remember { mutableStateOf(false) }
     val canEditAvatar = canEditConversationAvatar && !relayIdentity
@@ -185,7 +201,7 @@ internal fun NickActionSheet(
         modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("nick_sheet"),
     ) {
         SheetSystemBars()
-        Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(modifier = Modifier.testTag("nick_sheet_actions").verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             // Avatar, both names if supplied, and profile/WHOIS details.
             ListItem(
                 headlineContent = {
@@ -299,18 +315,38 @@ internal fun NickActionSheet(
                     stringResource(if (isFriend) R.string.nick_sheet_remove_friend else R.string.nick_sheet_add_friend),
                     onToggleFriend,
                 )
+                val isFool = fool?.preferences != null
                 NickAction(
                     if (isFool) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-                    stringResource(if (isFool) R.string.nick_sheet_remove_fool else R.string.nick_sheet_add_fool),
-                    onToggleFool,
+                    stringResource(
+                        when {
+                            fool == null -> R.string.nick_private_note_verifying
+                            isFool -> R.string.nick_sheet_remove_fool
+                            else -> R.string.nick_sheet_add_fool
+                        },
+                    ),
+                    onClick = { fool?.let(onToggleFool) },
+                    enabled = fool != null && !fool.saving,
+                    tag = "nick_sheet_fool_toggle",
                 )
-                if (isFool) {
-                    NickAction(
-                        Icons.Outlined.Edit,
-                        stringResource(R.string.nick_sheet_fool_settings),
-                        onOpenFoolSettings,
-                        tag = "nick_sheet_fool_settings",
+                if (fool != null) {
+                    Text(
+                        stringResource(
+                            if (fool.target is NickFoolTarget.Account) R.string.nick_note_account_source else R.string.nick_note_nickname_source,
+                            fool.target.name,
+                        ),
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        style = MaterialTheme.typography.bodySmall,
                     )
+                    if (isFool) {
+                        NickAction(
+                            Icons.Outlined.Edit,
+                            stringResource(R.string.nick_sheet_fool_settings),
+                            onClick = { onOpenFoolSettings(fool) },
+                            tag = "nick_sheet_fool_settings",
+                            enabled = !fool.saving,
+                        )
+                    }
                 }
             }
             if (!relayIdentity && !isSelf && ignoreActions != null) {

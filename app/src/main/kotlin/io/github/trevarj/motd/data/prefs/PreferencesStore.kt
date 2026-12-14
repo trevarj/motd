@@ -2,6 +2,7 @@ package io.github.trevarj.motd.data.prefs
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -72,6 +74,7 @@ internal object PrefKeys {
     val FOOL_NICKS = stringPreferencesKey("fool_nicks")
     val FOOLS_MODE = stringPreferencesKey("fools_mode")
     val FOOL_PREFERENCES = stringPreferencesKey("fool_preferences")
+    val FOOL_ACCOUNTS = stringPreferencesKey("fool_accounts")
 
     /** Superseded by [PRESENCE_MODE]; still read so an existing hide/show choice is honored. */
     val SHOW_JOIN_PART_QUIT = stringPreferencesKey("show_join_part_quit")
@@ -135,23 +138,7 @@ internal fun decodeFoolPreferences(
     for ((nick, value) in entries) {
         val key = normalizeNick(nick)
         if (key !in fools) continue
-        val preferences =
-            runCatching {
-                val record = value as JsonObject
-
-                fun permission(name: String): Boolean {
-                    val primitive = record[name] ?: return false
-                    require(primitive is JsonPrimitive && !primitive.isString)
-                    return requireNotNull(primitive.booleanOrNull)
-                }
-                val visibility = record["visibility"]
-                require(visibility == null || visibility == JsonNull || (visibility is JsonPrimitive && visibility.isString))
-                FoolPreferences(
-                    visibility = (visibility as? JsonPrimitive)?.content?.let { runCatching { FoolsMode.valueOf(it) }.getOrNull() },
-                    notifyMentions = permission("notifyMentions"),
-                    notifyDirectMessages = permission("notifyDirectMessages"),
-                )
-            }.getOrNull() ?: FoolPreferences()
+        val preferences = decodeFoolPreferenceRecord(value)
         result[key] = result[key]?.merge(preferences, globalMode) ?: preferences
     }
     return result.filterValues { it != FoolPreferences() }
@@ -161,12 +148,59 @@ internal fun encodeFoolPreferences(preferences: Map<String, FoolPreferences>): S
     buildJsonObject {
         for ((key, value) in preferences) {
             if (value == FoolPreferences()) continue
+            put(key, encodeFoolPreferenceRecord(value))
+        }
+    }.toString()
+
+private fun decodeFoolPreferenceRecord(value: JsonElement): FoolPreferences =
+    runCatching {
+        val record = value as JsonObject
+
+        fun permission(name: String): Boolean {
+            val primitive = record[name] ?: return false
+            require(primitive is JsonPrimitive && !primitive.isString)
+            return requireNotNull(primitive.booleanOrNull)
+        }
+        val visibility = record["visibility"]
+        require(visibility == null || visibility == JsonNull || (visibility is JsonPrimitive && visibility.isString))
+        FoolPreferences(
+            visibility = (visibility as? JsonPrimitive)?.content?.let { runCatching { FoolsMode.valueOf(it) }.getOrNull() },
+            notifyMentions = permission("notifyMentions"),
+            notifyDirectMessages = permission("notifyDirectMessages"),
+        )
+    }.getOrElse { FoolPreferences() }
+
+private fun encodeFoolPreferenceRecord(value: FoolPreferences): JsonObject =
+    buildJsonObject {
+        value.visibility?.let { put("visibility", it.name) }
+        put("notifyMentions", value.notifyMentions)
+        put("notifyDirectMessages", value.notifyDirectMessages)
+    }
+
+internal fun decodeFoolAccounts(raw: String?): Map<Long, Map<String, FoolPreferences>> {
+    val networks = runCatching { nickJson.parseToJsonElement(raw ?: return emptyMap()) as JsonObject }.getOrNull() ?: return emptyMap()
+    return buildMap {
+        for ((key, value) in networks) {
+            val id = key.toLongOrNull() ?: continue
+            if (id <= 0 || key != id.toString() || value !is JsonObject) continue
+            val accounts =
+                buildMap {
+                    for ((account, preferences) in value) {
+                        if (isFoolAccountName(account)) put(account, decodeFoolPreferenceRecord(preferences))
+                    }
+                }
+            if (accounts.isNotEmpty()) put(id, accounts)
+        }
+    }
+}
+
+internal fun encodeFoolAccounts(accounts: Map<Long, Map<String, FoolPreferences>>): String =
+    buildJsonObject {
+        for ((networkId, entries) in accounts) {
             put(
-                key,
+                networkId.toString(),
                 buildJsonObject {
-                    value.visibility?.let { put("visibility", it.name) }
-                    put("notifyMentions", value.notifyMentions)
-                    put("notifyDirectMessages", value.notifyDirectMessages)
+                    for ((account, preferences) in entries) put(account, encodeFoolPreferenceRecord(preferences))
                 },
             )
         }
@@ -181,6 +215,7 @@ class DataStoreSettingsRepository
         @ApplicationContext private val context: Context,
     ) : SettingsRepository,
         FoolNickRenamer,
+        FoolAccountStore,
         PushPrefs,
         CertTrustStore {
         private val store get() = context.settingsDataStore
@@ -238,6 +273,7 @@ class DataStoreSettingsRepository
                     friends = decodeNickSet(prefs[PrefKeys.FRIEND_NICKS]),
                     fools = fools,
                     foolPreferences = decodeFoolPreferences(prefs[PrefKeys.FOOL_PREFERENCES], fools, foolsMode),
+                    foolAccounts = decodeFoolAccounts(prefs[PrefKeys.FOOL_ACCOUNTS]),
                     foolsMode = foolsMode,
                     presenceMode =
                         presenceModeFromPreference(
@@ -605,8 +641,73 @@ class DataStoreSettingsRepository
             }
         }
 
+        override suspend fun setFoolAccount(
+            networkId: Long,
+            account: String,
+            enabled: Boolean,
+        ) = editFoolAccount(networkId, account) { current ->
+            if (enabled) current ?: FoolPreferences() else null
+        }
+
+        override suspend fun updateFoolAccount(
+            networkId: Long,
+            account: String,
+            transform: (FoolPreferences) -> FoolPreferences,
+        ) = editFoolAccount(networkId, account) { it?.let(transform) }
+
+        private suspend fun editFoolAccount(
+            networkId: Long,
+            account: String,
+            transform: (FoolPreferences?) -> FoolPreferences?,
+        ) {
+            if (networkId <= 0 || !isFoolAccountName(account)) return
+            store.edit { prefs ->
+                val networks = decodeFoolAccounts(prefs[PrefKeys.FOOL_ACCOUNTS])
+                val accounts = networks[networkId].orEmpty()
+                val current = accounts[account]
+                val updated = transform(current)
+                if (updated == current) return@edit
+                val result = if (updated == null) accounts - account else accounts + (account to updated)
+                writeFoolAccounts(prefs, if (result.isEmpty()) networks - networkId else networks + (networkId to result))
+            }
+        }
+
+        internal suspend fun clearFoolAccounts(networkIds: Collection<Long>) {
+            if (networkIds.isEmpty()) return
+            store.edit { prefs ->
+                val networks = decodeFoolAccounts(prefs[PrefKeys.FOOL_ACCOUNTS])
+                if (networkIds.any { it in networks }) writeFoolAccounts(prefs, networks - networkIds)
+            }
+        }
+
+        internal suspend fun restoreFoolAccounts(
+            accounts: Map<Long, List<Pair<String, FoolPreferences>>>,
+            replace: Boolean,
+        ) {
+            if (!replace && accounts.isEmpty()) return
+            store.edit { prefs ->
+                val networks = if (replace) mutableMapOf() else decodeFoolAccounts(prefs[PrefKeys.FOOL_ACCOUNTS]).toMutableMap()
+                val mode = foolsModeFromPreference(prefs[PrefKeys.FOOLS_MODE], decodeNickSet(prefs[PrefKeys.FOOL_NICKS]))
+                for ((networkId, entries) in accounts) {
+                    val merged = networks[networkId].orEmpty().toMutableMap()
+                    for ((account, preferences) in entries) {
+                        merged[account] = merged[account]?.merge(preferences, mode) ?: preferences
+                    }
+                    networks[networkId] = merged
+                }
+                writeFoolAccounts(prefs, networks)
+            }
+        }
+
+        private fun writeFoolAccounts(
+            prefs: MutablePreferences,
+            accounts: Map<Long, Map<String, FoolPreferences>>,
+        ) {
+            if (accounts.isEmpty()) prefs.remove(PrefKeys.FOOL_ACCOUNTS) else prefs[PrefKeys.FOOL_ACCOUNTS] = encodeFoolAccounts(accounts)
+        }
+
         private fun writeFoolPreferences(
-            prefs: androidx.datastore.preferences.core.MutablePreferences,
+            prefs: MutablePreferences,
             preferences: Map<String, FoolPreferences>,
         ) {
             if (preferences.isEmpty()) prefs.remove(PrefKeys.FOOL_PREFERENCES) else prefs[PrefKeys.FOOL_PREFERENCES] = encodeFoolPreferences(preferences)

@@ -112,8 +112,6 @@ import io.github.trevarj.motd.ui.components.summary
 import io.github.trevarj.motd.ui.profile.ircIdentityLabels
 import io.github.trevarj.motd.ui.profile.rememberIrcProfile
 import io.github.trevarj.motd.ui.profile.rememberProfileMetadataSupported
-import io.github.trevarj.motd.ui.settings.FoolSettingsSheet
-import io.github.trevarj.motd.ui.settings.foolEditorPreferences
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -157,7 +155,6 @@ fun ChannelInfoScreen(
     val inviteFeedback by viewModel.inviteFeedback.collectAsStateWithLifecycle()
     val presenceStates by viewModel.presenceStates.collectAsStateWithLifecycle()
     val notificationSummary by viewModel.notificationSummary.collectAsStateWithLifecycle()
-    var editingFool by remember { mutableStateOf<String?>(null) }
     var privateNote by rememberNickNoteTarget(bufferId)
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -353,22 +350,6 @@ fun ChannelInfoScreen(
         )
     }
 
-    editingFool?.let { nick ->
-        val preferences = foolEditorPreferences(nick, state.foolsMode, state.fools, state.foolPreferences, state.identityRules)
-        LaunchedEffect(preferences) {
-            if (preferences == null) editingFool = null
-        }
-        if (preferences != null) {
-            FoolSettingsSheet(
-                nick = nick,
-                globalMode = state.foolsMode,
-                preferences = preferences,
-                onChange = { viewModel.updateFoolPreferences(nick, it) },
-                onDismiss = { editingFool = null },
-            )
-        }
-    }
-
     // Nick sheet: shared with the chat timeline. Moderation shown only when op.
     nickSheet?.let { sheet ->
         val isSelf = state.selfNick?.let { state.identityRules.normalize(it) == state.identityRules.normalize(sheet.nick) } == true
@@ -377,7 +358,7 @@ fun ChannelInfoScreen(
             networkId = state.buffer?.networkId,
             isSelf = isSelf,
             isFriend = state.identityRules.matchesConfiguredNick(sheet.nick, state.friends),
-            isFool = state.identityRules.matchesConfiguredNick(sheet.nick, state.fools),
+            fool = sheet.fool,
             canModerate = state.canModerate,
             whois = sheet.details,
             aliases = sheet.aliases,
@@ -392,11 +373,9 @@ fun ChannelInfoScreen(
                 viewModel.mentionMember(sheet.nick, onDone = onBack)
             },
             onToggleFriend = { viewModel.toggleFriend(sheet.nick) },
-            onToggleFool = { viewModel.toggleFool(sheet.nick) },
-            onOpenFoolSettings = {
-                viewModel.dismissNickSheet()
-                editingFool = sheet.nick
-            },
+            onToggleFool = viewModel::toggleFool,
+            onOpenFoolSettings = viewModel::editFool,
+            onUpdateFoolPreferences = viewModel::updateFoolPreferences,
             onPrivateNote =
                 if (isPrivateNoteNick(sheet.nick, state.identityRules)) {
                     {

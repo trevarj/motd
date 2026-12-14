@@ -9,6 +9,7 @@ import java.io.OutputStreamWriter
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -17,14 +18,18 @@ class FixtureIrcClient private constructor(
     private val socket: Socket,
     private val reader: BufferedReader,
     private val writer: BufferedWriter,
-    val nick: String,
+    nick: String,
 ) : Closeable {
+    var nick = nick
+        private set
+
     companion object {
         private val sequence = AtomicInteger()
 
         fun connect(
             args: FixtureArgs,
             messageTags: Boolean = false,
+            registerAccount: Boolean = false,
         ): FixtureIrcClient {
             val socket = Socket()
             try {
@@ -53,12 +58,12 @@ class FixtureIrcClient private constructor(
                     send("NICK $nick")
                     send("USER journey 0 * :motd headless journey")
                     await("registration") { it.contains(" 001 $nick ") }
-                    send("NICKSERV IDENTIFY ${args.ergoUser} ${args.ergoPassword}")
-                    if (messageTags) {
-                        send("WHOIS $nick")
-                        val result =
-                            await("authenticated reaction peer") { it.contains(" 330 $nick $nick ") || it.contains(" 318 $nick $nick ") }
-                        check(result.contains(" 330 $nick $nick ${args.ergoUser} ")) { "Reaction peer did not authenticate" }
+                    if (registerAccount) {
+                        send("NICKSERV REGISTER ${UUID.randomUUID()} *")
+                        awaitAccount(nick)
+                    } else {
+                        send("NICKSERV IDENTIFY ${args.ergoUser} ${args.ergoPassword}")
+                        if (messageTags) awaitAccount(args.ergoUser)
                     }
                     send("JOIN ${args.channel}")
                     await("own channel join") {
@@ -71,6 +76,22 @@ class FixtureIrcClient private constructor(
                 throw failure
             }
         }
+    }
+
+    private fun awaitAccount(account: String) {
+        send("WHOIS $nick")
+        val result =
+            await("authenticated fixture peer") { it.contains(" 330 $nick $nick ") || it.contains(" 318 $nick $nick ") }
+        check(result.contains(" 330 $nick $nick $account ")) { "Fixture peer did not authenticate" }
+    }
+
+    fun changeNick(next: String) {
+        send("NICK $next")
+        await("nick change") {
+            val message = IrcMessage.parse(it)
+            message.command == "NICK" && message.source?.nick == nick && message.params == listOf(next)
+        }
+        nick = next
     }
 
     fun sendMessage(

@@ -1,6 +1,10 @@
 package io.github.trevarj.motd.ui.settings
 
+import io.github.trevarj.motd.data.db.NetworkEntity
+import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.AvatarStyle
+import io.github.trevarj.motd.data.prefs.FoolAccountStore
+import io.github.trevarj.motd.data.prefs.FoolNickRenamer
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
@@ -11,12 +15,14 @@ import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.prefs.ThemeMode
 import io.github.trevarj.motd.data.prefs.normalizeNick
+import io.github.trevarj.motd.data.repo.NetworkRepository
 import io.github.trevarj.motd.service.DeliveryMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -27,6 +33,32 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+
+internal class ManageNicksTestNetworks(
+    vararg idsAndNames: Pair<Long, String>,
+) : NetworkRepository {
+    private val entries =
+        idsAndNames.map { (id, name) ->
+            NetworkEntity(id, name, NetworkRole.DIRECT, host = "irc.example", port = 6697, nick = "me", username = "me", realname = "Me")
+        }
+
+    override fun observeNetworks() = flowOf(entries)
+
+    override suspend fun addNetwork(
+        n: NetworkEntity,
+        requireNew: Boolean,
+    ): Long = error("Unexpected network creation")
+
+    override suspend fun updateNetwork(n: NetworkEntity): Unit = error("Unexpected network update")
+
+    override suspend fun deleteNetwork(id: Long): Unit = error("Unexpected network deletion")
+
+    override suspend fun reorderNetworks(orderedIds: List<Long>): Unit = error("Unexpected network reorder")
+
+    override suspend fun networkById(id: Long): NetworkEntity? = entries.firstOrNull { it.id == id }
+
+    override suspend fun childrenOf(rootId: Long): List<NetworkEntity> = emptyList()
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ManageNicksViewModelTest {
@@ -199,7 +231,26 @@ class ManageNicksViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm(repo: SettingsRepository) = ManageNicksViewModel(repo) { _, _ -> error("Unexpected fool rename") }
+    private fun vm(repo: SettingsRepository) =
+        ManageNicksViewModel(
+            settingsRepository = repo,
+            foolNickRenamer = FoolNickRenamer { _, _ -> error("Unexpected fool rename") },
+            foolAccountStore =
+                object : FoolAccountStore {
+                    override suspend fun setFoolAccount(
+                        networkId: Long,
+                        account: String,
+                        enabled: Boolean,
+                    ): Unit = error("Unexpected fool account membership change")
+
+                    override suspend fun updateFoolAccount(
+                        networkId: Long,
+                        account: String,
+                        transform: (FoolPreferences) -> FoolPreferences,
+                    ): Unit = error("Unexpected fool account preference change")
+                },
+            networkRepository = ManageNicksTestNetworks(),
+        )
 
     @Test
     fun friends_add_and_remove_route_to_repository() =

@@ -54,7 +54,7 @@ class GlobalFeedViewModelTest {
         }
 
     /**
-     * The global feed query reads `fools` and nothing else, so toggling the presence or fools-mode
+     * The global feed query reads fool membership only, so toggling the presence or fools-mode
      * prefs must not tear the Pager down and drop the reader's scroll position.
      */
     @Test
@@ -86,7 +86,7 @@ class GlobalFeedViewModelTest {
             runCurrent()
             assertEquals(1, generations)
 
-            // The one field the query does read still rebuilds it.
+            // A membership change still rebuilds it.
             specs.value = specs.value.copy(fools = setOf("someone-else"))
             runCurrent()
             assertEquals(2, generations)
@@ -135,6 +135,17 @@ class GlobalFeedViewModelTest {
             runCurrent()
             assertEquals(4, activityGenerations.size)
             assertEquals(1, allGenerations)
+
+            specs.value = specs.value.copy(foolAccounts = mapOf(1L to mapOf("account" to FoolPreferences())))
+            runCurrent()
+            assertEquals(5, activityGenerations.size)
+            assertEquals(2, allGenerations)
+            val customized = mapOf(1L to mapOf("account" to FoolPreferences(FoolsMode.HIDE, notifyDirectMessages = true)))
+            specs.value = specs.value.copy(foolAccounts = customized)
+            runCurrent()
+            assertEquals(6, activityGenerations.size)
+            assertEquals(customized, activityGenerations.last().foolAccounts)
+            assertEquals(2, allGenerations)
         }
 
     @Test

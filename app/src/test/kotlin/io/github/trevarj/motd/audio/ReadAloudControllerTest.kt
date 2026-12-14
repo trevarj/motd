@@ -17,6 +17,7 @@ import io.github.trevarj.motd.data.db.NetworkIdentityEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.ObservationOrigin
 import io.github.trevarj.motd.data.db.TimeProvenance
+import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.sync.CanonicalTimelineStore
 import io.github.trevarj.motd.data.sync.TimelineObservation
@@ -1085,6 +1086,27 @@ class ReadAloudControllerTest {
             runCurrent()
             assertEquals(listOf("{alice} says, distinct ASCII sender"), f.synth.utterances)
             assertEquals(ReadAloudStatus.WAITING, f.controller.state.value.status)
+        }
+
+    @Test fun accountFoolStopsSpeechOnlyOnItsNetwork() =
+        readerTest { db, room, f ->
+            f.social.value = Settings(foolAccounts = mapOf(room.networkId to mapOf("account" to FoolPreferences())))
+            runCurrent()
+            f.controller.onIncoming(message(room, 1).copy(sender = "renamed", normalizedActor = "renamed", senderAccount = "account"))
+            runCurrent()
+            assertTrue(f.synth.utterances.isEmpty())
+
+            val otherNetwork =
+                db.networkDao().insert(NetworkEntity(name = "other", role = NetworkRole.DIRECT, host = "other.example", port = 6697, nick = "me", username = "me", realname = "Me"))
+            val otherRoom = room.copy(id = 0, networkId = otherNetwork).let { it.copy(id = db.bufferDao().insert(it)) }
+            f.controller.stop()
+            f.select(otherRoom.id)
+            f.controller.setEnabled(otherRoom.id, true)
+            runCurrent()
+            f.controller.onIncoming(message(otherRoom, 2).copy(sender = "renamed", normalizedActor = "renamed", senderAccount = "account"))
+            runCurrent()
+            assertEquals(listOf("renamed says, message 2"), f.synth.utterances)
+            assertEquals(1, f.output.played.size)
         }
 
     @Test fun foolMutedAndClosedRoomAreRecheckedBeforeOutput() =

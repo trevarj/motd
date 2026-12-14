@@ -58,7 +58,12 @@ data class MessageVisibilitySpec(
     val foolPreferences: Map<String, FoolPreferences> = emptyMap(),
     /** Chat-local escape hatch: reveal HIDE-mode rows without making them meaningful activity. */
     val revealHiddenFools: Boolean = false,
+    /** Local network IDs to exact, authenticated IRC account names. */
+    val foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
 ) {
+    val hasFools: Boolean
+        get() = fools.isNotEmpty() || foolAccounts.values.any { it.isNotEmpty() }
+
     /** Session reveal may share a native presenter; every other visibility choice is a cutover. */
     internal fun samePolicyExceptHiddenReveal(other: MessageVisibilitySpec): Boolean =
         presenceMode == other.presenceMode &&
@@ -66,7 +71,8 @@ data class MessageVisibilitySpec(
             showRedactedMessages == other.showRedactedMessages &&
             fools == other.fools &&
             foolsMode == other.foolsMode &&
-            foolPreferences == other.foolPreferences
+            foolPreferences == other.foolPreferences &&
+            foolAccounts == other.foolAccounts
 
     companion object {
         /** [override] is the conversation's own presence choice; null inherits the global one. */
@@ -82,6 +88,7 @@ data class MessageVisibilitySpec(
                 fools = settings.fools,
                 foolsMode = settings.foolsMode,
                 foolPreferences = settings.foolPreferences,
+                foolAccounts = settings.foolAccounts,
             )
     }
 }
@@ -90,9 +97,11 @@ data class MessageVisibilitySpec(
 class MessageVisibilityPolicy(
     private val spec: MessageVisibilitySpec,
     identityRules: IrcIdentityRules = IrcIdentityRules(),
+    networkId: Long? = null,
 ) {
     private val actorPreferences = mutableMapOf<String, FoolPreferences>()
     private val accountPreferences = mutableMapOf<String, FoolPreferences>()
+    private val scopedAccountPreferences = networkId?.let(spec.foolAccounts::get)
 
     init {
         for (configured in spec.fools) {
@@ -111,11 +120,16 @@ class MessageVisibilityPolicy(
     ): FoolPreferences? {
         val actor = actorPreferences[normalizedActor]
         val account = senderAccount?.let(accountPreferences::get)
-        return when {
-            actor == null -> account
-            account == null || account === actor -> actor
-            else -> actor.merge(account, spec.foolsMode)
-        }
+        val legacy =
+            when {
+                actor == null -> account
+                account == null || account === actor -> actor
+                else -> actor.merge(account, spec.foolsMode)
+            }
+        val scoped = if (senderAccount == null) null else scopedAccountPreferences?.get(senderAccount)
+        if (scoped == null) return legacy
+        return legacy?.merge(scoped, spec.foolsMode)
+            ?: if (scoped.visibility == null) scoped.copy(visibility = spec.foolsMode) else scoped
     }
 
     fun foolPreferences(message: MessageEntity): FoolPreferences? =
@@ -202,11 +216,37 @@ class MessageVisibilityPolicy(
 internal class MessageVisibilitySql(
     private val spec: MessageVisibilitySpec,
     private val identityRules: IrcIdentityRules = IrcIdentityRules(),
+    private val networkIdExpr: String? = null,
 ) {
     private val defaultPreferences = FoolPreferences()
 
-    private fun identities(include: (FoolPreferences) -> Boolean): String =
-        spec.fools
+    private data class Identities(
+        val legacy: String,
+        val scoped: String,
+    )
+
+    private fun identities(include: (FoolPreferences) -> Boolean): Identities {
+        val legacy = legacyIdentities(include)
+        val scoped =
+            if (spec.foolAccounts.isEmpty()) {
+                ""
+            } else {
+                buildString {
+                    for ((networkId, accounts) in spec.foolAccounts) {
+                        for ((account, preferences) in accounts) {
+                            if (!include(preferences)) continue
+                            if (isNotEmpty()) append(',')
+                            append("($networkId,${sqlBlobLiteral(account)})")
+                        }
+                    }
+                }
+            }
+        return Identities(legacy, scoped)
+    }
+
+    private fun legacyIdentities(include: (FoolPreferences) -> Boolean): String {
+        if (spec.fools.isEmpty()) return ""
+        return spec.fools
             .asSequence()
             .filter { configured ->
                 include(spec.foolPreferences[configured] ?: defaultPreferences)
@@ -219,6 +259,7 @@ internal class MessageVisibilitySql(
                 val accountLiteral = if (account == actor) "NULL" else sqlBlobLiteral(account)
                 "(${sqlBlobLiteral(actor)},$accountLiteral)"
             }
+    }
 
     private val foolIdentities = identities { true }
     private val hiddenIdentities = identities { (it.visibility ?: spec.foolsMode) == FoolsMode.HIDE }
@@ -355,23 +396,43 @@ internal class MessageVisibilitySql(
     private fun notFool(alias: String): String = if (alias == "m") defaultNotFoolPredicate else buildNotFoolPredicate(foolIdentities, alias)
 
     private fun buildNotFoolPredicate(
-        identities: String,
+        identities: Identities,
         alias: String = "m",
         reaction: Boolean = false,
     ): String {
-        if (identities.isEmpty()) return TRUE
-        val actor =
-            if (reaction) {
-                // Activity snapshots display spelling so a later CASEMAPPING change can reclassify it.
-                ircIdentifierSqlFold(column(alias, "activitySender"), "'${identityRules.caseMapping.rawName}' COLLATE NOCASE")
-            } else {
-                column(alias, "normalizedActor")
-            }
+        if (identities.legacy.isEmpty() && identities.scoped.isEmpty()) return TRUE
         val account = column(alias, if (reaction) "activityAccount" else "senderAccount")
+        val legacy =
+            if (identities.legacy.isEmpty()) {
+                null
+            } else {
+                val actor =
+                    if (reaction) {
+                        // Activity snapshots preserve display spelling for later CASEMAPPING changes.
+                        ircIdentifierSqlFold(column(alias, "activitySender"), "'${identityRules.caseMapping.rawName}' COLLATE NOCASE")
+                    } else {
+                        column(alias, "normalizedActor")
+                    }
+                "EXISTS (SELECT 1 FROM (VALUES ${identities.legacy}) AS fool " +
+                    "WHERE fool.column1 = CAST($actor AS BLOB) " +
+                    "OR ($account IS NOT NULL AND COALESCE(fool.column2, fool.column1) = CAST($account AS BLOB)))"
+            }
+        val scoped =
+            if (identities.scoped.isEmpty()) {
+                null
+            } else {
+                val network = networkIdExpr ?: "(SELECT networkId FROM buffers WHERE id = ${column(alias, "bufferId")})"
+                "($account IS NOT NULL AND EXISTS (SELECT 1 FROM (VALUES ${identities.scoped}) AS fool " +
+                    "WHERE fool.column2 = CAST($account AS BLOB) AND fool.column1 = $network))"
+            }
         val matchingIdentity =
-            "EXISTS (SELECT 1 FROM (VALUES $identities) AS fool " +
-                "WHERE fool.column1 = CAST($actor AS BLOB) " +
-                "OR ($account IS NOT NULL AND COALESCE(fool.column2, fool.column1) = CAST($account AS BLOB)))"
+            if (legacy == null) {
+                checkNotNull(scoped)
+            } else if (scoped == null) {
+                legacy
+            } else {
+                "($legacy OR $scoped)"
+            }
         return if (reaction) {
             "NOT $matchingIdentity"
         } else {
@@ -391,24 +452,27 @@ internal class MessageVisibilitySql(
             spec: MessageVisibilitySpec,
             caseMappingExpr: String,
             alias: String = "m",
-        ): String = anyCasemap(spec, caseMappingExpr) { it.notFool(alias) }
+            networkIdExpr: String? = null,
+        ): String = anyCasemap(spec, caseMappingExpr, networkIdExpr) { it.notFool(alias) }
 
         fun attentionPermissionsAnyCasemap(
             spec: MessageVisibilitySpec,
             caseMappingExpr: String,
             bufferTypeExpr: String,
             alias: String = "m",
-        ): String = anyCasemap(spec, caseMappingExpr) { it.attentionPermissions(bufferTypeExpr, alias) }
+            networkIdExpr: String? = null,
+        ): String = anyCasemap(spec, caseMappingExpr, networkIdExpr) { it.attentionPermissions(bufferTypeExpr, alias) }
 
         fun reactionAttentionPermissionsAnyCasemap(
             spec: MessageVisibilitySpec,
             caseMappingExpr: String,
             bufferTypeExpr: String,
+            networkIdExpr: String? = null,
         ): String =
-            if (spec.fools.isEmpty()) {
+            if (!spec.hasFools) {
                 TRUE
             } else {
-                anyCasemap(spec, caseMappingExpr, asciiCasemapName = true) {
+                anyCasemap(spec, caseMappingExpr, networkIdExpr, asciiCasemapName = true) {
                     it.attentionPermissions(bufferTypeExpr, "r", reaction = true)
                 }
             }
@@ -416,9 +480,12 @@ internal class MessageVisibilitySql(
         private fun anyCasemap(
             spec: MessageVisibilitySpec,
             caseMappingExpr: String,
+            networkIdExpr: String?,
             asciiCasemapName: Boolean = false,
             predicate: (MessageVisibilitySql) -> String,
         ): String {
+            // Account spelling is exact, independent of the network's nickname folding.
+            if (spec.fools.isEmpty()) return predicate(MessageVisibilitySql(spec, networkIdExpr = networkIdExpr))
             val rfc1459 = IrcCaseMapping.Rfc1459.rawName
             val strict = IrcCaseMapping.Rfc1459Strict.rawName
             val storedCasemap = "COALESCE($caseMappingExpr,'$rfc1459')"
@@ -429,7 +496,7 @@ internal class MessageVisibilitySql(
                 // ASCII, plus every unrecognized advertisement.
                 "$casemap NOT IN ('$rfc1459','$strict')" to IrcCaseMapping.Ascii,
             ).joinToString(separator = " OR ", prefix = "(", postfix = ")") { (test, mapping) ->
-                "($test AND ${predicate(MessageVisibilitySql(spec, IrcIdentityRules(mapping)))})"
+                "($test AND ${predicate(MessageVisibilitySql(spec, IrcIdentityRules(mapping), networkIdExpr))})"
             }
         }
     }
@@ -661,9 +728,9 @@ internal fun globalFeedPagingQuery(
             val attention = if (activityFilter == null) "" else "AND m.hasMention = 1 AND m.isSelf = 0 AND $provenance "
             val visibility =
                 if (activityFilter == null) {
-                    MessageVisibilitySql.notFoolAnyCasemap(spec, "ni.caseMapping")
+                    MessageVisibilitySql.notFoolAnyCasemap(spec, "ni.caseMapping", networkIdExpr = "b.networkId")
                 } else {
-                    MessageVisibilitySql.attentionPermissionsAnyCasemap(spec, "ni.caseMapping", "b.type")
+                    MessageVisibilitySql.attentionPermissionsAnyCasemap(spec, "ni.caseMapping", "b.type", networkIdExpr = "b.networkId")
                 }
             GLOBAL_FEED_PROJECTION +
                 (if (mixed) MESSAGE_ACTIVITY_PROJECTION else "") +
@@ -681,7 +748,8 @@ internal fun globalFeedPagingQuery(
         }
     val reactionPage =
         if (activityFilter.includesReactions) {
-            val visibility = MessageVisibilitySql.reactionAttentionPermissionsAnyCasemap(spec, "ni.caseMapping", "b.type")
+            val visibility =
+                MessageVisibilitySql.reactionAttentionPermissionsAnyCasemap(spec, "ni.caseMapping", "b.type", networkIdExpr = "b.networkId")
             val base =
                 GLOBAL_FEED_PROJECTION +
                     REACTION_ACTIVITY_PROJECTION +

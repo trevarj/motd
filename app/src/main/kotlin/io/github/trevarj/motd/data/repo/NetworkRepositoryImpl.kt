@@ -4,6 +4,7 @@ import io.github.trevarj.motd.data.db.NetworkDao
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.prefs.BouncerKindPrefs
+import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
 import io.github.trevarj.motd.data.prefs.InviteEnrollmentCleanup
 import io.github.trevarj.motd.data.prefs.NoopBouncerKindPrefs
 import io.github.trevarj.motd.data.prefs.NoopInviteEnrollmentCleanup
@@ -24,6 +25,7 @@ class NetworkRepositoryImpl
         private val networkDao: NetworkDao,
         private val bouncerKindPrefs: BouncerKindPrefs = NoopBouncerKindPrefs,
         private val inviteEnrollmentCleanup: InviteEnrollmentCleanup = NoopInviteEnrollmentCleanup,
+        private val accountSettings: DataStoreSettingsRepository? = null,
     ) : NetworkRepository {
         private val addMutex = Mutex()
 
@@ -67,7 +69,9 @@ class NetworkRepositoryImpl
         override suspend fun reorderNetworks(orderedIds: List<Long>) = networkDao.applyOrder(orderedIds)
 
         override suspend fun deleteNetwork(id: Long) {
-            networkDao.deleteLocalTree(id).forEach { deletedId ->
+            val deleted = networkDao.deleteLocalTree(id)
+            accountSettings?.clearFoolAccounts(deleted)
+            deleted.forEach { deletedId ->
                 bouncerKindPrefs.clear(deletedId)
                 inviteEnrollmentCleanup.clearNetwork(deletedId)
             }

@@ -215,6 +215,60 @@ class RequiredHeadlessE2eTest {
         milestones.record("onboarding_imported", "root=${root.id} child=${child.id}")
     }
 
+    private fun assertProfileFoolFollowsAccount(
+        bootstrap: E2eBootstrap,
+        probe: MessageLifecycleProbe,
+        bufferId: Long,
+    ) {
+        val chat = ChatRobot(compose)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val toggle = "nick_sheet_fool_toggle"
+
+        fun openProfile(
+            sender: FixtureIrcClient,
+            account: String,
+            suffix: String,
+        ) {
+            val text = "foolprofile${sender.nick}$suffix"
+            sender.sendMessage(bootstrap.args.channel, text)
+            val row = runBlocking { probe.awaitCanonicalFromAnySender(text, bufferId) }
+            assertEquals(account, row.senderAccount)
+            TimelineRobot(compose).assertMessageVisible(row.tag())
+            compose
+                .onNode(hasText(sender.nick) and hasAnyAncestor(hasTestTag(row.tag())), useUnmergedTree = true)
+                .performTouchInput { longClick() }
+            chat.scrollContainerTo("nick_sheet_actions", toggle, timeoutMs = 20_000)
+        }
+
+        fun awaitAction(labelRes: Int) {
+            val label = context.getString(labelRes)
+            val expected = hasText(label) and hasAnyAncestor(hasTestTag(toggle))
+            compose.waitUntil(20_000) {
+                compose.onAllNodes(expected, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+
+        FixtureIrcClient.connect(bootstrap.args, registerAccount = true).use { sender ->
+            val account = sender.nick
+            sender.changeNick("${account}a")
+            openProfile(sender, account, "before")
+            awaitAction(R.string.nick_sheet_add_fool)
+            chat.click(toggle)
+            awaitAction(R.string.nick_sheet_remove_fool)
+            scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            chat.awaitTagGone("nick_sheet")
+
+            sender.changeNick("${account}b")
+            openProfile(sender, account, "after")
+            awaitAction(R.string.nick_sheet_remove_fool)
+            chat.click(toggle)
+            awaitAction(R.string.nick_sheet_add_fool)
+            scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            chat.awaitTagGone("nick_sheet")
+            milestones.record("fool_account_follows_nick_change", "buffer=$bufferId")
+        }
+    }
+
     @Test
     fun sendEchoPersistsVisibleRowAndReconnects() {
         val (bootstrap, network) =
@@ -361,6 +415,9 @@ class RequiredHeadlessE2eTest {
         val scheduledEcho = runBlocking { probe.awaitCanonical(scheduled, bufferId) }
         scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         TimelineRobot(compose).assertMessageVisible(scheduledEcho.tag())
+
+        runBlocking { ConnectionProbe(bootstrap.seams.connections(), milestones).awaitReady(network.childId, setOf("account-tag")) }
+        assertProfileFoolFollowsAccount(bootstrap, probe, bufferId)
 
         scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         ChatListRobot(compose).awaitTag("chatlist_row_$bufferId")

@@ -60,6 +60,7 @@ import io.github.trevarj.motd.data.prefs.CompactNickBrackets
 import io.github.trevarj.motd.data.prefs.ContentPreviewConfig
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.EbooksLabsPrefs
+import io.github.trevarj.motd.data.prefs.FoolAccountStore
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
@@ -191,6 +192,42 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 
+internal class ProfileTestAccountStore(
+    private val settings: MutableStateFlow<Settings>,
+) : FoolAccountStore {
+    var gate: CompletableDeferred<Unit>? = null
+    var writes = 0
+
+    override suspend fun setFoolAccount(
+        networkId: Long,
+        account: String,
+        enabled: Boolean,
+    ) {
+        writes++
+        gate?.await()
+        val accounts = settings.value.foolAccounts[networkId].orEmpty()
+        save(networkId, if (enabled) accounts + (account to (accounts[account] ?: FoolPreferences())) else accounts - account)
+    }
+
+    override suspend fun updateFoolAccount(
+        networkId: Long,
+        account: String,
+        transform: (FoolPreferences) -> FoolPreferences,
+    ) {
+        val accounts = settings.value.foolAccounts[networkId] ?: return
+        val current = accounts[account] ?: return
+        save(networkId, accounts + (account to transform(current)))
+    }
+
+    private fun save(
+        networkId: Long,
+        accounts: Map<String, FoolPreferences>,
+    ) {
+        val all = settings.value.foolAccounts
+        settings.value = settings.value.copy(foolAccounts = if (accounts.isEmpty()) all - networkId else all + (networkId to accounts))
+    }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ChatViewModelTest {
@@ -266,6 +303,7 @@ class ChatViewModelTest {
                 scrollPositionStore = scrollPositions,
                 historyPageLoader = HistoryPageLoader(processor),
                 settingsRepository = settings,
+                foolAccountStore = if (settings is FakeSettingsRepository) settings.accountStore else settings as FoolAccountStore,
                 replyPrefs = FakeReplyPrefs(),
                 ebooksLabsPrefs = FakeEbooksLabsPrefs(),
                 visibilityReader = MessageVisibilityReader(db),
@@ -4134,6 +4172,116 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `profile follows a verified account across NICK and never adds either nickname`() =
+        runTest {
+            val transport = RecordingTransport()
+            val client = testClient(transport)
+            client.start()
+            runCurrent()
+            transport.feed(":srv CAP * LS :message-tags account-tag")
+            transport.feed(":srv CAP me ACK :message-tags account-tag")
+            transport.feed(":srv 001 me :Welcome")
+            runCurrent()
+            val manager = FakeConnectionManager(network.id, state = client.state.value, client = client)
+            val gate = CompletableDeferred<Unit>()
+            val settings = FakeSettingsRepository().apply { accountStore.gate = gate }
+            val vm = viewModel(channel, manager, settings = settings)
+            vm.state.first { it.buffer != null }
+            db.userDao().upsert(UserEntity(networkId = network.id, nick = "before", account = "wrong"))
+            val account = NickFoolTarget.Account("LoginID", network.id)
+
+            suspend fun openProfile(nick: String): NickFoolState {
+                vm.openNickSheet(nick)
+                runCurrent()
+                assertEquals("WHOIS $nick", transport.sent.last { it.startsWith("WHOIS ") })
+                transport.feed(":srv 330 me $nick LoginID :is logged in as")
+                runCurrent()
+                assertNull(vm.nickSheet.value?.fool)
+                transport.feed(":srv 318 me $nick :End of WHOIS")
+                return checkNotNull(vm.nickSheet.first { it?.fool != null }?.fool)
+            }
+
+            try {
+                val add = openProfile("Before")
+                assertEquals(account, add.target)
+                assertNull(add.preferences)
+                vm.toggleFool(add)
+                vm.toggleFool(add)
+                val pendingState = vm.nickSheet.value?.fool
+                assertTrue(pendingState?.saving == true)
+                assertEquals(1, settings.accountStore.writes)
+                gate.complete(Unit)
+                val member = checkNotNull(vm.nickSheet.first { it?.fool?.run { preferences != null && !saving } == true }?.fool)
+                assertEquals(mapOf(network.id to mapOf("LoginID" to FoolPreferences())), settings.settings.value.foolAccounts)
+                vm.editFool(member)
+                vm.updateFoolPreferences(member.target) { it.copy(visibility = FoolsMode.HIDE) }
+                vm.updateFoolPreferences(member.target) { it.copy(notifyMentions = true) }
+                val saved = FoolPreferences(FoolsMode.HIDE, notifyMentions = true)
+                vm.nickSheet.first { it?.fool?.preferences == saved }
+
+                transport.feed(":Before!u@host NICK :After")
+                val remove = openProfile("After")
+                assertEquals(account, remove.target)
+                assertEquals(saved, remove.preferences)
+                vm.toggleFool(member)
+                vm.updateFoolPreferences(member.target) { FoolPreferences() }
+                val accountPreferences = settings.settings.value.foolAccounts[network.id]
+                assertEquals(saved, accountPreferences?.get("LoginID"))
+                manager.replaceClient(null)
+                vm.toggleFool(remove)
+                assertEquals(1, settings.accountStore.writes)
+                manager.replaceClient(client)
+                vm.toggleFool(openProfile("After"))
+                vm.nickSheet.first { it?.fool?.run { preferences == null && !saving } == true }
+                val current = settings.settings.value
+                assertTrue(current.foolAccounts.isEmpty())
+                assertTrue(settings.foolMutations.isEmpty())
+            } finally {
+                vm.dismissNickSheet()
+                client.stop()
+            }
+        }
+
+    @Test
+    fun `mismatched and incomplete WHOIS never promote cached profile accounts to fools`() =
+        runTest {
+            val transport = RecordingTransport()
+            val client = testClient(transport)
+            client.start()
+            runCurrent()
+            transport.feed(":srv CAP * LS :message-tags batch labeled-response account-tag")
+            transport.feed(":srv CAP me ACK :message-tags batch labeled-response account-tag")
+            transport.feed(":srv 001 me :Welcome")
+            runCurrent()
+            val settings = FakeSettingsRepository()
+            val vm = viewModel(channel, FakeConnectionManager(network.id, state = client.state.value, client = client), settings = settings)
+            vm.state.first { it.buffer != null }
+            db.userDao().upsert(UserEntity(networkId = network.id, nick = "alice", account = "cached"))
+            try {
+                for (response in listOf("330 me other OtherLogin :logged in", "330 me alice * :not logged in", "330 me alice LoginID :logged in")) {
+                    vm.openNickSheet("Alice")
+                    vm.nickSheet.first { it?.cached?.account == "cached" }
+                    assertNull(vm.nickSheet.value?.fool)
+                    val request = IrcMessage.parse(transport.sent.last { it.endsWith("WHOIS Alice") })
+                    val label = checkNotNull(request.tags["label"])
+                    transport.feed("@label=$label :srv BATCH +reply labeled-response")
+                    transport.feed("@batch=reply :srv $response")
+                    if ("LoginID" !in response) transport.feed("@batch=reply :srv 318 me alice :End of WHOIS")
+                    transport.feed(":srv BATCH -reply")
+                    val fallback = checkNotNull(vm.nickSheet.first { it?.fool != null }?.fool)
+                    assertTrue(fallback.target is NickFoolTarget.Nickname)
+                    vm.toggleFool(fallback)
+                }
+                assertEquals(listOf("Alice", "Alice", "Alice"), settings.foolMutations.map { it.nick })
+                val current = settings.settings.value
+                assertTrue(current.foolAccounts.isEmpty())
+            } finally {
+                vm.dismissNickSheet()
+                client.stop()
+            }
+        }
+
+    @Test
     fun private_note_uses_fresh_labeled_whois_for_the_current_nick_sheet() =
         runTest {
             val nick = "[Alice]"
@@ -4172,6 +4320,8 @@ class ChatViewModelTest {
             val end = "318 me [ALICE] :End of WHOIS"
             reply(requests.receive(), "330 me [ALICE] profileAccount :is logged in as", end)
             vm.nickSheet.first { it?.whois?.account == "profileAccount" }
+            val resolved = vm.nickSheet.first { it?.fool != null }?.fool
+            assertTrue(resolved?.target is NickFoolTarget.Nickname)
             transport.feed(":srv 005 me CASEMAPPING=ascii :are supported by this server")
             runCurrent()
 
@@ -4250,7 +4400,8 @@ class ChatViewModelTest {
 
             vm.openNickSheet(rawNick, loadIrcDetails = false)
 
-            assertEquals(NickSheetState(rawNick), vm.nickSheet.value)
+            assertEquals(rawNick, vm.nickSheet.value?.nick)
+            assertNull(vm.nickSheet.value?.cached)
             assertEquals(clientRequests, manager.clientForCalls)
             db.userDao().upsert(
                 UserEntity(
@@ -4260,7 +4411,11 @@ class ChatViewModelTest {
                 ),
             )
             advanceUntilIdle()
-            assertEquals(NickSheetState(rawNick), vm.nickSheet.value)
+            val relay = checkNotNull(vm.nickSheet.value)
+            assertEquals(rawNick, relay.nick)
+            assertNull(relay.cached)
+            assertNull(relay.whois)
+            assertTrue(relay.fool?.target is NickFoolTarget.Nickname)
             assertEquals(clientRequests, manager.clientForCalls)
             assertEquals(memberRequests, manager.memberRequests.size)
             assertEquals(memberObservations, buffers.memberObservations)
@@ -5138,9 +5293,9 @@ class ChatViewModelTest {
                 message(channel.id, actionUrl, null, "dimmed", 170)
                     .copy(timelineOrder = 4, kind = MessageKind.ACTION, normalizedActor = "dimmed")
             val concealed =
-                listOf("blurred", "collapsed", "hidden").mapIndexed { index, sender ->
+                listOf("blurred", "collapsed", "hidden", "renamed").mapIndexed { index, sender ->
                     message(channel.id, "https://example.test/$sender", null, sender, 171L + index)
-                        .copy(timelineOrder = index.toLong(), normalizedActor = sender)
+                        .copy(timelineOrder = index.toLong(), normalizedActor = sender, senderAccount = "LoginID".takeIf { sender == "renamed" })
                 }
             val newer =
                 List(64) { index ->
@@ -5155,6 +5310,7 @@ class ChatViewModelTest {
                     this.settings.value =
                         Settings(
                             fools = setOf("dimmed", "blurred", "collapsed", "hidden"),
+                            foolAccounts = mapOf(network.id to mapOf("LoginID" to FoolPreferences(FoolsMode.BLUR))),
                             foolPreferences =
                                 mapOf(
                                     "blurred" to FoolPreferences(FoolsMode.BLUR),
@@ -5661,7 +5817,8 @@ class ChatViewModelTest {
                 )
             vm.state.first { it.buffer != null }
 
-            vm.toggleFool("NICK{")
+            vm.openNickSheet("NICK{")
+            vm.toggleFool(checkNotNull(vm.nickSheet.first { it?.fool != null }?.fool))
             advanceUntilIdle()
 
             val mutation = settings.foolMutations.single()
@@ -6720,6 +6877,21 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `exact jump reveals a hidden account when the nick fool list is empty`() =
+        runTest {
+            val hidden = message(channel.id, "hidden body", "hidden", "renamed", id = 42).copy(senderAccount = "Stable")
+            val settings = FakeSettingsRepository()
+            settings.settings.value = Settings(foolAccounts = mapOf(network.id to mapOf("Stable" to FoolPreferences(FoolsMode.HIDE))))
+            val messages = FakeMessageRepository(events = listOf(hidden), newerCount = 3)
+            val vm = viewModel(channel, FakeConnectionManager(network.id), messages = messages, settings = settings, jumpToEventId = hidden.id)
+            val target = checkNotNull(vm.jumpTarget.first { it != null })
+            assertEquals(3, target.index)
+            assertTrue(vm.hiddenFoolsRevealed.value)
+            assertEquals(settings.settings.value.foolAccounts, target.requiredVisibilitySpec?.foolAccounts)
+            assertEquals(target.requiredVisibilitySpec, messages.lastCountVisibility)
+        }
+
+    @Test
     fun `Hidden exact jump reveals before counting and carries its paging spec without persisting`() =
         runTest {
             val hidden = message(channel.id, "hidden body", "hidden", "bot", id = 42).copy(normalizedActor = "bot")
@@ -6883,10 +7055,13 @@ class ChatViewModelTest {
             val preferences =
                 io.github.trevarj.motd.data.prefs
                     .FoolPreferences(FoolsMode.COLLAPSE, notifyMentions = true)
-            vm.updateFoolPreferences("NICK{") { preferences }
+            vm.openNickSheet("NICK{")
+            val fool = checkNotNull(vm.nickSheet.first { it?.fool != null }?.fool)
+            vm.editFool(fool)
+            vm.updateFoolPreferences(fool.target) { preferences }
             advanceUntilIdle()
             assertEquals(mapOf("Nick[" to preferences), settings.settings.value.foolPreferences)
-            vm.updateFoolPreferences("NICK{") { it.copy(visibility = null, notifyMentions = false, notifyDirectMessages = true) }
+            vm.updateFoolPreferences(fool.target) { it.copy(visibility = null, notifyMentions = false, notifyDirectMessages = true) }
             advanceUntilIdle()
             assertEquals(
                 io.github.trevarj.motd.data.prefs
@@ -6907,9 +7082,12 @@ class ChatViewModelTest {
             val vm = viewModel(channel, FakeConnectionManager(network.id), settings = settings)
             vm.state.first { it.buffer != null }
 
-            vm.updateFoolPreferences("NICK{") { it.copy(notifyMentions = true) }
-            vm.updateFoolPreferences("NICK{") { it.copy(notifyDirectMessages = true) }
-            vm.updateFoolPreferences("NICK{") { it.copy(visibility = FoolsMode.COLLAPSE) }
+            vm.openNickSheet("NICK{")
+            val fool = checkNotNull(vm.nickSheet.first { it?.fool != null }?.fool)
+            vm.editFool(fool)
+            vm.updateFoolPreferences(fool.target) { it.copy(notifyMentions = true) }
+            vm.updateFoolPreferences(fool.target) { it.copy(notifyDirectMessages = true) }
+            vm.updateFoolPreferences(fool.target) { it.copy(visibility = FoolsMode.COLLAPSE) }
             runCurrent()
             assertEquals(listOf(FoolPreferences(notifyMentions = true)), settings.foolWrites)
             assertTrue(
@@ -8304,6 +8482,7 @@ class ChatViewModelTest {
             scrollPositionStore = scrollPositions,
             historyPageLoader = HistoryPageLoader(processor),
             settingsRepository = settings,
+            foolAccountStore = settings.accountStore,
             replyPrefs = replyPrefs,
             ebooksLabsPrefs = ebooksPrefs,
             visibilityReader = MessageVisibilityReader(db),
@@ -8991,6 +9170,7 @@ class ChatViewModelTest {
 
     private class FakeSettingsRepository : SettingsRepository {
         override val settings = MutableStateFlow(Settings())
+        val accountStore = ProfileTestAccountStore(settings)
         var foolWriteGate: CompletableDeferred<Unit>? = null
         val foolWrites = mutableListOf<FoolPreferences>()
 

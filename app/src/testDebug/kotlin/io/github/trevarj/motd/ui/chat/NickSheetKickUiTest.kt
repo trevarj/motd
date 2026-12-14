@@ -42,19 +42,18 @@ import io.github.trevarj.motd.data.prefs.settingsDataStore
 import io.github.trevarj.motd.data.repo.NetworkIgnoreCache
 import io.github.trevarj.motd.data.repo.NetworkIgnoreRepository
 import io.github.trevarj.motd.data.repo.NetworkIgnoreRepositoryImpl
-import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.profile.ProfileKey
+import io.github.trevarj.motd.testing.NoopConnectionManager
 import io.github.trevarj.motd.ui.components.ReasonPresetChips
 import io.github.trevarj.motd.ui.settings.FoolPreferencesEditor
-import io.github.trevarj.motd.ui.settings.FoolSettingsSheet
 import io.github.trevarj.motd.ui.settings.ManageNicksScreen
+import io.github.trevarj.motd.ui.settings.ManageNicksTestNetworks
 import io.github.trevarj.motd.ui.settings.ManageNicksViewModel
 import io.github.trevarj.motd.ui.settings.NickListKind
 import io.github.trevarj.motd.ui.settings.foolEditorPreferences
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -123,42 +122,35 @@ class NickSheetKickUiTest {
             val settings by repo.settings.collectAsState(Settings())
             val scope = rememberCoroutineScope()
             MotdTheme(dynamicColor = false) {
-                if (profile) {
+                val preferences = foolEditorPreferences("NICK{", settings.foolsMode, settings.fools, settings.foolPreferences, rules)
+                if (profile && preferences != null) {
                     NickActionSheet(
                         nick = "NICK{",
                         isSelf = false,
                         isFriend = false,
-                        isFool = true,
+                        fool = NickFoolState(NickFoolTarget.Nickname("NICK{", rules), preferences, settings.foolsMode, editing = editing),
                         canModerate = false,
                         whois = null,
-                        onDismiss = { profile = false },
+                        onDismiss = {
+                            profile = false
+                            editing = false
+                        },
                         onMessage = {},
                         onMention = {},
                         onToggleFriend = {},
                         onToggleFool = {},
-                        onOpenFoolSettings = {
-                            profile = false
-                            editing = true
-                        },
+                        onOpenFoolSettings = { editing = true },
+                        onUpdateFoolPreferences = { target, transform -> scope.launch { editor.update(target.name, rules, transform) } },
                         onOp = {},
                         onVoice = {},
                         onKick = {},
                         onBan = { _, _ -> },
                     )
                 }
-                val preferences = foolEditorPreferences("NICK{", settings.foolsMode, settings.fools, settings.foolPreferences, rules)
-                if (editing && preferences != null) {
-                    FoolSettingsSheet(
-                        nick = "NICK{",
-                        globalMode = settings.foolsMode,
-                        preferences = preferences,
-                        onChange = { transform -> scope.launch { editor.update("NICK{", rules, transform) } },
-                        onDismiss = { editing = false },
-                    )
-                }
             }
         }
-        compose.onNodeWithTag("nick_sheet_fool_settings").performClick()
+        awaitNickSheetTag("nick_sheet_fool_settings")
+        compose.onNodeWithTag("nick_sheet_fool_settings").performScrollTo().performClick()
         compose.waitUntil(10_000) {
             compose.waitForIdle()
             compose.onAllNodesWithTag("fool_settings_sheet").fetchSemanticsNodes().isNotEmpty()
@@ -176,7 +168,7 @@ class NickSheetKickUiTest {
             .performSemanticsAction(SemanticsActions.Dismiss)
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("fool_settings_sheet").fetchSemanticsNodes().isEmpty() }
         compose.runOnIdle { profile = true }
-        compose.onNodeWithTag("nick_sheet_fool_settings").performClick()
+        compose.onNodeWithTag("nick_sheet_fool_settings").performScrollTo().performClick()
         compose.onNodeWithTag("fool_visibility_hide").assertIsSelected()
         compose.onNodeWithTag("fool_notify_mentions").assertIsOn().performClick()
         awaitProfilePreferences(repo, FoolPreferences(FoolsMode.HIDE, notifyDirectMessages = true))
@@ -212,7 +204,7 @@ class NickSheetKickUiTest {
                     repo.setFoolPreferences(nick, preferences, identityRules)
                 }
             }
-        val vm = ManageNicksViewModel(delayed, repo)
+        val vm = ManageNicksViewModel(delayed, repo, repo, ManageNicksTestNetworks())
         val store = androidx.lifecycle.ViewModelStore().apply { put("fool-editor", vm) }
         try {
             compose.setContent {
@@ -270,7 +262,7 @@ class NickSheetKickUiTest {
                     nick = rawNick,
                     isSelf = false,
                     isFriend = false,
-                    isFool = false,
+                    fool = NickFoolState(NickFoolTarget.Nickname(rawNick, IrcIdentityRules()), null, FoolsMode.DIMMED),
                     canModerate = true,
                     whois = WhoisInfo(nick = rawNick, realname = "Alice Example"),
                     onDismiss = {},
@@ -279,6 +271,7 @@ class NickSheetKickUiTest {
                     onToggleFriend = {},
                     onToggleFool = {},
                     onOpenFoolSettings = {},
+                    onUpdateFoolPreferences = { _, _ -> },
                     onInviteToChannel = { invites++ },
                     onOp = {},
                     onVoice = {},
@@ -315,7 +308,7 @@ class NickSheetKickUiTest {
         try {
             val networkId = runBlocking { db.networkDao().insert(network()) }
             val room = BufferEntity(1, networkId, "#room", "#room", BufferType.CHANNEL)
-            val connections = MutableStateFlow<Map<Long, IrcClientState>>(emptyMap())
+            val settings = DataStoreSettingsRepository(ApplicationProvider.getApplicationContext())
             val repository = NetworkIgnoreRepositoryImpl(db, db.networkIgnoreDao(), db.bufferDao(), NetworkIgnoreCache(db.networkIgnoreDao()))
             runBlocking {
                 repository.addIgnore(networkId, "Nick*!*@*").getOrThrow()
@@ -341,7 +334,10 @@ class NickSheetKickUiTest {
             lateinit var controller: NickSheetController
             compose.setContent {
                 val scope = rememberCoroutineScope()
-                controller = remember(scope) { NickSheetController(scope, connections, db.networkIdentityDao(), db.networkDao(), ignoreRepository) { room } }
+                controller =
+                    remember(scope) {
+                        NickSheetController(scope, NoopConnectionManager(), db.networkIdentityDao(), db.networkDao(), ignoreRepository, settings, settings) { room }
+                    }
                 val sheet by controller.state.collectAsState()
                 LaunchedEffect(controller) { controller.open("Nick{") }
                 MotdTheme {
@@ -350,15 +346,16 @@ class NickSheetKickUiTest {
                             nick = target.nick,
                             isSelf = false,
                             isFriend = false,
-                            isFool = false,
+                            fool = target.fool,
                             canModerate = false,
                             whois = null,
                             onDismiss = controller::dismiss,
                             onMessage = {},
                             onMention = {},
                             onToggleFriend = {},
-                            onToggleFool = {},
-                            onOpenFoolSettings = {},
+                            onToggleFool = controller::toggleFool,
+                            onOpenFoolSettings = controller::editFool,
+                            onUpdateFoolPreferences = controller::updateFoolPreferences,
                             ignoreActions = target.ignore?.let { NickIgnoreActions(it, { controller.setIgnored(it) }, null) },
                             onOp = {},
                             onVoice = {},
@@ -420,7 +417,7 @@ class NickSheetKickUiTest {
                     nick = rawNick,
                     isSelf = false,
                     isFriend = false,
-                    isFool = false,
+                    fool = NickFoolState(NickFoolTarget.Nickname(rawNick, IrcIdentityRules()), null, FoolsMode.DIMMED),
                     canModerate = true,
                     whois = WhoisInfo(nick = rawNick, realname = "Hidden relay WHOIS"),
                     onDismiss = {},
@@ -429,6 +426,7 @@ class NickSheetKickUiTest {
                     onToggleFriend = { callbacks += "friend" to rawNick },
                     onToggleFool = { callbacks += "fool" to rawNick },
                     onOpenFoolSettings = {},
+                    onUpdateFoolPreferences = { _, _ -> },
                     ignoreActions = NickIgnoreActions(NickIgnoreState(ignored = false), { callbacks += "ignore" to rawNick }, null),
                     onInviteToChannel = { callbacks += "invite" to rawNick },
                     onOp = { callbacks += "op" to rawNick },
@@ -485,7 +483,7 @@ class NickSheetKickUiTest {
                     nick = "me",
                     isSelf = true,
                     isFriend = false,
-                    isFool = true,
+                    fool = NickFoolState(NickFoolTarget.Nickname("me", IrcIdentityRules()), FoolPreferences(), FoolsMode.DIMMED),
                     canModerate = false,
                     whois = null,
                     onDismiss = {},
@@ -494,6 +492,7 @@ class NickSheetKickUiTest {
                     onToggleFriend = {},
                     onToggleFool = {},
                     onOpenFoolSettings = {},
+                    onUpdateFoolPreferences = { _, _ -> },
                     onInviteToChannel = {},
                     onOp = {},
                     onVoice = {},

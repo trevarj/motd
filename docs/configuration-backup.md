@@ -68,6 +68,9 @@ cascades.
 Importing general settings replaces per-fool overrides, including for retained fools. Older backups
 without per-fool preferences reset them to inherited visibility with both notification permissions
 off; saved `DIMMED`, `BLUR`, `COLLAPSE`, and `HIDE` names retain their meaning.
+Account-based Fools entries and their visibility and notification settings travel with their
+saved network. Importing onto a different device keeps them scoped to that network.
+Older backups without account-based entries do not turn nickname entries into account entries.
 `BLUR` is available globally or per fool and conceals body text, including translations and
 transcripts, until its own reveal tap. Authors, avatars, timestamps, replies, media, audio controls
 and reactions remain sharp and usable. Show fools and exact-message jumps remain temporary

@@ -570,7 +570,8 @@ fun keepMessage(
     msg: MessageEntity,
     spec: MessageFilterSpec,
     identityRules: IrcIdentityRules = IrcIdentityRules(),
-): Boolean = MessageVisibilityPolicy(spec, identityRules).timeline(msg)
+    networkId: Long? = null,
+): Boolean = MessageVisibilityPolicy(spec, identityRules, networkId).timeline(msg)
 
 /** Grouping window: consecutive same-sender messages within this span share one header. */
 const val GROUP_WINDOW_MS: Long = 3 * 60 * 1000

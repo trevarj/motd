@@ -83,15 +83,17 @@ class SearchRepositoryImpl
                 // Truncation is a property of the SQL page, not of what survives visibility rules:
                 // a fully hidden 200-row page still means older matches exist beyond the cap.
                 val truncated = hits.size >= LOCAL_SEARCH_LIMIT
-                val policies = mutableMapOf<Pair<String?, String?>, MessageVisibilityPolicy>()
+                val policies = mutableMapOf<VisibilityIdentity, MessageVisibilityPolicy>()
                 val visible =
                     hits.filter { hit ->
-                        val identity = hit.caseMapping to hit.chanTypes
+                        val scopedNetworkId = hit.networkId.takeIf { spec.foolAccounts[it]?.isNotEmpty() == true }
+                        val identity = VisibilityIdentity(hit.caseMapping, hit.chanTypes, scopedNetworkId)
                         val policy =
                             policies.getOrPut(identity) {
                                 MessageVisibilityPolicy(
                                     spec,
                                     IrcIdentityRules.from(hit.caseMapping, hit.chanTypes),
+                                    networkId = scopedNetworkId,
                                 )
                             }
                         policy.search(hit.message)
@@ -99,6 +101,12 @@ class SearchRepositoryImpl
                 LocalSearchResult(visible, truncated)
             }
         }
+
+        private data class VisibilityIdentity(
+            val caseMapping: String?,
+            val chanTypes: String?,
+            val scopedNetworkId: Long?,
+        )
 
         override fun coverage(bufferId: Long?): Flow<SearchCoverage> {
             // The all-buffers scope spans rooms with independent, unknowable history states; the only

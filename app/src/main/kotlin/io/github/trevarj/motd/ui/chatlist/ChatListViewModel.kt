@@ -25,6 +25,7 @@ import io.github.trevarj.motd.data.db.identityRules
 import io.github.trevarj.motd.data.prefs.BouncerKindPrefs
 import io.github.trevarj.motd.data.prefs.ChatListSwipeAction
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
+import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefs
 import io.github.trevarj.motd.data.prefs.MentionsPlacement
 import io.github.trevarj.motd.data.prefs.NoopBouncerKindPrefs
@@ -178,9 +179,9 @@ data class ChatListState(
     val networks: List<NetworkEntity> = emptyList(),
     val loading: Boolean = true,
     val onboardingComplete: Boolean = false,
-    // Round 4: global friend/fool sets drive chat-list sectioning.
     val friends: Set<String> = emptySet(),
     val fools: Set<String> = emptySet(),
+    val foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
     // Round 5: drawer server selector + scoping.
     val selectedNetworkId: Long? = null,
     val drawerRows: List<DrawerRow> = emptyList(),
@@ -674,6 +675,7 @@ class ChatListViewModel
                     onboardingComplete = onboardingComplete,
                     friends = settings.friends,
                     fools = settings.fools,
+                    foolAccounts = settings.foolAccounts,
                     selectedNetworkId = validSelection,
                     drawerRows = applyDrawerOrder(storedDrawerRows, pending),
                     allMentions = rows.filterNot { it.muted || it.archived }.sumOf { it.mentionCount },

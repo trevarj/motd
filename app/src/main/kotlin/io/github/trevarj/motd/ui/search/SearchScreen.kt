@@ -804,6 +804,7 @@ private fun SearchResults(
                                         visibility,
                                         io.github.trevarj.motd.irc.proto.IrcIdentityRules
                                             .from(hit.caseMapping, hit.chanTypes),
+                                        hit.networkId,
                                     ).foolPreferences(hit.message)
                                     ?.visibility == io.github.trevarj.motd.data.prefs.FoolsMode.BLUR
                             },
@@ -1169,9 +1170,9 @@ private fun ServerSearchSection(
                             ServerHitRow(
                                 hit = hit,
                                 blurred =
-                                    remember(hit, visibility) {
+                                    remember(hit, visibility, server.networkId) {
                                         !hit.isSelf && io.github.trevarj.motd.data.visibility
-                                            .MessageVisibilityPolicy(visibility, hit.identityRules)
+                                            .MessageVisibilityPolicy(visibility, hit.identityRules, server.networkId)
                                             .foolPreferences(hit.senderAccount, hit.normalizedActor)
                                             ?.visibility == io.github.trevarj.motd.data.prefs.FoolsMode.BLUR
                                     },

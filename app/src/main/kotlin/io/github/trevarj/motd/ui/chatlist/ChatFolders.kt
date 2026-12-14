@@ -6,6 +6,7 @@ import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.db.FolderIconKind
 import io.github.trevarj.motd.data.db.IgnoredAutoGroupPatternEntity
 import io.github.trevarj.motd.data.prefs.FolderDisplayMode
+import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.MentionsPlacement
 import io.github.trevarj.motd.data.repo.FolderIconRef
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
@@ -91,6 +92,7 @@ internal fun ChatListState.keyboardTarget(
             friends,
             fools,
             current,
+            foolAccounts,
         )
     val ordered =
         buildList {
@@ -118,6 +120,7 @@ fun presentChatFolders(
     friends: Set<String>,
     fools: Set<String>,
     activeBufferId: Long? = null,
+    foolAccounts: Map<Long, Map<String, FoolPreferences>> = emptyMap(),
 ): FolderChatListPresentation {
     val anchored = rows.filter { it.anchorOrder != null }.sortedWith(compareBy<ChatListRow> { it.anchorOrder }.thenBy { it.bufferId })
     val pinned = rows.filter { it.pinned && it.anchorOrder == null }
@@ -136,7 +139,7 @@ fun presentChatFolders(
         }
     val knownFolderIds = folders.mapTo(mutableSetOf(), ChatFolderEntity::id)
     val remaining = unpinned.filter { it.folderId == null || it.folderId !in knownFolderIds }
-    return FolderChatListPresentation(pinned, presented, sectionChatList(remaining, friends, fools), anchored)
+    return FolderChatListPresentation(pinned, presented, sectionChatList(remaining, friends, fools, foolAccounts), anchored)
 }
 
 internal fun folderAllRows(

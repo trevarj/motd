@@ -708,7 +708,7 @@ private fun GlobalFeedLineRow(
         remember(row.caseMapping, row.chanTypes) {
             IrcIdentityRules.from(row.caseMapping, row.chanTypes)
         }
-    val policy = remember(visibilitySpec, identityRules) { MessageVisibilityPolicy(visibilitySpec, identityRules) }
+    val policy = remember(visibilitySpec, identityRules, row.networkId) { MessageVisibilityPolicy(visibilitySpec, identityRules, row.networkId) }
     val reaction = row.activityReaction
     if (reaction != null) {
         val foolMode = policy.foolPreferences(reaction.account, identityRules.normalize(reaction.sender))?.visibility

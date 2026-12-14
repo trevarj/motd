@@ -149,7 +149,7 @@ class SearchReturnBookmarkUiTest {
     @Test
     fun serverReturnUsesGenerationAndIndexNotTheRepeatedTimestamp() {
         val hit = ServerHitUi(1, "alice", "repeat", SearchResultKind.PRIVMSG, 1234, null)
-        val results = ServerSearchState.Results(listOf(hit, hit), false, 1)
+        val results = ServerSearchState.Results(listOf(hit, hit), false, 1, networkId = 1)
         search(SearchUiState(rawQuery = "repeat", scope = SearchScope.SERVER, server = results))
 
         fun awaitResumed(matches: (NavBackStackEntry) -> Boolean) {

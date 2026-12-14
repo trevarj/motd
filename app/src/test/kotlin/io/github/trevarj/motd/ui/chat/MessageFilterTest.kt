@@ -158,6 +158,16 @@ class MessageFilterTest {
         assertTrue(keepMessage(msg(sender = "actor", senderAccount = "account", kind = MessageKind.TOPIC), spec))
     }
 
+    @Test fun `account-only hiding follows the IRC account only within its actual network`() {
+        val spec = MessageFilterSpec(foolAccounts = mapOf(29L to mapOf("AliceID" to FoolPreferences(FoolsMode.HIDE))))
+        val changed = msg(sender = "new", senderAccount = "AliceID")
+        assertFalse(keepMessage(changed, spec, networkId = 29))
+        assertTrue(keepMessage(changed, spec, networkId = 30))
+        assertTrue(keepMessage(changed, spec))
+        assertTrue(keepMessage(msg(sender = "AliceID"), spec, networkId = 29))
+        assertTrue(keepMessage(msg(sender = "old", senderAccount = "aliceid"), spec, networkId = 29))
+    }
+
     @Test fun `friend and fool matching obey strict casemap without merging tilde`() {
         val strict = IrcIdentityRules(IrcCaseMapping.Rfc1459Strict)
         val message = msg(sender = "nick~", normalizedActor = strict.normalize("nick~"))

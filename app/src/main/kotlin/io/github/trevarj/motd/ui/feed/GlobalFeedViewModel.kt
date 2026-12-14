@@ -7,6 +7,7 @@ import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.SearchHit
+import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.repo.GlobalFeedRepository
@@ -41,16 +42,24 @@ internal fun globalFeedPages(
     source: (MessageVisibilitySpec) -> Flow<PagingData<SearchHit>>,
     specs: Flow<MessageVisibilitySpec>,
     activity: Boolean = false,
-): Flow<PagingData<SearchHit>> =
-    specs
+): Flow<PagingData<SearchHit>> {
+    val membership = FoolPreferences()
+    return specs
         .map {
             MessageVisibilitySpec(
                 fools = it.fools,
                 foolsMode = if (activity) it.foolsMode else FoolsMode.DIMMED,
                 foolPreferences = if (activity) it.foolPreferences else emptyMap(),
+                foolAccounts =
+                    if (activity || it.foolAccounts.isEmpty()) {
+                        it.foolAccounts
+                    } else {
+                        it.foolAccounts.mapValues { (_, accounts) -> accounts.mapValues { membership } }
+                    },
             )
         }.distinctUntilChanged()
         .flatMapLatest(source)
+}
 
 /** Rows name their network only when more than one exists — identically named channels otherwise collide. */
 internal fun showsNetworkName(networks: Flow<List<NetworkEntity>>): Flow<Boolean> = networks.map { it.size > 1 }
