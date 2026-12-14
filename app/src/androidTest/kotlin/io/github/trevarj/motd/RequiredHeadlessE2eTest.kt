@@ -248,6 +248,16 @@ class RequiredHeadlessE2eTest {
             }
         }
 
+        fun dismissProfile() {
+            // ModalBottomSheet owns a dialog window. Dispatching Back to the activity instead
+            // can pop the chat underneath it, which also makes the sheet disappear.
+            val sheet = hasTestTag("nick_sheet")
+            val dismiss = SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and (sheet or hasAnyAncestor(sheet))
+            compose.onAllNodes(dismiss, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.Dismiss)
+            chat.awaitTagGone("nick_sheet")
+            chat.assertDisplayed("chat_timeline")
+        }
+
         FixtureIrcClient.connect(bootstrap.args, registerAccount = true).use { sender ->
             val account = sender.nick
             sender.changeNick("${account}a")
@@ -255,16 +265,14 @@ class RequiredHeadlessE2eTest {
             awaitAction(R.string.nick_sheet_add_fool)
             chat.click(toggle)
             awaitAction(R.string.nick_sheet_remove_fool)
-            scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            chat.awaitTagGone("nick_sheet")
+            dismissProfile()
 
             sender.changeNick("${account}b")
             openProfile(sender, account, "after")
             awaitAction(R.string.nick_sheet_remove_fool)
             chat.click(toggle)
             awaitAction(R.string.nick_sheet_add_fool)
-            scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            chat.awaitTagGone("nick_sheet")
+            dismissProfile()
             milestones.record("fool_account_follows_nick_change", "buffer=$bufferId")
         }
     }

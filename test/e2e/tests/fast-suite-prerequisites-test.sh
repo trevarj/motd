@@ -55,12 +55,24 @@ case "$*" in
     [ "$FAIL" != discovery ] || exit 28 ;;
   'shell am instrument '*)
     echo RUN >>"$CALLS"
+    if [ "$FAIL" = journey-stderr ]; then echo 'INSTRUMENTATION_FAILED: private runner output' >&2; fi
     printf 'INSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_CODE: -1\n' ;;
   exec-out*) exit 1 ;;
   *) echo "unexpected fake adb call: $*" >&2; exit 91 ;;
 esac
 FAKE
-chmod +x "$work/repo/gradlew" "$work/bin/adb"
+# A runner may print success before the host transport hangs. Its deadline status must win.
+printf '#!%s\n' "$(command -v bash)" >"$work/bin/timeout"
+cat >>"$work/bin/timeout" <<'FAKE'
+set -eu
+while [[ "$1" == -* ]]; do shift; done
+shift
+"$@"
+if [ "$FAIL" = journey-timeout ] && [[ "$*" == *' shell am instrument '*' -e class '* ]]; then
+  exit 124
+fi
+FAKE
+chmod +x "$work/repo/gradlew" "$work/bin/adb" "$work/bin/timeout"
 export PATH="$work/bin:$PATH"
 launcher="$work/repo/test/e2e/fast-suite.sh"
 cleanup="$work/repo/test/e2e/ci-emulator-suite.sh"
@@ -88,6 +100,21 @@ for FAIL in build app-install test-install runner discovery clear clear-output; 
     build|app-install|test-install) ! grep -q 'shell am instrument' "$CALLS" ;;
   esac
 done
+FAIL=journey-timeout
+run fail "$launcher" direct
+[ "$(grep -cx RUN "$CALLS")" = 1 ]
+grep -q 'run journey 1/4.*exit 124' "$work/stderr"
+grep -q ' exec-out ' "$CALLS"
+grep -q '"exitCode":124' "$FAST_E2E_OUT_DIR/summary.json"
+
+FAIL=journey-stderr
+run fail "$launcher" direct
+[ "$(grep -cx RUN "$CALLS")" = 1 ]
+if grep -q 'private runner output' "$work/stdout" "$work/stderr"; then
+  echo 'raw instrumentation output escaped to the build log' >&2
+  exit 1
+fi
+
 FAIL=none
 run pass "$launcher" direct
 [ "$(grep -cx RUN "$CALLS")" = 4 ]

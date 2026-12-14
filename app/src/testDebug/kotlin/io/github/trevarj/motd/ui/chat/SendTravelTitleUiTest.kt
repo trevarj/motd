@@ -32,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.MessageKind
@@ -129,7 +130,7 @@ class SendTravelTitleUiTest {
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
-                        .offset(y = if (dismissed) (-24).dp else 0.dp)
+                        .offset { IntOffset(0, if (dismissed) (-24).dp.roundToPx() else 0) }
                         .size(180.dp, if (dismissed) 32.dp else 48.dp)
                         .testTag("field")
                         .onGloballyPositioned { travel.fieldBounds = it.boundsInWindow() },

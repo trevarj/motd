@@ -5,7 +5,13 @@ E2E_HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 E2E_HERMETIC_COMPOSE="$E2E_HARNESS_DIR/hermetic/docker-compose.yml"
 
 e2e_adb() {
-  if [ -n "${SERIAL:-}" ]; then adb -s "$SERIAL" "$@"; else adb "$@"; fi
+  local -a command=(adb)
+  if [ -n "${SERIAL:-}" ]; then command+=(-s "$SERIAL"); fi
+  if [ -n "${E2E_ADB_TIMEOUT:-}" ]; then
+    timeout --kill-after=5s "$E2E_ADB_TIMEOUT" "${command[@]}" "$@"
+  else
+    "${command[@]}" "$@"
+  fi
 }
 
 e2e_capture_device_artifacts() {
