@@ -567,7 +567,7 @@ fun Composer(
     var lastEmitted by remember { mutableStateOf(value) }
     var installRevision by remember { mutableLongStateOf(0L) }
     var rawInstallation by remember {
-        mutableStateOf(NativeEditorSnapshot(initialEditor.first.text, textFieldState.selection, installRevision))
+        mutableStateOf<NativeEditorSnapshot?>(NativeEditorSnapshot(initialEditor.first.text, textFieldState.selection, installRevision))
     }
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
@@ -654,6 +654,8 @@ fun Composer(
         fun nativeSnapshot() = NativeEditorSnapshot(textFieldState.text.toString(), textFieldState.selection, installRevision)
         var previous = nativeSnapshot()
         snapshotFlow { nativeSnapshot() }.collect { current ->
+            val installed = rawInstallation
+            rawInstallation = null
             if (!canEditDraft()) {
                 previous = current
                 return@collect
@@ -672,7 +674,7 @@ fun Composer(
             // An authoritative raw value can contain formatting controls invisible to the field.
             // Serializing an exact install would normalize them and echo a draft the user never edited.
             previous = current
-            if (current == rawInstallation) return@collect
+            if (current == installed) return@collect
             var nextDocument = editorDocument
             if (current.text != nextDocument.text) nextDocument = nextDocument.replaceText(current.text)
             if (editorChanged) {

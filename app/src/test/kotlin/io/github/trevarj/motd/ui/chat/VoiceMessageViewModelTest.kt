@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ai.AiExecutionUnavailableException
@@ -58,6 +60,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -85,6 +89,9 @@ import java.util.UUID
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class VoiceMessageViewModelTest {
+    private val viewModels = ViewModelStore()
+    private val viewModelJobs = mutableListOf<Job>()
+
     @Test
     fun `reader is stopped before recording starts even when microphone startup fails`() =
         voiceTest {
@@ -1236,7 +1243,12 @@ class VoiceMessageViewModelTest {
             try {
                 block()
             } finally {
-                Dispatchers.resetMain()
+                try {
+                    viewModels.clear()
+                    viewModelJobs.joinAll()
+                } finally {
+                    Dispatchers.resetMain()
+                }
             }
         }
     }
@@ -1262,6 +1274,8 @@ class VoiceMessageViewModelTest {
                 playbackController = playback,
                 transcriptionCalls = harness.calls(),
             )
+        viewModels.put(viewModelJobs.size.toString(), vm)
+        viewModelJobs += vm.viewModelScope.coroutineContext.job
         runCurrent()
         vm.state.first { it.config == config }
         return vm
