@@ -2606,6 +2606,11 @@
     <string name="manage_add_nick_hint">Přezdívka</string>
     <string name="manage_add">Přidat</string>
     <string name="manage_remove">Odebrat</string>
+    <string name="fool_rename_title">Upravit přezdívku</string>
+    <string name="fool_rename_action">Upravit přezdívku %1$s</string>
+    <string name="fool_rename_invalid">Zadejte přezdívku bez mezer, čárek nebo předpony kanálu.</string>
+    <string name="fool_rename_conflict">Tato přezdívka už je v seznamu „Přátelé“ nebo „Nevítaní uživatelé“.</string>
+    <string name="fool_rename_failed">Přezdívku se nepodařilo uložit. Zkuste to znovu.</string>
     <string name="manage_color_auto">Automaticky (bez vlastní barvy)</string>
     <string name="dialog_cancel">Zrušit</string>
     <string name="manage_empty_friends">Zatím žádní přátelé. Přidejte přezdívku výše nebo použijte profil člena.</string>

@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Псевдоним</string>
     <string name="manage_add">Добавяне</string>
     <string name="manage_remove">Премахване</string>
+    <string name="fool_rename_title">Редактиране на псевдоним</string>
+    <string name="fool_rename_action">Редактиране на псевдонима %1$s</string>
+    <string name="fool_rename_invalid">Въведете псевдоним без интервали, запетаи или префикс за канал.</string>
+    <string name="fool_rename_conflict">Този псевдоним вече е в списъка „Приятели“ или „Нежелани потребители“.</string>
+    <string name="fool_rename_failed">Псевдонимът не можа да бъде запазен. Опитайте отново.</string>
     <string name="manage_color_auto">Автоматично (без промяна)</string>
     <string name="dialog_cancel">Отказ</string>
     <string name="manage_empty_friends">Все още няма приятели. Добавете псевдоним по-горе или използвайте профила на участник.</string>

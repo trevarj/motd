@@ -2560,6 +2560,11 @@
     <string name="manage_add_nick_hint">Nick</string>
     <string name="manage_add">Aggiungi</string>
     <string name="manage_remove">Rimuovi</string>
+    <string name="fool_rename_title">Modifica nick</string>
+    <string name="fool_rename_action">Modifica il nick «%1$s»</string>
+    <string name="fool_rename_invalid">Inserisci un nick senza spazi, virgole o prefissi di canale.</string>
+    <string name="fool_rename_conflict">Questo nick è già nell’elenco «Amici» o «Scocciatori».</string>
+    <string name="fool_rename_failed">Impossibile salvare il nick. Riprova.</string>
     <string name="manage_color_auto">Automatico (nessun colore personalizzato)</string>
     <string name="dialog_cancel">Annulla</string>
     <string name="manage_empty_friends">Non hai ancora amici. Aggiungi un nick qui sopra o usa il profilo di un membro.</string>

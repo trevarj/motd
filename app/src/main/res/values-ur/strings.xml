@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">عرفی نام</string>
     <string name="manage_add">شامل کریں</string>
     <string name="manage_remove">ہٹائیں</string>
+    <string name="fool_rename_title">عرفی نام میں ترمیم کریں</string>
+    <string name="fool_rename_action">عرفی نام %1$s میں ترمیم کریں</string>
+    <string name="fool_rename_invalid">ایسا عرفی نام درج کریں جس میں خالی جگہ، کاما یا چینل کا ابتدائی نشان نہ ہو۔</string>
+    <string name="fool_rename_conflict">یہ عرفی نام پہلے سے «دوست» یا «فلٹر شدہ افراد» کی فہرست میں ہے۔</string>
+    <string name="fool_rename_failed">عرفی نام محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="manage_color_auto">خودکار (کوئی الگ ترتیب نہیں)</string>
     <string name="dialog_cancel">منسوخ کریں</string>
     <string name="manage_empty_friends">ابھی کوئی دوست نہیں۔ اوپر عرفی نام شامل کریں یا کسی رکن کا پروفائل کھولیں۔</string>

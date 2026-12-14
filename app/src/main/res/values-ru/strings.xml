@@ -2606,6 +2606,11 @@
     <string name="manage_add_nick_hint">Ник</string>
     <string name="manage_add">Добавить</string>
     <string name="manage_remove">Удалить</string>
+    <string name="fool_rename_title">Изменить ник</string>
+    <string name="fool_rename_action">Изменить ник «%1$s»</string>
+    <string name="fool_rename_invalid">Введите ник без пробелов, запятых и префикса канала.</string>
+    <string name="fool_rename_conflict">Этот ник уже есть в списке «Друзья» или «Игнорируемые пользователи».</string>
+    <string name="fool_rename_failed">Не удалось сохранить ник. Попробуйте ещё раз.</string>
     <string name="manage_color_auto">Автоматически (без переопределения)</string>
     <string name="dialog_cancel">Отмена</string>
     <string name="manage_empty_friends">Пока нет друзей. Добавьте ник выше или воспользуйтесь профилем участника.</string>

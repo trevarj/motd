@@ -2468,6 +2468,11 @@
     <string name="manage_add_nick_hint">닉네임</string>
     <string name="manage_add">추가</string>
     <string name="manage_remove">삭제</string>
+    <string name="fool_rename_title">닉네임 수정</string>
+    <string name="fool_rename_action">닉네임 %1$s 수정</string>
+    <string name="fool_rename_invalid">공백, 쉼표 또는 채널 접두사 없이 닉네임을 입력하세요.</string>
+    <string name="fool_rename_conflict">이 닉네임은 이미 ‘친구’ 또는 ‘비선호 사용자’ 목록에 있습니다.</string>
+    <string name="fool_rename_failed">닉네임을 저장하지 못했습니다. 다시 시도하세요.</string>
     <string name="manage_color_auto">자동(맞춤 설정 없음)</string>
     <string name="dialog_cancel">취소</string>
     <string name="manage_empty_friends">아직 친구가 없습니다. 위에서 닉네임을 추가하거나 멤버의 프로필에서 추가하세요.</string>

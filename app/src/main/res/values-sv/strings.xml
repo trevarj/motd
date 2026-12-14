@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Smeknamn</string>
     <string name="manage_add">Lägg till</string>
     <string name="manage_remove">Ta bort</string>
+    <string name="fool_rename_title">Redigera smeknamn</string>
+    <string name="fool_rename_action">Redigera smeknamnet %1$s</string>
+    <string name="fool_rename_invalid">Ange ett smeknamn utan blanksteg, kommatecken eller kanalprefix.</string>
+    <string name="fool_rename_conflict">Det här smeknamnet finns redan under ”Vänner” eller ”Filtrerade användare”.</string>
+    <string name="fool_rename_failed">Det gick inte att spara smeknamnet. Försök igen.</string>
     <string name="manage_color_auto">Automatisk (ingen egen färg)</string>
     <string name="dialog_cancel">Avbryt</string>
     <string name="manage_empty_friends">Inga vänner än. Lägg till ett smeknamn ovan eller använd en medlemsprofil.</string>

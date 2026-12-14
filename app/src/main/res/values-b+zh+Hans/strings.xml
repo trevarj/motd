@@ -2468,6 +2468,11 @@
     <string name="manage_add_nick_hint">昵称</string>
     <string name="manage_add">添加</string>
     <string name="manage_remove">移除</string>
+    <string name="fool_rename_title">编辑昵称</string>
+    <string name="fool_rename_action">编辑昵称“%1$s”</string>
+    <string name="fool_rename_invalid">请输入不含空格、逗号或频道前缀的昵称。</string>
+    <string name="fool_rename_conflict">此昵称已在“好友”或“少看名单”中。</string>
+    <string name="fool_rename_failed">无法保存昵称，请重试。</string>
     <string name="manage_color_auto">自动（不覆盖）</string>
     <string name="dialog_cancel">取消</string>
     <string name="manage_empty_friends">暂无好友。请在上方添加昵称，或通过成员资料添加。</string>

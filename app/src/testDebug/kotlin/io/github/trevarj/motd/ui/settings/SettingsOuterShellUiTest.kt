@@ -64,11 +64,20 @@ class SettingsOuterShellUiTest {
     fun manage_nicks_uses_shared_settings_shell() {
         compose.setContent {
             MotdTheme(dynamicColor = false) {
-                ManageNicksContent(ManageNicksUiState(kind = NickListKind.FRIENDS), {}, {}, {}, { _, _ -> }, { _, _ -> })
+                ManageNicksContent(
+                    state = ManageNicksUiState(kind = NickListKind.FRIENDS, nicks = listOf("managed")),
+                    onBack = {},
+                    onAdd = {},
+                    onRemove = {},
+                    onSetColor = { _, _ -> },
+                    onUpdateFoolPreferences = { _, _ -> },
+                    onRenameFool = { _, _ -> error("Friends must not offer fool renaming") },
+                )
             }
         }
 
         assertSharedShell()
+        compose.onNodeWithTag("manage_rename_managed").assertDoesNotExist()
     }
 
     @Test
@@ -80,7 +89,7 @@ class SettingsOuterShellUiTest {
             repo.setFoolsMode(FoolsMode.DIMMED)
             repo.setFool("managed", true)
         }
-        val vm = ManageNicksViewModel(repo)
+        val vm = ManageNicksViewModel(repo, repo)
         compose.setContent { MotdTheme(dynamicColor = false) { ManageNicksScreen(NickListKind.FOOLS, viewModel = vm) } }
         compose.onNodeWithTag("manage_nick_managed").performClick()
         compose.onNodeWithTag("fool_visibility_inherit").assertIsSelected()

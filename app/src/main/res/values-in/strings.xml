@@ -2468,6 +2468,11 @@
     <string name="manage_add_nick_hint">Nama panggilan</string>
     <string name="manage_add">Tambahkan</string>
     <string name="manage_remove">Hapus</string>
+    <string name="fool_rename_title">Edit nama panggilan</string>
+    <string name="fool_rename_action">Edit nama panggilan %1$s</string>
+    <string name="fool_rename_invalid">Masukkan nama panggilan tanpa spasi, koma, atau awalan kanal.</string>
+    <string name="fool_rename_conflict">Nama panggilan ini sudah ada di daftar “Teman” atau “Pengguna yang dibatasi”.</string>
+    <string name="fool_rename_failed">Nama panggilan tidak dapat disimpan. Coba lagi.</string>
     <string name="manage_color_auto">Otomatis (tanpa warna khusus)</string>
     <string name="dialog_cancel">Batal</string>
     <string name="manage_empty_friends">Belum ada teman. Tambahkan nama panggilan di atas atau lewat profil anggota.</string>

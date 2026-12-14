@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.trevarj.motd.data.prefs.FoolNickRenamer
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.SettingsRepository
@@ -37,6 +38,7 @@ class ManageNicksViewModel
     @Inject
     constructor(
         private val settingsRepository: SettingsRepository,
+        private val foolNickRenamer: FoolNickRenamer,
     ) : ViewModel() {
         private val kind = MutableStateFlow(NickListKind.FRIENDS)
         private val foolPreferencesEditor = FoolPreferencesEditor(settingsRepository)
@@ -103,6 +105,11 @@ class ManageNicksViewModel
         ) = viewModelScope.launch {
             settingsRepository.setNickColorOverride(nick, value)
         }
+
+        suspend fun renameFool(
+            nick: String,
+            replacement: String,
+        ): Boolean = foolPreferencesEditor.rename(nick, replacement, foolNickRenamer)
 
         fun updateFoolPreferences(
             nick: String,

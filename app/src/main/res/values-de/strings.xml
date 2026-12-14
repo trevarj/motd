@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Nickname</string>
     <string name="manage_add">Hinzufügen</string>
     <string name="manage_remove">Entfernen</string>
+    <string name="fool_rename_title">Nickname bearbeiten</string>
+    <string name="fool_rename_action">Nickname %1$s bearbeiten</string>
+    <string name="fool_rename_invalid">Gib einen Nickname ohne Leerzeichen, Kommas oder Kanalpräfix ein.</string>
+    <string name="fool_rename_conflict">Dieser Nickname steht bereits in der Liste „Freunde“ oder „Narren“.</string>
+    <string name="fool_rename_failed">Der Nickname konnte nicht gespeichert werden. Versuch es erneut.</string>
     <string name="manage_color_auto">Automatisch (keine eigene Farbe)</string>
     <string name="dialog_cancel">Abbrechen</string>
     <string name="manage_empty_friends">Noch keine Freunde. Füge oben einen Nick hinzu oder nutze das Profil eines Mitglieds.</string>

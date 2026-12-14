@@ -199,7 +199,7 @@ class ManageNicksViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm(repo: SettingsRepository) = ManageNicksViewModel(repo)
+    private fun vm(repo: SettingsRepository) = ManageNicksViewModel(repo) { _, _ -> error("Unexpected fool rename") }
 
     @Test
     fun friends_add_and_remove_route_to_repository() =

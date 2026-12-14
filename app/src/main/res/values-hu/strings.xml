@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Becenév</string>
     <string name="manage_add">Hozzáadás</string>
     <string name="manage_remove">Eltávolítás</string>
+    <string name="fool_rename_title">Becenév szerkesztése</string>
+    <string name="fool_rename_action">%1$s becenevének szerkesztése</string>
+    <string name="fool_rename_invalid">Adj meg olyan becenevet, amely nem tartalmaz szóközt, vesszőt vagy csatornaelőtagot.</string>
+    <string name="fool_rename_conflict">Ez a becenév már szerepel a „Barátok” vagy a „Bolondok” listán.</string>
+    <string name="fool_rename_failed">Nem sikerült menteni a becenevet. Próbáld újra.</string>
     <string name="manage_color_auto">Automatikus (egyéni szín nélkül)</string>
     <string name="dialog_cancel">Mégse</string>
     <string name="manage_empty_friends">Még nincsenek barátok. Adj hozzá egy becenevet fent, vagy használd valamelyik tag profilját.</string>

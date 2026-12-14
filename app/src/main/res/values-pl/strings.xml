@@ -2606,6 +2606,11 @@
     <string name="manage_add_nick_hint">Nick</string>
     <string name="manage_add">Dodaj</string>
     <string name="manage_remove">Usuń</string>
+    <string name="fool_rename_title">Edytuj nick</string>
+    <string name="fool_rename_action">Edytuj nick „%1$s”</string>
+    <string name="fool_rename_invalid">Wpisz nick bez spacji, przecinków i prefiksu kanału.</string>
+    <string name="fool_rename_conflict">Ten nick jest już na liście „Znajomi” lub „Filtrowane osoby”.</string>
+    <string name="fool_rename_failed">Nie udało się zapisać nicku. Spróbuj ponownie.</string>
     <string name="manage_color_auto">Automatycznie (bez własnego koloru)</string>
     <string name="dialog_cancel">Anuluj</string>
     <string name="manage_empty_friends">Nie masz jeszcze znajomych. Dodaj nick powyżej lub użyj profilu uczestnika.</string>

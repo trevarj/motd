@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">ডাকনাম</string>
     <string name="manage_add">যোগ করুন</string>
     <string name="manage_remove">সরান</string>
+    <string name="fool_rename_title">ডাকনাম সম্পাদনা করুন</string>
+    <string name="fool_rename_action">ডাকনাম %1$s সম্পাদনা করুন</string>
+    <string name="fool_rename_invalid">স্পেস, কমা বা চ্যানেলের উপসর্গ ছাড়া একটি ডাকনাম লিখুন।</string>
+    <string name="fool_rename_conflict">এই ডাকনামটি ইতিমধ্যেই ‘বন্ধু’ বা ‘উপেক্ষার তালিকা’ বিভাগে আছে।</string>
+    <string name="fool_rename_failed">ডাকনামটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="manage_color_auto">স্বয়ংক্রিয় (আলাদা রং নয়)</string>
     <string name="dialog_cancel">বাতিল করুন</string>
     <string name="manage_empty_friends">এখনও কোনো বন্ধু নেই। ওপরে ডাকনাম যোগ করুন অথবা কোনো সদস্যের প্রোফাইল থেকে যোগ করুন।</string>

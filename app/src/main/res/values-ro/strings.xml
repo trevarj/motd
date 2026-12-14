@@ -2560,6 +2560,11 @@
     <string name="manage_add_nick_hint">Pseudonim</string>
     <string name="manage_add">Adaugă</string>
     <string name="manage_remove">Elimină</string>
+    <string name="fool_rename_title">Editează pseudonimul</string>
+    <string name="fool_rename_action">Editează pseudonimul „%1$s”</string>
+    <string name="fool_rename_invalid">Introdu un pseudonim fără spații, virgule sau prefix de canal.</string>
+    <string name="fool_rename_conflict">Acest pseudonim apare deja în lista „Prieteni” sau „Persoane filtrate”.</string>
+    <string name="fool_rename_failed">Pseudonimul nu a putut fi salvat. Încearcă din nou.</string>
     <string name="manage_color_auto">Automat (fără personalizare)</string>
     <string name="dialog_cancel">Anulează</string>
     <string name="manage_empty_friends">Niciun prieten încă. Adaugă un pseudonim mai sus sau folosește profilul unui membru.</string>

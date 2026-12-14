@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Kallenavn</string>
     <string name="manage_add">Legg til</string>
     <string name="manage_remove">Fjern</string>
+    <string name="fool_rename_title">Rediger kallenavn</string>
+    <string name="fool_rename_action">Rediger kallenavnet %1$s</string>
+    <string name="fool_rename_invalid">Angi et kallenavn uten mellomrom, komma eller kanalprefiks.</string>
+    <string name="fool_rename_conflict">Dette kallenavnet står allerede på listen «Venner» eller «Tullinger».</string>
+    <string name="fool_rename_failed">Kunne ikke lagre kallenavnet. Prøv igjen.</string>
     <string name="manage_color_auto">Automatisk (ingen egen farge)</string>
     <string name="dialog_cancel">Avbryt</string>
     <string name="manage_empty_friends">Ingen venner ennå. Legg til et kallenavn ovenfor eller bruk profilen til et medlem.</string>

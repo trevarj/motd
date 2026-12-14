@@ -2560,6 +2560,11 @@
     <string name="manage_add_nick_hint">כינוי</string>
     <string name="manage_add">הוספה</string>
     <string name="manage_remove">הסרה</string>
+    <string name="fool_rename_title">עריכת כינוי</string>
+    <string name="fool_rename_action">עריכת הכינוי %1$s</string>
+    <string name="fool_rename_invalid">יש להזין כינוי ללא רווחים, פסיקים או תחילית ערוץ.</string>
+    <string name="fool_rename_conflict">הכינוי הזה כבר מופיע ברשימת ״חברים״ או ״טרולים״.</string>
+    <string name="fool_rename_failed">לא ניתן היה לשמור את הכינוי. אפשר לנסות שוב.</string>
     <string name="manage_color_auto">אוטומטי (ללא התאמה)</string>
     <string name="dialog_cancel">ביטול</string>
     <string name="manage_empty_friends">אין עדיין חברים. אפשר להוסיף כינוי למעלה או דרך הפרופיל של חבר בערוץ.</string>

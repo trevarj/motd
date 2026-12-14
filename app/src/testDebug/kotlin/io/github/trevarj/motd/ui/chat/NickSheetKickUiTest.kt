@@ -212,7 +212,7 @@ class NickSheetKickUiTest {
                     repo.setFoolPreferences(nick, preferences, identityRules)
                 }
             }
-        val vm = ManageNicksViewModel(delayed)
+        val vm = ManageNicksViewModel(delayed, repo)
         val store = androidx.lifecycle.ViewModelStore().apply { put("fool-editor", vm) }
         try {
             compose.setContent {

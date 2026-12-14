@@ -2468,6 +2468,11 @@
     <string name="manage_add_nick_hint">ชื่อเล่น</string>
     <string name="manage_add">เพิ่ม</string>
     <string name="manage_remove">นำออก</string>
+    <string name="fool_rename_title">แก้ไขชื่อเล่น</string>
+    <string name="fool_rename_action">แก้ไขชื่อเล่น %1$s</string>
+    <string name="fool_rename_invalid">ป้อนชื่อเล่นโดยไม่ใช้ช่องว่าง เครื่องหมายจุลภาค หรือสัญลักษณ์นำหน้าช่อง</string>
+    <string name="fool_rename_conflict">ชื่อเล่นนี้อยู่ในรายการ “เพื่อน” หรือ “คนที่เมิน” แล้ว</string>
+    <string name="fool_rename_failed">บันทึกชื่อเล่นไม่ได้ ลองอีกครั้ง</string>
     <string name="manage_color_auto">อัตโนมัติ (ไม่กำหนดเอง)</string>
     <string name="dialog_cancel">ยกเลิก</string>
     <string name="manage_empty_friends">ยังไม่มีเพื่อน เพิ่มชื่อเล่นด้านบนหรือเพิ่มจากโปรไฟล์สมาชิก</string>

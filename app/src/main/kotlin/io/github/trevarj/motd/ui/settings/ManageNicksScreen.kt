@@ -15,8 +15,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -29,6 +32,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +41,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -44,6 +53,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.NickColorOverride
+import io.github.trevarj.motd.data.prefs.normalizeNick
 import io.github.trevarj.motd.ui.components.Avatar
 import io.github.trevarj.motd.ui.components.avatarsHidden
 import io.github.trevarj.motd.ui.theme.LocalNickColors
@@ -52,6 +62,8 @@ import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import kotlinx.coroutines.launch
+import java.io.IOException
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
@@ -85,6 +97,7 @@ fun ManageNicksScreen(
         onRemove = viewModel::remove,
         onSetColor = viewModel::setColor,
         onUpdateFoolPreferences = viewModel::updateFoolPreferences,
+        onRenameFool = viewModel::renameFool,
     )
 }
 
@@ -96,6 +109,7 @@ fun ManageNicksContent(
     onRemove: (String) -> Unit,
     onSetColor: (String, Int) -> Unit,
     onUpdateFoolPreferences: (String, (FoolPreferences) -> FoolPreferences) -> Unit,
+    onRenameFool: suspend (String, String) -> Boolean,
 ) {
     val scheme = LocalNickColors.current
     val titleRes =
@@ -109,6 +123,17 @@ fun ManageNicksContent(
     // Nick whose color is being edited (COLORS): existing row tap or a freshly-added nick.
     var editingNick by remember { mutableStateOf<String?>(null) }
     var editingFool by remember { mutableStateOf<String?>(null) }
+    var renamingFool by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(renamingFool, state.nicks, state.kind) {
+        if (state.kind == NickListKind.FOOLS && renamingFool !in state.nicks) renamingFool = null
+    }
+    renamingFool?.takeIf { state.kind == NickListKind.FOOLS && it in state.nicks }?.let { nick ->
+        RenameFoolDialog(
+            nick = nick,
+            onRename = { onRenameFool(nick, it) },
+            onDismiss = { renamingFool = null },
+        )
+    }
     LaunchedEffect(editingFool, state.nicks, state.kind) {
         if (state.kind != NickListKind.FOOLS || editingFool !in state.nicks) editingFool = null
     }
@@ -262,11 +287,24 @@ fun ManageNicksContent(
                                         }
                                     },
                                 trailingContent = {
-                                    IconButton(onClick = { onRemove(nick) }, modifier = Modifier.testTag("manage_remove_$nick")) {
-                                        Icon(
-                                            Icons.Filled.Close,
-                                            contentDescription = stringResource(R.string.manage_remove),
-                                        )
+                                    Row {
+                                        if (state.kind == NickListKind.FOOLS) {
+                                            IconButton(
+                                                onClick = { renamingFool = nick },
+                                                modifier = Modifier.testTag("manage_rename_$nick"),
+                                            ) {
+                                                Icon(
+                                                    Icons.Outlined.Edit,
+                                                    contentDescription = stringResource(R.string.fool_rename_action, nick),
+                                                )
+                                            }
+                                        }
+                                        IconButton(onClick = { onRemove(nick) }, modifier = Modifier.testTag("manage_remove_$nick")) {
+                                            Icon(
+                                                Icons.Filled.Close,
+                                                contentDescription = stringResource(R.string.manage_remove),
+                                            )
+                                        }
                                     }
                                 },
                                 modifier = rowModifier,
@@ -280,6 +318,83 @@ fun ManageNicksContent(
             }
         }
     }
+}
+
+@Composable
+private fun RenameFoolDialog(
+    nick: String,
+    onRename: suspend (String) -> Boolean,
+    onDismiss: () -> Unit,
+) {
+    var input by rememberSaveable(nick) { mutableStateOf(nick) }
+    var error by rememberSaveable(nick) { mutableStateOf<Int?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val sanitized = sanitizeNickInput(input)
+    val replacement = sanitized?.takeUnless { normalizeNick(it) == nick }
+    val message = if (sanitized == null && input.isNotBlank()) R.string.fool_rename_invalid else error
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text(stringResource(R.string.fool_rename_title)) },
+        text = {
+            OutlinedTextField(
+                value = input,
+                onValueChange = {
+                    input = it
+                    error = null
+                },
+                label = { Text(stringResource(R.string.manage_add_nick_hint)) },
+                supportingText =
+                    if (message != null) {
+                        {
+                            Text(
+                                stringResource(message),
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                colors = readableOutlinedTextFieldColors(),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                singleLine = true,
+                enabled = !saving,
+                isError = message != null,
+                modifier = Modifier.fillMaxWidth().testTag("fool_nick_replacement"),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                colors = readableTextButtonColors(),
+                enabled = replacement != null && !saving,
+                onClick = {
+                    if (replacement != null && !saving) {
+                        saving = true
+                        error = null
+                        scope.launch {
+                            try {
+                                if (onRename(replacement)) onDismiss() else error = R.string.fool_rename_conflict
+                            } catch (_: IOException) {
+                                error = R.string.fool_rename_failed
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.testTag("fool_nick_save"),
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            TextButton(
+                colors = readableTextButtonColors(),
+                enabled = !saving,
+                onClick = onDismiss,
+                modifier = Modifier.testTag("fool_nick_cancel"),
+            ) { Text(stringResource(R.string.action_cancel)) }
+        },
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+    )
 }
 
 internal fun foolVisibilityLabel(mode: FoolsMode): Int =
@@ -381,6 +496,7 @@ private fun ManageNicksFriendsPreview() {
             onRemove = {},
             onSetColor = { _, _ -> },
             onUpdateFoolPreferences = { _, _ -> },
+            onRenameFool = { _, _ -> false },
         )
     }
 }
@@ -401,6 +517,7 @@ private fun ManageNicksColorsPreview() {
             onRemove = {},
             onSetColor = { _, _ -> },
             onUpdateFoolPreferences = { _, _ -> },
+            onRenameFool = { _, _ -> false },
         )
     }
 }
@@ -416,6 +533,7 @@ private fun ManageNicksEmptyPreview() {
             onRemove = {},
             onSetColor = { _, _ -> },
             onUpdateFoolPreferences = { _, _ -> },
+            onRenameFool = { _, _ -> false },
         )
     }
 }

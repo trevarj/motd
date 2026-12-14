@@ -1822,6 +1822,11 @@
     <string name="manage_add_nick_hint">Nickname</string>
     <string name="manage_add">Add</string>
     <string name="manage_remove">Remove</string>
+    <string name="fool_rename_title">Edit Nickname</string>
+    <string name="fool_rename_action">Edit nickname %1$s</string>
+    <string name="fool_rename_invalid">Enter a nickname without spaces, commas, or a channel prefix.</string>
+    <string name="fool_rename_conflict">This nickname is already in Friends or Fools.</string>
+    <string name="fool_rename_failed">Couldn’t save the nickname. Try again.</string>
     <string name="manage_color_auto">Auto (no override)</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="manage_empty_friends">No friends yet. Add a nick above or use a member’s profile.</string>

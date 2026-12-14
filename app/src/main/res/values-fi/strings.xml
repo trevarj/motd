@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Nimimerkki</string>
     <string name="manage_add">Lisää</string>
     <string name="manage_remove">Poista</string>
+    <string name="fool_rename_title">Muokkaa nimimerkkiä</string>
+    <string name="fool_rename_action">Muokkaa nimimerkkiä %1$s</string>
+    <string name="fool_rename_invalid">Anna nimimerkki, jossa ei ole välilyöntejä, pilkkuja eikä kanavaetuliitettä.</string>
+    <string name="fool_rename_conflict">Tämä nimimerkki on jo listalla ”Ystävät” tai ”Hölmöt”.</string>
+    <string name="fool_rename_failed">Nimimerkkiä ei voitu tallentaa. Yritä uudelleen.</string>
     <string name="manage_color_auto">Automaattinen (ei omaa asetusta)</string>
     <string name="dialog_cancel">Peruuta</string>
     <string name="manage_empty_friends">Ei vielä ystäviä. Lisää nimimerkki yllä tai käytä jäsenen profiilia.</string>

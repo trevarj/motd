@@ -2698,6 +2698,11 @@
     <string name="manage_add_nick_hint">الاسم المستعار</string>
     <string name="manage_add">إضافة</string>
     <string name="manage_remove">إزالة</string>
+    <string name="fool_rename_title">تعديل الاسم المستعار</string>
+    <string name="fool_rename_action">تعديل الاسم المستعار %1$s</string>
+    <string name="fool_rename_invalid">أدخل اسمًا مستعارًا بلا مسافات أو فواصل أو بادئة قناة.</string>
+    <string name="fool_rename_conflict">هذا الاسم المستعار موجود بالفعل في «الأصدقاء» أو «قائمة التصفية».</string>
+    <string name="fool_rename_failed">تعذّر حفظ الاسم المستعار. حاول مجددًا.</string>
     <string name="manage_color_auto">تلقائي (دون تخصيص)</string>
     <string name="dialog_cancel">إلغاء</string>
     <string name="manage_empty_friends">لا أصدقاء بعد. أضف اسمًا مستعارًا أعلاه أو استخدم الملف الشخصي لأحد الأعضاء.</string>

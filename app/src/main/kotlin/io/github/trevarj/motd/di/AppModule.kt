@@ -52,6 +52,7 @@ import io.github.trevarj.motd.data.prefs.CertTrustStore
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefsImpl
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
+import io.github.trevarj.motd.data.prefs.FoolNickRenamer
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefs
 import io.github.trevarj.motd.data.prefs.GlobalFeedPrefsImpl
 import io.github.trevarj.motd.data.prefs.HistorySyncPrefs
@@ -160,6 +161,9 @@ internal abstract class AppModule {
     // -- data/prefs (WP4): DataStoreSettingsRepository implements both seams --
     @Binds @Singleton
     abstract fun settingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
+
+    @Binds @Singleton
+    abstract fun foolNickRenamer(impl: DataStoreSettingsRepository): FoolNickRenamer
 
     @Binds @Singleton
     abstract fun appearancePrefs(impl: AppearancePrefsImpl): AppearancePrefs

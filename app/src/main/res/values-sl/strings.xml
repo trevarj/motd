@@ -2606,6 +2606,11 @@
     <string name="manage_add_nick_hint">Vzdevek</string>
     <string name="manage_add">Dodaj</string>
     <string name="manage_remove">Odstrani</string>
+    <string name="fool_rename_title">Uredi vzdevek</string>
+    <string name="fool_rename_action">Uredi vzdevek %1$s</string>
+    <string name="fool_rename_invalid">Vnesi vzdevek brez presledkov, vejic ali predpone kanala.</string>
+    <string name="fool_rename_conflict">Ta vzdevek je že na seznamu »Prijatelji« ali »Tečneži«.</string>
+    <string name="fool_rename_failed">Vzdevka ni bilo mogoče shraniti. Poskusi znova.</string>
     <string name="manage_color_auto">Samodejno (brez barve po meri)</string>
     <string name="dialog_cancel">Prekliči</string>
     <string name="manage_empty_friends">Ni še prijateljev. Dodajte vzdevek zgoraj ali uporabite profil člana.</string>

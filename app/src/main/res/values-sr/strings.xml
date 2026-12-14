@@ -2560,6 +2560,11 @@
     <string name="manage_add_nick_hint">Надимак</string>
     <string name="manage_add">Додај</string>
     <string name="manage_remove">Уклони</string>
+    <string name="fool_rename_title">Уреди надимак</string>
+    <string name="fool_rename_action">Уреди надимак %1$s</string>
+    <string name="fool_rename_invalid">Унеси надимак без размака, зареза или префикса канала.</string>
+    <string name="fool_rename_conflict">Овај надимак се већ налази на листи „Пријатељи” или „Будале”.</string>
+    <string name="fool_rename_failed">Надимак није сачуван. Покушај поново.</string>
     <string name="manage_color_auto">Аутоматски (без ручно изабране боје)</string>
     <string name="dialog_cancel">Откажи</string>
     <string name="manage_empty_friends">Још нема пријатеља. Унесите надимак у поље изнад или додајте члана преко његовог профила.</string>

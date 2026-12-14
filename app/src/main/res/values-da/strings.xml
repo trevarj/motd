@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Kaldenavn</string>
     <string name="manage_add">Tilføj</string>
     <string name="manage_remove">Fjern</string>
+    <string name="fool_rename_title">Rediger kaldenavn</string>
+    <string name="fool_rename_action">Rediger kaldenavnet %1$s</string>
+    <string name="fool_rename_invalid">Indtast et kaldenavn uden mellemrum, kommaer eller kanalpræfiks.</string>
+    <string name="fool_rename_conflict">Dette kaldenavn står allerede på listen »Venner« eller »Fjolser«.</string>
+    <string name="fool_rename_failed">Kaldenavnet kunne ikke gemmes. Prøv igen.</string>
     <string name="manage_color_auto">Automatisk (ingen tilpasning)</string>
     <string name="dialog_cancel">Annuller</string>
     <string name="manage_empty_friends">Ingen venner endnu. Tilføj et kaldenavn ovenfor, eller brug et medlems profil.</string>

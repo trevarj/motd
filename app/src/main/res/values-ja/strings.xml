@@ -2468,6 +2468,11 @@
     <string name="manage_add_nick_hint">ニックネーム</string>
     <string name="manage_add">追加</string>
     <string name="manage_remove">削除</string>
+    <string name="fool_rename_title">ニックネームを編集</string>
+    <string name="fool_rename_action">ニックネーム「%1$s」を編集</string>
+    <string name="fool_rename_invalid">スペース、カンマ、チャンネルの接頭辞を含まないニックネームを入力してください。</string>
+    <string name="fool_rename_conflict">このニックネームはすでに「友だち」または「ミュート対象」に登録されています。</string>
+    <string name="fool_rename_failed">ニックネームを保存できませんでした。もう一度お試しください。</string>
     <string name="manage_color_auto">自動（個別設定なし）</string>
     <string name="dialog_cancel">キャンセル</string>
     <string name="manage_empty_friends">友だちがまだいません。上でニックネームを追加するか、メンバーのプロフィールから追加してください。</string>

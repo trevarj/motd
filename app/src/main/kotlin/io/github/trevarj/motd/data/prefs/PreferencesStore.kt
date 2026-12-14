@@ -180,6 +180,7 @@ class DataStoreSettingsRepository
     constructor(
         @ApplicationContext private val context: Context,
     ) : SettingsRepository,
+        FoolNickRenamer,
         PushPrefs,
         CertTrustStore {
         private val store get() = context.settingsDataStore
@@ -494,6 +495,41 @@ class DataStoreSettingsRepository
                 prefs[PrefKeys.FOOLS_MODE] = mode.name
                 writeFoolPreferences(prefs, overrides.filterKeys { it in fools })
             }
+        }
+
+        override suspend fun renameFool(
+            nick: String,
+            replacement: String,
+        ): Boolean {
+            val key = normalizeNick(nick)
+            val replacementKey = normalizeNick(replacement)
+            if (key == replacementKey) return false
+            var renamed = false
+            store.edit { prefs ->
+                val fools = decodeNickSet(prefs[PrefKeys.FOOL_NICKS])
+                if (key !in fools || replacementKey in fools || replacementKey in decodeNickSet(prefs[PrefKeys.FRIEND_NICKS])) return@edit
+                val mode = foolsModeFromPreference(prefs[PrefKeys.FOOLS_MODE], fools)
+                val overrides = decodeFoolPreferences(prefs[PrefKeys.FOOL_PREFERENCES], fools, mode)
+                val retained = overrides[key]
+                val renamedFools =
+                    fools.toMutableSet().apply {
+                        remove(key)
+                        add(replacementKey)
+                    }
+                val renamedOverrides =
+                    if (retained == null) {
+                        overrides
+                    } else {
+                        overrides.toMutableMap().apply {
+                            remove(key)
+                            put(replacementKey, retained)
+                        }
+                    }
+                writeNickSet(prefs, PrefKeys.FOOL_NICKS, renamedFools)
+                writeFoolPreferences(prefs, renamedOverrides)
+                renamed = true
+            }
+            return renamed
         }
 
         override suspend fun setFriend(

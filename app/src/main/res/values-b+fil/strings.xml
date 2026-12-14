@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Nickname</string>
     <string name="manage_add">Idagdag</string>
     <string name="manage_remove">Alisin</string>
+    <string name="fool_rename_title">I-edit ang nickname</string>
+    <string name="fool_rename_action">I-edit ang nickname na %1$s</string>
+    <string name="fool_rename_invalid">Maglagay ng nickname na walang espasyo, kuwit, o prefix ng channel.</string>
+    <string name="fool_rename_conflict">Nasa “Mga kaibigan” o “Mga pasaway” na ang nickname na ito.</string>
+    <string name="fool_rename_failed">Hindi na-save ang nickname. Subukan ulit.</string>
     <string name="manage_color_auto">Awtomatiko (walang override)</string>
     <string name="dialog_cancel">Kanselahin</string>
     <string name="manage_empty_friends">Wala pang kaibigan. Magdagdag ng nickname sa itaas o gamitin ang profile ng isang miyembro.</string>

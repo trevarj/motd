@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Bijnaam</string>
     <string name="manage_add">Toevoegen</string>
     <string name="manage_remove">Verwijderen</string>
+    <string name="fool_rename_title">Bijnaam bewerken</string>
+    <string name="fool_rename_action">Bijnaam ‘%1$s’ bewerken</string>
+    <string name="fool_rename_invalid">Voer een bijnaam in zonder spaties, komma’s of een kanaalvoorvoegsel.</string>
+    <string name="fool_rename_conflict">Deze bijnaam staat al in de lijst ‘Vrienden’ of ‘Dwazen’.</string>
+    <string name="fool_rename_failed">De bijnaam kon niet worden opgeslagen. Probeer het opnieuw.</string>
     <string name="manage_color_auto">Automatisch (geen aangepaste kleur)</string>
     <string name="dialog_cancel">Annuleren</string>
     <string name="manage_empty_friends">Nog geen vrienden. Voeg hierboven een bijnaam toe of gebruik het profiel van een lid.</string>

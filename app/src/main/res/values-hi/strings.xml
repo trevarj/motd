@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">निकनेम</string>
     <string name="manage_add">जोड़ें</string>
     <string name="manage_remove">हटाएँ</string>
+    <string name="fool_rename_title">निकनेम बदलें</string>
+    <string name="fool_rename_action">निकनेम %1$s बदलें</string>
+    <string name="fool_rename_invalid">बिना स्पेस, कॉमा या चैनल प्रीफ़िक्स वाला निकनेम डालें।</string>
+    <string name="fool_rename_conflict">यह निकनेम पहले से ‘दोस्त’ या ‘मूर्ख’ सूची में है।</string>
+    <string name="fool_rename_failed">निकनेम सेव नहीं हो सका। फिर से कोशिश करें।</string>
     <string name="manage_color_auto">अपने आप (कस्टम रंग नहीं)</string>
     <string name="dialog_cancel">रद्द करें</string>
     <string name="manage_empty_friends">अभी कोई दोस्त नहीं है। ऊपर निकनेम जोड़ें या किसी सदस्य की प्रोफ़ाइल से जोड़ें।</string>

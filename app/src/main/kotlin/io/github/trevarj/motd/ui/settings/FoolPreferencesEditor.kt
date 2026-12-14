@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ui.settings
 
+import io.github.trevarj.motd.data.prefs.FoolNickRenamer
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.SettingsRepository
@@ -15,6 +16,12 @@ internal class FoolPreferencesEditor(
     private val settingsRepository: SettingsRepository,
 ) {
     private val mutex = Mutex()
+
+    suspend fun rename(
+        nick: String,
+        replacement: String,
+        renamer: FoolNickRenamer,
+    ): Boolean = mutex.withLock { renamer.renameFool(nick, replacement) }
 
     suspend fun update(
         nick: String,

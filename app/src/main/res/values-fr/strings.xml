@@ -2560,6 +2560,11 @@
     <string name="manage_add_nick_hint">Pseudo</string>
     <string name="manage_add">Ajouter</string>
     <string name="manage_remove">Retirer</string>
+    <string name="fool_rename_title">Modifier le pseudo</string>
+    <string name="fool_rename_action">Modifier le pseudo « %1$s »</string>
+    <string name="fool_rename_invalid">Saisissez un pseudo sans espace, sans virgule et sans préfixe de canal.</string>
+    <string name="fool_rename_conflict">Ce pseudo figure déjà dans la liste « Amis » ou « Indésirables ».</string>
+    <string name="fool_rename_failed">Impossible d’enregistrer le pseudo. Réessayez.</string>
     <string name="manage_color_auto">Automatique (sans personnalisation)</string>
     <string name="dialog_cancel">Annuler</string>
     <string name="manage_empty_friends">Aucun ami pour l’instant. Ajoutez un pseudo ci-dessus ou passez par le profil d’un membre.</string>

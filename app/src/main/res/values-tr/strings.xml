@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Takma ad</string>
     <string name="manage_add">Ekle</string>
     <string name="manage_remove">Kaldır</string>
+    <string name="fool_rename_title">Takma adı düzenle</string>
+    <string name="fool_rename_action">Takma adı düzenle: %1$s</string>
+    <string name="fool_rename_invalid">Boşluk, virgül veya kanal ön eki içermeyen bir takma ad gir.</string>
+    <string name="fool_rename_conflict">Bu takma ad zaten “Arkadaşlar” veya “Aptallar” listesinde.</string>
+    <string name="fool_rename_failed">Takma ad kaydedilemedi. Tekrar dene.</string>
     <string name="manage_color_auto">Otomatik (özel renk yok)</string>
     <string name="dialog_cancel">İptal</string>
     <string name="manage_empty_friends">Henüz arkadaş yok. Yukarıdan bir takma ad ekleyin veya bir üyenin profilini kullanın.</string>

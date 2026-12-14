@@ -566,6 +566,13 @@ interface SettingsRepository {
     suspend fun setAutoAwayMessage(message: String)
 }
 
+fun interface FoolNickRenamer {
+    suspend fun renameFool(
+        nick: String,
+        replacement: String,
+    ): Boolean
+}
+
 /** Webpush endpoint + client keypair persistence (DataStore). Implemented by WP4 alongside
  *  SettingsRepository; consumed by WP9. All values base64url. */
 data class PushKeys(

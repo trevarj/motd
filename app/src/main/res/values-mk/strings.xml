@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Прекар</string>
     <string name="manage_add">Додај</string>
     <string name="manage_remove">Отстрани</string>
+    <string name="fool_rename_title">Уреди прекар</string>
+    <string name="fool_rename_action">Уреди го прекарот „%1$s“</string>
+    <string name="fool_rename_invalid">Внеси прекар без празни места, запирки или префикс за канал.</string>
+    <string name="fool_rename_conflict">Овој прекар веќе е во списокот „Пријатели“ или „Досадници“.</string>
+    <string name="fool_rename_failed">Прекарот не можеше да се зачува. Обиди се повторно.</string>
     <string name="manage_color_auto">Автоматски (без посебна боја)</string>
     <string name="dialog_cancel">Откажи</string>
     <string name="manage_empty_friends">Сè уште нема пријатели. Додај прекар погоре или отвори профил на член.</string>

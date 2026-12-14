@@ -22,8 +22,7 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class FoolsRepositoryTest {
-    private val repo: SettingsRepository =
-        DataStoreSettingsRepository(ApplicationProvider.getApplicationContext<Context>())
+    private val repo = DataStoreSettingsRepository(ApplicationProvider.getApplicationContext<Context>())
 
     @Before
     fun resetPreferences() =
@@ -143,6 +142,68 @@ class FoolsRepositoryTest {
                     )
                 assertEquals(mode, policy.foolPreferences(null, "alice")?.visibility)
                 assertEquals(FoolsMode.COLLAPSE, policy.foolPreferences(null, "bob")?.visibility)
+            }
+        }
+
+    @Test
+    fun renameFoolMovesExplicitAndInheritedOverridesUsingGlobalNickKeys() =
+        runTest {
+            val explicit = FoolPreferences(FoolsMode.DIMMED, notifyDirectMessages = true)
+            val inherited = FoolPreferences(notifyMentions = true)
+            val unrelated = FoolPreferences(FoolsMode.HIDE)
+            repo.setFoolsMode(FoolsMode.DIMMED)
+            repo.setFriend("friend", true)
+            repo.setFool("old[", true)
+            repo.setFool("alice", true)
+            repo.setFool("other", true)
+            repo.setFoolPreferences("old[", explicit)
+            repo.setFoolPreferences("alice", inherited)
+            repo.setFoolPreferences("other", unrelated)
+
+            assertTrue(repo.renameFool(" OLD[ ", " Old{ "))
+            assertTrue(repo.renameFool(" ALICE ", " NewNick "))
+
+            val settings = repo.settings.first()
+            assertEquals(setOf("old{", "newnick", "other"), settings.fools)
+            assertEquals(mapOf("old{" to explicit, "newnick" to inherited, "other" to unrelated), settings.foolPreferences)
+            assertEquals(FoolsMode.DIMMED, settings.foolsMode)
+            assertEquals(setOf("friend"), settings.friends)
+        }
+
+    @Test
+    fun renameFoolWithoutOverrideKeepsLegacyVisibilityAndDoesNotAdoptOrphans() =
+        runTest {
+            val store = ApplicationProvider.getApplicationContext<Context>().settingsDataStore
+            store.edit {
+                it[PrefKeys.FOOL_NICKS] = encodeNickSet(setOf("old"))
+                it[PrefKeys.FOOL_PREFERENCES] = encodeFoolPreferences(mapOf("new" to FoolPreferences(notifyMentions = true)))
+            }
+
+            assertTrue(repo.renameFool("old", "new"))
+
+            val settings = repo.settings.first()
+            assertEquals(setOf("new"), settings.fools)
+            assertEquals(emptyMap<String, FoolPreferences>(), settings.foolPreferences)
+            assertEquals(FoolsMode.COLLAPSE, settings.foolsMode)
+            assertFalse(PrefKeys.FOOLS_MODE in store.data.first())
+        }
+
+    @Test
+    fun renameFoolRejectsConflictsUnchangedKeysAndStaleSourcesWithoutWrites() =
+        runTest {
+            val store = ApplicationProvider.getApplicationContext<Context>().settingsDataStore
+            repo.setFool("alice", true)
+            repo.setFoolPreferences("alice", FoolPreferences(FoolsMode.BLUR, notifyMentions = true))
+            repo.setFool("bob", true)
+            repo.setFoolPreferences("bob", FoolPreferences(notifyDirectMessages = true))
+            repo.setFriend("carol", true)
+            repo.setFool("stale", true)
+            repo.setFool("stale", false)
+            val before = store.data.first()
+
+            for ((nick, replacement) in listOf("alice" to " BOB ", "alice" to " CAROL ", "alice" to " ALICE ", "stale" to "new")) {
+                assertFalse(repo.renameFool(nick, replacement))
+                assertEquals(before, store.data.first())
             }
         }
 

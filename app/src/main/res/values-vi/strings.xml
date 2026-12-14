@@ -2468,6 +2468,11 @@
     <string name="manage_add_nick_hint">Biệt danh</string>
     <string name="manage_add">Thêm</string>
     <string name="manage_remove">Xóa</string>
+    <string name="fool_rename_title">Sửa biệt danh</string>
+    <string name="fool_rename_action">Sửa biệt danh %1$s</string>
+    <string name="fool_rename_invalid">Nhập biệt danh không chứa dấu cách, dấu phẩy hoặc tiền tố kênh.</string>
+    <string name="fool_rename_conflict">Biệt danh này đã có trong danh sách “Bạn bè” hoặc “Người bị hạn chế”.</string>
+    <string name="fool_rename_failed">Không lưu được biệt danh. Hãy thử lại.</string>
     <string name="manage_color_auto">Tự động (không đặt riêng)</string>
     <string name="dialog_cancel">Hủy</string>
     <string name="manage_empty_friends">Chưa có bạn bè. Thêm biệt danh ở trên hoặc dùng hồ sơ của một thành viên.</string>

@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">Ψευδώνυμο</string>
     <string name="manage_add">Προσθήκη</string>
     <string name="manage_remove">Κατάργηση</string>
+    <string name="fool_rename_title">Επεξεργασία ψευδωνύμου</string>
+    <string name="fool_rename_action">Επεξεργασία ψευδωνύμου %1$s</string>
+    <string name="fool_rename_invalid">Εισαγάγετε ένα ψευδώνυμο χωρίς κενά, κόμματα ή πρόθεμα καναλιού.</string>
+    <string name="fool_rename_conflict">Αυτό το ψευδώνυμο υπάρχει ήδη στη λίστα «Φίλοι» ή «Ανόητοι».</string>
+    <string name="fool_rename_failed">Δεν ήταν δυνατή η αποθήκευση του ψευδωνύμου. Δοκιμάστε ξανά.</string>
     <string name="manage_color_auto">Αυτόματο (χωρίς προσαρμογή)</string>
     <string name="dialog_cancel">Ακύρωση</string>
     <string name="manage_empty_friends">Δεν υπάρχουν ακόμη φίλοι. Προσθέστε ένα ψευδώνυμο παραπάνω ή χρησιμοποιήστε το προφίλ ενός μέλους.</string>

@@ -2560,6 +2560,11 @@
     <string name="manage_add_nick_hint">Alias</string>
     <string name="manage_add">Agregar</string>
     <string name="manage_remove">Quitar</string>
+    <string name="fool_rename_title">Editar alias</string>
+    <string name="fool_rename_action">Editar el alias «%1$s»</string>
+    <string name="fool_rename_invalid">Ingresa un alias sin espacios, comas ni prefijo de canal.</string>
+    <string name="fool_rename_conflict">Este alias ya está en la lista «Amigos» o «Usuarios filtrados».</string>
+    <string name="fool_rename_failed">No se pudo guardar el alias. Inténtalo de nuevo.</string>
     <string name="manage_color_auto">Automático (sin personalizar)</string>
     <string name="dialog_cancel">Cancelar</string>
     <string name="manage_empty_friends">Todavía no tienes amigos. Agrega un alias arriba o usa el perfil de un miembro.</string>

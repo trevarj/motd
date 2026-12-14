@@ -2514,6 +2514,11 @@
     <string name="manage_add_nick_hint">نام مستعار</string>
     <string name="manage_add">افزودن</string>
     <string name="manage_remove">برداشتن</string>
+    <string name="fool_rename_title">ویرایش نام مستعار</string>
+    <string name="fool_rename_action">ویرایش نام مستعار %1$s</string>
+    <string name="fool_rename_invalid">نام مستعاری بدون فاصله، ویرگول یا پیشوند کانال وارد کنید.</string>
+    <string name="fool_rename_conflict">این نام مستعار از قبل در «دوستان» یا «مزاحم‌ها» وجود دارد.</string>
+    <string name="fool_rename_failed">نام مستعار ذخیره نشد. دوباره تلاش کنید.</string>
     <string name="manage_color_auto">خودکار (بدون سفارشی‌سازی)</string>
     <string name="dialog_cancel">لغو</string>
     <string name="manage_empty_friends">هنوز دوستی اضافه نشده است. نام مستعار را در بالا اضافه کنید یا به نمایهٔ یکی از اعضا بروید.</string>
