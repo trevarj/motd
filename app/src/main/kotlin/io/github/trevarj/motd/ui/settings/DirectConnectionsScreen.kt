@@ -1,19 +1,18 @@
 package io.github.trevarj.motd.ui.settings
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,7 +25,7 @@ import io.github.trevarj.motd.data.db.DccTransferProtocol
 import io.github.trevarj.motd.data.db.DccTransferState
 import io.github.trevarj.motd.dcc.DccTransferController
 import io.github.trevarj.motd.ui.components.DccDownloadMenu
-import io.github.trevarj.motd.ui.theme.readableForeground
+import io.github.trevarj.motd.ui.theme.UiIcon
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,44 +56,33 @@ fun DirectConnectionsContent(
     onSaveToDownloads: suspend (Long) -> Unit,
 ) {
     SettingsScaffold(title = stringResource(R.string.settings_direct_connections), onBack = onBack) {
-        Column(Modifier.fillMaxWidth()) {
+        SettingsGroup {
             ListItem(
-                colors =
-                    androidx.compose.material3.ListItemDefaults
-                        .colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = { UiIcon(Icons.Outlined.Security, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_direct_connections_disclosure)) },
-                supportingContent = {
-                    Text(stringResource(R.string.settings_direct_connections_disclosure_desc))
-                },
+                supportingContent = { Text(stringResource(R.string.settings_direct_connections_disclosure_desc)) },
                 modifier = Modifier.testTag("settings_direct_connections_disclosure"),
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsDivider(afterLeadingIcon = true)
             ListItem(
-                colors =
-                    androidx.compose.material3.ListItemDefaults
-                        .colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = { UiIcon(Icons.Outlined.Lan, contentDescription = null) },
                 headlineContent = { Text(stringResource(R.string.settings_direct_connections_mode)) },
                 supportingContent = { Text(stringResource(R.string.settings_direct_connections_mode_desc)) },
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            Text(
-                text = stringResource(R.string.settings_direct_connections_recent),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
+        }
+        SettingsGroup(title = stringResource(R.string.settings_direct_connections_recent)) {
             if (transfers.isEmpty()) {
                 ListItem(
-                    colors =
-                        androidx.compose.material3.ListItemDefaults
-                            .colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     headlineContent = { Text(stringResource(R.string.settings_direct_connections_empty)) },
                     supportingContent = { Text(stringResource(R.string.settings_direct_connections_empty_desc)) },
                 )
             } else {
-                transfers.forEach { transfer ->
+                transfers.forEachIndexed { index, transfer ->
+                    if (index != 0) SettingsDivider()
                     DirectConnectionTransferRow(transfer, onRemove, onSaveToDownloads)
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 }
             }
         }
@@ -132,9 +120,7 @@ private fun DirectConnectionTransferRow(
             },
         )
     ListItem(
-        colors =
-            androidx.compose.material3.ListItemDefaults
-                .colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(transfer.displayFilename) },
         supportingContent = {
             Text(stringResource(R.string.settings_direct_transfer_summary, direction, protocol, state))

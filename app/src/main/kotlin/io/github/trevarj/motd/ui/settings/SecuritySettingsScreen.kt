@@ -1,18 +1,25 @@
 package io.github.trevarj.motd.ui.settings
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,7 +53,6 @@ import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.ui.nav.SettingsTarget
-import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.flow.SharingStarted
@@ -133,33 +139,51 @@ fun SecuritySettingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val voiceInvitesEnabled by viewModel.voiceInvitesEnabled.collectAsStateWithLifecycle(initialValue = false)
     val callProviderBases by viewModel.callProviderBases.collectAsStateWithLifecycle()
-    SettingsScaffold(
-        title = stringResource(R.string.settings_security),
+    SecuritySettingsContent(
+        state = state,
+        voiceInvitesEnabled = voiceInvitesEnabled,
+        callProviderBases = callProviderBases,
+        target = target,
         onBack = onBack,
-        modifier = Modifier.testTag("screen_security_settings"),
-    ) {
-        SecuritySettingsContent(
-            state = state,
-            voiceInvitesEnabled = voiceInvitesEnabled,
-            callProviderBases = callProviderBases,
-            target = target,
-            onOpenDirectConnections = onOpenDirectConnections,
-            onOpenUploads = onOpenUploads,
-            onHideRecentsPreviews = viewModel::setHideRecentsPreviews,
-            onSendTypingIndicators = viewModel::setSendTypingIndicators,
-            onShowTypingIndicators = viewModel::setShowTypingIndicators,
-            onShowImages = viewModel::setShowImages,
-            onShowLinkPreviews = viewModel::setShowLinkPreviews,
-            onShowCallCards = viewModel::setShowCallCards,
-            onSetCallProviderBase = viewModel::setCallProviderBase,
-            onAutoLoadOnUnmetered = viewModel::setAutoLoadOnUnmetered,
-            onAutoLoadOnMetered = viewModel::setAutoLoadOnMetered,
-            onShowSharedAvatars = viewModel::setShowSharedAvatars,
-            onVoiceEncryptionDefault = viewModel::setVoiceEncryptionDefault,
-            onUpdateUploads = viewModel::updateUploads,
-        )
-    }
+        onOpenDirectConnections = onOpenDirectConnections,
+        onOpenUploads = onOpenUploads,
+        onHideRecentsPreviews = viewModel::setHideRecentsPreviews,
+        onSendTypingIndicators = viewModel::setSendTypingIndicators,
+        onShowTypingIndicators = viewModel::setShowTypingIndicators,
+        onShowImages = viewModel::setShowImages,
+        onShowLinkPreviews = viewModel::setShowLinkPreviews,
+        onShowCallCards = viewModel::setShowCallCards,
+        onSetCallProviderBase = viewModel::setCallProviderBase,
+        onAutoLoadOnUnmetered = viewModel::setAutoLoadOnUnmetered,
+        onAutoLoadOnMetered = viewModel::setAutoLoadOnMetered,
+        onShowSharedAvatars = viewModel::setShowSharedAvatars,
+        onVoiceEncryptionDefault = viewModel::setVoiceEncryptionDefault,
+        onUpdateUploads = viewModel::updateUploads,
+    )
 }
+
+private enum class SecuritySection(
+    val title: Int,
+) {
+    REMOTE_CONTENT(R.string.settings_remote_content_section),
+    TRANSFERS(R.string.settings_upload_privacy),
+}
+
+private fun SettingsTarget?.securitySection(): SecuritySection? =
+    when (this) {
+        SettingsTarget.IMAGES,
+        SettingsTarget.MEDIA_UNMETERED,
+        SettingsTarget.MEDIA_METERED,
+        SettingsTarget.LINK_PREVIEWS,
+        SettingsTarget.CALL_CARDS,
+        SettingsTarget.SHARED_AVATARS,
+        SettingsTarget.CALL_PROVIDERS,
+        -> SecuritySection.REMOTE_CONTENT
+
+        SettingsTarget.UPLOAD_PRIVACY -> SecuritySection.TRANSFERS
+
+        else -> null
+    }
 
 @Composable
 internal fun SecuritySettingsContent(
@@ -167,6 +191,7 @@ internal fun SecuritySettingsContent(
     target: SettingsTarget? = null,
     voiceInvitesEnabled: Boolean = false,
     callProviderBases: Map<CallProvider, String> = emptyMap(),
+    onBack: () -> Unit,
     onOpenDirectConnections: () -> Unit,
     onOpenUploads: () -> Unit,
     onHideRecentsPreviews: (Boolean) -> Unit,
@@ -182,6 +207,84 @@ internal fun SecuritySettingsContent(
     onVoiceEncryptionDefault: (Boolean) -> Unit,
     onUpdateUploads: ((PasteBackendConfig) -> PasteBackendConfig) -> Unit,
 ) {
+    val linkedSection = target.securitySection()
+    var openedSection by rememberSaveable { mutableStateOf<SecuritySection?>(null) }
+    val section = linkedSection ?: openedSection
+    val landingScroll = rememberScrollState()
+    val scroll = if (section == null) landingScroll else key(section) { rememberScrollState() }
+
+    fun back() {
+        if (linkedSection == null && openedSection != null) {
+            openedSection = null
+        } else {
+            onBack()
+        }
+    }
+
+    BackHandler(enabled = linkedSection == null && openedSection != null, onBack = ::back)
+
+    SettingsScaffold(
+        title = stringResource(section?.title ?: R.string.settings_security),
+        onBack = ::back,
+        modifier = Modifier.testTag("screen_security_settings"),
+        scrollState = scroll,
+    ) {
+        when (section) {
+            null -> {
+                SecurityLandingSettings(
+                    state = state,
+                    target = target,
+                    onOpenDirectConnections = onOpenDirectConnections,
+                    onOpenUploads = onOpenUploads,
+                    onOpenSection = { openedSection = it },
+                    onHideRecentsPreviews = onHideRecentsPreviews,
+                    onSendTypingIndicators = onSendTypingIndicators,
+                    onShowTypingIndicators = onShowTypingIndicators,
+                    onVoiceEncryptionDefault = onVoiceEncryptionDefault,
+                )
+            }
+
+            SecuritySection.REMOTE_CONTENT -> {
+                RemoteContentSettings(
+                    previews = state.contentPreviews,
+                    showSharedAvatars = state.avatars.showSharedAvatars,
+                    voiceInvitesEnabled = voiceInvitesEnabled,
+                    callProviderBases = callProviderBases,
+                    target = target,
+                    onShowImages = onShowImages,
+                    onShowLinkPreviews = onShowLinkPreviews,
+                    onShowCallCards = onShowCallCards,
+                    onSetCallProviderBase = onSetCallProviderBase,
+                    onAutoLoadOnUnmetered = onAutoLoadOnUnmetered,
+                    onAutoLoadOnMetered = onAutoLoadOnMetered,
+                    onShowSharedAvatars = onShowSharedAvatars,
+                )
+            }
+
+            SecuritySection.TRANSFERS -> {
+                UploadPrivacyControls(
+                    config = state.uploads,
+                    target = target,
+                    onUpdate = onUpdateUploads,
+                    onOpenUploads = onOpenUploads,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SecurityLandingSettings(
+    state: SecuritySettingsUiState,
+    target: SettingsTarget?,
+    onOpenDirectConnections: () -> Unit,
+    onOpenUploads: () -> Unit,
+    onOpenSection: (SecuritySection) -> Unit,
+    onHideRecentsPreviews: (Boolean) -> Unit,
+    onSendTypingIndicators: (Boolean) -> Unit,
+    onShowTypingIndicators: (Boolean) -> Unit,
+    onVoiceEncryptionDefault: (Boolean) -> Unit,
+) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         SettingsGroup(title = stringResource(R.string.settings_device_privacy_section)) {
             SwitchRow(
@@ -189,6 +292,7 @@ internal fun SecuritySettingsContent(
                 subtitle = stringResource(R.string.settings_hide_recents_previews_desc),
                 checked = state.settings.hideRecentsPreviews,
                 onCheckedChange = onHideRecentsPreviews,
+                icon = Icons.Outlined.VisibilityOff,
                 switchTag = "settings_switch_hide_recents_previews",
                 requestedTarget = target?.name,
                 targetName = SettingsTarget.HIDE_RECENTS_PREVIEWS.name,
@@ -205,7 +309,7 @@ internal fun SecuritySettingsContent(
             requestedTarget = target?.name,
             targetName = SettingsTarget.SEND_TYPING.name,
         )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        SettingsDivider()
         SwitchRow(
             title = stringResource(R.string.settings_show_typing_indicators),
             subtitle = stringResource(R.string.settings_show_typing_indicators_desc),
@@ -216,91 +320,31 @@ internal fun SecuritySettingsContent(
             targetName = SettingsTarget.SHOW_TYPING.name,
         )
     }
-    SettingsGroup(title = stringResource(R.string.settings_remote_content_section)) {
-        SwitchRow(
-            title = stringResource(R.string.settings_show_images),
-            subtitle = stringResource(R.string.settings_show_images_desc),
-            checked = state.contentPreviews.showImages,
-            onCheckedChange = onShowImages,
-            switchTag = "settings_switch_show_images",
-            requestedTarget = target?.name,
-            targetName = SettingsTarget.IMAGES.name,
-        )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        SwitchRow(
-            title = stringResource(R.string.settings_auto_media_unmetered),
-            subtitle = stringResource(R.string.settings_auto_media_unmetered_desc),
-            checked = state.contentPreviews.autoLoadOnUnmetered,
-            onCheckedChange = onAutoLoadOnUnmetered,
-            switchTag = "settings_switch_auto_media_unmetered",
-            enabled = state.contentPreviews.showImages,
-            disabledExplanation = stringResource(R.string.settings_media_disabled_explanation),
-            requestedTarget = target?.name,
-            targetName = SettingsTarget.MEDIA_UNMETERED.name,
-        )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        SwitchRow(
-            title = stringResource(R.string.settings_auto_media_metered),
-            subtitle = stringResource(R.string.settings_auto_media_metered_desc),
-            checked = state.contentPreviews.autoLoadOnMetered,
-            onCheckedChange = onAutoLoadOnMetered,
-            switchTag = "settings_switch_auto_media_metered",
-            enabled = state.contentPreviews.showImages,
-            disabledExplanation = stringResource(R.string.settings_media_disabled_explanation),
-            requestedTarget = target?.name,
-            targetName = SettingsTarget.MEDIA_METERED.name,
-        )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        SwitchRow(
-            title = stringResource(R.string.settings_show_link_previews),
-            subtitle = stringResource(R.string.settings_show_link_previews_desc),
-            checked = state.contentPreviews.showLinkPreviews,
-            onCheckedChange = onShowLinkPreviews,
-            switchTag = "settings_switch_show_link_previews",
-            requestedTarget = target?.name,
-            targetName = SettingsTarget.LINK_PREVIEWS.name,
-        )
-        if (voiceInvitesEnabled) {
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_show_call_cards),
-                subtitle = stringResource(R.string.settings_show_call_cards_desc),
-                checked = state.contentPreviews.showCallCards,
-                onCheckedChange = onShowCallCards,
-                switchTag = "settings_switch_show_call_cards",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.CALL_CARDS.name,
-            )
-        }
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        SwitchRow(
-            title = stringResource(R.string.settings_show_shared_avatars),
-            subtitle = stringResource(R.string.settings_show_shared_avatars_desc),
-            checked = state.avatars.showSharedAvatars,
-            onCheckedChange = onShowSharedAvatars,
-            switchTag = "settings_switch_show_shared_avatars",
-            requestedTarget = target?.name,
-            targetName = SettingsTarget.SHARED_AVATARS.name,
-        )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        SwitchRow(
-            title = stringResource(R.string.settings_voice_encryption),
-            subtitle = stringResource(R.string.settings_voice_encryption_desc),
-            checked = state.voice.encryptionDefault,
-            onCheckedChange = onVoiceEncryptionDefault,
-            switchTag = "settings_switch_voice_encryption",
-            requestedTarget = target?.name,
-            targetName = SettingsTarget.VOICE_ENCRYPTION.name,
+    SettingsGroup {
+        SettingsNavigationRow(
+            icon = Icons.Outlined.Image,
+            title = stringResource(R.string.settings_remote_content_section),
+            summary =
+                stringResource(
+                    if (state.contentPreviews.showImages) R.string.settings_show_images_desc else R.string.settings_media_disabled_explanation,
+                ),
+            modifier = Modifier.testTag("security_settings_remote_content"),
+            onClick = { onOpenSection(SecuritySection.REMOTE_CONTENT) },
         )
     }
     SettingsGroup(title = stringResource(R.string.settings_transfers_section)) {
-        UploadPrivacyControls(
-            config = state.uploads,
-            target = target,
-            onUpdate = onUpdateUploads,
-            onOpenUploads = onOpenUploads,
-        )
-        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        if (backendHasPrivacyControls(state.uploads.backend)) {
+            SettingsNavigationRow(
+                icon = Icons.Outlined.CloudUpload,
+                title = stringResource(R.string.settings_upload_privacy),
+                value = attachmentBackendLabel(state.uploads.backend),
+                modifier = Modifier.testTag("security_settings_transfers"),
+                onClick = { onOpenSection(SecuritySection.TRANSFERS) },
+            )
+        } else {
+            UploadPrivacyUnavailableRow(state.uploads.backend, target, onOpenUploads)
+        }
+        SettingsDivider(afterLeadingIcon = true)
         SettingsNavigationRow(
             icon = Icons.Outlined.AttachFile,
             title = stringResource(R.string.settings_direct_connections),
@@ -309,6 +353,103 @@ internal fun SecuritySettingsContent(
             requestedTarget = target?.name,
             targetName = SettingsTarget.DIRECT_CONNECTIONS.name,
             onClick = onOpenDirectConnections,
+        )
+    }
+    SettingsGroup(title = stringResource(R.string.settings_voice_section)) {
+        SwitchRow(
+            title = stringResource(R.string.settings_voice_encryption),
+            subtitle = stringResource(R.string.settings_voice_encryption_desc),
+            checked = state.voice.encryptionDefault,
+            onCheckedChange = onVoiceEncryptionDefault,
+            icon = Icons.Outlined.Lock,
+            switchTag = "settings_switch_voice_encryption",
+            requestedTarget = target?.name,
+            targetName = SettingsTarget.VOICE_ENCRYPTION.name,
+        )
+    }
+}
+
+@Composable
+private fun RemoteContentSettings(
+    previews: ContentPreviewConfig,
+    showSharedAvatars: Boolean,
+    voiceInvitesEnabled: Boolean,
+    callProviderBases: Map<CallProvider, String>,
+    target: SettingsTarget?,
+    onShowImages: (Boolean) -> Unit,
+    onShowLinkPreviews: (Boolean) -> Unit,
+    onShowCallCards: (Boolean) -> Unit,
+    onSetCallProviderBase: (CallProvider, String?) -> Unit,
+    onAutoLoadOnUnmetered: (Boolean) -> Unit,
+    onAutoLoadOnMetered: (Boolean) -> Unit,
+    onShowSharedAvatars: (Boolean) -> Unit,
+) {
+    SettingsGroup {
+        SwitchRow(
+            title = stringResource(R.string.settings_show_images),
+            subtitle = stringResource(R.string.settings_show_images_desc),
+            checked = previews.showImages,
+            onCheckedChange = onShowImages,
+            switchTag = "settings_switch_show_images",
+            requestedTarget = target?.name,
+            targetName = SettingsTarget.IMAGES.name,
+        )
+        SettingsDivider()
+        SwitchRow(
+            title = stringResource(R.string.settings_auto_media_unmetered),
+            subtitle = stringResource(R.string.settings_auto_media_unmetered_desc),
+            checked = previews.autoLoadOnUnmetered,
+            onCheckedChange = onAutoLoadOnUnmetered,
+            switchTag = "settings_switch_auto_media_unmetered",
+            enabled = previews.showImages,
+            disabledExplanation = stringResource(R.string.settings_media_disabled_explanation),
+            requestedTarget = target?.name,
+            targetName = SettingsTarget.MEDIA_UNMETERED.name,
+        )
+        SettingsDivider()
+        SwitchRow(
+            title = stringResource(R.string.settings_auto_media_metered),
+            subtitle = stringResource(R.string.settings_auto_media_metered_desc),
+            checked = previews.autoLoadOnMetered,
+            onCheckedChange = onAutoLoadOnMetered,
+            switchTag = "settings_switch_auto_media_metered",
+            enabled = previews.showImages,
+            disabledExplanation = stringResource(R.string.settings_media_disabled_explanation),
+            requestedTarget = target?.name,
+            targetName = SettingsTarget.MEDIA_METERED.name,
+        )
+    }
+    SettingsGroup {
+        SwitchRow(
+            title = stringResource(R.string.settings_show_link_previews),
+            subtitle = stringResource(R.string.settings_show_link_previews_desc),
+            checked = previews.showLinkPreviews,
+            onCheckedChange = onShowLinkPreviews,
+            switchTag = "settings_switch_show_link_previews",
+            requestedTarget = target?.name,
+            targetName = SettingsTarget.LINK_PREVIEWS.name,
+        )
+        if (voiceInvitesEnabled) {
+            SettingsDivider()
+            SwitchRow(
+                title = stringResource(R.string.settings_show_call_cards),
+                subtitle = stringResource(R.string.settings_show_call_cards_desc),
+                checked = previews.showCallCards,
+                onCheckedChange = onShowCallCards,
+                switchTag = "settings_switch_show_call_cards",
+                requestedTarget = target?.name,
+                targetName = SettingsTarget.CALL_CARDS.name,
+            )
+        }
+        SettingsDivider()
+        SwitchRow(
+            title = stringResource(R.string.settings_show_shared_avatars),
+            subtitle = stringResource(R.string.settings_show_shared_avatars_desc),
+            checked = showSharedAvatars,
+            onCheckedChange = onShowSharedAvatars,
+            switchTag = "settings_switch_show_shared_avatars",
+            requestedTarget = target?.name,
+            targetName = SettingsTarget.SHARED_AVATARS.name,
         )
     }
     if (voiceInvitesEnabled) {
@@ -326,8 +467,9 @@ private fun CallProviderControls(
     SettingsTarget(target?.name, SettingsTarget.CALL_PROVIDERS.name) { modifier ->
         SettingsGroup(modifier = modifier, title = stringResource(R.string.settings_call_providers)) {
             configurableCallProviders.forEachIndexed { index, provider ->
-                if (index != 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                if (index != 0) SettingsDivider(afterLeadingIcon = true)
                 SettingsNavigationRow(
+                    icon = Icons.Outlined.Link,
                     title = callProviderTitle(provider),
                     value = bases[provider] ?: stringResource(R.string.settings_call_provider_unset),
                     onClick = { editing = provider },
@@ -406,35 +548,51 @@ private fun CallProviderBaseDialog(
 }
 
 @Composable
-internal fun UploadPrivacyControls(
+private fun UploadPrivacyUnavailableRow(
+    backend: AttachmentBackend,
+    target: SettingsTarget?,
+    onOpenUploads: () -> Unit,
+) {
+    SettingsNavigationRow(
+        icon = Icons.Outlined.CloudUpload,
+        title = stringResource(R.string.settings_upload_privacy),
+        summary = stringResource(R.string.settings_upload_privacy_unavailable),
+        value = attachmentBackendLabel(backend),
+        modifier = Modifier.testTag("settings_upload_privacy_unavailable"),
+        requestedTarget = target?.name,
+        targetName = SettingsTarget.UPLOAD_PRIVACY.name,
+        onClick = onOpenUploads,
+    )
+}
+
+@Composable
+private fun UploadPrivacyControls(
     config: PasteBackendConfig,
     target: SettingsTarget?,
     onUpdate: ((PasteBackendConfig) -> PasteBackendConfig) -> Unit,
     onOpenUploads: () -> Unit,
 ) {
     if (!backendHasPrivacyControls(config.backend)) {
-        SettingsNavigationRow(
-            title = stringResource(R.string.settings_upload_privacy),
-            summary = stringResource(R.string.settings_upload_privacy_unavailable),
-            modifier = Modifier.testTag("settings_upload_privacy_unavailable"),
-            requestedTarget = target?.name,
-            targetName = SettingsTarget.UPLOAD_PRIVACY.name,
-            onClick = onOpenUploads,
-        )
+        SettingsGroup { UploadPrivacyUnavailableRow(config.backend, target, onOpenUploads) }
         return
     }
-    SettingsTarget(target?.name, SettingsTarget.UPLOAD_PRIVACY.name) { targetModifier ->
-        Column(modifier = targetModifier) {
-            Text(
-                text = stringResource(R.string.settings_upload_privacy),
-                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                color =
-                    androidx.compose.material3.MaterialTheme.colorScheme
-                        .readableForeground(androidx.compose.material3.MaterialTheme.colorScheme.primary),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-            when (config.backend) {
-                AttachmentBackend.CRAFTERBIN, AttachmentBackend.ZERO_X_ZERO, AttachmentBackend.CUSTOM_0X0 -> {
+    SettingsGroup(title = attachmentBackendLabel(config.backend)) {
+        SettingsTarget(target?.name, SettingsTarget.UPLOAD_PRIVACY.name) { targetModifier ->
+            Column(modifier = targetModifier) {
+                if (config.backend == AttachmentBackend.LITTERBOX) {
+                    Column(Modifier.selectableGroup()) {
+                        LITTERBOX_EXPIRIES.forEachIndexed { index, expiry ->
+                            if (index != 0) SettingsDivider(afterLeadingIcon = true)
+                            RadioRow(
+                                label = litterboxExpiryLabel(expiry),
+                                subtitle = stringResource(R.string.settings_upload_litterbox_expiry_desc),
+                                selected = config.litterboxExpiry == expiry,
+                                enabled = true,
+                                onClick = { onUpdate { it.copy(litterboxExpiry = expiry) } },
+                            )
+                        }
+                    }
+                } else {
                     SwitchRow(
                         title = stringResource(R.string.settings_upload_secret),
                         subtitle = stringResource(R.string.settings_upload_secret_desc),
@@ -452,24 +610,6 @@ internal fun UploadPrivacyControls(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("settings_upload_expiry"),
                     )
-                }
-
-                AttachmentBackend.LITTERBOX -> {
-                    Column(Modifier.selectableGroup()) {
-                        LITTERBOX_EXPIRIES.forEach { expiry ->
-                            RadioRow(
-                                label = litterboxExpiryLabel(expiry),
-                                subtitle = stringResource(R.string.settings_upload_litterbox_expiry_desc),
-                                selected = config.litterboxExpiry == expiry,
-                                enabled = true,
-                                onClick = { onUpdate { it.copy(litterboxExpiry = expiry) } },
-                            )
-                        }
-                    }
-                }
-
-                else -> {
-                    // Providers without privacy controls link back to Uploads above.
                 }
             }
         }

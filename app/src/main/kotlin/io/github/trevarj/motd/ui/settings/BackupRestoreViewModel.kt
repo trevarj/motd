@@ -3,6 +3,9 @@ package io.github.trevarj.motd.ui.settings
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -90,6 +93,11 @@ class BackupRestoreViewModel
     ) : ViewModel() {
         private val _state = MutableStateFlow(BackupRestoreUiState())
         val state: StateFlow<BackupRestoreUiState> = _state.asStateFlow()
+
+        // Input survives an Activity recreation mid-picker, but is never written to saved state.
+        internal var exportPassword by mutableStateOf("")
+        internal var importPassword by mutableStateOf("")
+
         private var importedDocument: String? = null
         private var acceptedPassword: String? = null
 
@@ -130,6 +138,7 @@ class BackupRestoreViewModel
                     }
                 try {
                     writeDocument(uri, document)
+                    exportPassword = ""
                     _state.update { it.copy(exportPhase = BackupExportPhase.IDLE, exportOutcome = BackupExportOutcome.Success) }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -145,6 +154,7 @@ class BackupRestoreViewModel
 
         fun loadImport(uri: Uri) {
             if (_state.value.busy) return
+            importPassword = ""
             viewModelScope.launch {
                 _state.update {
                     it.copy(
@@ -258,6 +268,7 @@ class BackupRestoreViewModel
                     val result = withContext(ioDispatcher) { repository.import(raw, effectivePassword, mode) }
                     importedDocument = null
                     acceptedPassword = null
+                    importPassword = ""
                     _state.update {
                         it.copy(
                             importPhase = BackupImportPhase.COMPLETE,

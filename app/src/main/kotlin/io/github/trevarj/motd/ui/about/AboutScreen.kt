@@ -7,7 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +20,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -26,45 +39,51 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.ui.components.MetadataPill
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.settings.PersistentStatusNotice
-import io.github.trevarj.motd.ui.settings.SettingsActionRow
 import io.github.trevarj.motd.ui.settings.SettingsDivider
 import io.github.trevarj.motd.ui.settings.SettingsGroup
+import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
 import io.github.trevarj.motd.ui.settings.SettingsScaffold
 import io.github.trevarj.motd.ui.settings.SwitchRow
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.ceramicLogoColorMatrix
+import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.settings.SettingsTarget as SettingsTargetAnchor
+import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
 @Composable
 fun AboutScreen(
@@ -98,6 +117,7 @@ internal fun AboutContent(
     onOpenCommunity: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val buildLabel = remember(context) { aboutBuildLabel(appVersion(context), BuildConfig.MOTD_SOURCE_COMMIT) }
     val licenseUrl = stringResource(R.string.about_license_url)
     val githubUrl = stringResource(R.string.settings_github_url)
     var showEmojiNotices by rememberSaveable { mutableStateOf(false) }
@@ -106,99 +126,127 @@ internal fun AboutContent(
         onBack = onBack,
         modifier = Modifier.testTag("screen_about"),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.motd_logo_mark),
-                contentDescription = null,
-                colorFilter =
-                    ColorFilter.colorMatrix(
-                        ColorMatrix(ceramicLogoColorMatrix(MaterialTheme.colorScheme.onSurface.toArgb())),
-                    ),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(34.dp),
-            )
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            io.github.trevarj.motd.ui.components
-                .MetadataPill(aboutBuildLabel(appVersion(context), BuildConfig.MOTD_SOURCE_COMMIT))
-        }
-        Text(
-            stringResource(R.string.about_blurb),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            textAlign = TextAlign.Center,
-        )
-        SettingsTargetAnchor(
-            if (target == SettingsTarget.ABOUT) SettingsTarget.DIAGNOSTICS.name else target?.name,
-            SettingsTarget.DIAGNOSTICS.name,
-        ) { targetModifier ->
-            SettingsGroup(title = stringResource(R.string.about_support_section), modifier = targetModifier) {
-                SwitchRow(
-                    title = stringResource(R.string.about_diagnostic_logging),
-                    subtitle = stringResource(R.string.about_diagnostic_logging_summary),
-                    checked = state.enabled,
-                    onCheckedChange = onDiagnosticLoggingChanged,
-                    switchTag = "about_diagnostic_logging_switch",
-                )
-                SettingsDivider()
-                SettingsActionRow(
-                    title = stringResource(R.string.about_export_diagnostics),
-                    summary = stringResource(R.string.about_export_diagnostics_summary),
-                    enabled = !state.exporting,
-                    modifier = Modifier.testTag("about_export_diagnostics"),
-                    onClick = onExportDiagnostics,
-                )
-                state.exportResult?.let { result ->
-                    PersistentStatusNotice(
-                        text = stringResource(if (result == ExportResult.SUCCESS) R.string.about_export_diagnostics_success else R.string.about_export_diagnostics_failure),
-                        error = result == ExportResult.FAILURE,
+        SettingsGroup {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.motd_logo_mark),
+                        contentDescription = null,
+                        colorFilter =
+                            ColorFilter.colorMatrix(
+                                ColorMatrix(ceramicLogoColorMatrix(MaterialTheme.colorScheme.onSurface.toArgb())),
+                            ),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(34.dp),
                     )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        SelectionContainer { MetadataPill(buildLabel) }
+                    }
                 }
+                AboutDetail(stringResource(R.string.about_blurb))
             }
         }
-        SettingsGroup(title = stringResource(R.string.about_project_section)) {
-            SettingsActionRow(
+        SettingsGroup(title = stringResource(R.string.about_support_section)) {
+            SettingsNavigationRow(
                 title = stringResource(R.string.community_title),
+                icon = Icons.Outlined.Forum,
                 summary = stringResource(R.string.community_channel),
                 modifier = Modifier.testTag("about_community"),
                 onClick = onOpenCommunity,
             )
-            SettingsDivider()
+            SettingsDivider(afterLeadingIcon = true)
+            SettingsTargetAnchor(
+                if (target == SettingsTarget.ABOUT) SettingsTarget.DIAGNOSTICS.name else target?.name,
+                SettingsTarget.DIAGNOSTICS.name,
+            ) { targetModifier ->
+                Column(targetModifier.fillMaxWidth()) {
+                    SwitchRow(
+                        title = stringResource(R.string.about_diagnostic_logging),
+                        subtitle = stringResource(R.string.about_diagnostic_logging_summary),
+                        checked = state.enabled,
+                        onCheckedChange = onDiagnosticLoggingChanged,
+                        switchTag = "about_diagnostic_logging_switch",
+                        icon = Icons.Outlined.Info,
+                    )
+                    SettingsDivider(afterLeadingIcon = true)
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onExportDiagnostics,
+                            enabled = !state.exporting,
+                            modifier = Modifier.testTag("about_export_diagnostics"),
+                        ) {
+                            Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.about_export_diagnostics))
+                        }
+                        AboutDetail(stringResource(R.string.about_export_diagnostics_summary))
+                        if (state.exporting) {
+                            LinearProgressIndicator(Modifier.fillMaxWidth().testTag("about_export_diagnostics_progress"))
+                        }
+                        state.exportResult?.let { result ->
+                            PersistentStatusNotice(
+                                text =
+                                    stringResource(
+                                        if (result == ExportResult.SUCCESS) {
+                                            R.string.about_export_diagnostics_success
+                                        } else {
+                                            R.string.about_export_diagnostics_failure
+                                        },
+                                    ),
+                                error = result == ExportResult.FAILURE,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        SettingsGroup(title = stringResource(R.string.about_project_section)) {
+            SettingsTargetAnchor(target?.name, SettingsTarget.PROJECT.name) { targetModifier ->
+                AboutExternalLink(
+                    title = stringResource(R.string.settings_github),
+                    summary = githubUrl,
+                    icon = Icons.Filled.Code,
+                    modifier = targetModifier.testTag("about_github"),
+                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, githubUrl.toUri())) },
+                )
+            }
+            SettingsDivider(afterLeadingIcon = true)
             SettingsTargetAnchor(target?.name, SettingsTarget.LICENSE.name) { targetModifier ->
-                SettingsActionRow(
+                AboutExternalLink(
                     title = stringResource(R.string.about_license),
                     summary = stringResource(R.string.about_license_gpl),
+                    icon = Icons.Filled.Gavel,
                     modifier = targetModifier.testTag("about_license"),
                     onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, licenseUrl.toUri())) },
                 )
             }
-            SettingsDivider()
-            SettingsActionRow(
+            SettingsDivider(afterLeadingIcon = true)
+            SettingsNavigationRow(
                 title = stringResource(R.string.about_emoji_notices),
+                icon = Icons.Outlined.Description,
                 summary = stringResource(R.string.about_emoji_notices_summary),
                 modifier = Modifier.testTag("about_emoji_notices"),
                 onClick = { showEmojiNotices = true },
             )
             SettingsDivider()
-            SettingsTargetAnchor(target?.name, SettingsTarget.PROJECT.name) { targetModifier ->
-                SettingsActionRow(
-                    title = stringResource(R.string.settings_github),
-                    summary = githubUrl,
-                    modifier = targetModifier.testTag("about_github"),
-                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, githubUrl.toUri())) },
-                )
-            }
+            AboutDetail(
+                stringResource(R.string.about_legal_notice),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
         SettingsGroup(title = stringResource(R.string.about_donations_section)) {
-            Text(
+            AboutDetail(
                 stringResource(R.string.about_donations_summary),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,17 +290,44 @@ internal fun AboutContent(
                 )
             }
         }
-        Text(
-            stringResource(R.string.about_legal_notice),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        )
     }
     if (showEmojiNotices) {
         EmojiNoticesDialog(onDismiss = { showEmojiNotices = false })
     }
+}
+
+@Composable
+private fun AboutDetail(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text,
+        modifier = modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun AboutExternalLink(
+    title: String,
+    summary: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+        supportingContent = { AboutDetail(summary) },
+        leadingContent = {
+            val scheme = MaterialTheme.colorScheme
+            Icon(icon, contentDescription = null, tint = scheme.readableForeground(scheme.primary, minimumContrast = 3.0))
+        },
+        trailingContent = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+    )
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -320,7 +395,7 @@ private fun DonationButton(
     ) {
         Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
-        Text(label, maxLines = 1, style = MaterialTheme.typography.bodySmall)
+        Text(label, style = MaterialTheme.typography.bodySmall)
     }
 }
 

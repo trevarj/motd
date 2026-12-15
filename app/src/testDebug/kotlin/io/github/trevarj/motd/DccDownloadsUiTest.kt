@@ -3,7 +3,9 @@ package io.github.trevarj.motd
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.trevarj.motd.data.db.DccAddressKind
 import io.github.trevarj.motd.data.db.DccDirection
 import io.github.trevarj.motd.data.db.DccTransferEntity
@@ -57,8 +59,16 @@ class DccDownloadsUiTest {
                 )
             }
         }
+        val resources = RuntimeEnvironment.getApplication().resources
+        compose.onNodeWithTag("settings_direct_connections_disclosure").assertIsDisplayed()
+        compose.onNodeWithText(resources.getString(R.string.settings_direct_connections_disclosure_desc)).assertIsDisplayed()
+        compose.onNodeWithText(resources.getString(R.string.settings_direct_connections_mode_desc)).assertIsDisplayed()
         (2..5).forEach { compose.onNodeWithTag("dcc_download_menu_$it").assertDoesNotExist() }
-        compose.onNodeWithTag("dcc_download_menu_1").assertIsDisplayed().performClick()
+        compose
+            .onNodeWithTag("dcc_download_menu_1")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.onNodeWithTag("dcc_save_to_downloads_1").assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertEquals(listOf(1L), calls)

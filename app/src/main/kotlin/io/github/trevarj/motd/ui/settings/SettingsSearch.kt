@@ -138,12 +138,22 @@ private fun networkSearchEntries(
                 @StringRes title: Int,
                 @StringRes keywords: Int,
                 vararg tokens: String,
+                @StringRes alias: Int? = null,
             ) {
                 add(
                     SettingsSearchEntry(
                         title = networkTitle(name, resolve(title)),
                         summary = resolve(R.string.settings_search_network_summary),
-                        keywords = "${network.name} ${resolve(keywords).withTechnicalTokens(tokens)}",
+                        keywords =
+                            buildString {
+                                append(network.name)
+                                append(' ')
+                                append(resolve(keywords).withTechnicalTokens(tokens))
+                                if (alias != null) {
+                                    append(' ')
+                                    append(resolve(alias))
+                                }
+                            },
                         destination = SettingsSearchDestination.Network(network.id, target),
                         locale = locale,
                     ),
@@ -160,7 +170,16 @@ private fun networkSearchEntries(
                     R.string.settings_search_keywords_network_authentication,
                     "sasl",
                 )
-                addEntry(NetworkSettingsTarget.OBFUSCATION, R.string.network_detail_routing_security, R.string.settings_search_keywords_network_obfuscation, "socks", "tor", "vless", "reality")
+                addEntry(
+                    NetworkSettingsTarget.OBFUSCATION,
+                    R.string.network_detail_routing_security,
+                    R.string.settings_search_keywords_network_obfuscation,
+                    "socks",
+                    "tor",
+                    "vless",
+                    "reality",
+                    alias = R.string.network_settings_routing,
+                )
             }
             addEntry(NetworkSettingsTarget.TRUSTED_FILE_HOST, R.string.network_detail_trusted_file_host, R.string.settings_search_keywords_network_file_host, "filehost")
             addEntry(NetworkSettingsTarget.AVATAR, R.string.network_detail_name_avatar, R.string.settings_search_keywords_network_avatar)

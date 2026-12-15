@@ -16,7 +16,6 @@ import io.github.trevarj.motd.data.backup.BackupImportMode
 import io.github.trevarj.motd.data.backup.ConfigurationImportPreview
 import io.github.trevarj.motd.data.backup.ConfigurationImportResult
 import io.github.trevarj.motd.ui.theme.MotdTheme
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,19 +39,19 @@ class BackupRestoreFlowUiTest {
         var state by mutableStateOf(BackupRestoreUiState())
         render(state = { state }, mode = { mode }, onMode = { mode = it })
 
-        compose.onNodeWithTag("backup_export_with_credentials").performClick()
-        compose.onNodeWithTag("backup_export_password").assertIsDisplayed()
-        compose.onNodeWithTag("backup_export").assertIsNotEnabled()
+        compose.onNodeWithTag("backup_export_with_credentials").performScrollTo().performClick()
+        compose.onNodeWithTag("backup_export_password").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("backup_export").performScrollTo().assertIsNotEnabled()
 
         compose.runOnIdle {
             state = state.copy(exportPhase = BackupExportPhase.EXPORTING)
         }
-        compose.onNodeWithTag("backup_export_progress").assertIsDisplayed()
+        compose.onNodeWithTag("backup_export_progress").performScrollTo().assertIsDisplayed()
 
         compose.runOnIdle {
             state = state.copy(exportPhase = BackupExportPhase.IDLE, exportOutcome = BackupExportOutcome.Success)
         }
-        compose.onNodeWithTag("backup_export_result").assertIsDisplayed()
+        compose.onNodeWithTag("backup_export_result").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -100,7 +99,8 @@ class BackupRestoreFlowUiTest {
         )
 
         compose.onNodeWithTag("backup_selected_document").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("backup_completed_mode").assertIsDisplayed()
+        compose.onNodeWithTag("backup_completed_mode").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Encrypted; password required").assertDoesNotExist()
         compose.onNodeWithTag("backup_import_result").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Review networks").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(reviewed) }
@@ -121,22 +121,6 @@ class BackupRestoreFlowUiTest {
         )
 
         compose.onNodeWithText("Settings: General, Other settings").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun sensitive_export_password_is_retained_only_for_unfinished_encrypted_export() {
-        assertEquals(
-            "secret password",
-            retainedExportPassword(BackupExportMode.ENCRYPTED_WITH_CREDENTIALS, null, "secret password"),
-        )
-        assertEquals(
-            "",
-            retainedExportPassword(BackupExportMode.ENCRYPTED_WITH_CREDENTIALS, BackupExportOutcome.Success, "secret password"),
-        )
-        assertEquals(
-            "",
-            retainedExportPassword(BackupExportMode.CREDENTIALS_EXCLUDED, null, "secret password"),
-        )
     }
 
     private fun render(

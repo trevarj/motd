@@ -45,7 +45,13 @@ import io.github.trevarj.motd.gesture.radial.OrbPlacement
 import io.github.trevarj.motd.gesture.radial.RadialEntry
 import io.github.trevarj.motd.gesture.radial.gestureAccent
 import io.github.trevarj.motd.gesture.radial.gestureMenuSliceTag
+import io.github.trevarj.motd.ui.settings.labs.GESTURE_EDITOR_ACTION_SHEET_TAG
+import io.github.trevarj.motd.ui.settings.labs.GestureEditorCallbacks
+import io.github.trevarj.motd.ui.settings.labs.GestureEditorUiState
+import io.github.trevarj.motd.ui.settings.labs.GestureMenuEditorContent
+import io.github.trevarj.motd.ui.settings.labs.GestureNodeKind
 import io.github.trevarj.motd.ui.settings.labs.IconPickerDialog
+import io.github.trevarj.motd.ui.settings.labs.gestureEditorRows
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.themeIdentityPalette
 import kotlinx.coroutines.CompletableDeferred
@@ -239,6 +245,45 @@ class GestureOrbUiTest {
             .assertIsSelected()
         compose.onNodeWithTag("gesture_editor_icon_menu").assertIsNotSelected()
         compose.runOnIdle { assertEquals(listOf(GestureIcon.STAR), choices) }
+    }
+
+    @Test
+    fun emptyNestedRingAddsAnEditableActionWithoutOpeningOverflow() {
+        var menuConfig by mutableStateOf(
+            GestureMenuConfig(
+                root =
+                    GestureNode.Submenu(
+                        id = "root",
+                        label = "Main ring",
+                        children = listOf(GestureNode.Submenu(id = "tools", label = "Tools")),
+                    ),
+            ),
+        )
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                GestureMenuEditorContent(
+                    state = GestureEditorUiState(loaded = true, rows = gestureEditorRows(menuConfig)),
+                    onBack = {},
+                    callbacks =
+                        GestureEditorCallbacks(
+                            onAddChild = { parentId, kind ->
+                                assertEquals(GestureNodeKind.LEAF, kind)
+                                menuConfig =
+                                    menuConfig.addChild(
+                                        parentId,
+                                        GestureNode.Leaf(id = "new", label = "New shortcut", action = GestureAction.OpenChatList),
+                                    )
+                            },
+                        ),
+                )
+            }
+        }
+
+        val addAction = compose.onNodeWithTag("gesture_editor_add_action_tools")
+        addAction.assertIsDisplayed().performClick()
+        addAction.assertDoesNotExist()
+        compose.onNodeWithText("New shortcut").performClick()
+        compose.onNodeWithTag(GESTURE_EDITOR_ACTION_SHEET_TAG, useUnmergedTree = true).assertExists()
     }
 
     @Test

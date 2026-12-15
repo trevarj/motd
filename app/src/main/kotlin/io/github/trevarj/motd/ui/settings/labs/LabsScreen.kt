@@ -1,8 +1,17 @@
 package io.github.trevarj.motd.ui.settings.labs
 
 import android.content.Intent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.DynamicFeed
+import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +26,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.nav.SettingsTarget
+import io.github.trevarj.motd.ui.settings.SettingsDivider
 import io.github.trevarj.motd.ui.settings.SettingsGroup
 import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
 import io.github.trevarj.motd.ui.settings.SettingsScaffold
@@ -78,88 +88,101 @@ fun LabsContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
-        SettingsTargetAnchor(target?.name, SettingsTarget.AI.name) { targetModifier ->
-            SettingsGroup(modifier = targetModifier) {
+        SettingsGroup(title = stringResource(R.string.settings_chat)) {
+            LabTarget(target, SettingsTarget.AI) {
                 SettingsNavigationRow(
                     title = stringResource(R.string.labs_ai),
+                    icon = Icons.Outlined.AutoAwesome,
                     summary = stringResource(R.string.labs_ai_desc),
                     modifier = Modifier.testTag("labs_ai"),
                     onClick = onOpenAi,
                 )
             }
-        }
-        SettingsTargetAnchor(target?.name, SettingsTarget.DICKORD.name) { targetModifier ->
-            SettingsGroup(title = stringResource(R.string.labs_dickord_section), modifier = targetModifier) {
-                SwitchRow(
-                    title = stringResource(R.string.labs_dickord),
-                    subtitle = stringResource(R.string.labs_dickord_desc),
-                    checked = state.dickordEnabled,
-                    onCheckedChange = onDickordChanged,
-                    switchTag = "labs_dickord_switch",
-                )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                SettingsNavigationRow(
-                    title = stringResource(R.string.labs_dickord_project),
-                    summary = dickordUrl,
-                    modifier = Modifier.testTag("labs_dickord_project"),
-                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, dickordUrl.toUri())) },
-                )
-            }
-        }
-        SettingsGroup {
-            SwitchRow(
-                title = stringResource(R.string.labs_ebooks),
-                subtitle = stringResource(R.string.labs_ebooks_desc),
-                checked = state.ebooksEnabled,
-                onCheckedChange = onEbooksChanged,
-                switchTag = "labs_ebooks_switch",
-            )
-        }
-        SettingsTargetAnchor(target?.name, SettingsTarget.VOICE_INVITES.name) { targetModifier ->
-            SettingsGroup(modifier = targetModifier) {
+            SettingsDivider(afterLeadingIcon = true)
+            LabTarget(target, SettingsTarget.VOICE_INVITES) {
                 SwitchRow(
                     title = stringResource(R.string.labs_voice_invites),
                     subtitle = stringResource(R.string.labs_voice_invites_desc),
                     checked = state.voiceInvitesEnabled,
                     onCheckedChange = onVoiceInvitesChanged,
                     modifier = Modifier.testTag("labs_voice_invites"),
+                    icon = Icons.Outlined.RecordVoiceOver,
                 )
             }
-        }
-        SettingsTargetAnchor(
-            if (target == SettingsTarget.LABS) SettingsTarget.GESTURES.name else target?.name,
-            SettingsTarget.GESTURES.name,
-        ) { targetModifier ->
-            SettingsGroup(title = stringResource(R.string.labs_gestures_section), modifier = targetModifier) {
-                SwitchRow(
-                    title = stringResource(R.string.labs_gestures),
-                    subtitle = stringResource(R.string.labs_gestures_desc),
-                    checked = state.gesturesEnabled,
-                    onCheckedChange = onGesturesChanged,
-                    switchTag = "labs_gestures_switch",
-                )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                // The menu graph is authored work that survives the lab being off, so the editor stays
-                // reachable whatever the switch says.
-                io.github.trevarj.motd.ui.settings.SettingsNavigationRow(
-                    title = stringResource(R.string.labs_gestures_configure),
-                    summary = stringResource(R.string.labs_gestures_configure_desc),
-                    modifier = Modifier.testTag("labs_gestures_configure"),
-                    onClick = onOpenGestureMenu,
-                )
-            }
-        }
-        SettingsTargetAnchor(target?.name, SettingsTarget.GLOBAL_FEED.name) { targetModifier ->
-            SettingsGroup(title = stringResource(R.string.labs_feed_section), modifier = targetModifier) {
+            SettingsDivider(afterLeadingIcon = true)
+            LabTarget(target, SettingsTarget.GLOBAL_FEED) {
                 SwitchRow(
                     title = stringResource(R.string.labs_global_feed),
                     subtitle = stringResource(R.string.labs_global_feed_desc),
                     checked = state.globalFeedEnabled,
                     onCheckedChange = onGlobalFeedChanged,
                     switchTag = "labs_global_feed_switch",
+                    icon = Icons.Outlined.DynamicFeed,
+                )
+            }
+            SettingsDivider(afterLeadingIcon = true)
+            SwitchRow(
+                title = stringResource(R.string.labs_ebooks),
+                subtitle = stringResource(R.string.labs_ebooks_desc),
+                checked = state.ebooksEnabled,
+                onCheckedChange = onEbooksChanged,
+                switchTag = "labs_ebooks_switch",
+                icon = Icons.Outlined.Search,
+            )
+        }
+        SettingsGroup(title = stringResource(R.string.labs_dickord_section)) {
+            LabTarget(target, SettingsTarget.DICKORD) {
+                SwitchRow(
+                    title = stringResource(R.string.labs_dickord),
+                    subtitle = stringResource(R.string.labs_dickord_desc),
+                    checked = state.dickordEnabled,
+                    onCheckedChange = onDickordChanged,
+                    switchTag = "labs_dickord_switch",
+                    icon = Icons.Outlined.Lan,
+                )
+                SettingsDivider(afterLeadingIcon = true)
+                SettingsNavigationRow(
+                    title = stringResource(R.string.labs_dickord_project),
+                    icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                    summary = dickordUrl,
+                    modifier = Modifier.testTag("labs_dickord_project"),
+                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, dickordUrl.toUri())) },
                 )
             }
         }
+        SettingsGroup(title = stringResource(R.string.labs_gestures_section)) {
+            LabTarget(if (target == SettingsTarget.LABS) SettingsTarget.GESTURES else target, SettingsTarget.GESTURES) {
+                SwitchRow(
+                    title = stringResource(R.string.labs_gestures),
+                    subtitle = stringResource(R.string.labs_gestures_desc),
+                    checked = state.gesturesEnabled,
+                    onCheckedChange = onGesturesChanged,
+                    switchTag = "labs_gestures_switch",
+                    icon = Icons.Outlined.Apps,
+                )
+                SettingsDivider(afterLeadingIcon = true)
+                // The authored menu survives the lab being off, so editing remains available.
+                SettingsNavigationRow(
+                    title = stringResource(R.string.labs_gestures_configure),
+                    icon = Icons.Outlined.Tune,
+                    summary = stringResource(R.string.labs_gestures_configure_desc),
+                    modifier = Modifier.testTag("labs_gestures_configure"),
+                    onClick = onOpenGestureMenu,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabTarget(
+    requested: SettingsTarget?,
+    anchor: SettingsTarget,
+    content: @Composable () -> Unit,
+) {
+    SettingsTargetAnchor(requested?.name, anchor.name) { targetModifier ->
+        // Keep the search highlight and the actionable row tags on separate semantics nodes.
+        Column(modifier = targetModifier, content = { content() })
     }
 }
 

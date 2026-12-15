@@ -15,11 +15,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatIndentDecrease
@@ -56,12 +57,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -76,6 +80,10 @@ import io.github.trevarj.motd.gesture.MAX_RING_SLICES
 import io.github.trevarj.motd.gesture.defaultGestureMenu
 import io.github.trevarj.motd.gesture.vector
 import io.github.trevarj.motd.ui.settings.RadioRow
+import io.github.trevarj.motd.ui.settings.SectionHeader
+import io.github.trevarj.motd.ui.settings.SettingsActionRow
+import io.github.trevarj.motd.ui.settings.SettingsDivider
+import io.github.trevarj.motd.ui.settings.SettingsGroup
 import io.github.trevarj.motd.ui.settings.SettingsScaffold
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.readableForeground
@@ -190,31 +198,69 @@ fun GestureMenuEditorContent(
     ) {
         Column(Modifier.fillMaxSize()) {
             EditorBanner(state)
+            val cardShape = MaterialTheme.shapes.medium
+            val topShape = cardShape.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)
+            val bottomShape = cardShape.copy(topStart = ZeroCornerSize, topEnd = ZeroCornerSize)
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 24.dp),
             ) {
                 item {
-                    TextButton(colors = readableTextButtonColors(), onClick = { previewing = true }, enabled = state.previewRoot != null, modifier = Modifier.testTag("gesture_editor_preview")) {
-                        Text(stringResource(R.string.settings_preview))
+                    SettingsGroup {
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_preview),
+                            enabled = state.previewRoot != null,
+                            modifier = Modifier.testTag("gesture_editor_preview"),
+                            onClick = { previewing = true },
+                        )
                     }
                 }
-                items(state.rows, key = { it.node.id }) { row ->
-                    GestureEditorRowItem(
-                        row = row,
-                        callbacks = callbacks,
-                        onRename = { renaming = row.node },
-                        onPickIcon = { picking = row.node },
-                        onDelete = { deleting = row.node },
-                        onOpenBinding = {
-                            when (val node = row.node) {
-                                is GestureNode.Leaf -> binding = node
-                                is GestureNode.Provider -> configuring = node
-                                else -> Unit
-                            }
-                        },
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                item {
+                    Box(Modifier.padding(top = 12.dp, bottom = 4.dp)) {
+                        SectionHeader(stringResource(R.string.labs_gestures_configure))
+                    }
+                }
+                if (!state.loaded) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.gesture_palette_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
+                itemsIndexed(state.rows, key = { _, row -> row.node.id }) { index, row ->
+                    val last = index == state.rows.lastIndex
+                    Surface(
+                        shape =
+                            when {
+                                index == 0 && last -> cardShape
+                                index == 0 -> topShape
+                                last -> bottomShape
+                                else -> RectangleShape
+                            },
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            GestureEditorRowItem(
+                                row = row,
+                                callbacks = callbacks,
+                                onRename = { renaming = row.node },
+                                onPickIcon = { picking = row.node },
+                                onDelete = { deleting = row.node },
+                                onOpenBinding = {
+                                    when (val node = row.node) {
+                                        is GestureNode.Leaf -> binding = node
+                                        is GestureNode.Provider -> configuring = node
+                                        else -> Unit
+                                    }
+                                },
+                            )
+                            if (!last) SettingsDivider(afterLeadingIcon = true)
+                        }
+                    }
                 }
             }
         }
@@ -346,6 +392,7 @@ private fun GestureEditorRowItem(
     onOpenBinding: () -> Unit,
 ) {
     val node = row.node
+    val submenu = node as? GestureNode.Submenu
     val bindable = node is GestureNode.Leaf || node is GestureNode.Provider
     Column(
         modifier =
@@ -356,7 +403,13 @@ private fun GestureEditorRowItem(
     ) {
         ListItem(
             leadingContent = { Icon(node.icon.vector, contentDescription = null) },
-            headlineContent = { Text(nodeTitle(node)) },
+            headlineContent = {
+                Text(
+                    text = nodeTitle(node),
+                    fontWeight = if (submenu != null) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = if (submenu != null) Modifier.semantics { heading() } else Modifier,
+                )
+            },
             supportingContent = { Text(nodeSummary(node)) },
             trailingContent = { RowOverflow(row, callbacks, onRename, onPickIcon, onDelete) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -367,6 +420,15 @@ private fun GestureEditorRowItem(
         )
         if (row.violations.isNotEmpty()) {
             ViolationChips(row.violations, node.id)
+        }
+        if (row.canAddChild && submenu?.children?.isEmpty() == true) {
+            TextButton(
+                colors = readableTextButtonColors(),
+                modifier = Modifier.padding(start = 16.dp).testTag("gesture_editor_add_action_${node.id}"),
+                onClick = { callbacks.onAddChild(node.id, GestureNodeKind.LEAF) },
+            ) {
+                Text(stringResource(R.string.gesture_editor_add_leaf))
+            }
         }
     }
 }

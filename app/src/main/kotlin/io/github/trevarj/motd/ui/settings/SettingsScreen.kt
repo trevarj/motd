@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.ImportExport
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Science
@@ -196,7 +198,7 @@ fun SettingsContent(
                             SettingsNavigationRow(
                                 title = result.title,
                                 summary = result.summary,
-                                icon = if (destination == SettingsSearchDestination.Language) Icons.Outlined.Translate else null,
+                                icon = destination.directoryIcon(),
                                 modifier =
                                     Modifier.testTag(
                                         when (destination) {
@@ -207,7 +209,7 @@ fun SettingsContent(
                                     ),
                                 onClick = { onOpenSearchResult(destination) },
                             )
-                            if (index != results.lastIndex) SettingsDivider()
+                            if (index != results.lastIndex) SettingsDivider(afterLeadingIcon = true)
                         }
                     }
                 }
@@ -230,6 +232,36 @@ fun SettingsContent(
         }
     }
 }
+
+private fun SettingsSearchDestination.directoryIcon() =
+    when (this) {
+        SettingsSearchDestination.Language -> {
+            Icons.Outlined.Translate
+        }
+
+        is SettingsSearchDestination.Network -> {
+            Icons.Outlined.Lan
+        }
+
+        is SettingsSearchDestination.Page -> {
+            when (page) {
+                SettingsSearchPage.ROOT -> Icons.Outlined.Search
+                SettingsSearchPage.APPEARANCE -> Icons.Outlined.Palette
+                SettingsSearchPage.CHAT -> Icons.Outlined.ChatBubbleOutline
+                SettingsSearchPage.SECURITY -> Icons.Outlined.Security
+                SettingsSearchPage.CHAT_SOUNDS -> Icons.Outlined.MusicNote
+                SettingsSearchPage.DELIVERY -> Icons.AutoMirrored.Outlined.Send
+                SettingsSearchPage.NOTIFICATIONS -> Icons.Outlined.Notifications
+                SettingsSearchPage.HISTORY -> Icons.Outlined.History
+                SettingsSearchPage.UPLOADS -> Icons.Outlined.CloudUpload
+                SettingsSearchPage.NETWORKS -> Icons.Outlined.Lan
+                SettingsSearchPage.BACKUP -> Icons.Outlined.ImportExport
+                SettingsSearchPage.LABS -> Icons.Outlined.Science
+                SettingsSearchPage.AI_LABS -> Icons.Outlined.AutoAwesome
+                SettingsSearchPage.ABOUT -> Icons.Outlined.Info
+            }
+        }
+    }
 
 @Composable
 private fun SettingsRoot(
