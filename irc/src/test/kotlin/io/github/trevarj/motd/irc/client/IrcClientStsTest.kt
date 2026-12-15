@@ -74,7 +74,7 @@ class IrcClientStsTest {
             assertTrue(plaintext.closed)
             assertEquals(listOf("CAP LS 302", "PONG probe"), plaintext.sent)
             assertEquals(Dial("Web.example.org", 7443, true, "wss://Web.example.org:7443/a%2Fb?next=%2Firc%3Fx%3D0"), dials.last())
-            assertEquals(listOf("PASS server-secret", "CAP LS 302", "NICK motd", "USER motd 0 * :MOTD User"), secure.sent)
+            assertEquals(listOf("PASS server-secret", "NICK motd", "CAP LS 302", "USER motd 0 * :MOTD User"), secure.sent)
             assertEquals(IrcClientState.Registering, client.state.value)
             assertTrue(client.criticalEvents.drain().isEmpty())
 

@@ -1556,8 +1556,8 @@ class IrcClientTest {
             runCurrent()
 
             // Opening lines.
-            assertEquals("CAP LS 302", ft.sent[0])
-            assertEquals("NICK motd", ft.sent[1])
+            assertEquals("NICK motd", ft.sent[0])
+            assertEquals("CAP LS 302", ft.sent[1])
             assertEquals("USER motd 0 * :motd User", ft.sent[2])
 
             ft.feed(":srv CAP * LS :$fullLs")
@@ -2581,6 +2581,14 @@ class IrcClientTest {
             // Ready-session history gate that waits on it stayed held for the life of the connection.
             val ft = FakeTransport()
             val caps = fullLs.replace(" draft/chathistory", "")
+            var recipient = "unknown-nick"
+            ft.beforeSend = { line ->
+                when {
+                    line.startsWith("NICK ") -> recipient = line.substringAfter(' ')
+                    line == "CAP LS 302" -> ft.feed(":irc.znc.in CAP $recipient LS :$caps")
+                    line.startsWith("CAP REQ ") -> ft.feed(":irc.znc.in CAP $recipient ACK :sasl batch message-tags server-time")
+                }
+            }
             val client =
                 IrcClient(
                     config(sasl = SaslMechanism.PLAIN, saslUser = "motd/libera", saslPassword = "pw"),
@@ -2589,10 +2597,7 @@ class IrcClientTest {
                 )
             client.start()
             runCurrent()
-            ft.feed(":srv CAP * LS :$caps")
-            runCurrent()
-            ft.feed(":srv CAP motd ACK :sasl batch message-tags server-time")
-            runCurrent()
+            assertTrue("AUTHENTICATE PLAIN" in ft.sent)
             ft.feed("AUTHENTICATE +")
             runCurrent()
             ft.feed(":srv 903 motd :SASL authentication successful")

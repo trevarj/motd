@@ -37,7 +37,7 @@ class RegistrationStateMachineTest {
     }
 
     @Test
-    fun `server password is sent before CAP NICK and USER`() {
+    fun `server password is sent before the client identifies itself`() {
         val machine =
             RegistrationStateMachine(
                 IrcClientConfig(
@@ -54,8 +54,8 @@ class RegistrationStateMachineTest {
         assertEquals(
             listOf(
                 "PASS trev/libera:secret",
-                "CAP LS 302",
                 "NICK motd",
+                "CAP LS 302",
                 "USER motd-android 0 * :motd",
             ),
             machine.start().sentLines(),

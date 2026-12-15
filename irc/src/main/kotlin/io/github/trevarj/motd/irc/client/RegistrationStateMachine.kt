@@ -146,8 +146,8 @@ internal class RegistrationStateMachine(
             actions += Action.Send(passLine)
         }
         val capLs = Action.Send("CAP LS 302")
-        if (secureTransport) actions += capLs
         actions += Action.Send("NICK $nick")
+        if (secureTransport) actions += capLs
         actions += Action.Send("USER ${config.username} 0 * :${config.realname}")
         phase = Phase.CAP_LS
         if (!secureTransport) {
