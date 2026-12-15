@@ -710,6 +710,10 @@
     <string name="palette_pair_summary">Sáng: %1$s · Tối: %2$s</string>
     <string name="skip_splash_screen">Bỏ qua màn hình khởi động</string>
     <string name="settings_surface_effects">Độ trong suốt và làm mờ</string>
+    <string name="settings_effects_global_section">Điều khiển chung</string>
+    <string name="settings_effects_message_backgrounds_section">Nền tin nhắn</string>
+    <string name="settings_effects_interface_surfaces_section">Các bề mặt giao diện</string>
+    <string name="settings_effects_surface_preview_hint">Chọn tên bề mặt để xem trước.</string>
     <string name="settings_surface_effects_desc">Tùy chỉnh riêng độ đục và độ mờ của các bề mặt. Khi tắt, hiệu ứng làm mờ biến mất và mọi lớp nền có độ đục lớn hơn 0 sẽ trở nên hoàn toàn đục, không làm thay đổi giá trị đã lưu. Android 12 trở lên làm mờ nội dung đang hiển thị phía sau; thiết bị cũ hơn giữ nguyên lớp màu.</string>
     <string name="settings_surface_effects_on">Bật</string>
     <string name="settings_surface_effects_off">Tắt</string>

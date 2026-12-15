@@ -625,9 +625,10 @@ flowchart TD
   Two-line sender turns round only the painted outer corners; each message keeps its own
   full-width layout and hit target. The same outline bounds tint and wallpaper blur.
   Ordinary Two-line message borders are faint and enabled by default. Flush joins share the
-  thickness of one border. Appearance → Message layout sets the global default; the chat's
-  Conversation layout can inherit, show, or hide them without affecting mentions. Room 64 adds the
-  nullable override; canonical merges preserve the winner's explicit choice, including off.
+  thickness of one border. Appearance → Messages & Input → Message Layout sets the global
+  default; the chat's Conversation layout can inherit, show, or hide them without affecting
+  mentions. Room 64 adds the nullable override; canonical merges preserve the winner's
+  explicit choice, including off.
   The transparent foreground consumes Scaffold and IME padding; only the measured
   composer host reserves the bottom navigation inset. The timeline extends beneath
   the gesture handle while resting messages clear the complete composer host.

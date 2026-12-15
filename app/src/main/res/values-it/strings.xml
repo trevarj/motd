@@ -755,6 +755,10 @@
     <string name="palette_pair_summary">Chiaro: %1$s · Scuro: %2$s</string>
     <string name="skip_splash_screen">Salta la schermata di avvio</string>
     <string name="settings_surface_effects">Trasparenza e sfocatura</string>
+    <string name="settings_effects_global_section">Impostazioni globali</string>
+    <string name="settings_effects_message_backgrounds_section">Sfondi dei messaggi</string>
+    <string name="settings_effects_interface_surfaces_section">Superfici dell’interfaccia</string>
+    <string name="settings_effects_surface_preview_hint">Seleziona il nome di una superficie per vederne l’anteprima.</string>
     <string name="settings_surface_effects_desc">Opacità e sfocatura delle superfici si regolano separatamente. Se disattivi l\'opzione, la sfocatura viene rimossa e gli sfondi con opacità diversa da zero diventano opachi, senza modificare i valori salvati. Da Android 12 lo sfondo viene sfocato in tempo reale; sui dispositivi meno recenti resta la tinta.</string>
     <string name="settings_surface_effects_on">Attive</string>
     <string name="settings_surface_effects_off">Disattivate</string>

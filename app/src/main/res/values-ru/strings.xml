@@ -778,6 +778,10 @@
     <string name="settings_search_keywords_wallpaper">фон изображение рисунок контур оттенок цветовой круг обои мастерская узор значок <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">Светлая: %1$s · Тёмная: %2$s</string>
     <string name="skip_splash_screen">Пропускать заставку</string>
+    <string name="settings_effects_global_section">Общие настройки</string>
+    <string name="settings_effects_message_backgrounds_section">Фоны сообщений</string>
+    <string name="settings_effects_interface_surfaces_section">Элементы интерфейса</string>
+    <string name="settings_effects_surface_preview_hint">Выберите название элемента, чтобы посмотреть, как он выглядит.</string>
     <string name="settings_surface_effects">Прозрачность и размытие</string>
     <string name="settings_surface_effects_desc">Непрозрачность и размытие элементов настраиваются отдельно. При отключении размытие исчезает, а подложки с ненулевой непрозрачностью становятся полностью непрозрачными. Сохранённые значения не меняются. На Android 12 и новее размывается содержимое за элементами, на старых устройствах сохраняется оттенок подложки.</string>
     <string name="settings_surface_effects_on">Вкл.</string>

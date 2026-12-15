@@ -59,6 +59,13 @@ internal class SettingsRobot(
 
     fun appearance() = scrollToAndClick("settings_category_appearance")
 
+    fun openAppearancePanel(panel: String) = scrollToAndClick("appearance_settings_$panel")
+
+    fun returnToAppearance(directoryRow: String) {
+        click("settings_back")
+        assertDisplayed(directoryRow)
+    }
+
     fun selectThemeTextColors() {
         awaitTag("settings_switch_theme_text_colors_row")
         compose.onNodeWithTag("settings_switch_theme_text_colors_row", useUnmergedTree = true).performScrollTo()
@@ -75,6 +82,7 @@ internal class SettingsRobot(
         blurIntensity: Int,
     ) {
         selectMessageLayout(LayoutDensity.COMPACT)
+        openAppearancePanel("nicknames")
         awaitTag("settings_switch_nickname_backgrounds_row")
         compose
             .onNodeWithTag("settings_switch_nickname_backgrounds_row", useUnmergedTree = true)
@@ -82,10 +90,11 @@ internal class SettingsRobot(
             .assertIsOn()
             .performClick()
             .assertIsOff()
+        returnToAppearance("appearance_settings_nicknames")
         scrollToAndClick("settings_surface_effects")
         setMessageBackgroundOpacity(opacityPercent)
         setMessageBackgroundBlur(blurIntensity)
-        click("settings_back")
+        returnToAppearance("settings_surface_effects")
     }
 
     fun restoreNicknameBackgrounds(
@@ -118,7 +127,8 @@ internal class SettingsRobot(
         setMessageBackgroundBlur(0)
         setMessageBackgroundOpacity(originalOpacityPercent)
         setMessageBackgroundBlur(originalBlurIntensity)
-        click("settings_back")
+        returnToAppearance("settings_surface_effects")
+        openAppearancePanel("nicknames")
         awaitTag("settings_switch_nickname_backgrounds_row")
         compose
             .onNodeWithTag("settings_switch_nickname_backgrounds_row", useUnmergedTree = true)
@@ -126,10 +136,11 @@ internal class SettingsRobot(
             .assertIsOff()
             .performClick()
             .assertIsOn()
+        returnToAppearance("appearance_settings_nicknames")
         scrollToAndClick("settings_surface_effects")
         scrollContainerTo("surface_effects_page", "settings_message_background_opacity")
         compose.onNodeWithTag("settings_message_background_opacity").assertExists()
-        click("settings_back")
+        returnToAppearance("settings_surface_effects")
         selectMessageLayout(originalLayout)
     }
 
@@ -154,6 +165,7 @@ internal class SettingsRobot(
     }
 
     private fun selectMessageLayout(layout: LayoutDensity) {
+        openAppearancePanel("messages")
         scrollToAndClick("settings_density_picker")
         val tag = "settings_density_${layout.name.lowercase()}"
         scrollContainerTo("settings_density_sheet_options", tag)
@@ -161,6 +173,7 @@ internal class SettingsRobot(
         scrollContainerTo("settings_density_sheet_options", tag)
         compose.onNodeWithTag(tag).assertIsSelected()
         dismissChoiceSheet("settings_density_sheet")
+        returnToAppearance("appearance_settings_messages")
     }
 
     fun exerciseConversationBackingInheritance() {
@@ -221,6 +234,7 @@ internal class SettingsRobot(
     }
 
     fun selectIrcSprites() {
+        openAppearancePanel("nicknames")
         scrollToAndClick("settings_avatar_style_picker")
         assertDisplayed("settings_avatar_style_sheet")
         scrollContainerTo("settings_avatar_style_sheet_options", "settings_avatar_style_irc_sprite")
@@ -229,14 +243,12 @@ internal class SettingsRobot(
         assertDisplayed("settings_avatar_style_sheet")
         scrollContainerTo("settings_avatar_style_sheet_options", "settings_avatar_preview_irc_sprite")
         assertDisplayed("settings_avatar_preview_irc_sprite")
-        val sheet = hasTestTag("settings_avatar_style_sheet")
-        val dismiss = SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and (sheet or hasAnyAncestor(sheet))
-        compose.onAllNodes(dismiss, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.Dismiss)
-        awaitTagGone("settings_avatar_style_sheet")
+        dismissChoiceSheet("settings_avatar_style_sheet")
+        returnToAppearance("appearance_settings_nicknames")
     }
 
     fun selectSurfaceShapes() {
-        for ((surface, preset) in surfaceShapeChoices) {
+        withSurfaceShapes { surface, preset ->
             scrollToAndClick("settings_${surface}_shape_picker")
             val sheet = "settings_${surface}_shape_sheet"
             assertDisplayed(sheet)
@@ -250,7 +262,7 @@ internal class SettingsRobot(
     }
 
     fun assertSurfaceShapesPersistedAndRestoreDefaults() {
-        for ((surface, preset) in surfaceShapeChoices) {
+        withSurfaceShapes { surface, preset ->
             scrollToAndClick("settings_${surface}_shape_picker")
             val sheet = "settings_${surface}_shape_sheet"
             scrollContainerTo("${sheet}_options", "settings_${surface}_shape_$preset")
@@ -294,9 +306,22 @@ internal class SettingsRobot(
         org.junit.Assert.assertTrue("The persisted baseline exposes its actual rendered geometry", expected.any { it in text })
     }
 
-    private val surfaceShapeChoices = listOf("input" to "square", "avatar" to "circle", "chat_card" to "soft", "media" to "rounded")
+    private fun withSurfaceShapes(action: (surface: String, preset: String) -> Unit) {
+        val choicesByPanel =
+            listOf(
+                "messages" to listOf("input" to "square", "media" to "rounded"),
+                "nicknames" to listOf("avatar" to "circle"),
+                "chat_list" to listOf("chat_card" to "soft"),
+            )
+        for ((panel, choices) in choicesByPanel) {
+            openAppearancePanel(panel)
+            for ((surface, preset) in choices) action(surface, preset)
+            returnToAppearance("appearance_settings_$panel")
+        }
+    }
 
     fun selectLucideIcons() {
+        openAppearancePanel("theme")
         scrollToAndClick("settings_icon_set_picker")
         val sheet = "settings_icon_set_sheet"
         scrollContainerTo("${sheet}_options", "settings_icon_set_lucide")
@@ -304,9 +329,11 @@ internal class SettingsRobot(
         compose.onNodeWithTag("settings_icon_set_lucide").assertIsSelected()
         assertDisplayed(sheet)
         dismissChoiceSheet(sheet)
+        returnToAppearance("appearance_settings_theme")
     }
 
     fun assertLucideIconsPersistedAndRestoreMaterial() {
+        openAppearancePanel("theme")
         scrollToAndClick("settings_icon_set_picker")
         val sheet = "settings_icon_set_sheet"
         scrollContainerTo("${sheet}_options", "settings_icon_set_lucide")
@@ -320,6 +347,7 @@ internal class SettingsRobot(
         scrollContainerTo("${sheet}_options", "settings_icon_set_material")
         compose.onNodeWithTag("settings_icon_set_material").assertIsSelected()
         dismissChoiceSheet(sheet)
+        returnToAppearance("appearance_settings_theme")
     }
 
     private fun openWallpaperWorkshop() {
@@ -431,6 +459,7 @@ internal class SettingsRobot(
     }
 
     fun selectComfortableBubbleColors() {
+        openAppearancePanel("bubbles")
         scrollToAndClick("settings_bubble_color_picker")
         assertDisplayed("settings_bubble_color_sheet")
         compose.onNodeWithTag("settings_bubble_color_primary").performScrollTo().performClick()
@@ -453,6 +482,7 @@ internal class SettingsRobot(
         compose.onNodeWithTag("settings_bubble_color_tertiary_container").performScrollTo().assertIsSelected()
         scrollToAndClick("settings_bubble_color_done")
         awaitTagGone("settings_bubble_color_sheet")
+        returnToAppearance("appearance_settings_bubbles")
     }
 
     fun returnToRoot() {

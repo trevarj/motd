@@ -707,6 +707,10 @@
     <string name="palette_pair_summary">淺色：%1$s · 深色：%2$s</string>
     <string name="skip_splash_screen">略過啟動畫面</string>
     <string name="settings_surface_effects">透明度與模糊</string>
+    <string name="settings_effects_global_section">全域控制</string>
+    <string name="settings_effects_message_backgrounds_section">訊息背景</string>
+    <string name="settings_effects_interface_surfaces_section">介面區域</string>
+    <string name="settings_effects_surface_preview_hint">選取介面區域的名稱即可預覽。</string>
     <string name="settings_surface_effects_desc">可分別調整介面各區域的不透明度與模糊效果。關閉後會停用模糊，並讓不透明度不為零的底色完全不透明，但不會更改已儲存的設定值。Android 12 以上版本會即時模糊後方內容；較舊的裝置則保留底色色調。</string>
     <string name="settings_surface_effects_on">開啟</string>
     <string name="settings_surface_effects_off">關閉</string>

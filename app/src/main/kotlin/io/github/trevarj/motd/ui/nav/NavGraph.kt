@@ -1275,7 +1275,7 @@ private fun NavHostController.openSettingsResult(destination: SettingsSearchDest
             val target = destination.target
             when (destination.page) {
                 SettingsSearchPage.ROOT -> navigate(SettingsRoute(target))
-                SettingsSearchPage.APPEARANCE -> navigate(AppearanceSettingsRoute(target))
+                SettingsSearchPage.APPEARANCE -> openAppearanceSearchTarget(target)
                 SettingsSearchPage.CHAT -> navigate(ChatSettingsRoute(target))
                 SettingsSearchPage.SECURITY -> navigate(SecuritySettingsRoute(target))
                 SettingsSearchPage.CHAT_SOUNDS -> navigate(ChatSoundSettingsRoute)
@@ -1290,6 +1290,17 @@ private fun NavHostController.openSettingsResult(destination: SettingsSearchDest
                 SettingsSearchPage.ABOUT -> navigate(AboutRoute(target))
             }
         }
+    }
+}
+
+private fun NavHostController.openAppearanceSearchTarget(target: SettingsTarget) {
+    when (target) {
+        SettingsTarget.SURFACE_EFFECTS,
+        SettingsTarget.MESSAGE_BACKGROUND_OPACITY,
+        SettingsTarget.MESSAGE_BACKGROUND_BLUR,
+        -> navigate(SurfaceEffectsRoute(target))
+
+        else -> navigate(AppearanceSettingsRoute(target))
     }
 }
 

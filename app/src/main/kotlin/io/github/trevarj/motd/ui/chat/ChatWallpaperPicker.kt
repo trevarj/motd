@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +59,7 @@ import io.github.trevarj.motd.data.prefs.WallpaperRenderSpec
 import io.github.trevarj.motd.data.prefs.WallpaperSelection
 import io.github.trevarj.motd.data.prefs.WallpaperStarters
 import io.github.trevarj.motd.data.prefs.resolveWallpaper
+import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
@@ -81,20 +80,17 @@ fun ChatWallpaperPicker(
     importing: Boolean = false,
 ) {
     val wallpaper = resolveWallpaper(appearance)
-    val current = wallpaper.selection
     var showEditor by rememberSaveable { mutableStateOf(false) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             uri?.let(onImportImage)
         }
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.settings_wallpaper)) },
-        supportingContent = {
-            Text(wallpaperSummary(wallpaper, appearance))
-        },
-        leadingContent = { Icon(Icons.Outlined.Image, contentDescription = null) },
-        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-        modifier = modifier.fillMaxWidth().clickable { showEditor = true }.testTag("settings_wallpaper_picker"),
+    SettingsNavigationRow(
+        title = stringResource(R.string.settings_wallpaper),
+        summary = wallpaperSummary(wallpaper, appearance),
+        icon = Icons.Outlined.Image,
+        modifier = modifier.testTag("settings_wallpaper_picker"),
+        onClick = { showEditor = true },
     )
     if (showEditor) {
         WallpaperEditorSheet(

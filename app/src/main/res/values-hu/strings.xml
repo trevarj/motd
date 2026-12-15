@@ -730,6 +730,10 @@
     <string name="settings_search_keywords_wallpaper">háttérkép rajz körvonal árnyalat színkerék háttérképműhely minta ikon <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">Világos: %1$s · Sötét: %2$s</string>
     <string name="skip_splash_screen">Indítóképernyő kihagyása</string>
+    <string name="settings_effects_global_section">Általános beállítások</string>
+    <string name="settings_effects_message_backgrounds_section">Üzenethátterek</string>
+    <string name="settings_effects_interface_surfaces_section">Kezelőfelületi elemek</string>
+    <string name="settings_effects_surface_preview_hint">Az előnézethez válaszd ki a felület nevét.</string>
     <string name="settings_surface_effects">Átlátszóság és elmosás</string>
     <string name="settings_surface_effects_desc">A felületek fedettsége és elmosása külön állítható. Kikapcsoláskor nincs elmosás, és a nullánál nagyobb fedettségű hátterek átlátszatlanná válnak. A mentett értékek nem változnak. Android 12-től a felület mögötti aktuális tartalom elmosódik, régebbi eszközökön megmarad a színárnyalat.</string>
     <string name="settings_surface_effects_on">Be</string>

@@ -306,6 +306,7 @@ class AppearanceFolderLayoutUiTest {
     @Test
     fun appearanceKeepsAppIconChoiceWithoutSplashConfiguration() {
         setContent()
+        openAppearancePanel("theme")
         compose.onNodeWithTag("settings_app_icon_picker").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("settings_splash_screen_picker").assertDoesNotExist()
     }
@@ -438,6 +439,7 @@ class AppearanceFolderLayoutUiTest {
             onShowFolderChatsInAll = { showFolderChatsInAll = it },
         )
 
+        openAppearancePanel("chat_list")
         compose.onNodeWithTag("settings_folder_layout_picker").performScrollTo().performClick()
         compose.onNodeWithTag("settings_folder_layout_sheet").assertIsDisplayed()
         scrollToSheetNode("settings_folder_layout_sheet", "settings_folder_layout_tabs").performClick().assertIsSelected()
@@ -454,6 +456,7 @@ class AppearanceFolderLayoutUiTest {
     @Test
     fun inlineLayoutDisablesFolderChatsToggle() {
         setContent(settings = Settings(folderDisplayMode = FolderDisplayMode.INLINE))
+        openAppearancePanel("chat_list")
 
         compose
             .onNodeWithTag("settings_switch_show_folder_chats_in_all_row", useUnmergedTree = true)
@@ -515,6 +518,8 @@ class AppearanceFolderLayoutUiTest {
         assertEquals(BubbleCornerStyle.SQUARE, corners)
         dismissSheet("settings_bubble_corner_sheet")
         compose.onNodeWithTag("settings_shadow_preview_comfortable_default_square").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { target.value = SettingsTarget.MESSAGE_STYLE }
+        compose.onNodeWithTag("settings_target_highlight_MESSAGE_STYLE").assertIsDisplayed()
         compose.onNodeWithTag("settings_chat_preview_inline_comfortable_default_square").performScrollTo().assertIsDisplayed()
 
         compose.runOnIdle { target.value = nicknameTarget }
@@ -525,6 +530,7 @@ class AppearanceFolderLayoutUiTest {
     fun avatarStylePickerSelectsIrcSprites() {
         var selected: AvatarStyle? = null
         setContent(onAvatarStyle = { selected = it })
+        openAppearancePanel("nicknames")
 
         compose.onNodeWithTag("settings_avatar_style_picker").performScrollTo().performClick()
         scrollToSheetNode("settings_avatar_style_sheet", "settings_avatar_style_irc_sprite").performClick().assertIsSelected()
@@ -539,10 +545,16 @@ class AppearanceFolderLayoutUiTest {
         var enabled: Boolean? = null
         setContent(onChatShadowsEnabled = { enabled = it })
 
+        openAppearancePanel("messages")
         compose.onNodeWithTag("settings_chat_preview_inline_shadows_false").performScrollTo().assertIsDisplayed()
+        appearanceBack()
+        openAppearancePanel("bubbles")
         compose.onNodeWithTag("settings_switch_chat_shadows", useUnmergedTree = true).performScrollTo().performClick()
 
         assertEquals(true, enabled)
+        compose.onNodeWithTag("settings_shadow_preview_shadows_true").performScrollTo().assertIsDisplayed()
+        appearanceBack()
+        openAppearancePanel("messages")
         compose.onNodeWithTag("settings_chat_preview_inline_shadows_true").performScrollTo().assertIsDisplayed()
     }
 
@@ -555,6 +567,7 @@ class AppearanceFolderLayoutUiTest {
             appearance = persisted,
             onNicknameBackgroundsEnabled = { selected = it },
         )
+        openAppearancePanel("messages")
         for (density in listOf("compact", "two_line")) {
             if (density == "two_line") {
                 compose.onNodeWithTag("settings_density_picker").performScrollTo().performClick()
@@ -563,10 +576,14 @@ class AppearanceFolderLayoutUiTest {
             }
             val preview = compose.onNodeWithTag("settings_chat_preview_inline_${density}_default_rounded")
             val toggle = compose.onNodeWithTag("settings_switch_nickname_backgrounds_row", useUnmergedTree = true)
-            // Approach every capture from below so scrolling gives the preview the same viewport.
-            toggle.performScrollTo().assertIsOn()
-            preview.performScrollTo().assertIsDisplayed()
-            val tinted = preview.captureToImage().asAndroidBitmap()
+            val tinted =
+                preview
+                    .performScrollTo()
+                    .assertIsDisplayed()
+                    .captureToImage()
+                    .asAndroidBitmap()
+            appearanceBack()
+            openAppearancePanel("nicknames")
             toggle
                 .performScrollTo()
                 .assertIsOn()
@@ -574,11 +591,21 @@ class AppearanceFolderLayoutUiTest {
                 .assertIsOff()
             assertEquals(false, selected)
             assertEquals(true, persisted.nicknameBackgroundsEnabled)
-            preview.performScrollTo().assertIsDisplayed()
-            val plain = preview.captureToImage().asAndroidBitmap()
+            appearanceBack()
+            openAppearancePanel("messages")
+            val plain =
+                preview
+                    .performScrollTo()
+                    .assertIsDisplayed()
+                    .captureToImage()
+                    .asAndroidBitmap()
             assertTrue("$density live preview must lose its sender wash", !tinted.sameAs(plain))
+            appearanceBack()
+            openAppearancePanel("nicknames")
             toggle.performScrollTo().performClick().assertIsOn()
             assertEquals(true, selected)
+            appearanceBack()
+            openAppearancePanel("messages")
             preview.performScrollTo().assertIsDisplayed()
             assertTrue("$density live preview must restore its sender wash", tinted.sameAs(preview.captureToImage().asAndroidBitmap()))
         }
@@ -594,6 +621,7 @@ class AppearanceFolderLayoutUiTest {
             appearance = AppearanceConfig(theme = ColorThemePreset.AYU_LIGHT, wallpaper = WallpaperSelection(ChatWallpaperPreset.NONE)),
             onNickMentionStyle = saved::add,
         )
+        openAppearancePanel("nicknames")
         compose.onNodeWithTag("settings_palette_picker").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithTag("settings_nick_mention_style_picker").performScrollTo().performClick()
         scrollToSheetNode("settings_nick_mention_style_sheet", "settings_nick_mention_style_bold").assertIsSelected()
@@ -735,7 +763,11 @@ class AppearanceFolderLayoutUiTest {
             SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(23f, 0f..100f, 0)),
         )
         page.performScrollToNode(hasTestTag("surface_floating_button_select"))
-        compose.onNodeWithTag("surface_floating_button_select").performClick()
+        compose
+            .onNodeWithTag("surface_floating_button_select")
+            .assertIsNotSelected()
+            .performClick()
+            .assertIsSelected()
         compose.onNodeWithTag("surface_effects_preview").assertIsDisplayed()
         compose.onNode(hasText(RuntimeEnvironment.getApplication().getString(io.github.trevarj.motd.R.string.settings_surface_floating_button)) and hasAnyAncestor(hasTestTag("surface_effects_preview")), useUnmergedTree = true).assertExists()
         page.performScrollToNode(hasTestTag("surface_floating_button_blur"))
@@ -806,19 +838,70 @@ class AppearanceFolderLayoutUiTest {
     }
 
     @Test
-    fun effectsSubmenuIsLastAndDensityContainsOnlyLayoutChoices() {
-        var opened = false
-        setContent(onOpenSurfaceEffects = { opened = true })
+    fun surfaceEffectsOpenFromDirectoryInsteadOfDensitySheet() {
+        val target = mutableStateOf<SettingsTarget?>(null)
+        val opened = mutableListOf<SettingsTarget?>()
+        setContent(targetProvider = { target.value }, onOpenSurfaceEffects = { opened.add(it) })
+        openAppearancePanel("messages")
         compose.onNodeWithTag("settings_density_picker").performScrollTo().performClick()
         compose.onNodeWithTag("settings_message_background_opacity").assertDoesNotExist()
         compose.onNodeWithTag("settings_message_background_blur").assertDoesNotExist()
         dismissSheet("settings_density_sheet")
-        compose.onNodeWithTag("settings_surface_effects").performScrollTo().performClick()
-        assertTrue(opened)
-        val effects = compose.onNodeWithTag("settings_surface_effects").fetchSemanticsNode().boundsInRoot
-        compose.onNodeWithTag("settings_app_icon_picker").assertIsDisplayed()
-        val icon = compose.onNodeWithTag("settings_app_icon_picker").fetchSemanticsNode().boundsInRoot
-        assertTrue("effects submenu follows the last existing appearance group", effects.top >= icon.bottom)
+        compose.onNodeWithTag("settings_surface_effects").assertDoesNotExist()
+        appearanceBack()
+        compose
+            .onNodeWithTag("settings_surface_effects")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(listOf<SettingsTarget?>(null), opened)
+
+        compose.runOnIdle { target.value = SettingsTarget.MESSAGE_BACKGROUND_OPACITY }
+        compose.runOnIdle { assertEquals(listOf(null, SettingsTarget.MESSAGE_BACKGROUND_OPACITY), opened) }
+    }
+
+    @Test
+    fun wallpaperSearchHighlightsTheDirectPickerAndBackExitsAppearance() {
+        var exits = 0
+        setContent(targetProvider = { SettingsTarget.WALLPAPER }, onBack = { exits++ })
+        val focused = hasTestTag("settings_target_highlight_WALLPAPER")
+        compose
+            .onNode(hasTestTag("settings_wallpaper_picker") and hasAnyAncestor(focused), useUnmergedTree = true)
+            .assertIsDisplayed()
+            .performClick()
+        compose.onNodeWithTag("settings_wallpaper_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("settings_wallpaper_list").performScrollToNode(hasTestTag("settings_wallpaper_done"))
+        compose.onNodeWithTag("settings_wallpaper_done").performClick()
+        appearanceBack()
+        assertEquals(1, exits)
+    }
+
+    @Test
+    fun directoryPanelBackStaysInAppearanceButSearchTargetBackExits() {
+        val target = mutableStateOf<SettingsTarget?>(null)
+        val restoration = StateRestorationTester(compose)
+        var exits = 0
+        setContent(
+            targetProvider = { target.value },
+            onBack = { exits++ },
+            setContent = restoration::setContent,
+        )
+        openAppearancePanel("text")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("settings_font_picker").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings_target_highlight_APP_FONT").assertDoesNotExist()
+        appearanceBack()
+        compose.onNodeWithTag("appearance_settings_text").assertIsDisplayed()
+        compose.onNodeWithTag("settings_font_picker").assertDoesNotExist()
+        assertEquals(0, exits)
+
+        compose.runOnIdle { target.value = SettingsTarget.APP_FONT }
+        compose.onNodeWithTag("appearance_settings_text").assertDoesNotExist()
+        compose.onNodeWithTag("settings_target_highlight_APP_FONT").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("settings_font_sheet").assertIsDisplayed()
+        dismissSheet("settings_font_sheet")
+        appearanceBack()
+        assertEquals(1, exits)
     }
 
     private fun setEffectsContent(
@@ -867,10 +950,13 @@ class AppearanceFolderLayoutUiTest {
         )
         val preview = compose.onNodeWithTag("settings_chat_preview_inline_comfortable_default_rounded")
         val body = "See you in the channel!"
+        openAppearancePanel("messages")
         preview.performScrollTo().assertIsDisplayed()
         val static = requireNotNull(fixedThemeScheme(ColorThemePreset.GRUVBOX_DARK, adjustPaletteReadability = true))
         val staticBody = inkOf(body, "settings_chat_preview_inline_configuration")
         assertEquals(ensureContrast(Color(0xFFF5F5F5), listOf(static.secondaryContainer), MESSAGE_TEXT_CONTRAST), staticBody)
+        appearanceBack()
+        openAppearancePanel("theme")
 
         compose
             .onNodeWithTag("settings_switch_theme_text_colors_row", useUnmergedTree = true)
@@ -880,9 +966,13 @@ class AppearanceFolderLayoutUiTest {
         compose.onNodeWithTag("settings_switch_theme_text_colors_row", useUnmergedTree = true).assertIsOn()
         assertEquals(true, selected)
         val themed = requireNotNull(fixedThemeScheme(ColorThemePreset.GRUVBOX_DARK, useThemeTextColors = true, adjustPaletteReadability = true))
-        assertEquals(themed.onSurface, inkOf("Appearance"))
+        assertEquals(themed.onSurface, themeTitleInk())
+        appearanceBack()
+        openAppearancePanel("messages")
         preview.performScrollTo().assertIsDisplayed()
         assertEquals(ensureContrast(themed.onBackground, listOf(themed.secondaryContainer), MESSAGE_TEXT_CONTRAST), inkOf(body, "settings_chat_preview_inline_configuration"))
+        appearanceBack()
+        openAppearancePanel("theme")
 
         compose
             .onNodeWithTag("settings_switch_theme_text_colors_row", useUnmergedTree = true)
@@ -890,6 +980,8 @@ class AppearanceFolderLayoutUiTest {
             .performClick()
             .assertIsOff()
         assertEquals(false, selected)
+        appearanceBack()
+        openAppearancePanel("messages")
         preview.performScrollTo().assertIsDisplayed()
         assertEquals(staticBody, inkOf(body, "settings_chat_preview_inline_configuration"))
     }
@@ -902,6 +994,7 @@ class AppearanceFolderLayoutUiTest {
             onAdjustPaletteReadability = { appearance.value = appearance.value.copy(adjustPaletteReadability = it) },
             onUseThemeTextColors = { appearance.value = appearance.value.copy(useThemeTextColors = it) },
         )
+        openAppearancePanel("theme")
         val adjustment = compose.onNodeWithTag("settings_switch_adjust_palette_readability_row", useUnmergedTree = true)
         val text = compose.onNodeWithTag("settings_switch_theme_text_colors_row", useUnmergedTree = true)
         adjustment.performScrollTo().assertIsOff()
@@ -910,31 +1003,39 @@ class AppearanceFolderLayoutUiTest {
         assertFalse(appearance.value.adjustPaletteReadability)
         assertTrue(appearance.value.useThemeTextColors)
         val themeInk = requireNotNull(fixedThemeScheme(ColorThemePreset.GRUVBOX_DARK, useThemeTextColors = true))
-        assertEquals(themeInk.onSurface, inkOf("Appearance"))
+        assertEquals(themeInk.onSurface, themeTitleInk())
         text.performClick().assertIsOff()
         val authored = requireNotNull(fixedThemeScheme(ColorThemePreset.GRUVBOX_DARK))
-        assertEquals(authored.onSurface, inkOf("Appearance"))
+        assertEquals(authored.onSurface, themeTitleInk())
+        appearanceBack()
+        openAppearancePanel("messages")
         val preview = compose.onNodeWithTag("settings_chat_preview_inline_comfortable_default_rounded")
         val before = preview.performScrollTo().captureToImage().asAndroidBitmap()
+        appearanceBack()
+        openAppearancePanel("theme")
         adjustment.performScrollTo().performClick().assertIsOn()
         text.performScrollTo().assertIsEnabled().assertIsOff()
         val fitted = requireNotNull(fixedThemeScheme(ColorThemePreset.GRUVBOX_DARK, adjustPaletteReadability = true))
-        assertEquals(fitted.onSurface, inkOf("Appearance"))
+        assertEquals(fitted.onSurface, themeTitleInk())
+        appearanceBack()
+        openAppearancePanel("messages")
         val after = preview.performScrollTo().captureToImage().asAndroidBitmap()
         assertFalse(before.sameAs(after))
         for ((name, image) in listOf("authored" to before, "adjusted" to after)) {
             val file = java.io.File("build/reports/palettes/appearance-$name.png").apply { parentFile!!.mkdirs() }
             file.outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
+        appearanceBack()
+        openAppearancePanel("theme")
         text.performScrollTo().performClick().assertIsOn()
         adjustment.performScrollTo().performClick().assertIsOff()
         text.performScrollTo().assertIsEnabled().assertIsOn()
         assertEquals(true, appearance.value.useThemeTextColors)
-        assertEquals(themeInk.onSurface, inkOf("Appearance"))
+        assertEquals(themeInk.onSurface, themeTitleInk())
         text.performClick().assertIsOff()
         assertFalse(appearance.value.adjustPaletteReadability)
         assertFalse(appearance.value.useThemeTextColors)
-        assertEquals(authored.onSurface, inkOf("Appearance"))
+        assertEquals(authored.onSurface, themeTitleInk())
         adjustment.performScrollTo().performClick()
         text.performScrollTo().assertIsEnabled().assertIsOff()
     }
@@ -948,6 +1049,7 @@ class AppearanceFolderLayoutUiTest {
             appearance = AppearanceConfig(lightPalette = light, darkPalette = dark, paletteMode = PaletteMode.DARK),
             onSelectPalette = selected::add,
         )
+        openAppearancePanel("theme")
         compose.onNodeWithTag("settings_color_mode_light").performScrollTo().performClick()
         assertEquals(PaletteSelection(light, dark, PaletteMode.LIGHT), selected.single())
         compose.onNodeWithTag("settings_color_mode_light").assertIsSelected()
@@ -960,8 +1062,11 @@ class AppearanceFolderLayoutUiTest {
     fun paletteNavigationLeavesAppearanceControlsAvailable() {
         var opened = false
         setContent(onOpenPalettes = { opened = true })
-        compose.onNodeWithTag("settings_palette_hub").performClick()
+        openAppearancePanel("theme")
+        compose.onNodeWithTag("settings_palette_hub").performScrollTo().performClick()
         assertTrue(opened)
+        appearanceBack()
+        openAppearancePanel("nicknames")
         compose.onNodeWithTag("settings_avatar_style_picker").performScrollTo().assertIsDisplayed()
     }
 
@@ -974,6 +1079,7 @@ class AppearanceFolderLayoutUiTest {
             appearance = AppearanceConfig(lightPalette = light, darkPalette = dark, paletteMode = PaletteMode.DARK),
             onSelectPalette = selected::add,
         )
+        openAppearancePanel("theme")
         for (mode in listOf(PaletteMode.SYSTEM, PaletteMode.LIGHT, PaletteMode.DARK)) {
             compose
                 .onNodeWithTag("settings_color_mode_${mode.name.lowercase()}")
@@ -992,6 +1098,7 @@ class AppearanceFolderLayoutUiTest {
             settings = Settings(layoutDensity = LayoutDensity.COMPACT),
             onCompactNickBrackets = writes::add,
         )
+        openAppearancePanel("messages")
         compose.onNodeWithTag("settings_density_picker").performScrollTo().performClick()
         scrollToSheetNode("settings_density_sheet", "settings_compact_nick_brackets_angle").assertIsSelected()
         CompactNickBrackets.entries.forEach { brackets ->
@@ -1033,6 +1140,7 @@ class AppearanceFolderLayoutUiTest {
             onLayoutDensity = { settings.value = settings.value.copy(layoutDensity = it) },
             onTwoLineMessageBorders = { appearance.value = appearance.value.copy(twoLineMessageBorders = it) },
         )
+        openAppearancePanel("messages")
         val picker = compose.onNodeWithTag("settings_density_picker")
         val sheet = "settings_density_sheet"
         val switchRow = "settings_two_line_message_borders_row"
@@ -1063,6 +1171,7 @@ class AppearanceFolderLayoutUiTest {
             onBubbleCornerStyle = { selectedCorners = it },
         )
 
+        openAppearancePanel("messages")
         compose.onNodeWithTag("settings_density_picker").performScrollTo().performClick()
         scrollToSheetNode("settings_density_sheet", "settings_density_compact").performClick()
         compose.onNodeWithTag("settings_density_sheet").assertIsDisplayed()
@@ -1077,6 +1186,8 @@ class AppearanceFolderLayoutUiTest {
         assertEquals(MessageSpacing.RELAXED, selectedSpacing)
         dismissSheet("settings_message_spacing_sheet")
 
+        appearanceBack()
+        openAppearancePanel("bubbles")
         compose.onNodeWithTag("settings_bubble_corner_picker").performScrollTo().performClick()
         scrollToSheetNode("settings_bubble_corner_sheet", "settings_bubble_corner_square").performClick()
         compose.onNodeWithTag("settings_bubble_corner_sheet").assertIsDisplayed()
@@ -1094,6 +1205,7 @@ class AppearanceFolderLayoutUiTest {
             onComposerStyle = { selected = it },
         )
 
+        openAppearancePanel("messages")
         compose.onNodeWithTag("settings_composer_style_picker").performScrollTo().performClick()
         scrollToSheetNode("settings_composer_style_sheet", "settings_composer_style_compact").performClick().assertIsSelected()
         compose.onNodeWithTag("settings_composer_style_sheet").assertIsDisplayed()
@@ -1207,6 +1319,7 @@ class AppearanceFolderLayoutUiTest {
                 ),
         )
 
+        openAppearancePanel("messages")
         compose.onNodeWithTag("settings_chat_preview_inline_comfortable_relaxed_square").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("settings_chat_preview_inline_wallpaper_none_50").assertExists()
         compose.onNodeWithTag("settings_chat_preview_inline_timestamps_false_h24").assertExists()
@@ -1240,6 +1353,7 @@ class AppearanceFolderLayoutUiTest {
                 ),
         )
 
+        openAppearancePanel("bubbles")
         compose.onNodeWithTag("settings_bubble_color_picker").performScrollTo().performClick()
         compose.onNodeWithTag("settings_bubble_color_sheet").assertIsDisplayed()
         compose.onNodeWithTag("settings_bubble_color_composer_preview").performScrollTo().assertIsDisplayed()
@@ -1278,6 +1392,7 @@ class AppearanceFolderLayoutUiTest {
         setContent(appearance = AppearanceConfig(theme = ColorThemePreset.GRUVBOX_DARK))
         val scheme = requireNotNull(fixedThemeScheme(ColorThemePreset.GRUVBOX_DARK))
 
+        openAppearancePanel("bubbles")
         compose.onNodeWithTag("settings_bubble_color_picker").performScrollTo().performClick()
         assertRoundedSelectedTarget("settings_bubble_color_sent", scheme.secondaryContainer.toArgb())
         val sentDefault = swatchPixel("settings_bubble_color_sent_swatch")
@@ -1312,11 +1427,24 @@ class AppearanceFolderLayoutUiTest {
         val expectedTime = previewTimeText()
         setContent()
 
+        openAppearancePanel("messages")
+        compose.onNodeWithTag("settings_chat_preview_inline_configuration").performScrollTo().assertIsDisplayed()
+        val previewAvatar =
+            compose.onNode(
+                hasTestTag("chat_sender_avatar") and hasAnyAncestor(hasTestTag("settings_chat_preview_inline_incoming")),
+                useUnmergedTree = true,
+            )
+        previewAvatar.assertExists()
+        appearanceBack()
+        openAppearancePanel("nicknames")
         compose.onNodeWithTag("settings_avatar_style_picker").performScrollTo().performClick()
         scrollToSheetNode("settings_avatar_style_sheet", "settings_avatar_style_none").performClick()
         scrollToSheetNode("settings_avatar_style_sheet", "settings_avatar_preview_none").assertExists()
         dismissSheet("settings_avatar_style_sheet")
-        compose.onNodeWithTag("chat_sender_avatar", useUnmergedTree = true).assertDoesNotExist()
+        appearanceBack()
+        openAppearancePanel("messages")
+        compose.onNodeWithTag("settings_chat_preview_inline_configuration").performScrollTo().assertIsDisplayed()
+        previewAvatar.assertDoesNotExist()
 
         compose.onNodeWithTag("settings_time_format_picker").performScrollTo().performClick()
         scrollToSheetNode("settings_time_format_sheet", "settings_time_format_h24").performClick().assertIsSelected()
@@ -1349,6 +1477,7 @@ class AppearanceFolderLayoutUiTest {
         try {
             AndroidSettings.System.putString(resolver, AndroidSettings.System.TIME_12_24, "12")
             setContent(appearance = persisted, onTimeFormat = selected::add, lifecycleOwner = owner)
+            openAppearancePanel("messages")
             val row = compose.onNodeWithTag("settings_time_format_picker")
             row.performScrollTo().assert(hasText(twelveHour))
             compose.runOnIdle { AndroidSettings.System.putString(resolver, AndroidSettings.System.TIME_12_24, "24") }
@@ -1418,7 +1547,9 @@ class AppearanceFolderLayoutUiTest {
         compose.onNodeWithTag("settings_wallpaper_remove").assertIsEnabled()
         list.performScrollToNode(hasTestTag("settings_wallpaper_done"))
         compose.onNodeWithTag("settings_wallpaper_done").performClick()
+        openAppearancePanel("messages")
         compose.onNodeWithTag("settings_chat_preview_inline_wallpaper_custom_80").performScrollTo().assertIsDisplayed()
+        appearanceBack()
         compose.onNodeWithTag("settings_wallpaper_picker").performScrollTo().performClick()
         list.performScrollToNode(hasTestTag("settings_wallpaper_remove"))
         compose.onNodeWithTag("settings_wallpaper_remove").performClick()
@@ -1427,6 +1558,7 @@ class AppearanceFolderLayoutUiTest {
         compose.onNodeWithTag("settings_wallpaper_workshop").performClick()
         compose.onNodeWithTag("settings_wallpaper_sheet").assertDoesNotExist()
         compose.runOnIdle { assertEquals(1, workshopOpens) }
+        openAppearancePanel("messages")
         compose.onNodeWithTag("settings_chat_preview_inline_wallpaper_rainy_cafe_80").performScrollTo().assertIsDisplayed()
     }
 
@@ -1439,6 +1571,7 @@ class AppearanceFolderLayoutUiTest {
             appearance = AppearanceConfig(customFontName = filename, uiFontScalePercent = 140),
             onFontChoice = { selected = it },
         )
+        openAppearancePanel("text")
         compose.onNodeWithTag("settings_font_picker").performScrollTo().performClick()
         compose.onNodeWithTag("settings_font_options").performScrollToNode(hasTestTag("settings_font_custom"))
         val layouts = mutableListOf<TextLayoutResult>()
@@ -1469,6 +1602,7 @@ class AppearanceFolderLayoutUiTest {
                     customFontName = filename,
                 ),
         )
+        openAppearancePanel("text")
         compose.onNodeWithTag("settings_font_picker").performScrollTo().performClick()
         val captures = mutableListOf<android.graphics.Bitmap>()
         for (choice in listOf(FontChoice.SYSTEM, FontChoice.SERIF, FontChoice.CUSTOM, FontChoice.SYSTEM)) {
@@ -1535,6 +1669,7 @@ class AppearanceFolderLayoutUiTest {
         val persisted = AppearanceConfig(theme = ColorThemePreset.AYU_LIGHT)
         val calls = mutableListOf<ComposerStyle>()
         setContent(appearance = persisted, onComposerStyle = calls::add)
+        openAppearancePanel("messages")
         val resources = RuntimeEnvironment.getApplication().resources
         for ((layout, radius) in listOf("large" to 16, "comfortable" to 28, "compact" to 28)) {
             compose.onNodeWithTag("settings_composer_style_picker").performScrollTo().performClick()
@@ -1564,6 +1699,22 @@ class AppearanceFolderLayoutUiTest {
             onChatCardCornerStyle = { calls.getValue("chat_card").add(it.name) },
             onMediaCornerStyle = { calls.getValue("media").add(it.name) },
         )
+        var openedPanel: String? = null
+
+        fun openSheet(surface: String) {
+            val panel =
+                when (surface) {
+                    "avatar" -> "nicknames"
+                    "chat_card" -> "chat_list"
+                    else -> "messages"
+                }
+            if (openedPanel != panel) {
+                if (openedPanel != null) appearanceBack()
+                openAppearancePanel(panel)
+                openedPanel = panel
+            }
+            openShapeSheet(surface)
+        }
         val samples =
             linkedMapOf(
                 "input" to listOf("chat_composer_pill"),
@@ -1574,7 +1725,7 @@ class AppearanceFolderLayoutUiTest {
         val expected = mutableMapOf<String, List<List<Int>>>()
         val selected = samples.keys.associateWith { "default" }.toMutableMap()
         for ((surface, tags) in samples) {
-            openShapeSheet(surface)
+            openSheet(surface)
             expected[surface] = shapeCorners(surface, tags)
             dismissSheet("settings_${surface}_shape_sheet")
         }
@@ -1582,7 +1733,7 @@ class AppearanceFolderLayoutUiTest {
         for (preset in listOf("square", "default")) {
             for ((surface, tags) in samples) {
                 val sheet = "settings_${surface}_shape_sheet"
-                openShapeSheet(surface)
+                openSheet(surface)
                 scrollToSheetNode(sheet, "settings_${surface}_shape_default").assertIsSelectedIf(selected.getValue(surface) == "default")
                 for (label in listOf("Square", "Soft", "Rounded") + if (surface == "avatar") listOf("Circle") else emptyList()) {
                     scrollToSheetNode(sheet, "settings_${surface}_shape_${label.lowercase()}")
@@ -1607,7 +1758,7 @@ class AppearanceFolderLayoutUiTest {
                 expected[surface] = corners
                 dismissSheet(sheet)
                 for ((other, otherTags) in samples.filterKeys { it != surface }) {
-                    openShapeSheet(other)
+                    openSheet(other)
                     scrollToSheetNode("settings_${other}_shape_sheet", "settings_${other}_shape_${selected.getValue(other)}").assertIsSelected()
                     assertEquals("$surface must not alter $other geometry", expected.getValue(other), shapeCorners(other, otherTags))
                     dismissSheet("settings_${other}_shape_sheet")
@@ -1635,6 +1786,7 @@ class AppearanceFolderLayoutUiTest {
         var selected: AvatarShape? = null
         var artChanges = 0
         setContent(settings = settings, onAvatarShape = { selected = it }, onAvatarStyle = { artChanges++ })
+        openAppearancePanel("nicknames")
         compose
             .onNodeWithTag("settings_avatar_shape_picker")
             .performScrollTo()
@@ -1660,13 +1812,15 @@ class AppearanceFolderLayoutUiTest {
         val target = mutableStateOf<SettingsTarget?>(null)
         setContent(targetProvider = { target.value })
         for ((query, surface, expected) in listOf(
+            Triple("audio corners", "media", SettingsTarget.MEDIA_SHAPE),
             Triple("composer roundness", "input", SettingsTarget.INPUT_SHAPE),
             Triple("profile image shape", "avatar", SettingsTarget.AVATAR_SHAPE),
             Triple("archive card corners", "chat_card", SettingsTarget.CHAT_CARD_SHAPE),
-            Triple("audio corners", "media", SettingsTarget.MEDIA_SHAPE),
         )) {
             val destination = searchSettings(query, entries).single { it.destination == SettingsSearchDestination.Page(SettingsSearchPage.APPEARANCE, expected) }.destination as SettingsSearchDestination.Page
+            val previous = target.value
             compose.runOnIdle { target.value = destination.target }
+            if (previous != null) compose.onNodeWithTag("settings_target_highlight_${previous.name}").assertDoesNotExist()
             compose.onNodeWithTag("settings_target_highlight_${expected.name}").assertIsDisplayed().performClick()
             compose.onNodeWithTag("settings_${surface}_shape_sheet").assertIsDisplayed()
             scrollToSheetNode("settings_${surface}_shape_sheet", "settings_${surface}_shape_default").assertIsSelected()
@@ -1677,6 +1831,16 @@ class AppearanceFolderLayoutUiTest {
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertIsSelectedIf(selected: Boolean) {
         if (selected) assertIsSelected() else assertIsNotSelected()
     }
+
+    private fun openAppearancePanel(panel: String) {
+        compose.onNodeWithTag("appearance_settings_$panel").performScrollTo().performClick()
+    }
+
+    private fun appearanceBack() {
+        compose.onNodeWithTag("settings_back").performClick()
+    }
+
+    private fun themeTitleInk(): Color = inkOf(RuntimeEnvironment.getApplication().getString(io.github.trevarj.motd.R.string.settings_theme_section))
 
     private fun openShapeSheet(surface: String) {
         compose.onNodeWithTag("settings_${surface}_shape_picker").performScrollTo().performClick()
@@ -1769,8 +1933,10 @@ class AppearanceFolderLayoutUiTest {
         targetProvider: () -> SettingsTarget? = { null },
         emojiStateProvider: () -> EmojiSettingsState = { EmojiSettingsState() },
         onDownloadEmojiSet: (String) -> Unit = {},
+        onBack: () -> Unit = {},
+        setContent: (@Composable () -> Unit) -> Unit = { compose.setContent(it) },
     ) {
-        compose.setContent {
+        setContent {
             val currentAppearance = appearanceProvider()
             val currentSettings = settingsProvider()
             val selection = currentAppearance.paletteSelection
@@ -1796,7 +1962,7 @@ class AppearanceFolderLayoutUiTest {
                         settings = currentSettings,
                         customFontFile = customFontFile,
                         appearance = currentAppearance,
-                        onBack = {},
+                        onBack = onBack,
                         onOpenNickColors = {},
                         onOpenPalettes = onOpenPalettes,
                         onSelectPalette = onSelectPalette,

@@ -2233,6 +2233,7 @@ class RequiredHeadlessE2eTest {
             toggleTypingPrivacy()
             returnToRoot()
             appearance()
+            openAppearancePanel("theme")
         }
         PaletteRobot(compose).selectIndependentPalettesAndTrueBlack()
         val palettePrefs = AppearancePrefsImpl(InstrumentationRegistry.getInstrumentation().targetContext)
@@ -2283,8 +2284,11 @@ class RequiredHeadlessE2eTest {
             importedPalette.paletteSelection,
             runBlocking { AppearancePrefsImpl(InstrumentationRegistry.getInstrumentation().targetContext).config.first() }.paletteSelection,
         )
-        SettingsRobot(compose).selectThemeTextColors()
-        SettingsRobot(compose).selectIrcSprites()
+        SettingsRobot(compose).apply {
+            selectThemeTextColors()
+            returnToAppearance("appearance_settings_theme")
+            selectIrcSprites()
+        }
         exerciseHostedWallpaper(bootstrap, roomId, palettePrefs)
         SettingsRobot(compose).selectComfortableBubbleColors()
         SettingsRobot(compose).disableNicknameBackgrounds(opacityPercent = 37, blurIntensity = 63)
@@ -2295,7 +2299,9 @@ class RequiredHeadlessE2eTest {
         SettingsRobot(compose).apply {
             returnToRoot()
             appearance()
+            openAppearancePanel("theme")
             assertThemeTextColorsEnabled()
+            returnToAppearance("appearance_settings_theme")
             restoreNicknameBackgrounds(
                 expectedOpacityPercent = 37,
                 originalOpacityPercent = originalAppearance.messageBackgroundOpacityPercent,
@@ -2305,6 +2311,17 @@ class RequiredHeadlessE2eTest {
             )
             assertSurfaceShapesPersistedAndRestoreDefaults()
             assertLucideIconsPersistedAndRestoreMaterial()
+            returnToRoot()
+            click("settings_search_action")
+            replace("settings_search_field", "match text to theme")
+            val themeTextResult = "settings_search_result_page_APPEARANCE_THEME_TEXT_COLORS"
+            val highlightedThemeTextRow = "settings_target_highlight_THEME_TEXT_COLORS"
+            click(themeTextResult)
+            assertDisplayed(highlightedThemeTextRow)
+            compose.onNodeWithTag(highlightedThemeTextRow, useUnmergedTree = true).assertIsOn()
+            click("settings_back")
+            assertDisplayed("settings_search_field")
+            assertDisplayed(themeTextResult)
             returnToRoot()
             searchPresence()
             // Exercise the production picker without changing the user's saved filter.
@@ -2413,6 +2430,7 @@ class RequiredHeadlessE2eTest {
         fun openEmojiSettings() {
             settings.open()
             settings.appearance()
+            settings.openAppearancePanel("text")
             settings.scrollToAndClick("settings_emoji_picker")
             settings.awaitTag("settings_emoji_sheet")
             settings.awaitTagGone("settings_emoji_loading")
@@ -2423,6 +2441,7 @@ class RequiredHeadlessE2eTest {
             val dismiss = SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and (sheet or hasAnyAncestor(sheet))
             compose.onAllNodes(dismiss, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.Dismiss)
             settings.awaitTagGone("settings_emoji_sheet")
+            settings.returnToAppearance("appearance_settings_text")
             settings.returnToRoot()
             settings.click("settings_back")
             ChatListRobot(compose).awaitTag("chatlist_row_$bufferId")
@@ -2747,10 +2766,11 @@ class RequiredHeadlessE2eTest {
     private fun exerciseSurfaceEffects() {
         val prefs = AppearancePrefsImpl(InstrumentationRegistry.getInstrumentation().targetContext)
         val original = runBlocking { prefs.config.first() }
+        val robot = SettingsRobot(compose)
 
         fun open() {
-            compose.onNodeWithTag("settings_surface_effects").performScrollTo().performClick()
-            compose.onNodeWithTag("surface_effects_page").assertIsDisplayed()
+            robot.scrollToAndClick("settings_surface_effects")
+            robot.assertDisplayed("surface_effects_page")
         }
 
         fun master() {
@@ -2781,6 +2801,7 @@ class RequiredHeadlessE2eTest {
             master()
             compose.waitUntil("master restores saved effects", 5_000) { runBlocking { prefs.config.first().surfaceEffects } == expected }
             scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            robot.assertDisplayed("settings_surface_effects")
             open()
             assertEquals(expected, runBlocking { prefs.config.first().surfaceEffects })
             compose.onNodeWithTag("surface_effects_page").performScrollToNode(hasTestTag("surface_effects_link_opacity_row"))
@@ -2826,10 +2847,11 @@ class RequiredHeadlessE2eTest {
                 }
             }
             scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            robot.assertDisplayed("settings_surface_effects")
             open()
             assertEquals(true, runBlocking { prefs.config.first().linkGlobalOpacity })
             assertEquals(true, runBlocking { prefs.config.first().linkGlobalBlur })
-            scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            robot.returnToAppearance("settings_surface_effects")
         } finally {
             runBlocking { prefs.restoreGlobalEffects(original) }
         }

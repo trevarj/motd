@@ -755,6 +755,10 @@
     <string name="palette_pair_summary">Claro: %1$s · Escuro: %2$s</string>
     <string name="skip_splash_screen">Ignorar ecrã inicial</string>
     <string name="settings_surface_effects">Transparência e desfoque</string>
+    <string name="settings_effects_global_section">Definições globais</string>
+    <string name="settings_effects_message_backgrounds_section">Fundos das mensagens</string>
+    <string name="settings_effects_interface_surfaces_section">Superfícies da interface</string>
+    <string name="settings_effects_surface_preview_hint">Selecione o nome de uma superfície para ver a respetiva pré-visualização.</string>
     <string name="settings_surface_effects_desc">Opacidade e desfoque independentes para cada superfície. Ao desativar, o desfoque é removido e os fundos com opacidade diferente de zero ficam opacos, sem alterar os valores guardados. No Android 12 ou posterior, o fundo em tempo real fica desfocado; os dispositivos mais antigos mantêm a tonalidade.</string>
     <string name="settings_surface_effects_on">Ativado</string>
     <string name="settings_surface_effects_off">Desativado</string>

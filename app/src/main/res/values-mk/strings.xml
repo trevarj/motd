@@ -733,6 +733,10 @@
     <string name="settings_search_keywords_wallpaper">тапет заднина слика цртеж контура нијанса круг на бои работилница за тапети шара икона <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">Светол: %1$s · Темен: %2$s</string>
     <string name="skip_splash_screen">Прескокни го почетниот екран</string>
+    <string name="settings_effects_global_section">Општи поставки</string>
+    <string name="settings_effects_message_backgrounds_section">Заднини на пораките</string>
+    <string name="settings_effects_interface_surfaces_section">Површини на интерфејсот</string>
+    <string name="settings_effects_surface_preview_hint">Избери го името на површината за да видиш како изгледа.</string>
     <string name="settings_surface_effects">Проѕирност и заматување</string>
     <string name="settings_surface_effects_desc">Непроѕирноста и заматувањето се подесуваат посебно за секоја површина. Кога е исклучено, нема заматување, а сите заднини со ненулта непроѕирност стануваат целосно непроѕирни без да се сменат зачуваните вредности. Android 12 и поновите верзии ја заматуваат подвижната заднина; постарите уреди ја задржуваат нијансата.</string>
     <string name="settings_surface_effects_on">Вклучено</string>

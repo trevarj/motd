@@ -826,6 +826,10 @@
     <string name="settings_search_keywords_wallpaper">خلفية صورة رسم حدود تلوين عجلة الألوان خلفية الشاشة ورشة نمط أيقونة <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">فاتح: %1$s · داكن: %2$s</string>
     <string name="skip_splash_screen">تخطّي شاشة بدء التشغيل</string>
+    <string name="settings_effects_global_section">عناصر التحكم العامة</string>
+    <string name="settings_effects_message_backgrounds_section">خلفيات الرسائل</string>
+    <string name="settings_effects_interface_surfaces_section">أسطح الواجهة</string>
+    <string name="settings_effects_surface_preview_hint">اختر اسم سطح لمعاينته.</string>
     <string name="settings_surface_effects">الشفافية والتمويه</string>
     <string name="settings_surface_effects_desc">تحكّم في عتامة الأسطح وتمويهها بشكل مستقل. يؤدي الإيقاف إلى تعطيل التمويه وجعل الخلفيات ذات العتامة غير الصفرية معتمة تمامًا دون تغيير القيم المحفوظة. في Android 12 والإصدارات الأحدث، تُموَّه الخلفية الحية، بينما تحتفظ الأجهزة الأقدم بصبغة الخلفية.</string>
     <string name="settings_surface_effects_on">تشغيل</string>

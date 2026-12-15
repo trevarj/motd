@@ -730,6 +730,10 @@
     <string name="settings_search_keywords_wallpaper">φόντο εικόνα σχέδιο περίγραμμα απόχρωση χρωματικός τροχός ταπετσαρία εργαστήριο μοτίβο εικονίδιο <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">Φωτεινή: %1$s · Σκούρα: %2$s</string>
     <string name="skip_splash_screen">Παράλειψη οθόνης εκκίνησης</string>
+    <string name="settings_effects_global_section">Γενικές ρυθμίσεις</string>
+    <string name="settings_effects_message_backgrounds_section">Φόντα μηνυμάτων</string>
+    <string name="settings_effects_interface_surfaces_section">Επιφάνειες διεπαφής</string>
+    <string name="settings_effects_surface_preview_hint">Επιλέξτε το όνομα μιας επιφάνειας για προεπισκόπηση.</string>
     <string name="settings_surface_effects">Διαφάνεια και θόλωση</string>
     <string name="settings_surface_effects_desc">Η αδιαφάνεια και η θόλωση των επιφανειών ρυθμίζονται ανεξάρτητα. Η απενεργοποίηση καταργεί τη θόλωση και κάνει αδιαφανή τα φόντα με μη μηδενική αδιαφάνεια, χωρίς να αλλάζει τις αποθηκευμένες τιμές. Στο Android 12 και σε νεότερες εκδόσεις, η θόλωση εφαρμόζεται σε πραγματικό χρόνο στο περιεχόμενο πίσω από την επιφάνεια. Στις παλαιότερες συσκευές διατηρείται η απόχρωση.</string>
     <string name="settings_surface_effects_on">Ενεργό</string>

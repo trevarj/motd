@@ -734,6 +734,10 @@
     <string name="palette_pair_summary">Lys: %1$s · Mørk: %2$s</string>
     <string name="skip_splash_screen">Spring startskærmen over</string>
     <string name="settings_surface_effects">Gennemsigtighed og sløring</string>
+    <string name="settings_effects_global_section">Globale indstillinger</string>
+    <string name="settings_effects_message_backgrounds_section">Beskedbaggrunde</string>
+    <string name="settings_effects_interface_surfaces_section">Flader i brugerfladen</string>
+    <string name="settings_effects_surface_preview_hint">Vælg en flades navn for at se en forhåndsvisning.</string>
     <string name="settings_surface_effects_desc">Justér opacitet og sløring for hver flade. Fra fjerner sløringen og gør baggrunde med opacitet over nul helt uigennemsigtige uden at ændre de gemte værdier. Android 12 og nyere slører indholdet bag fladen. Ældre enheder beholder farvetonen.</string>
     <string name="settings_surface_effects_on">Til</string>
     <string name="settings_surface_effects_off">Fra</string>

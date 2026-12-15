@@ -1018,7 +1018,9 @@ phase_f() {
   # 45. True-black modifier on a dark palette (color-only oracle uses a screenshot).
   step "Theme: True black"
   tap_tag settings_category_appearance
-  wait_for_text "Appearance" 6 || true
+  wait_for_tag appearance_settings_theme 6 || true
+  tap_tag appearance_settings_theme
+  wait_for_tag settings_palette_hub 6 || true
   assert_tag_present settings_palette_hub
   tap_tag settings_palette_hub
   wait_for_text "Search palettes" 6 || true
@@ -1026,7 +1028,7 @@ phase_f() {
   wait_for_text "Ayu" 6 || true
   tap_tag palette_builtin_ayu_dark
   tap_tag palette_back
-  wait_for_text "Appearance" 6 || true
+  wait_for_tag settings_color_mode_dark 6 || true
   tap_tag settings_color_mode_dark
   tap_tag settings_switch_true_black
   screencap_step "amoled_background"   # color-only oracle
@@ -1063,21 +1065,40 @@ phase_f() {
   input_tag palette_search "Ayu"
   tap_tag palette_builtin_ayu_dark
   tap_tag palette_back
-  wait_for_text "Appearance" 6 || true
+  wait_for_tag settings_color_mode_dark 6 || true
   tap_tag settings_color_mode_dark
+  assert_no_crash
+
+  # Message style Compact is selected in the Messages panel's density picker.
+  tap_tag settings_back
+  wait_for_tag appearance_settings_theme 6 || true
+  step "Message style: Compact"
+  tap_tag_scrolling appearance_settings_messages
+  tap_tag_scrolling settings_density_picker
+  wait_for_tag settings_density_sheet 6 || true
+  tap_tag_scrolling settings_density_compact
+  adb_shell input keyevent 4            # density sheet
+  wait_for_tag settings_density_picker 6 || true
+  tap_tag settings_back                 # Appearance directory
+  assert_tag_present appearance_settings_messages
+  ok "selected Compact"
   assert_no_crash
 
   # 46. Colored nicknames off/on.
   step "Toggle Colored nicknames"
-  tap_tag settings_switch_nick_colors
+  tap_tag_scrolling appearance_settings_nicknames
+  tap_tag_scrolling settings_switch_nick_colors
   tap_tag settings_switch_nick_colors   # toggle back
   ok "toggled Colored nicknames off/on"
   assert_no_crash
 
   # 47. Palette.
   step "Palette: Vivid"
-  scroll_forward_to_tag settings_palette_vivid 4 || true
-  tap_tag settings_palette_vivid
+  tap_tag_scrolling settings_palette_picker
+  wait_for_tag settings_palette_sheet 6 || true
+  tap_tag_scrolling settings_palette_vivid
+  adb_shell input keyevent 4            # nickname palette sheet
+  wait_for_tag settings_palette_picker 6 || true
   ok "selected Vivid palette"
   assert_no_crash
 
@@ -1103,17 +1124,13 @@ phase_f() {
       sleep 1
     done
   fi
-  adb_shell input keyevent 4           # back to Appearance
-  wait_for_text "Appearance" 6 || true
-  assert_text "Appearance"
-  assert_no_crash
-
-  # 49. Message style Compact. This control lives below the font-size sliders.
-  step "Message style: Compact"
-  scroll_forward_to_tag settings_density_compact 8 || true
-  tap_tag settings_density_compact
-  ok "selected Compact"
-  adb_shell input keyevent 4           # back to Settings root
+  adb_shell input keyevent 4            # Nicknames panel
+  wait_for_tag settings_nick_color_overrides 6 || true
+  assert_tag_present settings_nick_color_overrides
+  tap_tag settings_back                 # Appearance directory
+  assert_tag_present appearance_settings_nicknames
+  tap_tag settings_back                 # Settings root
+  assert_tag_present settings_category_appearance
   assert_no_crash
 
   # 50. Chat category: presence events, friends, and fools.
@@ -1238,12 +1255,19 @@ phase_g() {
   tap_desc "Settings"
   wait_for_text "Settings" 6 || true
   tap_tag settings_category_appearance
-  wait_for_text "Appearance" 6 || true
-  scroll_forward_to_tag settings_density_comfortable 8 || true
-  tap_tag settings_density_comfortable
+  wait_for_tag appearance_settings_theme 6 || true
+  tap_tag_scrolling appearance_settings_messages
+  tap_tag_scrolling settings_density_picker
+  wait_for_tag settings_density_sheet 6 || true
+  tap_tag_scrolling settings_density_comfortable
   ok "restored Comfortable message style"
-  adb_shell input keyevent 4            # Settings root
-  adb_shell input keyevent 4            # chat list
+  adb_shell input keyevent 4            # density sheet
+  wait_for_tag settings_density_picker 6 || true
+  tap_tag settings_back                 # Appearance directory
+  assert_tag_present appearance_settings_messages
+  tap_tag settings_back                 # Settings root
+  assert_tag_present settings_category_appearance
+  tap_tag settings_back                 # chat list
   wait_for_text "motd" 8 || true
   assert_no_crash
 }
@@ -1803,19 +1827,26 @@ _showcase_apply_theme() {
   tap_desc "Settings"
   wait_for_text "Settings" 8 || true
   tap_tag settings_category_appearance
-  wait_for_text "Appearance" 8 || true
+  wait_for_tag appearance_settings_theme 8 || true
+  tap_tag appearance_settings_theme
+  wait_for_tag settings_palette_hub 6 || true
   tap_tag settings_palette_hub
   wait_for_text "Search palettes" 6 || true
   input_by_text_label "Search palettes" "Ayu"
   tap_tag palette_builtin_ayu_dark
   tap_tag palette_back
-  wait_for_text "Appearance" 6 || true
+  wait_for_tag settings_color_mode_dark 6 || true
   if [ "$night" = yes ]; then
     tap_tag settings_color_mode_dark
   else
     tap_tag settings_color_mode_light
   fi
   note "selected Ayu family and explicit showcase color mode"
+  tap_tag settings_back                 # Appearance directory
+  assert_tag_present appearance_settings_theme
+  tap_tag settings_back                 # Settings root
+  assert_tag_present settings_category_appearance
+  tap_tag settings_back                 # chat list
   sleep 1
   [ "$restart" = restart ] && adb_shell am force-stop "$MOTD_PKG"
   # Align the OS night mode with the selected palette (recreates the activity,

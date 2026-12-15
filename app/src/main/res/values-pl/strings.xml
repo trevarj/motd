@@ -779,6 +779,10 @@
     <string name="palette_pair_summary">Jasna: %1$s · Ciemna: %2$s</string>
     <string name="skip_splash_screen">Pomiń ekran startowy</string>
     <string name="settings_surface_effects">Przezroczystość i rozmycie</string>
+    <string name="settings_effects_global_section">Ustawienia globalne</string>
+    <string name="settings_effects_message_backgrounds_section">Tła wiadomości</string>
+    <string name="settings_effects_interface_surfaces_section">Powierzchnie interfejsu</string>
+    <string name="settings_effects_surface_preview_hint">Wybierz nazwę powierzchni, aby wyświetlić jej podgląd.</string>
     <string name="settings_surface_effects_desc">Krycie i rozmycie powierzchni można ustawiać niezależnie. Wyłączenie tej opcji wyłącza rozmycie i nadaje pełne krycie tłom o kryciu większym od zera, nie zmieniając zapisanych wartości. Android 12 i nowsze wersje rozmywają zawartość widoczną w tle. Starsze urządzenia zachowują zabarwienie.</string>
     <string name="settings_surface_effects_on">Włączone</string>
     <string name="settings_surface_effects_off">Wyłączone</string>

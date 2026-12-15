@@ -779,6 +779,10 @@
     <string name="palette_pair_summary">Svetlá: %1$s · Tmavá: %2$s</string>
     <string name="skip_splash_screen">Preskočiť úvodnú obrazovku</string>
     <string name="settings_surface_effects">Priehľadnosť a rozmazanie</string>
+    <string name="settings_effects_global_section">Globálne nastavenia</string>
+    <string name="settings_effects_message_backgrounds_section">Pozadia správ</string>
+    <string name="settings_effects_interface_surfaces_section">Plochy rozhrania</string>
+    <string name="settings_effects_surface_preview_hint">Výberom názvu plochy zobrazíte jej ukážku.</string>
     <string name="settings_surface_effects_desc">Samostatné nastavenie krytia a rozmazania plôch. Po vypnutí sa rozmazanie prestane používať a pozadia s nenulovým krytím budú nepriehľadné. Uložené hodnoty sa nezmenia. Android 12 a novší rozmazáva aktuálny obsah v pozadí. Staršie zariadenia zachovajú farebný odtieň.</string>
     <string name="settings_surface_effects_on">Zapnuté</string>
     <string name="settings_surface_effects_off">Vypnuté</string>

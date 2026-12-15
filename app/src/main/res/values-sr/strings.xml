@@ -754,6 +754,10 @@
     <string name="settings_search_keywords_wallpaper">позадина слика цртеж обрис нијанса круг боја радионица позадина шара икона <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">Светла: %1$s · Тамна: %2$s</string>
     <string name="skip_splash_screen">Прескочи уводни екран</string>
+    <string name="settings_effects_global_section">Опште поставке</string>
+    <string name="settings_effects_message_backgrounds_section">Позадине порука</string>
+    <string name="settings_effects_interface_surfaces_section">Површине интерфејса</string>
+    <string name="settings_effects_surface_preview_hint">Изаберите назив површине да бисте је прегледали.</string>
     <string name="settings_surface_effects">Провидност и замућење</string>
     <string name="settings_surface_effects_desc">Непрозирност и замућење површина подешавају се независно. Искључивањем се уклања замућење, а подлоге са непрозирношћу већом од нуле постају потпуно непрозирне. Сачуване вредности се не мењају. Android 12 и новији замућују позадину у реалном времену, а на старијим уређајима остаје нијанса.</string>
     <string name="settings_surface_effects_on">Укључено</string>

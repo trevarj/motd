@@ -710,6 +710,10 @@
     <string name="palette_pair_summary">สว่าง: %1$s · มืด: %2$s</string>
     <string name="skip_splash_screen">ข้ามหน้าจอเริ่มต้น</string>
     <string name="settings_surface_effects">ความโปร่งใสและการเบลอ</string>
+    <string name="settings_effects_global_section">การตั้งค่าที่ใช้กับทุกแชท</string>
+    <string name="settings_effects_message_backgrounds_section">พื้นหลังข้อความ</string>
+    <string name="settings_effects_interface_surfaces_section">ส่วนต่าง ๆ ของอินเทอร์เฟซ</string>
+    <string name="settings_effects_surface_preview_hint">เลือกชื่อส่วนที่ต้องการดูตัวอย่าง</string>
     <string name="settings_surface_effects_desc">ปรับความทึบและความเบลอของแต่ละส่วนแยกกันได้ ปิดเพื่อไม่ให้เบลอและทำให้พื้นหลังที่มีความทึบมากกว่าศูนย์ทึบสนิท โดยไม่เปลี่ยนค่าที่บันทึกไว้ Android 12 ขึ้นไปเบลอฉากหลังตามจริง ส่วนรุ่นเก่ายังคงใช้สีเจือ</string>
     <string name="settings_surface_effects_on">เปิด</string>
     <string name="settings_surface_effects_off">ปิด</string>

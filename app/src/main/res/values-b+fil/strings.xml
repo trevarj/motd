@@ -734,6 +734,10 @@
     <string name="palette_pair_summary">Maliwanag: %1$s · Madilim: %2$s</string>
     <string name="skip_splash_screen">Laktawan ang splash screen</string>
     <string name="settings_surface_effects">Transparency at blur</string>
+    <string name="settings_effects_global_section">Mga kontrol para sa lahat ng chat</string>
+    <string name="settings_effects_message_backgrounds_section">Mga background ng mensahe</string>
+    <string name="settings_effects_interface_surfaces_section">Mga surface ng interface</string>
+    <string name="settings_effects_surface_preview_hint">Piliin ang pangalan ng surface para makita ang preview nito.</string>
     <string name="settings_surface_effects_desc">Magkahiwalay ang opacity at blur ng bawat surface. Kapag naka-off, inaalis ang blur at ginagawang opaque ang mga background na may opacity na higit sa zero nang hindi binabago ang mga naka-save na value. Sa Android 12 pataas, nabu-blur ang gumagalaw na backdrop; tint lang ang nananatili sa mas lumang device.</string>
     <string name="settings_surface_effects_on">Naka-on</string>
     <string name="settings_surface_effects_off">Naka-off</string>

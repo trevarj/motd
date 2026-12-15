@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -30,12 +31,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ColorLens
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +59,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +67,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -357,8 +366,23 @@ fun AppearanceSettingsContent(
         if (appearance.wallpaper == pendingWallpaper) pendingWallpaper = null
         previewAppearance = appearance.copy(wallpaper = pendingWallpaper ?: appearance.wallpaper)
     }
+    var forwardedEffectsTarget by rememberSaveable { mutableStateOf<SettingsTarget?>(null) }
     LaunchedEffect(target) {
-        if (target == SettingsTarget.MESSAGE_BACKGROUND_OPACITY || target == SettingsTarget.MESSAGE_BACKGROUND_BLUR || target == SettingsTarget.SURFACE_EFFECTS) onOpenSurfaceEffects(target)
+        when (target) {
+            SettingsTarget.MESSAGE_BACKGROUND_OPACITY,
+            SettingsTarget.MESSAGE_BACKGROUND_BLUR,
+            SettingsTarget.SURFACE_EFFECTS,
+            -> {
+                if (forwardedEffectsTarget != target) {
+                    forwardedEffectsTarget = target
+                    onOpenSurfaceEffects(target)
+                }
+            }
+
+            else -> {
+                Unit
+            }
+        }
     }
     LaunchedEffect(importedWallpaper) {
         importedWallpaper?.let {
@@ -366,553 +390,620 @@ fun AppearanceSettingsContent(
             previewAppearance = previewAppearance.copy(wallpaper = it)
         }
     }
-    val selection = previewAppearance.paletteSelection
-    val mode = selection.resolvedMode(isSystemInDarkTheme())
-    val choice = selection.choiceFor(mode == PaletteMode.DARK)
-    val nickPaletteUsed = previewSettings.nickColorsEnabled || previewSettings.nickMentionStyle == NickMentionStyle.CHIP
-    val trueBlackAvailable =
-        selection.mode != PaletteMode.LIGHT
-    val dynamicColorAvailable = choice.installedId == null && choice.builtin == ColorThemePreset.SYSTEM
+    val linkedSection = target.appearanceSection()
+    var openedSection by rememberSaveable { mutableStateOf<AppearanceSection?>(null) }
+    val section = linkedSection ?: openedSection
+    val directoryScroll = rememberScrollState()
+    val scroll = if (section == null) directoryScroll else key(section) { rememberScrollState() }
+
+    fun back() {
+        if (linkedSection == null && openedSection != null) {
+            openedSection = null
+        } else {
+            onBack()
+        }
+    }
+
+    BackHandler(enabled = linkedSection == null && openedSection != null, onBack = ::back)
+
     SettingsScaffold(
-        title = stringResource(R.string.settings_appearance),
-        onBack = onBack,
+        title = stringResource(section?.title ?: R.string.settings_appearance),
+        onBack = ::back,
         snackbarHostState = snackbarHostState,
+        scrollState = scroll,
     ) {
-        Text(stringResource(R.string.settings_device_preferences_scope), style = MaterialTheme.typography.bodySmall)
-        SettingsGroup(title = stringResource(R.string.settings_theme_section)) {
-            SettingsTarget(
-                if (target == SettingsTarget.APPEARANCE) SettingsTarget.THEME.name else target?.name,
-                SettingsTarget.THEME.name,
-            ) { targetModifier ->
-                SettingsNavigationRow(
-                    icon = Icons.Outlined.Palette,
-                    title = stringResource(R.string.palette_title),
-                    value = appearancePaletteSummary(previewAppearance),
-                    onClick = onOpenPalettes,
-                    modifier = targetModifier.testTag("settings_palette_hub"),
+        when (section) {
+            null -> {
+                Text(
+                    stringResource(R.string.settings_appearance_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
+                SettingsGroup {
+                    AppearanceSection.entries.forEach { entry ->
+                        if (entry != AppearanceSection.THEME) SettingsDivider(afterLeadingIcon = true)
+                        SettingsNavigationRow(
+                            title = stringResource(entry.title),
+                            icon = entry.icon,
+                            value =
+                                when (entry) {
+                                    AppearanceSection.THEME -> appearancePaletteSummary(previewAppearance)
+                                    AppearanceSection.TEXT -> appearanceFontSummary(previewAppearance)
+                                    AppearanceSection.CHAT_LIST -> folderDisplayModeLabel(previewSettings.folderDisplayMode)
+                                    AppearanceSection.MESSAGES -> densityLabel(previewDensity)
+                                    AppearanceSection.NICKNAMES -> avatarStyleLabel(previewSettings.avatarStyle)
+                                    AppearanceSection.BUBBLES -> bubbleCornerLabel(previewCorners)
+                                },
+                            modifier = Modifier.testTag(entry.tag),
+                            onClick = { openedSection = entry },
+                        )
+                    }
+                    SettingsDivider(afterLeadingIcon = true)
+                    SettingsTarget(target?.name, SettingsTarget.WALLPAPER.name) { targetModifier ->
+                        Box(targetModifier.then(if (target == SettingsTarget.WALLPAPER) Modifier.padding(2.dp) else Modifier)) {
+                            ChatWallpaperPicker(
+                                appearance = previewAppearance,
+                                onChange = {
+                                    pendingWallpaper = it
+                                    previewAppearance = previewAppearance.copy(wallpaper = it)
+                                    onWallpaper(it)
+                                },
+                                onOpenWallpaperWorkshop = onOpenWallpaperWorkshop,
+                                onImportImage = onImportWallpaper,
+                                importedSelection = importedWallpaper,
+                                importing = wallpaperImporting,
+                            )
+                        }
+                    }
+                    SettingsDivider(afterLeadingIcon = true)
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.settings_surface_effects),
+                        icon = Icons.Outlined.Tune,
+                        value = stringResource(if (previewAppearance.surfaceEffects.enabled) R.string.settings_surface_effects_on else R.string.settings_surface_effects_off),
+                        onClick = { onOpenSurfaceEffects(null) },
+                        modifier = Modifier.testTag("settings_surface_effects"),
+                    )
+                }
+                Text(stringResource(R.string.settings_device_preferences_scope), style = MaterialTheme.typography.bodySmall)
             }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.FOLLOW_SYSTEM.name) { targetModifier ->
-                Column(targetModifier.testTag("settings_color_mode")) {
-                    Text(stringResource(R.string.palette_color_mode), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                    PaletteMode.entries.forEach { mode ->
-                        RadioRow(
-                            label =
+
+            AppearanceSection.THEME -> {
+                val selection = previewAppearance.paletteSelection
+                val mode = selection.resolvedMode(isSystemInDarkTheme())
+                val choice = selection.choiceFor(mode == PaletteMode.DARK)
+                val trueBlackAvailable = selection.mode != PaletteMode.LIGHT
+                val dynamicColorAvailable = choice.installedId == null && choice.builtin == ColorThemePreset.SYSTEM
+                SettingsGroup {
+                    SettingsTarget(
+                        if (target == SettingsTarget.APPEARANCE) SettingsTarget.THEME.name else target?.name,
+                        SettingsTarget.THEME.name,
+                    ) { targetModifier ->
+                        SettingsNavigationRow(
+                            icon = Icons.Outlined.Palette,
+                            title = stringResource(R.string.palette_title),
+                            value = appearancePaletteSummary(previewAppearance),
+                            onClick = onOpenPalettes,
+                            modifier = targetModifier.testTag("settings_palette_hub"),
+                        )
+                    }
+                }
+                SettingsGroup {
+                    SettingsTarget(target?.name, SettingsTarget.FOLLOW_SYSTEM.name) { targetModifier ->
+                        Column(targetModifier.testTag("settings_color_mode")) {
+                            Text(stringResource(R.string.palette_color_mode), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                            PaletteMode.entries.forEach { mode ->
+                                RadioRow(
+                                    label =
+                                        stringResource(
+                                            when (mode) {
+                                                PaletteMode.SYSTEM -> R.string.palette_mode_system
+                                                PaletteMode.LIGHT -> R.string.palette_mode_light
+                                                PaletteMode.DARK -> R.string.palette_mode_dark
+                                            },
+                                        ),
+                                    selected = selection.mode == mode,
+                                    enabled = true,
+                                    onClick = {
+                                        val selected = normalizePaletteSelection(selection.copy(mode = mode), previewAppearance.customPalettes)
+                                        previewAppearance = previewAppearance.copy(lightPalette = selected.light, darkPalette = selected.dark, paletteMode = selected.mode)
+                                        onSelectPalette(selected)
+                                    },
+                                    modifier = Modifier.testTag("settings_color_mode_${mode.name.lowercase()}"),
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.TRUE_BLACK.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_true_black),
+                            subtitle =
                                 stringResource(
-                                    when (mode) {
-                                        PaletteMode.SYSTEM -> R.string.palette_mode_system
-                                        PaletteMode.LIGHT -> R.string.palette_mode_light
-                                        PaletteMode.DARK -> R.string.palette_mode_dark
+                                    when {
+                                        choice.installedId == null && choice.builtin == ColorThemePreset.SYSTEM -> R.string.settings_true_black_system_desc
+                                        trueBlackAvailable -> R.string.settings_true_black_desc
+                                        appearance.trueBlack -> R.string.settings_true_black_saved_desc
+                                        else -> R.string.settings_true_black_unavailable_desc
                                     },
                                 ),
-                            selected = selection.mode == mode,
-                            enabled = true,
-                            onClick = {
-                                val selected = normalizePaletteSelection(selection.copy(mode = mode), previewAppearance.customPalettes)
-                                previewAppearance = previewAppearance.copy(lightPalette = selected.light, darkPalette = selected.dark, paletteMode = selected.mode)
-                                onSelectPalette(selected)
+                            checked = appearance.trueBlack,
+                            onCheckedChange = {
+                                previewAppearance = previewAppearance.copy(trueBlack = it)
+                                onTrueBlack(it)
                             },
-                            modifier = Modifier.testTag("settings_color_mode_${mode.name.lowercase()}"),
+                            switchTag = "settings_switch_true_black",
+                            enabled = trueBlackAvailable,
+                            modifier = targetModifier,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.DYNAMIC_COLOR.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_dynamic_color),
+                            subtitle =
+                                stringResource(
+                                    if (dynamicColorAvailable) {
+                                        R.string.settings_dynamic_color_desc
+                                    } else {
+                                        R.string.settings_dynamic_color_unavailable
+                                    },
+                                ),
+                            checked = settings.dynamicColor && dynamicColorAvailable,
+                            onCheckedChange = {
+                                previewSettings = previewSettings.copy(dynamicColor = it)
+                                onDynamicColor(it)
+                            },
+                            switchTag = "settings_switch_dynamic_color",
+                            enabled = dynamicColorAvailable,
+                            modifier = targetModifier,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.ADJUST_PALETTE_READABILITY.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_adjust_palette_readability),
+                            subtitle = stringResource(R.string.settings_adjust_palette_readability_desc),
+                            checked = appearance.adjustPaletteReadability,
+                            onCheckedChange = {
+                                previewAppearance = previewAppearance.copy(adjustPaletteReadability = it)
+                                onAdjustPaletteReadability(it)
+                            },
+                            switchTag = "settings_switch_adjust_palette_readability",
+                            modifier = targetModifier,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.THEME_TEXT_COLORS.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_theme_text_colors),
+                            subtitle = stringResource(R.string.settings_theme_text_colors_desc),
+                            checked = appearance.useThemeTextColors,
+                            onCheckedChange = {
+                                previewAppearance = previewAppearance.copy(useThemeTextColors = it)
+                                onUseThemeTextColors(it)
+                            },
+                            switchTag = "settings_switch_theme_text_colors",
+                            modifier = targetModifier,
+                        )
+                    }
+                }
+                SettingsGroup {
+                    SettingsTarget(target?.name, SettingsTarget.UI_ICON_SET.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_icon_set),
+                            value = uiIconSetLabel(previewAppearance.uiIconSet),
+                            summary = stringResource(R.string.settings_icon_set_desc),
+                            modifier = targetModifier.testTag("settings_icon_set_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.ICONS },
+                        )
+                    }
+                    SettingsDivider()
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.settings_app_icon_section),
+                        value = stringResource(launcherIconLabelRes(previewAppearance.launcherIcon)),
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.LAUNCHER_ICON.name,
+                        modifier = Modifier.testTag("settings_app_icon_picker"),
+                        onClick = { choiceSheet = AppearanceChoice.LAUNCHER },
+                    )
+                }
+            }
+
+            AppearanceSection.TEXT -> {
+                SettingsGroup {
+                    SettingsTarget(target?.name, SettingsTarget.APP_FONT.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            icon = Icons.Outlined.TextFields,
+                            title = stringResource(R.string.settings_app_font),
+                            value = fontChoiceLabel(appearance.fontChoice),
+                            onClick = { showFontSheet = true },
+                            modifier = targetModifier.testTag("settings_font_picker"),
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.APPEARANCE_EMOJI.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_emoji_set),
+                            value = emojiSetSummary(appearance.emojiSetId, emojiState),
+                            summary = stringResource(R.string.settings_emoji_scope),
+                            onClick = { showEmojiSheet = true },
+                            modifier = targetModifier.testTag("settings_emoji_picker"),
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.UI_FONT_SIZE.name) { targetModifier ->
+                        FontScaleSlider(
+                            title = stringResource(R.string.settings_ui_font_size),
+                            description = stringResource(R.string.settings_ui_font_size_desc),
+                            value = appearance.uiFontScalePercent,
+                            tag = "settings_ui_font_scale",
+                            onValue = {
+                                previewAppearance = previewAppearance.copy(uiFontScalePercent = it)
+                                onUiFontScale(it)
+                            },
+                            modifier = targetModifier,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.CONVERSATION_FONT_SIZE.name) { targetModifier ->
+                        FontScaleSlider(
+                            title = stringResource(R.string.settings_conversation_font_size),
+                            description = stringResource(R.string.settings_conversation_font_size_desc),
+                            value = appearance.conversationFontScalePercent,
+                            tag = "settings_conversation_font_scale",
+                            onValue = {
+                                previewAppearance = previewAppearance.copy(conversationFontScalePercent = it)
+                                onConversationFontScale(it)
+                            },
+                            modifier = targetModifier,
                         )
                     }
                 }
             }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.TRUE_BLACK.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_true_black),
-                    subtitle =
-                        stringResource(
-                            when {
-                                choice.installedId == null && choice.builtin == ColorThemePreset.SYSTEM -> R.string.settings_true_black_system_desc
-                                trueBlackAvailable -> R.string.settings_true_black_desc
-                                appearance.trueBlack -> R.string.settings_true_black_saved_desc
-                                else -> R.string.settings_true_black_unavailable_desc
+
+            AppearanceSection.CHAT_LIST -> {
+                SettingsGroup {
+                    SettingsTarget(target?.name, SettingsTarget.FOLDER_LAYOUT.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_folder_layout),
+                            value = folderDisplayModeLabel(settings.folderDisplayMode),
+                            modifier = targetModifier.testTag("settings_folder_layout_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.FOLDER_LAYOUT },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.SHOW_FOLDER_CHATS_IN_ALL.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_show_folder_chats_in_all),
+                            subtitle = stringResource(R.string.settings_show_folder_chats_in_all_desc),
+                            checked = settings.showFolderChatsInAll,
+                            onCheckedChange = onShowFolderChatsInAll,
+                            switchTag = "settings_switch_show_folder_chats_in_all",
+                            enabled = settings.folderDisplayMode == FolderDisplayMode.TABS,
+                            disabledExplanation = stringResource(R.string.settings_show_folder_chats_in_all_disabled_explanation),
+                            modifier = targetModifier,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.CHAT_CARD_SHAPE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_chat_card_shape),
+                            value = uiCornerStyleLabel(previewAppearance.chatCardCornerStyle, stringResource(R.string.settings_shape_radius, 16)),
+                            summary = stringResource(R.string.settings_chat_card_shape_desc),
+                            modifier = targetModifier.testTag("settings_chat_card_shape_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.CHAT_CARD_SHAPE },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.SEASONAL_WORDMARKS.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_seasonal_wordmarks),
+                            subtitle = stringResource(R.string.settings_seasonal_wordmarks_desc),
+                            checked = settings.seasonalWordmarksEnabled,
+                            onCheckedChange = onSeasonalWordmarksEnabled,
+                            switchTag = "settings_switch_seasonal_wordmarks",
+                            modifier = targetModifier,
+                        )
+                    }
+                }
+            }
+
+            AppearanceSection.MESSAGES -> {
+                SettingsGroup {
+                    SettingsTarget(target?.name, SettingsTarget.COLLAPSE_TITLE_BAR.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_collapse_title_bar),
+                            subtitle = stringResource(R.string.settings_collapse_title_bar_desc),
+                            checked = appearance.collapseTitleBar,
+                            onCheckedChange = onCollapseTitleBar,
+                            switchTag = "settings_switch_collapse_title_bar",
+                            modifier = targetModifier,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.MESSAGE_STYLE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_density),
+                            value = densityLabel(previewDensity),
+                            modifier = targetModifier.testTag("settings_density_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.DENSITY },
+                        )
+                    }
+                }
+                SettingsGroup(title = stringResource(R.string.settings_composer_section)) {
+                    SettingsTarget(target?.name, SettingsTarget.COMPOSER_STYLE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_composer_style),
+                            value = composerStyleLabel(previewAppearance.composerStyle),
+                            summary = stringResource(R.string.settings_composer_style_desc),
+                            modifier = targetModifier.testTag("settings_composer_style_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.COMPOSER_STYLE },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.COMPOSER_CARET_TRAIL.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_composer_caret_trail),
+                            subtitle = stringResource(R.string.settings_composer_caret_trail_desc),
+                            checked = appearance.composerCaretTrailEnabled,
+                            onCheckedChange = onComposerCaretTrailEnabled,
+                            modifier = targetModifier,
+                            switchTag = "settings_composer_caret_trail_switch",
+                        )
+                    }
+                    if (appearance.composerCaretTrailEnabled) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_composer_caret_trail_style),
+                            value = composerCaretTrailStyleLabel(appearance.composerCaretTrailStyle),
+                            modifier = Modifier.testTag("settings_composer_caret_trail_style_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.CARET_TRAIL_STYLE },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.TYPING_INDICATOR_PLACEMENT.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_typing_indicator_placement),
+                            value = typingIndicatorPlacementLabel(previewSettings.typingIndicatorPlacement),
+                            summary = stringResource(R.string.settings_typing_indicator_placement_desc),
+                            modifier = targetModifier.testTag("settings_typing_indicator_placement_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.TYPING_INDICATOR_PLACEMENT },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.INPUT_SHAPE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_input_shape),
+                            value = uiCornerStyleLabel(previewAppearance.inputCornerStyle, inputShapeBaselineLabel(previewAppearance.composerStyle)),
+                            summary = stringResource(R.string.settings_input_shape_desc),
+                            modifier = targetModifier.testTag("settings_input_shape_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.INPUT_SHAPE },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.MEDIA_SHAPE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_media_shape),
+                            value = uiCornerStyleLabel(previewAppearance.mediaCornerStyle, stringResource(R.string.settings_media_shape_baseline)),
+                            summary = stringResource(R.string.settings_media_shape_desc),
+                            modifier = targetModifier.testTag("settings_media_shape_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.MEDIA_SHAPE },
+                        )
+                    }
+                }
+                SettingsGroup {
+                    SettingsTarget(target?.name, SettingsTarget.TIMESTAMPS.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_show_timestamps),
+                            subtitle = stringResource(R.string.settings_show_timestamps_desc),
+                            checked = appearance.showTimestamps,
+                            onCheckedChange = {
+                                previewAppearance = previewAppearance.copy(showTimestamps = it)
+                                onShowTimestamps(it)
                             },
-                        ),
-                    checked = appearance.trueBlack,
-                    onCheckedChange = {
-                        previewAppearance = previewAppearance.copy(trueBlack = it)
-                        onTrueBlack(it)
-                    },
-                    switchTag = "settings_switch_true_black",
-                    enabled = trueBlackAvailable,
-                    modifier = targetModifier,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.DYNAMIC_COLOR.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_dynamic_color),
-                    subtitle =
-                        stringResource(
-                            if (dynamicColorAvailable) {
-                                R.string.settings_dynamic_color_desc
-                            } else {
-                                R.string.settings_dynamic_color_unavailable
+                            switchTag = "settings_switch_show_timestamps",
+                            modifier = targetModifier,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.TIME_FORMAT.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_time_format),
+                            value = timeFormatLabel(appearance.timeFormat, deviceUses24Hour),
+                            modifier = targetModifier.testTag("settings_time_format_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.TIME },
+                        )
+                    }
+                    if (previewAppearance.timeFormat == TimeFormat.CUSTOM) {
+                        OutlinedTextField(
+                            value = previewAppearance.customTimeFormatPattern,
+                            onValueChange = {
+                                previewAppearance = previewAppearance.copy(customTimeFormatPattern = it)
+                                onCustomTimeFormatPattern(it)
                             },
-                        ),
-                    checked = settings.dynamicColor && dynamicColorAvailable,
-                    onCheckedChange = {
-                        previewSettings = previewSettings.copy(dynamicColor = it)
-                        onDynamicColor(it)
-                    },
-                    switchTag = "settings_switch_dynamic_color",
-                    enabled = dynamicColorAvailable,
-                    modifier = targetModifier,
-                )
+                            label = { Text(stringResource(R.string.settings_time_format)) },
+                            supportingText = { Text(stringResource(R.string.settings_time_format_custom_help)) },
+                            placeholder = { Text(stringResource(R.string.settings_time_format_custom_hint)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("settings_time_format_custom_pattern"),
+                        )
+                        TimestampExample(previewAppearance, Modifier.padding(horizontal = 16.dp))
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.MESSAGE_SPACING.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_message_spacing),
+                            value = messageSpacingLabel(previewSpacing),
+                            modifier = targetModifier.testTag("settings_message_spacing_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.SPACING },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    AppearanceChatLayoutPreview(
+                        settings = previewSettings,
+                        appearance = previewAppearance,
+                        customFontFile = customFontFile,
+                        density = previewDensity,
+                        messageSpacing = previewSpacing,
+                        bubbleCorners = previewCorners,
+                        chatShadowsEnabled = previewShadows,
+                        tagPrefix = "settings_chat_preview_inline",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
             }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.ADJUST_PALETTE_READABILITY.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_adjust_palette_readability),
-                    subtitle = stringResource(R.string.settings_adjust_palette_readability_desc),
-                    checked = appearance.adjustPaletteReadability,
-                    onCheckedChange = {
-                        previewAppearance = previewAppearance.copy(adjustPaletteReadability = it)
-                        onAdjustPaletteReadability(it)
-                    },
-                    switchTag = "settings_switch_adjust_palette_readability",
-                    modifier = targetModifier,
-                )
+
+            AppearanceSection.NICKNAMES -> {
+                val nickPaletteUsed = previewSettings.nickColorsEnabled || previewSettings.nickMentionStyle == NickMentionStyle.CHIP
+                SettingsGroup {
+                    SettingsTarget(target?.name, SettingsTarget.CHANNEL_PREFIXES.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_channel_prefixes),
+                            subtitle = stringResource(R.string.settings_channel_prefixes_desc),
+                            checked = settings.showChannelPrefixes,
+                            onCheckedChange = onShowChannelPrefixes,
+                            switchTag = "settings_switch_channel_prefixes",
+                            modifier = targetModifier,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.NICK_COLORS.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_nick_colors),
+                            subtitle = stringResource(R.string.settings_nick_colors_desc),
+                            checked = settings.nickColorsEnabled,
+                            onCheckedChange = {
+                                previewSettings = previewSettings.copy(nickColorsEnabled = it)
+                                onNickColorsEnabled(it)
+                            },
+                            switchTag = "settings_switch_nick_colors",
+                            modifier = targetModifier,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.NICK_MENTION_STYLE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_nick_mention_style),
+                            value = nickMentionStyleLabel(previewSettings.nickMentionStyle),
+                            summary = stringResource(R.string.settings_nick_mention_style_desc),
+                            modifier = targetModifier.testTag("settings_nick_mention_style_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.NICK_MENTION_STYLE },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.NICK_PALETTE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_nick_palette),
+                            value = nickPaletteLabel(settings.nickColorPalette),
+                            summary =
+                                if (nickPaletteUsed) {
+                                    stringResource(R.string.settings_nick_palette_desc)
+                                } else {
+                                    stringResource(R.string.settings_nick_palette_disabled)
+                                },
+                            enabled = nickPaletteUsed,
+                            modifier = targetModifier.testTag("settings_palette_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.PALETTE },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.NICK_OVERRIDES.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            icon = Icons.Outlined.ColorLens,
+                            title = stringResource(R.string.settings_nick_color_overrides),
+                            summary = stringResource(R.string.settings_nick_color_overrides_desc),
+                            value =
+                                pluralStringResource(
+                                    R.plurals.settings_nick_count,
+                                    settings.nickColorOverrides.size,
+                                    settings.nickColorOverrides.size,
+                                ),
+                            modifier = targetModifier.testTag("settings_nick_color_overrides"),
+                            onClick = onOpenNickColors,
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.NICKNAME_BACKGROUNDS.name) { targetModifier ->
+                        SwitchRow(
+                            title = stringResource(R.string.settings_nickname_backgrounds),
+                            subtitle = stringResource(R.string.settings_nickname_backgrounds_desc),
+                            checked = previewAppearance.nicknameBackgroundsEnabled,
+                            onCheckedChange = {
+                                previewAppearance = previewAppearance.copy(nicknameBackgroundsEnabled = it)
+                                onNicknameBackgroundsEnabled(it)
+                            },
+                            switchTag = "settings_switch_nickname_backgrounds",
+                            modifier = targetModifier,
+                        )
+                    }
+                }
+                SettingsGroup {
+                    SettingsTarget(target?.name, SettingsTarget.AVATAR_STYLE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_avatar_style),
+                            value = avatarStyleLabel(settings.avatarStyle),
+                            modifier = targetModifier.testTag("settings_avatar_style_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.AVATAR },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.AVATAR_SHAPE.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_avatar_shape),
+                            value = avatarShapeLabel(previewAppearance.avatarShape),
+                            summary = stringResource(R.string.settings_avatar_shape_desc),
+                            modifier = targetModifier.testTag("settings_avatar_shape_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.AVATAR_SHAPE },
+                        )
+                    }
+                }
             }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.THEME_TEXT_COLORS.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_theme_text_colors),
-                    subtitle = stringResource(R.string.settings_theme_text_colors_desc),
-                    checked = appearance.useThemeTextColors,
-                    onCheckedChange = {
-                        previewAppearance = previewAppearance.copy(useThemeTextColors = it)
-                        onUseThemeTextColors(it)
-                    },
-                    switchTag = "settings_switch_theme_text_colors",
-                    modifier = targetModifier,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.UI_ICON_SET.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_icon_set),
-                    value = uiIconSetLabel(previewAppearance.uiIconSet),
-                    summary = stringResource(R.string.settings_icon_set_desc),
-                    modifier = targetModifier.testTag("settings_icon_set_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.ICONS },
-                )
-            }
-        }
-        SettingsGroup(title = stringResource(R.string.settings_appearance_text_section)) {
-            SettingsTarget(target?.name, SettingsTarget.APP_FONT.name) { targetModifier ->
-                SettingsNavigationRow(
-                    icon = Icons.Outlined.TextFields,
-                    title = stringResource(R.string.settings_app_font),
-                    value = fontChoiceLabel(appearance.fontChoice),
-                    onClick = { showFontSheet = true },
-                    modifier = targetModifier.testTag("settings_font_picker"),
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.APPEARANCE_EMOJI.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_emoji_set),
-                    value = emojiSetSummary(appearance.emojiSetId, emojiState),
-                    summary = stringResource(R.string.settings_emoji_scope),
-                    onClick = { showEmojiSheet = true },
-                    modifier = targetModifier.testTag("settings_emoji_picker"),
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.UI_FONT_SIZE.name) { targetModifier ->
-                FontScaleSlider(
-                    title = stringResource(R.string.settings_ui_font_size),
-                    description = stringResource(R.string.settings_ui_font_size_desc),
-                    value = appearance.uiFontScalePercent,
-                    tag = "settings_ui_font_scale",
-                    onValue = {
-                        previewAppearance = previewAppearance.copy(uiFontScalePercent = it)
-                        onUiFontScale(it)
-                    },
-                    modifier = targetModifier,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.CONVERSATION_FONT_SIZE.name) { targetModifier ->
-                FontScaleSlider(
-                    title = stringResource(R.string.settings_conversation_font_size),
-                    description = stringResource(R.string.settings_conversation_font_size_desc),
-                    value = appearance.conversationFontScalePercent,
-                    tag = "settings_conversation_font_scale",
-                    onValue = {
-                        previewAppearance = previewAppearance.copy(conversationFontScalePercent = it)
-                        onConversationFontScale(it)
-                    },
-                    modifier = targetModifier,
-                )
-            }
-        }
-        SettingsGroup(title = stringResource(R.string.settings_appearance_chat_list_section)) {
-            SettingsTarget(target?.name, SettingsTarget.FOLDER_LAYOUT.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_folder_layout),
-                    value = folderDisplayModeLabel(settings.folderDisplayMode),
-                    modifier = targetModifier.testTag("settings_folder_layout_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.FOLDER_LAYOUT },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.SHOW_FOLDER_CHATS_IN_ALL.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_show_folder_chats_in_all),
-                    subtitle = stringResource(R.string.settings_show_folder_chats_in_all_desc),
-                    checked = settings.showFolderChatsInAll,
-                    onCheckedChange = onShowFolderChatsInAll,
-                    switchTag = "settings_switch_show_folder_chats_in_all",
-                    enabled = settings.folderDisplayMode == FolderDisplayMode.TABS,
-                    disabledExplanation = stringResource(R.string.settings_show_folder_chats_in_all_disabled_explanation),
-                    modifier = targetModifier,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.CHAT_CARD_SHAPE.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_chat_card_shape),
-                    value = uiCornerStyleLabel(previewAppearance.chatCardCornerStyle, stringResource(R.string.settings_shape_radius, 16)),
-                    summary = stringResource(R.string.settings_chat_card_shape_desc),
-                    modifier = targetModifier.testTag("settings_chat_card_shape_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.CHAT_CARD_SHAPE },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.SEASONAL_WORDMARKS.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_seasonal_wordmarks),
-                    subtitle = stringResource(R.string.settings_seasonal_wordmarks_desc),
-                    checked = settings.seasonalWordmarksEnabled,
-                    onCheckedChange = onSeasonalWordmarksEnabled,
-                    switchTag = "settings_switch_seasonal_wordmarks",
-                    modifier = targetModifier,
-                )
-            }
-        }
-        SettingsGroup(title = stringResource(R.string.settings_appearance_messages_section)) {
-            SettingsTarget(target?.name, SettingsTarget.COLLAPSE_TITLE_BAR.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_collapse_title_bar),
-                    subtitle = stringResource(R.string.settings_collapse_title_bar_desc),
-                    checked = appearance.collapseTitleBar,
-                    onCheckedChange = onCollapseTitleBar,
-                    switchTag = "settings_switch_collapse_title_bar",
-                    modifier = targetModifier,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.MESSAGE_STYLE.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_density),
-                    value = densityLabel(previewDensity),
-                    modifier = targetModifier.testTag("settings_density_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.DENSITY },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.COMPOSER_STYLE.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_composer_style),
-                    value = composerStyleLabel(previewAppearance.composerStyle),
-                    summary = stringResource(R.string.settings_composer_style_desc),
-                    modifier = targetModifier.testTag("settings_composer_style_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.COMPOSER_STYLE },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.COMPOSER_CARET_TRAIL.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_composer_caret_trail),
-                    subtitle = stringResource(R.string.settings_composer_caret_trail_desc),
-                    checked = appearance.composerCaretTrailEnabled,
-                    onCheckedChange = onComposerCaretTrailEnabled,
-                    modifier = targetModifier,
-                    switchTag = "settings_composer_caret_trail_switch",
-                )
-            }
-            if (appearance.composerCaretTrailEnabled) {
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_composer_caret_trail_style),
-                    value = composerCaretTrailStyleLabel(appearance.composerCaretTrailStyle),
-                    modifier = Modifier.testTag("settings_composer_caret_trail_style_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.CARET_TRAIL_STYLE },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.TYPING_INDICATOR_PLACEMENT.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_typing_indicator_placement),
-                    value = typingIndicatorPlacementLabel(previewSettings.typingIndicatorPlacement),
-                    summary = stringResource(R.string.settings_typing_indicator_placement_desc),
-                    modifier = targetModifier.testTag("settings_typing_indicator_placement_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.TYPING_INDICATOR_PLACEMENT },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.INPUT_SHAPE.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_input_shape),
-                    value = uiCornerStyleLabel(previewAppearance.inputCornerStyle, inputShapeBaselineLabel(previewAppearance.composerStyle)),
-                    summary = stringResource(R.string.settings_input_shape_desc),
-                    modifier = targetModifier.testTag("settings_input_shape_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.INPUT_SHAPE },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.MEDIA_SHAPE.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_media_shape),
-                    value = uiCornerStyleLabel(previewAppearance.mediaCornerStyle, stringResource(R.string.settings_media_shape_baseline)),
-                    summary = stringResource(R.string.settings_media_shape_desc),
-                    modifier = targetModifier.testTag("settings_media_shape_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.MEDIA_SHAPE },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.TIMESTAMPS.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_show_timestamps),
-                    subtitle = stringResource(R.string.settings_show_timestamps_desc),
-                    checked = appearance.showTimestamps,
-                    onCheckedChange = {
-                        previewAppearance = previewAppearance.copy(showTimestamps = it)
-                        onShowTimestamps(it)
-                    },
-                    switchTag = "settings_switch_show_timestamps",
-                    modifier = targetModifier,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.TIME_FORMAT.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_time_format),
-                    value = timeFormatLabel(appearance.timeFormat, deviceUses24Hour),
-                    modifier = targetModifier.testTag("settings_time_format_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.TIME },
-                )
-            }
-            if (previewAppearance.timeFormat == TimeFormat.CUSTOM) {
-                OutlinedTextField(
-                    value = previewAppearance.customTimeFormatPattern,
-                    onValueChange = {
-                        previewAppearance = previewAppearance.copy(customTimeFormatPattern = it)
-                        onCustomTimeFormatPattern(it)
-                    },
-                    label = { Text(stringResource(R.string.settings_time_format)) },
-                    supportingText = { Text(stringResource(R.string.settings_time_format_custom_help)) },
-                    placeholder = { Text(stringResource(R.string.settings_time_format_custom_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("settings_time_format_custom_pattern"),
-                )
-                TimestampExample(previewAppearance, Modifier.padding(horizontal = 16.dp))
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.MESSAGE_SPACING.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_message_spacing),
-                    value = messageSpacingLabel(previewSpacing),
-                    modifier = targetModifier.testTag("settings_message_spacing_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.SPACING },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            AppearanceChatLayoutPreview(
-                settings = previewSettings,
-                appearance = previewAppearance,
-                customFontFile = customFontFile,
-                density = previewDensity,
-                messageSpacing = previewSpacing,
-                bubbleCorners = previewCorners,
-                chatShadowsEnabled = previewShadows,
-                tagPrefix = "settings_chat_preview_inline",
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
-        SettingsGroup(title = stringResource(R.string.settings_appearance_nicknames_section)) {
-            SettingsTarget(target?.name, SettingsTarget.CHANNEL_PREFIXES.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_channel_prefixes),
-                    subtitle = stringResource(R.string.settings_channel_prefixes_desc),
-                    checked = settings.showChannelPrefixes,
-                    onCheckedChange = onShowChannelPrefixes,
-                    switchTag = "settings_switch_channel_prefixes",
-                    modifier = targetModifier,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.NICK_COLORS.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_nick_colors),
-                    subtitle = stringResource(R.string.settings_nick_colors_desc),
-                    checked = settings.nickColorsEnabled,
-                    onCheckedChange = {
-                        previewSettings = previewSettings.copy(nickColorsEnabled = it)
-                        onNickColorsEnabled(it)
-                    },
-                    switchTag = "settings_switch_nick_colors",
-                    modifier = targetModifier,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.NICK_MENTION_STYLE.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_nick_mention_style),
-                    value = nickMentionStyleLabel(previewSettings.nickMentionStyle),
-                    summary = stringResource(R.string.settings_nick_mention_style_desc),
-                    modifier = targetModifier.testTag("settings_nick_mention_style_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.NICK_MENTION_STYLE },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.NICK_PALETTE.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_nick_palette),
-                    value = nickPaletteLabel(settings.nickColorPalette),
-                    summary =
-                        if (nickPaletteUsed) {
-                            stringResource(R.string.settings_nick_palette_desc)
-                        } else {
-                            stringResource(R.string.settings_nick_palette_disabled)
+
+            AppearanceSection.BUBBLES -> {
+                SettingsGroup {
+                    SettingsTarget(target?.name, SettingsTarget.BUBBLE_CORNERS.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_bubble_corners),
+                            value = bubbleCornerLabel(previewCorners),
+                            summary = stringResource(R.string.settings_bubble_corners_desc),
+                            modifier = targetModifier.testTag("settings_bubble_corner_picker"),
+                            onClick = { choiceSheet = AppearanceChoice.BUBBLES },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.BUBBLE_COLORS.name) { targetModifier ->
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_bubble_colors),
+                            summary = stringResource(R.string.settings_bubble_colors_desc),
+                            modifier = targetModifier.testTag("settings_bubble_color_picker"),
+                            onClick = { showBubbleColorSheet = true },
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SwitchRow(
+                        title = stringResource(R.string.settings_chat_shadows),
+                        subtitle = stringResource(R.string.settings_chat_shadows_desc),
+                        checked = previewShadows,
+                        onCheckedChange = {
+                            previewShadows = it
+                            previewAppearance = previewAppearance.copy(chatShadowsEnabled = it)
+                            onChatShadowsEnabled(it)
                         },
-                    enabled = nickPaletteUsed,
-                    modifier = targetModifier.testTag("settings_palette_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.PALETTE },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.NICK_OVERRIDES.name) { targetModifier ->
-                SettingsNavigationRow(
-                    icon = Icons.Outlined.ColorLens,
-                    title = stringResource(R.string.settings_nick_color_overrides),
-                    summary = stringResource(R.string.settings_nick_color_overrides_desc),
-                    value =
-                        pluralStringResource(
-                            R.plurals.settings_nick_count,
-                            settings.nickColorOverrides.size,
-                            settings.nickColorOverrides.size,
-                        ),
-                    modifier = targetModifier.testTag("settings_nick_color_overrides"),
-                    onClick = onOpenNickColors,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.NICKNAME_BACKGROUNDS.name) { targetModifier ->
-                SwitchRow(
-                    title = stringResource(R.string.settings_nickname_backgrounds),
-                    subtitle = stringResource(R.string.settings_nickname_backgrounds_desc),
-                    checked = previewAppearance.nicknameBackgroundsEnabled,
-                    onCheckedChange = {
-                        previewAppearance = previewAppearance.copy(nicknameBackgroundsEnabled = it)
-                        onNicknameBackgroundsEnabled(it)
-                    },
-                    switchTag = "settings_switch_nickname_backgrounds",
-                    modifier = targetModifier,
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.AVATAR_STYLE.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_avatar_style),
-                    value = avatarStyleLabel(settings.avatarStyle),
-                    modifier = targetModifier.testTag("settings_avatar_style_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.AVATAR },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.AVATAR_SHAPE.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_avatar_shape),
-                    value = avatarShapeLabel(previewAppearance.avatarShape),
-                    summary = stringResource(R.string.settings_avatar_shape_desc),
-                    modifier = targetModifier.testTag("settings_avatar_shape_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.AVATAR_SHAPE },
-                )
-            }
-        }
-        SettingsGroup(title = stringResource(R.string.settings_appearance_bubbles_section)) {
-            SettingsTarget(target?.name, SettingsTarget.BUBBLE_CORNERS.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_bubble_corners),
-                    value = bubbleCornerLabel(previewCorners),
-                    summary = stringResource(R.string.settings_bubble_corners_desc),
-                    modifier = targetModifier.testTag("settings_bubble_corner_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.BUBBLES },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.BUBBLE_COLORS.name) { targetModifier ->
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_bubble_colors),
-                    summary = stringResource(R.string.settings_bubble_colors_desc),
-                    modifier = targetModifier.testTag("settings_bubble_color_picker"),
-                    onClick = { showBubbleColorSheet = true },
-                )
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_chat_shadows),
-                subtitle = stringResource(R.string.settings_chat_shadows_desc),
-                checked = previewShadows,
-                onCheckedChange = {
-                    previewShadows = it
-                    previewAppearance = previewAppearance.copy(chatShadowsEnabled = it)
-                    onChatShadowsEnabled(it)
-                },
-                switchTag = "settings_switch_chat_shadows",
-            )
-            AppearanceChatLayoutPreview(
-                previewSettings,
-                previewAppearance,
-                customFontFile,
-                LayoutDensity.COMFORTABLE,
-                previewSpacing,
-                previewCorners,
-                previewShadows,
-                "settings_shadow_preview",
-                Modifier.padding(16.dp),
-            )
-        }
-        SettingsTarget(target?.name, SettingsTarget.WALLPAPER.name) { targetModifier ->
-            SettingsGroup(title = stringResource(R.string.settings_wallpaper), modifier = targetModifier) {
-                ChatWallpaperPicker(
-                    appearance = previewAppearance,
-                    onChange = {
-                        pendingWallpaper = it
-                        previewAppearance = previewAppearance.copy(wallpaper = it)
-                        onWallpaper(it)
-                    },
-                    onOpenWallpaperWorkshop = onOpenWallpaperWorkshop,
-                    onImportImage = onImportWallpaper,
-                    importedSelection = importedWallpaper,
-                    importing = wallpaperImporting,
-                )
-            }
-        }
-        SettingsTarget(target?.name, SettingsTarget.LAUNCHER_ICON.name) { targetModifier ->
-            SettingsGroup(title = stringResource(R.string.settings_app_icon_section), modifier = targetModifier) {
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_app_icon_section),
-                    value = stringResource(launcherIconLabelRes(appearance.launcherIcon)),
-                    modifier = Modifier.testTag("settings_app_icon_picker"),
-                    onClick = { choiceSheet = AppearanceChoice.LAUNCHER },
-                )
-            }
-        }
-        SettingsTarget(target?.name, SettingsTarget.SURFACE_EFFECTS.name) { targetModifier ->
-            SettingsGroup {
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_surface_effects),
-                    value = stringResource(if (previewAppearance.surfaceEffects.enabled) R.string.settings_surface_effects_on else R.string.settings_surface_effects_off),
-                    onClick = { onOpenSurfaceEffects(null) },
-                    modifier = targetModifier.testTag("settings_surface_effects"),
-                )
+                        switchTag = "settings_switch_chat_shadows",
+                    )
+                    AppearanceChatLayoutPreview(
+                        previewSettings,
+                        previewAppearance,
+                        customFontFile,
+                        LayoutDensity.COMFORTABLE,
+                        previewSpacing,
+                        previewCorners,
+                        previewShadows,
+                        "settings_shadow_preview",
+                        Modifier.padding(16.dp),
+                    )
+                }
             }
         }
     }
@@ -1221,6 +1312,81 @@ internal fun EmojiSetPickerContent(
         }
     }
 }
+
+private enum class AppearanceSection(
+    val title: Int,
+    val tag: String,
+    val icon: ImageVector,
+) {
+    THEME(R.string.settings_theme_section, "appearance_settings_theme", Icons.Outlined.Palette),
+    TEXT(R.string.settings_appearance_text_section, "appearance_settings_text", Icons.Outlined.TextFields),
+    CHAT_LIST(R.string.settings_appearance_chat_list_section, "appearance_settings_chat_list", Icons.Outlined.ViewAgenda),
+    MESSAGES(R.string.settings_appearance_messages_section, "appearance_settings_messages", Icons.Outlined.Forum),
+    NICKNAMES(R.string.settings_appearance_nicknames_section, "appearance_settings_nicknames", Icons.Outlined.PersonOutline),
+    BUBBLES(R.string.settings_appearance_bubbles_section, "appearance_settings_bubbles", Icons.Outlined.ChatBubbleOutline),
+}
+
+private fun SettingsTarget?.appearanceSection(): AppearanceSection? =
+    when (this) {
+        SettingsTarget.APPEARANCE,
+        SettingsTarget.THEME,
+        SettingsTarget.FOLLOW_SYSTEM,
+        SettingsTarget.TRUE_BLACK,
+        SettingsTarget.DYNAMIC_COLOR,
+        SettingsTarget.ADJUST_PALETTE_READABILITY,
+        SettingsTarget.THEME_TEXT_COLORS,
+        SettingsTarget.UI_ICON_SET,
+        SettingsTarget.LAUNCHER_ICON,
+        -> AppearanceSection.THEME
+
+        SettingsTarget.APP_FONT,
+        SettingsTarget.APPEARANCE_EMOJI,
+        SettingsTarget.UI_FONT_SIZE,
+        SettingsTarget.CONVERSATION_FONT_SIZE,
+        -> AppearanceSection.TEXT
+
+        SettingsTarget.FOLDER_LAYOUT,
+        SettingsTarget.SHOW_FOLDER_CHATS_IN_ALL,
+        SettingsTarget.CHAT_CARD_SHAPE,
+        SettingsTarget.SEASONAL_WORDMARKS,
+        -> AppearanceSection.CHAT_LIST
+
+        SettingsTarget.COLLAPSE_TITLE_BAR,
+        SettingsTarget.MESSAGE_STYLE,
+        SettingsTarget.COMPOSER_STYLE,
+        SettingsTarget.COMPOSER_CARET_TRAIL,
+        SettingsTarget.TYPING_INDICATOR_PLACEMENT,
+        SettingsTarget.INPUT_SHAPE,
+        SettingsTarget.MEDIA_SHAPE,
+        SettingsTarget.TIMESTAMPS,
+        SettingsTarget.TIME_FORMAT,
+        SettingsTarget.MESSAGE_SPACING,
+        -> AppearanceSection.MESSAGES
+
+        SettingsTarget.CHANNEL_PREFIXES,
+        SettingsTarget.NICK_COLORS,
+        SettingsTarget.NICK_MENTION_STYLE,
+        SettingsTarget.NICK_PALETTE,
+        SettingsTarget.NICK_OVERRIDES,
+        SettingsTarget.NICKNAME_BACKGROUNDS,
+        SettingsTarget.AVATAR_STYLE,
+        SettingsTarget.AVATAR_SHAPE,
+        -> AppearanceSection.NICKNAMES
+
+        SettingsTarget.BUBBLE_CORNERS,
+        SettingsTarget.BUBBLE_COLORS,
+        -> AppearanceSection.BUBBLES
+
+        else -> null
+    }
+
+@Composable
+private fun appearanceFontSummary(appearance: AppearanceConfig): String =
+    if (appearance.fontChoice == FontChoice.CUSTOM && appearance.customFontName.isNotBlank()) {
+        appearance.customFontName
+    } else {
+        fontChoiceLabel(appearance.fontChoice)
+    }
 
 private enum class AppearanceChoice { PALETTE, NICK_MENTION_STYLE, TYPING_INDICATOR_PLACEMENT, ICONS, FOLDER_LAYOUT, CHAT_CARD_SHAPE, DENSITY, COMPOSER_STYLE, CARET_TRAIL_STYLE, INPUT_SHAPE, MEDIA_SHAPE, AVATAR, AVATAR_SHAPE, TIME, SPACING, BUBBLES, LAUNCHER }
 

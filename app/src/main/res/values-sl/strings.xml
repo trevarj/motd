@@ -782,6 +782,10 @@
     <string name="palette_pair_summary">Svetlo: %1$s · Temno: %2$s</string>
     <string name="skip_splash_screen">Preskoči začetni zaslon</string>
     <string name="settings_surface_effects">Prosojnost in zameglitev</string>
+    <string name="settings_effects_global_section">Globalne nastavitve</string>
+    <string name="settings_effects_message_backgrounds_section">Ozadja sporočil</string>
+    <string name="settings_effects_interface_surfaces_section">Površine vmesnika</string>
+    <string name="settings_effects_surface_preview_hint">Izberite ime površine za njen predogled.</string>
     <string name="settings_surface_effects_desc">Neodvisna neprosojnost in zameglitev površin. Izklop onemogoči zameglitev in naredi vsa ozadja z neprosojnostjo nad nič povsem neprosojna, ne da bi spremenil shranjene vrednosti. Android 12 in novejši zamegli živo ozadje; starejše naprave ohranijo odtenek.</string>
     <string name="settings_surface_effects_on">Vklopljeno</string>
     <string name="settings_surface_effects_off">Izklopljeno</string>

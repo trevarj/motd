@@ -755,6 +755,10 @@
     <string name="palette_pair_summary">Clair : %1$s · Sombre : %2$s</string>
     <string name="skip_splash_screen">Ignorer l’écran de démarrage</string>
     <string name="settings_surface_effects">Transparence et flou</string>
+    <string name="settings_effects_global_section">Réglages globaux</string>
+    <string name="settings_effects_message_backgrounds_section">Arrière-plans des messages</string>
+    <string name="settings_effects_interface_surfaces_section">Surfaces de l’interface</string>
+    <string name="settings_effects_surface_preview_hint">Sélectionnez le nom d’une surface pour en afficher un aperçu.</string>
     <string name="settings_surface_effects_desc">L’opacité et le flou des surfaces se règlent séparément. Si l’option est désactivée, le flou est supprimé et les fonds dont l’opacité est non nulle deviennent opaques, sans modifier les valeurs enregistrées. À partir d’Android 12, l’arrière-plan est flouté en temps réel ; les appareils plus anciens conservent la teinte.</string>
     <string name="settings_surface_effects_on">Activé</string>
     <string name="settings_surface_effects_off">Désactivé</string>

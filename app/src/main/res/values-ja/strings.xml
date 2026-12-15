@@ -710,6 +710,10 @@
     <string name="palette_pair_summary">ライト: %1$s · ダーク: %2$s</string>
     <string name="skip_splash_screen">起動画面をスキップ</string>
     <string name="settings_surface_effects">透過とぼかし</string>
+    <string name="settings_effects_global_section">全体設定</string>
+    <string name="settings_effects_message_backgrounds_section">メッセージの背景</string>
+    <string name="settings_effects_interface_surfaces_section">画面の各部分</string>
+    <string name="settings_effects_surface_preview_hint">画面の各部分の名前を選ぶとプレビューが表示されます。</string>
     <string name="settings_surface_effects_desc">画面の各部分ごとに不透明度とぼかしを設定できます。オフにすると、保存値はそのままで、ぼかしが無効になり、不透明度が 0 より大きい背景は不透明になります。Android 12 以降では背後の表示がリアルタイムでぼけます。以前のバージョンでは背景色だけが適用されます。</string>
     <string name="settings_surface_effects_on">オン</string>
     <string name="settings_surface_effects_off">オフ</string>

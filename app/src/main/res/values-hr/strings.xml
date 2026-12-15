@@ -755,6 +755,10 @@
     <string name="palette_pair_summary">Svijetlo: %1$s · Tamno: %2$s</string>
     <string name="skip_splash_screen">Preskoči početni zaslon</string>
     <string name="settings_surface_effects">Prozirnost i zamućenje</string>
+    <string name="settings_effects_global_section">Globalne postavke</string>
+    <string name="settings_effects_message_backgrounds_section">Pozadine poruka</string>
+    <string name="settings_effects_interface_surfaces_section">Površine sučelja</string>
+    <string name="settings_effects_surface_preview_hint">Odaberite naziv površine za prikaz pretpregleda.</string>
     <string name="settings_surface_effects_desc">Zasebne postavke neprozirnosti i zamućenja površina. Isključivanjem se uklanja zamućenje, a sve podloge s neprozirnošću većom od nule postaju potpuno neprozirne, bez promjene spremljenih vrijednosti. Na Androidu 12 i novijim verzijama zamućuje se sadržaj iza površine, a na starijim uređajima ostaje nijansa.</string>
     <string name="settings_surface_effects_on">Uključeno</string>
     <string name="settings_surface_effects_off">Isključeno</string>

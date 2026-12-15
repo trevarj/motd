@@ -734,6 +734,10 @@
     <string name="palette_pair_summary">Vaalea: %1$s · Tumma: %2$s</string>
     <string name="skip_splash_screen">Ohita aloitusnäyttö</string>
     <string name="settings_surface_effects">Läpinäkyvyys ja sumennus</string>
+    <string name="settings_effects_global_section">Yleiset asetukset</string>
+    <string name="settings_effects_message_backgrounds_section">Viestien taustat</string>
+    <string name="settings_effects_interface_surfaces_section">Käyttöliittymän pinnat</string>
+    <string name="settings_effects_surface_preview_hint">Esikatsele pintaa valitsemalla sen nimi.</string>
     <string name="settings_surface_effects_desc">Pintojen peittävyyttä ja sumennusta voi säätää erikseen. Pois kytkeminen poistaa sumennuksen ja tekee näkyvistä taustoista peittäviä muuttamatta tallennettuja arvoja. Android 12 ja uudemmat sumentavat elävän taustan. Vanhemmissa laitteissa näkyy vain taustasävy.</string>
     <string name="settings_surface_effects_on">Käytössä</string>
     <string name="settings_surface_effects_off">Pois käytöstä</string>

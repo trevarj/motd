@@ -779,6 +779,10 @@
     <string name="palette_pair_summary">Světlá: %1$s · Tmavá: %2$s</string>
     <string name="skip_splash_screen">Přeskočit úvodní obrazovku</string>
     <string name="settings_surface_effects">Průhlednost a rozostření</string>
+    <string name="settings_effects_global_section">Globální nastavení</string>
+    <string name="settings_effects_message_backgrounds_section">Pozadí zpráv</string>
+    <string name="settings_effects_interface_surfaces_section">Plochy rozhraní</string>
+    <string name="settings_effects_surface_preview_hint">Výběrem názvu plochy zobrazíte její náhled.</string>
     <string name="settings_surface_effects_desc">Krytí a rozostření ploch lze nastavit nezávisle. Po vypnutí se rozostření deaktivuje a podklady s nenulovým krytím budou neprůhledné. Uložené hodnoty se nezmění. Android 12 a novější rozostřuje živé pozadí, na starších zařízeních zůstává barevný odstín.</string>
     <string name="settings_surface_effects_on">Zapnuto</string>
     <string name="settings_surface_effects_off">Vypnuto</string>

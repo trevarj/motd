@@ -2,15 +2,21 @@ package io.github.trevarj.motd.ui.settings
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,6 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +48,7 @@ import io.github.trevarj.motd.ui.components.rememberSurfaceBackdropSource
 import io.github.trevarj.motd.ui.components.surfaceBackdrop
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.LocalSurfaceEffects
+import io.github.trevarj.motd.ui.theme.UiIcon
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 internal fun surfaceEffectTitle(surface: EffectSurface): Int =
@@ -140,7 +150,7 @@ internal fun SurfaceEffectsSettingsContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    SettingsGroup {
+                    SettingsGroup(title = stringResource(R.string.settings_effects_global_section)) {
                         SettingsTarget(target?.name, SettingsTarget.SURFACE_EFFECTS.name) { modifier ->
                             SwitchRow(stringResource(R.string.settings_surface_effects_master), stringResource(R.string.settings_surface_effects_desc), draft.surfaceEffects.enabled, {
                                 draft = draft.copy(surfaceEffects = draft.surfaceEffects.copy(enabled = it))
@@ -160,7 +170,7 @@ internal fun SurfaceEffectsSettingsContent(
                     }
                 }
                 item {
-                    SettingsGroup(title = stringResource(R.string.settings_appearance_messages_section)) {
+                    SettingsGroup(title = stringResource(R.string.settings_effects_message_backgrounds_section)) {
                         AppearanceChatLayoutPreview(settings, draft, customFontFile, settings.layoutDensity, draft.messageSpacing, draft.bubbleCornerStyle, draft.chatShadowsEnabled, "settings_effects_message_preview")
                         SettingsTarget(target?.name, SettingsTarget.MESSAGE_BACKGROUND_OPACITY.name) { modifier ->
                             MessageBackgroundOpacitySlider(draft.messageBackgroundOpacityPercent, { editOpacity(null, it) }, modifier)
@@ -168,6 +178,17 @@ internal fun SurfaceEffectsSettingsContent(
                         SettingsTarget(target?.name, SettingsTarget.MESSAGE_BACKGROUND_BLUR.name) { modifier ->
                             MessageBackgroundBlurSlider(draft.messageBackgroundBlur, { editBlur(null, it) }, modifier)
                         }
+                    }
+                }
+                item {
+                    Column {
+                        SectionHeader(stringResource(R.string.settings_effects_interface_surfaces_section))
+                        Text(
+                            stringResource(R.string.settings_effects_surface_preview_hint),
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 stickyHeader {
@@ -179,15 +200,12 @@ internal fun SurfaceEffectsSettingsContent(
                     val title = stringResource(surfaceEffectTitle(surface))
                     val value = draft.surfaceEffects[surface]
                     SettingsGroup {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { selected = surface }
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
-                                .testTag("surface_${surface.name.lowercase()}_select"),
-                        ) {
-                            SectionHeader(title)
-                        }
+                        SurfacePreviewSelection(
+                            title = title,
+                            selected = selected == surface,
+                            onSelect = { selected = surface },
+                            modifier = Modifier.testTag("surface_${surface.name.lowercase()}_select"),
+                        )
                         BackingSlider(value.opacityPercent, {
                             selected = surface
                             editOpacity(surface, it)
@@ -200,6 +218,39 @@ internal fun SurfaceEffectsSettingsContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SurfacePreviewSelection(
+    title: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface
+    Row(
+        modifier
+            .fillMaxWidth()
+            .then(if (selected) Modifier.background(colors.secondaryContainer) else Modifier)
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.Button, onClick = onSelect)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleSmall,
+            color = contentColor,
+        )
+        UiIcon(
+            if (selected) Icons.Filled.Check else Icons.Outlined.Visibility,
+            contentDescription = null,
+            tint = contentColor,
+        )
     }
 }
 

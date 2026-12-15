@@ -733,6 +733,10 @@
     <string name="settings_search_keywords_wallpaper">arka plan resim çizim dış çizgi renk tonu renk çarkı duvar kâğıdı atölye desen simge <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">Açık: %1$s · Koyu: %2$s</string>
     <string name="skip_splash_screen">Açılış ekranını atla</string>
+    <string name="settings_effects_global_section">Genel ayarlar</string>
+    <string name="settings_effects_message_backgrounds_section">Mesaj arka planları</string>
+    <string name="settings_effects_interface_surfaces_section">Arayüz yüzeyleri</string>
+    <string name="settings_effects_surface_preview_hint">Bir yüzeyi önizlemek için adını seçin.</string>
     <string name="settings_surface_effects">Saydamlık ve bulanıklık</string>
     <string name="settings_surface_effects_desc">Yüzey opaklığı ve bulanıklığı birbirinden bağımsız ayarlanır. Kapalıyken bulanıklık devre dışı kalır ve opaklığı sıfırdan büyük olan arka planlar tamamen opak görünür. Kayıtlı değerler değişmez. Android 12 ve sonraki sürümlerde canlı arka plan bulanıklaştırılır; eski cihazlarda renk tonu korunur.</string>
     <string name="settings_surface_effects_on">Açık</string>

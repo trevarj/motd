@@ -4,6 +4,10 @@
     <string name="palette_pair_summary">Light: %1$s · Dark: %2$s</string>
     <string name="skip_splash_screen">Skip splash screen</string>
     <string name="settings_surface_effects">Transparency and Blur</string>
+    <string name="settings_effects_global_section">Global Controls</string>
+    <string name="settings_effects_message_backgrounds_section">Message Backgrounds</string>
+    <string name="settings_effects_interface_surfaces_section">Interface Surfaces</string>
+    <string name="settings_effects_surface_preview_hint">Select a surface name to preview it.</string>
     <string name="settings_surface_effects_desc">Independent surface opacity and blur. Off disables blur and makes nonzero backings opaque without changing saved values. Android 12+ blurs the live backdrop; older devices keep the tint.</string>
     <string name="settings_surface_effects_on">On</string>
     <string name="settings_surface_effects_off">Off</string>

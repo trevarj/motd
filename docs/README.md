@@ -94,7 +94,7 @@ the content, or arbitrary data hidden inside compressed samples.
 
 ## Emoji sets
 
-Appearance → Emoji set offers System (the default), Noto Emoji, OpenMoji, and
+Appearance → Text & Font → Emoji Set offers System (the default), Noto Emoji, OpenMoji, and
 Twemoji, independently of the text font. Nothing downloads automatically.
 Download & use fetches a verified font from its fixed upstream source; installed
 sets work offline. No chat content is sent, but GitHub's download servers receive
@@ -128,7 +128,7 @@ other apps and opens the chat and composer without leaving the current app.
 can bubble. Named conversations may also appear as system shortcuts. Generic
 previews disable bubbles, and enabling bubbles doesn’t turn on new message alerts.
 
-**Appearance → App icon** defaults to **Mono** when no choice is saved. **Teal
+**Appearance → Theme → App Icon** defaults to **Mono** when no choice is saved. **Teal
 ceramic** and the other variants change the launcher icon. The launcher may take
 a moment to refresh, and Android’s themed icons can make color variants look
 alike. If the app drawer shows the selected icon but the Home screen does not,
@@ -165,7 +165,7 @@ Tajikistan, Turkmenistan, and Uzbekistan, the Santa hat stays from December 20
 through January 8, including alongside the New Year sparkler. Regional eligibility
 uses the Android system locale's region, not location permissions.
 With system animations off, tapping shows a still effect.
-Turn all of these off in **Settings → Appearance → Chat list → Seasonal Easter eggs**.
+Turn all of these off in **Settings → Appearance → Chat List → Seasonal Easter eggs**.
 
 Comfortable chat sends grow the actual formatted message bubble from the composer
 over a 500ms morph, keeping its body and metadata aligned through the landing.
@@ -230,7 +230,7 @@ strip. On the right, 56dp floating buttons stack conversation actions, Back, and
 latest from top to bottom with 8dp gaps; Back is separate from the actions menu
 and appears only where Back navigation is available. Latest restores the full
 toolbar. Large accessibility text can grow the strip rather than being clipped.
-Appearance → Messages & input → Collapse title bar can keep the full toolbar and
+Appearance → Messages & Input → Collapse title bar can keep the full toolbar and
 its menu in place while reading older messages; the latest-message button remains available.
 History refreshes preserve the already-loaded bounded window around a parked
 reader, so collapsed presence runs do not replace painted messages with placeholders.

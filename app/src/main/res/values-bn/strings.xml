@@ -731,6 +731,10 @@
     <string name="palette_pair_summary">হালকা: %1$s · গাঢ়: %2$s</string>
     <string name="skip_splash_screen">শুরুর পর্দা এড়িয়ে যান</string>
     <string name="settings_surface_effects">স্বচ্ছতা ও ঝাপসা প্রভাব</string>
+    <string name="settings_effects_global_section">সামগ্রিক নিয়ন্ত্রণ</string>
+    <string name="settings_effects_message_backgrounds_section">বার্তার পটভূমি</string>
+    <string name="settings_effects_interface_surfaces_section">ইন্টারফেসের অংশ</string>
+    <string name="settings_effects_surface_preview_hint">প্রিভিউ দেখতে ইন্টারফেসের কোনো অংশের নাম বেছে নিন।</string>
     <string name="settings_surface_effects_desc">ইন্টারফেসের প্রতিটি অংশের অস্বচ্ছতা ও ঝাপসা প্রভাব আলাদাভাবে সেট করা যায়। বন্ধ করলে ঝাপসা প্রভাব বন্ধ হয় এবং পটভূমির অস্বচ্ছতা শূন্যের বেশি হলে তা পুরোপুরি অস্বচ্ছ হয়। সংরক্ষিত মান বদলায় না। Android 12 ও পরের সংস্করণে চলমান পটভূমি ঝাপসা হয়; পুরোনো ডিভাইসে রঙের আভা বজায় থাকে।</string>
     <string name="settings_surface_effects_on">চালু</string>
     <string name="settings_surface_effects_off">বন্ধ</string>

@@ -731,6 +731,10 @@
     <string name="palette_pair_summary">लाइट: %1$s · डार्क: %2$s</string>
     <string name="skip_splash_screen">स्टार्टअप स्क्रीन छोड़ें</string>
     <string name="settings_surface_effects">पारदर्शिता और ब्लर</string>
+    <string name="settings_effects_global_section">सभी चैट के लिए कंट्रोल</string>
+    <string name="settings_effects_message_backgrounds_section">मैसेज की बैकग्राउंड</string>
+    <string name="settings_effects_interface_surfaces_section">इंटरफ़ेस के हिस्से</string>
+    <string name="settings_effects_surface_preview_hint">प्रीव्यू देखने के लिए इंटरफ़ेस के किसी हिस्से का नाम चुनें।</string>
     <string name="settings_surface_effects_desc">इंटरफ़ेस के हर हिस्से की अपारदर्शिता और ब्लर अलग-अलग सेट करें। बंद करने पर ब्लर हट जाता है और शून्य से ज़्यादा अपारदर्शिता वाली बैकग्राउंड पूरी तरह अपारदर्शी हो जाती हैं। सेव की गई वैल्यू नहीं बदलतीं। Android 12 और उसके बाद के वर्शन में पीछे का लाइव कॉन्टेंट ब्लर होता है। पुराने डिवाइस पर रंग की परत बनी रहती है।</string>
     <string name="settings_surface_effects_on">चालू</string>
     <string name="settings_surface_effects_off">बंद</string>

@@ -757,6 +757,10 @@
     <string name="settings_search_keywords_wallpaper">רקע תמונה ציור קו מתאר גוון גלגל צבעים טפט סדנה דוגמה סמל <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">בהיר: %1$s · כהה: %2$s</string>
     <string name="skip_splash_screen">דילוג על מסך הפתיחה</string>
+    <string name="settings_effects_global_section">הגדרות כלליות</string>
+    <string name="settings_effects_message_backgrounds_section">רקעי הודעות</string>
+    <string name="settings_effects_interface_surfaces_section">משטחי הממשק</string>
+    <string name="settings_effects_surface_preview_hint">כדי להציג תצוגה מקדימה של משטח, יש לבחור את שמו.</string>
     <string name="settings_surface_effects">שקיפות וטשטוש</string>
     <string name="settings_surface_effects_desc">אטימות וטשטוש נפרדים לכל משטח. כיבוי מבטל את הטשטוש והופך רקעים שאינם שקופים לגמרי לאטומים, בלי לשנות ערכים שמורים. ב-Android 12 ואילך הרקע החי מיטשטש. במכשירים ישנים הגוון נשמר.</string>
     <string name="settings_surface_effects_on">מופעל</string>

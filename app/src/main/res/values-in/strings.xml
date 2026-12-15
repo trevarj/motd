@@ -707,6 +707,10 @@
     <string name="palette_pair_summary">Terang: %1$s · Gelap: %2$s</string>
     <string name="skip_splash_screen">Lewati layar pembuka</string>
     <string name="settings_surface_effects">Transparansi dan efek buram</string>
+    <string name="settings_effects_global_section">Kontrol global</string>
+    <string name="settings_effects_message_backgrounds_section">Latar pesan</string>
+    <string name="settings_effects_interface_surfaces_section">Permukaan antarmuka</string>
+    <string name="settings_effects_surface_preview_hint">Pilih nama permukaan untuk melihat pratinjaunya.</string>
     <string name="settings_surface_effects_desc">Opasitas dan efek buram permukaan diatur secara terpisah. Jika dinonaktifkan, efek buram dimatikan dan latar dengan opasitas di atas nol menjadi sepenuhnya legap tanpa mengubah setelan yang tersimpan. Android 12 ke atas memburamkan latar secara langsung; perangkat lama tetap menampilkan rona warna.</string>
     <string name="settings_surface_effects_on">Aktif</string>
     <string name="settings_surface_effects_off">Nonaktif</string>

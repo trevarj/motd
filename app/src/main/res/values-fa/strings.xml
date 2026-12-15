@@ -733,6 +733,10 @@
     <string name="settings_search_keywords_wallpaper">پس‌زمینه تصویر رسم خط دور ته‌رنگ چرخهٔ رنگ کارگاه پس‌زمینه الگو نماد <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">روشن: %1$s · تیره: %2$s</string>
     <string name="skip_splash_screen">رد کردن صفحهٔ آغازین</string>
+    <string name="settings_effects_global_section">تنظیمات کلی</string>
+    <string name="settings_effects_message_backgrounds_section">پس‌زمینه‌های پیام‌ها</string>
+    <string name="settings_effects_interface_surfaces_section">سطوح رابط کاربری</string>
+    <string name="settings_effects_surface_preview_hint">برای دیدن پیش‌نمایش یک سطح، نام آن را انتخاب کنید.</string>
     <string name="settings_surface_effects">شفافیت و تاری</string>
     <string name="settings_surface_effects_desc">کدری و تاری هر سطح جداگانه تنظیم می‌شود. در حالت خاموش، تاری غیرفعال و پس‌زمینه‌های دارای کدری غیرصفر کاملاً کدر می‌شوند، بدون اینکه مقادیر ذخیره‌شده تغییر کند. Android 12 و بالاتر محتوای پشت سطح را زنده تار می‌کند؛ دستگاه‌های قدیمی‌تر ته‌رنگ را نگه می‌دارند.</string>
     <string name="settings_surface_effects_on">روشن</string>

@@ -734,6 +734,10 @@
     <string name="palette_pair_summary">Lyst: %1$s · Mørkt: %2$s</string>
     <string name="skip_splash_screen">Hopp over oppstartsskjermen</string>
     <string name="settings_surface_effects">Gjennomsiktighet og uskarphet</string>
+    <string name="settings_effects_global_section">Globale innstillinger</string>
+    <string name="settings_effects_message_backgrounds_section">Meldingsbakgrunner</string>
+    <string name="settings_effects_interface_surfaces_section">Flater i grensesnittet</string>
+    <string name="settings_effects_surface_preview_hint">Velg navnet på en flate for å forhåndsvise den.</string>
     <string name="settings_surface_effects_desc">Juster dekkgrad og uskarphet for hver flate uavhengig av hverandre. Når dette er av, fjernes uskarpheten, og alle bakgrunner med dekkgrad over null blir helt ugjennomsiktige uten at de lagrede verdiene endres. På Android 12 og nyere blir innholdet bak flatene gjort uskarpt i sanntid. På eldre enheter beholdes fargetonen.</string>
     <string name="settings_surface_effects_on">På</string>
     <string name="settings_surface_effects_off">Av</string>

@@ -755,6 +755,10 @@
     <string name="palette_pair_summary">Deschisă: %1$s · Întunecată: %2$s</string>
     <string name="skip_splash_screen">Omite ecranul de pornire</string>
     <string name="settings_surface_effects">Transparență și estompare</string>
+    <string name="settings_effects_global_section">Setări globale</string>
+    <string name="settings_effects_message_backgrounds_section">Fundalurile mesajelor</string>
+    <string name="settings_effects_interface_surfaces_section">Suprafețele interfeței</string>
+    <string name="settings_effects_surface_preview_hint">Selectează numele unei suprafețe pentru a o previzualiza.</string>
     <string name="settings_surface_effects_desc">Opacitatea și estomparea suprafețelor se reglează separat. Dezactivarea oprește estomparea și face opace fundalurile cu opacitate mai mare decât zero, fără a modifica valorile salvate. Pe Android 12 sau mai nou, conținutul din fundal este estompat în timp real. Pe dispozitivele mai vechi se păstrează nuanța.</string>
     <string name="settings_surface_effects_on">Activat</string>
     <string name="settings_surface_effects_off">Dezactivat</string>

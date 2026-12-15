@@ -730,6 +730,10 @@
     <string name="settings_search_keywords_wallpaper">پس منظر تصویر ڈرائنگ خاکہ رنگت رنگوں کا پہیہ وال پیپر ورکشاپ پیٹرن آئیکن <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">روشن: %1$s · تاریک: %2$s</string>
     <string name="skip_splash_screen">ابتدائی اسکرین چھوڑ دیں</string>
+    <string name="settings_effects_global_section">عمومی ترتیبات</string>
+    <string name="settings_effects_message_backgrounds_section">پیغامات کے پس منظر</string>
+    <string name="settings_effects_interface_surfaces_section">انٹرفیس کی سطحیں</string>
+    <string name="settings_effects_surface_preview_hint">کسی سطح کا پیش منظر دیکھنے کے لیے اس کا نام منتخب کریں۔</string>
     <string name="settings_surface_effects">شفافیت اور دھندلاہٹ</string>
     <string name="settings_surface_effects_desc">سطح کی غیر شفافیت اور دھندلاہٹ الگ الگ مقرر کریں۔ بند کرنے سے دھندلاہٹ ختم ہو جاتی ہے اور جن پس منظروں کی غیر شفافیت صفر سے زیادہ ہے وہ مکمل غیر شفاف ہو جاتے ہیں۔ محفوظ قدریں نہیں بدلتیں۔ Android 12 اور بعد کے ورژن میں متحرک پس منظر دھندلا دکھتا ہے؛ پرانی ڈیوائسز پر رنگ کی جھلک برقرار رہتی ہے۔</string>
     <string name="settings_surface_effects_on">چالو</string>

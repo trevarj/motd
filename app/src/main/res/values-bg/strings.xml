@@ -730,6 +730,10 @@
     <string name="settings_search_keywords_wallpaper">фон изображение рисунка контур оттенък цветови кръг тапет работилница шарка икона <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="palette_pair_summary">Светла: %1$s · Тъмна: %2$s</string>
     <string name="skip_splash_screen">Пропускане на стартовия екран</string>
+    <string name="settings_effects_global_section">Общи настройки</string>
+    <string name="settings_effects_message_backgrounds_section">Фонове на съобщенията</string>
+    <string name="settings_effects_interface_surfaces_section">Панели на интерфейса</string>
+    <string name="settings_effects_surface_preview_hint">Изберете панел по име, за да видите как изглежда.</string>
     <string name="settings_surface_effects">Прозрачност и замъгляване</string>
     <string name="settings_surface_effects_desc">Непрозрачността и замъгляването на панелите се настройват отделно. При изключване замъгляването спира, а фоновете с ненулева непрозрачност стават напълно непрозрачни, без промяна на запазените стойности. Android 12 и по-нови версии замъгляват динамичния фон, а по-старите устройства запазват оттенъка.</string>
     <string name="settings_surface_effects_on">Вкл.</string>

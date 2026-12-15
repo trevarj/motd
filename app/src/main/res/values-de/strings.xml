@@ -731,6 +731,10 @@
     <string name="palette_pair_summary">Hell: %1$s · Dunkel: %2$s</string>
     <string name="skip_splash_screen">Startbildschirm überspringen</string>
     <string name="settings_surface_effects">Transparenz und Unschärfe</string>
+    <string name="settings_effects_global_section">Globale Einstellungen</string>
+    <string name="settings_effects_message_backgrounds_section">Nachrichtenhintergründe</string>
+    <string name="settings_effects_interface_surfaces_section">Flächen der Benutzeroberfläche</string>
+    <string name="settings_effects_surface_preview_hint">Wähle den Namen einer Fläche aus, um ihre Vorschau anzuzeigen.</string>
     <string name="settings_surface_effects_desc">Deckkraft und Unschärfe lassen sich für jede Fläche separat einstellen. Ist die Funktion aus, entfällt die Unschärfe und Hintergründe mit einer Deckkraft über null werden undurchsichtig. Gespeicherte Werte bleiben unverändert. Ab Android 12 wird der Live-Hintergrund weichgezeichnet; ältere Geräte behalten die Einfärbung bei.</string>
     <string name="settings_surface_effects_on">An</string>
     <string name="settings_surface_effects_off">Aus</string>

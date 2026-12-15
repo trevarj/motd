@@ -731,6 +731,10 @@
     <string name="palette_pair_summary">Licht: %1$s · Donker: %2$s</string>
     <string name="skip_splash_screen">Opstartscherm overslaan</string>
     <string name="settings_surface_effects">Transparantie en vervaging</string>
+    <string name="settings_effects_global_section">Globale instellingen</string>
+    <string name="settings_effects_message_backgrounds_section">Berichtachtergronden</string>
+    <string name="settings_effects_interface_surfaces_section">Oppervlakken van de interface</string>
+    <string name="settings_effects_surface_preview_hint">Selecteer de naam van een oppervlak om een voorbeeld te zien.</string>
     <string name="settings_surface_effects_desc">Stel dekking en vervaging per oppervlak afzonderlijk in. Als deze functie uitstaat, verdwijnt de vervaging en worden achtergronden met een dekking boven nul volledig ondoorzichtig, zonder de opgeslagen waarden te wijzigen. Vanaf Android 12 wordt de live achtergrond vervaagd. Oudere apparaten behouden de tint.</string>
     <string name="settings_surface_effects_on">Aan</string>
     <string name="settings_surface_effects_off">Uit</string>

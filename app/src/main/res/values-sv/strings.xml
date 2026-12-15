@@ -731,6 +731,10 @@
     <string name="palette_pair_summary">Ljust: %1$s · Mörkt: %2$s</string>
     <string name="skip_splash_screen">Hoppa över startskärmen</string>
     <string name="settings_surface_effects">Genomskinlighet och oskärpa</string>
+    <string name="settings_effects_global_section">Globala inställningar</string>
+    <string name="settings_effects_message_backgrounds_section">Meddelandebakgrunder</string>
+    <string name="settings_effects_interface_surfaces_section">Ytor i gränssnittet</string>
+    <string name="settings_effects_surface_preview_hint">Välj namnet på en yta för att förhandsvisa den.</string>
     <string name="settings_surface_effects_desc">Opacitet och oskärpa kan ställas in separat för ytorna. När funktionen är avstängd inaktiveras oskärpan och alla bakgrundslager med opacitet över noll blir helt ogenomskinliga utan att sparade värden ändras. På Android 12 och senare får innehållet bakom ytan oskärpa i realtid. Äldre enheter behåller toningen.</string>
     <string name="settings_surface_effects_on">På</string>
     <string name="settings_surface_effects_off">Av</string>
