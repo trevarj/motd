@@ -211,7 +211,19 @@ internal object SettingsTargetNavType : NavType<SettingsTarget?>(isNullableAllow
 
 @Keep
 @Serializable
-enum class NetworkSettingsTarget { CONNECTION, AUTHENTICATION, OBFUSCATION, AVATAR, TOOLS }
+enum class NetworkSettingsTarget {
+    CONNECTION,
+    AUTHENTICATION,
+    OBFUSCATION,
+    TRUSTED_FILE_HOST,
+    AVATAR,
+    HISTORY,
+    TOOLS,
+    SERVER_MESSAGES,
+    SOJU_NETWORKS,
+    SOJU_CHANNELS,
+    UPSTREAM_SIGN_IN,
+}
 
 // Settings category sub-screens (reached from the top-level Settings list).
 @Serializable data class AppearanceSettingsRoute(
@@ -319,6 +331,7 @@ enum class ChatSoundCue { SEND, RECEIVE }
 
 @Serializable data class NetworkToolsRoute(
     val networkId: Long,
+    val highlightPrivacy: Boolean = false,
 )
 
 @Serializable data class SearchRoute(
@@ -389,9 +402,15 @@ data class NotificationTarget(
     val prefillTls: Boolean = true,
 )
 
+@Keep
+@Serializable
+enum class BouncerPanel { NETWORKS, CHANNELS, UPSTREAM_SIGN_IN, ADMIN, CONSOLE }
+
 @Serializable data class BouncerNetworksRoute(
     val rootNetworkId: Long,
     val importAllByDefault: Boolean = false,
+    val panel: BouncerPanel = BouncerPanel.NETWORKS,
+    val highlightPanel: Boolean = false,
 )
 
 @Serializable data class ChannelListRoute(

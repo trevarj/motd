@@ -103,6 +103,7 @@ import io.github.trevarj.motd.ui.settings.WallpaperWorkshopScreen
 import io.github.trevarj.motd.ui.settings.addnetwork.AddNetworkScreen
 import io.github.trevarj.motd.ui.settings.addnetwork.AddNetworkViewModel
 import io.github.trevarj.motd.ui.settings.bouncer.BouncerNetworksScreen
+import io.github.trevarj.motd.ui.settings.bouncer.BouncerNetworksViewModel
 import io.github.trevarj.motd.ui.settings.labs.AiLabsScreen
 import io.github.trevarj.motd.ui.settings.labs.AiModelLibraryScreen
 import io.github.trevarj.motd.ui.settings.labs.GestureMenuEditorScreen
@@ -615,6 +616,7 @@ internal fun MotdNavGraph(
                 target = entry.toRoute<NetworksSettingsRoute>().target,
                 onBack = { navController.popBackStack() },
                 onOpenNetwork = { navController.navigate(NetworkSettingsRoute(it)) },
+                onOpenSojuNetworks = { navController.navigate(BouncerNetworksRoute(it, panel = BouncerPanel.NETWORKS)) },
                 onOpenAddNetwork = { navController.navigate(AddNetworkRoute()) },
                 onScanInvite = { navController.navigate(QrInviteScannerRoute) },
             )
@@ -682,8 +684,10 @@ internal fun MotdNavGraph(
                 networkId = route.networkId,
                 target = route.target,
                 onBack = { navController.popBackStack() },
-                // Round 5: soju root -> bouncer manager; "Server messages" -> the SERVER buffer.
-                onOpenBouncerNetworks = { navController.navigate(BouncerNetworksRoute(it)) },
+                onOpenBouncerNetworks = { navController.navigate(BouncerNetworksRoute(it, panel = BouncerPanel.NETWORKS)) },
+                onOpenBouncerPanel = { id, panel -> navController.navigate(BouncerNetworksRoute(id, panel = panel)) },
+                onOpenParent = { navController.navigate(NetworkSettingsRoute(it)) },
+                onOpenPushDelivery = { navController.navigate(DeliverySettingsRoute(SettingsTarget.UNIFIED_PUSH)) },
                 onOpenBuffer = { openRelatedConversation(ChatRoute(it)) },
                 onOpenNetworkTools = { navController.navigate(NetworkToolsRoute(it)) },
                 onOpenAccountSetup = { navController.navigate(AccountSetupRoute(it)) },
@@ -694,14 +698,14 @@ internal fun MotdNavGraph(
             ProfileEditorScreen(
                 target = ProfileTarget.Self(entry.toRoute<UserProfileRoute>().networkId),
                 onBack = { navController.popBackStack() },
-                onOpenNetworkSettings = { navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.CONNECTION)) },
+                onOpenNetworkSettings = { navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.TRUSTED_FILE_HOST)) },
             )
         }
         composable<ChannelProfileRoute> { entry ->
             ProfileEditorScreen(
                 target = ProfileTarget.Channel(entry.toRoute<ChannelProfileRoute>().bufferId),
                 onBack = { navController.popBackStack() },
-                onOpenNetworkSettings = { navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.CONNECTION)) },
+                onOpenNetworkSettings = { navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.TRUSTED_FILE_HOST)) },
             )
         }
         composable<NetworkToolsRoute> { entry ->
@@ -709,6 +713,7 @@ internal fun MotdNavGraph(
             NetworkToolsScreen(
                 networkId = route.networkId,
                 onBack = { navController.popBackStack() },
+                highlightPrivacy = route.highlightPrivacy,
             )
         }
         composable<SearchRoute> { entry ->
@@ -764,7 +769,7 @@ internal fun MotdNavGraph(
                 onCreateInvite = { navController.navigate(CreateInviteRoute(it)) },
                 onOpenChannelProfile = { navController.navigate(ChannelProfileRoute(it)) },
                 onOpenNetworkSettings = {
-                    navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.CONNECTION))
+                    navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.TRUSTED_FILE_HOST))
                 },
                 onOpenNetworkTools = { navController.navigate(NetworkToolsRoute(it)) },
             )
@@ -861,10 +866,21 @@ internal fun MotdNavGraph(
         }
         composable<BouncerNetworksRoute> { entry ->
             val route = entry.toRoute<BouncerNetworksRoute>()
+            val accountEntry =
+                remember(entry, navController) {
+                    navController.previousBackStackEntry?.takeIf {
+                        it.destination.hasRoute<NetworkSettingsRoute>() && it.toRoute<NetworkSettingsRoute>().networkId == route.rootNetworkId
+                    }
+                }
+            val viewModel: BouncerNetworksViewModel = hiltViewModel(accountEntry ?: entry)
             BouncerNetworksScreen(
                 rootNetworkId = route.rootNetworkId,
                 importAllByDefault = route.importAllByDefault,
+                panel = route.panel,
+                highlightPanel = route.highlightPanel,
                 onBack = { navController.popBackStack() },
+                onOpenChild = { navController.navigate(NetworkSettingsRoute(it)) },
+                viewModel = viewModel,
             )
         }
         composable<ChannelListRoute> { entry ->
@@ -981,7 +997,7 @@ private fun ChatRouteContent(
             onOpenChannelList = { navController.navigate(ChannelListRoute(it)) },
             onOpenAccountSetup = { navController.navigate(AccountSetupRoute(it)) },
             onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
-            onOpenNetworkSettings = { navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.CONNECTION)) },
+            onOpenNetworkSettings = { navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.TRUSTED_FILE_HOST)) },
             onOpenNetworkTools = { navController.navigate(NetworkToolsRoute(it)) },
         )
     }
@@ -1149,7 +1165,7 @@ private fun ChatListPane(
         onOpenFolderEditor = { navController.navigate(FolderEditorRoute(it)) },
         onOpenOnboarding = { navController.navigate(OnboardingRoute) },
         onOpenNetworkSettings = { navController.navigate(NetworkSettingsRoute(it)) },
-        onOpenBouncerSettings = { navController.navigate(BouncerNetworksRoute(rootNetworkId = it)) },
+        onOpenBouncerSettings = { navController.navigate(NetworkSettingsRoute(it)) },
         onOpenAddNetwork = { navController.navigate(AddNetworkRoute()) },
         onCreateContactInvite = { navController.navigate(CreateContactInviteRoute(it)) },
         onScanInvite = { navController.navigate(QrInviteScannerRoute) },
@@ -1245,7 +1261,14 @@ private fun NavHostController.openSettingsResult(destination: SettingsSearchDest
         }
 
         is SettingsSearchDestination.Network -> {
-            navigate(NetworkSettingsRoute(destination.networkId, destination.target))
+            val id = destination.networkId
+            when (destination.target) {
+                NetworkSettingsTarget.TOOLS -> navigate(NetworkToolsRoute(id, highlightPrivacy = true))
+                NetworkSettingsTarget.SOJU_NETWORKS -> navigate(BouncerNetworksRoute(id, panel = BouncerPanel.NETWORKS, highlightPanel = true))
+                NetworkSettingsTarget.SOJU_CHANNELS -> navigate(BouncerNetworksRoute(id, panel = BouncerPanel.CHANNELS, highlightPanel = true))
+                NetworkSettingsTarget.UPSTREAM_SIGN_IN -> navigate(BouncerNetworksRoute(id, panel = BouncerPanel.UPSTREAM_SIGN_IN, highlightPanel = true))
+                else -> navigate(NetworkSettingsRoute(id, destination.target))
+            }
         }
 
         is SettingsSearchDestination.Page -> {

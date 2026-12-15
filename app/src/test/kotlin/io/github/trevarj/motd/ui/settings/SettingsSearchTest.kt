@@ -260,14 +260,19 @@ class SettingsSearchTest {
     @Test
     fun `dynamic network entries use concrete network id and eligible sections without secrets`() {
         val direct = network(7, "Libera", NetworkRole.DIRECT)
-        val child = network(9, "OFTC via soju", NetworkRole.BOUNCER_CHILD)
-        val entries = buildSettingsSearchEntries(listOf(direct, child), ::resolve, ::networkTitle)
+        val root = network(8, "Home", NetworkRole.BOUNCER_ROOT)
+        val child = network(9, "Libera", NetworkRole.BOUNCER_CHILD).copy(parentId = root.id)
+        val entries = buildSettingsSearchEntries(listOf(direct, root, child), ::resolve, ::networkTitle)
         val directRows = entries.filter { (it.destination as? SettingsSearchDestination.Network)?.networkId == 7L }
         val childRows = entries.filter { (it.destination as? SettingsSearchDestination.Network)?.networkId == 9L }
 
         listOf(
             "proxy" to SettingsSearchDestination.Network(7L, NetworkSettingsTarget.OBFUSCATION),
             "sasl" to SettingsSearchDestination.Network(7L, NetworkSettingsTarget.AUTHENTICATION),
+            "filehost" to SettingsSearchDestination.Network(7L, NetworkSettingsTarget.TRUSTED_FILE_HOST),
+            "private notices" to SettingsSearchDestination.Network(7L, NetworkSettingsTarget.HISTORY),
+            "ignores" to SettingsSearchDestination.Network(7L, NetworkSettingsTarget.TOOLS),
+            "server messages" to SettingsSearchDestination.Network(7L, NetworkSettingsTarget.SERVER_MESSAGES),
         ).forEach { (query, destination) ->
             assertEquals(destination, searchSettings(query, directRows).single { it.destination == destination }.destination)
         }
@@ -276,6 +281,8 @@ class SettingsSearchTest {
             NetworkSettingsTarget.AUTHENTICATION,
             NetworkSettingsTarget.OBFUSCATION,
             NetworkSettingsTarget.AVATAR,
+            NetworkSettingsTarget.TRUSTED_FILE_HOST,
+            NetworkSettingsTarget.HISTORY,
             NetworkSettingsTarget.TOOLS,
         ).forEach { target ->
             val destination = SettingsSearchDestination.Network(7L, target)
@@ -288,6 +295,22 @@ class SettingsSearchTest {
         ).forEach { target ->
             val destination = SettingsSearchDestination.Network(9L, target)
             assertEquals(destination, childRows.single { it.destination == destination }.destination)
+        }
+        assertTrue(childRows.all { "Via Home" in it.title })
+        assertTrue(directRows.all { "Direct IRC" in it.title })
+        assertEquals(
+            listOf(SettingsSearchDestination.Network(9L, NetworkSettingsTarget.TRUSTED_FILE_HOST)),
+            searchSettings("filehost", childRows).map { it.destination },
+        )
+        listOf(
+            "manage soju networks" to NetworkSettingsTarget.SOJU_NETWORKS,
+            "detached channels" to NetworkSettingsTarget.SOJU_CHANNELS,
+            "upstream sign-in" to NetworkSettingsTarget.UPSTREAM_SIGN_IN,
+        ).forEach { (query, target) ->
+            assertEquals(
+                listOf(SettingsSearchDestination.Network(root.id, target)),
+                searchSettings(query, entries).mapNotNull { it.destination as? SettingsSearchDestination.Network },
+            )
         }
         listOf(
             "hidden-host.example",

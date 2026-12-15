@@ -961,16 +961,20 @@ phase_f() {
   wait_for_text "Networks" 6 || true
   assert_tag_present settings_add_network
   tap_tag_prefix settings_network_row_
-  wait_for_text "Connect automatically" 6 || true
+  wait_for_text "Soju Control Center" 6 || true
+  assert_text "Soju Control Center"
+  tap_tag_scrolling network_settings_startup
+  scroll_forward_to_tag network_settings_autoconnect 8 || true
   assert_text "Connect automatically"
+  adb_shell input keyevent 4
   assert_tag_present_scrolling network_settings_bouncer_networks 12
   assert_no_crash
 
   # 44. Bouncer networks (root).
   step "Bouncer networks (root)"
   tap_tag network_settings_bouncer_networks
-  wait_for_text "Soju Control Center" 10 || true
-  assert_text "Soju Control Center"
+  wait_for_tag bouncer_networks_panel 10 || true
+  assert_tag_present bouncer_networks_panel
   # `network create` arrives with BouncerServ capability discovery, so the control can still be
   # disabled a moment after the screen opens. A disabled Compose Button keeps its bounds, so the
   # old presence check tapped a dead control and then looked for a dialog that never opened.
@@ -987,20 +991,24 @@ phase_f() {
   else
     note "bouncer did not offer 'network create'; skipping the add-network dialog"
   fi
-  tap_tag bouncer_tab_channels
-  assert_text "Channel controls"
-  tap_tag bouncer_tab_account
-  assert_text "Fallback identity"
-  if wait_for_text "Admin" 10; then
-    tap_tag bouncer_tab_admin
-    assert_text "Users"
-    assert_text "Server"
+  adb_shell input keyevent 4            # Soju account
+  tap_tag_scrolling network_settings_bouncer_channels
+  assert_tag_present bouncer_channels_panel
+  adb_shell input keyevent 4
+  tap_tag_scrolling network_settings_bouncer_upstream
+  assert_tag_present bouncer_account_panel
+  adb_shell input keyevent 4
+  assert_tag_present_scrolling network_settings_bouncer_console 8
+  if assert_tag_present_scrolling network_settings_bouncer_admin 4; then
+    tap_tag network_settings_bouncer_admin
+    assert_tag_present bouncer_admin_panel
+    adb_shell input keyevent 4
   else
     fail "admin BouncerServ commands were not discovered"
   fi
-  tap_tag bouncer_tab_console
-  assert_text "One BouncerServ command"
-  adb_shell input keyevent 4            # NetworkSettings
+  tap_tag_scrolling network_settings_bouncer_console
+  assert_tag_present bouncer_console_panel
+  adb_shell input keyevent 4            # Soju account
   adb_shell input keyevent 4            # Networks category
   adb_shell input keyevent 4            # Settings root
   wait_for_text "Settings" 6 || true
@@ -1331,46 +1339,42 @@ phase_j() {
     fi
     if wait_for_text "Connect" 2; then
       tap_text "Connect"
-    elif wait_for_text "Reconnect" 2; then
-      tap_text "Reconnect"
+    elif wait_for_text "Retry" 2; then
+      tap_text "Retry"
     fi
     wait_for_text "Disconnect" 15 && break
   done
   assert_text "Disconnect"
   local attempt
-  for attempt in 1 2 3 4; do
-    dump || true
-    [ -n "$(bounds_of_text "Bouncer networks")" ] && break
-    adb_shell input swipe 540 1800 540 600 300
-    sleep 1
-  done
-  assert_text "Bouncer networks"
-  tap_text "Bouncer networks"
-  wait_for_text "Soju Control Center" 15 || true
   assert_text "Soju Control Center"
+  tap_tag_scrolling network_settings_bouncer_networks
+  assert_tag_present bouncer_networks_panel
   assert_no_crash
 
   step "Wait for server-verified BouncerServ capabilities"
-  wait_for_text "BouncerServ commands verified for this connection." 20 || true
-  assert_text "BouncerServ commands verified for this connection."
+  wait_for_text "Commands verified" 20 || true
+  assert_text "Commands verified"
 
   step "Inspect guided panels and safe create dialog"
-  tap_tag bouncer_tab_networks
-  assert_tag_present bouncer_networks_panel
-  tap_tag bouncer_add_network
+  tap_tag_scrolling bouncer_add_network
   assert_text "Server address"
   tap_text "Cancel"
-  tap_tag bouncer_tab_channels
+  adb_shell input keyevent 4
+  tap_tag_scrolling network_settings_bouncer_channels
   assert_tag_present bouncer_channels_panel
-  tap_tag bouncer_tab_account
+  adb_shell input keyevent 4
+  tap_tag_scrolling network_settings_bouncer_upstream
   assert_tag_present bouncer_account_panel
-  if wait_for_text "Admin" 15; then
-    tap_tag bouncer_tab_admin
+  adb_shell input keyevent 4
+  assert_tag_present_scrolling network_settings_bouncer_console 8
+  if assert_tag_present_scrolling network_settings_bouncer_admin 4; then
+    tap_tag network_settings_bouncer_admin
     assert_tag_present bouncer_admin_panel
+    adb_shell input keyevent 4
   else
     fail "admin BouncerServ commands were not discovered"
   fi
-  tap_tag bouncer_tab_console
+  tap_tag_scrolling network_settings_bouncer_console
   assert_tag_present bouncer_console_panel
   assert_tag_present bouncer_console_input
   assert_no_crash

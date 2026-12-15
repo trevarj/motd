@@ -11,18 +11,26 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.e2e.E2eArtifactSink
 import org.json.JSONArray
@@ -861,18 +869,52 @@ internal class NetworksRobot(
     compose: ComposeTestRule,
 ) : BaseRobot(compose) {
     fun openRoot(rootId: Long) = click("settings_network_row_$rootId")
+
+    fun assertManageSojuReturnsToDirectory(rootId: Long) {
+        scrollToAndClick("settings_network_manage_soju_$rootId")
+        assertDisplayed("bouncer_networks_panel")
+        click("settings_back")
+        assertDisplayed("settings_network_row_$rootId")
+    }
 }
 
 internal class BouncerRobot(
     compose: ComposeTestRule,
 ) : BaseRobot(compose) {
     fun assertPanels() {
-        scrollToAndClick("network_settings_bouncer_networks")
-        for (section in listOf("networks", "channels", "account", "console")) {
-            scrollToAndClick("bouncer_overview_$section")
-            assertDisplayed("bouncer_${section}_panel")
+        val panels =
+            listOf(
+                "networks" to "networks",
+                "channels" to "channels",
+                "upstream" to "account",
+                "console" to "console",
+            )
+        for ((entry, panel) in panels) {
+            scrollToAndClick("network_settings_bouncer_$entry")
+            assertDisplayed("bouncer_${panel}_panel")
+            if (panel == "channels") assertChannelDeletionConfirmation()
             click("settings_back")
-            assertDisplayed("bouncer_overview")
+            awaitTag("network_settings_bouncer_networks")
+            awaitTagGone("bouncer_${panel}_panel")
         }
+    }
+
+    private fun assertChannelDeletionConfirmation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val remove = compose.onNodeWithText(context.getString(R.string.bouncer_channel_remove_label))
+        compose.waitUntil(20_000) { runCatching { remove.assertIsEnabled() }.isSuccess }
+        remove.performScrollTo().performClick()
+        val proceed = compose.onNodeWithText(context.getString(R.string.action_continue))
+        proceed.assertIsNotEnabled()
+        val channel = "#e2e-delete-preview"
+        compose.onNode(hasSetTextAction() and hasText(context.getString(R.string.new_sheet_channel_hint))).performTextInput(channel)
+        proceed.assertIsNotEnabled()
+        click("bouncer_channel_command_network")
+        val network = "libera"
+        compose.onNodeWithText(network).performClick()
+        proceed.assertIsEnabled().performClick()
+        compose.onNodeWithText(context.getString(R.string.bouncer_channel_delete_message, channel, network)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.action_cancel)).performClick()
+        assertDisplayed("bouncer_channels_panel")
     }
 }

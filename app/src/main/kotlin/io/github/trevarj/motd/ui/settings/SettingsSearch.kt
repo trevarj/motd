@@ -104,17 +104,78 @@ fun buildSettingsSearchEntries(
             destination = SettingsSearchDestination.Language,
             locale = locale,
         ) +
-        networks.flatMap { network ->
-            buildList {
-                add(networkEntry(network, NetworkSettingsTarget.CONNECTION, R.string.network_settings_connection_section, R.string.settings_search_keywords_network_connection, resolve, networkTitle, locale, "tls", "websocket", "filehost"))
-                if (network.role != NetworkRole.BOUNCER_CHILD) {
-                    add(networkEntry(network, NetworkSettingsTarget.AUTHENTICATION, R.string.network_settings_identity_section, R.string.settings_search_keywords_network_authentication, resolve, networkTitle, locale, "sasl"))
-                    add(networkEntry(network, NetworkSettingsTarget.OBFUSCATION, R.string.network_settings_routing, R.string.settings_search_keywords_network_obfuscation, resolve, networkTitle, locale, "socks", "tor", "vless", "reality"))
+        networkSearchEntries(networks, resolve, networkTitle, locale)
+
+private fun networkSearchEntries(
+    networks: List<NetworkEntity>,
+    resolve: (Int) -> String,
+    networkTitle: (String, String) -> String,
+    locale: Locale,
+): List<SettingsSearchEntry> {
+    val byId = networks.associateBy { it.id }
+    val nameCounts = networks.groupingBy { it.name.settingsSearchKey(locale) }.eachCount()
+    return buildList {
+        for (network in networks) {
+            val child = network.role == NetworkRole.BOUNCER_CHILD
+            val root = network.role == NetworkRole.BOUNCER_ROOT
+            val name =
+                if (nameCounts[network.name.settingsSearchKey(locale)] == 1) {
+                    network.name
+                } else {
+                    val parent = byId[network.parentId]
+                    val scope =
+                        when {
+                            root -> resolve(R.string.bouncer_control_title)
+                            child && parent != null -> String.format(locale, resolve(R.string.network_detail_attached_to), parent.name)
+                            child -> resolve(R.string.network_detail_attached)
+                            else -> resolve(R.string.network_detail_direct_irc)
+                        }
+                    String.format(locale, resolve(R.string.settings_network_supporting_status), network.name, scope)
                 }
-                add(networkEntry(network, NetworkSettingsTarget.AVATAR, R.string.network_settings_avatar_section, R.string.settings_search_keywords_network_avatar, resolve, networkTitle, locale))
-                add(networkEntry(network, NetworkSettingsTarget.TOOLS, R.string.network_settings_tools_section, R.string.settings_search_keywords_network_tools, resolve, networkTitle, locale))
+
+            fun addEntry(
+                target: NetworkSettingsTarget,
+                @StringRes title: Int,
+                @StringRes keywords: Int,
+                vararg tokens: String,
+            ) {
+                add(
+                    SettingsSearchEntry(
+                        title = networkTitle(name, resolve(title)),
+                        summary = resolve(R.string.settings_search_network_summary),
+                        keywords = "${network.name} ${resolve(keywords).withTechnicalTokens(tokens)}",
+                        destination = SettingsSearchDestination.Network(network.id, target),
+                        locale = locale,
+                    ),
+                )
+            }
+
+            if (child) {
+                addEntry(NetworkSettingsTarget.CONNECTION, R.string.network_detail_on_connect, R.string.settings_search_keywords_network_startup)
+            } else {
+                addEntry(NetworkSettingsTarget.CONNECTION, R.string.network_detail_server_startup, R.string.settings_search_keywords_network_connection, "tls", "websocket", "autoconnect")
+                addEntry(
+                    NetworkSettingsTarget.AUTHENTICATION,
+                    if (root) R.string.network_detail_soju_sign_in else R.string.network_detail_identity_sign_in,
+                    R.string.settings_search_keywords_network_authentication,
+                    "sasl",
+                )
+                addEntry(NetworkSettingsTarget.OBFUSCATION, R.string.network_detail_routing_security, R.string.settings_search_keywords_network_obfuscation, "socks", "tor", "vless", "reality")
+            }
+            addEntry(NetworkSettingsTarget.TRUSTED_FILE_HOST, R.string.network_detail_trusted_file_host, R.string.settings_search_keywords_network_file_host, "filehost")
+            addEntry(NetworkSettingsTarget.AVATAR, R.string.network_detail_name_avatar, R.string.settings_search_keywords_network_avatar)
+            addEntry(NetworkSettingsTarget.TOOLS, R.string.network_detail_privacy_moderation, R.string.network_settings_network_tools_desc)
+            addEntry(NetworkSettingsTarget.SERVER_MESSAGES, R.string.network_settings_server_messages, R.string.network_settings_server_messages)
+            if (root) {
+                addEntry(NetworkSettingsTarget.SOJU_NETWORKS, R.string.bouncer_tab_networks, R.string.settings_networks_manage_soju)
+                addEntry(NetworkSettingsTarget.SOJU_CHANNELS, R.string.bouncer_tab_channels, R.string.bouncer_channels_summary)
+                addEntry(NetworkSettingsTarget.UPSTREAM_SIGN_IN, R.string.bouncer_upstream_sign_in, R.string.bouncer_upstream_sign_in_summary)
+            } else {
+                addEntry(NetworkSettingsTarget.HISTORY, R.string.network_detail_messages_history, R.string.settings_search_keywords_network_history)
             }
         }
+    }
+}
 
 @StringRes
 internal fun appLanguageSummary(): Int =
@@ -123,23 +184,6 @@ internal fun appLanguageSummary(): Int =
     } else {
         R.string.settings_app_language_device_summary
     }
-
-private fun networkEntry(
-    network: NetworkEntity,
-    target: NetworkSettingsTarget,
-    @StringRes section: Int,
-    @StringRes keywords: Int,
-    resolve: (Int) -> String,
-    networkTitle: (String, String) -> String,
-    locale: Locale,
-    vararg tokens: String,
-) = SettingsSearchEntry(
-    title = networkTitle(network.name, resolve(section)),
-    summary = resolve(R.string.settings_search_network_summary),
-    keywords = "${network.name} ${resolve(keywords).withTechnicalTokens(tokens)}",
-    destination = SettingsSearchDestination.Network(network.id, target),
-    locale = locale,
-)
 
 private fun String.withTechnicalTokens(tokens: Array<out String>): String = if (tokens.isEmpty()) this else format(Locale.ROOT, *tokens)
 

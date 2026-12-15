@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -225,7 +226,8 @@ class NetworkSettingsViewModel
             viewModelScope.launch {
                 val n = networkRepository.networkById(networkId)
                 val isZnc = networkId in bouncerKindPrefs.zncNetworkIds.first()
-                val parentName = n?.parentId?.let { networkRepository.networkById(it)?.name }
+                val parentId = n?.takeIf { it.role == NetworkRole.BOUNCER_CHILD }?.parentId
+                val parentName = parentId?.let { networkRepository.networkById(it)?.takeIf { parent -> parent.role == NetworkRole.BOUNCER_ROOT }?.name }
                 _state.update { current ->
                     current.copy(
                         loaded = true,
@@ -251,6 +253,13 @@ class NetworkSettingsViewModel
                         routePrivateNoticesToServer = n?.routePrivateNoticesToServer ?: false,
                         parentName = parentName,
                     )
+                }
+                if (parentId != null) {
+                    networkRepository
+                        .observeNetworks()
+                        .map { rows -> rows.firstOrNull { it.id == parentId && it.role == NetworkRole.BOUNCER_ROOT }?.name }
+                        .distinctUntilChanged()
+                        .collect { name -> _state.update { it.copy(parentName = name) } }
                 }
             }
             // Mirror this network's live connection state into the status header.

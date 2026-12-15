@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
@@ -220,13 +222,18 @@ fun SaslPlainDialog(
         title = { Text(stringResource(R.string.bouncer_sasl_set_title, network)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                FormField(username, { username = it }, R.string.onboarding_auth_sasl_user)
+                FormField(
+                    username,
+                    { if ('\r' !in it && '\n' !in it) username = it },
+                    R.string.onboarding_auth_sasl_user,
+                )
                 OutlinedTextField(
                     colors = readableOutlinedTextFieldColors(),
                     value = password,
-                    onValueChange = { password = it },
+                    onValueChange = { if ('\r' !in it && '\n' !in it) password = it },
                     label = { Text(stringResource(R.string.onboarding_auth_sasl_password)) },
                     visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

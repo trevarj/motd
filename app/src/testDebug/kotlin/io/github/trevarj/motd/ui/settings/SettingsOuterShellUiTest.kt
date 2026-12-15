@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
@@ -30,10 +31,10 @@ import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.FoolsMode
 import io.github.trevarj.motd.data.prefs.settingsDataStore
 import io.github.trevarj.motd.irc.event.IrcClientState
+import io.github.trevarj.motd.ui.nav.BouncerPanel
 import io.github.trevarj.motd.ui.settings.addnetwork.AddNetworkContent
 import io.github.trevarj.motd.ui.settings.addnetwork.AddNetworkUiState
 import io.github.trevarj.motd.ui.settings.bouncer.BouncerControlCallbacks
-import io.github.trevarj.motd.ui.settings.bouncer.BouncerControlTab
 import io.github.trevarj.motd.ui.settings.bouncer.BouncerNetRow
 import io.github.trevarj.motd.ui.settings.bouncer.BouncerNetworksContent
 import io.github.trevarj.motd.ui.settings.bouncer.BouncerNetworksUiState
@@ -209,34 +210,39 @@ class SettingsOuterShellUiTest {
     }
 
     @Test
-    fun bouncer_control_uses_shared_settings_shell_with_overview() {
+    fun bouncer_networks_opens_directly_and_returns_to_its_caller() {
+        var routeBack = false
         compose.setContent {
             MotdTheme(dynamicColor = false) {
-                BouncerNetworksContent(BouncerNetworksUiState(), {}, BouncerControlCallbacks())
+                BouncerNetworksContent(BouncerNetworksUiState(), { routeBack = true }, BouncerControlCallbacks())
             }
         }
 
         assertSharedShell()
-        compose.onNodeWithTag("bouncer_overview").assertIsDisplayed()
-        compose.onNodeWithTag("bouncer_tab_networks").assertDoesNotExist()
+        compose.onNodeWithTag("bouncer_networks_panel").assertIsDisplayed()
+        compose.onNodeWithTag("network_settings_bouncer_networks").assertDoesNotExist()
+        compose.onNodeWithTag("settings_back").performClick()
+        compose.runOnIdle { assertEquals(true, routeBack) }
     }
 
     @Test
-    fun bouncer_dashboard_opens_details_and_returns() {
-        var state by mutableStateOf(
+    fun soju_account_is_the_control_center_and_gates_administration() {
+        val root =
+            NetworkEntity(
+                id = 1,
+                name = "Home",
+                role = NetworkRole.BOUNCER_ROOT,
+                host = "soju.example",
+                port = 6697,
+                nick = "me",
+                username = "me",
+                realname = "Me",
+            )
+        val ready = IrcClientState.Ready("me", emptySet(), emptyMap())
+        var bouncer by mutableStateOf(
             BouncerNetworksUiState(
-                root =
-                    NetworkEntity(
-                        id = 1,
-                        name = "Home",
-                        role = NetworkRole.BOUNCER_ROOT,
-                        host = "soju.example",
-                        port = 6697,
-                        nick = "me",
-                        username = "me",
-                        realname = "Me",
-                    ),
-                rootState = IrcClientState.Ready("me", emptySet(), emptyMap()),
+                root = root,
+                rootState = ready,
                 rows =
                     listOf(
                         BouncerNetRow("1", "Libera", "irc.libera.chat", "connected", childNetworkId = 4, shownInMotd = true),
@@ -246,86 +252,132 @@ class SettingsOuterShellUiTest {
                 capabilities = BouncerServCapabilities(setOf("network create"), verified = true),
             ),
         )
-        var routeBack = false
-        var probed = false
+        var panel by mutableStateOf<BouncerPanel?>(null)
+        val state = NetworkSettingsUiState(entity = root, connState = ready, server = root.toServerForm(), auth = root.toAuthForm())
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                val openedPanel = panel
+                if (openedPanel == null) {
+                    NetworkSettingsContent(
+                        state = state,
+                        bouncerState = bouncer,
+                        onBack = {},
+                        onServerChange = {},
+                        onAuthChange = {},
+                        onSave = {},
+                        onDelete = {},
+                        onOpenBouncerNetworks = { panel = BouncerPanel.NETWORKS },
+                        onOpenBouncerPanel = { panel = it },
+                    )
+                } else {
+                    BouncerNetworksContent(bouncer, { panel = null }, BouncerControlCallbacks(), panel = openedPanel)
+                }
+            }
+        }
+
+        compose.onNodeWithText("Home").assertIsDisplayed()
+        compose.onNodeWithText("Soju Control Center").assertIsDisplayed()
+        compose.onNodeWithText("2 listed · 1 shown in motd").assertIsDisplayed()
+        compose.onNodeWithTag("network_settings_bouncer_admin").assertDoesNotExist()
+        compose.onNodeWithTag("network_settings_history").assertDoesNotExist()
+        compose.onNodeWithTag("network_user_profile").assertDoesNotExist()
+        compose.onNodeWithTag("network_settings_bouncer_networks").performClick()
+        compose.onNodeWithTag("bouncer_networks_panel").assertIsDisplayed()
+        compose.onNodeWithTag("settings_back").performClick()
+        compose.onNodeWithTag("network_settings_bouncer_networks").assertIsDisplayed()
+
+        compose.onNodeWithTag("network_settings_sign_in").performScrollTo().performClick()
+        compose.onNodeWithText("Soju Sign-In").assertIsDisplayed()
+        compose.onNodeWithTag("network_host_field").assertDoesNotExist()
+        compose.onNodeWithTag("bouncer_account_panel").assertDoesNotExist()
+        compose.onNodeWithTag("settings_back").performClick()
+        compose.onNodeWithTag("network_settings_bouncer_upstream").performScrollTo().performClick()
+        compose.onNodeWithTag("bouncer_account_panel").assertIsDisplayed()
+        compose.onNodeWithTag("network_nick_field").assertDoesNotExist()
+        compose.onNodeWithTag("settings_back").performClick()
+
+        compose.runOnIdle {
+            bouncer = bouncer.copy(capabilities = BouncerServCapabilities(setOf("server status"), verified = true))
+        }
+        compose.onNodeWithTag("network_settings_bouncer_admin").performScrollTo().performClick()
+        compose.onNodeWithTag("bouncer_admin_panel").assertIsDisplayed()
+        compose.runOnIdle { bouncer = bouncer.copy(capabilities = BouncerServCapabilities()) }
+        compose.onNodeWithTag("bouncer_admin_panel").assertDoesNotExist()
+        compose.onNodeWithText("Administration requires a connected Soju administrator account.").assertIsDisplayed()
+        compose.onNodeWithTag("settings_back").performClick()
+        compose.onNodeWithTag("network_settings_bouncer_admin").assertDoesNotExist()
+    }
+
+    @Test
+    fun bouncer_networks_keeps_visibility_separate_from_upstream_state_and_delete() {
+        var state by mutableStateOf(
+            BouncerNetworksUiState(
+                rootState = IrcClientState.Ready("me", emptySet(), emptyMap()),
+                rows =
+                    listOf(
+                        BouncerNetRow("1", "Libera", "irc.libera.chat", "connected", childNetworkId = 4, shownInMotd = false),
+                        BouncerNetRow("2", "OFTC", "irc.oftc.net", "disconnected", childNetworkId = 5, shownInMotd = true),
+                    ),
+                listingLoaded = true,
+                capabilities = BouncerServCapabilities(setOf("network create", "network update"), verified = true),
+            ),
+        )
+        var openedChild: Long? = null
+        var deleted: String? = null
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 BouncerNetworksContent(
-                    state = state,
-                    onBack = { routeBack = true },
-                    callbacks =
-                        BouncerControlCallbacks(
-                            onSelectTab = { state = state.copy(selectedTab = it) },
-                            onSetNetworkShown = { row, shown ->
-                                state = state.copy(rows = state.rows.map { if (it.netId == row.netId) it.copy(shownInMotd = shown) else it })
-                            },
-                            onSetAllShown = { shown -> state = state.copy(rows = state.rows.map { it.copy(shownInMotd = shown) }) },
-                            onProbe = { probed = true },
-                            onClearFeedback = { state = state.copy(notice = null, error = null) },
-                        ),
+                    state,
+                    {},
+                    BouncerControlCallbacks(
+                        onSetNetworkShown = { row, shown ->
+                            state = state.copy(rows = state.rows.map { if (it.netId == row.netId) it.copy(shownInMotd = shown) else it })
+                        },
+                        onOpenChild = { openedChild = it },
+                        onSetAllShown = { shown -> state = state.copy(rows = state.rows.map { it.copy(shownInMotd = shown) }) },
+                        onDeleteNetwork = { deleted = it.netId },
+                    ),
                 )
             }
         }
 
-        compose.onNodeWithTag("bouncer_overview").assertIsDisplayed()
-        compose.onNodeWithText("Home").assertIsDisplayed()
-        compose.onNodeWithTag("bouncer_overview_admin").assertDoesNotExist()
-        compose.onNodeWithText("2 listed · 1 shown in motd").assertIsDisplayed()
-        compose.onNodeWithTag("bouncer_overview_networks").performClick()
-        compose.onNodeWithTag("bouncer_networks_panel").assertIsDisplayed()
-        compose.onNodeWithTag("bouncer_overview").assertDoesNotExist()
-        compose.onNodeWithTag("bouncer_switch_1").assertIsOn()
-        compose.onNodeWithTag("bouncer_switch_2").assertIsOff().performClick()
+        compose.onNodeWithText("Connected on Soju", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("bouncer_switch_1").assertIsOff()
+        compose
+            .onNodeWithTag("bouncer_switch_2")
+            .assertIsOn()
+            .performClick()
+            .assertIsOff()
+        compose.onNodeWithText("Disconnected on Soju", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("bouncer_switch_2").performClick().assertIsOn()
+        compose.runOnIdle { assertEquals(null, openedChild) }
+        compose.onNodeWithTag("bouncer_row_2").performClick()
+        compose.runOnIdle {
+            assertEquals(5L, openedChild)
+            assertEquals(null, deleted)
+        }
+
+        compose.onNodeWithTag("bouncer_menu_2").performClick()
+        compose.onNodeWithText("Edit on Soju").assertIsDisplayed()
+        compose.onNodeWithText("Delete from Soju…").performClick()
+        compose.onNodeWithText("This removes OFTC from Soju permanently.").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(null, deleted) }
+        compose.onNodeWithText("Delete").performClick()
+        compose.runOnIdle { assertEquals("2", deleted) }
         compose.onNodeWithTag("bouncer_switch_2").assertIsOn()
-        compose.onNodeWithText("Unselect all").performClick()
+        compose.onNodeWithText("Show all").performClick()
+        compose.onNodeWithTag("bouncer_switch_1").assertIsOn()
+        compose.onNodeWithTag("bouncer_switch_2").assertIsOn()
+        compose.onNodeWithText("Hide all").performClick()
         compose.onNodeWithTag("bouncer_switch_1").assertIsOff()
         compose.onNodeWithTag("bouncer_switch_2").assertIsOff()
-        compose.onNodeWithText("Select all").performClick()
-        compose.onNodeWithTag("bouncer_switch_1").assertIsOn()
-        compose.onNodeWithTag("bouncer_switch_2").assertIsOn()
-        compose.runOnIdle {
-            state =
-                state.copy(
-                    notice = SettingsMessage.Raw("Network updated"),
-                    error = SettingsMessage.Raw("Command failed"),
-                    capabilities = BouncerServCapabilities(),
-                )
-        }
-        compose.onNodeWithTag("bouncer_command_notice").assertIsDisplayed()
-        compose.onNodeWithTag("bouncer_command_error").assertIsDisplayed()
-        compose.onNodeWithText("Check commands again").performClick()
-        org.junit.Assert.assertTrue(probed)
-        compose.onNodeWithText("Dismiss").performClick()
-        compose.onNodeWithTag("bouncer_command_notice").assertDoesNotExist()
-        compose.onNodeWithTag("bouncer_command_error").assertDoesNotExist()
-        compose.onNodeWithTag("settings_back").performClick()
-        compose.onNodeWithTag("bouncer_overview").assertIsDisplayed()
-        compose.runOnIdle { state = state.copy(notice = SettingsMessage.Raw("Network updated")) }
-        compose.onNodeWithTag("bouncer_command_notice").assertIsDisplayed()
-        compose.onNodeWithText("Dismiss").performClick()
-        compose.onNodeWithTag("bouncer_command_notice").assertDoesNotExist()
-        compose.runOnIdle {
-            state = state.copy(capabilities = BouncerServCapabilities(setOf("server status"), verified = true))
-        }
-        compose.onNodeWithTag("bouncer_overview_admin").performClick()
-        compose.onNodeWithTag("bouncer_admin_panel").assertIsDisplayed()
-        compose.runOnIdle {
-            state = state.copy(selectedTab = BouncerControlTab.OVERVIEW, capabilities = BouncerServCapabilities())
-        }
-        compose.onNodeWithTag("bouncer_overview_admin").assertDoesNotExist()
-        compose.onNodeWithTag("bouncer_overview_channels").performClick()
-        compose.onNodeWithTag("bouncer_channels_panel").assertIsDisplayed()
-        compose.onNodeWithTag("settings_back").performClick()
-        compose.onNodeWithTag("bouncer_overview").assertIsDisplayed()
-        compose.onNodeWithTag("settings_back").performClick()
-        org.junit.Assert.assertTrue(routeBack)
     }
 
     @Test
-    fun bouncer_dashboard_offline_and_empty_messages() {
+    fun bouncer_networks_distinguishes_offline_loading_empty_and_stale_listings() {
         var state by mutableStateOf(BouncerNetworksUiState())
+        var connectCount = 0
         var refreshCount = 0
-        var connected = false
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 BouncerNetworksContent(
@@ -333,8 +385,7 @@ class SettingsOuterShellUiTest {
                     {},
                     BouncerControlCallbacks(
                         onRefresh = { refreshCount++ },
-                        onConnect = { connected = true },
-                        onSelectTab = { state = state.copy(selectedTab = it) },
+                        onConnect = { connectCount++ },
                         onClearFeedback = { state = state.copy(notice = null, error = null) },
                     ),
                 )
@@ -342,61 +393,30 @@ class SettingsOuterShellUiTest {
         }
         compose.onNodeWithText("Connect to load networks").assertIsDisplayed()
         compose.onNodeWithText("Connect").performClick()
-        org.junit.Assert.assertTrue(connected)
         compose.runOnIdle { state = state.copy(rootState = IrcClientState.Failed("timeout", fatal = false)) }
         compose.onNodeWithText("Retry").performClick()
-        org.junit.Assert.assertTrue(connected)
-        compose.onNodeWithTag("bouncer_overview_networks").performClick()
-        compose.onNodeWithTag("bouncer_networks_panel").assertIsDisplayed()
-        compose.onNodeWithText("Connect to load networks").assertIsDisplayed()
-        compose.onNodeWithTag("settings_back").performClick()
-
         compose.runOnIdle {
+            assertEquals(2, connectCount)
             state = state.copy(rootState = IrcClientState.Ready("me", emptySet(), emptyMap()), loading = true)
         }
         compose.onNodeWithText("Loading networks…").assertIsDisplayed()
-        compose.runOnIdle {
-            state = state.copy(loading = false, listingLoaded = true)
-        }
-        compose.onNodeWithText("No networks yet. Open Networks to add one.").assertIsDisplayed()
-        compose.onNodeWithTag("bouncer_overview_networks").performClick()
-        compose.onNodeWithText("No networks yet. Open Networks to add one.").assertIsDisplayed()
-        compose.onNodeWithTag("settings_back").performClick()
-
+        compose.runOnIdle { state = state.copy(loading = false, listingLoaded = true) }
+        compose.onNodeWithText("No networks yet. Add a network to get started.").assertIsDisplayed()
         compose.runOnIdle {
             state =
                 state.copy(
                     listingFailed = true,
+                    rows = listOf(BouncerNetRow("3", "Libera", null, "connected", childNetworkId = 4, shownInMotd = true)),
                     error = SettingsMessage.Raw("Listing failed"),
-                    capabilities = BouncerServCapabilities(setOf("server status"), verified = true),
                 )
         }
         compose.onNodeWithTag("bouncer_command_error").assertIsDisplayed()
         compose.onNodeWithText("Could not load networks").assertIsDisplayed()
-        compose.onNodeWithTag("bouncer_overview_admin").assertIsDisplayed()
+        compose.onNodeWithText("Last loaded: 1 listed · 1 shown in motd").assertIsDisplayed()
         compose.onNodeWithText("Refresh").performClick()
-        org.junit.Assert.assertEquals(1, refreshCount)
-        compose.onNodeWithTag("bouncer_overview_networks").performClick()
-        compose.onNodeWithTag("bouncer_command_error").assertIsDisplayed()
-        compose.onNodeWithText("Could not load networks").assertIsDisplayed()
-        compose.onNodeWithText("Refresh").performClick()
-        org.junit.Assert.assertEquals(2, refreshCount)
+        compose.runOnIdle { assertEquals(1, refreshCount) }
         compose.onNodeWithText("Dismiss").performClick()
         compose.onNodeWithTag("bouncer_command_error").assertDoesNotExist()
-        compose.onNodeWithText("Could not load networks").assertIsDisplayed()
-        compose.onNodeWithTag("settings_back").performClick()
-        compose.runOnIdle {
-            state =
-                state.copy(
-                    rows = listOf(BouncerNetRow("3", "Libera", null, "connected", childNetworkId = 4, shownInMotd = true)),
-                    rootState = IrcClientState.Disconnected,
-                    listingFailed = false,
-                )
-        }
-        compose.runOnIdle {
-            state = state.copy(rootState = IrcClientState.Ready("me", emptySet(), emptyMap()), listingFailed = true, error = SettingsMessage.Raw("Timed out"))
-        }
-        compose.onNodeWithTag("bouncer_overview_networks").performClick()
         compose.onNodeWithText("Could not load networks").assertIsDisplayed()
     }
 

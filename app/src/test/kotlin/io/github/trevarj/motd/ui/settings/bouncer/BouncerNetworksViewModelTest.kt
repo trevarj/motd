@@ -131,7 +131,7 @@ class BouncerNetworksViewModelTest {
         }
 
     @Test
-    fun `losing administrator capability returns admin detail to overview`() =
+    fun `a fresh capability probe revokes previous administration access`() =
         runTest(dispatcher) {
             val root = rootNetwork()
             val repository =
@@ -171,14 +171,12 @@ class BouncerNetworksViewModelTest {
 
             viewModel.init(root.id)
             runCurrent()
-            assertTrue(viewModel.state.value.capabilities.administrator)
-            viewModel.selectTab(BouncerControlTab.ADMIN)
+            assertTrue(viewModel.state.value.canAdminister)
             capabilities = BouncerServCapabilities(setOf("network create"), verified = true)
             viewModel.probeCapabilities()
             runCurrent()
 
-            assertEquals(BouncerControlTab.OVERVIEW, viewModel.state.value.selectedTab)
-            assertTrue(!viewModel.state.value.capabilities.administrator)
+            assertTrue(!viewModel.state.value.canAdminister)
         }
 
     @Test

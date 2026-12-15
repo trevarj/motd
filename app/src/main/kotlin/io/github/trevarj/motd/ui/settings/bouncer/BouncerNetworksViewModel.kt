@@ -21,6 +21,7 @@ import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.ui.settings.SettingsMessage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,7 +37,6 @@ data class BouncerNetworksUiState(
     val capabilities: BouncerServCapabilities = BouncerServCapabilities(),
     val transcript: List<BouncerTranscriptRow> = emptyList(),
     val channels: List<BouncerChannelRow> = emptyList(),
-    val selectedTab: BouncerControlTab = BouncerControlTab.OVERVIEW,
     val loading: Boolean = false,
     val listingLoaded: Boolean = false,
     val listingFailed: Boolean = false,
@@ -46,7 +46,13 @@ data class BouncerNetworksUiState(
     val notice: SettingsMessage? = null,
     val error: SettingsMessage? = null,
     val pendingUserDeletion: PendingUserDeletion? = null,
-)
+) {
+    val canAdminister: Boolean
+        get() = rootState is IrcClientState.Ready && capabilities.verified && capabilities.administrator
+
+    val canDeleteUser: Boolean
+        get() = canAdminister && !commandBusy && capabilities.supports("user delete")
+}
 
 /**
  * soju control center. Machine-readable BOUNCER state remains authoritative for network identity;
@@ -88,13 +94,33 @@ class BouncerNetworksViewModel
                 }
             }
             viewModelScope.launch {
+                var readyRefresh: Job? = null
                 connectionManager.connectionStates.collect { states ->
                     val connectionState = states[rootNetworkId] ?: IrcClientState.Disconnected
-                    val wasReady = _state.value.rootState is IrcClientState.Ready
-                    _state.value = _state.value.copy(rootState = connectionState)
-                    if (connectionState is IrcClientState.Ready && !wasReady) {
-                        refreshInline(showLoading = true)
-                        probeInline()
+                    val previous = _state.value.rootState
+                    if (connectionState == previous) return@collect
+                    if (connectionState is IrcClientState.Ready) {
+                        _state.update { it.copy(rootState = connectionState) }
+                        if (previous !is IrcClientState.Ready) {
+                            readyRefresh =
+                                launch {
+                                    refreshInline(showLoading = true)
+                                    probeInline()
+                                }
+                        }
+                    } else {
+                        readyRefresh?.cancel()
+                        ++listingGeneration
+                        _state.update {
+                            it.copy(
+                                rootState = connectionState,
+                                loading = false,
+                                listingLoaded = false,
+                                capabilities = BouncerServCapabilities(),
+                                probing = false,
+                                pendingUserDeletion = null,
+                            )
+                        }
                     }
                 }
             }
@@ -102,9 +128,7 @@ class BouncerNetworksViewModel
 
         fun connect() = viewModelScope.launch { connectionManager.connect(rootNetworkId) }
 
-        fun selectTab(tab: BouncerControlTab) {
-            _state.value = _state.value.copy(selectedTab = tab)
-        }
+        fun disconnect() = viewModelScope.launch { connectionManager.disconnect(rootNetworkId) }
 
         fun clearFeedback() {
             _state.value = _state.value.copy(notice = null, error = null)
@@ -146,10 +170,11 @@ class BouncerNetworksViewModel
         }
 
         fun updateNetwork(
-            name: String,
+            row: BouncerNetRow,
             changed: NetworkCommandFields,
         ) {
-            execute(BouncerServCommands.networkUpdate(name, changed), refreshNetworks = true)
+            if (!listingIsCurrent(row)) return
+            execute(BouncerServCommands.networkUpdate(row.name, changed), refreshNetworks = true)
         }
 
         fun deleteFromBouncer(row: BouncerNetRow) {
@@ -275,14 +300,20 @@ class BouncerNetworksViewModel
         }
 
         fun requestUserDeletion(username: String) {
+            if (!_state.value.canDeleteUser) return
+            val session = connectionManager.clientFor(rootNetworkId) ?: return
             executeWithResult(BouncerServCommands.userDelete(username)) { result ->
                 val success = result as? BouncerServResult.Success ?: return@executeWithResult
                 val token = extractUserDeletionToken(username, success.replies) ?: return@executeWithResult
-                _state.value = _state.value.copy(pendingUserDeletion = PendingUserDeletion(username, token))
+                val current = _state.value
+                if (current.canAdminister && current.capabilities.supports("user delete") && connectionManager.clientFor(rootNetworkId) === session) {
+                    _state.update { it.copy(pendingUserDeletion = PendingUserDeletion(username, token)) }
+                }
             }
         }
 
         fun confirmUserDeletion() {
+            if (!_state.value.canDeleteUser) return
             val pending = _state.value.pendingUserDeletion ?: return
             _state.value = _state.value.copy(pendingUserDeletion = null)
             execute(BouncerServCommands.userDelete(pending.username, pending.token))
@@ -356,21 +387,18 @@ class BouncerNetworksViewModel
 
         private suspend fun probeInline() {
             if (_state.value.probing || _state.value.rootState !is IrcClientState.Ready) return
+            val client = connectionManager.clientFor(rootNetworkId)
             _state.value = _state.value.copy(probing = true)
             val capabilities = bouncerServ.probe(rootNetworkId)
-            _state.value =
-                _state.value.copy(
-                    probing = false,
-                    capabilities = capabilities,
-                    selectedTab =
-                        if (
-                            _state.value.selectedTab == BouncerControlTab.ADMIN && !capabilities.administrator
-                        ) {
-                            BouncerControlTab.OVERVIEW
-                        } else {
-                            _state.value.selectedTab
-                        },
-                )
+            if (_state.value.rootState is IrcClientState.Ready && connectionManager.clientFor(rootNetworkId) === client) {
+                _state.update {
+                    it.copy(
+                        probing = false,
+                        capabilities = capabilities,
+                        pendingUserDeletion = it.pendingUserDeletion.takeIf { capabilities.administrator && capabilities.supports("user delete") },
+                    )
+                }
+            }
         }
 
         private suspend fun refreshInline(showLoading: Boolean = false) {

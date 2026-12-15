@@ -5,8 +5,6 @@ import io.github.trevarj.motd.bouncer.BouncerServResult
 import io.github.trevarj.motd.bouncer.redactBouncerServReply
 import io.github.trevarj.motd.ui.settings.SettingsMessage
 
-enum class BouncerControlTab { OVERVIEW, NETWORKS, CHANNELS, ACCOUNT, ADMIN, CONSOLE }
-
 data class BouncerChannelRow(
     val name: String,
     val status: String,

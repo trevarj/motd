@@ -2301,7 +2301,10 @@ class RequiredHeadlessE2eTest {
             exerciseFoolSettings("motd-fool-settings-e2e")
             networks()
         }
-        NetworksRobot(compose).openRoot(network.rootId)
+        NetworksRobot(compose).apply {
+            assertManageSojuReturnsToDirectory(network.rootId)
+            openRoot(network.rootId)
+        }
         BouncerRobot(compose).assertPanels()
         milestones.record("settings_bouncer_smoke", "root=${network.rootId}")
     }

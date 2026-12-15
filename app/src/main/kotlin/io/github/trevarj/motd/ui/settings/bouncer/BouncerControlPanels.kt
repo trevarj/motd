@@ -6,29 +6,49 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.GroupAdd
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,11 +63,20 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +85,12 @@ import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.bouncer.ChannelCommandFields
 import io.github.trevarj.motd.data.db.BouncerTranscriptRow
+import io.github.trevarj.motd.ui.components.popupEffectSurface
+import io.github.trevarj.motd.ui.settings.SettingsActionRow
+import io.github.trevarj.motd.ui.settings.SettingsDivider
+import io.github.trevarj.motd.ui.settings.SettingsGroup
+import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
+import io.github.trevarj.motd.ui.theme.UiDropdownTrailingIcon
 import io.github.trevarj.motd.ui.theme.readableForeground
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
@@ -71,62 +106,136 @@ fun ChannelsPanel(
     connected: Boolean,
     callbacks: BouncerControlCallbacks,
 ) {
-    var network by remember(state.rows) {
-        mutableStateOf(
-            state.rows
-                .firstOrNull()
-                ?.name
-                .orEmpty(),
-        )
-    }
-    var channel by remember { mutableStateOf("") }
-    var detached by remember { mutableStateOf<Boolean?>(null) }
-    var relayDetached by remember { mutableStateOf("") }
-    var reattachOn by remember { mutableStateOf("") }
-    var detachAfter by remember { mutableStateOf("") }
-    var detachOn by remember { mutableStateOf("") }
-    var confirmDelete by remember { mutableStateOf(false) }
-    val canMutate = connected && state.capabilities.verified && !state.commandBusy
-    val fields = {
-        ChannelCommandFields(
-            detached = detached,
-            relayDetached = relayDetached.trim().takeIf(String::isNotBlank),
-            reattachOn = reattachOn.trim().takeIf(String::isNotBlank),
-            detachAfter = detachAfter.trim().takeIf(String::isNotBlank),
-            detachOn = detachOn.trim().takeIf(String::isNotBlank),
-        )
-    }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("bouncer_channels_panel"),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            PanelCard(stringResource(R.string.bouncer_channels_configured)) {
-                Text(
-                    stringResource(R.string.bouncer_channels_help),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val networks = state.selectableNetworks
+    val enabled = state.guidedCommandsEnabled(connected)
+    val supports = state.capabilities::supports
+    var statusNetwork by remember(state.root?.id) { mutableStateOf<BouncerNetRow?>(null) }
+    val refreshTarget = networks.currentTarget(statusNetwork)
+    var showStatus by remember { mutableStateOf(false) }
+    var operation by remember(enabled, state.capabilities, state.root?.id) { mutableStateOf<ChannelOperation?>(null) }
+    var deletion by remember(enabled, state.capabilities, state.root?.id) { mutableStateOf<ChannelTarget?>(null) }
+    val deleteTarget = deletion
+    val canDelete = enabled && supports(ChannelOperation.DELETE.command) && networks.currentTarget(deleteTarget?.network) != null
+    LaunchedEffect(canDelete) { if (!canDelete) deletion = null }
+
+    PanelDirectory("bouncer_channels_panel") {
+        SettingsGroup {
+            SettingsNavigationRow(
+                title = stringResource(R.string.bouncer_channels_configured),
+                summary = stringResource(R.string.bouncer_channel_status_latest),
+                icon = Icons.Outlined.Forum,
+                onClick = { showStatus = true },
+            )
+            SettingsDivider(afterLeadingIcon = true)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                IrcNetworkPicker(
+                    networks = networks,
+                    selected = refreshTarget,
+                    onSelected = { statusNetwork = it },
+                    enabled = enabled && supports("channel status"),
+                    tag = "bouncer_channel_status_network",
                 )
-                ActionWrap {
-                    OutlinedButton(
-                        onClick = { callbacks.onChannelStatus(network.trim()) },
-                        enabled =
-                            connected && network.isNotBlank() &&
-                                state.capabilities.supports("channel status") && !state.commandBusy,
-                    ) { Text(stringResource(R.string.action_refresh)) }
+            }
+            SettingsActionRow(
+                title = stringResource(R.string.action_refresh),
+                summary = stringResource(R.string.bouncer_channels_help),
+                enabled = enabled && supports("channel status") && refreshTarget != null,
+                onClick = { refreshTarget?.let { callbacks.onChannelStatus(it.name) } },
+            )
+        }
+        SettingsGroup(title = stringResource(R.string.bouncer_channel_editor)) {
+            ChannelOperation.entries.forEach { action ->
+                SettingsNavigationRow(
+                    title = stringResource(action.title),
+                    summary = stringResource(action.summary),
+                    icon =
+                        when (action) {
+                            ChannelOperation.CREATE -> Icons.Outlined.AddCircleOutline
+                            ChannelOperation.UPDATE -> Icons.Outlined.Tune
+                            ChannelOperation.DELETE -> Icons.Outlined.Delete
+                        },
+                    enabled = enabled && networks.isNotEmpty() && supports(action.command),
+                    onClick = { operation = action },
+                )
+            }
+        }
+    }
+
+    if (showStatus) {
+        ChannelStatusDialog(state.channels, onDismiss = { showStatus = false })
+    }
+    operation?.let { action ->
+        ChannelCommandDialog(
+            operation = action,
+            networks = networks,
+            onDismiss = { operation = null },
+            onSubmit = { target, fields ->
+                operation = null
+                when (action) {
+                    ChannelOperation.CREATE -> callbacks.onCreateChannel(target.channel, target.network.name, fields)
+                    ChannelOperation.UPDATE -> callbacks.onUpdateChannel(target.channel, target.network.name, fields)
+                    ChannelOperation.DELETE -> deletion = target
                 }
-                if (state.channels.isEmpty()) {
-                    Text(stringResource(R.string.bouncer_channels_empty))
+            },
+        )
+    }
+    if (deleteTarget != null && canDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.bouncer_channel_delete_title),
+            message = stringResource(R.string.bouncer_channel_delete_message, deleteTarget.channel, deleteTarget.network.name),
+            destructive = true,
+            confirmLabel = R.string.action_delete,
+            onDismiss = { deletion = null },
+            onConfirm = {
+                deletion = null
+                callbacks.onDeleteChannel(deleteTarget.channel, deleteTarget.network.name)
+            },
+        )
+    }
+}
+
+private enum class ChannelOperation(
+    val command: String,
+    val title: Int,
+    val summary: Int,
+    val action: Int,
+) {
+    CREATE("channel create", R.string.bouncer_channel_add_title, R.string.bouncer_channel_add_summary, R.string.bouncer_add),
+    UPDATE("channel update", R.string.bouncer_channel_edit_title, R.string.bouncer_channel_edit_summary, R.string.action_save),
+    DELETE("channel delete", R.string.bouncer_channel_remove_label, R.string.bouncer_channel_remove_summary, R.string.action_continue),
+}
+
+private data class ChannelTarget(
+    val channel: String,
+    val network: BouncerNetRow,
+)
+
+@Composable
+private fun ChannelStatusDialog(
+    channels: List<BouncerChannelRow>,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.bouncer_channels_configured)) },
+        text = {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item {
+                    Text(
+                        stringResource(R.string.bouncer_channel_status_latest),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (channels.isEmpty()) {
+                    item { Text(stringResource(R.string.bouncer_channels_empty)) }
                 } else {
-                    state.channels.forEach { row ->
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
+                    items(channels) { row ->
+                        SettingsGroup {
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
                                 Text(row.name, fontWeight = FontWeight.Medium)
                                 Text(
                                     if (row.detached) {
@@ -141,94 +250,78 @@ fun ChannelsPanel(
                     }
                 }
             }
-        }
-        item {
-            PanelCard(stringResource(R.string.bouncer_channel_editor)) {
-                OutlinedTextField(
-                    colors = readableOutlinedTextFieldColors(),
-                    value = network,
-                    onValueChange = { network = it },
-                    label = { Text(stringResource(R.string.bouncer_tab_networks)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    colors = readableOutlinedTextFieldColors(),
-                    value = channel,
-                    onValueChange = { channel = it },
-                    label = { Text(stringResource(R.string.new_sheet_channel_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                TriStateField(
-                    label = stringResource(R.string.bouncer_channel_detached),
-                    value = detached,
-                    onValueChange = { detached = it },
-                )
-                FilterField(
-                    value = relayDetached,
-                    onValueChange = { relayDetached = it },
-                    label = stringResource(R.string.bouncer_channel_relay_detached),
-                )
-                FilterField(
-                    value = reattachOn,
-                    onValueChange = { reattachOn = it },
-                    label = stringResource(R.string.bouncer_channel_reattach_on),
-                )
-                OutlinedTextField(
-                    colors = readableOutlinedTextFieldColors(),
-                    value = detachAfter,
-                    onValueChange = { detachAfter = it },
-                    label = { Text(stringResource(R.string.bouncer_channel_detach_after)) },
-                    supportingText = { Text(stringResource(R.string.bouncer_channel_duration_help)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                FilterField(
-                    value = detachOn,
-                    onValueChange = { detachOn = it },
-                    label = stringResource(R.string.bouncer_channel_detach_on),
-                )
-                ActionWrap {
-                    Button(
-                        onClick = { callbacks.onCreateChannel(channel.trim(), network.trim(), fields()) },
-                        enabled =
-                            canMutate && channel.isNotBlank() && network.isNotBlank() &&
-                                state.capabilities.supports("channel create"),
-                    ) { Text(stringResource(R.string.bouncer_add)) }
-                    OutlinedButton(
-                        onClick = { callbacks.onUpdateChannel(channel.trim(), network.trim(), fields()) },
-                        enabled =
-                            canMutate && channel.isNotBlank() && network.isNotBlank() &&
-                                state.capabilities.supports("channel update"),
-                    ) { Text(stringResource(R.string.action_save)) }
-                    TextButton(
-                        colors = readableTextButtonColors(),
-                        onClick = { confirmDelete = true },
-                        enabled =
-                            canMutate && channel.isNotBlank() && network.isNotBlank() &&
-                                state.capabilities.supports("channel delete"),
-                    ) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
+        },
+        confirmButton = {
+            TextButton(colors = readableTextButtonColors(), onClick = onDismiss) { Text(stringResource(R.string.action_dismiss)) }
+        },
+    )
+}
+
+@Composable
+private fun ChannelCommandDialog(
+    operation: ChannelOperation,
+    networks: List<BouncerNetRow>,
+    onDismiss: () -> Unit,
+    onSubmit: (ChannelTarget, ChannelCommandFields) -> Unit,
+) {
+    var network by remember { mutableStateOf<BouncerNetRow?>(null) }
+    var channel by remember { mutableStateOf("") }
+    var detached by remember { mutableStateOf<Boolean?>(null) }
+    var relayDetached by remember { mutableStateOf("") }
+    var reattachOn by remember { mutableStateOf("") }
+    var detachAfter by remember { mutableStateOf("") }
+    var detachOn by remember { mutableStateOf("") }
+    val selectedNetwork = networks.currentTarget(network)
+    val targetName = channel.trim()
+    val validChannel = targetName.isNotEmpty() && targetName.none { it.isWhitespace() || it in "/," }
+    val hasChanges =
+        detached != null || relayDetached.isNotBlank() || reattachOn.isNotBlank() || detachAfter.isNotBlank() || detachOn.isNotBlank()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(operation.title)) },
+        text = {
+            Column(
+                Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                IrcNetworkPicker(networks, selectedNetwork, onSelected = { network = it }, tag = "bouncer_channel_command_network")
+                PanelTextField(channel, { channel = it }, R.string.new_sheet_channel_hint) {
+                    Text(stringResource(R.string.new_sheet_channel_guidance))
+                }
+                if (operation != ChannelOperation.DELETE) {
+                    TriStateField(stringResource(R.string.bouncer_channel_detached), detached) { detached = it }
+                    FilterField(relayDetached, { relayDetached = it }, R.string.bouncer_channel_relay_detached)
+                    FilterField(reattachOn, { reattachOn = it }, R.string.bouncer_channel_reattach_on)
+                    PanelTextField(detachAfter, { detachAfter = it }, R.string.bouncer_channel_detach_after) {
+                        Text(stringResource(R.string.bouncer_channel_duration_help))
+                    }
+                    FilterField(detachOn, { detachOn = it }, R.string.bouncer_channel_detach_on)
                 }
             }
-        }
-    }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.bouncer_channel_delete_title)) },
-            text = { Text(stringResource(R.string.bouncer_channel_delete_message, channel, network)) },
-            confirmButton = {
-                TextButton(colors = readableTextButtonColors(), onClick = {
-                    confirmDelete = false
-                    callbacks.onDeleteChannel(channel.trim(), network.trim())
-                }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(colors = readableTextButtonColors(), onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
+        },
+        confirmButton = {
+            TextButton(
+                colors = readableTextButtonColors(),
+                enabled = selectedNetwork != null && validChannel && (operation != ChannelOperation.UPDATE || hasChanges),
+                onClick = {
+                    selectedNetwork?.let {
+                        onSubmit(
+                            ChannelTarget(targetName, it),
+                            ChannelCommandFields(
+                                detached = detached,
+                                relayDetached = relayDetached.trim().takeIf(String::isNotEmpty),
+                                reattachOn = reattachOn.trim().takeIf(String::isNotEmpty),
+                                detachAfter = detachAfter.trim().takeIf(String::isNotEmpty),
+                                detachOn = detachOn.trim().takeIf(String::isNotEmpty),
+                            ),
+                        )
+                    }
+                },
+            ) { Text(stringResource(operation.action)) }
+        },
+        dismissButton = { PanelCancelButton(onDismiss) },
+    )
 }
 
 @Composable
@@ -237,142 +330,189 @@ fun AccountPanel(
     connected: Boolean,
     callbacks: BouncerControlCallbacks,
 ) {
-    var nick by remember { mutableStateOf("") }
-    var realName by remember { mutableStateOf("") }
-    var network by remember(state.rows) {
-        mutableStateOf(
-            state.rows
-                .firstOrNull()
-                ?.name
-                .orEmpty(),
+    val networks = state.selectableNetworks
+    val enabled = state.guidedCommandsEnabled(connected)
+    val supports = state.capabilities::supports
+    var network by remember(state.root?.id) { mutableStateOf<BouncerNetRow?>(null) }
+    val target = networks.currentTarget(network)
+    var showIdentity by remember(enabled, state.capabilities, state.root?.id) { mutableStateOf(false) }
+    var authAction by remember(enabled, state.capabilities, state.root?.id) { mutableStateOf<UpstreamAuthAction?>(null) }
+    val pending = authAction
+    val authTarget = networks.currentTarget(pending?.network)
+    LaunchedEffect(authTarget) { if (authTarget == null) authAction = null }
+
+    fun canRun(path: String) = enabled && target != null && supports(path)
+
+    PanelDirectory("bouncer_account_panel") {
+        SettingsGroup {
+            SettingsNavigationRow(
+                title = stringResource(R.string.bouncer_account_identity),
+                summary = stringResource(R.string.bouncer_account_identity_help),
+                icon = Icons.Outlined.PersonOutline,
+                enabled = enabled && supports("user update"),
+                onClick = { showIdentity = true },
+            )
+        }
+        SettingsGroup(title = stringResource(R.string.bouncer_account_upstream_auth)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                IrcNetworkPicker(networks, target, onSelected = { network = it })
+            }
+            SettingsActionRow(
+                title = stringResource(R.string.bouncer_status),
+                enabled = canRun("sasl status"),
+                onClick = { target?.let { callbacks.onSaslStatus(it.name) } },
+            )
+        }
+        SettingsGroup {
+            SettingsNavigationRow(
+                title = stringResource(R.string.bouncer_sasl_password_title),
+                summary = stringResource(R.string.bouncer_sasl_password_summary),
+                icon = Icons.Outlined.Lock,
+                enabled = canRun("sasl set-plain"),
+                onClick = { target?.let { authAction = UpstreamAuthAction(it, AuthOperation.PASSWORD) } },
+            )
+        }
+        SettingsGroup {
+            SettingsNavigationRow(
+                title = stringResource(R.string.bouncer_certfp_title),
+                summary = stringResource(R.string.bouncer_certfp_help),
+                icon = Icons.Outlined.Security,
+                enabled = canRun("certfp generate"),
+                onClick = { target?.let { authAction = UpstreamAuthAction(it, AuthOperation.CERTIFICATE) } },
+            )
+            SettingsActionRow(
+                title = stringResource(R.string.bouncer_certfp_show),
+                enabled = canRun("certfp fingerprint"),
+                onClick = { target?.let { callbacks.onShowCertFp(it.name) } },
+            )
+        }
+        SettingsGroup {
+            SettingsNavigationRow(
+                title = stringResource(R.string.bouncer_sasl_reset_label),
+                icon = Icons.Outlined.Delete,
+                enabled = canRun("sasl reset"),
+                onClick = { target?.let { authAction = UpstreamAuthAction(it, AuthOperation.RESET) } },
+            )
+        }
+    }
+    if (showIdentity) {
+        FallbackIdentityDialog(
+            onDismiss = { showIdentity = false },
+            onSubmit = { nick, realName ->
+                showIdentity = false
+                callbacks.onUpdateAccount(nick, realName)
+            },
         )
     }
-    var keyType by remember { mutableStateOf("ed25519") }
-    var showSasl by remember { mutableStateOf(false) }
-    var confirmReset by remember { mutableStateOf(false) }
-    var confirmCert by remember { mutableStateOf(false) }
-    val enabled = connected && state.capabilities.verified && !state.commandBusy
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("bouncer_account_panel"),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            PanelCard(stringResource(R.string.bouncer_account_identity)) {
-                Text(
-                    stringResource(R.string.bouncer_account_identity_help),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedTextField(
-                    colors = readableOutlinedTextFieldColors(),
-                    value = nick,
-                    onValueChange = { nick = it },
-                    label = { Text(stringResource(R.string.bouncer_field_nick)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    colors = readableOutlinedTextFieldColors(),
-                    value = realName,
-                    onValueChange = { realName = it },
-                    label = { Text(stringResource(R.string.onboarding_field_realname)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(
-                    onClick = {
-                        callbacks.onUpdateAccount(
-                            nick.trim().takeIf(String::isNotBlank),
-                            realName.trim().takeIf(String::isNotBlank),
-                        )
+    if (authTarget != null) {
+        val name = authTarget.name
+        when (pending?.operation) {
+            AuthOperation.PASSWORD -> {
+                SaslPlainDialog(
+                    network = name,
+                    onDismiss = { authAction = null },
+                    onSubmit = { username, password ->
+                        authAction = null
+                        callbacks.onSetSaslPlain(name, username, password)
                     },
-                    enabled =
-                        enabled && (nick.isNotBlank() || realName.isNotBlank()) &&
-                            state.capabilities.supports("user update"),
-                ) { Text(stringResource(R.string.action_save)) }
+                )
+            }
+
+            AuthOperation.CERTIFICATE -> {
+                CertificateDialog(
+                    network = name,
+                    onDismiss = { authAction = null },
+                    onSubmit = { keyType ->
+                        authAction = null
+                        callbacks.onGenerateCertFp(name, keyType)
+                    },
+                )
+            }
+
+            AuthOperation.RESET -> {
+                ConfirmDialog(
+                    title = stringResource(R.string.bouncer_sasl_reset_title),
+                    message = stringResource(R.string.bouncer_sasl_reset_message, name),
+                    destructive = true,
+                    onDismiss = { authAction = null },
+                    onConfirm = {
+                        authAction = null
+                        callbacks.onResetSasl(name)
+                    },
+                )
+            }
+
+            null -> {
+                Unit
             }
         }
-        item {
-            PanelCard(stringResource(R.string.bouncer_account_upstream_auth)) {
-                OutlinedTextField(
-                    colors = readableOutlinedTextFieldColors(),
-                    value = network,
-                    onValueChange = { network = it },
-                    label = { Text(stringResource(R.string.bouncer_tab_networks)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                ActionWrap {
-                    OutlinedButton(
-                        onClick = { callbacks.onSaslStatus(network.trim()) },
-                        enabled = enabled && network.isNotBlank() && state.capabilities.supports("sasl status"),
-                    ) { Text(stringResource(R.string.bouncer_status)) }
-                    Button(
-                        onClick = { showSasl = true },
-                        enabled = enabled && network.isNotBlank() && state.capabilities.supports("sasl set-plain"),
-                    ) { Text(stringResource(R.string.bouncer_sasl_set)) }
-                    TextButton(
-                        colors = readableTextButtonColors(),
-                        onClick = { confirmReset = true },
-                        enabled = enabled && network.isNotBlank() && state.capabilities.supports("sasl reset"),
-                    ) { Text(stringResource(R.string.bouncer_reset)) }
-                }
-                Text(
-                    stringResource(R.string.bouncer_certfp_help),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                ActionWrap {
-                    listOf("ed25519", "ecdsa", "rsa").forEach { type ->
+    }
+}
+
+private enum class AuthOperation { PASSWORD, CERTIFICATE, RESET }
+
+private data class UpstreamAuthAction(
+    val network: BouncerNetRow,
+    val operation: AuthOperation,
+)
+
+@Composable
+private fun FallbackIdentityDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (String?, String?) -> Unit,
+) {
+    var nick by remember { mutableStateOf("") }
+    var realName by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.bouncer_account_identity)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.bouncer_account_identity_help))
+                PanelTextField(nick, { nick = it }, R.string.bouncer_field_nick)
+                PanelTextField(realName, { realName = it }, R.string.onboarding_field_realname)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                colors = readableTextButtonColors(),
+                enabled = nick.isNotBlank() || realName.isNotBlank(),
+                onClick = { onSubmit(nick.trim().takeIf(String::isNotEmpty), realName.trim().takeIf(String::isNotEmpty)) },
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { PanelCancelButton(onDismiss) },
+    )
+}
+
+private val certKeyTypes = listOf("ed25519", "ecdsa", "rsa")
+
+@Composable
+private fun CertificateDialog(
+    network: String,
+    onDismiss: () -> Unit,
+    onSubmit: (String) -> Unit,
+) {
+    var keyType by remember { mutableStateOf(certKeyTypes.first()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.bouncer_certfp_generate_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.bouncer_certfp_generate_message, network))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    certKeyTypes.forEach { type ->
                         FilterChip(selected = keyType == type, onClick = { keyType = type }, label = { Text(type) })
                     }
                 }
-                ActionWrap {
-                    Button(
-                        onClick = { confirmCert = true },
-                        enabled = enabled && network.isNotBlank() && state.capabilities.supports("certfp generate"),
-                    ) { Text(stringResource(R.string.bouncer_certfp_generate)) }
-                    OutlinedButton(
-                        onClick = { callbacks.onShowCertFp(network.trim()) },
-                        enabled = enabled && network.isNotBlank() && state.capabilities.supports("certfp fingerprint"),
-                    ) { Text(stringResource(R.string.bouncer_certfp_show)) }
-                }
             }
-        }
-    }
-    if (showSasl) {
-        SaslPlainDialog(
-            network = network,
-            onDismiss = { showSasl = false },
-            onSubmit = { username, password ->
-                showSasl = false
-                callbacks.onSetSaslPlain(network.trim(), username, password)
-            },
-        )
-    }
-    if (confirmReset) {
-        ConfirmDialog(
-            title = stringResource(R.string.bouncer_sasl_reset_title),
-            message = stringResource(R.string.bouncer_sasl_reset_message, network),
-            destructive = true,
-            onDismiss = { confirmReset = false },
-            onConfirm = {
-                confirmReset = false
-                callbacks.onResetSasl(network.trim())
-            },
-        )
-    }
-    if (confirmCert) {
-        ConfirmDialog(
-            title = stringResource(R.string.bouncer_certfp_generate_title),
-            message = stringResource(R.string.bouncer_certfp_generate_message, network),
-            destructive = false,
-            onDismiss = { confirmCert = false },
-            onConfirm = {
-                confirmCert = false
-                callbacks.onGenerateCertFp(network.trim(), keyType)
-            },
-        )
-    }
+        },
+        confirmButton = {
+            TextButton(colors = readableTextButtonColors(), onClick = { onSubmit(keyType) }) {
+                Text(stringResource(R.string.bouncer_certfp_generate))
+            }
+        },
+        dismissButton = { PanelCancelButton(onDismiss) },
+    )
 }
 
 @Composable
@@ -381,73 +521,100 @@ fun AdminPanel(
     connected: Boolean,
     callbacks: BouncerControlCallbacks,
 ) {
-    var dialog by remember { mutableStateOf<AdminDialog?>(null) }
-    var debugEnableWarning by remember { mutableStateOf(false) }
-    val enabled = connected && state.capabilities.administrator && !state.commandBusy
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("bouncer_admin_panel"),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            PanelCard(stringResource(R.string.bouncer_admin_users)) {
-                Text(
-                    stringResource(R.string.bouncer_admin_users_help),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val administrator = connected && state.capabilities.verified && state.capabilities.administrator
+    val enabled = administrator && !state.commandBusy
+    var dialog by remember(enabled, state.capabilities, state.root?.id) { mutableStateOf<AdminDialog?>(null) }
+
+    fun canRun(command: String) = enabled && state.capabilities.supports(command)
+
+    PanelDirectory("bouncer_admin_panel") {
+        if (!administrator) {
+            Text(stringResource(R.string.bouncer_admin_unavailable))
+        } else {
+            SettingsGroup(title = stringResource(R.string.bouncer_admin_users)) {
+                SettingsActionRow(
+                    title = stringResource(R.string.bouncer_status),
+                    summary = stringResource(R.string.bouncer_admin_users_help),
+                    enabled = canRun("user status"),
+                    onClick = { callbacks.onUserStatus(null) },
                 )
-                ActionWrap {
-                    OutlinedButton(
-                        onClick = { callbacks.onUserStatus(null) },
-                        enabled = enabled && state.capabilities.supports("user status"),
-                    ) { Text(stringResource(R.string.bouncer_status)) }
-                    Button(
-                        onClick = { dialog = AdminDialog.CREATE_USER },
-                        enabled = enabled && state.capabilities.supports("user create"),
-                    ) { Text(stringResource(R.string.bouncer_user_create)) }
-                    OutlinedButton(
-                        onClick = { dialog = AdminDialog.UPDATE_USER },
-                        enabled = enabled && state.capabilities.supports("user update"),
-                    ) { Text(stringResource(R.string.action_edit)) }
-                    TextButton(
-                        colors = readableTextButtonColors(),
-                        onClick = { dialog = AdminDialog.DELETE_USER },
-                        enabled = enabled && state.capabilities.supports("user delete"),
-                    ) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
-                    OutlinedButton(
-                        onClick = { dialog = AdminDialog.RUN_AS_USER },
-                        enabled = enabled && state.capabilities.supports("user run"),
-                    ) { Text(stringResource(R.string.bouncer_user_run)) }
-                }
+                SettingsNavigationRow(
+                    title = stringResource(R.string.bouncer_user_create),
+                    icon = Icons.Outlined.GroupAdd,
+                    enabled = canRun("user create"),
+                    onClick = { dialog = AdminDialog.CREATE_USER },
+                )
+                SettingsNavigationRow(
+                    title = stringResource(R.string.bouncer_user_update_title),
+                    icon = Icons.Outlined.Edit,
+                    enabled = canRun("user update"),
+                    onClick = { dialog = AdminDialog.UPDATE_USER },
+                )
             }
-        }
-        item {
-            PanelCard(stringResource(R.string.bouncer_admin_server)) {
-                Text(
-                    stringResource(R.string.bouncer_admin_server_help),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            SettingsGroup(title = stringResource(R.string.bouncer_admin_server)) {
+                SettingsActionRow(
+                    title = stringResource(R.string.bouncer_status),
+                    summary = stringResource(R.string.bouncer_admin_server_help),
+                    enabled = canRun("server status"),
+                    onClick = callbacks.onServerStatus,
                 )
-                ActionWrap {
-                    OutlinedButton(
-                        onClick = callbacks.onServerStatus,
-                        enabled = enabled && state.capabilities.supports("server status"),
-                    ) { Text(stringResource(R.string.bouncer_status)) }
-                    Button(
-                        onClick = { dialog = AdminDialog.SERVER_NOTICE },
-                        enabled = enabled && state.capabilities.supports("server notice"),
-                    ) { Text(stringResource(R.string.bouncer_server_notice)) }
-                    Button(
-                        onClick = { debugEnableWarning = true },
-                        enabled = enabled && state.capabilities.supports("server debug"),
-                    ) { Text(stringResource(R.string.bouncer_debug_enable)) }
-                    OutlinedButton(
-                        onClick = { callbacks.onServerDebug(false) },
-                        enabled = enabled && state.capabilities.supports("server debug"),
-                    ) { Text(stringResource(R.string.bouncer_debug_disable)) }
-                }
+                SettingsNavigationRow(
+                    title = stringResource(R.string.bouncer_server_notice),
+                    icon = Icons.Outlined.Notifications,
+                    enabled = canRun("server notice"),
+                    onClick = { dialog = AdminDialog.SERVER_NOTICE },
+                )
+            }
+            SettingsGroup {
+                SettingsNavigationRow(
+                    title = stringResource(R.string.bouncer_admin_advanced),
+                    summary = stringResource(R.string.bouncer_admin_advanced_summary),
+                    icon = Icons.Outlined.Tune,
+                    enabled = canRun("user run") || canRun("user delete") || canRun("server debug"),
+                    onClick = { dialog = AdminDialog.ADVANCED },
+                )
             }
         }
     }
     when (dialog) {
+        AdminDialog.ADVANCED -> {
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(stringResource(R.string.bouncer_admin_advanced)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        SettingsActionRow(
+                            title = stringResource(R.string.bouncer_user_run),
+                            enabled = canRun("user run"),
+                            onClick = { dialog = AdminDialog.RUN_AS_USER },
+                        )
+                        SettingsActionRow(
+                            title = stringResource(R.string.bouncer_user_delete_title),
+                            destructive = true,
+                            enabled = canRun("user delete"),
+                            onClick = { dialog = AdminDialog.DELETE_USER },
+                        )
+                        SettingsActionRow(
+                            title = stringResource(R.string.bouncer_debug_enable),
+                            enabled = canRun("server debug"),
+                            onClick = { dialog = AdminDialog.ENABLE_DEBUG },
+                        )
+                        SettingsActionRow(
+                            title = stringResource(R.string.bouncer_debug_disable),
+                            enabled = canRun("server debug"),
+                            onClick = {
+                                dialog = null
+                                callbacks.onServerDebug(false)
+                            },
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(colors = readableTextButtonColors(), onClick = { dialog = null }) { Text(stringResource(R.string.action_dismiss)) }
+                },
+            )
+        }
+
         AdminDialog.CREATE_USER -> {
             UserCreateDialog(
                 onDismiss = { dialog = null },
@@ -506,19 +673,22 @@ fun AdminPanel(
             )
         }
 
-        null -> {}
-    }
-    if (debugEnableWarning) {
-        ConfirmDialog(
-            title = stringResource(R.string.bouncer_debug_enable_title),
-            message = stringResource(R.string.bouncer_debug_enable_warning),
-            destructive = true,
-            onDismiss = { debugEnableWarning = false },
-            onConfirm = {
-                debugEnableWarning = false
-                callbacks.onServerDebug(true)
-            },
-        )
+        AdminDialog.ENABLE_DEBUG -> {
+            ConfirmDialog(
+                title = stringResource(R.string.bouncer_debug_enable_title),
+                message = stringResource(R.string.bouncer_debug_enable_warning),
+                destructive = true,
+                onDismiss = { dialog = null },
+                onConfirm = {
+                    dialog = null
+                    callbacks.onServerDebug(true)
+                },
+            )
+        }
+
+        null -> {
+            Unit
+        }
     }
 }
 
@@ -533,59 +703,85 @@ fun ConsolePanel(
         remember(state.capabilities.commandPaths, command) {
             bouncerCommandSuggestions(state.capabilities.commandPaths, command)
         }
-    Column(Modifier.fillMaxSize().testTag("bouncer_console_panel")) {
-        ConsoleTranscript(state.transcript, Modifier.fillMaxWidth().weight(1f))
-        if (suggestions.isNotEmpty()) {
-            FlowRow(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                suggestions.take(3).forEach { suggestion ->
-                    FilterChip(
-                        selected = false,
-                        onClick = { command = suggestion },
-                        label = { Text(suggestion, maxLines = 1) },
+    val canSend = connected && command.isNotBlank() && !state.commandBusy
+    val send = {
+        if (canSend) {
+            callbacks.onSubmitConsole(command)
+            command = ""
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().padding(12.dp).testTag("bouncer_console_panel"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column {
+                Row(
+                    Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Outlined.Terminal,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary, minimumContrast = 3.0),
                     )
+                    Text(stringResource(R.string.bouncer_console_output), style = MaterialTheme.typography.titleSmall)
                 }
+                ConsoleTranscript(state.transcript, Modifier.fillMaxWidth().weight(1f))
             }
         }
-        OutlinedTextField(
-            colors = readableOutlinedTextFieldColors(),
-            value = command,
-            onValueChange = { if ('\r' !in it && '\n' !in it) command = it },
-            label = { Text(stringResource(R.string.bouncer_console_command)) },
-            supportingText = {
-                Text(
-                    if (state.capabilities.verified) {
-                        stringResource(R.string.bouncer_console_help)
-                    } else {
-                        stringResource(R.string.bouncer_console_unverified)
-                    },
-                )
-            },
-            trailingIcon = {
-                IconButton(
-                    onClick = {
-                        callbacks.onSubmitConsole(command)
-                        command = ""
-                    },
-                    enabled = connected && command.isNotBlank() && !state.commandBusy,
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.action_send))
-                }
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions =
-                KeyboardActions(onSend = {
-                    if (connected && command.isNotBlank() && !state.commandBusy) {
-                        callbacks.onSubmitConsole(command)
-                        command = ""
+        SettingsGroup {
+            Column(Modifier.padding(12.dp)) {
+                if (suggestions.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        suggestions.take(3).forEach { suggestion ->
+                            FilterChip(
+                                selected = false,
+                                onClick = { command = suggestion },
+                                label = { Text(suggestion, maxLines = 1) },
+                            )
+                        }
                     }
-                }),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(12.dp).testTag("bouncer_console_input"),
-        )
+                }
+                OutlinedTextField(
+                    colors = readableOutlinedTextFieldColors(),
+                    value = command,
+                    onValueChange = { if ('\r' !in it && '\n' !in it) command = it },
+                    label = { Text(stringResource(R.string.bouncer_console_command)) },
+                    supportingText = {
+                        Text(
+                            if (state.capabilities.verified) {
+                                stringResource(R.string.bouncer_console_help)
+                            } else {
+                                stringResource(R.string.bouncer_console_unverified)
+                            },
+                        )
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = send, enabled = canSend) {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.action_send))
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { send() }),
+                    singleLine = true,
+                    modifier =
+                        Modifier.fillMaxWidth().testTag("bouncer_console_input").onPreviewKeyEvent {
+                            if (it.key != Key.Enter && it.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+                            if (it.type == KeyEventType.KeyUp) send()
+                            true
+                        },
+                )
+            }
+        }
     }
 }
 
@@ -630,7 +826,7 @@ private fun ConsoleTranscript(
                         if (entry.isSelf) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
+                            MaterialTheme.colorScheme.surfaceContainer
                         },
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -701,53 +897,117 @@ private fun pendingConsoleOutput(
     return target.id.takeIf { rows.any { it.id in previousIds } }
 }
 
+private fun BouncerNetworksUiState.guidedCommandsEnabled(connected: Boolean): Boolean = connected && capabilities.verified && !commandBusy
+
+private val BouncerNetworksUiState.selectableNetworks: List<BouncerNetRow>
+    get() = if (listingLoaded && !listingFailed) rows else emptyList()
+
+private fun List<BouncerNetRow>.currentTarget(selected: BouncerNetRow?): BouncerNetRow? =
+    selected?.let { target ->
+        firstOrNull { it.netId == target.netId && it.name == target.name && it.listingToken === target.listingToken }
+    }
+
 @Composable
-private fun PanelCard(
-    title: String,
-    content: @Composable () -> Unit,
+private fun PanelDirectory(
+    tag: String,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.readableForeground(MaterialTheme.colorScheme.primary),
-            fontWeight = FontWeight.SemiBold,
+    Column(
+        Modifier
+            .fillMaxSize()
+            .testTag(tag)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun IrcNetworkPicker(
+    networks: List<BouncerNetRow>,
+    selected: BouncerNetRow?,
+    onSelected: (BouncerNetRow) -> Unit,
+    enabled: Boolean = true,
+    tag: String = "bouncer_upstream_network",
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val canChoose = enabled && networks.isNotEmpty()
+    val open = expanded && canChoose
+    LaunchedEffect(canChoose) { if (!canChoose) expanded = false }
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            colors = readableOutlinedTextFieldColors(),
+            value = selected?.name.orEmpty(),
+            onValueChange = {},
+            label = { Text(stringResource(R.string.bouncer_choose_irc_network)) },
+            trailingIcon = { UiDropdownTrailingIcon(open) },
+            readOnly = true,
+            enabled = canChoose,
+            singleLine = true,
+            modifier =
+                Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = canChoose)
+                    .fillMaxWidth()
+                    .testTag(tag),
         )
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth(),
+        ExposedDropdownMenu(
+            expanded = open,
+            onDismissRequest = { expanded = false },
+            containerColor = Color.Transparent,
+            modifier = Modifier.popupEffectSurface(MaterialTheme.colorScheme.surfaceContainerLow),
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                content()
+            networks.forEach { row ->
+                val isSelected = row.netId == selected?.netId
+                DropdownMenuItem(
+                    text = { Text(row.name) },
+                    trailingIcon = if (isSelected) ({ Icon(Icons.Filled.Check, contentDescription = null) }) else null,
+                    modifier =
+                        Modifier.semantics {
+                            role = Role.RadioButton
+                            this.selected = isSelected
+                        },
+                    onClick = {
+                        expanded = false
+                        onSelected(row)
+                    },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun FilterField(
+private fun PanelTextField(
     value: String,
     onValueChange: (String) -> Unit,
-    label: String,
+    label: Int,
+    supportingText: (@Composable () -> Unit)? = null,
 ) {
     OutlinedTextField(
         colors = readableOutlinedTextFieldColors(),
         value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        supportingText = { Text(stringResource(R.string.bouncer_channel_filter_help)) },
+        onValueChange = { if ('\r' !in it && '\n' !in it) onValueChange(it) },
+        label = { Text(stringResource(label)) },
+        supportingText = supportingText,
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
 }
 
 @Composable
-private fun ActionWrap(content: @Composable () -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) { content() }
+private fun FilterField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: Int,
+) {
+    PanelTextField(value, onValueChange, label) { Text(stringResource(R.string.bouncer_channel_filter_help)) }
+}
+
+@Composable
+private fun PanelCancelButton(onDismiss: () -> Unit) {
+    TextButton(colors = readableTextButtonColors(), onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
 }
 
 @Composable
@@ -755,6 +1015,7 @@ private fun ConfirmDialog(
     title: String,
     message: String,
     destructive: Boolean,
+    confirmLabel: Int = R.string.action_continue,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -765,15 +1026,13 @@ private fun ConfirmDialog(
         confirmButton = {
             TextButton(colors = readableTextButtonColors(), onClick = onConfirm) {
                 Text(
-                    stringResource(R.string.action_continue),
+                    stringResource(confirmLabel),
                     color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
             }
         },
-        dismissButton = {
-            TextButton(colors = readableTextButtonColors(), onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-        },
+        dismissButton = { PanelCancelButton(onDismiss) },
     )
 }
 
-private enum class AdminDialog { CREATE_USER, UPDATE_USER, DELETE_USER, RUN_AS_USER, SERVER_NOTICE }
+private enum class AdminDialog { ADVANCED, CREATE_USER, UPDATE_USER, DELETE_USER, RUN_AS_USER, SERVER_NOTICE, ENABLE_DEBUG }

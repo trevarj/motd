@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -95,6 +96,7 @@ import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 fun NetworkToolsScreen(
     networkId: Long,
     onBack: () -> Unit = {},
+    highlightPrivacy: Boolean = false,
     viewModel: NetworkToolsViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(networkId) { viewModel.init(networkId) }
@@ -109,6 +111,7 @@ fun NetworkToolsScreen(
         state = state,
         onBack = onBack,
         snackbarHostState = snackbarHostState,
+        highlightPrivacy = highlightPrivacy,
         onAddIgnore = viewModel::addIgnore,
         onSetIgnoreEnabled = viewModel::setIgnoreEnabled,
         onDeleteIgnore = viewModel::deleteIgnore,
@@ -127,10 +130,11 @@ fun NetworkToolsContent(
     onSetIgnoreEnabled: (Long, Boolean) -> Unit = { _, _ -> },
     onDeleteIgnore: (Long) -> Unit = {},
     onSetMuted: (Long, Boolean) -> Unit = { _, _ -> },
+    highlightPrivacy: Boolean = false,
     onSendCommand: (IrcMessage) -> Unit = {},
 ) {
     SettingsScaffold(
-        title = stringResource(R.string.network_tools_title),
+        title = stringResource(R.string.network_detail_privacy_moderation),
         onBack = onBack,
         snackbarHostState = snackbarHostState,
         modifier = Modifier.testTag("screen_network_tools"),
@@ -143,7 +147,7 @@ fun NetworkToolsContent(
                 modifier = Modifier.testTag("network_tools_status"),
             )
         }
-        IgnoreSection(state, onAddIgnore, onSetIgnoreEnabled, onDeleteIgnore)
+        IgnoreSection(state, highlightPrivacy, onAddIgnore, onSetIgnoreEnabled, onDeleteIgnore)
         MuteSection(state, onSetMuted)
         OperatorSection(state, onSendCommand)
     }
@@ -152,6 +156,7 @@ fun NetworkToolsContent(
 @Composable
 private fun IgnoreSection(
     state: NetworkToolsUiState,
+    highlightPrivacy: Boolean,
     onAddIgnore: (String, Boolean, Int) -> Unit,
     onSetIgnoreEnabled: (Long, Boolean) -> Unit,
     onDeleteIgnore: (Long) -> Unit,
@@ -161,16 +166,20 @@ private fun IgnoreSection(
     var signals by rememberSaveable(state.networkId) { mutableIntStateOf(0) }
     SettingsGroup(title = stringResource(R.string.network_tools_privacy_section)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                colors = readableOutlinedTextFieldColors(),
-                value = pattern,
-                onValueChange = { pattern = it },
-                label = { Text(stringResource(R.string.network_tools_ignore_hint)) },
-                supportingText = { Text(stringResource(R.string.network_tools_ignore_help)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().testTag("network_tools_ignore_input"),
-            )
+            SettingsTarget(if (highlightPrivacy) "TOOLS" else null, "TOOLS") { modifier ->
+                Box(modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        colors = readableOutlinedTextFieldColors(),
+                        value = pattern,
+                        onValueChange = { pattern = it },
+                        label = { Text(stringResource(R.string.network_tools_ignore_hint)) },
+                        supportingText = { Text(stringResource(R.string.network_tools_ignore_help)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        modifier = Modifier.fillMaxWidth().testTag("network_tools_ignore_input"),
+                    )
+                }
+            }
             Text(
                 text = stringResource(R.string.network_tools_ignore_scope),
                 style = MaterialTheme.typography.bodySmall,

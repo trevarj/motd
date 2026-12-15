@@ -169,6 +169,9 @@
     <string name="settings_search_keywords_network_connection">server host port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> trusted upload credentials</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> transport</string>
     <string name="settings_search_keywords_network_tools">server messages ignores mutes operator</string>
+    <string name="settings_search_keywords_network_startup">automatic connection startup commands initial away</string>
+    <string name="settings_search_keywords_network_file_host">trusted upload credentials <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">private notices stored messages chat history resync</string>
     <string name="settings_search_keywords_networks">connections servers bouncers</string>
     <string name="settings_search_keywords_nick_colors">nickname sender</string>
     <string name="settings_search_keywords_nick_mention_style">nickname mentions message body none bold chip background</string>

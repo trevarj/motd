@@ -1,8 +1,8 @@
 package io.github.trevarj.motd.ui.settings
 
-import android.content.Context
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -15,41 +15,46 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,7 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
@@ -79,17 +84,23 @@ import io.github.trevarj.motd.avatar.validateAvatarUrl
 import io.github.trevarj.motd.bouncer.BouncerKind
 import io.github.trevarj.motd.bouncer.SojuLoginForm
 import io.github.trevarj.motd.bouncer.ZncLoginForm
+import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.ObfsMode
 import io.github.trevarj.motd.data.prefs.HistorySyncDepth
 import io.github.trevarj.motd.data.sync.HistorySyncOutcome
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.ui.components.ExplicitAvatarUrlPreview
+import io.github.trevarj.motd.ui.components.MetadataPill
+import io.github.trevarj.motd.ui.nav.BouncerPanel
 import io.github.trevarj.motd.ui.nav.NetworkSettingsTarget
 import io.github.trevarj.motd.ui.onboarding.AuthForm
 import io.github.trevarj.motd.ui.onboarding.AuthMode
 import io.github.trevarj.motd.ui.onboarding.ServerForm
 import io.github.trevarj.motd.ui.profile.rememberProfileMetadataSupported
+import io.github.trevarj.motd.ui.settings.bouncer.BouncerNetworksUiState
+import io.github.trevarj.motd.ui.settings.bouncer.BouncerNetworksViewModel
+import io.github.trevarj.motd.ui.settings.bouncer.bouncerNetworkListingSummary
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -106,8 +117,10 @@ fun NetworkSettingsScreen(
     networkId: Long,
     target: NetworkSettingsTarget? = null,
     onBack: () -> Unit = {},
-    // Round 5: soju bouncer manager + server-messages buffer.
     onOpenBouncerNetworks: (Long) -> Unit = {},
+    onOpenBouncerPanel: (Long, BouncerPanel) -> Unit = { _, _ -> },
+    onOpenParent: (Long) -> Unit = {},
+    onOpenPushDelivery: () -> Unit = {},
     onOpenBuffer: (Long) -> Unit = {},
     onOpenNetworkTools: (Long) -> Unit = {},
     onOpenAccountSetup: (Long) -> Unit = {},
@@ -116,6 +129,14 @@ fun NetworkSettingsScreen(
 ) {
     LaunchedEffect(networkId) { viewModel.init(networkId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val bouncerState =
+        if (state.entity?.role == NetworkRole.BOUNCER_ROOT) {
+            val bouncerViewModel: BouncerNetworksViewModel = hiltViewModel()
+            LaunchedEffect(bouncerViewModel, networkId) { bouncerViewModel.init(networkId) }
+            bouncerViewModel.state.collectAsStateWithLifecycle().value
+        } else {
+            null
+        }
     val snackbarHostState = remember { SnackbarHostState() }
     // Resources rather than Context: a LocalContext read inside the effect would not follow a
     // configuration change (Compose lint LocalContextGetResourceValueCall).
@@ -152,7 +173,11 @@ fun NetworkSettingsScreen(
         onConnect = viewModel::connect,
         onDisconnect = viewModel::disconnect,
         onSetAutoConnect = viewModel::setAutoConnect,
+        bouncerState = bouncerState,
         onOpenBouncerNetworks = { onOpenBouncerNetworks(networkId) },
+        onOpenBouncerPanel = { onOpenBouncerPanel(networkId, it) },
+        onOpenParent = onOpenParent,
+        onOpenPushDelivery = onOpenPushDelivery,
         onOpenServerMessages = { viewModel.openServerBuffer(onOpenBuffer) },
         onOpenNetworkTools = { onOpenNetworkTools(networkId) },
         onOpenAccountSetup = { onOpenAccountSetup(networkId) },
@@ -190,7 +215,11 @@ fun NetworkSettingsContent(
     onConnect: () -> Unit = {},
     onDisconnect: () -> Unit = {},
     onSetAutoConnect: (Boolean) -> Unit = {},
+    bouncerState: BouncerNetworksUiState? = null,
     onOpenBouncerNetworks: () -> Unit = {},
+    onOpenBouncerPanel: (BouncerPanel) -> Unit = {},
+    onOpenParent: (Long) -> Unit = {},
+    onOpenPushDelivery: () -> Unit = {},
     onOpenServerMessages: () -> Unit = {},
     onOpenNetworkTools: () -> Unit = {},
     onOpenAccountSetup: () -> Unit = {},
@@ -205,238 +234,228 @@ fun NetworkSettingsContent(
     var showDiscardConfirm by remember { mutableStateOf(false) }
     var resyncSheetOpen by remember { mutableStateOf(false) }
     var avatarEditorOpen by rememberSaveable { mutableStateOf(false) }
-    val requestBack = { if (state.hasUnsavedChanges) showDiscardConfirm = true else onBack() }
-    BackHandler(enabled = state.hasUnsavedChanges) { showDiscardConfirm = true }
+    var requestedPage by rememberSaveable(target) { mutableStateOf(target) }
+    val network = state.entity
+    val child = network?.role == NetworkRole.BOUNCER_CHILD
+    val root = network?.role == NetworkRole.BOUNCER_ROOT
+    val page =
+        when (requestedPage) {
+            NetworkSettingsTarget.CONNECTION, NetworkSettingsTarget.AVATAR, NetworkSettingsTarget.TRUSTED_FILE_HOST -> requestedPage
+            NetworkSettingsTarget.AUTHENTICATION, NetworkSettingsTarget.OBFUSCATION -> requestedPage.takeUnless { child }
+            NetworkSettingsTarget.HISTORY -> requestedPage.takeUnless { root }
+            else -> null // Tools and Soju panels have their own destinations.
+        }
+    val pageTitle =
+        when (page) {
+            NetworkSettingsTarget.CONNECTION -> if (child) R.string.network_detail_on_connect else R.string.network_detail_server_startup
+            NetworkSettingsTarget.AUTHENTICATION -> if (root) R.string.network_detail_soju_sign_in else R.string.network_detail_identity_sign_in
+            NetworkSettingsTarget.OBFUSCATION -> R.string.network_detail_routing_security
+            NetworkSettingsTarget.TRUSTED_FILE_HOST -> if (child) R.string.network_detail_trusted_file_host else R.string.network_detail_routing_security
+            NetworkSettingsTarget.AVATAR -> R.string.network_detail_name_avatar
+            NetworkSettingsTarget.HISTORY -> R.string.network_detail_messages_history
+            else -> null
+        }
+    val requestBack = {
+        when {
+            page != null && page != target -> requestedPage = null
+            state.hasUnsavedChanges -> showDiscardConfirm = true
+            else -> onBack()
+        }
+    }
+    BackHandler(enabled = page != null || state.hasUnsavedChanges, onBack = requestBack)
+    val landingScroll = rememberScrollState()
+    val scroll = if (page == null) landingScroll else key(page) { rememberScrollState() }
 
     SettingsScaffold(
-        title = state.entity?.name ?: stringResource(R.string.network_settings_title),
+        title = pageTitle?.let { stringResource(it) } ?: network?.name ?: stringResource(R.string.network_settings_title),
         onBack = requestBack,
         modifier = Modifier.testTag("screen_network_settings"),
         snackbarHostState = snackbarHostState,
+        scrollState = scroll,
         topActions = {
-            TextButton(
-                colors = readableTextButtonColors(),
-                onClick = onSave,
-                enabled = state.canSave,
-                modifier = Modifier.testTag("network_settings_save"),
-            ) { Text(stringResource(R.string.network_settings_save)) }
+            if (network != null && (page != null || state.hasUnsavedChanges)) {
+                TextButton(
+                    colors = readableTextButtonColors(),
+                    onClick = onSave,
+                    enabled = state.canSave,
+                    modifier = Modifier.testTag("network_settings_save"),
+                ) { Text(stringResource(R.string.network_settings_save)) }
+            }
         },
     ) {
-        SettingsGroup { StatusCard(state.connState, onConnect, onDisconnect) }
-        if (state.entity?.role == NetworkRole.DIRECT && state.server.tls && state.auth.mode == AuthMode.NONE &&
-            state.auth.nickServPassword.isBlank()
-        ) {
-            FilledTonalButton(
-                onClick = onOpenAccountSetup,
-                modifier = Modifier.fillMaxWidth().testTag("network_account_setup"),
-            ) { Text(stringResource(R.string.account_setup_title)) }
-        }
-        SettingsGroup(title = stringResource(R.string.network_settings_general_section)) {
-            OutlinedTextField(
-                colors = readableOutlinedTextFieldColors(),
-                value = state.displayName,
-                onValueChange = onDisplayNameChange,
-                label = { Text(stringResource(R.string.network_settings_display_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("network_display_name"),
-            )
-            AutoConnectRow(checked = state.autoConnect, onCheckedChange = onSetAutoConnect)
-            if (state.entity != null && state.entity.role != NetworkRole.BOUNCER_ROOT) {
-                SwitchRow(
-                    title = stringResource(R.string.network_route_private_notices_to_server),
-                    subtitle = stringResource(R.string.network_route_private_notices_to_server_desc),
-                    checked = state.routePrivateNoticesToServer,
-                    onCheckedChange = onSetRoutePrivateNoticesToServer,
-                    switchTag = "network_route_private_notices_to_server",
-                    icon = Icons.Outlined.Notifications,
-                )
-            }
-        }
-        val profileNetwork = state.entity?.takeUnless { it.role == NetworkRole.BOUNCER_ROOT }
-        if (profileNetwork != null) {
-            val profileEnabled = rememberProfileMetadataSupported(profileNetwork.id)
-            SettingsGroup {
-                SettingsNavigationRow(
-                    title = stringResource(R.string.profile_user_title),
-                    summary = stringResource(if (profileEnabled) R.string.profile_network_entry_summary else R.string.profile_entry_unavailable),
-                    modifier = Modifier.testTag("network_user_profile"),
-                    enabled = profileEnabled,
-                    onClick = onOpenUserProfile,
-                )
-            }
-        }
-        if (state.entity?.role == NetworkRole.BOUNCER_CHILD) {
-            SettingsTarget(target?.name, NetworkSettingsTarget.CONNECTION.name) { targetModifier ->
-                SettingsGroup(
-                    title = stringResource(R.string.network_settings_connection_section),
-                    modifier = targetModifier,
-                ) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.network_settings_managed_by, state.parentName.orEmpty())) },
-                        supportingContent = { Text(stringResource(R.string.network_settings_managed_by_desc)) },
-                        colors =
-                            androidx.compose.material3.ListItemDefaults
-                                .colors(containerColor = Color.Transparent),
-                    )
-                    TrustedFileHostField(state, onTrustedFileHostChange)
-                    InitialAwayField(state, onInitialAwayMessageChange)
-                    OnConnectCommandsField(state, onOnConnectCommandsChange)
-                }
-            }
-        } else {
-            SettingsTarget(target?.name, NetworkSettingsTarget.CONNECTION.name) { targetModifier ->
-                SettingsGroup(
-                    title = stringResource(R.string.network_settings_connection_section),
-                    modifier = targetModifier,
-                ) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        NetworkEndpointFields(state.server, onServerChange)
+        if (network != null) {
+            val highlight = target?.takeIf { it == page }?.name
+            when (page) {
+                NetworkSettingsTarget.CONNECTION -> {
+                    SettingsGroup {
+                        SettingsTarget(highlight, NetworkSettingsTarget.CONNECTION.name) { modifier ->
+                            if (child) {
+                                Box(modifier) { AutoConnectRow(checked = state.autoConnect, onCheckedChange = onSetAutoConnect) }
+                            } else {
+                                Column(modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                    NetworkEndpointFields(state.server, onServerChange)
+                                }
+                            }
+                        }
+                        if (!child) {
+                            TransportSection(wsUrl = state.wsUrl, onWsUrlChange = onWsUrlChange)
+                            AutoConnectRow(checked = state.autoConnect, onCheckedChange = onSetAutoConnect)
+                        }
+                        if (!root) InitialAwayField(state, onInitialAwayMessageChange)
+                        OnConnectCommandsField(state, onOnConnectCommandsChange)
                     }
-                    androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    TransportSection(wsUrl = state.wsUrl, onWsUrlChange = onWsUrlChange)
-                    androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    TrustedFileHostField(state, onTrustedFileHostChange)
-                    androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    ObfuscationSection(
-                        target = target,
-                        mode = state.obfsMode,
-                        proxyHost = state.proxyHost,
-                        proxyPort = state.proxyPort,
-                        obfsLink = state.obfsLink,
-                        onModeChange = onObfsModeChange,
-                        onProxyHostChange = onProxyHostChange,
-                        onProxyPortChange = onProxyPortChange,
-                        onObfsLinkChange = onObfsLinkChange,
-                    )
-                    OnConnectCommandsField(state, onOnConnectCommandsChange)
                 }
-            }
-            SettingsTarget(target?.name, NetworkSettingsTarget.AUTHENTICATION.name) { targetModifier ->
-                SettingsGroup(
-                    title = stringResource(R.string.network_settings_identity_section),
-                    modifier = targetModifier,
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        if (state.isZnc) {
-                            BouncerLoginFields(
-                                kind = BouncerKind.ZNC,
-                                server = state.server,
-                                sojuLogin = SojuLoginForm(),
-                                zncLogin = state.zncLogin,
-                                onServerChange = onServerChange,
-                                onSojuLoginChange = {},
-                                onZncLoginChange = onZncLoginChange,
-                                showEndpoint = false,
-                            )
-                        } else {
-                            NetworkIdentityFields(
-                                server = state.server,
-                                auth = state.auth,
-                                onServerChange = onServerChange,
-                                onAuthChange = onAuthChange,
-                                soju = state.entity?.role == NetworkRole.BOUNCER_ROOT,
+
+                NetworkSettingsTarget.AUTHENTICATION -> {
+                    SettingsGroup {
+                        SettingsTarget(highlight, NetworkSettingsTarget.AUTHENTICATION.name) { modifier ->
+                            Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (root) {
+                                    Text(stringResource(R.string.network_detail_soju_sign_in_help), style = MaterialTheme.typography.bodyMedium)
+                                }
+                                if (state.isZnc) {
+                                    BouncerLoginFields(
+                                        kind = BouncerKind.ZNC,
+                                        server = state.server,
+                                        sojuLogin = SojuLoginForm(),
+                                        zncLogin = state.zncLogin,
+                                        onServerChange = onServerChange,
+                                        onSojuLoginChange = {},
+                                        onZncLoginChange = onZncLoginChange,
+                                        showEndpoint = false,
+                                    )
+                                } else {
+                                    NetworkIdentityFields(state.server, state.auth, onServerChange, onAuthChange, soju = root)
+                                }
+                            }
+                        }
+                        if (!root && !state.isZnc) {
+                            SwitchRow(
+                                title = stringResource(R.string.network_auto_regain_preferred_nick),
+                                subtitle = stringResource(R.string.network_auto_regain_preferred_nick_desc),
+                                checked = state.autoRegainPreferredNick,
+                                onCheckedChange = onSetAutoRegainPreferredNick,
+                                switchTag = "network_auto_regain_preferred_nick",
+                                icon = Icons.Outlined.Person,
                             )
                         }
+                        if (network.role == NetworkRole.DIRECT && !state.isZnc && state.server.tls &&
+                            state.auth.mode == AuthMode.NONE && state.auth.nickServPassword.isBlank()
+                        ) {
+                            FilledTonalButton(
+                                onClick = onOpenAccountSetup,
+                                modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("network_account_setup"),
+                            ) { Text(stringResource(R.string.account_setup_title)) }
+                        }
                     }
-                    if (state.entity?.role == NetworkRole.DIRECT && !state.isZnc) {
-                        SwitchRow(
-                            title = stringResource(R.string.network_auto_regain_preferred_nick),
-                            subtitle = stringResource(R.string.network_auto_regain_preferred_nick_desc),
-                            checked = state.autoRegainPreferredNick,
-                            onCheckedChange = onSetAutoRegainPreferredNick,
-                            switchTag = "network_auto_regain_preferred_nick",
-                            icon = Icons.Outlined.Person,
+                }
+
+                NetworkSettingsTarget.OBFUSCATION, NetworkSettingsTarget.TRUSTED_FILE_HOST -> {
+                    SettingsGroup {
+                        if (!child) {
+                            ObfuscationSection(
+                                target = highlight,
+                                mode = state.obfsMode,
+                                proxyHost = state.proxyHost,
+                                proxyPort = state.proxyPort,
+                                obfsLink = state.obfsLink,
+                                onModeChange = onObfsModeChange,
+                                onProxyHostChange = onProxyHostChange,
+                                onProxyPortChange = onProxyPortChange,
+                                onObfsLinkChange = onObfsLinkChange,
+                            )
+                        }
+                        SettingsTarget(highlight, NetworkSettingsTarget.TRUSTED_FILE_HOST.name) { modifier ->
+                            Box(modifier) { TrustedFileHostField(state, onTrustedFileHostChange) }
+                        }
+                    }
+                }
+
+                NetworkSettingsTarget.AVATAR -> {
+                    SettingsGroup {
+                        OutlinedTextField(
+                            colors = readableOutlinedTextFieldColors(),
+                            value = state.displayName,
+                            onValueChange = onDisplayNameChange,
+                            label = { Text(stringResource(R.string.network_settings_display_name)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("network_display_name"),
+                        )
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.network_settings_avatar_section),
+                            summary = stringResource(networkAvatarStatus(state.selfAvatar)),
+                            enabled = state.selfAvatar != null,
+                            modifier = Modifier.testTag("network_avatar_edit"),
+                            requestedTarget = highlight,
+                            targetName = NetworkSettingsTarget.AVATAR.name,
+                            onClick = { avatarEditorOpen = true },
                         )
                     }
                 }
-            }
-            if (state.entity?.role != NetworkRole.BOUNCER_ROOT) {
-                SettingsGroup(title = stringResource(R.string.network_settings_presence_section)) {
-                    InitialAwayField(state, onInitialAwayMessageChange)
-                }
-            }
-        }
-        if (state.entity != null) {
-            SettingsTarget(target?.name, NetworkSettingsTarget.AVATAR.name) { targetModifier ->
-                SettingsGroup(modifier = targetModifier) {
-                    SettingsNavigationRow(
-                        title = stringResource(R.string.network_settings_avatar_section),
-                        summary = stringResource(networkAvatarStatus(state.selfAvatar)),
-                        enabled = state.selfAvatar != null,
-                        modifier = Modifier.testTag("network_avatar_edit"),
-                        onClick = { avatarEditorOpen = true },
-                    )
-                }
-            }
-        }
-        SettingsTarget(target?.name, NetworkSettingsTarget.TOOLS.name) { targetModifier ->
-            SettingsGroup(
-                title = stringResource(R.string.network_settings_tools_section),
-                modifier = targetModifier,
-            ) {
-                if (state.entity?.role == NetworkRole.BOUNCER_ROOT) {
-                    SettingsNavigationRow(
-                        title = stringResource(R.string.network_settings_bouncer_networks),
-                        summary = stringResource(R.string.network_settings_bouncer_networks_desc),
-                        modifier = Modifier.testTag("network_settings_bouncer_networks"),
-                        onClick = onOpenBouncerNetworks,
-                    )
-                }
-                SettingsNavigationRow(
-                    title = stringResource(R.string.network_settings_server_messages),
-                    modifier = Modifier.testTag("network_settings_server_messages"),
-                    onClick = onOpenServerMessages,
-                )
-                if (state.entity?.role != NetworkRole.BOUNCER_ROOT) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.network_settings_stored_messages)) },
-                        supportingContent = { Text(stringResource(R.string.network_settings_stored_messages_desc)) },
-                        trailingContent = {
-                            io.github.trevarj.motd.ui.components
-                                .MetadataPill(state.storedMessages?.let { formatSettingsCount(it) } ?: "…")
-                        },
-                        modifier = Modifier.testTag("network_settings_stored_messages"),
-                        colors =
-                            androidx.compose.material3.ListItemDefaults
-                                .colors(containerColor = Color.Transparent),
-                    )
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                stringResource(
-                                    if (state.historySyncRunning) R.string.network_settings_resync_stop else R.string.network_settings_resync_history,
-                                ),
+
+                NetworkSettingsTarget.HISTORY -> {
+                    SettingsGroup {
+                        SettingsTarget(highlight, NetworkSettingsTarget.HISTORY.name) { modifier ->
+                            Box(modifier) {
+                                SwitchRow(
+                                    title = stringResource(R.string.network_route_private_notices_to_server),
+                                    subtitle = stringResource(R.string.network_route_private_notices_to_server_desc),
+                                    checked = state.routePrivateNoticesToServer,
+                                    onCheckedChange = onSetRoutePrivateNoticesToServer,
+                                    switchTag = "network_route_private_notices_to_server",
+                                    icon = Icons.Outlined.Notifications,
+                                )
+                            }
+                        }
+                        ListItem(
+                            headlineContent = { Text(stringResource(R.string.network_settings_stored_messages)) },
+                            supportingContent = { Text(stringResource(R.string.network_settings_stored_messages_desc)) },
+                            trailingContent = { MetadataPill(state.storedMessages?.let { formatSettingsCount(it) } ?: "…") },
+                            modifier = Modifier.testTag("network_settings_stored_messages"),
+                            colors =
+                                androidx.compose.material3.ListItemDefaults
+                                    .colors(containerColor = Color.Transparent),
+                        )
+                        if (state.historySyncRunning) {
+                            ListItem(
+                                headlineContent = { Text(stringResource(R.string.network_settings_resync_stop)) },
+                                supportingContent = { Text(stringResource(R.string.network_settings_resync_running)) },
+                                modifier = Modifier.testTag("network_settings_resync_history").clickable(onClick = onCancelResyncHistory),
+                                colors =
+                                    androidx.compose.material3.ListItemDefaults
+                                        .colors(containerColor = Color.Transparent),
                             )
-                        },
-                        supportingContent = {
-                            Text(
-                                stringResource(
-                                    if (state.historySyncRunning) R.string.network_settings_resync_running else R.string.network_settings_resync_history_desc,
-                                ),
+                        } else {
+                            SettingsNavigationRow(
+                                title = stringResource(R.string.network_settings_resync_history),
+                                summary = stringResource(R.string.network_settings_resync_history_desc),
+                                modifier = Modifier.testTag("network_settings_resync_history"),
+                                onClick = { resyncSheetOpen = true },
                             )
-                        },
-                        modifier =
-                            Modifier
-                                .testTag("network_settings_resync_history")
-                                .clickable { if (state.historySyncRunning) onCancelResyncHistory() else resyncSheetOpen = true },
-                        colors =
-                            androidx.compose.material3.ListItemDefaults
-                                .colors(containerColor = Color.Transparent),
+                        }
+                    }
+                }
+
+                else -> {
+                    NetworkSettingsLanding(
+                        network = network,
+                        state = state,
+                        bouncerState = bouncerState,
+                        highlightServerMessages = requestedPage == NetworkSettingsTarget.SERVER_MESSAGES,
+                        openPage = { requestedPage = it },
+                        onConnect = onConnect,
+                        onDisconnect = onDisconnect,
+                        onOpenParent = onOpenParent,
+                        onOpenBouncerNetworks = onOpenBouncerNetworks,
+                        onOpenBouncerPanel = onOpenBouncerPanel,
+                        onOpenPushDelivery = onOpenPushDelivery,
+                        onOpenUserProfile = onOpenUserProfile,
+                        onOpenNetworkTools = onOpenNetworkTools,
+                        onOpenServerMessages = onOpenServerMessages,
+                        onRemove = { showDeleteConfirm = true },
                     )
                 }
-                SettingsNavigationRow(
-                    title = stringResource(R.string.network_settings_network_tools),
-                    summary = stringResource(R.string.network_settings_network_tools_desc),
-                    modifier = Modifier.testTag("network_settings_network_tools"),
-                    onClick = onOpenNetworkTools,
-                )
             }
-        }
-        SettingsGroup(title = stringResource(R.string.network_settings_danger_section)) {
-            OutlinedButton(
-                onClick = { showDeleteConfirm = true },
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-            ) { Text(stringResource(R.string.network_settings_delete), color = MaterialTheme.colorScheme.error) }
         }
     }
 
@@ -502,10 +521,10 @@ fun NetworkSettingsContent(
             text = {
                 Text(
                     stringResource(
-                        if (state.entity?.role == NetworkRole.BOUNCER_ROOT) {
-                            R.string.network_settings_delete_bouncer_confirm_message
-                        } else {
-                            R.string.network_settings_delete_confirm_message
+                        when (state.entity?.role) {
+                            NetworkRole.BOUNCER_ROOT -> R.string.network_settings_delete_bouncer_confirm_message
+                            NetworkRole.BOUNCER_CHILD -> R.string.network_detail_remove_child_message
+                            else -> R.string.network_settings_delete_confirm_message
                         },
                     ),
                 )
@@ -556,6 +575,249 @@ fun NetworkSettingsContent(
             },
         )
     }
+}
+
+@Composable
+private fun NetworkSettingsLanding(
+    network: NetworkEntity,
+    state: NetworkSettingsUiState,
+    bouncerState: BouncerNetworksUiState?,
+    highlightServerMessages: Boolean,
+    openPage: (NetworkSettingsTarget) -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+    onOpenParent: (Long) -> Unit,
+    onOpenBouncerNetworks: () -> Unit,
+    onOpenBouncerPanel: (BouncerPanel) -> Unit,
+    onOpenPushDelivery: () -> Unit,
+    onOpenUserProfile: () -> Unit,
+    onOpenNetworkTools: () -> Unit,
+    onOpenServerMessages: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val root = network.role == NetworkRole.BOUNCER_ROOT
+    val child = network.role == NetworkRole.BOUNCER_CHILD
+    val parentName = state.parentName
+    val kind =
+        when {
+            root -> stringResource(R.string.bouncer_control_title)
+            child && parentName != null -> stringResource(R.string.network_detail_attached_to, parentName)
+            child -> stringResource(R.string.network_detail_attached)
+            state.isZnc -> stringResource(R.string.bouncer_kind_znc)
+            else -> stringResource(R.string.network_detail_direct_irc)
+        }
+    SettingsGroup { NetworkStatusCard(state.connState, kind, onConnect, onDisconnect) }
+    if (root) {
+        SettingsGroup(title = stringResource(R.string.network_detail_on_soju)) {
+            NetworkDetailRow(
+                R.string.bouncer_tab_networks,
+                Icons.Outlined.Lan,
+                "network_settings_bouncer_networks",
+                summary = bouncerState?.let { bouncerNetworkListingSummary(it) } ?: stringResource(R.string.bouncer_overview_loading),
+                onClick = onOpenBouncerNetworks,
+            )
+            NetworkDetailRow(
+                R.string.bouncer_tab_channels,
+                Icons.Outlined.Forum,
+                "network_settings_bouncer_channels",
+                summary = stringResource(R.string.bouncer_channels_summary),
+                onClick = { onOpenBouncerPanel(BouncerPanel.CHANNELS) },
+            )
+            NetworkDetailRow(
+                R.string.bouncer_upstream_sign_in,
+                Icons.Outlined.Person,
+                "network_settings_bouncer_upstream",
+                summary = stringResource(R.string.bouncer_upstream_sign_in_summary),
+                onClick = { onOpenBouncerPanel(BouncerPanel.UPSTREAM_SIGN_IN) },
+            )
+        }
+    }
+    SettingsGroup(title = stringResource(if (root) R.string.network_detail_this_device else R.string.network_settings_connection_section)) {
+        val noExtraHost = stringResource(R.string.network_detail_no_extra_file_host)
+        if (child) {
+            val parentId = network.parentId?.takeIf { parentName != null }
+            SettingsNavigationRow(
+                title = if (parentName == null) stringResource(R.string.network_detail_parent_missing) else stringResource(R.string.network_settings_managed_by, parentName),
+                summary = stringResource(R.string.network_settings_managed_by_desc),
+                icon = Icons.Outlined.Cloud,
+                enabled = parentId != null,
+                modifier = Modifier.testTag("network_settings_managed_by"),
+                onClick = { parentId?.let(onOpenParent) },
+            )
+            val startup = stringResource(if (network.autoConnect) R.string.network_detail_startup_automatic else R.string.network_detail_startup_manual)
+            val away = stringResource(if (network.initialAwayMessage.isNullOrBlank()) R.string.network_detail_starts_available else R.string.network_detail_starts_away)
+            NetworkDetailRow(
+                R.string.network_detail_on_connect,
+                Icons.Outlined.PowerSettingsNew,
+                "network_settings_startup",
+                summary = stringResource(R.string.settings_network_supporting_status, startup, away),
+                onClick = { openPage(NetworkSettingsTarget.CONNECTION) },
+            )
+            NetworkDetailRow(
+                R.string.network_detail_trusted_file_host,
+                Icons.Outlined.Security,
+                "network_settings_trusted_file_host",
+                summary = network.trustedFileHost ?: noExtraHost,
+                onClick = { openPage(NetworkSettingsTarget.TRUSTED_FILE_HOST) },
+            )
+        } else {
+            val host = if (':' in network.host) "[${network.host}]" else network.host
+            val transport =
+                when {
+                    !network.wsUrl.isNullOrBlank() -> stringResource(R.string.network_settings_transport_websocket)
+                    network.tls -> stringResource(R.string.network_settings_transport_tcp)
+                    else -> stringResource(R.string.network_detail_plaintext)
+                }
+            NetworkDetailRow(
+                R.string.network_detail_server_startup,
+                Icons.Outlined.Dns,
+                "network_settings_startup",
+                summary = stringResource(R.string.settings_network_supporting_status, "$host:${network.port}", transport),
+                onClick = { openPage(NetworkSettingsTarget.CONNECTION) },
+            )
+            NetworkDetailRow(
+                if (root) R.string.network_detail_soju_sign_in else R.string.network_detail_identity_sign_in,
+                if (root) Icons.Outlined.Lock else Icons.Outlined.Person,
+                "network_settings_sign_in",
+                summary = signInSummary(network, root),
+                onClick = { openPage(NetworkSettingsTarget.AUTHENTICATION) },
+            )
+            NetworkDetailRow(
+                R.string.network_detail_routing_security,
+                Icons.Outlined.Security,
+                "network_settings_routing_security",
+                summary =
+                    stringResource(
+                        R.string.settings_network_supporting_status,
+                        obfsModeLabel(network.obfsMode ?: ObfsMode.NONE),
+                        network.trustedFileHost ?: noExtraHost,
+                    ),
+                onClick = { openPage(NetworkSettingsTarget.OBFUSCATION) },
+            )
+        }
+        if (root) {
+            NetworkDetailRow(
+                R.string.network_detail_push_delivery,
+                Icons.Outlined.Notifications,
+                "network_settings_push_delivery",
+                summary = stringResource(R.string.network_detail_push_delivery_summary),
+                onClick = onOpenPushDelivery,
+            )
+        }
+    }
+    SettingsGroup(title = stringResource(R.string.network_detail_your_profile)) {
+        NetworkDetailRow(
+            R.string.network_detail_name_avatar,
+            Icons.Outlined.Edit,
+            "network_settings_name_avatar",
+            summary = stringResource(R.string.settings_network_supporting_status, network.name, stringResource(networkAvatarStatus(state.selfAvatar))),
+            onClick = { openPage(NetworkSettingsTarget.AVATAR) },
+        )
+        if (!root) {
+            val profileEnabled = rememberProfileMetadataSupported(network.id)
+            SettingsNavigationRow(
+                title = stringResource(R.string.profile_user_title),
+                summary = stringResource(if (profileEnabled) R.string.profile_network_entry_summary else R.string.profile_entry_unavailable),
+                icon = Icons.Outlined.PersonOutline,
+                modifier = Modifier.testTag("network_user_profile"),
+                enabled = profileEnabled,
+                onClick = onOpenUserProfile,
+            )
+        }
+    }
+    SettingsGroup(title = stringResource(R.string.network_detail_messages_tools)) {
+        if (!root) {
+            val stored = state.storedMessages
+            NetworkDetailRow(
+                R.string.network_detail_messages_history,
+                Icons.Outlined.History,
+                "network_settings_history",
+                summary =
+                    if (stored == null) {
+                        stringResource(R.string.network_detail_history_summary)
+                    } else {
+                        stringResource(R.string.network_detail_stored_count, formatSettingsCount(stored))
+                    },
+                onClick = { openPage(NetworkSettingsTarget.HISTORY) },
+            )
+        }
+        NetworkDetailRow(
+            R.string.network_detail_privacy_moderation,
+            Icons.Outlined.Block,
+            "network_settings_network_tools",
+            summary = stringResource(R.string.network_settings_network_tools_desc),
+            onClick = onOpenNetworkTools,
+        )
+        SettingsNavigationRow(
+            title = stringResource(R.string.network_settings_server_messages),
+            icon = Icons.Outlined.ChatBubbleOutline,
+            modifier = Modifier.testTag("network_settings_server_messages"),
+            requestedTarget = NetworkSettingsTarget.SERVER_MESSAGES.name.takeIf { highlightServerMessages },
+            targetName = NetworkSettingsTarget.SERVER_MESSAGES.name,
+            onClick = onOpenServerMessages,
+        )
+        if (root) {
+            NetworkDetailRow(
+                R.string.bouncer_tab_console,
+                Icons.Outlined.Terminal,
+                "network_settings_bouncer_console",
+                onClick = { onOpenBouncerPanel(BouncerPanel.CONSOLE) },
+            )
+            if (state.connState is IrcClientState.Ready && bouncerState?.canAdminister == true) {
+                NetworkDetailRow(
+                    R.string.bouncer_tab_admin,
+                    Icons.Outlined.PeopleOutline,
+                    "network_settings_bouncer_admin",
+                    onClick = { onOpenBouncerPanel(BouncerPanel.ADMIN) },
+                )
+            }
+        }
+    }
+    SettingsGroup(title = stringResource(R.string.network_settings_danger_section)) {
+        OutlinedButton(onClick = onRemove, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(stringResource(R.string.network_detail_remove), color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun NetworkDetailRow(
+    @StringRes title: Int,
+    icon: ImageVector,
+    tag: String,
+    summary: String? = null,
+    onClick: () -> Unit,
+) {
+    SettingsNavigationRow(
+        title = stringResource(title),
+        summary = summary,
+        icon = icon,
+        modifier = Modifier.testTag(tag),
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun signInSummary(
+    network: NetworkEntity,
+    soju: Boolean,
+): String {
+    val name = if (soju) network.saslUser.orEmpty().ifBlank { network.nick } else network.nick
+    val auth =
+        when {
+            network.saslMechanism == "EXTERNAL" -> {
+                R.string.onboarding_auth_external
+            }
+
+            network.saslMechanism == "PLAIN" || !network.serverPassword.isNullOrEmpty() || !network.nickServPassword.isNullOrEmpty() -> {
+                R.string.onboarding_auth_sasl_password
+            }
+
+            else -> {
+                R.string.onboarding_auth_none
+            }
+        }
+    return stringResource(R.string.settings_network_supporting_status, name, stringResource(auth))
 }
 
 private fun networkAvatarStatus(setting: SelfAvatarSetting?): Int =
@@ -663,10 +925,11 @@ private fun NetworkAvatarEditor(
     )
 }
 
-/** Status header: a dot + state label with a state-appropriate action button. */
+/** Only explicit actions control this saved session; the editor draft is not applied. */
 @Composable
-private fun StatusCard(
+internal fun NetworkStatusCard(
     connState: IrcClientState,
+    scope: String,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
@@ -683,10 +946,13 @@ private fun StatusCard(
             )
         },
         headlineContent = {
-            Text(statusLabel(connState), modifier = Modifier.testTag("network_settings_status"))
+            Text(
+                statusLabel(connState),
+                modifier = Modifier.testTag("network_settings_status").semantics { liveRegion = LiveRegionMode.Polite },
+            )
         },
+        supportingContent = { Text(scope) },
         trailingContent = {
-            // Single stable handle; the label varies Connect/Disconnect/Reconnect by state.
             val connButton = Modifier.testTag("network_settings_conn_button")
             when (connState) {
                 is IrcClientState.Disconnected -> {
@@ -697,7 +963,7 @@ private fun StatusCard(
 
                 is IrcClientState.Failed -> {
                     FilledTonalButton(onClick = onConnect, modifier = connButton) {
-                        Text(stringResource(R.string.network_settings_status_reconnect))
+                        Text(stringResource(R.string.add_network_retry))
                     }
                 }
 
@@ -838,7 +1104,7 @@ private fun OnConnectCommandsField(
  */
 @Composable
 private fun ObfuscationSection(
-    target: NetworkSettingsTarget? = null,
+    target: String?,
     mode: ObfsMode,
     proxyHost: String,
     proxyPort: String,
@@ -848,8 +1114,10 @@ private fun ObfuscationSection(
     onProxyPortChange: (String) -> Unit,
     onObfsLinkChange: (String) -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(mode == ObfsMode.EMBEDDED_REALITY && vlessLinkValidationError(obfsLink) != null) }
-    SettingsTarget(target?.name, NetworkSettingsTarget.OBFUSCATION.name) { targetModifier ->
+    var expanded by rememberSaveable(target) {
+        mutableStateOf(target == NetworkSettingsTarget.OBFUSCATION.name || mode == ObfsMode.EMBEDDED_REALITY && vlessLinkValidationError(obfsLink) != null)
+    }
+    SettingsTarget(target, NetworkSettingsTarget.OBFUSCATION.name) { targetModifier ->
         Column(modifier = targetModifier.fillMaxWidth()) {
             Row(
                 modifier =

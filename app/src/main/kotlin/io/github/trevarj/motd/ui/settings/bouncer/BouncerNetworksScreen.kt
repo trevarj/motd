@@ -2,20 +2,19 @@ package io.github.trevarj.motd.ui.settings.bouncer
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
@@ -30,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
@@ -44,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -58,10 +58,12 @@ import io.github.trevarj.motd.bouncer.ChannelCommandFields
 import io.github.trevarj.motd.bouncer.NetworkCommandFields
 import io.github.trevarj.motd.bouncer.UserCommandFields
 import io.github.trevarj.motd.irc.event.IrcClientState
+import io.github.trevarj.motd.ui.nav.BouncerPanel
+import io.github.trevarj.motd.ui.settings.NetworkStatusCard
+import io.github.trevarj.motd.ui.settings.SettingsDivider
 import io.github.trevarj.motd.ui.settings.SettingsGroup
-import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
 import io.github.trevarj.motd.ui.settings.SettingsScaffold
-import io.github.trevarj.motd.ui.settings.revealUtilityPane
+import io.github.trevarj.motd.ui.settings.SettingsTarget
 import io.github.trevarj.motd.ui.settings.text
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -72,14 +74,15 @@ import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
 data class BouncerControlCallbacks(
     val onConnect: () -> Unit = {},
+    val onDisconnect: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onProbe: () -> Unit = {},
-    val onSelectTab: (BouncerControlTab) -> Unit = {},
+    val onOpenChild: (Long) -> Unit = {},
     val onClearFeedback: () -> Unit = {},
     val onSetNetworkShown: (BouncerNetRow, Boolean) -> Unit = { _, _ -> },
     val onSetAllShown: (Boolean) -> Unit = {},
     val onCreateNetwork: (NetworkCommandFields) -> Unit = {},
-    val onUpdateNetwork: (String, NetworkCommandFields) -> Unit = { _, _ -> },
+    val onUpdateNetwork: (BouncerNetRow, NetworkCommandFields) -> Unit = { _, _ -> },
     val onDeleteNetwork: (BouncerNetRow) -> Unit = {},
     val onChannelStatus: (String) -> Unit = {},
     val onCreateChannel: (String, String, ChannelCommandFields) -> Unit = { _, _, _ -> },
@@ -108,7 +111,10 @@ data class BouncerControlCallbacks(
 fun BouncerNetworksScreen(
     rootNetworkId: Long,
     importAllByDefault: Boolean = false,
+    panel: BouncerPanel = BouncerPanel.NETWORKS,
+    highlightPanel: Boolean = false,
     onBack: () -> Unit = {},
+    onOpenChild: (Long) -> Unit = {},
     viewModel: BouncerNetworksViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(rootNetworkId, importAllByDefault) { viewModel.init(rootNetworkId, importAllByDefault) }
@@ -116,12 +122,15 @@ fun BouncerNetworksScreen(
     BouncerNetworksContent(
         state = state,
         onBack = onBack,
+        panel = panel,
+        highlightPanel = highlightPanel,
         callbacks =
             BouncerControlCallbacks(
                 onConnect = viewModel::connect,
+                onDisconnect = viewModel::disconnect,
                 onRefresh = viewModel::refresh,
                 onProbe = viewModel::probeCapabilities,
-                onSelectTab = viewModel::selectTab,
+                onOpenChild = onOpenChild,
                 onClearFeedback = viewModel::clearFeedback,
                 onSetNetworkShown = viewModel::setNetworkShown,
                 onSetAllShown = viewModel::setAllShown,
@@ -159,31 +168,22 @@ fun BouncerNetworksContent(
     state: BouncerNetworksUiState,
     onBack: () -> Unit,
     callbacks: BouncerControlCallbacks,
+    panel: BouncerPanel = BouncerPanel.NETWORKS,
+    highlightPanel: Boolean = false,
 ) {
     val ready = state.rootState is IrcClientState.Ready
-    var requestedTab by remember { mutableStateOf<BouncerControlTab?>(null) }
-    val paneMotion = Modifier.revealUtilityPane(state.selectedTab.ordinal, requestedTab?.ordinal)
-    LaunchedEffect(state.selectedTab) { requestedTab = null }
-    val navigate: (BouncerControlTab) -> Unit = { tab ->
-        requestedTab = tab
-        callbacks.onSelectTab(tab)
-    }
-    val back = {
-        if (state.selectedTab == BouncerControlTab.OVERVIEW) onBack() else navigate(BouncerControlTab.OVERVIEW)
-    }
-    BackHandler(onBack = back)
+    BackHandler(onBack = onBack)
     val title =
-        when (state.selectedTab) {
-            BouncerControlTab.OVERVIEW -> R.string.bouncer_control_title
-            BouncerControlTab.NETWORKS -> R.string.bouncer_tab_networks
-            BouncerControlTab.CHANNELS -> R.string.bouncer_tab_channels
-            BouncerControlTab.ACCOUNT -> R.string.bouncer_tab_account
-            BouncerControlTab.ADMIN -> R.string.bouncer_tab_admin
-            BouncerControlTab.CONSOLE -> R.string.bouncer_tab_console
+        when (panel) {
+            BouncerPanel.NETWORKS -> R.string.bouncer_tab_networks
+            BouncerPanel.CHANNELS -> R.string.bouncer_tab_channels
+            BouncerPanel.UPSTREAM_SIGN_IN -> R.string.bouncer_upstream_sign_in
+            BouncerPanel.ADMIN -> R.string.bouncer_tab_admin
+            BouncerPanel.CONSOLE -> R.string.bouncer_tab_console
         }
     SettingsScaffold(
         title = stringResource(title),
-        onBack = back,
+        onBack = onBack,
         scroll = false,
         pagePadding = false,
         topActions = {
@@ -203,30 +203,51 @@ fun BouncerNetworksContent(
                     TextButton(colors = readableTextButtonColors(), onClick = callbacks.onClearFeedback) { Text(stringResource(R.string.action_dismiss)) }
                 }
             }
-            if (state.selectedTab == BouncerControlTab.OVERVIEW) {
-                BouncerOverview(state, callbacks, navigate, modifier = paneMotion)
-            } else {
-                ConnectionAndCapabilityHeader(state, callbacks)
-                Box(Modifier.fillMaxWidth().weight(1f).then(paneMotion)) {
-                    when (state.selectedTab) {
-                        BouncerControlTab.OVERVIEW -> Unit
-                        BouncerControlTab.NETWORKS -> NetworksPanel(state, ready, callbacks)
-                        BouncerControlTab.CHANNELS -> ChannelsPanel(state, ready, callbacks)
-                        BouncerControlTab.ACCOUNT -> AccountPanel(state, ready, callbacks)
-                        BouncerControlTab.ADMIN -> AdminPanel(state, ready, callbacks)
-                        BouncerControlTab.CONSOLE -> ConsolePanel(state, ready, callbacks)
+            SettingsTarget(if (highlightPanel) panel.name else null, panel.name) { modifier ->
+                Column(modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    ConnectionAndCapabilityHeader(state, callbacks)
+                }
+            }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                when (panel) {
+                    BouncerPanel.NETWORKS -> {
+                        NetworksPanel(state, ready, callbacks)
+                    }
+
+                    BouncerPanel.CHANNELS -> {
+                        ChannelsPanel(state, ready, callbacks)
+                    }
+
+                    BouncerPanel.UPSTREAM_SIGN_IN -> {
+                        AccountPanel(state, ready, callbacks)
+                    }
+
+                    BouncerPanel.ADMIN -> {
+                        if (state.canAdminister) {
+                            AdminPanel(state, ready, callbacks)
+                        } else {
+                            Text(stringResource(R.string.bouncer_admin_unavailable), Modifier.padding(16.dp))
+                        }
+                    }
+
+                    BouncerPanel.CONSOLE -> {
+                        ConsolePanel(state, ready, callbacks)
                     }
                 }
             }
         }
     }
-    state.pendingUserDeletion?.let { pending ->
+    state.pendingUserDeletion?.takeIf { panel == BouncerPanel.ADMIN && state.canAdminister }?.let { pending ->
         AlertDialog(
             onDismissRequest = callbacks.onCancelUserDeletion,
             title = { Text(stringResource(R.string.bouncer_user_delete_final_title)) },
             text = { Text(stringResource(R.string.bouncer_user_delete_final_message, pending.username)) },
             confirmButton = {
-                TextButton(colors = readableTextButtonColors(), onClick = callbacks.onConfirmUserDeletion) {
+                TextButton(
+                    colors = readableTextButtonColors(),
+                    onClick = callbacks.onConfirmUserDeletion,
+                    enabled = state.canDeleteUser,
+                ) {
                     Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -244,163 +265,64 @@ private fun ConnectionAndCapabilityHeader(
     state: BouncerNetworksUiState,
     callbacks: BouncerControlCallbacks,
 ) {
-    val ready = state.rootState is IrcClientState.Ready
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
+    val scope =
+        state.root?.name?.let { stringResource(R.string.settings_network_soju_suffix, it) }
+            ?: stringResource(R.string.bouncer_kind_soju)
+    SettingsGroup { NetworkStatusCard(state.rootState, scope, callbacks.onConnect, callbacks.onDisconnect) }
+    if (state.rootState is IrcClientState.Ready) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
-                when (val connection = state.rootState) {
-                    is IrcClientState.Ready -> stringResource(R.string.network_settings_status_ready, connection.nick)
-                    IrcClientState.Connecting -> stringResource(R.string.network_settings_status_connecting)
-                    IrcClientState.Registering -> stringResource(R.string.network_settings_status_registering)
-                    IrcClientState.Disconnected -> stringResource(R.string.network_settings_status_disconnected)
-                    is IrcClientState.Failed -> stringResource(R.string.network_settings_status_failed, connection.reason)
-                },
-                style = MaterialTheme.typography.bodyMedium,
+                stringResource(if (state.capabilities.verified) R.string.bouncer_commands_verified else R.string.bouncer_commands_unverified),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (ready) {
-                Text(
-                    stringResource(
-                        if (state.capabilities.verified) R.string.bouncer_commands_verified else R.string.bouncer_commands_unverified,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (state.rootState == IrcClientState.Disconnected || state.rootState is IrcClientState.Failed) {
-            TextButton(colors = readableTextButtonColors(), onClick = callbacks.onConnect) {
-                Text(stringResource(if (state.rootState is IrcClientState.Failed) R.string.onboarding_connect_retry else R.string.bouncer_connect))
-            }
-        } else if (ready && !state.capabilities.verified) {
-            TextButton(colors = readableTextButtonColors(), onClick = callbacks.onProbe, enabled = !state.probing) {
-                Text(stringResource(R.string.bouncer_probe_again))
+            if (!state.capabilities.verified) {
+                TextButton(colors = readableTextButtonColors(), onClick = callbacks.onProbe, enabled = !state.probing) {
+                    Text(stringResource(R.string.bouncer_probe_again))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun BouncerOverview(
-    state: BouncerNetworksUiState,
-    callbacks: BouncerControlCallbacks,
-    navigate: (BouncerControlTab) -> Unit,
-    modifier: Modifier,
-) {
-    val ready = state.rootState is IrcClientState.Ready
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .testTag("bouncer_overview")
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(state.root?.name ?: "Soju", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    when (val connection = state.rootState) {
-                        is IrcClientState.Ready -> stringResource(R.string.network_settings_status_ready, connection.nick)
-                        IrcClientState.Connecting -> stringResource(R.string.network_settings_status_connecting)
-                        IrcClientState.Registering -> stringResource(R.string.network_settings_status_registering)
-                        IrcClientState.Disconnected -> stringResource(R.string.network_settings_status_disconnected)
-                        is IrcClientState.Failed -> stringResource(R.string.network_settings_status_failed, connection.reason)
-                    },
-                )
-                if (state.rootState == IrcClientState.Disconnected || state.rootState is IrcClientState.Failed) {
-                    Button(onClick = callbacks.onConnect) {
-                        Text(
-                            stringResource(
-                                if (state.rootState is IrcClientState.Failed) R.string.onboarding_connect_retry else R.string.bouncer_connect,
-                            ),
-                        )
-                    }
-                } else if (ready && !state.capabilities.verified) {
-                    OutlinedButton(onClick = callbacks.onProbe, enabled = !state.probing) {
-                        Text(stringResource(R.string.bouncer_probe_again))
-                    }
-                }
-            }
+internal fun bouncerNetworkListingSummary(state: BouncerNetworksUiState): String =
+    when {
+        state.loading -> {
+            stringResource(R.string.bouncer_overview_loading)
         }
-        SettingsGroup(modifier = if (state.listingFailed) Modifier else modifier) {
-            SettingsNavigationRow(
-                title = stringResource(R.string.bouncer_tab_networks),
-                summary =
-                    when {
-                        state.loading -> {
-                            stringResource(R.string.bouncer_overview_loading)
-                        }
 
-                        state.listingFailed -> {
-                            stringResource(R.string.bouncer_overview_listing_failed)
-                        }
-
-                        !ready && state.rows.isEmpty() -> {
-                            stringResource(R.string.bouncer_overview_connect_to_load)
-                        }
-
-                        state.rows.isEmpty() && state.listingLoaded -> {
-                            stringResource(R.string.bouncer_overview_no_networks)
-                        }
-
-                        state.rows.isEmpty() -> {
-                            stringResource(R.string.bouncer_overview_loading)
-                        }
-
-                        else -> {
-                            val count =
-                                pluralStringResource(
-                                    R.plurals.bouncer_overview_counts,
-                                    state.rows.size,
-                                    state.rows.size,
-                                    state.rows.count { it.shownInMotd },
-                                )
-                            if (ready) count else stringResource(R.string.bouncer_overview_last_loaded, count)
-                        }
-                    },
-                modifier = Modifier.testTag("bouncer_overview_networks"),
-                onClick = { navigate(BouncerControlTab.NETWORKS) },
-            )
-            if (state.listingFailed) {
-                TextButton(colors = readableTextButtonColors(), onClick = callbacks.onRefresh, enabled = ready && !state.loading, modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Text(stringResource(R.string.action_refresh))
-                }
-            }
+        state.listingFailed -> {
+            stringResource(R.string.bouncer_overview_listing_failed)
         }
-        SettingsGroup(modifier = modifier) {
-            SettingsNavigationRow(
-                title = stringResource(R.string.bouncer_tab_channels),
-                modifier = Modifier.testTag("bouncer_overview_channels"),
-                onClick = { navigate(BouncerControlTab.CHANNELS) },
-            )
-            SettingsNavigationRow(
-                title = stringResource(R.string.bouncer_tab_account),
-                modifier = Modifier.testTag("bouncer_overview_account"),
-                onClick = { navigate(BouncerControlTab.ACCOUNT) },
-            )
-            if (state.capabilities.administrator) {
-                SettingsNavigationRow(
-                    title = stringResource(R.string.bouncer_tab_admin),
-                    modifier = Modifier.testTag("bouncer_overview_admin"),
-                    onClick = { navigate(BouncerControlTab.ADMIN) },
+
+        state.rows.isEmpty() && state.rootState !is IrcClientState.Ready -> {
+            stringResource(R.string.bouncer_overview_connect_to_load)
+        }
+
+        state.rows.isEmpty() && state.listingLoaded -> {
+            stringResource(R.string.bouncer_overview_no_networks)
+        }
+
+        state.rows.isEmpty() -> {
+            stringResource(R.string.bouncer_overview_loading)
+        }
+
+        else -> {
+            val count =
+                pluralStringResource(
+                    R.plurals.bouncer_overview_counts,
+                    state.rows.size,
+                    state.rows.size,
+                    state.rows.count { it.shownInMotd },
                 )
-            }
-            SettingsNavigationRow(
-                title = stringResource(R.string.bouncer_tab_console),
-                modifier = Modifier.testTag("bouncer_overview_console"),
-                onClick = { navigate(BouncerControlTab.CONSOLE) },
-            )
+            if (state.listingLoaded && state.rootState is IrcClientState.Ready) count else stringResource(R.string.bouncer_overview_last_loaded, count)
         }
     }
-}
 
 @Composable
 private fun NetworksPanel(
@@ -410,16 +332,24 @@ private fun NetworksPanel(
 ) {
     var showCreate by remember { mutableStateOf(false) }
     var editRow by remember { mutableStateOf<BouncerNetRow?>(null) }
+    val canEditRemote = enabled && state.listingLoaded && !state.listingFailed && !state.commandBusy
+    val canCreate = enabled && state.capabilities.supports("network create") && !state.commandBusy
+    LaunchedEffect(canCreate) { if (!canCreate) showCreate = false }
+    LaunchedEffect(canEditRemote, state.rows) {
+        val editing = editRow
+        if (editing != null && (!canEditRemote || editing !in state.rows)) editRow = null
+    }
+    val shape = MaterialTheme.shapes.medium
+    val topShape = remember(shape) { shape.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)) }
+    val bottomShape = remember(shape) { shape.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp)) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("bouncer_networks_panel"),
-        contentPadding =
-            androidx.compose.foundation.layout
-                .PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(16.dp),
     ) {
         item {
             Text(
                 stringResource(R.string.bouncer_networks_help),
+                modifier = Modifier.padding(bottom = 12.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -427,39 +357,8 @@ private fun NetworksPanel(
         if (state.rows.isEmpty()) {
             item {
                 Text(
-                    stringResource(
-                        when {
-                            state.loading -> R.string.bouncer_overview_loading
-                            state.listingFailed -> R.string.bouncer_overview_listing_failed
-                            !enabled -> R.string.bouncer_overview_connect_to_load
-                            state.listingLoaded -> R.string.bouncer_overview_no_networks
-                            else -> R.string.bouncer_overview_loading
-                        },
-                    ),
+                    bouncerNetworkListingSummary(state),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (state.listingFailed) {
-                    TextButton(colors = readableTextButtonColors(), onClick = callbacks.onRefresh, enabled = enabled && !state.loading) {
-                        Text(stringResource(R.string.action_refresh))
-                    }
-                }
-            }
-        }
-        if (state.rows.isNotEmpty() && (state.loading || state.listingFailed || !enabled)) {
-            item {
-                if (state.loading || state.listingFailed) {
-                    Text(stringResource(if (state.loading) R.string.bouncer_overview_loading else R.string.bouncer_overview_listing_failed))
-                }
-                Text(
-                    stringResource(
-                        R.string.bouncer_overview_last_loaded,
-                        pluralStringResource(
-                            R.plurals.bouncer_overview_counts,
-                            state.rows.size,
-                            state.rows.size,
-                            state.rows.count { it.shownInMotd },
-                        ),
-                    ),
                 )
                 if (state.listingFailed) {
                     TextButton(colors = readableTextButtonColors(), onClick = callbacks.onRefresh, enabled = enabled && !state.loading) {
@@ -471,20 +370,53 @@ private fun NetworksPanel(
         if (state.rows.isNotEmpty()) {
             item {
                 val allShown = state.rows.all { it.shownInMotd }
-                TextButton(
-                    colors = readableTextButtonColors(),
-                    onClick = { callbacks.onSetAllShown(!allShown) },
-                    enabled = enabled && !state.commandBusy,
-                    modifier = Modifier.testTag("bouncer_toggle_all"),
-                ) {
-                    Text(stringResource(if (allShown) R.string.action_unselect_all else R.string.action_select_all))
+                val count =
+                    pluralStringResource(
+                        R.plurals.bouncer_overview_counts,
+                        state.rows.size,
+                        state.rows.size,
+                        state.rows.count { it.shownInMotd },
+                    )
+                if (state.loading || state.listingFailed) {
+                    Text(bouncerNetworkListingSummary(state))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (enabled && state.listingLoaded && !state.listingFailed) count else stringResource(R.string.bouncer_overview_last_loaded, count),
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        colors = readableTextButtonColors(),
+                        onClick = { callbacks.onSetAllShown(!allShown) },
+                        enabled = enabled && !state.commandBusy,
+                        modifier = Modifier.testTag("bouncer_toggle_all"),
+                    ) {
+                        Text(stringResource(if (allShown) R.string.bouncer_hide_all_in_motd else R.string.bouncer_show_all_in_motd))
+                    }
+                }
+                if (state.listingFailed) {
+                    TextButton(colors = readableTextButtonColors(), onClick = callbacks.onRefresh, enabled = enabled && !state.loading) {
+                        Text(stringResource(R.string.action_refresh))
+                    }
                 }
             }
         }
-        items(state.rows, key = { it.netId }) { row ->
+        itemsIndexed(state.rows, key = { _, row -> row.netId }) { index, row ->
+            val first = index == 0
+            val last = index == state.rows.lastIndex
             BouncerRow(
                 row = row,
-                enabled = enabled && !state.commandBusy,
+                shape =
+                    when {
+                        first && last -> shape
+                        first -> topShape
+                        last -> bottomShape
+                        else -> RectangleShape
+                    },
+                showDivider = !last,
+                visibilityEditable = enabled && !state.commandBusy,
+                remoteActionsEnabled = canEditRemote,
+                onOpenChild = callbacks.onOpenChild,
                 onSetNetworkShown = callbacks.onSetNetworkShown,
                 onEdit = { editRow = it },
                 onDeleteFromBouncer = callbacks.onDeleteNetwork,
@@ -493,15 +425,15 @@ private fun NetworksPanel(
         item {
             Button(
                 onClick = { showCreate = true },
-                enabled = enabled && state.capabilities.supports("network create") && !state.commandBusy,
-                modifier = Modifier.fillMaxWidth().testTag("bouncer_add_network"),
+                enabled = canCreate,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("bouncer_add_network"),
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null)
                 Text(stringResource(R.string.bouncer_add_to_bouncer), Modifier.padding(start = 8.dp))
             }
         }
     }
-    if (showCreate) {
+    if (showCreate && canCreate) {
         NetworkEditorDialog(
             existingName = null,
             onDismiss = { showCreate = false },
@@ -511,13 +443,13 @@ private fun NetworksPanel(
             },
         )
     }
-    editRow?.let { row ->
+    editRow?.takeIf { canEditRemote && it in state.rows }?.let { row ->
         NetworkEditorDialog(
             existingName = row.name,
             onDismiss = { editRow = null },
             onSubmit = { fields ->
                 editRow = null
-                callbacks.onUpdateNetwork(row.name, fields)
+                callbacks.onUpdateNetwork(row, fields)
             },
         )
     }
@@ -526,45 +458,47 @@ private fun NetworksPanel(
 @Composable
 private fun BouncerRow(
     row: BouncerNetRow,
-    enabled: Boolean,
+    shape: Shape,
+    showDivider: Boolean,
+    visibilityEditable: Boolean,
+    remoteActionsEnabled: Boolean,
+    onOpenChild: (Long) -> Unit,
     onSetNetworkShown: (BouncerNetRow, Boolean) -> Unit,
     onEdit: (BouncerNetRow) -> Unit,
     onDeleteFromBouncer: (BouncerNetRow) -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-    var showDeleteConfirm by remember(row) { mutableStateOf(false) }
+    var menuOpen by remember(row, remoteActionsEnabled) { mutableStateOf(false) }
+    var showDeleteConfirm by remember(row, remoteActionsEnabled) { mutableStateOf(false) }
     val showInMotdLabel = stringResource(R.string.bouncer_show_in_motd)
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        ListItem(
-            modifier = Modifier.testTag("bouncer_row_${row.netId}"),
-            headlineContent = { Text(row.name) },
-            supportingContent = { row.host?.let { Text(it) } },
-            leadingContent = {
-                Box(
-                    Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(bouncerStateColor(row.bouncerState)),
-                )
-            },
-            trailingContent = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(
-                        checked = row.shownInMotd,
-                        onCheckedChange = { shown -> onSetNetworkShown(row, shown) },
-                        enabled = enabled,
-                        modifier =
-                            Modifier.testTag("bouncer_switch_${row.netId}").semantics {
-                                contentDescription = showInMotdLabel
-                            },
-                    )
+    val childId = row.childNetworkId?.takeIf { row.shownInMotd }
+    val status =
+        when (row.bouncerState) {
+            "connected" -> stringResource(R.string.network_settings_status_connected)
+            "connecting" -> stringResource(R.string.network_settings_status_connecting)
+            "disconnected" -> stringResource(R.string.network_settings_status_disconnected)
+            else -> null
+        }
+    val upstream =
+        status?.let { stringResource(R.string.bouncer_upstream_state, it) }
+            ?: stringResource(R.string.bouncer_upstream_state_unknown)
+    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column {
+            BouncerRowContents(
+                row = row,
+                childId = childId,
+                upstream = upstream,
+                showInMotdLabel = showInMotdLabel,
+                visibilityEditable = visibilityEditable,
+                onOpenChild = onOpenChild,
+                onSetNetworkShown = onSetNetworkShown,
+                actions = {
                     Box {
-                        IconButton(onClick = { menuOpen = true }, enabled = enabled) {
+                        IconButton(onClick = { menuOpen = true }, enabled = remoteActionsEnabled, modifier = Modifier.testTag("bouncer_menu_${row.netId}")) {
                             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
                         }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        DropdownMenu(expanded = menuOpen && remoteActionsEnabled, onDismissRequest = { menuOpen = false }, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.action_edit)) },
+                                text = { Text(stringResource(R.string.bouncer_edit_on_soju)) },
                                 leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
                                 onClick = {
                                     menuOpen = false
@@ -572,19 +506,8 @@ private fun BouncerRow(
                                 },
                             )
                             DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(R.string.bouncer_delete_from_bouncer),
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Outlined.Delete,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                },
+                                text = { Text(stringResource(R.string.bouncer_delete_from_bouncer), color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     menuOpen = false
                                     showDeleteConfirm = true
@@ -592,14 +515,12 @@ private fun BouncerRow(
                             )
                         }
                     }
-                }
-            },
-            colors =
-                androidx.compose.material3.ListItemDefaults
-                    .colors(containerColor = Color.Transparent),
-        )
+                },
+            )
+            if (showDivider) SettingsDivider(afterLeadingIcon = true)
+        }
     }
-    if (showDeleteConfirm) {
+    if (showDeleteConfirm && remoteActionsEnabled) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text(stringResource(R.string.bouncer_delete_confirm_title)) },
@@ -619,6 +540,54 @@ private fun BouncerRow(
             },
         )
     }
+}
+
+@Composable
+private fun BouncerRowContents(
+    row: BouncerNetRow,
+    childId: Long?,
+    upstream: String,
+    showInMotdLabel: String,
+    visibilityEditable: Boolean,
+    onOpenChild: (Long) -> Unit,
+    onSetNetworkShown: (BouncerNetRow, Boolean) -> Unit,
+    actions: @Composable () -> Unit,
+) {
+    ListItem(
+        modifier =
+            Modifier.testTag("bouncer_row_${row.netId}").then(
+                if (childId != null) Modifier.clickable { onOpenChild(childId) } else Modifier,
+            ),
+        headlineContent = { Text(row.name) },
+        supportingContent = {
+            Text(row.host?.let { stringResource(R.string.settings_network_supporting_status, it, upstream) } ?: upstream)
+        },
+        leadingContent = {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(bouncerStateColor(row.bouncerState)),
+            )
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(
+                    checked = row.shownInMotd,
+                    onCheckedChange = { shown -> onSetNetworkShown(row, shown) },
+                    enabled = visibilityEditable,
+                    modifier =
+                        Modifier.testTag("bouncer_switch_${row.netId}").semantics {
+                            contentDescription = showInMotdLabel
+                        },
+                )
+                actions()
+            }
+        },
+        colors =
+            androidx.compose.material3.ListItemDefaults
+                .colors(containerColor = Color.Transparent),
+    )
 }
 
 @Composable

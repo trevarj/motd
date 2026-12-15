@@ -145,8 +145,8 @@ selected network, and Settings required drawer/overflow navigation.
 
 If recovering that state, use `tap_desc 'Open navigation drawer'`, then
 `long_press_tag_prefix_containing_text drawer_network_row_ '127.0.0.1'`,
-`tap_text 'Bouncer Settings'`, and `tap_tag bouncer_overview_networks`. Inspect
-the fresh dump; tap `bouncer_switch_1` only if it is enabled and unchecked.
+`tap_text 'Bouncer Settings'`, and `tap_tag network_settings_bouncer_networks`.
+Inspect the fresh dump; tap `bouncer_switch_1` only if it is enabled and unchecked.
 Back twice returns to chats. In the default composer, the paperclip is inline
 when the draft is empty and in the `+` toolbar when typing. Reuse existing
 dump/text/description/tag helpers; never guess tap coordinates. Navigate to
@@ -266,8 +266,10 @@ nix shell --inputs-from . nixpkgs#ffmpeg -c ffmpeg \
   -y app/src/androidTest/assets/required-voice.ogg
 ```
 
-The Soju Control Center opens on an overview; its Networks, Channels, Account,
-and Console cards open full-page panels, and Back returns to the overview.
+The Soju account is its Control Center. Networks, Channels, Upstream Sign-In,
+and Console open full-page panels; Admin appears only for authorized accounts.
+Back from a panel returns to its caller. The Networks directory shortcut
+opens the Networks panel directly.
 The networks drawer marks Soju roots and configured ZNC connections with a
 bouncer badge; only a Soju root offers the Bouncer Settings shortcut.
 
