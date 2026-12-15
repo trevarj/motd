@@ -100,6 +100,91 @@ The default build is arm64 only. For an x86_64 emulator (no embedded obfuscation
 `-PmotdBenchmarkAbi=x86_64 -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR`.
 Emulator numbers are for spotting regressions between commits, not absolute phone performance.
 
+## Cold startup with retained Soju history
+
+This is a separate, single-launch benchmark, not a Macrobenchmark journey. It uses
+`:app:assembleHistorybench` (`io.github.trevarj.motd.historybench`): non-debuggable,
+shell-profileable and debug-signed. The runner installs it fresh, applies Android's `speed`
+compiler filter, commits and marks one anchor read in each room, then force-stops the app.
+It sends the burst through native Ergo while the app is stopped and independently checks
+the retained corpus over Soju's TLS IRC connection. Only then does it cold-launch the normal
+launcher activity and observe commits. A proof provider is present only in this APK and
+requires ADB shell UID; the manifest also declares `android.permission.DUMP`. The app and
+host probe trust only the fixture certificate for the generated loopback endpoint.
+
+From the repo root, with submodules initialized, use the same unlocked, screen-on primary
+user on a dedicated USB-connected device (Android 10+, unrooted ADB shell; turn off Wi-Fi
+and mobile data before creating an ADB reverse). Build and save one APK per revision. The default APK ABI is
+`arm64-v8a`; `-PmotdBenchmarkAbi=x86_64` builds for an emulator without the libbox native
+core. Keep emulator and phone observations separate.
+
+```sh
+nix develop -c bash ./gradlew :app:assembleHistorybench
+
+serial='<benchmark-device-serial>'
+apk=app/build/outputs/apk/historybench/app-historybench.apk
+runs="$(mktemp -d "${TMPDIR:-/tmp}/motd-history.XXXXXX")"
+run_history() {
+  nix develop -c nix develop .#e2e-stack -c bash -c '
+    export PATH="$ANDROID_SDK_ROOT/platform-tools:$PATH"
+    exec python3 benchmark/run-history-startup.py "$@"
+  ' historybench "$@"
+}
+run_history --serial "$serial" --apk "$apk" \
+  --output "$runs/12x40" --channels 12 --messages 40
+run_history --serial "$serial" --apk "$apk" \
+  --output "$runs/14x120" --channels 14 --messages 120
+```
+
+The outer shell supplies the pinned SDK (ADB and SDK `aapt2`); the inner shell supplies
+the pinned fixture tools (Ergo, Soju, `sojuctl`, OpenSSL, and Python in a UTF-8 locale).
+The exact runner does not look for translated UI labels or require a device locale change.
+Use a short output path without spaces; the fixture uses Unix-domain sockets under that
+path. Each `--output` must be a new directory. Host listeners bind only to `127.0.0.1`;
+the default TCP ports are 19667 for Ergo and 19697 for Soju. Only Soju is reversed to the
+device. If needed, choose separate unused unprivileged ports with `--ergo-port` and
+`--soju-port`. Never expose a listener, use wireless ADB or reuse a real account. The
+runner refuses to replace an existing historybench package or ADB reverse, and cleans up
+its own install, reverse and fixture directory on exit while preserving proof files.
+After a hard interruption or reported cleanup failure, verify ownership before manually
+stopping the fixture with `nix develop .#e2e-stack -c python3 benchmark/soju-history-corpus.py down "$output/corpus"`
+(`output` is the interrupted run's output directory). Use the pinned shell for device cleanup:
+`nix develop -c adb -s "$serial" reverse --remove tcp:19697` (use that run's Soju port) and
+`nix develop -c adb -s "$serial" uninstall io.github.trevarj.motd.historybench`.
+Do not remove another run's resources.
+
+| Balanced case | Expected durable state at cold catch-up |
+| --- | --- |
+| 12×40 | 480 new rows plus 12 retained anchors; ordinals 0–40 per room, no missing interval |
+| 14×120 | 700 new rows plus 14 retained anchors; ordinals 0 and 71–120 per room, one recoverable gap between the anchor and 71 in each room |
+
+A timestamp-only zero-width boundary at the anchor is reported separately from a missing
+interval. The run fails on mismatched ordinals or server times, changed anchors or read
+markers, wrong cursor or gap geometry, or non-history delivery of burst rows. Keep
+`summary.json` with the server and app proof JSON, diagnostic journal and launcher output.
+`visibleWaveChannels` names the first wave of 12 rooms, not rooms observed on screen; the
+14-room case also reports the overflow boundary and completion for all rooms.
+
+For a paired comparison, repeat with the candidate APK and a fresh output directory,
+adding `--baseline "$runs/14x120/summary.json"` for the same case (likewise for 12×40).
+Use ordinary-launcher proofs from the same serial/device build and API, ABI, compiler
+filter, case and negotiated capability. The exact proof totals, checkpoint coverage
+relative to the newest corpus row, and visible-wave room membership must match. Keep
+device conditions comparable and repeat pairs in alternating order before drawing a
+performance conclusion. Manually pinned or notification-opened trials are not
+ordinary-launcher baselines.
+
+`*DurableAfterMsRange` bounds completion using committed Room observations and the
+Android `/proc/uptime` launch timestamp (10 ms resolution). The lower bound allows for
+that launch timestamp's truncation and uses the preceding query's start (or process start).
+The upper bound is the qualifying query's end. Check `maxSampleGapMs`, and report both
+ends of each interval. Discovery is bounded by diagnostic landmarks, not measured
+at the wire; the exact SQL proof comes after
+sampling. None of these are first-visible UI, frame or TLS latency measurements.
+`visibleWaveComparison` reports `improved`, `regressed`, or `overlapping bounds` for a
+single eligible pair. Overlap is inconclusive; a slower non-overlapping pair is a
+measurement, not a harness failure or a CI threshold.
+
 ## Running on a device farm
 
 Build both APKs (`:app:assembleBenchmark :benchmark:assembleBenchmark`) and run the

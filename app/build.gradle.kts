@@ -469,6 +469,13 @@ android {
                 abiFilters += benchmarkAbi
             }
         }
+        // Disposable, profileable cold-start target. No overlap with the user's macrobenchmark APK.
+        create("historybench") {
+            initWith(getByName("benchmark"))
+            applicationIdSuffix = ".historybench"
+            versionNameSuffix = "-historybench"
+            matchingFallbacks += listOf("release")
+        }
     }
     // Production APKs remain arm64-only while this is the only packaged libbox artifact. The
     // debuggable E2E variant is deliberately x86_64 and contains no libbox JNI (see above).
@@ -569,6 +576,7 @@ dependencies {
     releaseImplementation(files(libboxAar))
     add("e2eImplementation", files(libboxE2eAar))
     add("benchmarkImplementation", files(if (benchmarkAbi == "x86_64") libboxE2eAar else libboxAar))
+    add("historybenchImplementation", files(if (benchmarkAbi == "x86_64") libboxE2eAar else libboxAar))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
@@ -655,12 +663,12 @@ tasks.configureEach {
             }
         }
 
-        "compileBenchmarkKotlin" -> {
+        "compileBenchmarkKotlin", "compileHistorybenchKotlin" -> {
             (this as KotlinCompile).incremental = false
             outputs.upToDateWhen { false }
         }
 
-        "kspBenchmarkKotlin" -> {
+        "kspBenchmarkKotlin", "kspHistorybenchKotlin" -> {
             (this as KspAATask).kspConfig.incremental.set(false)
             outputs.upToDateWhen { false }
         }
