@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">Feed</string>
     <string name="labs_global_feed">Pinagsamang Feed</string>
     <string name="labs_global_feed_desc">Pagsamahin ang lahat ng channel at DM sa iisang feed na mabubuksan mula sa drawer o sa listahan ng chat. Naka-off bilang default.</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">Lokal na transkripsyon at mga tool sa text. Naka-off bilang default.</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">Gumagana sa device na ito ang transkripsyon at mga tool sa text. Hindi ina-upload ang audio at mga draft para iproseso ng AI. Kumokonekta lang sa Hugging Face ang pag-set up ng modelo kapag pinili mong mag-download.</string>
-    <string name="ai_model_library">Library ng mga modelo</string>
+    <string name="labs_ai">Lokal na AI</string>
+    <string name="labs_ai_desc">Pagdidikta · Transkripsyon ng boses · Pag-edit gamit ang AI</string>
+    <string name="ai_labs_title">Lokal na AI</string>
+    <string name="ai_local_disclosure">Dito lang sa device pinoproseso ang audio at teksto. Magda-download lang ng mga modelo kapag hiniling mo.</string>
+    <string name="ai_model_library">Pamahalaan ang mga modelo</string>
     <string name="ai_model_library_summary">I-set up ang lokal na transkripsyon ng Whisper at mga tool sa text ng Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d modelo ang na-import</item>
-        <item quantity="other">%1$d modelo ang na-import</item>
-    </plurals>
     <string name="audio_download_and_play">I-download at i-play ang audio</string>
     <string name="audio_cancel_loading">Kanselahin ang pag-load ng audio</string>
     <string name="voice_message_title">Voice message</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">Naka-encrypt</string>
     <string name="voice_message_file_details">Mga detalye ng file</string>
     <string name="voice_message_hide_file_details">Itago ang mga detalye ng file</string>
+    <string name="ai_dictation">Pagdidikta</string>
+    <string name="ai_dictation_summary">Magsalita para gumawa ng draft.</string>
+    <string name="ai_nemotron_summary">32 variant ng wika · Humigit-kumulang 1 GB ng RAM</string>
+    <string name="ai_dictation_instruction">Pindutin nang matagal ang mikropono ng pagdidikta sa sulatan ng mensahe para gumawa ng draft.</string>
+    <string name="ai_model_settings">Modelo at mga setting</string>
+    <string name="ai_model">Modelo</string>
+    <string name="ai_writing">Pagsulat</string>
+    <string name="ai_available">Available</string>
+    <string name="ai_use_model">Gamitin ang modelo</string>
+    <string name="ai_switch_model">Palitan ang modelo</string>
+    <string name="ai_in_use">Ginagamit</string>
+    <string name="ai_review_settings">Suriin ang mga setting</string>
+    <string name="ai_shared_threads">Iisa ang setting ng mga CPU thread para sa pagdidikta at transkripsiyon ng boses.</string>
+    <string name="ai_transcript_warning">Mabubura ang mga naka-save na transkripsiyon.</string>
+    <string name="ai_installed_count">Naka-install: %1$d</string>
     <string name="ai_transcription">Transkripsyon ng boses</string>
-    <string name="ai_transcription_summary">I-transcribe ang mga voice message sa device kapag hiniling mo.</string>
+    <string name="ai_transcription_summary">Basahin bilang teksto ang mga mensaheng boses.</string>
     <string name="voice_transcription_title">Lokal na transkripsyon</string>
     <string name="voice_transcription_setup">Pumili ng modelo sa Labs &gt; AI para i-transcribe ang mga voice message sa device.</string>
     <string name="voice_transcription_start">I-transcribe sa device</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">Hindi na-transcribe ng lokal na modelo ang audio na ito.</string>
     <string name="voice_transcription_error_runtime">Hindi gumana ang runtime ng lokal na transkripsyon.</string>
     <string name="voice_transcription_error_cache">Hindi available ang lokal na cache ng transcript.</string>
-    <string name="ai_active_model_ready">Handa na para sa lokal na feature na ito.</string>
-    <string name="ai_model_setup_required">Pumili at mag-set up muna ng compatible na lokal na modelo.</string>
     <string name="ai_choose_active_model">Pumili ng aktibong modelo</string>
     <string name="ai_advanced_settings">Mga advanced na setting</string>
     <string name="ai_advanced_settings_summary">Mga setting ng pagkilala sa boses para sa modelong ito.</string>
     <string name="ai_show">Ipakita</string>
     <string name="ai_hide">Itago</string>
-    <string name="ai_storage_section">Cache ng mga transcript</string>
+    <string name="ai_storage_section">Mga naka-save na transkripsiyon</string>
     <string name="ai_clear_caches">Burahin ang mga transcript</string>
     <string name="ai_clearing_caches">Binubura ang mga transcript…</string>
     <string name="ai_clear_caches_summary">Burahin ang cache ng mga nakumpletong transcript. Mananatili ang mga na-import na modelo at setting ng transkripsyon.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">Power</string>
     <string name="gesture_icon_link">Link</string>
     <string name="gesture_icon_more">Iba pa</string>
-    <string name="ai_text_tools">Mga tool sa text sa pagsulat ng mensahe</string>
-    <string name="ai_text_tools_summary">Eksperimental na pagwawasto, mga estilo ng pagsulat, at pagsasalin sa device. Suriin ang resulta: maaaring magbago ang mga detalye at format.</string>
+    <string name="ai_text_tools">Pag-edit gamit ang AI</string>
+    <string name="ai_text_tools_summary">Iwasto, isulat muli at isalin.</string>
     <string name="ai_import_text_model">I-import ang text model ng Qwen</string>
     <string name="ai_import_text_model_summary">Piliin ang mismong file na <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Hindi sinusuportahan ang ibang GGUF file.</string>
     <string name="ai_download_text_model">I-download ang text model ng Qwen</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">Estilo ng pagsulat</string>
     <string name="ai_text_style_name">Pangalan (1–40 character)</string>
     <string name="ai_text_style_instruction">Tagubilin sa estilo (hanggang 4096 UTF-8 byte)</string>
-    <string name="ai_text_preferences">Mga preference sa text</string>
     <string name="ai_text_model_license">Lisensya ng Apache-2.0</string>
     <string name="read_aloud_title">TTS Reader</string>
     <string name="read_aloud_start">TTS Reader</string>
@@ -3791,10 +3799,8 @@
     <string name="ai_english_fast_disclosure">Laki ng download: %1$s. Laki kapag naka-install: %2$s. Pinagmulan: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Nakikita ng host ang IP address mo, hindi ang audio mo. Hindi ino-on ng pag-install ang transkripsyon.</string>
 
     <string name="ai_download_voice_model">I-download ang <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Inirerekomenda · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">I-download</string>
     <string name="ai_import">I-import</string>
-    <string name="ai_using_model">Naka-on · %1$s</string>
     <string name="ai_use_and_enable">Gamitin at i-enable</string>
     <string name="ai_not_now">Huwag muna</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3862,4 +3868,8 @@
     <string name="photo_album_viewer_position">%1$d sa %2$d</string>
     <string name="photo_album_viewer_origin">Larawan %1$d sa %2$d · %3$s</string>
     <string name="photo_album_viewer_load">I-load mula sa %1$s</string>
+    <string name="ai_catalog_disclosure">Direktang kumokonekta sa GitHub ang pag-refresh. Nakikita ng GitHub ang IP address mo, hindi ang mga detalye ng device mo.</string>
+    <string name="ai_catalog_failed">Hindi ma-verify ang update. Ang offline na catalog ang ipinapakita.</string>
+    <string name="ai_catalog_verified">Na-verify ang catalog.</string>
+    <string name="ai_catalog_slow">Maaaring mabagal sa device na ito.</string>
 </resources>

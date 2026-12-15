@@ -19,11 +19,11 @@ class TinyAsrDictationTranscriptTest {
         assertNull(transcript.acceptJson("""[{"type":"eou","at":1.2,"p":0.7}]"""))
 
         val committed = transcript.acceptJson("""[{"type":"commit","words":[{"text":"Call"},{"text":"Zoë."}]}]""")
-        assertEquals(TinyAsrDictationUpdate("Call Zoë.", ""), committed)
+        assertEquals(DictationUpdate("Call Zoë.", ""), committed)
         assertEquals("Call Jo", first?.text)
 
         assertEquals(
-            TinyAsrDictationUpdate("Call Zoë.", " Ask about tomorrow"),
+            DictationUpdate("Call Zoë.", " Ask about tomorrow"),
             transcript.acceptJson(
                 """[{"type":"partial","open":[{"text":"Ask"}],"tail":[{"text":"about"},{"text":"tomorrow"}]}]""",
             ),
@@ -33,7 +33,7 @@ class TinyAsrDictationTranscriptTest {
                 """[{"type":"commit","words":[{"text":"Ask"},{"text":"about"},{"text":"tomorrow."}]}]""",
                 finishing = true,
             )
-        assertEquals(TinyAsrDictationUpdate("Call Zoë. Ask about tomorrow.", ""), final)
+        assertEquals(DictationUpdate("Call Zoë. Ask about tomorrow.", ""), final)
         assertEquals(final?.text, transcript.committed)
     }
 
@@ -47,7 +47,7 @@ class TinyAsrDictationTranscriptTest {
                 {"type":"partial","open":[{"text":",","join":true}],"tail":[{"text":"friend"},{"text":"!","join":true}]}
                 ]""",
             )
-        assertEquals(TinyAsrDictationUpdate("Hi", ", friend!"), update)
+        assertEquals(DictationUpdate("Hi", ", friend!"), update)
         assertEquals("Hi, friend!", update?.text)
     }
 
@@ -60,7 +60,7 @@ class TinyAsrDictationTranscriptTest {
                 {"type":"partial","open":[],"tail":[{"text":"Unfinished"}]}
             ]""",
         )
-        assertEquals(TinyAsrDictationUpdate("Draft.", ""), transcript.accept(null, finishing = true))
+        assertEquals(DictationUpdate("Draft.", ""), transcript.accept(null, finishing = true))
     }
 
     @Test
@@ -68,7 +68,7 @@ class TinyAsrDictationTranscriptTest {
         val transcript = TinyAsrDictationTranscript()
         transcript.acceptJson("""[{"type":"commit","words":[{"text":"Draft."}]}]""")
         assertEquals(
-            TinyAsrDictationUpdate("Revised.\nNext.", ""),
+            DictationUpdate("Revised.\nNext.", ""),
             transcript.acceptJson(
                 """[
                     {"type":"commit","words":[{"text":"Next."}]},
@@ -96,5 +96,5 @@ class TinyAsrDictationTranscriptTest {
     private fun TinyAsrDictationTranscript.acceptJson(
         json: String,
         finishing: Boolean = false,
-    ): TinyAsrDictationUpdate? = accept(json.encodeToByteArray(), finishing)
+    ): DictationUpdate? = accept(json.encodeToByteArray(), finishing)
 }

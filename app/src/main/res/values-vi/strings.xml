@@ -1142,15 +1142,12 @@
     <string name="labs_feed_section">Luồng</string>
     <string name="labs_global_feed">Luồng chung</string>
     <string name="labs_global_feed_desc">Gộp mọi kênh và tin nhắn riêng vào một luồng, có thể mở từ ngăn kéo hoặc danh sách trò chuyện. Mặc định tắt.</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">Chép lời và xử lý văn bản ngay trên thiết bị. Mặc định tắt.</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">Công cụ chép lời và xử lý văn bản chạy trên thiết bị này. Âm thanh và bản nháp không được tải lên để AI xử lý. Quá trình thiết lập chỉ kết nối với Hugging Face khi bạn chủ động tải mô hình xuống.</string>
-    <string name="ai_model_library">Thư viện mô hình</string>
+    <string name="labs_ai">AI cục bộ</string>
+    <string name="labs_ai_desc">Đọc chính tả · Chép lời tin nhắn thoại · Chỉnh sửa bằng AI</string>
+    <string name="ai_labs_title">AI cục bộ</string>
+    <string name="ai_local_disclosure">Âm thanh và văn bản được xử lý trên thiết bị này. Mô hình chỉ được tải xuống khi bạn yêu cầu.</string>
+    <string name="ai_model_library">Quản lý mô hình</string>
     <string name="ai_model_library_summary">Thiết lập Whisper để chép lời và Qwen để xử lý văn bản trên thiết bị.</string>
-    <plurals name="ai_model_count">
-        <item quantity="other">Đã nhập %1$d mô hình</item>
-    </plurals>
     <string name="audio_download_and_play">Tải xuống và phát âm thanh</string>
     <string name="audio_cancel_loading">Hủy tải âm thanh</string>
     <string name="voice_message_title">Tin nhắn thoại</string>
@@ -1160,8 +1157,23 @@
     <string name="voice_message_encrypted">Đã mã hóa</string>
     <string name="voice_message_file_details">Chi tiết tệp</string>
     <string name="voice_message_hide_file_details">Ẩn chi tiết tệp</string>
+    <string name="ai_dictation">Đọc chính tả</string>
+    <string name="ai_dictation_summary">Nói để viết bản nháp.</string>
+    <string name="ai_nemotron_summary">32 biến thể ngôn ngữ · Khoảng 1 GB RAM</string>
+    <string name="ai_dictation_instruction">Nhấn giữ micrô đọc chính tả trong ô soạn tin nhắn để viết bản nháp.</string>
+    <string name="ai_model_settings">Mô hình và cài đặt</string>
+    <string name="ai_model">Mô hình</string>
+    <string name="ai_writing">Viết</string>
+    <string name="ai_available">Có sẵn</string>
+    <string name="ai_use_model">Dùng mô hình</string>
+    <string name="ai_switch_model">Đổi mô hình</string>
+    <string name="ai_in_use">Đang dùng</string>
+    <string name="ai_review_settings">Xem lại cài đặt</string>
+    <string name="ai_shared_threads">Đọc chính tả và chép lời dùng chung cài đặt luồng CPU.</string>
+    <string name="ai_transcript_warning">Thao tác này sẽ xóa các bản chép lời đã lưu.</string>
+    <string name="ai_installed_count">Đã cài: %1$d</string>
     <string name="ai_transcription">Chép lời tin nhắn thoại</string>
-    <string name="ai_transcription_summary">Chép lời tin nhắn thoại trên thiết bị khi bạn yêu cầu.</string>
+    <string name="ai_transcription_summary">Đọc tin nhắn thoại dưới dạng văn bản.</string>
     <string name="voice_transcription_title">Chép lời trên thiết bị</string>
     <string name="voice_transcription_setup">Chọn mô hình trong Tính năng thử nghiệm &gt; AI để chép lời tin nhắn thoại trên thiết bị.</string>
     <string name="voice_transcription_start">Chép lời trên thiết bị</string>
@@ -1199,14 +1211,12 @@
     <string name="voice_transcription_error_inference">Mô hình trên thiết bị không chép lời được âm thanh này.</string>
     <string name="voice_transcription_error_runtime">Môi trường chạy công cụ chép lời trên thiết bị gặp lỗi.</string>
     <string name="voice_transcription_error_cache">Bộ nhớ đệm bản chép lời trên thiết bị không khả dụng.</string>
-    <string name="ai_active_model_ready">Sẵn sàng cho tính năng chạy trên thiết bị này.</string>
-    <string name="ai_model_setup_required">Trước tiên hãy chọn và thiết lập một mô hình tương thích trên thiết bị.</string>
     <string name="ai_choose_active_model">Chọn mô hình để dùng</string>
     <string name="ai_advanced_settings">Cài đặt nâng cao</string>
     <string name="ai_advanced_settings_summary">Thiết lập nhận dạng giọng nói cho mô hình này.</string>
     <string name="ai_show">Hiện</string>
     <string name="ai_hide">Ẩn</string>
-    <string name="ai_storage_section">Bộ nhớ đệm bản chép lời</string>
+    <string name="ai_storage_section">Bản chép lời đã lưu</string>
     <string name="ai_clear_caches">Xóa bản chép lời</string>
     <string name="ai_clearing_caches">Đang xóa bản chép lời…</string>
     <string name="ai_clear_caches_summary">Xóa bản chép lời đã hoàn tất trong bộ nhớ đệm. Giữ nguyên mô hình đã nhập và cài đặt chép lời.</string>
@@ -3358,8 +3368,8 @@
     <string name="gesture_icon_power">Nguồn</string>
     <string name="gesture_icon_link">Liên kết</string>
     <string name="gesture_icon_more">Thêm</string>
-    <string name="ai_text_tools">Công cụ văn bản khi soạn tin</string>
-    <string name="ai_text_tools_summary">Tính năng thử nghiệm chạy trên thiết bị: sửa lỗi, đổi văn phong và dịch. Hãy xem lại kết quả vì thông tin và định dạng có thể thay đổi.</string>
+    <string name="ai_text_tools">Chỉnh sửa bằng AI</string>
+    <string name="ai_text_tools_summary">Sửa lỗi, viết lại và dịch.</string>
     <string name="ai_import_text_model">Nhập mô hình văn bản Qwen</string>
     <string name="ai_import_text_model_summary">Chọn đúng tệp <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Các tệp GGUF khác không được hỗ trợ.</string>
     <string name="ai_download_text_model">Tải mô hình văn bản Qwen</string>
@@ -3402,7 +3412,6 @@
     <string name="ai_text_writing_style">Văn phong</string>
     <string name="ai_text_style_name">Tên (1–40 ký tự)</string>
     <string name="ai_text_style_instruction">Hướng dẫn về văn phong (tối đa 4096 byte UTF-8)</string>
-    <string name="ai_text_preferences">Tùy chọn văn bản</string>
     <string name="ai_text_model_license">Giấy phép Apache-2.0</string>
     <string name="read_aloud_title">Đọc tin nhắn thành tiếng</string>
     <string name="read_aloud_start">Đọc tin nhắn thành tiếng</string>
@@ -3716,10 +3725,8 @@
     <string name="ai_english_fast_disclosure">Dung lượng tải xuống: %1$s. Dung lượng sau khi cài đặt: %2$s. Nguồn: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Máy chủ thấy địa chỉ IP của bạn nhưng không nhận âm thanh của bạn. Việc cài đặt không bật tính năng chép lời.</string>
 
     <string name="ai_download_voice_model">Tải <xliff:g id="model">Whisper Base</xliff:g> xuống</string>
-    <string name="ai_recommended_source">Đề xuất · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Tải xuống</string>
     <string name="ai_import">Nhập</string>
-    <string name="ai_using_model">Đang bật · %1$s</string>
     <string name="ai_use_and_enable">Dùng và bật</string>
     <string name="ai_not_now">Để sau</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3787,4 +3794,8 @@
     <string name="photo_album_viewer_position">%1$d trên %2$d</string>
     <string name="photo_album_viewer_origin">Ảnh %1$d trên %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Tải từ %1$s</string>
+    <string name="ai_catalog_disclosure">Thao tác làm mới kết nối trực tiếp với GitHub. GitHub thấy địa chỉ IP của bạn, không thấy thông số thiết bị.</string>
+    <string name="ai_catalog_failed">Không thể xác minh bản cập nhật. Đang hiển thị danh mục ngoại tuyến.</string>
+    <string name="ai_catalog_verified">Đã xác minh danh mục.</string>
+    <string name="ai_catalog_slow">Có thể chạy chậm trên thiết bị này.</string>
 </resources>

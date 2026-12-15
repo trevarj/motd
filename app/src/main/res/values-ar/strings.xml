@@ -1292,20 +1292,12 @@
     <string name="labs_feed_section">الموجز</string>
     <string name="labs_global_feed">الموجز العام</string>
     <string name="labs_global_feed_desc">ادمج كل القنوات والمحادثات الخاصة في موجز واحد يمكنك فتحه من القائمة الجانبية أو قائمة المحادثات. الميزة متوقفة تلقائيًا.</string>
-    <string name="labs_ai">الذكاء الاصطناعي</string>
-    <string name="labs_ai_desc">أدوات محلية للتفريغ الصوتي ومعالجة النصوص. متوقفة تلقائيًا.</string>
-    <string name="ai_labs_title">الذكاء الاصطناعي</string>
-    <string name="ai_local_disclosure">تعمل أدوات التفريغ الصوتي ومعالجة النصوص على هذا الجهاز. لا تُرفع المقاطع الصوتية ولا المسودات لمعالجتها بالذكاء الاصطناعي. لا يتصل إعداد النماذج بخدمة Hugging Face إلا عندما تطلب التنزيل صراحةً.</string>
-    <string name="ai_model_library">مكتبة النماذج</string>
+    <string name="labs_ai">الذكاء الاصطناعي المحلي</string>
+    <string name="labs_ai_desc">الإملاء · التفريغ الصوتي · التحرير بالذكاء الاصطناعي</string>
+    <string name="ai_labs_title">الذكاء الاصطناعي المحلي</string>
+    <string name="ai_local_disclosure">تُعالَج التسجيلات والنصوص على هذا الجهاز. لا تُنزّل النماذج إلا بطلبك.</string>
+    <string name="ai_model_library">إدارة النماذج</string>
     <string name="ai_model_library_summary">أعِدّ ميزة التفريغ الصوتي المحلي باستخدام Whisper وأدوات النصوص باستخدام Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="zero">لم يُستورد أي نموذج (%1$d)</item>
-        <item quantity="one">تم استيراد نموذج واحد (%1$d)</item>
-        <item quantity="two">تم استيراد نموذجين (%1$d)</item>
-        <item quantity="few">تم استيراد %1$d نماذج</item>
-        <item quantity="many">تم استيراد %1$d نموذجًا</item>
-        <item quantity="other">تم استيراد %1$d نموذج</item>
-    </plurals>
     <string name="audio_download_and_play">تنزيل الصوت وتشغيله</string>
     <string name="audio_cancel_loading">إلغاء تحميل الصوت</string>
     <string name="voice_message_title">رسالة صوتية</string>
@@ -1315,8 +1307,23 @@
     <string name="voice_message_encrypted">مشفّرة</string>
     <string name="voice_message_file_details">تفاصيل الملف</string>
     <string name="voice_message_hide_file_details">إخفاء تفاصيل الملف</string>
+    <string name="ai_dictation">الإملاء</string>
+    <string name="ai_dictation_summary">تحدّث لكتابة مسودة.</string>
+    <string name="ai_nemotron_summary">٣٢ صيغة لغوية · حوالي ١ غيغابايت من ذاكرة الوصول العشوائي</string>
+    <string name="ai_dictation_instruction">اضغط مطولًا على ميكروفون الإملاء في محرر الرسائل لكتابة مسودة.</string>
+    <string name="ai_model_settings">النموذج والإعدادات</string>
+    <string name="ai_model">النموذج</string>
+    <string name="ai_writing">الكتابة</string>
+    <string name="ai_available">متاح</string>
+    <string name="ai_use_model">استخدام النموذج</string>
+    <string name="ai_switch_model">تبديل النموذج</string>
+    <string name="ai_in_use">قيد الاستخدام</string>
+    <string name="ai_review_settings">مراجعة الإعدادات</string>
+    <string name="ai_shared_threads">يشترك الإملاء والتفريغ الصوتي في إعداد مسارات المعالج.</string>
+    <string name="ai_transcript_warning">سيؤدي هذا إلى محو النصوص المحفوظة.</string>
+    <string name="ai_installed_count">المثبّت: %1$d</string>
     <string name="ai_transcription">التفريغ الصوتي</string>
-    <string name="ai_transcription_summary">حوّل الرسائل الصوتية إلى نص على جهازك عند الطلب.</string>
+    <string name="ai_transcription_summary">اقرأ الرسائل الصوتية كنص.</string>
     <string name="voice_transcription_title">التفريغ الصوتي المحلي</string>
     <string name="voice_transcription_setup">اختَر نموذجًا من «الميزات التجريبية &gt; الذكاء الاصطناعي» لتحويل الرسائل الصوتية إلى نص على جهازك.</string>
     <string name="voice_transcription_start">تفريغ الصوت على الجهاز</string>
@@ -1354,14 +1361,12 @@
     <string name="voice_transcription_error_inference">تعذّر على النموذج المحلي تفريغ هذا الصوت.</string>
     <string name="voice_transcription_error_runtime">حدث خطأ في بيئة تشغيل التفريغ الصوتي المحلي.</string>
     <string name="voice_transcription_error_cache">ذاكرة التخزين المؤقت المحلية للنصوص المفرّغة غير متاحة.</string>
-    <string name="ai_active_model_ready">جاهز للاستخدام مع هذه الميزة المحلية.</string>
-    <string name="ai_model_setup_required">اختَر نموذجًا محليًا متوافقًا واضبطه أولًا.</string>
     <string name="ai_choose_active_model">اختيار النموذج النشط</string>
     <string name="ai_advanced_settings">الإعدادات المتقدّمة</string>
     <string name="ai_advanced_settings_summary">إعدادات التعرّف على الكلام لهذا النموذج.</string>
     <string name="ai_show">إظهار</string>
     <string name="ai_hide">إخفاء</string>
-    <string name="ai_storage_section">ذاكرة التخزين المؤقت للنصوص المفرّغة</string>
+    <string name="ai_storage_section">النصوص المحفوظة</string>
     <string name="ai_clear_caches">محو النصوص المفرّغة</string>
     <string name="ai_clearing_caches">جارٍ محو النصوص المفرّغة…</string>
     <string name="ai_clear_caches_summary">امحُ النصوص المكتملة من ذاكرة التخزين المؤقت. سيُحتفَظ بالنماذج المستوردة وإعدادات التفريغ الصوتي.</string>
@@ -3708,8 +3713,8 @@
     <string name="gesture_icon_power">الطاقة</string>
     <string name="gesture_icon_link">رابط</string>
     <string name="gesture_icon_more">المزيد</string>
-    <string name="ai_text_tools">أدوات النص في محرّر الرسائل</string>
-    <string name="ai_text_tools_summary">تصحيح النص وتغيير أسلوب الكتابة وترجمته على الجهاز، في ميزات تجريبية. راجع النتائج، فقد تتغيّر الحقائق والتنسيقات.</string>
+    <string name="ai_text_tools">التحرير بالذكاء الاصطناعي</string>
+    <string name="ai_text_tools_summary">صحّح وأعد الصياغة وترجم.</string>
     <string name="ai_import_text_model">استيراد نموذج Qwen النصي</string>
     <string name="ai_import_text_model_summary">اختر الملف <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> تحديدًا. لا تُدعم ملفات GGUF الأخرى.</string>
     <string name="ai_download_text_model">تنزيل نموذج Qwen النصي</string>
@@ -3752,7 +3757,6 @@
     <string name="ai_text_writing_style">أسلوب الكتابة</string>
     <string name="ai_text_style_name">الاسم (1–40 محرفًا)</string>
     <string name="ai_text_style_instruction">تعليمات الأسلوب (حتى 4096 بايت بترميز UTF-8)</string>
-    <string name="ai_text_preferences">تفضيلات النص</string>
     <string name="ai_text_model_license">ترخيص Apache-2.0</string>
     <string name="read_aloud_title">قارئ الرسائل الصوتي</string>
     <string name="read_aloud_start">قارئ الرسائل الصوتي</string>
@@ -4090,10 +4094,8 @@
     <string name="ai_english_fast_summary">الإنجليزية فقط. لا يتم اكتشاف اللغة.</string>
     <string name="ai_english_fast_disclosure">حجم التنزيل: %1$s. الحجم بعد التثبيت: %2$s. المصدر: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. يرى المضيف عنوان IP الخاص بك، لا تسجيلاتك الصوتية. لا يؤدي التثبيت إلى تفعيل التفريغ الصوتي.</string>
     <string name="ai_download_voice_model">تنزيل <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">موصى به · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">تنزيل</string>
     <string name="ai_import">استيراد</string>
-    <string name="ai_using_model">مفعّل · %1$s</string>
     <string name="ai_use_and_enable">استخدام وتفعيل</string>
     <string name="ai_not_now">ليس الآن</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -4161,4 +4163,8 @@
     <string name="photo_album_viewer_position">%1$d من %2$d</string>
     <string name="photo_album_viewer_origin">الصورة %1$d من %2$d · %3$s</string>
     <string name="photo_album_viewer_load">تحميل من %1$s</string>
+    <string name="ai_catalog_disclosure">يتصل التحديث مباشرةً بـ GitHub الذي يرى عنوان IP الخاص بك، لا مواصفات جهازك.</string>
+    <string name="ai_catalog_failed">تعذّر التحقق من التحديث. يُعرض الكتالوج المحلي.</string>
+    <string name="ai_catalog_verified">تم التحقق من الكتالوج.</string>
+    <string name="ai_catalog_slow">قد يكون الأداء بطيئًا على هذا الجهاز.</string>
 </resources>

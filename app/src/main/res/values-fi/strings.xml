@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">Syöte</string>
     <string name="labs_global_feed">Yhteinen syöte</string>
     <string name="labs_global_feed_desc">Yhdistä kaikki kanavat ja yksityisviestit yhdeksi syötteeksi, jonka voi avata sivupaneelista tai keskusteluluettelosta. Oletuksena pois käytöstä.</string>
-    <string name="labs_ai">Tekoäly</string>
-    <string name="labs_ai_desc">Paikallinen litterointi ja tekstityökalut. Oletuksena pois käytöstä.</string>
-    <string name="ai_labs_title">Tekoäly</string>
-    <string name="ai_local_disclosure">Litterointi ja tekstityökalut toimivat tässä laitteessa. Ääntä ja luonnoksia ei lähetetä tekoälyn käsiteltäväksi. Mallien käyttöönotto ottaa yhteyden Hugging Faceen vain, kun käynnistät latauksen itse.</string>
-    <string name="ai_model_library">Mallikirjasto</string>
+    <string name="labs_ai">Paikallinen tekoäly</string>
+    <string name="labs_ai_desc">Sanelu · Ääniviestien litterointi · Tekoälymuokkaus</string>
+    <string name="ai_labs_title">Paikallinen tekoäly</string>
+    <string name="ai_local_disclosure">Ääni ja teksti käsitellään tällä laitteella. Mallit ladataan vain pyynnöstäsi.</string>
+    <string name="ai_model_library">Hallitse malleja</string>
     <string name="ai_model_library_summary">Ota käyttöön paikallinen Whisper-litterointi ja Qwen-tekstityökalut.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">Tuotu %1$d malli</item>
-        <item quantity="other">Tuotu %1$d mallia</item>
-    </plurals>
     <string name="audio_download_and_play">Lataa ja toista ääni</string>
     <string name="audio_cancel_loading">Peruuta äänen lataaminen</string>
     <string name="voice_message_title">Ääniviesti</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">Salattu</string>
     <string name="voice_message_file_details">Tiedoston tiedot</string>
     <string name="voice_message_hide_file_details">Piilota tiedoston tiedot</string>
+    <string name="ai_dictation">Sanelu</string>
+    <string name="ai_dictation_summary">Kirjoita luonnos puhumalla.</string>
+    <string name="ai_nemotron_summary">32 kieliversiota · Noin 1 Gt RAM-muistia</string>
+    <string name="ai_dictation_instruction">Kirjoita luonnos pitämällä viestikentän sanelumikrofonia painettuna.</string>
+    <string name="ai_model_settings">Malli ja asetukset</string>
+    <string name="ai_model">Malli</string>
+    <string name="ai_writing">Kirjoittaminen</string>
+    <string name="ai_available">Saatavilla</string>
+    <string name="ai_use_model">Käytä mallia</string>
+    <string name="ai_switch_model">Vaihda mallia</string>
+    <string name="ai_in_use">Käytössä</string>
+    <string name="ai_review_settings">Tarkista asetukset</string>
+    <string name="ai_shared_threads">Sanelu ja puheen litterointi käyttävät samaa suoritinsäikeiden asetusta.</string>
+    <string name="ai_transcript_warning">Tämä tyhjentää tallennetut litteroinnit.</string>
+    <string name="ai_installed_count">Asennettu: %1$d</string>
     <string name="ai_transcription">Ääniviestien litterointi</string>
-    <string name="ai_transcription_summary">Litteroi ääniviestit paikallisesti pyydettäessä.</string>
+    <string name="ai_transcription_summary">Lue ääniviestit tekstinä.</string>
     <string name="voice_transcription_title">Paikallinen litterointi</string>
     <string name="voice_transcription_setup">Valitse malli kohdasta Kokeilut &gt; Tekoäly, jos haluat litteroida ääniviestejä paikallisesti.</string>
     <string name="voice_transcription_start">Litteroi paikallisesti</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">Paikallinen malli ei voinut litteroida tätä ääntä.</string>
     <string name="voice_transcription_error_runtime">Paikallinen litterointimoottori epäonnistui.</string>
     <string name="voice_transcription_error_cache">Paikallinen litterointivälimuisti ei ole käytettävissä.</string>
-    <string name="ai_active_model_ready">Valmis tähän paikalliseen toimintoon.</string>
-    <string name="ai_model_setup_required">Valitse ja määritä ensin yhteensopiva paikallinen malli.</string>
     <string name="ai_choose_active_model">Valitse aktiivinen malli</string>
     <string name="ai_advanced_settings">Lisäasetukset</string>
     <string name="ai_advanced_settings_summary">Tämän mallin puheentunnistusasetukset.</string>
     <string name="ai_show">Näytä</string>
     <string name="ai_hide">Piilota</string>
-    <string name="ai_storage_section">Litterointivälimuisti</string>
+    <string name="ai_storage_section">Tallennetut litteroinnit</string>
     <string name="ai_clear_caches">Tyhjennä litteroinnit</string>
     <string name="ai_clearing_caches">Tyhjennetään litterointeja…</string>
     <string name="ai_clear_caches_summary">Poista valmiit litteroinnit välimuistista. Tuodut mallit ja litterointiasetukset säilyvät.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">Virta</string>
     <string name="gesture_icon_link">Linkki</string>
     <string name="gesture_icon_more">Lisää</string>
-    <string name="ai_text_tools">Viestikentän tekstityökalut</string>
-    <string name="ai_text_tools_summary">Kokeelliset, laitteessa toimivat tekstin korjaus, kirjoitustyylit ja kääntäminen. Tarkista tulokset: faktat ja muotoilu voivat muuttua.</string>
+    <string name="ai_text_tools">Tekoälymuokkaus</string>
+    <string name="ai_text_tools_summary">Korjaa, muotoile uudelleen ja käännä.</string>
     <string name="ai_import_text_model">Tuo Qwen-tekstimalli</string>
     <string name="ai_import_text_model_summary">Valitse täsmälleen tiedosto <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Muita GGUF-tiedostoja ei tueta.</string>
     <string name="ai_download_text_model">Lataa Qwen-tekstimalli</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">Kirjoitustyyli</string>
     <string name="ai_text_style_name">Nimi (1–40 merkkiä)</string>
     <string name="ai_text_style_instruction">Tyyliohje (enintään 4096 UTF-8-tavua)</string>
-    <string name="ai_text_preferences">Tekstiasetukset</string>
     <string name="ai_text_model_license">Apache-2.0-lisenssi</string>
     <string name="read_aloud_title">Ääneenluku</string>
     <string name="read_aloud_start">Ääneenluku</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">Vain englanti. Ei kielentunnistusta.</string>
     <string name="ai_english_fast_disclosure">Lataus: %1$s. Koko asennettuna: %2$s. Lähde: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Palvelin näkee IP-osoitteesi, mutta ei saa äänitallenteitasi. Asennus ei ota litterointia käyttöön.</string>
     <string name="ai_download_voice_model">Lataa <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Suositeltu · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Lataa</string>
     <string name="ai_import">Tuo</string>
-    <string name="ai_using_model">Käytössä · %1$s</string>
     <string name="ai_use_and_enable">Valitse ja ota käyttöön</string>
     <string name="ai_not_now">Ei nyt</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%1$d/%2$d</string>
     <string name="photo_album_viewer_origin">Kuva %1$d/%2$d · %3$s</string>
     <string name="photo_album_viewer_load">Lataa lähteestä %1$s</string>
+    <string name="ai_catalog_disclosure">Päivitys ottaa suoraan yhteyden GitHubiin. GitHub näkee IP-osoitteesi, ei laitteesi tietoja.</string>
+    <string name="ai_catalog_failed">Päivitystä ei voitu vahvistaa. Näytetään paikallinen luettelo.</string>
+    <string name="ai_catalog_verified">Luettelo vahvistettu.</string>
+    <string name="ai_catalog_slow">Saattaa toimia hitaasti tällä laitteella.</string>
 </resources>

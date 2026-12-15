@@ -267,14 +267,27 @@ messages remain intact. Bridge refresh/discovery can rediscover a closed chat.
 
 ## Local AI
 
-In Labs → Local AI, set up Voice Transcription or Writing & Translation separately.
-Both are off by default. Download the recommended Whisper or Qwen model, or
+In Labs → Local AI, set up Dictation, Voice Transcription and AI Editing separately.
+All are off by default. Download the recommended Whisper or Qwen model, or
 import a compatible file, then choose **Use & Enable**. For English-only voice
 messages, choose **English Fast** (TinyASR) instead. It always transcribes in
 English; switch back to Whisper for other languages or automatic detection.
 Explicit model downloads contact Hugging Face or GitHub. Drafts, styles, and
 inference audio are processed locally, not uploaded. Opening a tool never
-downloads weights. Use Manage Models to inspect, switch, or remove installed models.
+downloads weights. Use Manage Models to inspect or remove installed models.
+
+Under **Dictation → Model**, choose **English Fast** (TinyASR) for lightweight
+English dictation or **Nemotron 3.5 ASR** for 32 language variants. Nemotron
+downloads about 496 MB and can use around 1 GB of memory. After installing,
+choose **Use & Enable** or **Switch model**. Leave the language on **Auto-detect**
+or choose a language and region. Switching dictation models leaves your voice
+message model and saved transcripts alone.
+
+Under **Voice Transcription → Model**, browse additional Whisper models offline.
+**Refresh** contacts GitHub directly to check for a signed catalog update. If it
+cannot be verified, the last verified list or the list bundled with the app
+remains available. Memory and storage checks happen on your phone. Downloading
+a model does not switch models or enable transcription; choose it separately.
 
 For eligible audio, tap the three-bar **Transcribe** badge next to the elapsed
 and total playback time. When a message has multiple attachments, use the badge
@@ -303,7 +316,7 @@ sending it. Use the waveform to review the recording, and check the upload
 destination and encryption before tapping **Send voice**. The separate trash
 button discards the recording.
 
-With **Voice Transcription** enabled and **English Fast** ready, the microphone
+With **Dictation** enabled and its model ready, the microphone
 badge shows the last mode you used: a waveform for voice messages or text lines
 for dictation. Press and hold to start that mode. Release at the microphone to
 finish dictation or review a voice message, or drag up and release on the lock

@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">Feed</string>
     <string name="labs_global_feed">Algemene feed</string>
     <string name="labs_global_feed_desc">Voeg alle kanalen en DM’s samen in één feed. Open deze via het zijmenu of de chatlijst. Standaard uitgeschakeld.</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">Lokale transcriptie en tekstfuncties. Standaard uitgeschakeld.</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">Transcriptie en tekstfuncties worden op dit apparaat uitgevoerd. Audio en concepten worden niet geüpload voor AI-verwerking. Bij het instellen van een model wordt alleen verbinding gemaakt met Hugging Face als je zelf een download start.</string>
-    <string name="ai_model_library">Modelbibliotheek</string>
+    <string name="labs_ai">Lokale AI</string>
+    <string name="labs_ai_desc">Dicteren · Spraaktranscriptie · AI-bewerking</string>
+    <string name="ai_labs_title">Lokale AI</string>
+    <string name="ai_local_disclosure">Audio en tekst worden op dit apparaat verwerkt. Modellen worden alleen op verzoek gedownload.</string>
+    <string name="ai_model_library">Modellen beheren</string>
     <string name="ai_model_library_summary">Stel lokale transcriptie met Whisper en tekstfuncties met Qwen in.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d model geïmporteerd</item>
-        <item quantity="other">%1$d modellen geïmporteerd</item>
-    </plurals>
     <string name="audio_download_and_play">Audio downloaden en afspelen</string>
     <string name="audio_cancel_loading">Laden van audio annuleren</string>
     <string name="voice_message_title">Spraakbericht</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">Versleuteld</string>
     <string name="voice_message_file_details">Bestandsdetails</string>
     <string name="voice_message_hide_file_details">Bestandsdetails verbergen</string>
+    <string name="ai_dictation">Dicteren</string>
+    <string name="ai_dictation_summary">Spreek een concept in.</string>
+    <string name="ai_nemotron_summary">32 taalvarianten · Ongeveer 1 GB werkgeheugen</string>
+    <string name="ai_dictation_instruction">Houd de dicteermicrofoon in het berichtveld ingedrukt om een concept te schrijven.</string>
+    <string name="ai_model_settings">Model en instellingen</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_writing">Schrijven</string>
+    <string name="ai_available">Beschikbaar</string>
+    <string name="ai_use_model">Model gebruiken</string>
+    <string name="ai_switch_model">Van model wisselen</string>
+    <string name="ai_in_use">In gebruik</string>
+    <string name="ai_review_settings">Instellingen controleren</string>
+    <string name="ai_shared_threads">Dicteren en spraaktranscriptie delen de instelling voor CPU-threads.</string>
+    <string name="ai_transcript_warning">Hiermee wis je opgeslagen transcripties.</string>
+    <string name="ai_installed_count">Geïnstalleerd: %1$d</string>
     <string name="ai_transcription">Spraaktranscriptie</string>
-    <string name="ai_transcription_summary">Transcribeer spraakberichten lokaal op verzoek.</string>
+    <string name="ai_transcription_summary">Lees spraakberichten als tekst.</string>
     <string name="voice_transcription_title">Lokale transcriptie</string>
     <string name="voice_transcription_setup">Kies een model in Labs &gt; AI om spraakberichten lokaal te transcriberen.</string>
     <string name="voice_transcription_start">Lokaal transcriberen</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">Het lokale model kon deze audio niet transcriberen.</string>
     <string name="voice_transcription_error_runtime">Er is een fout opgetreden in de lokale transcriptie-engine.</string>
     <string name="voice_transcription_error_cache">De lokale transcriptiecache is niet beschikbaar.</string>
-    <string name="ai_active_model_ready">Klaar voor gebruik met deze lokale functie.</string>
-    <string name="ai_model_setup_required">Kies en configureer eerst een compatibel lokaal model.</string>
     <string name="ai_choose_active_model">Actief model kiezen</string>
     <string name="ai_advanced_settings">Geavanceerde instellingen</string>
     <string name="ai_advanced_settings_summary">Instellingen voor spraakherkenning met dit model.</string>
     <string name="ai_show">Tonen</string>
     <string name="ai_hide">Verbergen</string>
-    <string name="ai_storage_section">Transcriptiecache</string>
+    <string name="ai_storage_section">Opgeslagen transcripties</string>
     <string name="ai_clear_caches">Transcripties wissen</string>
     <string name="ai_clearing_caches">Transcripties wissen…</string>
     <string name="ai_clear_caches_summary">Verwijder voltooide transcripties uit de cache. Geïmporteerde modellen en transcriptie-instellingen blijven behouden.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">Aan/uit</string>
     <string name="gesture_icon_link">Link</string>
     <string name="gesture_icon_more">Meer</string>
-    <string name="ai_text_tools">Teksthulpmiddelen voor berichten</string>
-    <string name="ai_text_tools_summary">Experimentele correctie, schrijfstijlen en vertaling op je apparaat. Controleer het resultaat: feiten en opmaak kunnen veranderen.</string>
+    <string name="ai_text_tools">AI-bewerking</string>
+    <string name="ai_text_tools_summary">Corrigeer, herschrijf en vertaal.</string>
     <string name="ai_import_text_model">Qwen-tekstmodel importeren</string>
     <string name="ai_import_text_model_summary">Selecteer exact het <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>-modelbestand. Andere GGUF-bestanden worden niet ondersteund.</string>
     <string name="ai_download_text_model">Qwen-tekstmodel downloaden</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">Schrijfstijl</string>
     <string name="ai_text_style_name">Naam (1–40 tekens)</string>
     <string name="ai_text_style_instruction">Stijlinstructie (maximaal 4096 UTF-8 bytes)</string>
-    <string name="ai_text_preferences">Tekstvoorkeuren</string>
     <string name="ai_text_model_license">Apache-2.0-licentie</string>
     <string name="read_aloud_title">Voorlezer</string>
     <string name="read_aloud_start">Voorlezer</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">Alleen Engels. Geen taaldetectie.</string>
     <string name="ai_english_fast_disclosure">Download: %1$s. Grootte na installatie: %2$s. Bron: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. De host ziet je IP-adres, maar ontvangt je audio niet. Installatie schakelt transcriptie niet in.</string>
     <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> downloaden</string>
-    <string name="ai_recommended_source">Aanbevolen · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Downloaden</string>
     <string name="ai_import">Importeren</string>
-    <string name="ai_using_model">Aan · %1$s</string>
     <string name="ai_use_and_enable">Gebruiken en inschakelen</string>
     <string name="ai_not_now">Nu niet</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%1$d van %2$d</string>
     <string name="photo_album_viewer_origin">Foto %1$d van %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Laden van %1$s</string>
+    <string name="ai_catalog_disclosure">Vernieuwen maakt rechtstreeks verbinding met GitHub. GitHub ziet je IP-adres, niet de specificaties van je apparaat.</string>
+    <string name="ai_catalog_failed">De update kon niet worden geverifieerd. De offlinecatalogus wordt getoond.</string>
+    <string name="ai_catalog_verified">Catalogus geverifieerd.</string>
+    <string name="ai_catalog_slow">Kan traag zijn op dit apparaat.</string>
 </resources>

@@ -19,9 +19,13 @@ import io.github.trevarj.motd.ai.AiModelRecord
 import io.github.trevarj.motd.ai.AiSetupPreview
 import io.github.trevarj.motd.ai.AiTranslationTarget
 import io.github.trevarj.motd.ai.TranscriptionSettings
+import io.github.trevarj.motd.ai.WhisperCatalog
+import io.github.trevarj.motd.ai.WhisperCatalogModel
+import io.github.trevarj.motd.ai.WhisperCatalogState
 import io.github.trevarj.motd.ai.assignedModelId
 import io.github.trevarj.motd.ai.isModelReadyFor
 import io.github.trevarj.motd.ai.requiredCapability
+import io.github.trevarj.motd.ai.supports
 import io.github.trevarj.motd.ai.transcriptionSettingsFor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -56,11 +60,17 @@ internal sealed interface AiSetup {
         val uri: Uri?,
         val preview: AiSetupPreview? = null,
         val englishFast: Boolean = false,
+        val whisper: WhisperCatalogModel? = null,
     ) : AiSetup
 
     data class Installing(
         val feature: AiFeature,
         val englishFast: Boolean = false,
+    ) : AiSetup
+
+    data class Failed(
+        val review: Review,
+        @StringRes val message: Int,
     ) : AiSetup
 
     data class Installed(
@@ -91,6 +101,7 @@ internal data class AiLabsUiState(
     val writeTranslationTarget: AiTranslationTarget? = null,
     val cacheTranscripts: Boolean = true,
     val setup: AiSetup? = null,
+    val whisperCatalog: WhisperCatalogState? = null,
 ) {
     fun feature(feature: AiFeature): AiFeatureUiState = features[feature] ?: AiFeatureUiState(feature, false, false, null, emptyList(), emptyList())
 }
@@ -99,12 +110,13 @@ internal class AiLabsCalls(
     val persistedState: StateFlow<AiLabsState>,
     val setFeatureEnabled: suspend (AiFeature, Boolean) -> Result<Unit>,
     val importModel: suspend (Uri, AiModelCapability) -> Result<AiModelRecord>,
-    val useAndEnable: suspend (AiFeature, String) -> Result<Unit>,
+    val assignModel: suspend (AiFeature, String, Boolean) -> Result<Unit>,
     val updateTranscriptionSettings: suspend (String, TranscriptionSettings) -> Result<Unit>,
     val deleteModel: suspend (String) -> Result<Unit>,
     val clearCaches: suspend () -> Result<Unit>,
-    val previewSetup: suspend (AiModelCapability, Uri?) -> Result<AiSetupPreview>,
-    val downloadModel: suspend (AiModelCapability) -> Result<AiModelRecord>,
+    val previewSetup: suspend (AiModelCapability, Uri?, WhisperCatalogModel?) -> Result<AiSetupPreview>,
+    val downloadModel: suspend (AiModelCapability, WhisperCatalogModel?) -> Result<AiModelRecord>,
+    val loadWhisperCatalog: suspend (Boolean) -> WhisperCatalogState,
     val setCacheTranscripts: suspend (Boolean) -> Result<Unit>,
     val upsertCustomStyle: suspend (AiCustomStyle) -> Result<Unit>,
     val deleteCustomStyle: suspend (String) -> Result<Unit>,
@@ -116,16 +128,20 @@ internal class AiLabsCalls(
     constructor(
         repository: AiLabsRepository,
         cacheCleaner: AiDerivedCacheCleaner,
+        catalog: WhisperCatalog,
     ) : this(
         persistedState = repository.state,
         setFeatureEnabled = repository::setFeatureEnabled,
         importModel = { uri, capability -> repository.importModel(uri, capability) },
-        useAndEnable = { feature, id -> repository.assignModel(feature, id, enable = true) },
+        assignModel = repository::assignModel,
         updateTranscriptionSettings = repository::updateTranscriptionSettings,
         deleteModel = repository::deleteModel,
         clearCaches = cacheCleaner::clear,
         previewSetup = repository::previewSetup,
-        downloadModel = { repository.downloadRecommendedModel(it) },
+        downloadModel = { capability, whisper ->
+            if (whisper == null) repository.downloadRecommendedModel(capability) else repository.downloadWhisperModel(whisper)
+        },
+        loadWhisperCatalog = catalog::load,
         setCacheTranscripts = repository::setCacheTranscripts,
         upsertCustomStyle = repository::upsertCustomStyle,
         deleteCustomStyle = repository::deleteCustomStyle,
@@ -144,11 +160,25 @@ class AiLabsViewModel
         private val status = MutableStateFlow<AiLabsStatus?>(null)
         private val clearingCaches = MutableStateFlow(false)
         private val setup = MutableStateFlow<AiSetup?>(null)
+        private val whisperCatalog = MutableStateFlow<WhisperCatalogState?>(null)
+        private var catalogJob: Job? = null
         private var setupJob: Job? = null
 
         internal val state: StateFlow<AiLabsUiState> =
-            combine(calls.persistedState, status, clearingCaches, setup, ::deriveAiLabsUiState)
+            combine(calls.persistedState, status, clearingCaches, setup, whisperCatalog, ::deriveAiLabsUiState)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), deriveAiLabsUiState(AiLabsState(), null, false))
+
+        internal fun loadWhisperCatalog(refresh: Boolean) {
+            if (catalogJob?.isActive == true) return
+            if (refresh) whisperCatalog.value = whisperCatalog.value?.copy(refresh = WhisperCatalogState.Refresh.REFRESHING)
+            catalogJob = viewModelScope.launch { whisperCatalog.value = calls.loadWhisperCatalog(refresh) }
+        }
+
+        internal fun reviewWhisper(model: WhisperCatalogModel) {
+            val catalog = whisperCatalog.value ?: return
+            if (model !in catalog.models || !catalog.device.fit(model).available) return
+            reviewSetup(AiSetup.Review(AiFeature.TRANSCRIPTION, null, whisper = model))
+        }
 
         fun setFeatureEnabled(
             feature: AiFeature,
@@ -164,7 +194,7 @@ class AiLabsViewModel
             uri: Uri?,
         ) = reviewSetup(AiSetup.Review(feature, uri))
 
-        fun reviewEnglishFastDownload() = reviewSetup(AiSetup.Review(AiFeature.TRANSCRIPTION, null, englishFast = true))
+        fun reviewEnglishFastDownload(feature: AiFeature) = reviewSetup(AiSetup.Review(feature, null, englishFast = true))
 
         private fun reviewSetup(review: AiSetup.Review) {
             if (setup.value != null || setupJob?.isActive == true) return
@@ -176,12 +206,12 @@ class AiLabsViewModel
                         if (review.englishFast) {
                             calls.previewEnglishFastDownload()
                         } else {
-                            calls.previewSetup(review.feature.requiredCapability, review.uri)
+                            calls.previewSetup(review.feature.requiredCapability, review.uri, review.whisper)
                         }
                     ensureActive()
                     result.fold(
                         onSuccess = { setup.value = review.copy(preview = it) },
-                        onFailure = ::setupFailed,
+                        onFailure = { setup.value = AiSetup.Failed(review, it.aiLabsMessage()) },
                     )
                 }
         }
@@ -196,20 +226,21 @@ class AiLabsViewModel
                     val result =
                         when {
                             review.englishFast -> calls.downloadEnglishFastModel()
-                            review.uri == null -> calls.downloadModel(capability)
+                            review.uri == null -> calls.downloadModel(capability, review.whisper)
                             else -> calls.importModel(review.uri, capability)
                         }
                     ensureActive()
                     result.fold(
                         onSuccess = { setup.value = AiSetup.Installed(review.feature, it) },
-                        onFailure = ::setupFailed,
+                        onFailure = { setup.value = AiSetup.Failed(review, it.aiLabsMessage()) },
                     )
                 }
         }
 
-        private fun setupFailed(failure: Throwable) {
+        fun retrySetup() {
+            val failure = setup.value as? AiSetup.Failed ?: return
             setup.value = null
-            status.value = AiLabsStatus(failure.aiLabsMessage(), error = true)
+            reviewSetup(failure.review.copy(preview = null))
         }
 
         fun cancelSetup() {
@@ -231,17 +262,18 @@ class AiLabsViewModel
             forDraft: Boolean,
         ) = mutate(R.string.ai_settings_saved) { calls.setTranslationTarget(target, forDraft) }
 
-        fun useAndEnable(
+        fun assignModel(
             feature: AiFeature,
             modelId: String,
-        ) = mutate(R.string.ai_model_assigned) {
+            enable: Boolean,
+        ) = mutate(if (enable) R.string.ai_model_assigned else R.string.ai_settings_saved) {
             setup.value = null
             val replaced =
                 calls.persistedState.value
                     .assignedModelId(feature)
                     ?.let { it != modelId } == true
             calls
-                .useAndEnable(feature, modelId)
+                .assignModel(feature, modelId, enable)
                 .andClearTranscripts(clear = replaced && feature == AiFeature.TRANSCRIPTION)
         }
 
@@ -302,20 +334,21 @@ internal fun deriveAiLabsUiState(
     status: AiLabsStatus?,
     clearingCaches: Boolean,
     setup: AiSetup? = null,
+    whisperCatalog: WhisperCatalogState? = null,
 ): AiLabsUiState {
     val featureStates =
         AiFeature.entries.associateWith { feature ->
-            val capability = feature.requiredCapability
-            val compatible = persisted.models.filter { capability in it.capabilities }
-            val assigned = persisted.assignedModelId(feature)?.let { id -> persisted.models.firstOrNull { it.id == id } }
-            val ready = assigned?.let { persisted.isModelReadyFor(it, capability) } == true
+            val compatible = persisted.models.filter { it.supports(feature) }
+            val assigned = persisted.assignedModelId(feature)?.let { id -> compatible.firstOrNull { it.id == id } }
+            val selectable = compatible.filter { persisted.isModelReadyFor(it, feature) }
+            val ready = assigned != null && assigned in selectable
             AiFeatureUiState(
                 feature = feature,
                 enabled = feature in persisted.enabledFeatures && ready,
                 ready = ready,
                 assignedModel = assigned,
                 compatibleModels = compatible,
-                selectableModels = compatible.filter { persisted.isModelReadyFor(it, capability) },
+                selectableModels = selectable,
             )
         }
     val modelStates =
@@ -341,6 +374,7 @@ internal fun deriveAiLabsUiState(
         writeTranslationTarget = persisted.writeTranslationTarget,
         cacheTranscripts = persisted.cacheTranscripts,
         setup = setup,
+        whisperCatalog = whisperCatalog,
     )
 }
 

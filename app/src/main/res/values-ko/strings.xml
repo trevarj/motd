@@ -1142,15 +1142,12 @@
     <string name="labs_feed_section">피드</string>
     <string name="labs_global_feed">통합 피드</string>
     <string name="labs_global_feed_desc">모든 채널과 DM을 한 스트림으로 모아 서랍이나 채팅 목록에서 엽니다. 기본으로 꺼져 있습니다.</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">기기 내 받아쓰기 및 텍스트 도구입니다. 기본으로 꺼져 있습니다.</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">받아쓰기와 텍스트 도구는 이 기기에서 작동합니다. AI 처리를 위해 오디오나 초안을 업로드하지 않습니다. 모델 설정은 직접 다운로드할 때만 Hugging Face에 연결합니다.</string>
-    <string name="ai_model_library">모델 라이브러리</string>
+    <string name="labs_ai">로컬 AI</string>
+    <string name="labs_ai_desc">음성 입력 · 음성 받아쓰기 · AI 편집</string>
+    <string name="ai_labs_title">로컬 AI</string>
+    <string name="ai_local_disclosure">오디오와 텍스트는 이 기기에서 처리됩니다. 모델은 요청할 때만 다운로드합니다.</string>
+    <string name="ai_model_library">모델 관리</string>
     <string name="ai_model_library_summary">기기 내 Whisper 받아쓰기 및 Qwen 텍스트 도구를 설정합니다.</string>
-    <plurals name="ai_model_count">
-        <item quantity="other">모델 %1$d개 가져옴</item>
-    </plurals>
     <string name="audio_download_and_play">오디오 다운로드 및 재생</string>
     <string name="audio_cancel_loading">오디오 불러오기 취소</string>
     <string name="voice_message_title">음성 메시지</string>
@@ -1160,8 +1157,23 @@
     <string name="voice_message_encrypted">암호화됨</string>
     <string name="voice_message_file_details">파일 세부정보</string>
     <string name="voice_message_hide_file_details">파일 세부정보 숨기기</string>
+    <string name="ai_dictation">음성 입력</string>
+    <string name="ai_dictation_summary">말로 초안을 작성하세요.</string>
+    <string name="ai_nemotron_summary">32개 언어 및 지역 변형 · 약 1GB RAM</string>
+    <string name="ai_dictation_instruction">메시지 입력란에서 음성 입력 마이크를 길게 눌러 초안을 작성하세요.</string>
+    <string name="ai_model_settings">모델 및 설정</string>
+    <string name="ai_model">모델</string>
+    <string name="ai_writing">글쓰기</string>
+    <string name="ai_available">사용 가능</string>
+    <string name="ai_use_model">모델 사용</string>
+    <string name="ai_switch_model">모델 전환</string>
+    <string name="ai_in_use">사용 중</string>
+    <string name="ai_review_settings">설정 검토</string>
+    <string name="ai_shared_threads">음성 입력과 음성 받아쓰기는 CPU 스레드 설정을 공유합니다.</string>
+    <string name="ai_transcript_warning">저장된 받아쓰기 내용이 삭제됩니다.</string>
+    <string name="ai_installed_count">설치됨: %1$d</string>
     <string name="ai_transcription">음성 받아쓰기</string>
-    <string name="ai_transcription_summary">요청할 때 음성 메시지를 기기에서 텍스트로 변환합니다.</string>
+    <string name="ai_transcription_summary">음성 메시지를 텍스트로 읽으세요.</string>
     <string name="voice_transcription_title">기기 내 받아쓰기</string>
     <string name="voice_transcription_setup">음성 메시지를 기기에서 받아쓰려면 실험실 &gt; AI에서 모델을 선택하세요.</string>
     <string name="voice_transcription_start">기기에서 받아쓰기</string>
@@ -1199,14 +1211,12 @@
     <string name="voice_transcription_error_inference">기기 내 모델이 이 오디오를 받아쓰지 못했습니다.</string>
     <string name="voice_transcription_error_runtime">기기 내 받아쓰기 실행 환경에 오류가 발생했습니다.</string>
     <string name="voice_transcription_error_cache">기기에 캐시된 받아쓰기 결과를 사용할 수 없습니다.</string>
-    <string name="ai_active_model_ready">이 기기 내 기능을 사용할 준비가 되었습니다.</string>
-    <string name="ai_model_setup_required">먼저 호환되는 기기 내 모델을 선택하고 설정하세요.</string>
     <string name="ai_choose_active_model">사용할 모델 선택</string>
     <string name="ai_advanced_settings">고급 설정</string>
     <string name="ai_advanced_settings_summary">이 모델의 음성 인식 설정입니다.</string>
     <string name="ai_show">보기</string>
     <string name="ai_hide">숨기기</string>
-    <string name="ai_storage_section">받아쓰기 캐시</string>
+    <string name="ai_storage_section">저장된 받아쓰기</string>
     <string name="ai_clear_caches">받아쓰기 결과 지우기</string>
     <string name="ai_clearing_caches">받아쓰기 결과 지우는 중…</string>
     <string name="ai_clear_caches_summary">완료된 받아쓰기의 캐시를 제거합니다. 가져온 모델과 받아쓰기 설정은 유지됩니다.</string>
@@ -3358,8 +3368,8 @@
     <string name="gesture_icon_power">전원</string>
     <string name="gesture_icon_link">링크</string>
     <string name="gesture_icon_more">더 보기</string>
-    <string name="ai_text_tools">입력란 텍스트 도구</string>
-    <string name="ai_text_tools_summary">기기에서 교정, 문체 변경 및 번역을 실행하는 실험 기능입니다. 사실관계와 서식이 달라질 수 있으므로 결과를 확인하세요.</string>
+    <string name="ai_text_tools">AI 편집</string>
+    <string name="ai_text_tools_summary">교정, 다시 쓰기 및 번역.</string>
     <string name="ai_import_text_model">Qwen 텍스트 모델 가져오기</string>
     <string name="ai_import_text_model_summary">정확히 <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> 파일을 선택하세요. 다른 GGUF 파일은 지원되지 않습니다.</string>
     <string name="ai_download_text_model">Qwen 텍스트 모델 다운로드</string>
@@ -3402,7 +3412,6 @@
     <string name="ai_text_writing_style">문체</string>
     <string name="ai_text_style_name">이름(1~40자)</string>
     <string name="ai_text_style_instruction">문체 지침(UTF-8 기준 최대 4096바이트)</string>
-    <string name="ai_text_preferences">텍스트 환경설정</string>
     <string name="ai_text_model_license">Apache-2.0 라이선스</string>
     <string name="read_aloud_title">TTS 읽어주기</string>
     <string name="read_aloud_start">TTS 읽어주기</string>
@@ -3715,10 +3724,8 @@
     <string name="ai_english_fast_summary">영어 전용입니다. 언어를 감지하지 않습니다.</string>
     <string name="ai_english_fast_disclosure">다운로드 크기: %1$s. 설치 후 크기: %2$s. 출처: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. 호스트는 IP 주소를 볼 수 있지만 오디오는 받지 않습니다. 설치해도 받아쓰기가 활성화되지 않습니다.</string>
     <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> 다운로드</string>
-    <string name="ai_recommended_source">추천 · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">다운로드</string>
     <string name="ai_import">가져오기</string>
-    <string name="ai_using_model">켜짐 · %1$s</string>
     <string name="ai_use_and_enable">사용하고 켜기</string>
     <string name="ai_not_now">나중에</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3786,4 +3793,8 @@
     <string name="photo_album_viewer_position">%2$d장 중 %1$d번째</string>
     <string name="photo_album_viewer_origin">사진 %2$d장 중 %1$d번째 · %3$s</string>
     <string name="photo_album_viewer_load">%1$s에서 불러오기</string>
+    <string name="ai_catalog_disclosure">새로고침하면 GitHub에 직접 연결됩니다. GitHub에 IP 주소는 공개되지만 기기 사양은 전송되지 않습니다.</string>
+    <string name="ai_catalog_failed">업데이트를 확인할 수 없어 오프라인 카탈로그를 표시합니다.</string>
+    <string name="ai_catalog_verified">카탈로그를 검증했습니다.</string>
+    <string name="ai_catalog_slow">이 기기에서는 느릴 수 있습니다.</string>
 </resources>

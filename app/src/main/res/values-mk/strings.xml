@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">Тек</string>
     <string name="labs_global_feed">Заеднички тек</string>
     <string name="labs_global_feed_desc">Обедини ги сите канали и директни пораки во еден тек што се отвора од фиоката или списокот на разговори. Стандардно е исклучен.</string>
-    <string name="labs_ai">Вештачка интелигенција</string>
-    <string name="labs_ai_desc">Локална транскрипција и алатки за текст. Стандардно се исклучени.</string>
-    <string name="ai_labs_title">Вештачка интелигенција</string>
-    <string name="ai_local_disclosure">Транскрипцијата и алатките за текст работат на уредот. Аудиото и нацртите не се прикачуваат за обработка со вештачка интелигенција. При поставување модел, врска со Hugging Face се воспоставува само ако избереш да преземеш модел.</string>
-    <string name="ai_model_library">Библиотека со модели</string>
+    <string name="labs_ai">Локална ВИ</string>
+    <string name="labs_ai_desc">Диктирање · Транскрипција на говор · Уредување со ВИ</string>
+    <string name="ai_labs_title">Локална ВИ</string>
+    <string name="ai_local_disclosure">Звукот и текстот се обработуваат на овој уред. Моделите се преземаат само на ваше барање.</string>
+    <string name="ai_model_library">Управување со модели</string>
     <string name="ai_model_library_summary">Постави локална транскрипција со Whisper и алатки за текст со Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">Увезен е %1$d модел</item>
-        <item quantity="other">Увезени се %1$d модели</item>
-    </plurals>
     <string name="audio_download_and_play">Преземи и пушти го аудиото</string>
     <string name="audio_cancel_loading">Откажи го вчитувањето на аудиото</string>
     <string name="voice_message_title">Гласовна порака</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">Шифрирано</string>
     <string name="voice_message_file_details">Податоци за датотеката</string>
     <string name="voice_message_hide_file_details">Скриј ги податоците за датотеката</string>
+    <string name="ai_dictation">Диктирање</string>
+    <string name="ai_dictation_summary">Изговорете го текстот на нацртот.</string>
+    <string name="ai_nemotron_summary">32 јазични варијанти · Околу 1 GB RAM</string>
+    <string name="ai_dictation_instruction">Држете го микрофонот за диктирање во полето за пораки за да напишете нацрт.</string>
+    <string name="ai_model_settings">Модел и поставки</string>
+    <string name="ai_model">Модел</string>
+    <string name="ai_writing">Пишување</string>
+    <string name="ai_available">Достапни</string>
+    <string name="ai_use_model">Користи модел</string>
+    <string name="ai_switch_model">Смени модел</string>
+    <string name="ai_in_use">Во употреба</string>
+    <string name="ai_review_settings">Прегледај ги поставките</string>
+    <string name="ai_shared_threads">Диктирањето и транскрипцијата на глас ја делат поставката за процесорски нишки.</string>
+    <string name="ai_transcript_warning">Ова ќе ги избрише зачуваните транскрипти.</string>
+    <string name="ai_installed_count">Инсталирани: %1$d</string>
     <string name="ai_transcription">Транскрипција на говор</string>
-    <string name="ai_transcription_summary">На твое барање, претвори ги гласовните пораки во текст на уредот.</string>
+    <string name="ai_transcription_summary">Читајте ги гласовните пораки како текст.</string>
     <string name="voice_transcription_title">Локална транскрипција</string>
     <string name="voice_transcription_setup">Избери модел во „Лабораторија“ &gt; „Вештачка интелигенција“ за локално да ги транскрибираш гласовните пораки.</string>
     <string name="voice_transcription_start">Транскрибирај локално</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">Локалниот модел не можеше да го транскрибира аудиото.</string>
     <string name="voice_transcription_error_runtime">Околината за извршување на локалната транскрипција не успеа.</string>
     <string name="voice_transcription_error_cache">Локалниот кеш за транскрипти не е достапен.</string>
-    <string name="ai_active_model_ready">Подготвен за оваа локална функција.</string>
-    <string name="ai_model_setup_required">Прво избери и постави компатибилен локален модел.</string>
     <string name="ai_choose_active_model">Избери активен модел</string>
     <string name="ai_advanced_settings">Напредни поставки</string>
     <string name="ai_advanced_settings_summary">Поставки за препознавање говор за овој модел.</string>
     <string name="ai_show">Прикажи</string>
     <string name="ai_hide">Скриј</string>
-    <string name="ai_storage_section">Кеш за транскрипти</string>
+    <string name="ai_storage_section">Зачувани транскрипти</string>
     <string name="ai_clear_caches">Исчисти ги транскриптите</string>
     <string name="ai_clearing_caches">Се чистат транскриптите…</string>
     <string name="ai_clear_caches_summary">Избриши ги кешираните завршени транскрипти. Увезените модели и поставките за транскрипција се задржуваат.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">Напојување</string>
     <string name="gesture_icon_link">Врска</string>
     <string name="gesture_icon_more">Повеќе</string>
-    <string name="ai_text_tools">Алатки за текст во полето за пораки</string>
-    <string name="ai_text_tools_summary">Експериментални исправки, стилови на пишување и превод на уредот. Провери ги резултатите: фактите и форматирањето може да се сменат.</string>
+    <string name="ai_text_tools">Уредување со ВИ</string>
+    <string name="ai_text_tools_summary">Поправете, преформулирајте и преведете.</string>
     <string name="ai_import_text_model">Увези го текстуалниот модел Qwen</string>
     <string name="ai_import_text_model_summary">Избери ја токму датотеката <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Други GGUF датотеки не се поддржани.</string>
     <string name="ai_download_text_model">Преземи го текстуалниот модел Qwen</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">Стил на пишување</string>
     <string name="ai_text_style_name">Име (1–40 знаци)</string>
     <string name="ai_text_style_instruction">Упатство за стилот (до 4096 бајти во UTF-8)</string>
-    <string name="ai_text_preferences">Поставки за текст</string>
     <string name="ai_text_model_license">Лиценца Apache-2.0</string>
     <string name="read_aloud_title">Читање на глас</string>
     <string name="read_aloud_start">Читање на глас</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">Само англиски. Без откривање на јазикот.</string>
     <string name="ai_english_fast_disclosure">Преземање: %1$s. Големина по инсталацијата: %2$s. Извор: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Серверот ја гледа твојата IP-адреса, но не го добива твоето аудио. Инсталирањето не ја вклучува транскрипцијата.</string>
     <string name="ai_download_voice_model">Преземи <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Препорачан · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Преземи</string>
     <string name="ai_import">Увези</string>
-    <string name="ai_using_model">Вклучено · %1$s</string>
     <string name="ai_use_and_enable">Користи и вклучи</string>
     <string name="ai_not_now">Не сега</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%1$d од %2$d</string>
     <string name="photo_album_viewer_origin">Фотографија %1$d од %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Вчитај од %1$s</string>
+    <string name="ai_catalog_disclosure">Освежувањето се поврзува директно со GitHub. GitHub ја гледа вашата IP-адреса, но не и спецификациите на уредот.</string>
+    <string name="ai_catalog_failed">Ажурирањето не може да се потврди. Се прикажува локалниот каталог.</string>
+    <string name="ai_catalog_verified">Каталогот е потврден.</string>
+    <string name="ai_catalog_slow">Може да работи бавно на овој уред.</string>
 </resources>

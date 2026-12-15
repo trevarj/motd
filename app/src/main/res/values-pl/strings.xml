@@ -1232,18 +1232,12 @@
     <string name="labs_feed_section">Strumień</string>
     <string name="labs_global_feed">Strumień globalny</string>
     <string name="labs_global_feed_desc">Połącz wszystkie kanały i rozmowy prywatne w jeden strumień dostępny z menu bocznego lub listy czatów. Domyślnie wyłączony.</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">Lokalna transkrypcja i narzędzia tekstowe. Domyślnie wyłączone.</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">Transkrypcja i narzędzia tekstowe działają na tym urządzeniu. Nagrania i wersje robocze nie są przesyłane do przetwarzania przez AI. Podczas konfiguracji modeli aplikacja łączy się z Hugging Face tylko wtedy, gdy samodzielnie rozpoczniesz pobieranie.</string>
-    <string name="ai_model_library">Biblioteka modeli</string>
+    <string name="labs_ai">Lokalna AI</string>
+    <string name="labs_ai_desc">Dyktowanie · Transkrypcja głosu · Edycja z AI</string>
+    <string name="ai_labs_title">Lokalna AI</string>
+    <string name="ai_local_disclosure">Dźwięk i tekst są przetwarzane na tym urządzeniu. Modele są pobierane tylko na żądanie.</string>
+    <string name="ai_model_library">Zarządzaj modelami</string>
     <string name="ai_model_library_summary">Skonfiguruj lokalną transkrypcję Whisper i narzędzia tekstowe Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">Zaimportowano %1$d model</item>
-        <item quantity="few">Zaimportowano %1$d modele</item>
-        <item quantity="many">Zaimportowano %1$d modeli</item>
-        <item quantity="other">Zaimportowano %1$d modelu</item>
-    </plurals>
     <string name="audio_download_and_play">Pobierz i odtwórz nagranie</string>
     <string name="audio_cancel_loading">Anuluj wczytywanie nagrania</string>
     <string name="voice_message_title">Wiadomość głosowa</string>
@@ -1253,8 +1247,23 @@
     <string name="voice_message_encrypted">Zaszyfrowana</string>
     <string name="voice_message_file_details">Szczegóły pliku</string>
     <string name="voice_message_hide_file_details">Ukryj szczegóły pliku</string>
+    <string name="ai_dictation">Dyktowanie</string>
+    <string name="ai_dictation_summary">Podyktuj wersję roboczą.</string>
+    <string name="ai_nemotron_summary">32 warianty językowe · Około 1 GB pamięci RAM</string>
+    <string name="ai_dictation_instruction">Przytrzymaj mikrofon dyktowania w polu wiadomości, aby napisać wersję roboczą.</string>
+    <string name="ai_model_settings">Model i ustawienia</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_writing">Pisanie</string>
+    <string name="ai_available">Dostępne</string>
+    <string name="ai_use_model">Użyj modelu</string>
+    <string name="ai_switch_model">Zmień model</string>
+    <string name="ai_in_use">W użyciu</string>
+    <string name="ai_review_settings">Sprawdź ustawienia</string>
+    <string name="ai_shared_threads">Dyktowanie i transkrypcja głosu mają wspólne ustawienie wątków procesora.</string>
+    <string name="ai_transcript_warning">Spowoduje to usunięcie zapisanych transkrypcji.</string>
+    <string name="ai_installed_count">Zainstalowano: %1$d</string>
     <string name="ai_transcription">Transkrypcja głosu</string>
-    <string name="ai_transcription_summary">Twórz transkrypcje wiadomości głosowych lokalnie na żądanie.</string>
+    <string name="ai_transcription_summary">Czytaj wiadomości głosowe jako tekst.</string>
     <string name="voice_transcription_title">Transkrypcja lokalna</string>
     <string name="voice_transcription_setup">Wybierz model w sekcji Laboratorium &gt; AI, aby tworzyć transkrypcje wiadomości głosowych lokalnie.</string>
     <string name="voice_transcription_start">Utwórz transkrypcję lokalnie</string>
@@ -1292,14 +1301,12 @@
     <string name="voice_transcription_error_inference">Model lokalny nie mógł utworzyć transkrypcji nagrania.</string>
     <string name="voice_transcription_error_runtime">Błąd środowiska uruchomieniowego transkrypcji lokalnej.</string>
     <string name="voice_transcription_error_cache">Lokalna pamięć podręczna transkrypcji jest niedostępna.</string>
-    <string name="ai_active_model_ready">Gotowy do użycia z tą funkcją lokalną.</string>
-    <string name="ai_model_setup_required">Najpierw wybierz i skonfiguruj zgodny model lokalny.</string>
     <string name="ai_choose_active_model">Wybierz aktywny model</string>
     <string name="ai_advanced_settings">Ustawienia zaawansowane</string>
     <string name="ai_advanced_settings_summary">Ustawienia rozpoznawania mowy dla tego modelu.</string>
     <string name="ai_show">Pokaż</string>
     <string name="ai_hide">Ukryj</string>
-    <string name="ai_storage_section">Pamięć podręczna transkrypcji</string>
+    <string name="ai_storage_section">Zapisane transkrypcje</string>
     <string name="ai_clear_caches">Wyczyść transkrypcje</string>
     <string name="ai_clearing_caches">Czyszczenie transkrypcji…</string>
     <string name="ai_clear_caches_summary">Usuń gotowe transkrypcje z pamięci podręcznej. Zaimportowane modele i ustawienia transkrypcji zostaną zachowane.</string>
@@ -3568,8 +3575,8 @@
     <string name="gesture_icon_power">Zasilanie</string>
     <string name="gesture_icon_link">Link</string>
     <string name="gesture_icon_more">Więcej</string>
-    <string name="ai_text_tools">Narzędzia do edycji wiadomości</string>
-    <string name="ai_text_tools_summary">Eksperymentalna korekta, style pisania i tłumaczenie na urządzeniu. Sprawdzaj wyniki: fakty i formatowanie mogą się zmienić.</string>
+    <string name="ai_text_tools">Edycja z AI</string>
+    <string name="ai_text_tools_summary">Poprawiaj, przeredagowuj i tłumacz.</string>
     <string name="ai_import_text_model">Importuj model tekstowy Qwen</string>
     <string name="ai_import_text_model_summary">Wybierz dokładnie ten plik: <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Inne pliki GGUF nie są obsługiwane.</string>
     <string name="ai_download_text_model">Pobierz model tekstowy Qwen</string>
@@ -3612,7 +3619,6 @@
     <string name="ai_text_writing_style">Styl pisania</string>
     <string name="ai_text_style_name">Nazwa (1–40 znaków)</string>
     <string name="ai_text_style_instruction">Instrukcja stylu (do 4096 bajtów w UTF-8)</string>
-    <string name="ai_text_preferences">Ustawienia tekstu</string>
     <string name="ai_text_model_license">Licencja Apache-2.0</string>
     <string name="read_aloud_title">Czytnik TTS</string>
     <string name="read_aloud_start">Czytnik TTS</string>
@@ -3940,10 +3946,8 @@
     <string name="ai_english_fast_summary">Tylko angielski. Bez wykrywania języka.</string>
     <string name="ai_english_fast_disclosure">Pobieranie: %1$s. Rozmiar po instalacji: %2$s. Źródło: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Serwer widzi Twój adres IP, ale nie otrzymuje Twojego dźwięku. Instalacja nie włącza transkrypcji.</string>
     <string name="ai_download_voice_model">Pobierz <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Polecany · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Pobierz</string>
     <string name="ai_import">Importuj</string>
-    <string name="ai_using_model">Włączone · %1$s</string>
     <string name="ai_use_and_enable">Użyj i włącz</string>
     <string name="ai_not_now">Nie teraz</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -4011,4 +4015,8 @@
     <string name="photo_album_viewer_position">%1$d z %2$d</string>
     <string name="photo_album_viewer_origin">Zdjęcie %1$d z %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Wczytaj z %1$s</string>
+    <string name="ai_catalog_disclosure">Odświeżanie łączy się bezpośrednio z serwisem GitHub. GitHub widzi Twój adres IP, ale nie parametry urządzenia.</string>
+    <string name="ai_catalog_failed">Nie udało się zweryfikować aktualizacji. Wyświetlono katalog offline.</string>
+    <string name="ai_catalog_verified">Katalog zweryfikowany.</string>
+    <string name="ai_catalog_slow">Na tym urządzeniu może działać wolno.</string>
 </resources>

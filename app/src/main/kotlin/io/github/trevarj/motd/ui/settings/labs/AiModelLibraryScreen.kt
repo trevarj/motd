@@ -57,9 +57,21 @@ internal fun AiSetupDialog(
     state: AiLabsUiState,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
-    onUseAndEnable: (AiFeature, String) -> Unit,
+    onAssignModel: (AiFeature, String, Boolean) -> Unit,
+    onRetry: () -> Unit,
+    onManageModels: (() -> Unit)?,
 ) {
     val dialog = Modifier.semantics { testTagsAsResourceId = true }
+    val manageModels: @Composable () -> Unit = {
+        TextButton(
+            colors = readableTextButtonColors(),
+            modifier = Modifier.testTag("ai_setup_manage_models"),
+            onClick = {
+                onCancel()
+                onManageModels?.invoke()
+            },
+        ) { Text(stringResource(R.string.ai_model_library)) }
+    }
     when (setup) {
         is AiSetup.Review -> {
             val voice = setup.feature == AiFeature.TRANSCRIPTION
@@ -67,6 +79,7 @@ internal fun AiSetupDialog(
             val action =
                 when {
                     setup.englishFast -> "english_fast_download"
+                    setup.feature == AiFeature.DICTATION -> "nemotron_download"
                     download -> "download"
                     else -> "import"
                 }
@@ -74,6 +87,7 @@ internal fun AiSetupDialog(
             val title =
                 when {
                     setup.englishFast -> R.string.ai_english_fast
+                    setup.feature == AiFeature.DICTATION -> R.string.ai_nemotron
                     download && voice -> R.string.ai_download_voice_model
                     download -> R.string.ai_download_text_model
                     voice -> R.string.ai_import_model
@@ -82,8 +96,8 @@ internal fun AiSetupDialog(
             AlertDialog(
                 onDismissRequest = onCancel,
                 modifier = dialog.testTag("${tag}_dialog"),
-                title = { Text(stringResource(title)) },
-                text = { SetupDisclosure(setup) },
+                title = { Text(setup.whisper?.displayName ?: stringResource(title)) },
+                text = { SetupDisclosure(setup, manageModels) },
                 confirmButton = {
                     TextButton(
                         colors = readableTextButtonColors(),
@@ -100,6 +114,30 @@ internal fun AiSetupDialog(
             )
         }
 
+        is AiSetup.Failed -> {
+            AlertDialog(
+                onDismissRequest = onCancel,
+                modifier = dialog.testTag("ai_setup_failed"),
+                title = { Text(setup.review.feature.title()) },
+                text = {
+                    Column {
+                        PersistentStatusNotice(stringResource(setup.message), error = true)
+                        if (setup.message == R.string.ai_error_insufficient_space) manageModels()
+                    }
+                },
+                confirmButton = {
+                    TextButton(colors = readableTextButtonColors(), onClick = onRetry, modifier = Modifier.testTag("ai_setup_retry")) {
+                        Text(stringResource(R.string.chat_retry))
+                    }
+                },
+                dismissButton = {
+                    TextButton(colors = readableTextButtonColors(), onClick = onCancel, modifier = Modifier.testTag("ai_setup_cancel")) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+            )
+        }
+
         is AiSetup.Installing -> {
             val progress = state.importProgress
             val fraction = progress?.fraction
@@ -107,13 +145,7 @@ internal fun AiSetupDialog(
                 onDismissRequest = onCancel,
                 modifier = dialog.testTag("ai_import_progress"),
                 title = {
-                    val title =
-                        when {
-                            setup.englishFast -> R.string.ai_english_fast
-                            setup.feature == AiFeature.TRANSCRIPTION -> R.string.ai_transcription
-                            else -> R.string.ai_text_tools
-                        }
-                    Text(stringResource(title))
+                    Text(if (setup.englishFast) stringResource(R.string.ai_english_fast) else setup.feature.title())
                 },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -141,21 +173,33 @@ internal fun AiSetupDialog(
         }
 
         is AiSetup.Installed -> {
-            val canEnable = setup.model in state.feature(setup.feature).selectableModels
+            val tool = state.feature(setup.feature)
+            val canAssign = setup.model in tool.selectableModels
             AlertDialog(
                 onDismissRequest = onCancel,
                 modifier = dialog.testTag("ai_setup_installed"),
                 title = { Text(stringResource(R.string.ai_model_imported)) },
                 text = {
-                    Text(stringResource(R.string.ai_installed_model, setup.model.displayName, stringResource(if (setup.feature == AiFeature.TRANSCRIPTION) R.string.ai_transcription else R.string.ai_text_tools)))
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text(stringResource(R.string.ai_installed_model, setup.model.modelName(), setup.feature.title()))
+                        if (tool.replacesTranscriptModel(setup.model)) TranscriptWarning()
+                        if (!tool.enabled && setup.model != tool.assignedModel) {
+                            TextButton(
+                                colors = readableTextButtonColors(),
+                                onClick = { onAssignModel(setup.feature, setup.model.id, false) },
+                                enabled = canAssign,
+                                modifier = Modifier.testTag("ai_setup_use_model"),
+                            ) { Text(stringResource(R.string.ai_use_model)) }
+                        }
+                    }
                 },
                 confirmButton = {
                     TextButton(
                         colors = readableTextButtonColors(),
-                        onClick = { onUseAndEnable(setup.feature, setup.model.id) },
-                        enabled = canEnable,
-                        modifier = Modifier.testTag("ai_setup_use_and_enable"),
-                    ) { Text(stringResource(R.string.ai_use_and_enable)) }
+                        onClick = { onAssignModel(setup.feature, setup.model.id, !tool.enabled) },
+                        enabled = canAssign,
+                        modifier = Modifier.testTag(if (tool.enabled) "ai_setup_switch_model" else "ai_setup_use_and_enable"),
+                    ) { Text(stringResource(if (tool.enabled) R.string.ai_switch_model else R.string.ai_use_and_enable)) }
                 },
                 dismissButton = {
                     TextButton(colors = readableTextButtonColors(), onClick = onCancel, modifier = Modifier.testTag("ai_setup_not_now")) {
@@ -168,7 +212,10 @@ internal fun AiSetupDialog(
 }
 
 @Composable
-private fun SetupDisclosure(setup: AiSetup.Review) {
+private fun SetupDisclosure(
+    setup: AiSetup.Review,
+    manageModels: @Composable () -> Unit,
+) {
     val preview = setup.preview
     if (preview == null) {
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -199,25 +246,47 @@ private fun SetupDisclosure(setup: AiSetup.Review) {
         } else {
             Text(stringResource(R.string.ai_setup_file, preview.displayName, size), style = MaterialTheme.typography.titleSmall)
             if (download) {
-                val source = if (voice) AiModelArtifact.WhisperBase else AiModelArtifact.Qwen
+                val source =
+                    when (setup.feature) {
+                        AiFeature.DICTATION -> {
+                            Text(stringResource(R.string.ai_nemotron_summary))
+                            AiModelArtifact.Nemotron
+                        }
+
+                        AiFeature.TRANSCRIPTION -> {
+                            setup.whisper?.artifact ?: AiModelArtifact.WhisperBase
+                        }
+
+                        AiFeature.TEXT_TOOLS -> {
+                            AiModelArtifact.Qwen
+                        }
+                    }
                 Text(stringResource(R.string.ai_download_disclosure, source.repository))
             } else {
                 Text(stringResource(R.string.ai_import_disclosure))
                 if (!voice) Text(stringResource(R.string.ai_import_text_model_summary))
             }
         }
-        if (!setup.englishFast && (download || !voice)) {
-            val license = stringResource(if (voice) R.string.ai_whisper_license_url else R.string.ai_text_model_license_url)
+        if (download || !voice) {
+            val (licenseUrl, licenseName, tag) =
+                when {
+                    setup.englishFast -> Triple(R.string.ai_tinyasr_license_url, R.string.ai_tinyasr_license, "ai_tinyasr_license")
+                    setup.feature == AiFeature.DICTATION -> Triple(R.string.ai_nemotron_license_url, R.string.ai_nemotron_license, "ai_nemotron_license")
+                    voice -> Triple(R.string.ai_whisper_license_url, R.string.ai_whisper_license, "ai_whisper_license")
+                    else -> Triple(R.string.ai_text_model_license_url, R.string.ai_text_model_license, "ai_text_model_license")
+                }
+            val license = stringResource(licenseUrl)
             TextButton(
                 colors = readableTextButtonColors(),
                 onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, license.toUri())) },
-                modifier = Modifier.testTag(if (voice) "ai_whisper_license" else "ai_text_model_license"),
-            ) { Text(stringResource(if (voice) R.string.ai_whisper_license else R.string.ai_text_model_license)) }
+                modifier = Modifier.testTag(tag),
+            ) { Text(stringResource(licenseName)) }
         }
         val reserve = stringResource(R.string.settings_ai_model_mebibytes, preview.reserveBytes / (1024L * 1024L))
         Text(stringResource(R.string.ai_setup_space, formatModelBytes(preview.availableBytes), reserve))
         if (!preview.hasSpace) {
             PersistentStatusNotice(text = stringResource(R.string.ai_error_insufficient_space), error = true)
+            manageModels()
         }
     }
 }
@@ -232,10 +301,11 @@ fun AiModelLibraryScreen(
         state = state,
         onBack = onBack,
         onDelete = viewModel::deleteModel,
-        onReviewEnglishFast = viewModel::reviewEnglishFastDownload,
+        onReviewEnglishFast = { viewModel.reviewEnglishFastDownload(AiFeature.TRANSCRIPTION) },
+        onRetrySetup = viewModel::retrySetup,
         onConfirmSetup = viewModel::confirmSetup,
         onCancelSetup = viewModel::cancelSetup,
-        onUseAndEnable = viewModel::useAndEnable,
+        onAssignModel = viewModel::assignModel,
         onDismissStatus = viewModel::dismissStatus,
     )
 }
@@ -248,7 +318,8 @@ internal fun AiModelLibraryContent(
     onReviewEnglishFast: () -> Unit,
     onConfirmSetup: () -> Unit,
     onCancelSetup: () -> Unit,
-    onUseAndEnable: (AiFeature, String) -> Unit,
+    onAssignModel: (AiFeature, String, Boolean) -> Unit,
+    onRetrySetup: () -> Unit = {},
     onDismissStatus: () -> Unit = {},
 ) {
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
@@ -297,16 +368,24 @@ internal fun AiModelLibraryContent(
         RecommendedModels(state.models.none { it.record.format == AiModelFormat.TINYASR_ENGLISH }, onReviewEnglishFast)
     }
 
-    state.setup?.let { AiSetupDialog(it, state, onConfirmSetup, onCancelSetup, onUseAndEnable) }
+    state.setup?.let { AiSetupDialog(it, state, onConfirmSetup, onCancelSetup, onAssignModel, onRetrySetup, null) }
 
     pendingDelete?.let { modelId ->
-        val model = state.models.firstOrNull { it.record.id == modelId }?.record
+        val model = state.models.firstOrNull { it.record.id == modelId }
         if (model != null) {
             AlertDialog(
                 onDismissRequest = { pendingDelete = null },
                 modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("ai_delete_dialog"),
                 title = { Text(stringResource(R.string.ai_delete_model_title)) },
-                text = { Text(stringResource(R.string.ai_delete_model_message, model.displayName)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.ai_delete_model_message, model.record.modelName()))
+                        if (model.assignments.isNotEmpty()) {
+                            Text(model.assignments.assignmentText(), modifier = Modifier.testTag("ai_delete_assignments"))
+                        }
+                        if (AiModelCapability.TRANSCRIPTION in model.record.capabilities) TranscriptWarning()
+                    }
+                },
                 confirmButton = {
                     TextButton(
                         colors = readableTextButtonColors(),
@@ -338,7 +417,7 @@ private fun AiModelCard(
         remember(model.importedAtEpochMillis, locale) {
             DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale).format(Date(model.importedAtEpochMillis))
         }
-    SettingsGroup(title = model.displayName, modifier = Modifier.testTag("ai_model_${model.id}")) {
+    SettingsGroup(title = model.modelName(), modifier = Modifier.testTag("ai_model_${model.id}")) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(modelMetadataSummary(model), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.ai_model_imported_at, imported), style = MaterialTheme.typography.bodyMedium, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
@@ -355,18 +434,7 @@ private fun AiModelCard(
                     if (modelState.assignments.isEmpty()) {
                         stringResource(R.string.ai_model_not_assigned)
                     } else {
-                        stringResource(
-                            R.string.ai_model_assigned_to,
-                            modelState.assignments
-                                .map { feature ->
-                                    stringResource(
-                                        when (feature) {
-                                            AiFeature.TRANSCRIPTION -> R.string.ai_transcription
-                                            AiFeature.TEXT_TOOLS -> R.string.ai_text_tools
-                                        },
-                                    )
-                                }.joinToString(),
-                        )
+                        modelState.assignments.assignmentText()
                     },
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.testTag("ai_model_${model.id}_assignments"),
@@ -387,10 +455,17 @@ private fun AiModelCard(
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun CapabilityBadges(model: AiModelRecord) {
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("ai_model_${model.id}_capabilities")) {
+        if (model.format == AiModelFormat.TINYASR_ENGLISH) {
+            io.github.trevarj.motd.ui.components.MetadataPill(
+                stringResource(R.string.ai_dictation),
+                modifier = Modifier.testTag("ai_model_${model.id}_capability_dictation"),
+            )
+        }
         model.capabilities.forEach { capability ->
             io.github.trevarj.motd.ui.components.MetadataPill(
                 stringResource(
                     when (capability) {
+                        AiModelCapability.DICTATION -> R.string.ai_dictation
                         AiModelCapability.TRANSCRIPTION -> R.string.ai_role_transcription
                         AiModelCapability.TEXT_TOOLS -> R.string.ai_text_tools
                     },
@@ -421,19 +496,6 @@ private fun RecommendedModels(
         SettingsDivider()
         ExternalModelLink(R.string.ai_link_qwen_gguf, R.string.ai_link_qwen_gguf_summary, R.string.ai_url_qwen_gguf, "ai_link_qwen_gguf") { context.startActivity(Intent(Intent.ACTION_VIEW, it.toUri())) }
     }
-}
-
-@Composable
-internal fun EnglishFastDownloadRow(
-    tag: String,
-    onClick: () -> Unit,
-) {
-    SettingsActionRow(
-        title = stringResource(R.string.ai_english_fast),
-        summary = stringResource(R.string.ai_english_fast_summary),
-        modifier = Modifier.testTag(tag),
-        onClick = onClick,
-    )
 }
 
 @Composable

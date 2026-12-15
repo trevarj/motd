@@ -1286,7 +1286,7 @@ private fun NavHostController.openSettingsResult(destination: SettingsSearchDest
                 SettingsSearchPage.NETWORKS -> navigate(NetworksSettingsRoute(target))
                 SettingsSearchPage.BACKUP -> navigate(BackupRestoreRoute(target))
                 SettingsSearchPage.LABS -> navigate(LabsRoute(target))
-                SettingsSearchPage.AI_LABS -> navigate(AiLabsRoute(target))
+                SettingsSearchPage.AI_LABS -> if (target == SettingsTarget.AI_MODELS) navigate(AiModelLibraryRoute) else navigate(AiLabsRoute(target))
                 SettingsSearchPage.ABOUT -> navigate(AboutRoute(target))
             }
         }

@@ -1202,17 +1202,12 @@
     <string name="labs_feed_section">Ток порука</string>
     <string name="labs_global_feed">Обједињени ток порука</string>
     <string name="labs_global_feed_desc">Обједините све канале и директне разговоре у један ток који можете да отворите из бочног менија или са листе разговора. Подразумевано је искључен.</string>
-    <string name="labs_ai">ВИ</string>
-    <string name="labs_ai_desc">Локално претварање говора у текст и алатке за рад са текстом. Подразумевано су искључени.</string>
-    <string name="ai_labs_title">ВИ</string>
-    <string name="ai_local_disclosure">Претварање говора у текст и обрада текста одвијају се на овом уређају. Звучни записи и радне верзије порука не шаљу се на обраду помоћу ВИ. При подешавању модела апликација се повезује са платформом Hugging Face само када сами покренете преузимање.</string>
-    <string name="ai_model_library">Библиотека модела</string>
+    <string name="labs_ai">Локална ВИ</string>
+    <string name="labs_ai_desc">Диктирање · Препис говора · Уређивање помоћу ВИ</string>
+    <string name="ai_labs_title">Локална ВИ</string>
+    <string name="ai_local_disclosure">Звук и текст се обрађују на овом уређају. Модели се преузимају само на ваш захтев.</string>
+    <string name="ai_model_library">Управљање моделима</string>
     <string name="ai_model_library_summary">Подесите Whisper за локално претварање говора у текст и Qwen за обраду текста.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">Увезен је %1$d модел</item>
-        <item quantity="few">Увезена су %1$d модела</item>
-        <item quantity="other">Увезено је %1$d модела</item>
-    </plurals>
     <string name="audio_download_and_play">Преузми и пусти звучни запис</string>
     <string name="audio_cancel_loading">Откажи учитавање аудио-записа</string>
     <string name="voice_message_title">Гласовна порука</string>
@@ -1222,8 +1217,23 @@
     <string name="voice_message_encrypted">Шифровано</string>
     <string name="voice_message_file_details">Детаљи датотеке</string>
     <string name="voice_message_hide_file_details">Сакриј детаље датотеке</string>
+    <string name="ai_dictation">Диктирање</string>
+    <string name="ai_dictation_summary">Изговорите текст нацрта.</string>
+    <string name="ai_nemotron_summary">32 језичке варијанте · Око 1 GB RAM-а</string>
+    <string name="ai_dictation_instruction">Држите микрофон за диктирање у пољу за поруку да бисте написали нацрт.</string>
+    <string name="ai_model_settings">Модел и подешавања</string>
+    <string name="ai_model">Модел</string>
+    <string name="ai_writing">Писање</string>
+    <string name="ai_available">Доступно</string>
+    <string name="ai_use_model">Користи модел</string>
+    <string name="ai_switch_model">Промени модел</string>
+    <string name="ai_in_use">У употреби</string>
+    <string name="ai_review_settings">Прегледај подешавања</string>
+    <string name="ai_shared_threads">Диктирање и транскрипција гласа деле подешавање нити процесора.</string>
+    <string name="ai_transcript_warning">Ово брише сачуване транскрипте.</string>
+    <string name="ai_installed_count">Инсталирано: %1$d</string>
     <string name="ai_transcription">Препис говора</string>
-    <string name="ai_transcription_summary">Када то затражите, апликација претвара гласовне поруке у текст на овом уређају.</string>
+    <string name="ai_transcription_summary">Читајте гласовне поруке као текст.</string>
     <string name="voice_transcription_title">Локални препис говора</string>
     <string name="voice_transcription_setup">Изаберите модел у одељку Лабораторија &gt; ВИ да бисте локално претварали гласовне поруке у текст.</string>
     <string name="voice_transcription_start">Претвори у текст на овом уређају</string>
@@ -1261,14 +1271,12 @@
     <string name="voice_transcription_error_inference">Локални модел није успео да направи препис овог аудио-записа.</string>
     <string name="voice_transcription_error_runtime">Грешка у окружењу за локални препис говора.</string>
     <string name="voice_transcription_error_cache">Локални кеш преписа није доступан.</string>
-    <string name="ai_active_model_ready">Спреман за ову локалну функцију.</string>
-    <string name="ai_model_setup_required">Прво изаберите и подесите компатибилан локални модел.</string>
     <string name="ai_choose_active_model">Изабери активни модел</string>
     <string name="ai_advanced_settings">Напредна подешавања</string>
     <string name="ai_advanced_settings_summary">Подешавања препознавања говора за овај модел.</string>
     <string name="ai_show">Прикажи</string>
     <string name="ai_hide">Сакриј</string>
-    <string name="ai_storage_section">Кеш преписа</string>
+    <string name="ai_storage_section">Сачувани транскрипти</string>
     <string name="ai_clear_caches">Обриши преписе</string>
     <string name="ai_clearing_caches">Брисање преписа…</string>
     <string name="ai_clear_caches_summary">Обришите завршене преписе из кеша. Увезени модели и подешавања преписа остају сачувани.</string>
@@ -3498,8 +3506,8 @@
     <string name="gesture_icon_power">Напајање</string>
     <string name="gesture_icon_link">Линк</string>
     <string name="gesture_icon_more">Још</string>
-    <string name="ai_text_tools">Алатке за састављање порука</string>
-    <string name="ai_text_tools_summary">Експерименталне функције на уређају: исправљање текста, стилови писања и превођење. Проверите резултате: чињенице и форматирање могу да се промене.</string>
+    <string name="ai_text_tools">Уређивање помоћу ВИ</string>
+    <string name="ai_text_tools_summary">Исправите, преформулишите и преведите.</string>
     <string name="ai_import_text_model">Увези језички модел Qwen</string>
     <string name="ai_import_text_model_summary">Изаберите датотеку <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> са управо тим називом. Друге GGUF датотеке нису подржане.</string>
     <string name="ai_download_text_model">Преузми језички модел Qwen</string>
@@ -3542,7 +3550,6 @@
     <string name="ai_text_writing_style">Стил писања</string>
     <string name="ai_text_style_name">Назив (1–40 знакова)</string>
     <string name="ai_text_style_instruction">Упутство за стил (до 4096 UTF-8 бајтова)</string>
-    <string name="ai_text_preferences">Подешавања текста</string>
     <string name="ai_text_model_license">Лиценца Apache-2.0</string>
     <string name="read_aloud_title">Читање наглас</string>
     <string name="read_aloud_start">Читање наглас</string>
@@ -3865,10 +3872,8 @@
     <string name="ai_english_fast_summary">Само енглески. Без препознавања језика.</string>
     <string name="ai_english_fast_disclosure">Преузимање: %1$s. Величина након инсталације: %2$s. Извор: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Хост види вашу IP адресу, али не и ваш звук. Инсталација не укључује транскрипцију.</string>
     <string name="ai_download_voice_model">Преузми <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Препоручено · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Преузми</string>
     <string name="ai_import">Увези</string>
-    <string name="ai_using_model">Укључено · %1$s</string>
     <string name="ai_use_and_enable">Користи и укључи</string>
     <string name="ai_not_now">Не сада</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3936,4 +3941,8 @@
     <string name="photo_album_viewer_position">%1$d од %2$d</string>
     <string name="photo_album_viewer_origin">Фотографија %1$d од %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Учитај са извора %1$s</string>
+    <string name="ai_catalog_disclosure">Освежавање се директно повезује са GitHub-ом. GitHub види вашу IP адресу, али не и спецификације уређаја.</string>
+    <string name="ai_catalog_failed">Није могуће проверити ажурирање. Приказан је локални каталог.</string>
+    <string name="ai_catalog_verified">Каталог је проверен.</string>
+    <string name="ai_catalog_slow">Може бити споро на овом уређају.</string>
 </resources>

@@ -1,6 +1,6 @@
 package io.github.trevarj.motd.ai
 
-import io.github.trevarj.motd.ai.whisper.TinyAsrDictationUpdate
+import io.github.trevarj.motd.ai.whisper.DictationUpdate
 import io.github.trevarj.motd.audio.PcmCaptureSession
 import io.github.trevarj.motd.di.ApplicationScope
 import io.github.trevarj.motd.di.DefaultDispatcher
@@ -93,7 +93,10 @@ class AiExecutionCoordinator
                 try {
                     val metadata =
                         when (capability) {
-                            AiModelCapability.TRANSCRIPTION -> speechRuntime.inspect(modelFile, capability)
+                            AiModelCapability.DICTATION,
+                            AiModelCapability.TRANSCRIPTION,
+                            -> speechRuntime.inspect(modelFile, capability)
+
                             AiModelCapability.TEXT_TOOLS -> textRuntime.inspect(modelFile)
                         }
                     currentCoroutineContext().ensureActive()
@@ -135,25 +138,26 @@ class AiExecutionCoordinator
         internal suspend fun dictate(
             modelId: String,
             modelFile: File,
-            cpuThreads: Int,
+            capability: AiModelCapability,
+            settings: TranscriptionSettings,
             isAuthorized: () -> Boolean,
             capture: suspend (emit: (ShortArray) -> Unit) -> Unit,
-            onUpdate: (TinyAsrDictationUpdate) -> Unit,
+            onUpdate: (DictationUpdate) -> Unit,
         ): String {
             requireModelId(modelId)
-            val capability = AiModelCapability.TRANSCRIPTION
+            require(capability != AiModelCapability.TEXT_TOOLS)
             return withRegisteredOperation(modelId, capability, isAuthorized) {
                 coroutineScope {
                     val audio = PcmCaptureSession(this, capture)
                     executionMutex.withLock {
                         currentCoroutineContext().ensureActive()
                         if (!isAuthorized()) throw CancellationException("Dictation configuration changed")
-                        ensureResident(modelId, modelFile, capability, tinyAsrOnly = true, onLoadFailure = audio::cancelAndJoin)
+                        ensureResident(modelId, modelFile, capability, tinyAsrOnly = capability == AiModelCapability.TRANSCRIPTION, onLoadFailure = audio::cancelAndJoin)
                         try {
                             if (!isAuthorized()) throw CancellationException("Dictation configuration changed")
                             val operation = currentCoroutineContext()[Job]!!
                             val result =
-                                speechRuntime.dictate(audio.chunks, cpuThreads) { update ->
+                                speechRuntime.dictate(audio.chunks, settings) { update ->
                                     if (operation.isActive) onUpdate(update)
                                 }
                             currentCoroutineContext().ensureActive()
@@ -230,7 +234,10 @@ class AiExecutionCoordinator
             residentReady = false
             try {
                 when (capability) {
-                    AiModelCapability.TRANSCRIPTION -> speechRuntime.load(modelFile, capability, tinyAsrOnly)
+                    AiModelCapability.DICTATION,
+                    AiModelCapability.TRANSCRIPTION,
+                    -> speechRuntime.load(modelFile, capability, tinyAsrOnly)
+
                     AiModelCapability.TEXT_TOOLS -> textRuntime.load(modelFile)
                 }
                 residentReady = true
@@ -251,8 +258,12 @@ class AiExecutionCoordinator
             if (residentModelId == null) return
             withContext(NonCancellable + unloadDispatcher) {
                 when (residentCapability) {
-                    AiModelCapability.TRANSCRIPTION -> speechRuntime.unload()
+                    AiModelCapability.DICTATION,
+                    AiModelCapability.TRANSCRIPTION,
+                    -> speechRuntime.unload()
+
                     AiModelCapability.TEXT_TOOLS -> textRuntime.unload()
+
                     null -> Unit
                 }
                 residentModelId = null

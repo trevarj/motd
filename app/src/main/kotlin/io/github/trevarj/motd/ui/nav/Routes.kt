@@ -70,6 +70,7 @@ enum class SettingsTarget {
     LABS,
     AI,
     AI_MODELS,
+    AI_DICTATION,
     AI_TRANSCRIPTION,
     AI_TEXT_TOOLS,
     READ_ALOUD,

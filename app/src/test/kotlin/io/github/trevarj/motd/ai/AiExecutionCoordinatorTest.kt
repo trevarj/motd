@@ -1,6 +1,6 @@
 package io.github.trevarj.motd.ai
 
-import io.github.trevarj.motd.ai.whisper.TinyAsrDictationUpdate
+import io.github.trevarj.motd.ai.whisper.DictationUpdate
 import io.github.trevarj.motd.service.AppVisibility
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -249,6 +249,35 @@ class AiExecutionCoordinatorTest {
         }
 
     @Test
+    fun `switching from voice to cached multilingual dictation replaces the model and starts fresh locale sessions`() =
+        runTest {
+            val world = world()
+            world.transcribe()
+            world.speech.dictation = { chunks, _ ->
+                buildList<Short> { chunks.collect { addAll(it.toList()) } }.joinToString(" ")
+            }
+            for ((code, sample) in listOf("auto" to 12, "es-US" to 27)) {
+                val result =
+                    world.coordinator.dictate(
+                        modelId = OTHER_TRANSCRIPTION_ID,
+                        modelFile = File("nemotron.gguf"),
+                        capability = AiModelCapability.DICTATION,
+                        settings = TranscriptionSettings(language = code, cpuThreads = 4),
+                        isAuthorized = { true },
+                        capture = { emit -> emit(shortArrayOf(sample.toShort())) },
+                        onUpdate = {},
+                    )
+                assertEquals(sample.toString(), result)
+                assertEquals(code, world.speech.lastDictationSettings?.language)
+            }
+            world.coordinator.unloadForDeletion(OTHER_TRANSCRIPTION_ID)
+            assertEquals(
+                listOf("speech.load:tiny.bin", "speech.transcribe", "speech.unload", "speech.load:nemotron.gguf", "speech.unload"),
+                world.events,
+            )
+        }
+
+    @Test
     fun `dictation releases the microphone on stop even while a cold load is blocked`() =
         runTest {
             val world = world()
@@ -288,13 +317,13 @@ class AiExecutionCoordinatorTest {
             val allowNativeCleanup = CompletableDeferred<Unit>()
             val updates = mutableListOf<String>()
             world.speech.dictation = { _, update ->
-                update(TinyAsrDictationUpdate("", "provisional"))
+                update(DictationUpdate("", "provisional"))
                 try {
                     awaitCancellation()
                 } finally {
                     withContext(NonCancellable) {
                         allowNativeCleanup.await()
-                        update(TinyAsrDictationUpdate("ignored", ""))
+                        update(DictationUpdate("ignored", ""))
                         world.events += "native.released"
                     }
                 }
@@ -388,8 +417,8 @@ class AiExecutionCoordinatorTest {
     ) {
         suspend fun dictate(
             capture: suspend (emit: (ShortArray) -> Unit) -> Unit,
-            onUpdate: (TinyAsrDictationUpdate) -> Unit = {},
-        ): String = coordinator.dictate(TRANSCRIPTION_ID, File("tiny.bin"), 4, { true }, capture, onUpdate)
+            onUpdate: (DictationUpdate) -> Unit = {},
+        ): String = coordinator.dictate(TRANSCRIPTION_ID, File("tiny.bin"), AiModelCapability.TRANSCRIPTION, TranscriptionSettings(language = "en", cpuThreads = 4), { true }, capture, onUpdate)
 
         suspend fun transcribe(
             modelId: String = TRANSCRIPTION_ID,
@@ -449,7 +478,8 @@ class AiExecutionCoordinatorTest {
     ) : SpeechModelRuntime {
         var blockTranscription = false
         var allowDictationLoad: CompletableDeferred<Unit>? = null
-        var dictation: (suspend (Flow<ShortArray>, (TinyAsrDictationUpdate) -> Unit) -> String)? = null
+        var lastDictationSettings: TranscriptionSettings? = null
+        var dictation: (suspend (Flow<ShortArray>, (DictationUpdate) -> Unit) -> String)? = null
         val transcriptionStarted = CompletableDeferred<Unit>()
         val allowTranscription = CompletableDeferred<Unit>()
         val allowTranscriptionCleanup = CompletableDeferred<Unit>()
@@ -506,10 +536,11 @@ class AiExecutionCoordinatorTest {
 
         override suspend fun dictate(
             chunks: Flow<ShortArray>,
-            cpuThreads: Int,
-            onUpdate: (TinyAsrDictationUpdate) -> Unit,
+            settings: TranscriptionSettings,
+            onUpdate: (DictationUpdate) -> Unit,
         ): String {
             checkNotNull(residentFile)
+            lastDictationSettings = settings
             return checkNotNull(dictation)(chunks, onUpdate)
         }
 

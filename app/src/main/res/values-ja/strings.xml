@@ -1142,15 +1142,12 @@
     <string name="labs_feed_section">フィード</string>
     <string name="labs_global_feed">全体フィード</string>
     <string name="labs_global_feed_desc">すべてのチャンネルと DM を 1 つのフィードにまとめます。ドロワーまたはチャット一覧から開けます。初期状態ではオフです。</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">端末内で文字起こしや文章編集ができます。初期状態ではオフです。</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">文字起こしと文章ツールはこの端末内で動作します。AI 処理のために音声や下書きがアップロードされることはありません。モデルの設定時に Hugging Face に接続するのは、自分でダウンロードを選んだときだけです。</string>
-    <string name="ai_model_library">モデルライブラリ</string>
+    <string name="labs_ai">ローカル AI</string>
+    <string name="labs_ai_desc">音声入力 · 音声の文字起こし · AI 編集</string>
+    <string name="ai_labs_title">ローカル AI</string>
+    <string name="ai_local_disclosure">音声とテキストはこの端末で処理されます。モデルは要求したときにのみダウンロードされます。</string>
+    <string name="ai_model_library">モデルを管理</string>
     <string name="ai_model_library_summary">端末内で使う Whisper の文字起こしと Qwen の文章ツールを設定します。</string>
-    <plurals name="ai_model_count">
-        <item quantity="other">インポート済みのモデル %1$d 件</item>
-    </plurals>
     <string name="audio_download_and_play">音声をダウンロードして再生</string>
     <string name="audio_cancel_loading">音声の読み込みをキャンセル</string>
     <string name="voice_message_title">音声メッセージ</string>
@@ -1160,8 +1157,23 @@
     <string name="voice_message_encrypted">暗号化済み</string>
     <string name="voice_message_file_details">ファイルの詳細</string>
     <string name="voice_message_hide_file_details">ファイルの詳細を隠す</string>
+    <string name="ai_dictation">音声入力</string>
+    <string name="ai_dictation_summary">話して下書きを作成します。</string>
+    <string name="ai_nemotron_summary">32 種類の言語・地域 · 約 1 GB のメモリ</string>
+    <string name="ai_dictation_instruction">メッセージ入力欄の音声入力マイクを長押しして、下書きを作成します。</string>
+    <string name="ai_model_settings">モデルと設定</string>
+    <string name="ai_model">モデル</string>
+    <string name="ai_writing">文章作成</string>
+    <string name="ai_available">利用可能</string>
+    <string name="ai_use_model">モデルを使用</string>
+    <string name="ai_switch_model">モデルを切り替え</string>
+    <string name="ai_in_use">使用中</string>
+    <string name="ai_review_settings">設定を確認</string>
+    <string name="ai_shared_threads">音声入力と文字起こしで CPU スレッドの設定を共有します。</string>
+    <string name="ai_transcript_warning">保存済みの文字起こしが消去されます。</string>
+    <string name="ai_installed_count">インストール済み：%1$d</string>
     <string name="ai_transcription">音声の文字起こし</string>
-    <string name="ai_transcription_summary">必要なときに音声メッセージを端末内で文字起こしします。</string>
+    <string name="ai_transcription_summary">音声メッセージをテキストで読みます。</string>
     <string name="voice_transcription_title">端末内での文字起こし</string>
     <string name="voice_transcription_setup">音声メッセージを端末内で文字起こしするには、「実験機能」→「AI」でモデルを選んでください。</string>
     <string name="voice_transcription_start">端末内で文字起こし</string>
@@ -1199,14 +1211,12 @@
     <string name="voice_transcription_error_inference">端末内のモデルでこの音声を文字起こしできませんでした。</string>
     <string name="voice_transcription_error_runtime">端末内の文字起こし処理に失敗しました。</string>
     <string name="voice_transcription_error_cache">端末内の文字起こしキャッシュを利用できません。</string>
-    <string name="ai_active_model_ready">この端末内機能で使う準備ができています。</string>
-    <string name="ai_model_setup_required">先に対応するローカルモデルを選んで設定してください。</string>
     <string name="ai_choose_active_model">使用するモデルを選ぶ</string>
     <string name="ai_advanced_settings">詳細設定</string>
     <string name="ai_advanced_settings_summary">このモデルの音声認識設定です。</string>
     <string name="ai_show">表示</string>
     <string name="ai_hide">非表示</string>
-    <string name="ai_storage_section">文字起こしキャッシュ</string>
+    <string name="ai_storage_section">保存済みの文字起こし</string>
     <string name="ai_clear_caches">文字起こし結果を消去</string>
     <string name="ai_clearing_caches">文字起こし結果を消去中…</string>
     <string name="ai_clear_caches_summary">完了した文字起こしのキャッシュを消去します。インポート済みのモデルや文字起こし設定は残ります。</string>
@@ -3358,8 +3368,8 @@
     <string name="gesture_icon_power">電源</string>
     <string name="gesture_icon_link">リンク</string>
     <string name="gesture_icon_more">その他</string>
-    <string name="ai_text_tools">入力欄の文章ツール</string>
-    <string name="ai_text_tools_summary">端末内で動く試験的な校正・文体変更・翻訳機能です。事実関係や書式が変わることがあるため、結果を確認してください。</string>
+    <string name="ai_text_tools">AI 編集</string>
+    <string name="ai_text_tools_summary">校正、書き換え、翻訳を行います。</string>
     <string name="ai_import_text_model">Qwen テキストモデルを読み込む</string>
     <string name="ai_import_text_model_summary"><xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> を選んでください。ほかの GGUF ファイルには対応していません。</string>
     <string name="ai_download_text_model">Qwen テキストモデルをダウンロード</string>
@@ -3402,7 +3412,6 @@
     <string name="ai_text_writing_style">文体</string>
     <string name="ai_text_style_name">名前（1～40 文字）</string>
     <string name="ai_text_style_instruction">文体の指示（UTF-8 で最大 4096 バイト）</string>
-    <string name="ai_text_preferences">文章ツールの設定</string>
     <string name="ai_text_model_license">Apache-2.0 ライセンス</string>
     <string name="read_aloud_title">読み上げ（TTS）</string>
     <string name="read_aloud_start">読み上げ（TTS）</string>
@@ -3715,10 +3724,8 @@
     <string name="ai_english_fast_summary">英語のみ。言語の自動検出はありません。</string>
     <string name="ai_english_fast_disclosure">ダウンロードサイズ：%1$s。インストール後のサイズ：%2$s。提供元：<xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>。提供元には IP アドレスが伝わりますが、音声は送信されません。インストールしても文字起こしは有効になりません。</string>
     <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> をダウンロード</string>
-    <string name="ai_recommended_source">おすすめ · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">ダウンロード</string>
     <string name="ai_import">インポート</string>
-    <string name="ai_using_model">有効 · %1$s</string>
     <string name="ai_use_and_enable">使用して有効化</string>
     <string name="ai_not_now">今はしない</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3786,4 +3793,8 @@
     <string name="photo_album_viewer_position">%2$d 枚中 %1$d 枚目</string>
     <string name="photo_album_viewer_origin">%2$d 枚中 %1$d 枚目の写真 · %3$s</string>
     <string name="photo_album_viewer_load">%1$s から読み込む</string>
+    <string name="ai_catalog_disclosure">更新すると GitHub に直接接続します。GitHub には IP アドレスが伝わりますが、端末の仕様は送信されません。</string>
+    <string name="ai_catalog_failed">更新を検証できませんでした。オフラインのカタログを表示しています。</string>
+    <string name="ai_catalog_verified">カタログを検証しました。</string>
+    <string name="ai_catalog_slow">この端末では動作が遅くなる場合があります。</string>
 </resources>

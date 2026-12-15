@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">ফিড</string>
     <string name="labs_global_feed">সমন্বিত ফিড</string>
     <string name="labs_global_feed_desc">সব চ্যানেল ও ডিএম একটি ফিডে দেখুন। ড্রয়ার বা চ্যাটের তালিকা থেকে ফিডটি খুলতে পারবেন। ডিফল্টভাবে বন্ধ।</string>
-    <string name="labs_ai">এআই</string>
-    <string name="labs_ai_desc">এই ডিভাইসেই কথাকে লেখায় রূপান্তর ও লেখা নিয়ে কাজ করার টুল। ডিফল্টভাবে বন্ধ।</string>
-    <string name="ai_labs_title">এআই</string>
-    <string name="ai_local_disclosure">কথাকে লেখায় রূপান্তর ও লেখা নিয়ে কাজ করার টুল এই ডিভাইসেই চলে। এআই দিয়ে প্রক্রিয়া করার জন্য অডিও ও খসড়া আপলোড করা হয় না। আপনি নিজে ডাউনলোড শুরু করলেই শুধু মডেল সেটআপ Hugging Face-এর সঙ্গে যোগাযোগ করে।</string>
-    <string name="ai_model_library">মডেল লাইব্রেরি</string>
+    <string name="labs_ai">স্থানীয় এআই</string>
+    <string name="labs_ai_desc">শ্রুতিলিখন · কথা থেকে লেখা · এআই দিয়ে সম্পাদনা</string>
+    <string name="ai_labs_title">স্থানীয় এআই</string>
+    <string name="ai_local_disclosure">অডিও ও লেখা এই ডিভাইসেই প্রক্রিয়া করা হয়। শুধু আপনার অনুরোধেই মডেল ডাউনলোড হয়।</string>
+    <string name="ai_model_library">মডেল পরিচালনা</string>
     <string name="ai_model_library_summary">এই ডিভাইসে কথাকে লেখায় রূপান্তরের জন্য Whisper ও লেখা নিয়ে কাজ করার জন্য Qwen সেট আপ করুন।</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$dটি মডেল ইম্পোর্ট করা হয়েছে</item>
-        <item quantity="other">%1$dটি মডেল ইম্পোর্ট করা হয়েছে</item>
-    </plurals>
     <string name="audio_download_and_play">অডিও ডাউনলোড করে চালান</string>
     <string name="audio_cancel_loading">অডিও লোড বাতিল করুন</string>
     <string name="voice_message_title">ভয়েস মেসেজ</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">এনক্রিপ্ট করা</string>
     <string name="voice_message_file_details">ফাইলের বিবরণ</string>
     <string name="voice_message_hide_file_details">ফাইলের বিবরণ লুকান</string>
+    <string name="ai_dictation">শ্রুতিলিখন</string>
+    <string name="ai_dictation_summary">মুখে বলে খসড়া লিখুন।</string>
+    <string name="ai_nemotron_summary">ভাষার ৩২টি রূপ · প্রায় ১ গিগাবাইট র‍্যাম</string>
+    <string name="ai_dictation_instruction">খসড়া লিখতে বার্তা লেখার ঘরে শ্রুতিলিখনের মাইক্রোফোন চেপে ধরুন।</string>
+    <string name="ai_model_settings">মডেল ও সেটিংস</string>
+    <string name="ai_model">মডেল</string>
+    <string name="ai_writing">লেখা</string>
+    <string name="ai_available">উপলভ্য</string>
+    <string name="ai_use_model">মডেল ব্যবহার করুন</string>
+    <string name="ai_switch_model">মডেল বদলান</string>
+    <string name="ai_in_use">ব্যবহৃত হচ্ছে</string>
+    <string name="ai_review_settings">সেটিংস দেখুন</string>
+    <string name="ai_shared_threads">শ্রুতিলিখন ও ভয়েস ট্রান্সক্রিপশন একই সিপিইউ থ্রেড সেটিং ব্যবহার করে।</string>
+    <string name="ai_transcript_warning">এতে সংরক্ষিত প্রতিলিপি মুছে যাবে।</string>
+    <string name="ai_installed_count">ইনস্টল করা: %1$d</string>
     <string name="ai_transcription">কথা থেকে লেখা</string>
-    <string name="ai_transcription_summary">চাইলে এই ডিভাইসেই ভয়েস মেসেজকে লেখায় রূপান্তর করতে পারেন।</string>
+    <string name="ai_transcription_summary">ভয়েস মেসেজ লেখা হিসেবে পড়ুন।</string>
     <string name="voice_transcription_title">ডিভাইসে কথা থেকে লেখা</string>
     <string name="voice_transcription_setup">এই ডিভাইসেই ভয়েস মেসেজকে লেখায় রূপান্তর করতে ল্যাবস &gt; এআই থেকে একটি মডেল বেছে নিন।</string>
     <string name="voice_transcription_start">এই ডিভাইসেই লেখায় রূপান্তর করুন</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">ডিভাইসে থাকা মডেলটি এই অডিও লেখায় রূপান্তর করতে পারেনি।</string>
     <string name="voice_transcription_error_runtime">ডিভাইসে কথাকে লেখায় রূপান্তরের রানটাইম কাজ করেনি।</string>
     <string name="voice_transcription_error_cache">ডিভাইসে থাকা লিখিত রূপের ক্যাশ ব্যবহার করা যাচ্ছে না।</string>
-    <string name="ai_active_model_ready">ডিভাইসেই চলা এই ফিচারের জন্য প্রস্তুত।</string>
-    <string name="ai_model_setup_required">প্রথমে এই ডিভাইসের উপযোগী একটি মডেল বেছে নিয়ে সেট আপ করুন।</string>
     <string name="ai_choose_active_model">সক্রিয় মডেল বেছে নিন</string>
     <string name="ai_advanced_settings">উন্নত সেটিংস</string>
     <string name="ai_advanced_settings_summary">এই মডেলের কথা শনাক্তকরণের সেটিংস।</string>
     <string name="ai_show">দেখান</string>
     <string name="ai_hide">লুকান</string>
-    <string name="ai_storage_section">লিখিত রূপের ক্যাশ</string>
+    <string name="ai_storage_section">সংরক্ষিত প্রতিলিপি</string>
     <string name="ai_clear_caches">লিখিত রূপ মুছুন</string>
     <string name="ai_clearing_caches">লিখিত রূপ মোছা হচ্ছে…</string>
     <string name="ai_clear_caches_summary">ক্যাশে থাকা সম্পূর্ণ লিখিত রূপগুলো মুছুন। ইম্পোর্ট করা মডেল ও রূপান্তরের সেটিংস রাখা হবে।</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">পাওয়ার</string>
     <string name="gesture_icon_link">লিংক</string>
     <string name="gesture_icon_more">আরও</string>
-    <string name="ai_text_tools">বার্তা লেখার টুল</string>
-    <string name="ai_text_tools_summary">ডিভাইসেই লেখা সংশোধন, লেখার ধরন বদল ও অনুবাদের পরীক্ষামূলক সুবিধা। ফল যাচাই করুন: তথ্য ও ফরম্যাট বদলে যেতে পারে।</string>
+    <string name="ai_text_tools">এআই দিয়ে সম্পাদনা</string>
+    <string name="ai_text_tools_summary">সংশোধন, পুনর্লিখন ও অনুবাদ করুন।</string>
     <string name="ai_import_text_model">Qwen টেক্সট মডেল ইম্পোর্ট করুন</string>
     <string name="ai_import_text_model_summary">ঠিক <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> ফাইলটিই বেছে নিন। অন্য GGUF ফাইল সমর্থিত নয়।</string>
     <string name="ai_download_text_model">Qwen টেক্সট মডেল ডাউনলোড করুন</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">লেখার শৈলী</string>
     <string name="ai_text_style_name">নাম (১–৪০টি অক্ষর)</string>
     <string name="ai_text_style_instruction">শৈলীর নির্দেশনা (সর্বোচ্চ ৪০৯৬ UTF-8 বাইট)</string>
-    <string name="ai_text_preferences">লেখার পছন্দ</string>
     <string name="ai_text_model_license">Apache-2.0 লাইসেন্স</string>
     <string name="read_aloud_title">TTS রিডার</string>
     <string name="read_aloud_start">TTS রিডার</string>
@@ -3791,10 +3799,8 @@
     <string name="ai_english_fast_disclosure">ডাউনলোড: %1$s। ইনস্টল করার পর আকার: %2$s। উৎস: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>। হোস্ট আপনার IP ঠিকানা দেখতে পায়, আপনার অডিও নয়। ইনস্টল করলে কথাকে লেখায় রূপান্তর চালু হয় না।</string>
 
     <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> ডাউনলোড করুন</string>
-    <string name="ai_recommended_source">প্রস্তাবিত · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">ডাউনলোড করুন</string>
     <string name="ai_import">ইম্পোর্ট করুন</string>
-    <string name="ai_using_model">চালু · %1$s</string>
     <string name="ai_use_and_enable">ব্যবহার করুন ও চালু করুন</string>
     <string name="ai_not_now">এখন নয়</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3862,4 +3868,8 @@
     <string name="photo_album_viewer_position">%1$d / %2$d</string>
     <string name="photo_album_viewer_origin">ছবি %1$d / %2$d · %3$s</string>
     <string name="photo_album_viewer_load">%1$s থেকে লোড করুন</string>
+    <string name="ai_catalog_disclosure">রিফ্রেশ করলে সরাসরি GitHub-এর সাথে সংযোগ হয়। GitHub আপনার IP ঠিকানা দেখতে পায়, ডিভাইসের তথ্য নয়।</string>
+    <string name="ai_catalog_failed">আপডেট যাচাই করা যায়নি। অফলাইন ক্যাটালগ দেখানো হচ্ছে।</string>
+    <string name="ai_catalog_verified">ক্যাটালগ যাচাই করা হয়েছে।</string>
+    <string name="ai_catalog_slow">এই ডিভাইসে ধীর হতে পারে।</string>
 </resources>

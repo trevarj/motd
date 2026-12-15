@@ -1142,15 +1142,12 @@
     <string name="labs_feed_section">訊息動態</string>
     <string name="labs_global_feed">全域訊息動態</string>
     <string name="labs_global_feed_desc">將所有頻道和私訊合併為單一訊息串，可從側邊選單或聊天清單開啟。預設關閉。</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">在裝置上執行的語音轉文字與文字工具。預設關閉。</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">語音轉文字和文字工具皆在這部裝置上執行。音訊和草稿不會上傳進行 AI 處理。只有在你主動下載模型時，設定程序才會連線至 Hugging Face。</string>
-    <string name="ai_model_library">模型庫</string>
+    <string name="labs_ai">本機 AI</string>
+    <string name="labs_ai_desc">聽寫 · 語音轉文字 · AI 編輯</string>
+    <string name="ai_labs_title">本機 AI</string>
+    <string name="ai_local_disclosure">音訊和文字均在本機處理。僅在你要求時下載模型。</string>
+    <string name="ai_model_library">管理模型</string>
     <string name="ai_model_library_summary">設定在裝置上執行的 Whisper 語音轉文字及 Qwen 文字工具。</string>
-    <plurals name="ai_model_count">
-        <item quantity="other">已匯入 %1$d 個模型</item>
-    </plurals>
     <string name="audio_download_and_play">下載並播放音訊</string>
     <string name="audio_cancel_loading">取消載入音訊</string>
     <string name="voice_message_title">語音訊息</string>
@@ -1160,8 +1157,23 @@
     <string name="voice_message_encrypted">已加密</string>
     <string name="voice_message_file_details">檔案詳細資料</string>
     <string name="voice_message_hide_file_details">隱藏檔案詳細資料</string>
+    <string name="ai_dictation">聽寫</string>
+    <string name="ai_dictation_summary">用語音撰寫草稿。</string>
+    <string name="ai_nemotron_summary">32 種語言變體 · 約需 1 GB 記憶體</string>
+    <string name="ai_dictation_instruction">按住訊息輸入框中的聽寫麥克風即可撰寫草稿。</string>
+    <string name="ai_model_settings">模型與設定</string>
+    <string name="ai_model">模型</string>
+    <string name="ai_writing">寫作</string>
+    <string name="ai_available">可用</string>
+    <string name="ai_use_model">使用模型</string>
+    <string name="ai_switch_model">切換模型</string>
+    <string name="ai_in_use">使用中</string>
+    <string name="ai_review_settings">檢查設定</string>
+    <string name="ai_shared_threads">聽寫和語音轉錄共用 CPU 執行緒設定。</string>
+    <string name="ai_transcript_warning">這會清除已儲存的轉錄文字。</string>
+    <string name="ai_installed_count">已安裝：%1$d</string>
     <string name="ai_transcription">語音轉文字</string>
-    <string name="ai_transcription_summary">需要時，可在這部裝置上將語音訊息轉成文字。</string>
+    <string name="ai_transcription_summary">將語音訊息轉為文字閱讀。</string>
     <string name="voice_transcription_title">裝置端語音轉文字</string>
     <string name="voice_transcription_setup">請在「實驗室 &gt; AI」中選取模型，即可在裝置上將語音訊息轉成文字。</string>
     <string name="voice_transcription_start">在裝置上轉成文字</string>
@@ -1199,14 +1211,12 @@
     <string name="voice_transcription_error_inference">裝置上的模型無法將這段音訊轉成文字。</string>
     <string name="voice_transcription_error_runtime">裝置端語音轉文字執行環境發生錯誤。</string>
     <string name="voice_transcription_error_cache">無法使用裝置上的逐字稿快取。</string>
-    <string name="ai_active_model_ready">已可用於這項裝置端功能。</string>
-    <string name="ai_model_setup_required">請先選取並設定相容的裝置端模型。</string>
     <string name="ai_choose_active_model">選取要使用的模型</string>
     <string name="ai_advanced_settings">進階設定</string>
     <string name="ai_advanced_settings_summary">這個模型的語音辨識設定。</string>
     <string name="ai_show">顯示</string>
     <string name="ai_hide">隱藏</string>
-    <string name="ai_storage_section">逐字稿快取</string>
+    <string name="ai_storage_section">已儲存的轉錄文字</string>
     <string name="ai_clear_caches">清除逐字稿</string>
     <string name="ai_clearing_caches">正在清除逐字稿…</string>
     <string name="ai_clear_caches_summary">清除已完成的逐字稿快取。已匯入的模型和語音轉文字設定會保留。</string>
@@ -3358,8 +3368,8 @@
     <string name="gesture_icon_power">電源</string>
     <string name="gesture_icon_link">連結</string>
     <string name="gesture_icon_more">更多</string>
-    <string name="ai_text_tools">訊息撰寫工具</string>
-    <string name="ai_text_tools_summary">在裝置上校正文字、改寫風格及翻譯的實驗功能。請檢查結果：事實和格式可能會改變。</string>
+    <string name="ai_text_tools">AI 編輯</string>
+    <string name="ai_text_tools_summary">校正、改寫和翻譯。</string>
     <string name="ai_import_text_model">匯入 Qwen 文字模型</string>
     <string name="ai_import_text_model_summary">請選取指定的 <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> 檔案。不支援其他 GGUF 檔案。</string>
     <string name="ai_download_text_model">下載 Qwen 文字模型</string>
@@ -3402,7 +3412,6 @@
     <string name="ai_text_writing_style">寫作風格</string>
     <string name="ai_text_style_name">名稱（1–40 個字元）</string>
     <string name="ai_text_style_instruction">風格指令（最多 4096 個 UTF-8 位元組）</string>
-    <string name="ai_text_preferences">文字偏好設定</string>
     <string name="ai_text_model_license">Apache-2.0 授權</string>
     <string name="read_aloud_title">文字轉語音朗讀</string>
     <string name="read_aloud_start">文字轉語音朗讀</string>
@@ -3715,10 +3724,8 @@
     <string name="ai_english_fast_summary">僅支援英語，不偵測語言。</string>
     <string name="ai_english_fast_disclosure">下載大小：%1$s。安裝後大小：%2$s。來源：<xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>。主機會看到你的 IP 位址，但無法取得你的音訊。安裝不會啟用語音轉文字。</string>
     <string name="ai_download_voice_model">下載 <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">推薦 · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">下載</string>
     <string name="ai_import">匯入</string>
-    <string name="ai_using_model">已啟用 · %1$s</string>
     <string name="ai_use_and_enable">使用並啟用</string>
     <string name="ai_not_now">暫時不要</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3786,4 +3793,8 @@
     <string name="photo_album_viewer_position">%1$d / %2$d</string>
     <string name="photo_album_viewer_origin">第 %1$d 張相片，共 %2$d 張 · %3$s</string>
     <string name="photo_album_viewer_load">從 %1$s 載入</string>
+    <string name="ai_catalog_disclosure">重新整理時會直接連線至 GitHub。GitHub 會看到你的 IP 位址，但看不到裝置規格。</string>
+    <string name="ai_catalog_failed">無法驗證更新。正在顯示離線目錄。</string>
+    <string name="ai_catalog_verified">目錄已驗證。</string>
+    <string name="ai_catalog_slow">在此裝置上可能較慢。</string>
 </resources>

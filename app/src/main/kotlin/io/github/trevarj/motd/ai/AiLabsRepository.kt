@@ -10,6 +10,7 @@ import android.provider.OpenableColumns
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -61,6 +62,8 @@ import javax.inject.Singleton
 
 private val Context.aiLabsDataStore by preferencesDataStore("ai_labs")
 private val AI_LABS_STATE = stringPreferencesKey("state_v1")
+private val INDEPENDENT_DICTATION = booleanPreferencesKey("independent_dictation")
+private val FEATURE_NAMES = AiFeature.entries.mapTo(mutableSetOf()) { it.name }
 
 private const val MODEL_DIRECTORY = "ai-models"
 private const val MODEL_SUFFIX = ".model"
@@ -68,8 +71,8 @@ private const val IMPORT_PREFIX = ".import-"
 private const val DELETE_PREFIX = ".delete-"
 private const val TEMP_SUFFIX = ".tmp"
 private const val COPY_BUFFER_BYTES = 1024 * 1024
-private const val MAX_MODEL_BYTES = 8L * 1024L * 1024L * 1024L
-private const val FREE_SPACE_RESERVE_BYTES = 256L * 1024L * 1024L
+internal const val MAX_MODEL_BYTES = 8L * 1024L * 1024L * 1024L
+internal const val FREE_SPACE_RESERVE_BYTES = 256L * 1024L * 1024L
 
 private val AI_LABS_JSON =
     Json {
@@ -263,6 +266,7 @@ class AiLabsRepository internal constructor(
     private val copyBufferBytes: Int = COPY_BUFFER_BYTES,
     private val textArtifact: AiModelArtifact = AiModelArtifact.Qwen,
     private val voiceArtifact: AiModelArtifact = AiModelArtifact.WhisperBase,
+    private val nemotronArtifact: AiModelArtifact = AiModelArtifact.Nemotron,
     private val openDownload: (String, CancellationSignal) -> InputStream = { url, signal -> openModelDownload(url, signal) },
     private val englishFastArtifact: AiEnglishFastArtifact = AiEnglishFastArtifact.Pinned,
 ) {
@@ -302,7 +306,7 @@ class AiLabsRepository internal constructor(
 
     suspend fun textToolsConfiguration(): TextToolsConfiguration? =
         mutations.withLock {
-            val committed = normalized(decodeForMutation(store.data.first()[AI_LABS_STATE]))
+            val committed = decodeForMutation(store.data.first())
             synchronized(textConfigurationLock) {
                 if (pendingTextMutations != 0) null else TextToolsConfiguration(mutableTextToolsVersion.value, committed)
             }
@@ -396,7 +400,7 @@ class AiLabsRepository internal constructor(
         store.data
             .catch { failure ->
                 if (failure is IOException) emit(emptyPreferences()) else throw failure
-            }.map { preferences -> normalized(decode(preferences[AI_LABS_STATE]) ?: AiLabsState()) }
+            }.map { preferences -> decode(preferences) ?: AiLabsState() }
 
     val state: StateFlow<AiLabsState> =
         combine(persistedState, transientImportState) { persisted, importing ->
@@ -425,7 +429,7 @@ class AiLabsRepository internal constructor(
                             val model =
                                 current.models.firstOrNull { it.id == modelId }
                                     ?: throw AiLabsException(AiLabsFailureKind.MODEL_NOT_READY)
-                            if (!current.isModelReadyFor(model, feature.requiredCapability)) {
+                            if (!current.isModelReadyFor(model, feature)) {
                                 throw AiLabsException(AiLabsFailureKind.MODEL_NOT_READY)
                             }
                             current.copy(enabledFeatures = current.enabledFeatures + feature)
@@ -441,6 +445,7 @@ class AiLabsRepository internal constructor(
         onProgress: (bytesCopied: Long, totalBytes: Long?) -> Unit = { _, _ -> },
     ): Result<AiModelRecord> =
         repositoryResult {
+            if (requestedCapability == AiModelCapability.DICTATION) throw AiLabsException(AiLabsFailureKind.UNSUPPORTED_ROLE)
             textMutation(requestedCapability == AiModelCapability.TEXT_TOOLS) {
                 mutations.withLock {
                     withContext(ioDispatcher) { importLocked(uri, requestedCapability, onProgress) }
@@ -460,8 +465,7 @@ class AiLabsRepository internal constructor(
                         val model =
                             current.models.firstOrNull { it.id == modelId }
                                 ?: throw AiLabsException(AiLabsFailureKind.MODEL_NOT_FOUND)
-                        val capability = feature.requiredCapability
-                        if (!current.isModelReadyFor(model, capability)) {
+                        if (!current.isModelReadyFor(model, feature)) {
                             throw AiLabsException(AiLabsFailureKind.MODEL_NOT_READY)
                         }
                         current.copy(
@@ -485,8 +489,7 @@ class AiLabsRepository internal constructor(
                     val model =
                         current.models.firstOrNull { it.id == modelId }
                             ?: throw AiLabsException(AiLabsFailureKind.MODEL_NOT_FOUND)
-                    val capability = AiModelCapability.TRANSCRIPTION
-                    if (capability !in model.capabilities) {
+                    if (AiModelCapability.TEXT_TOOLS in model.capabilities) {
                         throw AiLabsException(AiLabsFailureKind.INVALID_SETTINGS)
                     }
                     if (!settings.isRuntimeCompatible(model.metadata)) {
@@ -501,8 +504,8 @@ class AiLabsRepository internal constructor(
                         )
                     val affected =
                         updated.assignments
-                            .filter { it.modelId == modelId && it.feature.requiredCapability == capability }
-                            .filterNot { updated.isModelReadyFor(model, capability) }
+                            .filter { it.modelId == modelId }
+                            .filterNot { updated.isModelReadyFor(model, it.feature) }
                             .mapTo(mutableSetOf()) { it.feature }
                     updated.copy(
                         assignments = updated.assignments.filterNot { it.feature in affected },
@@ -524,6 +527,7 @@ class AiLabsRepository internal constructor(
 
     private fun recommendedArtifact(capability: AiModelCapability): AiModelArtifact =
         when (capability) {
+            AiModelCapability.DICTATION -> nemotronArtifact
             AiModelCapability.TRANSCRIPTION -> voiceArtifact
             AiModelCapability.TEXT_TOOLS -> textArtifact
         }
@@ -532,12 +536,15 @@ class AiLabsRepository internal constructor(
     internal suspend fun previewSetup(
         capability: AiModelCapability,
         uri: Uri?,
+        whisper: WhisperCatalogModel? = null,
     ): Result<AiSetupPreview> =
         repositoryResult {
+            require(whisper == null || (capability == AiModelCapability.TRANSCRIPTION && uri == null))
+            if (capability == AiModelCapability.DICTATION && uri != null) throw AiLabsException(AiLabsFailureKind.UNSUPPORTED_ROLE)
             withContext(ioDispatcher) {
                 ensureModelDirectory()
                 val metadata = uri?.let { advisoryMetadata(it) }
-                val artifact = recommendedArtifact(capability)
+                val artifact = whisper?.artifact ?: recommendedArtifact(capability)
                 val size =
                     if (uri == null || capability == AiModelCapability.TEXT_TOOLS) {
                         artifact.sizeBytes
@@ -586,17 +593,29 @@ class AiLabsRepository internal constructor(
     suspend fun downloadRecommendedModel(
         capability: AiModelCapability,
         onProgress: (Long, Long?) -> Unit = { _, _ -> },
+    ): Result<AiModelRecord> = downloadModel(capability, null, onProgress)
+
+    internal suspend fun downloadWhisperModel(
+        model: WhisperCatalogModel,
+        onProgress: (Long, Long?) -> Unit = { _, _ -> },
+    ): Result<AiModelRecord> = downloadModel(AiModelCapability.TRANSCRIPTION, model, onProgress)
+
+    private suspend fun downloadModel(
+        capability: AiModelCapability,
+        whisper: WhisperCatalogModel?,
+        onProgress: (Long, Long?) -> Unit,
     ): Result<AiModelRecord> =
         repositoryResult {
             textMutation(capability == AiModelCapability.TEXT_TOOLS) {
                 mutations.withLock {
                     withContext(ioDispatcher) {
-                        val artifact = recommendedArtifact(capability)
+                        val artifact = whisper?.artifact ?: recommendedArtifact(capability)
                         installLocked(
-                            AiModelSourceMetadata(artifact.fileName, artifact.sizeBytes),
+                            AiModelSourceMetadata(whisper?.displayName ?: artifact.fileName, artifact.sizeBytes),
                             capability,
                             onProgress,
                             expected = artifact.integrity,
+                            whisper = whisper,
                             inputs = listOf(ModelInput { signal -> openDownload(artifact.url, signal) }),
                         )
                     }
@@ -622,8 +641,10 @@ class AiLabsRepository internal constructor(
         capability: AiModelCapability,
         onProgress: (Long, Long?) -> Unit,
         expected: AiModelIntegrity?,
+        whisper: WhisperCatalogModel? = null,
         format: AiModelFormat =
             when (capability) {
+                AiModelCapability.DICTATION -> AiModelFormat.NEMOTRON_GGUF
                 AiModelCapability.TRANSCRIPTION -> AiModelFormat.WHISPER_GGML
                 AiModelCapability.TEXT_TOOLS -> AiModelFormat.QWEN35_GGUF
             },
@@ -658,10 +679,24 @@ class AiLabsRepository internal constructor(
                 }
             val inspected = inspect(id, inspectionFile, capability)
             val compatibleArchitecture =
-                if (format == AiModelFormat.TINYASR_ENGLISH) {
-                    inspected.isEnglishFastMetadata()
-                } else {
-                    inspected.architecture != TINYASR_ARCHITECTURE
+                when {
+                    format == AiModelFormat.TINYASR_ENGLISH -> {
+                        inspected.isEnglishFastMetadata()
+                    }
+
+                    format == AiModelFormat.NEMOTRON_GGUF -> {
+                        inspected == NEMOTRON_METADATA
+                    }
+
+                    whisper != null -> {
+                        inspected.isMultilingual == true &&
+                            inspected.architecture == whisper.architecture &&
+                            inspected.quantization.equals(whisper.quantization, ignoreCase = true)
+                    }
+
+                    else -> {
+                        inspected.architecture != TINYASR_ARCHITECTURE && inspected.architecture != NEMOTRON_METADATA.architecture
+                    }
                 }
             if (!compatibleArchitecture) throw AiLabsException(AiLabsFailureKind.UNSUPPORTED_ARCHITECTURE)
             currentCoroutineContext().ensureActive()
@@ -853,7 +888,7 @@ class AiLabsRepository internal constructor(
         val gguf = magic.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))
         val whisper = magic.contentEquals(byteArrayOf(0x6c, 0x6d, 0x67, 0x67))
         when {
-            gguf && capability == AiModelCapability.TEXT_TOOLS -> Unit
+            gguf && (capability == AiModelCapability.TEXT_TOOLS || capability == AiModelCapability.DICTATION) -> Unit
             gguf -> throw AiLabsException(AiLabsFailureKind.UNSUPPORTED_ROLE)
             !whisper || capability != AiModelCapability.TRANSCRIPTION -> throw AiLabsException(AiLabsFailureKind.INVALID_FORMAT)
         }
@@ -1030,7 +1065,7 @@ class AiLabsRepository internal constructor(
     private suspend fun readStateForMutation(): AiLabsState {
         var result: AiLabsState? = null
         editPreferences { preferences ->
-            result = normalized(decodeForMutation(preferences[AI_LABS_STATE]))
+            result = decodeForMutation(preferences)
             preferences[AI_LABS_STATE] = encode(checkNotNull(result))
         }
         return checkNotNull(result)
@@ -1038,7 +1073,7 @@ class AiLabsRepository internal constructor(
 
     private suspend fun editState(transform: (AiLabsState) -> AiLabsState) {
         editPreferences { preferences ->
-            val current = normalized(decodeForMutation(preferences[AI_LABS_STATE]))
+            val current = decodeForMutation(preferences)
             preferences[AI_LABS_STATE] = encode(normalized(transform(current)))
         }
     }
@@ -1049,7 +1084,10 @@ class AiLabsRepository internal constructor(
 
     private suspend fun editPreferences(transform: suspend (MutablePreferences) -> Unit) {
         try {
-            store.edit(transform)
+            store.edit { preferences ->
+                transform(preferences)
+                preferences[INDEPENDENT_DICTATION] = true
+            }
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: AiLabsException) {
@@ -1076,14 +1114,14 @@ class AiLabsRepository internal constructor(
                 transcriptionSettings =
                     value.transcriptionSettings.mapNotNull { record ->
                         models
-                            .firstOrNull { it.id == record.modelId && AiModelCapability.TRANSCRIPTION in it.capabilities }
+                            .firstOrNull { it.id == record.modelId && AiModelCapability.TEXT_TOOLS !in it.capabilities }
                             ?.let { model -> record.copy(settings = record.settings.clampedTo(model.metadata, availableProcessors)) }
                     },
             )
         val validAssignments =
             value.assignments.filter { assignment ->
                 val model = models.firstOrNull { it.id == assignment.modelId } ?: return@filter false
-                value.isModelReadyFor(model, assignment.feature.requiredCapability)
+                value.isModelReadyFor(model, assignment.feature)
             }
         return value.copy(
             assignments = validAssignments,
@@ -1092,7 +1130,7 @@ class AiLabsRepository internal constructor(
     }
 
     private fun AiLabsState.ensureSettings(model: AiModelRecord): AiLabsState =
-        if (AiModelCapability.TRANSCRIPTION !in model.capabilities || transcriptionSettings.any { it.modelId == model.id }) {
+        if (AiModelCapability.TEXT_TOOLS in model.capabilities || transcriptionSettings.any { it.modelId == model.id }) {
             this
         } else {
             copy(
@@ -1212,6 +1250,18 @@ class AiLabsRepository internal constructor(
         }
     }
 
+    private fun decode(preferences: Preferences): AiLabsState? {
+        val state = normalized(decode(preferences[AI_LABS_STATE]) ?: return null)
+        // Legacy composer eligibility used any ready TinyASR, even with Whisper selected.
+        // Migrate before the first edit so a later download or toggle cannot opt anyone in.
+        if (preferences[INDEPENDENT_DICTATION] == true || AiFeature.TRANSCRIPTION !in state.enabledFeatures || state.assignedModelId(AiFeature.DICTATION) != null) return state
+        val tiny = state.models.firstOrNull { it.format == AiModelFormat.TINYASR_ENGLISH && state.isModelReadyFor(it, AiFeature.DICTATION) } ?: return state
+        return state.copy(
+            assignments = state.assignments + AiFeatureAssignment(AiFeature.DICTATION, tiny.id),
+            enabledFeatures = state.enabledFeatures + AiFeature.DICTATION,
+        )
+    }
+
     private fun decode(raw: String?): AiLabsState? =
         if (raw == null) {
             AiLabsState()
@@ -1224,7 +1274,7 @@ class AiLabsRepository internal constructor(
                             // Filter retired feature/model enums before decoding state_v1.
                             put(
                                 "enabledFeatures",
-                                JsonArray(document["enabledFeatures"]?.jsonArray.orEmpty().filter { it.jsonPrimitive.content in setOf("TRANSCRIPTION", "TEXT_TOOLS") }),
+                                JsonArray(document["enabledFeatures"]?.jsonArray.orEmpty().filter { it.jsonPrimitive.content in FEATURE_NAMES }),
                             )
                             put(
                                 "models",
@@ -1233,7 +1283,15 @@ class AiLabsRepository internal constructor(
                                         val item = runCatching { it.jsonObject }.getOrNull() ?: return@filter false
                                         when (item["format"]?.jsonPrimitive?.content) {
                                             "WHISPER_GGML" -> {
-                                                item["id"]?.jsonPrimitive?.content != englishFastArtifact.integrity.sha256
+                                                item["id"]?.jsonPrimitive?.content != englishFastArtifact.integrity.sha256 &&
+                                                    item["id"]?.jsonPrimitive?.content != nemotronArtifact.sha256
+                                            }
+
+                                            "NEMOTRON_GGUF" -> {
+                                                item["id"]?.jsonPrimitive?.content == nemotronArtifact.sha256 &&
+                                                    runCatching { AI_LABS_JSON.decodeFromJsonElement<AiModelRecord>(it) }.getOrNull()?.let { record ->
+                                                        record.sizeBytes == nemotronArtifact.sizeBytes && record.metadata == NEMOTRON_METADATA
+                                                    } == true
                                             }
 
                                             "QWEN35_GGUF" -> {
@@ -1260,7 +1318,7 @@ class AiLabsRepository internal constructor(
                             )
                             put(
                                 "assignments",
-                                JsonArray(document["assignments"]?.jsonArray.orEmpty().filter { it.jsonObject["feature"]?.jsonPrimitive?.content in setOf("TRANSCRIPTION", "TEXT_TOOLS") }),
+                                JsonArray(document["assignments"]?.jsonArray.orEmpty().filter { it.jsonObject["feature"]?.jsonPrimitive?.content in FEATURE_NAMES }),
                             )
                             val seen = mutableSetOf<String>()
                             put(
@@ -1292,7 +1350,7 @@ class AiLabsRepository internal constructor(
             }
         }
 
-    private fun decodeForMutation(raw: String?): AiLabsState = decode(raw) ?: throw AiLabsException(AiLabsFailureKind.PERSISTENCE)
+    private fun decodeForMutation(preferences: Preferences): AiLabsState = decode(preferences) ?: throw AiLabsException(AiLabsFailureKind.PERSISTENCE)
 
     private fun encode(state: AiLabsState): String = AI_LABS_JSON.encodeToString(state.copy(importState = AiImportState.Idle))
 

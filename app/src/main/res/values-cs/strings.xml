@@ -1232,18 +1232,12 @@
     <string name="labs_feed_section">Přehled zpráv</string>
     <string name="labs_global_feed">Přehled všech zpráv</string>
     <string name="labs_global_feed_desc">Sloučí všechny kanály a přímé zprávy do jednoho přehledu, který otevřete z postranní nabídky nebo ze seznamu chatů. Ve výchozím nastavení je vypnutý.</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">Místní přepis a nástroje pro práci s textem. Ve výchozím nastavení jsou vypnuté.</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">Přepis a nástroje pro práci s textem běží v tomto zařízení. Zvuk ani koncepty se neodesílají ke zpracování pomocí AI. Při nastavení modelu se aplikace připojí ke službě Hugging Face, jen když sami spustíte stahování.</string>
-    <string name="ai_model_library">Knihovna modelů</string>
+    <string name="labs_ai">Místní AI</string>
+    <string name="labs_ai_desc">Diktování · Přepis hlasu · Úpravy pomocí AI</string>
+    <string name="ai_labs_title">Místní AI</string>
+    <string name="ai_local_disclosure">Zvuk a text se zpracovávají v tomto zařízení. Modely se stahují jen na vyžádání.</string>
+    <string name="ai_model_library">Správa modelů</string>
     <string name="ai_model_library_summary">Nastavte místní přepis pomocí Whisperu a textové nástroje Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">Importován %1$d model</item>
-        <item quantity="few">Importovány %1$d modely</item>
-        <item quantity="many">Importováno %1$d modelu</item>
-        <item quantity="other">Importováno %1$d modelů</item>
-    </plurals>
     <string name="audio_download_and_play">Stáhnout a přehrát zvuk</string>
     <string name="audio_cancel_loading">Zrušit načítání zvuku</string>
     <string name="voice_message_title">Hlasová zpráva</string>
@@ -1253,8 +1247,23 @@
     <string name="voice_message_encrypted">Šifrováno</string>
     <string name="voice_message_file_details">Podrobnosti o souboru</string>
     <string name="voice_message_hide_file_details">Skrýt podrobnosti o souboru</string>
+    <string name="ai_dictation">Diktování</string>
+    <string name="ai_dictation_summary">Nadiktujte koncept zprávy.</string>
+    <string name="ai_nemotron_summary">32 jazykových variant · Přibližně 1 GB RAM</string>
+    <string name="ai_dictation_instruction">Koncept nadiktujete podržením mikrofonu pro diktování v poli zprávy.</string>
+    <string name="ai_model_settings">Model a nastavení</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_writing">Psaní</string>
+    <string name="ai_available">Dostupné</string>
+    <string name="ai_use_model">Použít model</string>
+    <string name="ai_switch_model">Změnit model</string>
+    <string name="ai_in_use">Používá se</string>
+    <string name="ai_review_settings">Zkontrolovat nastavení</string>
+    <string name="ai_shared_threads">Diktování a přepis hlasu sdílejí nastavení vláken procesoru.</string>
+    <string name="ai_transcript_warning">Uložené přepisy se vymažou.</string>
+    <string name="ai_installed_count">Nainstalováno: %1$d</string>
     <string name="ai_transcription">Přepis hlasu</string>
-    <string name="ai_transcription_summary">Na požádání přepíše hlasové zprávy přímo v zařízení.</string>
+    <string name="ai_transcription_summary">Čtěte hlasové zprávy jako text.</string>
     <string name="voice_transcription_title">Místní přepis</string>
     <string name="voice_transcription_setup">Pokud chcete přepisovat hlasové zprávy přímo v zařízení, vyberte model v nabídce Experimenty &gt; AI.</string>
     <string name="voice_transcription_start">Přepsat v zařízení</string>
@@ -1292,14 +1301,12 @@
     <string name="voice_transcription_error_inference">Místnímu modelu se nepodařilo tento zvuk přepsat.</string>
     <string name="voice_transcription_error_runtime">Běhové prostředí místního přepisu selhalo.</string>
     <string name="voice_transcription_error_cache">Místní mezipaměť přepisů není k dispozici.</string>
-    <string name="ai_active_model_ready">Připraven k použití s touto místní funkcí.</string>
-    <string name="ai_model_setup_required">Nejdřív vyberte a nastavte kompatibilní místní model.</string>
     <string name="ai_choose_active_model">Vybrat aktivní model</string>
     <string name="ai_advanced_settings">Pokročilá nastavení</string>
     <string name="ai_advanced_settings_summary">Nastavení rozpoznávání řeči pro tento model.</string>
     <string name="ai_show">Zobrazit</string>
     <string name="ai_hide">Skrýt</string>
-    <string name="ai_storage_section">Mezipaměť přepisů</string>
+    <string name="ai_storage_section">Uložené přepisy</string>
     <string name="ai_clear_caches">Vymazat přepisy</string>
     <string name="ai_clearing_caches">Mazání přepisů…</string>
     <string name="ai_clear_caches_summary">Odstraní dokončené přepisy z mezipaměti. Importované modely a nastavení přepisu zůstanou zachovány.</string>
@@ -3568,8 +3575,8 @@
     <string name="gesture_icon_power">Napájení</string>
     <string name="gesture_icon_link">Odkaz</string>
     <string name="gesture_icon_more">Další</string>
-    <string name="ai_text_tools">Textové nástroje při psaní zpráv</string>
-    <string name="ai_text_tools_summary">Experimentální opravy, styly psaní a překlad přímo v zařízení. Výsledky si zkontrolujte: fakta i formátování se mohou změnit.</string>
+    <string name="ai_text_tools">Úpravy pomocí AI</string>
+    <string name="ai_text_tools_summary">Opravy, přeformulování a překlad.</string>
     <string name="ai_import_text_model">Importovat textový model Qwen</string>
     <string name="ai_import_text_model_summary">Vyberte přesně soubor <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Jiné soubory GGUF nejsou podporovány.</string>
     <string name="ai_download_text_model">Stáhnout textový model Qwen</string>
@@ -3612,7 +3619,6 @@
     <string name="ai_text_writing_style">Styl psaní</string>
     <string name="ai_text_style_name">Název (1–40 znaků)</string>
     <string name="ai_text_style_instruction">Pokyny ke stylu (až 4096 bajtů v UTF-8)</string>
-    <string name="ai_text_preferences">Nastavení textu</string>
     <string name="ai_text_model_license">Licence Apache-2.0</string>
     <string name="read_aloud_title">Předčítání zpráv</string>
     <string name="read_aloud_start">Předčítání zpráv</string>
@@ -3940,10 +3946,8 @@
     <string name="ai_english_fast_summary">Pouze angličtina. Bez rozpoznávání jazyka.</string>
     <string name="ai_english_fast_disclosure">Stažení: %1$s. Velikost po instalaci: %2$s. Zdroj: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Hostitel vidí vaši IP adresu, nikoli váš zvuk. Instalace přepis nezapne.</string>
     <string name="ai_download_voice_model">Stáhnout <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Doporučeno · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Stáhnout</string>
     <string name="ai_import">Importovat</string>
-    <string name="ai_using_model">Zapnuto · %1$s</string>
     <string name="ai_use_and_enable">Použít a zapnout</string>
     <string name="ai_not_now">Teď ne</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -4011,4 +4015,8 @@
     <string name="photo_album_viewer_position">%1$d z %2$d</string>
     <string name="photo_album_viewer_origin">Fotka %1$d z %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Načíst z %1$s</string>
+    <string name="ai_catalog_disclosure">Obnovení se připojí přímo ke službě GitHub. GitHub uvidí vaši IP adresu, ale ne parametry zařízení.</string>
+    <string name="ai_catalog_failed">Aktualizaci se nepodařilo ověřit. Zobrazuje se offline katalog.</string>
+    <string name="ai_catalog_verified">Katalog byl ověřen.</string>
+    <string name="ai_catalog_slow">Na tomto zařízení může být pomalý.</string>
 </resources>

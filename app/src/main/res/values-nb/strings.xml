@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">Meldingsstrøm</string>
     <string name="labs_global_feed">Felles meldingsstrøm</string>
     <string name="labs_global_feed_desc">Samle meldinger fra alle kanaler og direktemeldinger i én strøm. Åpne den fra sidemenyen eller chatlisten. Av som standard.</string>
-    <string name="labs_ai">KI</string>
-    <string name="labs_ai_desc">Lokal transkripsjon og lokale tekstverktøy. Av som standard.</string>
-    <string name="ai_labs_title">KI</string>
-    <string name="ai_local_disclosure">Transkripsjon og tekstverktøy kjøres på denne enheten. Lyd og utkast lastes ikke opp for KI-behandling. Hugging Face kontaktes bare når du selv velger å laste ned en modell.</string>
-    <string name="ai_model_library">Modellbibliotek</string>
+    <string name="labs_ai">Lokal KI</string>
+    <string name="labs_ai_desc">Diktering · Transkripsjon av talemeldinger · KI-redigering</string>
+    <string name="ai_labs_title">Lokal KI</string>
+    <string name="ai_local_disclosure">Lyd og tekst behandles på denne enheten. Modeller lastes bare ned når du ber om det.</string>
+    <string name="ai_model_library">Administrer modeller</string>
     <string name="ai_model_library_summary">Konfigurer lokal transkripsjon med Whisper og lokale tekstverktøy med Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d modell importert</item>
-        <item quantity="other">%1$d modeller importert</item>
-    </plurals>
     <string name="audio_download_and_play">Last ned og spill av lyd</string>
     <string name="audio_cancel_loading">Avbryt innlasting av lyd</string>
     <string name="voice_message_title">Talemelding</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">Kryptert</string>
     <string name="voice_message_file_details">Fildetaljer</string>
     <string name="voice_message_hide_file_details">Skjul fildetaljer</string>
+    <string name="ai_dictation">Diktering</string>
+    <string name="ai_dictation_summary">Snakk for å skrive et utkast.</string>
+    <string name="ai_nemotron_summary">32 språkvarianter · Omtrent 1 GB RAM</string>
+    <string name="ai_dictation_instruction">Hold inne dikteringsmikrofonen i meldingsfeltet for å skrive et utkast.</string>
+    <string name="ai_model_settings">Modell og innstillinger</string>
+    <string name="ai_model">Modell</string>
+    <string name="ai_writing">Skriving</string>
+    <string name="ai_available">Tilgjengelige</string>
+    <string name="ai_use_model">Bruk modell</string>
+    <string name="ai_switch_model">Bytt modell</string>
+    <string name="ai_in_use">I bruk</string>
+    <string name="ai_review_settings">Se gjennom innstillinger</string>
+    <string name="ai_shared_threads">Diktering og taletranskripsjon deler innstillingen for CPU-tråder.</string>
+    <string name="ai_transcript_warning">Dette sletter lagrede transkripsjoner.</string>
+    <string name="ai_installed_count">Installert: %1$d</string>
     <string name="ai_transcription">Transkripsjon av talemeldinger</string>
-    <string name="ai_transcription_summary">Transkriber talemeldinger lokalt når du ber om det.</string>
+    <string name="ai_transcription_summary">Les talemeldinger som tekst.</string>
     <string name="voice_transcription_title">Lokal transkripsjon</string>
     <string name="voice_transcription_setup">Velg en modell under Eksperimenter &gt; KI for å transkribere talemeldinger lokalt.</string>
     <string name="voice_transcription_start">Transkriber lokalt</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">Den lokale modellen kunne ikke transkribere lydopptaket.</string>
     <string name="voice_transcription_error_runtime">Det oppsto en feil i det lokale kjøremiljøet for transkripsjon.</string>
     <string name="voice_transcription_error_cache">Det lokale mellomlageret for transkripsjoner er ikke tilgjengelig.</string>
-    <string name="ai_active_model_ready">Klar til bruk med denne lokale funksjonen.</string>
-    <string name="ai_model_setup_required">Velg og konfigurer en kompatibel lokal modell først.</string>
     <string name="ai_choose_active_model">Velg aktiv modell</string>
     <string name="ai_advanced_settings">Avanserte innstillinger</string>
     <string name="ai_advanced_settings_summary">Innstillinger for talegjenkjenning med denne modellen.</string>
     <string name="ai_show">Vis</string>
     <string name="ai_hide">Skjul</string>
-    <string name="ai_storage_section">Mellomlager for transkripsjoner</string>
+    <string name="ai_storage_section">Lagrede transkripsjoner</string>
     <string name="ai_clear_caches">Tøm mellomlageret for transkripsjoner</string>
     <string name="ai_clearing_caches">Tømmer mellomlageret for transkripsjoner …</string>
     <string name="ai_clear_caches_summary">Fjern ferdige transkripsjoner fra mellomlageret. Importerte modeller og transkripsjonsinnstillinger beholdes.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">Strøm</string>
     <string name="gesture_icon_link">Lenke</string>
     <string name="gesture_icon_more">Mer</string>
-    <string name="ai_text_tools">Tekstverktøy i meldingsfeltet</string>
-    <string name="ai_text_tools_summary">Eksperimentell språkvask, skrivestiler og oversettelse på enheten. Se over resultatet: fakta og formatering kan endre seg.</string>
+    <string name="ai_text_tools">KI-redigering</string>
+    <string name="ai_text_tools_summary">Rett, skriv om og oversett.</string>
     <string name="ai_import_text_model">Importer Qwen-tekstmodell</string>
     <string name="ai_import_text_model_summary">Velg nøyaktig denne filen: <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Andre GGUF-filer støttes ikke.</string>
     <string name="ai_download_text_model">Last ned Qwen-tekstmodell</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">Skrivestil</string>
     <string name="ai_text_style_name">Navn (1–40 tegn)</string>
     <string name="ai_text_style_instruction">Stilinstruks (opptil 4096 byte i UTF-8)</string>
-    <string name="ai_text_preferences">Tekstinnstillinger</string>
     <string name="ai_text_model_license">Apache-2.0-lisens</string>
     <string name="read_aloud_title">Høytlesing</string>
     <string name="read_aloud_start">Høytlesing</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">Kun engelsk. Ingen språkgjenkjenning.</string>
     <string name="ai_english_fast_disclosure">Nedlasting: %1$s. Størrelse etter installasjon: %2$s. Kilde: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Verten ser IP-adressen din, men får ikke tilgang til lyden din. Installasjonen aktiverer ikke transkripsjon.</string>
     <string name="ai_download_voice_model">Last ned <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Anbefalt · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Last ned</string>
     <string name="ai_import">Importer</string>
-    <string name="ai_using_model">På · %1$s</string>
     <string name="ai_use_and_enable">Bruk og aktiver</string>
     <string name="ai_not_now">Ikke nå</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%1$d av %2$d</string>
     <string name="photo_album_viewer_origin">Bilde %1$d av %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Last inn fra %1$s</string>
+    <string name="ai_catalog_disclosure">Oppdatering kobler direkte til GitHub. GitHub ser IP-adressen din, men ikke enhetens spesifikasjoner.</string>
+    <string name="ai_catalog_failed">Kunne ikke bekrefte oppdateringen. Viser den lokale katalogen.</string>
+    <string name="ai_catalog_verified">Katalogen er bekreftet.</string>
+    <string name="ai_catalog_slow">Kan være treg på denne enheten.</string>
 </resources>

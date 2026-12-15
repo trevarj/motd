@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">Feed</string>
     <string name="labs_global_feed">Samlet feed</string>
     <string name="labs_global_feed_desc">Saml alle kanaler og direkte beskeder i ét feed, som du kan åbne fra sidepanelet eller samtalelisten. Slået fra som standard.</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">Lokal transskription og tekstværktøjer. Slået fra som standard.</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">Transskription og tekstværktøjer kører på denne enhed. Lyd og kladder uploades ikke til AI-behandling. Modelopsætningen kontakter kun Hugging Face, når du selv vælger at downloade.</string>
-    <string name="ai_model_library">Modelbibliotek</string>
+    <string name="labs_ai">Lokal AI</string>
+    <string name="labs_ai_desc">Diktering · Transskription af tale · AI-redigering</string>
+    <string name="ai_labs_title">Lokal AI</string>
+    <string name="ai_local_disclosure">Lyd og tekst behandles på denne enhed. Modeller hentes kun, når du beder om det.</string>
+    <string name="ai_model_library">Administrer modeller</string>
     <string name="ai_model_library_summary">Opsæt lokal transskription med Whisper og tekstværktøjer med Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d model importeret</item>
-        <item quantity="other">%1$d modeller importeret</item>
-    </plurals>
     <string name="audio_download_and_play">Download og afspil lyd</string>
     <string name="audio_cancel_loading">Annuller indlæsning af lyd</string>
     <string name="voice_message_title">Talebesked</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">Krypteret</string>
     <string name="voice_message_file_details">Filoplysninger</string>
     <string name="voice_message_hide_file_details">Skjul filoplysninger</string>
+    <string name="ai_dictation">Diktering</string>
+    <string name="ai_dictation_summary">Indtal en kladde.</string>
+    <string name="ai_nemotron_summary">32 sprogvarianter · Cirka 1 GB RAM</string>
+    <string name="ai_dictation_instruction">Hold dikteringsmikrofonen i beskedfeltet nede for at indtale en kladde.</string>
+    <string name="ai_model_settings">Model og indstillinger</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_writing">Skrivning</string>
+    <string name="ai_available">Tilgængelige</string>
+    <string name="ai_use_model">Brug model</string>
+    <string name="ai_switch_model">Skift model</string>
+    <string name="ai_in_use">I brug</string>
+    <string name="ai_review_settings">Gennemgå indstillinger</string>
+    <string name="ai_shared_threads">Diktering og taletransskription deler indstillingen for CPU-tråde.</string>
+    <string name="ai_transcript_warning">Dette sletter gemte transskriptioner.</string>
+    <string name="ai_installed_count">Installeret: %1$d</string>
     <string name="ai_transcription">Transskription af tale</string>
-    <string name="ai_transcription_summary">Transskriber talebeskeder lokalt, når du beder om det.</string>
+    <string name="ai_transcription_summary">Læs talebeskeder som tekst.</string>
     <string name="voice_transcription_title">Lokal transskription</string>
     <string name="voice_transcription_setup">Vælg en model under Eksperimenter &gt; AI for at transskribere talebeskeder lokalt.</string>
     <string name="voice_transcription_start">Transskriber lokalt</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">Den lokale model kunne ikke transskribere lyden.</string>
     <string name="voice_transcription_error_runtime">Den lokale transskriptionsmotor fejlede.</string>
     <string name="voice_transcription_error_cache">Den lokale cache for transskriptioner er ikke tilgængelig.</string>
-    <string name="ai_active_model_ready">Klar til denne lokale funktion.</string>
-    <string name="ai_model_setup_required">Vælg og konfigurér først en kompatibel lokal model.</string>
     <string name="ai_choose_active_model">Vælg aktiv model</string>
     <string name="ai_advanced_settings">Avancerede indstillinger</string>
     <string name="ai_advanced_settings_summary">Indstillinger for talegenkendelse med denne model.</string>
     <string name="ai_show">Vis</string>
     <string name="ai_hide">Skjul</string>
-    <string name="ai_storage_section">Cache for transskriptioner</string>
+    <string name="ai_storage_section">Gemte transskriptioner</string>
     <string name="ai_clear_caches">Ryd transskriptioner</string>
     <string name="ai_clearing_caches">Rydder transskriptioner…</string>
     <string name="ai_clear_caches_summary">Fjern færdige transskriptioner fra cachen. Importerede modeller og transskriptionsindstillinger bevares.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">Tænd/sluk</string>
     <string name="gesture_icon_link">Link</string>
     <string name="gesture_icon_more">Mere</string>
-    <string name="ai_text_tools">Tekstværktøjer i beskedfeltet</string>
-    <string name="ai_text_tools_summary">Eksperimentel korrektur, skrivestile og oversættelse på enheden. Gennemgå resultaterne: Fakta og formatering kan ændre sig.</string>
+    <string name="ai_text_tools">AI-redigering</string>
+    <string name="ai_text_tools_summary">Ret, omskriv og oversæt.</string>
     <string name="ai_import_text_model">Importér Qwen-tekstmodel</string>
     <string name="ai_import_text_model_summary">Vælg præcis filen <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Andre GGUF-filer understøttes ikke.</string>
     <string name="ai_download_text_model">Hent Qwen-tekstmodel</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">Skrivestil</string>
     <string name="ai_text_style_name">Navn (1–40 tegn)</string>
     <string name="ai_text_style_instruction">Stilinstruktion (op til 4096 UTF-8-byte)</string>
-    <string name="ai_text_preferences">Tekstindstillinger</string>
     <string name="ai_text_model_license">Apache-2.0-licens</string>
     <string name="read_aloud_title">Oplæsning</string>
     <string name="read_aloud_start">Oplæsning</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">Kun engelsk. Ingen sproggenkendelse.</string>
     <string name="ai_english_fast_disclosure">Download: %1$s. Størrelse efter installation: %2$s. Kilde: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Værten kan se din IP-adresse, men ikke din lyd. Installation aktiverer ikke transskription.</string>
     <string name="ai_download_voice_model">Download <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Anbefalet · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Download</string>
     <string name="ai_import">Importér</string>
-    <string name="ai_using_model">Til · %1$s</string>
     <string name="ai_use_and_enable">Brug og aktivér</string>
     <string name="ai_not_now">Ikke nu</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%1$d af %2$d</string>
     <string name="photo_album_viewer_origin">Billede %1$d af %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Indlæs fra %1$s</string>
+    <string name="ai_catalog_disclosure">Opdatering opretter direkte forbindelse til GitHub. GitHub ser din IP-adresse, men ikke enhedens specifikationer.</string>
+    <string name="ai_catalog_failed">Kunne ikke bekræfte opdateringen. Viser offlinekataloget.</string>
+    <string name="ai_catalog_verified">Kataloget er bekræftet.</string>
+    <string name="ai_catalog_slow">Kan være langsom på denne enhed.</string>
 </resources>

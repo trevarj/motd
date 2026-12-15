@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">फ़ीड</string>
     <string name="labs_global_feed">ग्लोबल फ़ीड</string>
     <string name="labs_global_feed_desc">सभी चैनल और डीएम एक ही फ़ीड में देखें। इसे नेविगेशन ड्रॉअर या चैट सूची से खोलें। डिफ़ॉल्ट रूप से बंद है।</string>
-    <string name="labs_ai">एआई</string>
-    <string name="labs_ai_desc">डिवाइस पर ही ट्रांसक्रिप्शन और टेक्स्ट टूल। डिफ़ॉल्ट रूप से बंद है।</string>
-    <string name="ai_labs_title">एआई</string>
-    <string name="ai_local_disclosure">ट्रांसक्रिप्शन और टेक्स्ट टूल इसी डिवाइस पर चलते हैं। एआई प्रोसेसिंग के लिए ऑडियो और ड्राफ़्ट अपलोड नहीं किए जाते। मॉडल सेटअप केवल तभी Hugging Face से जुड़ता है, जब आप खुद डाउनलोड शुरू करते हैं।</string>
-    <string name="ai_model_library">मॉडल लाइब्रेरी</string>
+    <string name="labs_ai">लोकल एआई</string>
+    <string name="labs_ai_desc">बोलकर लिखना · वॉइस ट्रांसक्रिप्शन · एआई संपादन</string>
+    <string name="ai_labs_title">लोकल एआई</string>
+    <string name="ai_local_disclosure">ऑडियो और टेक्स्ट इसी डिवाइस पर प्रोसेस होते हैं। मॉडल सिर्फ़ आपके कहने पर डाउनलोड होते हैं।</string>
+    <string name="ai_model_library">मॉडल प्रबंधित करें</string>
     <string name="ai_model_library_summary">इस डिवाइस पर Whisper ट्रांसक्रिप्शन और Qwen टेक्स्ट टूल सेट अप करें।</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d मॉडल इंपोर्ट किया गया</item>
-        <item quantity="other">%1$d मॉडल इंपोर्ट किए गए</item>
-    </plurals>
     <string name="audio_download_and_play">ऑडियो डाउनलोड करें और चलाएँ</string>
     <string name="audio_cancel_loading">ऑडियो लोड करना रद्द करें</string>
     <string name="voice_message_title">वॉइस मैसेज</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">एन्क्रिप्ट किया गया</string>
     <string name="voice_message_file_details">फ़ाइल की जानकारी</string>
     <string name="voice_message_hide_file_details">फ़ाइल की जानकारी छिपाएँ</string>
+    <string name="ai_dictation">बोलकर लिखना</string>
+    <string name="ai_dictation_summary">बोलकर ड्राफ़्ट लिखें।</string>
+    <string name="ai_nemotron_summary">भाषा के 32 रूप · लगभग 1 जीबी रैम</string>
+    <string name="ai_dictation_instruction">ड्राफ़्ट लिखने के लिए संदेश बॉक्स में बोलकर लिखने वाला माइक्रोफ़ोन दबाए रखें।</string>
+    <string name="ai_model_settings">मॉडल और सेटिंग</string>
+    <string name="ai_model">मॉडल</string>
+    <string name="ai_writing">लेखन</string>
+    <string name="ai_available">उपलब्ध</string>
+    <string name="ai_use_model">मॉडल इस्तेमाल करें</string>
+    <string name="ai_switch_model">मॉडल बदलें</string>
+    <string name="ai_in_use">इस्तेमाल में है</string>
+    <string name="ai_review_settings">सेटिंग देखें</string>
+    <string name="ai_shared_threads">बोलकर लिखने और वॉइस ट्रांसक्रिप्शन के लिए सीपीयू थ्रेड की सेटिंग एक ही है।</string>
+    <string name="ai_transcript_warning">इससे सेव किए गए ट्रांसक्रिप्ट मिट जाएँगे।</string>
+    <string name="ai_installed_count">इंस्टॉल किए गए: %1$d</string>
     <string name="ai_transcription">वॉइस ट्रांसक्रिप्शन</string>
-    <string name="ai_transcription_summary">आपके अनुरोध पर वॉइस मैसेज को इसी डिवाइस पर टेक्स्ट में बदलें।</string>
+    <string name="ai_transcription_summary">वॉइस मैसेज को टेक्स्ट के रूप में पढ़ें।</string>
     <string name="voice_transcription_title">डिवाइस पर ट्रांसक्रिप्शन</string>
     <string name="voice_transcription_setup">वॉइस मैसेज को इसी डिवाइस पर टेक्स्ट में बदलने के लिए लैब्स &gt; एआई में मॉडल चुनें।</string>
     <string name="voice_transcription_start">डिवाइस पर टेक्स्ट में बदलें</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">लोकल मॉडल इस ऑडियो को टेक्स्ट में नहीं बदल सका।</string>
     <string name="voice_transcription_error_runtime">लोकल ट्रांसक्रिप्शन रनटाइम काम नहीं कर सका।</string>
     <string name="voice_transcription_error_cache">डिवाइस पर ट्रांसक्रिप्ट कैश उपलब्ध नहीं है।</string>
-    <string name="ai_active_model_ready">डिवाइस पर चलने वाली इस सुविधा के लिए तैयार है।</string>
-    <string name="ai_model_setup_required">पहले कोई संगत लोकल मॉडल चुनें और सेट अप करें।</string>
     <string name="ai_choose_active_model">सक्रिय मॉडल चुनें</string>
     <string name="ai_advanced_settings">ऐडवांस सेटिंग</string>
     <string name="ai_advanced_settings_summary">इस मॉडल के लिए आवाज़ पहचानने की सेटिंग।</string>
     <string name="ai_show">दिखाएँ</string>
     <string name="ai_hide">छिपाएँ</string>
-    <string name="ai_storage_section">ट्रांसक्रिप्ट कैश</string>
+    <string name="ai_storage_section">सेव किए गए ट्रांसक्रिप्ट</string>
     <string name="ai_clear_caches">ट्रांसक्रिप्ट मिटाएँ</string>
     <string name="ai_clearing_caches">ट्रांसक्रिप्ट मिटाए जा रहे हैं…</string>
     <string name="ai_clear_caches_summary">कैश से तैयार ट्रांसक्रिप्ट हटाएँ। इंपोर्ट किए गए मॉडल और ट्रांसक्रिप्शन सेटिंग बनी रहेंगी।</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">पावर</string>
     <string name="gesture_icon_link">लिंक</string>
     <string name="gesture_icon_more">ज़्यादा विकल्प</string>
-    <string name="ai_text_tools">मैसेज लिखने के टूल</string>
-    <string name="ai_text_tools_summary">सुधार, लेखन शैलियाँ और अनुवाद की प्रयोगात्मक सुविधाएँ, जो डिवाइस पर ही काम करती हैं। नतीजे जाँच लें: तथ्य और फ़ॉर्मैटिंग बदल सकते हैं।</string>
+    <string name="ai_text_tools">एआई संपादन</string>
+    <string name="ai_text_tools_summary">सुधारें, फिर से लिखें और अनुवाद करें।</string>
     <string name="ai_import_text_model">Qwen टेक्स्ट मॉडल इंपोर्ट करें</string>
     <string name="ai_import_text_model_summary">ठीक वही <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> मॉडल फ़ाइल चुनें। दूसरी GGUF फ़ाइलें काम नहीं करेंगी।</string>
     <string name="ai_download_text_model">Qwen टेक्स्ट मॉडल डाउनलोड करें</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">लेखन शैली</string>
     <string name="ai_text_style_name">नाम (1–40 वर्ण)</string>
     <string name="ai_text_style_instruction">शैली के निर्देश (4096 UTF-8 बाइट तक)</string>
-    <string name="ai_text_preferences">टेक्स्ट की प्राथमिकताएँ</string>
     <string name="ai_text_model_license">Apache-2.0 लाइसेंस</string>
     <string name="read_aloud_title">TTS रीडर</string>
     <string name="read_aloud_start">TTS रीडर</string>
@@ -3791,10 +3799,8 @@
     <string name="ai_english_fast_disclosure">डाउनलोड: %1$s। इंस्टॉल होने के बाद का आकार: %2$s। स्रोत: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>। होस्ट आपका IP पता देखता है, आपका ऑडियो नहीं। इंस्टॉल करने से ट्रांसक्रिप्शन चालू नहीं होता।</string>
 
     <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> डाउनलोड करें</string>
-    <string name="ai_recommended_source">सुझाया गया · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">डाउनलोड करें</string>
     <string name="ai_import">इंपोर्ट करें</string>
-    <string name="ai_using_model">चालू · %1$s</string>
     <string name="ai_use_and_enable">इस्तेमाल करें और चालू करें</string>
     <string name="ai_not_now">अभी नहीं</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3862,4 +3868,8 @@
     <string name="photo_album_viewer_position">%2$d में से %1$d</string>
     <string name="photo_album_viewer_origin">%2$d में से फ़ोटो %1$d · %3$s</string>
     <string name="photo_album_viewer_load">%1$s से लोड करें</string>
+    <string name="ai_catalog_disclosure">रीफ़्रेश करने पर सीधे GitHub से कनेक्ट होता है। GitHub को आपका IP पता दिखता है, डिवाइस की विशेषताएँ नहीं।</string>
+    <string name="ai_catalog_failed">अपडेट की पुष्टि नहीं हो सकी। ऑफ़लाइन कैटलॉग दिखाया जा रहा है।</string>
+    <string name="ai_catalog_verified">कैटलॉग की पुष्टि हो गई।</string>
+    <string name="ai_catalog_slow">इस डिवाइस पर धीमा चल सकता है।</string>
 </resources>

@@ -357,6 +357,7 @@ internal fun SwitchRow(
     requestedTarget: String? = null,
     targetName: String? = null,
     icon: ImageVector? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
     val row: @Composable (Modifier) -> Unit = { targetModifier ->
         Row(
@@ -370,8 +371,8 @@ internal fun SwitchRow(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null)
+            if (leadingContent != null || icon != null) {
+                if (leadingContent != null) leadingContent() else Icon(checkNotNull(icon), contentDescription = null)
                 Spacer(Modifier.width(16.dp))
             }
             Column(Modifier.weight(1f)) {

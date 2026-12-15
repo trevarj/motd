@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">Akış</string>
     <string name="labs_global_feed">Genel Akış</string>
     <string name="labs_global_feed_desc">Tüm kanalları ve doğrudan mesajları tek bir akışta birleştir. Akışı çekmeceden veya sohbet listesinden açabilirsiniz. Varsayılan olarak kapalıdır.</string>
-    <string name="labs_ai">Yapay zekâ</string>
-    <string name="labs_ai_desc">Yerel ses dökümü ve metin araçları. Varsayılan olarak kapalıdır.</string>
-    <string name="ai_labs_title">Yapay zekâ</string>
-    <string name="ai_local_disclosure">Ses dökümü ve metin araçları bu cihazda çalışır. Ses dosyaları ve taslaklar yapay zekâ işlemleri için yüklenmez. Model kurulumu Hugging Face’e yalnızca siz indirmeyi başlattığınızda bağlanır.</string>
-    <string name="ai_model_library">Model Kitaplığı</string>
+    <string name="labs_ai">Yerel yapay zekâ</string>
+    <string name="labs_ai_desc">Dikte · Ses dökümü · Yapay zekâyla düzenleme</string>
+    <string name="ai_labs_title">Yerel yapay zekâ</string>
+    <string name="ai_local_disclosure">Ses ve metin bu cihazda işlenir. Modeller yalnızca siz istediğinizde indirilir.</string>
+    <string name="ai_model_library">Modelleri yönet</string>
     <string name="ai_model_library_summary">Yerel Whisper ses dökümünü ve Qwen metin araçlarını kurun.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d model içe aktarıldı</item>
-        <item quantity="other">%1$d model içe aktarıldı</item>
-    </plurals>
     <string name="audio_download_and_play">Sesi indir ve oynat</string>
     <string name="audio_cancel_loading">Ses yüklemeyi iptal et</string>
     <string name="voice_message_title">Sesli mesaj</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">Şifreli</string>
     <string name="voice_message_file_details">Dosya ayrıntıları</string>
     <string name="voice_message_hide_file_details">Dosya ayrıntılarını gizle</string>
+    <string name="ai_dictation">Dikte</string>
+    <string name="ai_dictation_summary">Konuşarak taslak yazın.</string>
+    <string name="ai_nemotron_summary">32 dil çeşidi · Yaklaşık 1 GB RAM</string>
+    <string name="ai_dictation_instruction">Taslak yazmak için ileti alanındaki dikte mikrofonunu basılı tutun.</string>
+    <string name="ai_model_settings">Model ve ayarlar</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_writing">Yazma</string>
+    <string name="ai_available">Kullanılabilir</string>
+    <string name="ai_use_model">Modeli kullan</string>
+    <string name="ai_switch_model">Modeli değiştir</string>
+    <string name="ai_in_use">Kullanımda</string>
+    <string name="ai_review_settings">Ayarları incele</string>
+    <string name="ai_shared_threads">Dikte ve sesi yazıya dökme aynı CPU iş parçacığı ayarını kullanır.</string>
+    <string name="ai_transcript_warning">Kaydedilen dökümler silinir.</string>
+    <string name="ai_installed_count">Yüklü: %1$d</string>
     <string name="ai_transcription">Ses dökümü</string>
-    <string name="ai_transcription_summary">İstediğinizde sesli mesajları cihazda metne dönüştürün.</string>
+    <string name="ai_transcription_summary">Sesli iletileri metin olarak okuyun.</string>
     <string name="voice_transcription_title">Yerel ses dökümü</string>
     <string name="voice_transcription_setup">Sesli mesajları cihazda metne dönüştürmek için Laboratuvar &gt; Yapay zekâ bölümünden bir model seçin.</string>
     <string name="voice_transcription_start">Cihazda metne dönüştür</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">Yerel model bu sesi metne dönüştüremedi.</string>
     <string name="voice_transcription_error_runtime">Yerel ses dökümü çalıştırılamadı.</string>
     <string name="voice_transcription_error_cache">Yerel ses dökümü önbelleği kullanılamıyor.</string>
-    <string name="ai_active_model_ready">Bu yerel özellik için hazır.</string>
-    <string name="ai_model_setup_required">Önce uyumlu bir yerel model seçip yapılandırın.</string>
     <string name="ai_choose_active_model">Etkin modeli seç</string>
     <string name="ai_advanced_settings">Gelişmiş ayarlar</string>
     <string name="ai_advanced_settings_summary">Bu modelin konuşma tanıma ayarları.</string>
     <string name="ai_show">Göster</string>
     <string name="ai_hide">Gizle</string>
-    <string name="ai_storage_section">Ses dökümü önbelleği</string>
+    <string name="ai_storage_section">Kayıtlı dökümler</string>
     <string name="ai_clear_caches">Ses dökümlerini temizle</string>
     <string name="ai_clearing_caches">Ses dökümleri temizleniyor…</string>
     <string name="ai_clear_caches_summary">Tamamlanan ses dökümlerini önbellekten kaldırır. İçe aktarılan modeller ve ses dökümü ayarları korunur.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">Güç</string>
     <string name="gesture_icon_link">Bağlantı</string>
     <string name="gesture_icon_more">Diğer</string>
-    <string name="ai_text_tools">Mesaj yazma araçları</string>
-    <string name="ai_text_tools_summary">Deneysel: cihazda düzeltme, yazım stilleri ve çeviri. Sonuçları gözden geçirin; bilgiler ve biçimlendirme değişebilir.</string>
+    <string name="ai_text_tools">Yapay zekâyla düzenleme</string>
+    <string name="ai_text_tools_summary">Düzeltin, yeniden yazın ve çevirin.</string>
     <string name="ai_import_text_model">Qwen metin modelini içe aktar</string>
     <string name="ai_import_text_model_summary">Tam olarak <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> dosyasını seçin. Diğer GGUF dosyaları desteklenmez.</string>
     <string name="ai_download_text_model">Qwen metin modelini indir</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">Yazım stili</string>
     <string name="ai_text_style_name">Ad (1–40 karakter)</string>
     <string name="ai_text_style_instruction">Stil yönergesi (en fazla 4096 UTF-8 bayt)</string>
-    <string name="ai_text_preferences">Metin tercihleri</string>
     <string name="ai_text_model_license">Apache-2.0 lisansı</string>
     <string name="read_aloud_title">Sesli okuma</string>
     <string name="read_aloud_start">Sesli okuma</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">Yalnızca İngilizce. Dil algılama yoktur.</string>
     <string name="ai_english_fast_disclosure">İndirme: %1$s. Kurulumdan sonraki boyut: %2$s. Kaynak: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Sunucu IP adresinizi görür ancak sesinizi almaz. Kurulum ses dökümünü etkinleştirmez.</string>
     <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> modelini indir</string>
-    <string name="ai_recommended_source">Önerilen · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">İndir</string>
     <string name="ai_import">İçe aktar</string>
-    <string name="ai_using_model">Açık · %1$s</string>
     <string name="ai_use_and_enable">Kullan ve etkinleştir</string>
     <string name="ai_not_now">Şimdi değil</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%1$d / %2$d</string>
     <string name="photo_album_viewer_origin">Fotoğraf %1$d / %2$d · %3$s</string>
     <string name="photo_album_viewer_load">%1$s kaynağından yükle</string>
+    <string name="ai_catalog_disclosure">Yenileme doğrudan GitHub’a bağlanır. GitHub IP adresinizi görür, cihaz özelliklerinizi görmez.</string>
+    <string name="ai_catalog_failed">Güncelleme doğrulanamadı. Çevrimdışı katalog gösteriliyor.</string>
+    <string name="ai_catalog_verified">Katalog doğrulandı.</string>
+    <string name="ai_catalog_slow">Bu cihazda yavaş çalışabilir.</string>
 </resources>

@@ -1202,17 +1202,12 @@
     <string name="labs_feed_section">Flux</string>
     <string name="labs_global_feed">Flux global</string>
     <string name="labs_global_feed_desc">Reunește toate canalele și mesajele directe într-un singur flux, accesibil din meniul de navigare sau din lista de conversații. Dezactivat în mod prestabilit.</string>
-    <string name="labs_ai">IA</string>
-    <string name="labs_ai_desc">Instrumente locale de transcriere și de prelucrare a textului. Dezactivate în mod prestabilit.</string>
-    <string name="ai_labs_title">IA</string>
-    <string name="ai_local_disclosure">Instrumentele de transcriere și de prelucrare a textului rulează pe acest dispozitiv. Fișierele audio și ciornele nu sunt încărcate pentru procesare cu IA. La configurarea modelelor, aplicația contactează Hugging Face doar când inițiezi explicit o descărcare.</string>
-    <string name="ai_model_library">Bibliotecă de modele</string>
+    <string name="labs_ai">IA locală</string>
+    <string name="labs_ai_desc">Dictare · Transcriere vocală · Editare cu IA</string>
+    <string name="ai_labs_title">IA locală</string>
+    <string name="ai_local_disclosure">Sunetul și textul sunt procesate pe acest dispozitiv. Modelele sunt descărcate doar la cerere.</string>
+    <string name="ai_model_library">Gestionarea modelelor</string>
     <string name="ai_model_library_summary">Configurează transcrierea locală cu Whisper și instrumentele de prelucrare a textului cu Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d model importat</item>
-        <item quantity="few">%1$d modele importate</item>
-        <item quantity="other">%1$d de modele importate</item>
-    </plurals>
     <string name="audio_download_and_play">Descarcă și redă fișierul audio</string>
     <string name="audio_cancel_loading">Anulează încărcarea fișierului audio</string>
     <string name="voice_message_title">Mesaj vocal</string>
@@ -1222,8 +1217,23 @@
     <string name="voice_message_encrypted">Criptat</string>
     <string name="voice_message_file_details">Detalii despre fișier</string>
     <string name="voice_message_hide_file_details">Ascunde detaliile fișierului</string>
+    <string name="ai_dictation">Dictare</string>
+    <string name="ai_dictation_summary">Dictează o schiță.</string>
+    <string name="ai_nemotron_summary">32 de variante lingvistice · Aproximativ 1 GB RAM</string>
+    <string name="ai_dictation_instruction">Ține apăsat microfonul de dictare din câmpul mesajului pentru a scrie o schiță.</string>
+    <string name="ai_model_settings">Model și setări</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_writing">Scriere</string>
+    <string name="ai_available">Disponibile</string>
+    <string name="ai_use_model">Folosește modelul</string>
+    <string name="ai_switch_model">Schimbă modelul</string>
+    <string name="ai_in_use">În uz</string>
+    <string name="ai_review_settings">Verifică setările</string>
+    <string name="ai_shared_threads">Dictarea și transcrierea vocală folosesc aceeași setare pentru firele procesorului.</string>
+    <string name="ai_transcript_warning">Se vor șterge transcrierile salvate.</string>
+    <string name="ai_installed_count">Instalate: %1$d</string>
     <string name="ai_transcription">Transcriere vocală</string>
-    <string name="ai_transcription_summary">Transcrie local mesajele vocale la cerere.</string>
+    <string name="ai_transcription_summary">Citește mesajele vocale ca text.</string>
     <string name="voice_transcription_title">Transcriere locală</string>
     <string name="voice_transcription_setup">Alege un model în Funcții experimentale &gt; IA pentru a transcrie local mesajele vocale.</string>
     <string name="voice_transcription_start">Transcrie local</string>
@@ -1261,14 +1271,12 @@
     <string name="voice_transcription_error_inference">Modelul local nu a putut transcrie acest material audio.</string>
     <string name="voice_transcription_error_runtime">Mediul de execuție pentru transcrierea locală a întâmpinat o eroare.</string>
     <string name="voice_transcription_error_cache">Memoria cache locală pentru transcrieri nu este disponibilă.</string>
-    <string name="ai_active_model_ready">Gata de utilizare cu această funcție locală.</string>
-    <string name="ai_model_setup_required">Mai întâi, alege și configurează un model local compatibil.</string>
     <string name="ai_choose_active_model">Alege modelul activ</string>
     <string name="ai_advanced_settings">Setări avansate</string>
     <string name="ai_advanced_settings_summary">Setări de recunoaștere vocală pentru acest model.</string>
     <string name="ai_show">Afișează</string>
     <string name="ai_hide">Ascunde</string>
-    <string name="ai_storage_section">Memorie cache pentru transcrieri</string>
+    <string name="ai_storage_section">Transcrieri salvate</string>
     <string name="ai_clear_caches">Șterge transcrierile</string>
     <string name="ai_clearing_caches">Se șterg transcrierile…</string>
     <string name="ai_clear_caches_summary">Șterge din memoria cache transcrierile finalizate. Modelele importate și setările de transcriere se păstrează.</string>
@@ -3498,8 +3506,8 @@
     <string name="gesture_icon_power">Pornire/oprire</string>
     <string name="gesture_icon_link">Link</string>
     <string name="gesture_icon_more">Mai multe</string>
-    <string name="ai_text_tools">Instrumente pentru redactarea mesajelor</string>
-    <string name="ai_text_tools_summary">Corectare, stiluri de scriere și traducere experimentale, direct pe dispozitiv. Verifică rezultatele: informațiile și formatarea se pot schimba.</string>
+    <string name="ai_text_tools">Editare cu IA</string>
+    <string name="ai_text_tools_summary">Corectează, rescrie și traduce.</string>
     <string name="ai_import_text_model">Importă modelul de text Qwen</string>
     <string name="ai_import_text_model_summary">Selectează fișierul <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Alte fișiere GGUF nu sunt acceptate.</string>
     <string name="ai_download_text_model">Descarcă modelul de text Qwen</string>
@@ -3542,7 +3550,6 @@
     <string name="ai_text_writing_style">Stil de scriere</string>
     <string name="ai_text_style_name">Nume (1–40 de caractere)</string>
     <string name="ai_text_style_instruction">Instrucțiune de stil (cel mult 4096 de octeți UTF-8)</string>
-    <string name="ai_text_preferences">Preferințe pentru text</string>
     <string name="ai_text_model_license">Licență Apache-2.0</string>
     <string name="read_aloud_title">Citire cu voce tare (TTS)</string>
     <string name="read_aloud_start">Citire cu voce tare (TTS)</string>
@@ -3865,10 +3872,8 @@
     <string name="ai_english_fast_summary">Doar engleză. Fără detectarea limbii.</string>
     <string name="ai_english_fast_disclosure">Descărcare: %1$s. Dimensiune după instalare: %2$s. Sursă: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Gazda vede adresa ta IP, dar nu primește fișierele tale audio. Instalarea nu activează transcrierea.</string>
     <string name="ai_download_voice_model">Descarcă <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Recomandat · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Descarcă</string>
     <string name="ai_import">Importă</string>
-    <string name="ai_using_model">Activat · %1$s</string>
     <string name="ai_use_and_enable">Folosește și activează</string>
     <string name="ai_not_now">Nu acum</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3936,4 +3941,8 @@
     <string name="photo_album_viewer_position">%1$d din %2$d</string>
     <string name="photo_album_viewer_origin">Fotografia %1$d din %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Încarcă de la %1$s</string>
+    <string name="ai_catalog_disclosure">Reîmprospătarea se conectează direct la GitHub. GitHub vede adresa ta IP, nu și specificațiile dispozitivului.</string>
+    <string name="ai_catalog_failed">Actualizarea nu a putut fi verificată. Se afișează catalogul offline.</string>
+    <string name="ai_catalog_verified">Catalog verificat.</string>
+    <string name="ai_catalog_slow">Poate funcționa lent pe acest dispozitiv.</string>
 </resources>

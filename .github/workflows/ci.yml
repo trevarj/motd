@@ -139,7 +139,7 @@ jobs:
           done
       - name: App unit and Robolectric component tests
         timeout-minutes: 50
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: ./gradlew :ai-whisper:testDebugUnitTest :ai-nemotron:testDebugUnitTest :app:testDebugUnitTest --stacktrace
       - name: Upload app test failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -148,6 +148,8 @@ jobs:
           path: |
             app/build/fuzz-failures/**
             app/build/reports/tests/testDebugUnitTest/**
+            ai-whisper/build/reports/tests/testDebugUnitTest/**
+            ai-nemotron/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
           retention-days: 14
       - name: Verify checked-in Room schemas

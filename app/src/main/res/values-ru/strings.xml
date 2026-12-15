@@ -1232,18 +1232,12 @@
     <string name="labs_feed_section">Лента</string>
     <string name="labs_global_feed">Общая лента</string>
     <string name="labs_global_feed_desc">Объединяет все каналы и личные переписки в одну ленту. Её можно открыть из бокового меню или списка чатов. По умолчанию выключено.</string>
-    <string name="labs_ai">ИИ</string>
-    <string name="labs_ai_desc">Локальная расшифровка речи и инструменты для работы с текстом. По умолчанию выключено.</string>
-    <string name="ai_labs_title">ИИ</string>
-    <string name="ai_local_disclosure">Расшифровка речи и обработка текста выполняются на этом устройстве. Аудио и черновики не отправляются для обработки ИИ. При настройке моделей приложение обращается к Hugging Face только тогда, когда вы сами запускаете скачивание.</string>
-    <string name="ai_model_library">Библиотека моделей</string>
+    <string name="labs_ai">Локальный ИИ</string>
+    <string name="labs_ai_desc">Диктовка · Расшифровка речи · Редактирование с ИИ</string>
+    <string name="ai_labs_title">Локальный ИИ</string>
+    <string name="ai_local_disclosure">Звук и текст обрабатываются на этом устройстве. Модели скачиваются только по запросу.</string>
+    <string name="ai_model_library">Управление моделями</string>
     <string name="ai_model_library_summary">Настройте локальную расшифровку речи с Whisper и инструменты для работы с текстом на базе Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">Импортирована %1$d модель</item>
-        <item quantity="few">Импортированы %1$d модели</item>
-        <item quantity="many">Импортировано %1$d моделей</item>
-        <item quantity="other">Импортировано %1$d модели</item>
-    </plurals>
     <string name="audio_download_and_play">Скачать и воспроизвести аудио</string>
     <string name="audio_cancel_loading">Отменить загрузку аудио</string>
     <string name="voice_message_title">Голосовое сообщение</string>
@@ -1253,8 +1247,23 @@
     <string name="voice_message_encrypted">Зашифровано</string>
     <string name="voice_message_file_details">Сведения о файле</string>
     <string name="voice_message_hide_file_details">Скрыть сведения о файле</string>
+    <string name="ai_dictation">Диктовка</string>
+    <string name="ai_dictation_summary">Надиктуйте черновик.</string>
+    <string name="ai_nemotron_summary">32 языковых варианта · Около 1 ГБ оперативной памяти</string>
+    <string name="ai_dictation_instruction">Удерживайте микрофон диктовки в поле сообщения, чтобы написать черновик.</string>
+    <string name="ai_model_settings">Модель и настройки</string>
+    <string name="ai_model">Модель</string>
+    <string name="ai_writing">Написание текста</string>
+    <string name="ai_available">Доступные</string>
+    <string name="ai_use_model">Использовать модель</string>
+    <string name="ai_switch_model">Сменить модель</string>
+    <string name="ai_in_use">Используется</string>
+    <string name="ai_review_settings">Проверить настройки</string>
+    <string name="ai_shared_threads">Диктовка и расшифровка речи используют общую настройку потоков процессора.</string>
+    <string name="ai_transcript_warning">Сохранённые расшифровки будут удалены.</string>
+    <string name="ai_installed_count">Установлено: %1$d</string>
     <string name="ai_transcription">Расшифровка речи</string>
-    <string name="ai_transcription_summary">Расшифровывайте голосовые сообщения на устройстве по запросу.</string>
+    <string name="ai_transcription_summary">Читайте голосовые сообщения как текст.</string>
     <string name="voice_transcription_title">Локальная расшифровка</string>
     <string name="voice_transcription_setup">Чтобы расшифровывать голосовые сообщения на устройстве, выберите модель в разделе «Экспериментальные функции» → «ИИ».</string>
     <string name="voice_transcription_start">Расшифровать на устройстве</string>
@@ -1292,14 +1301,12 @@
     <string name="voice_transcription_error_inference">Локальной модели не удалось расшифровать это аудио.</string>
     <string name="voice_transcription_error_runtime">Сбой в работе среды локальной расшифровки.</string>
     <string name="voice_transcription_error_cache">Локальный кеш расшифровок недоступен.</string>
-    <string name="ai_active_model_ready">Модель готова к работе с этой локальной функцией.</string>
-    <string name="ai_model_setup_required">Сначала выберите и настройте совместимую локальную модель.</string>
     <string name="ai_choose_active_model">Выбрать активную модель</string>
     <string name="ai_advanced_settings">Расширенные настройки</string>
     <string name="ai_advanced_settings_summary">Настройки распознавания речи для этой модели.</string>
     <string name="ai_show">Показать</string>
     <string name="ai_hide">Скрыть</string>
-    <string name="ai_storage_section">Кеш расшифровок</string>
+    <string name="ai_storage_section">Сохранённые расшифровки</string>
     <string name="ai_clear_caches">Очистить кеш расшифровок</string>
     <string name="ai_clearing_caches">Очистка кеша расшифровок…</string>
     <string name="ai_clear_caches_summary">Удалить из кеша готовые расшифровки. Импортированные модели и настройки расшифровки сохранятся.</string>
@@ -3568,8 +3575,8 @@
     <string name="gesture_icon_power">Питание</string>
     <string name="gesture_icon_link">Ссылка</string>
     <string name="gesture_icon_more">Ещё</string>
-    <string name="ai_text_tools">Инструменты для работы с текстом</string>
-    <string name="ai_text_tools_summary">Экспериментальные функции на устройстве: исправление текста, смена стиля и перевод. Проверяйте результат: факты и форматирование могут измениться.</string>
+    <string name="ai_text_tools">Редактирование с ИИ</string>
+    <string name="ai_text_tools_summary">Исправляйте, переписывайте и переводите.</string>
     <string name="ai_import_text_model">Импортировать текстовую модель Qwen</string>
     <string name="ai_import_text_model_summary">Выберите именно файл <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Другие файлы GGUF не поддерживаются.</string>
     <string name="ai_download_text_model">Скачать текстовую модель Qwen</string>
@@ -3612,7 +3619,6 @@
     <string name="ai_text_writing_style">Стиль текста</string>
     <string name="ai_text_style_name">Название (1–40 символов)</string>
     <string name="ai_text_style_instruction">Инструкция для модели о стиле текста (до 4096 байт в UTF-8)</string>
-    <string name="ai_text_preferences">Настройки текста</string>
     <string name="ai_text_model_license">Лицензия Apache-2.0</string>
     <string name="read_aloud_title">Чтение вслух</string>
     <string name="read_aloud_start">Чтение вслух</string>
@@ -3940,10 +3946,8 @@
     <string name="ai_english_fast_summary">Только английский. Без определения языка.</string>
     <string name="ai_english_fast_disclosure">Загрузка: %1$s. Размер после установки: %2$s. Источник: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Сервер видит ваш IP-адрес, но не получает ваши аудиозаписи. Установка не включает расшифровку речи.</string>
     <string name="ai_download_voice_model">Скачать <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Рекомендуется · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Скачать</string>
     <string name="ai_import">Импортировать</string>
-    <string name="ai_using_model">Включено · %1$s</string>
     <string name="ai_use_and_enable">Использовать и включить</string>
     <string name="ai_not_now">Не сейчас</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -4011,4 +4015,8 @@
     <string name="photo_album_viewer_position">%1$d из %2$d</string>
     <string name="photo_album_viewer_origin">Фото %1$d из %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Загрузить из %1$s</string>
+    <string name="ai_catalog_disclosure">При обновлении приложение напрямую подключается к GitHub. GitHub видит ваш IP-адрес, но не характеристики устройства.</string>
+    <string name="ai_catalog_failed">Не удалось проверить обновление. Показан локальный каталог.</string>
+    <string name="ai_catalog_verified">Каталог проверен.</string>
+    <string name="ai_catalog_slow">На этом устройстве может работать медленно.</string>
 </resources>

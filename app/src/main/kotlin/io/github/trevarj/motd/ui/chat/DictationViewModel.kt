@@ -9,11 +9,11 @@ import io.github.trevarj.motd.ai.AiFeature
 import io.github.trevarj.motd.ai.AiLabsRepository
 import io.github.trevarj.motd.ai.AiLabsState
 import io.github.trevarj.motd.ai.AiModelCapability
-import io.github.trevarj.motd.ai.AiModelFormat
+import io.github.trevarj.motd.ai.TranscriptionSettings
+import io.github.trevarj.motd.ai.assignedModelId
 import io.github.trevarj.motd.ai.isModelReadyFor
 import io.github.trevarj.motd.ai.transcriptionSettingsFor
-import io.github.trevarj.motd.ai.whisper.TinyAsrDictationUpdate
-import io.github.trevarj.motd.ai.whisper.TinyAsrRuntime
+import io.github.trevarj.motd.ai.whisper.DictationUpdate
 import io.github.trevarj.motd.audio.AudioActivityTracker
 import io.github.trevarj.motd.audio.AudioPlaybackController
 import io.github.trevarj.motd.audio.DictationPcmCapture
@@ -107,7 +107,8 @@ class DictationViewModel
                             coordinator.dictate(
                                 modelId = configuration.modelId,
                                 modelFile = repository.modelFile(configuration.modelId),
-                                cpuThreads = configuration.cpuThreads,
+                                capability = configuration.capability,
+                                settings = configuration.settings,
                                 isAuthorized = { isConfigurationCurrent(configuration) },
                                 capture = { emit ->
                                     microphone.capture(active.stop, emit) {
@@ -166,7 +167,7 @@ class DictationViewModel
 
         private fun showUpdate(
             active: Session,
-            update: TinyAsrDictationUpdate,
+            update: DictationUpdate,
         ) {
             if (session !== active || !isConfigurationCurrent(active.configuration)) return
             when (_state.value) {
@@ -181,15 +182,15 @@ class DictationViewModel
 
 internal data class DictationConfiguration(
     val modelId: String,
-    val cpuThreads: Int,
+    val capability: AiModelCapability,
+    val settings: TranscriptionSettings,
 )
 
 internal fun AiLabsState.dictationConfiguration(): DictationConfiguration? {
-    if (AiFeature.TRANSCRIPTION !in enabledFeatures) return null
-    val model =
-        models.firstOrNull {
-            it.format == AiModelFormat.TINYASR_ENGLISH && isModelReadyFor(it, AiModelCapability.TRANSCRIPTION)
-        } ?: return null
+    if (AiFeature.DICTATION !in enabledFeatures) return null
+    val id = assignedModelId(AiFeature.DICTATION) ?: return null
+    val model = models.firstOrNull { it.id == id } ?: return null
+    if (!isModelReadyFor(model, AiFeature.DICTATION)) return null
     val settings = checkNotNull(transcriptionSettingsFor(model.id))
-    return DictationConfiguration(model.id, settings.cpuThreads.coerceIn(1, TinyAsrRuntime.MAX_THREADS))
+    return DictationConfiguration(model.id, model.capabilities.single(), settings)
 }

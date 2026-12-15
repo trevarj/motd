@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">خوراک</string>
     <string name="labs_global_feed">خوراک سراسری</string>
     <string name="labs_global_feed_desc">همهٔ کانال‌ها و پیام‌های مستقیم را در یک جریان ادغام کنید؛ از کشو یا فهرست گفت‌وگوها باز می‌شود. به‌طور پیش‌فرض خاموش است.</string>
-    <string name="labs_ai">هوش مصنوعی</string>
-    <string name="labs_ai_desc">رونویسی و ابزارهای متن روی دستگاه. به‌طور پیش‌فرض خاموش است.</string>
-    <string name="ai_labs_title">هوش مصنوعی</string>
-    <string name="ai_local_disclosure">رونویسی و ابزارهای متن روی همین دستگاه اجرا می‌شوند. صدا و پیش‌نویس‌ها برای پردازش با هوش مصنوعی بارگذاری نمی‌شوند. راه‌اندازی مدل فقط وقتی خودتان دانلود را شروع کنید به Hugging Face متصل می‌شود.</string>
-    <string name="ai_model_library">کتابخانهٔ مدل‌ها</string>
+    <string name="labs_ai">هوش مصنوعی محلی</string>
+    <string name="labs_ai_desc">دیکته · رونویسی صدا · ویرایش با هوش مصنوعی</string>
+    <string name="ai_labs_title">هوش مصنوعی محلی</string>
+    <string name="ai_local_disclosure">صدا و متن در همین دستگاه پردازش می‌شوند. مدل‌ها فقط به درخواست شما بارگیری می‌شوند.</string>
+    <string name="ai_model_library">مدیریت مدل‌ها</string>
     <string name="ai_model_library_summary">رونویسی محلی Whisper و ابزارهای متن Qwen را راه‌اندازی کنید.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d مدل درون‌ریزی شد</item>
-        <item quantity="other">%1$d مدل درون‌ریزی شد</item>
-    </plurals>
     <string name="audio_download_and_play">دانلود و پخش صدا</string>
     <string name="audio_cancel_loading">لغو بارگیری صدا</string>
     <string name="voice_message_title">پیام صوتی</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">رمزگذاری‌شده</string>
     <string name="voice_message_file_details">جزئیات فایل</string>
     <string name="voice_message_hide_file_details">پنهان کردن جزئیات فایل</string>
+    <string name="ai_dictation">دیکته</string>
+    <string name="ai_dictation_summary">با گفتار پیش‌نویس بنویسید.</string>
+    <string name="ai_nemotron_summary">۳۲ گونهٔ زبانی · حدود ۱ گیگابایت حافظهٔ رم</string>
+    <string name="ai_dictation_instruction">برای نوشتن پیش‌نویس، میکروفون دیکته را در کادر پیام نگه دارید.</string>
+    <string name="ai_model_settings">مدل و تنظیمات</string>
+    <string name="ai_model">مدل</string>
+    <string name="ai_writing">نوشتن</string>
+    <string name="ai_available">موجود</string>
+    <string name="ai_use_model">استفاده از مدل</string>
+    <string name="ai_switch_model">تغییر مدل</string>
+    <string name="ai_in_use">در حال استفاده</string>
+    <string name="ai_review_settings">بررسی تنظیمات</string>
+    <string name="ai_shared_threads">تنظیم رشته‌های پردازنده بین دیکته و رونویسی صدا مشترک است.</string>
+    <string name="ai_transcript_warning">رونویسی‌های ذخیره‌شده پاک می‌شوند.</string>
+    <string name="ai_installed_count">نصب‌شده: %1$d</string>
     <string name="ai_transcription">رونویسی صدا</string>
-    <string name="ai_transcription_summary">در صورت درخواست، پیام‌های صوتی را روی دستگاه به متن تبدیل کنید.</string>
+    <string name="ai_transcription_summary">پیام‌های صوتی را به‌صورت متن بخوانید.</string>
     <string name="voice_transcription_title">رونویسی محلی</string>
     <string name="voice_transcription_setup">برای رونویسی محلی پیام‌های صوتی، در آزمایشگاه &gt; هوش مصنوعی مدلی انتخاب کنید.</string>
     <string name="voice_transcription_start">رونویسی روی دستگاه</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">مدل محلی نتوانست این صدا را رونویسی کند.</string>
     <string name="voice_transcription_error_runtime">محیط اجرای رونویسی محلی دچار خطا شد.</string>
     <string name="voice_transcription_error_cache">حافظهٔ نهان رونویسی محلی در دسترس نیست.</string>
-    <string name="ai_active_model_ready">برای این قابلیت محلی آماده است.</string>
-    <string name="ai_model_setup_required">ابتدا مدل محلی سازگاری را انتخاب و پیکربندی کنید.</string>
     <string name="ai_choose_active_model">انتخاب مدل فعال</string>
     <string name="ai_advanced_settings">تنظیمات پیشرفته</string>
     <string name="ai_advanced_settings_summary">تنظیمات تشخیص گفتار این مدل.</string>
     <string name="ai_show">نمایش</string>
     <string name="ai_hide">پنهان کردن</string>
-    <string name="ai_storage_section">حافظهٔ نهان رونویسی</string>
+    <string name="ai_storage_section">رونویسی‌های ذخیره‌شده</string>
     <string name="ai_clear_caches">پاک کردن رونویسی‌ها</string>
     <string name="ai_clearing_caches">در حال پاک کردن رونویسی‌ها…</string>
     <string name="ai_clear_caches_summary">رونویسی‌های کامل‌شده را از حافظهٔ نهان پاک کنید. مدل‌های درون‌ریزی‌شده و تنظیمات رونویسی باقی می‌مانند.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">روشن/خاموش</string>
     <string name="gesture_icon_link">پیوند</string>
     <string name="gesture_icon_more">بیشتر</string>
-    <string name="ai_text_tools">ابزارهای نوشتاری کادر پیام</string>
-    <string name="ai_text_tools_summary">اصلاح، تغییر سبک نوشتن و ترجمهٔ آزمایشی روی دستگاه. نتیجه را بررسی کنید؛ ممکن است واقعیت‌ها یا قالب‌بندی تغییر کنند.</string>
+    <string name="ai_text_tools">ویرایش با هوش مصنوعی</string>
+    <string name="ai_text_tools_summary">اصلاح، بازنویسی و ترجمه کنید.</string>
     <string name="ai_import_text_model">وارد کردن مدل متنی Qwen</string>
     <string name="ai_import_text_model_summary">دقیقاً فایل <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> را انتخاب کنید. سایر فایل‌های GGUF پشتیبانی نمی‌شوند.</string>
     <string name="ai_download_text_model">دریافت مدل متنی Qwen</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">سبک نوشتن</string>
     <string name="ai_text_style_name">نام (۱ تا ۴۰ نویسه)</string>
     <string name="ai_text_style_instruction">دستور سبک (حداکثر ۴۰۹۶ بایت UTF-8)</string>
-    <string name="ai_text_preferences">تنظیمات متن</string>
     <string name="ai_text_model_license">مجوز Apache-2.0</string>
     <string name="read_aloud_title">خواندن با صدای بلند</string>
     <string name="read_aloud_start">خواندن با صدای بلند</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">فقط انگلیسی. بدون تشخیص زبان.</string>
     <string name="ai_english_fast_disclosure">حجم دریافت: %1$s. حجم پس از نصب: %2$s. منبع: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. میزبان نشانی IP شما را می‌بیند، نه صدای شما را. نصب، رونویسی را فعال نمی‌کند.</string>
     <string name="ai_download_voice_model">دریافت <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">پیشنهادی · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">دریافت</string>
     <string name="ai_import">وارد کردن</string>
-    <string name="ai_using_model">فعال · %1$s</string>
     <string name="ai_use_and_enable">استفاده و فعال‌سازی</string>
     <string name="ai_not_now">فعلاً نه</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%1$d از %2$d</string>
     <string name="photo_album_viewer_origin">عکس %1$d از %2$d · %3$s</string>
     <string name="photo_album_viewer_load">بارگیری از %1$s</string>
+    <string name="ai_catalog_disclosure">تازه‌سازی مستقیماً به GitHub وصل می‌شود. GitHub نشانی IP شما را می‌بیند، نه مشخصات دستگاهتان را.</string>
+    <string name="ai_catalog_failed">تأیید به‌روزرسانی ممکن نبود. فهرست آفلاین نمایش داده می‌شود.</string>
+    <string name="ai_catalog_verified">فهرست تأیید شد.</string>
+    <string name="ai_catalog_slow">ممکن است روی این دستگاه کند باشد.</string>
 </resources>

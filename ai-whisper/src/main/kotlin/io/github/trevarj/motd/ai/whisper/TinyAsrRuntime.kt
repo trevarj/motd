@@ -91,7 +91,7 @@ public object TinyAsrRuntime {
     public suspend fun dictate(
         chunks: Flow<ShortArray>,
         cpuThreads: Int,
-        onUpdate: (TinyAsrDictationUpdate) -> Unit,
+        onUpdate: (DictationUpdate) -> Unit,
     ): String =
         withContext(Dispatchers.IO) {
             val transcript = TinyAsrDictationTranscript()

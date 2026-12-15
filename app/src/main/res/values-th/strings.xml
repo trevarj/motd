@@ -1142,15 +1142,12 @@
     <string name="labs_feed_section">ฟีด</string>
     <string name="labs_global_feed">ฟีดรวม</string>
     <string name="labs_global_feed_desc">รวมทุกช่องและข้อความส่วนตัวไว้ในฟีดเดียว เปิดได้จากแผงเลื่อนหรือรายการแชท ปิดไว้โดยค่าเริ่มต้น</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">ถอดเสียงและใช้เครื่องมือข้อความในเครื่อง ปิดไว้โดยค่าเริ่มต้น</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">การถอดเสียงและเครื่องมือข้อความทำงานบนอุปกรณ์นี้ ระบบไม่อัปโหลดเสียงหรือข้อความร่างไปประมวลผลด้วย AI การตั้งค่าโมเดลจะติดต่อ Hugging Face เฉพาะเมื่อคุณสั่งดาวน์โหลด</string>
-    <string name="ai_model_library">คลังโมเดล</string>
+    <string name="labs_ai">AI ในอุปกรณ์</string>
+    <string name="labs_ai_desc">การเขียนตามคำบอก · ถอดเสียงพูด · การแก้ไขด้วย AI</string>
+    <string name="ai_labs_title">AI ในอุปกรณ์</string>
+    <string name="ai_local_disclosure">เสียงและข้อความจะประมวลผลในอุปกรณ์นี้ และจะดาวน์โหลดโมเดลเมื่อคุณร้องขอเท่านั้น</string>
+    <string name="ai_model_library">จัดการโมเดล</string>
     <string name="ai_model_library_summary">ตั้งค่า Whisper สำหรับถอดเสียงและ Qwen สำหรับเครื่องมือข้อความในเครื่อง</string>
-    <plurals name="ai_model_count">
-        <item quantity="other">นำเข้าแล้ว %1$d โมเดล</item>
-    </plurals>
     <string name="audio_download_and_play">ดาวน์โหลดและเล่นเสียง</string>
     <string name="audio_cancel_loading">ยกเลิกการโหลดเสียง</string>
     <string name="voice_message_title">ข้อความเสียง</string>
@@ -1160,8 +1157,23 @@
     <string name="voice_message_encrypted">เข้ารหัสแล้ว</string>
     <string name="voice_message_file_details">รายละเอียดไฟล์</string>
     <string name="voice_message_hide_file_details">ซ่อนรายละเอียดไฟล์</string>
+    <string name="ai_dictation">การเขียนตามคำบอก</string>
+    <string name="ai_dictation_summary">พูดเพื่อเขียนฉบับร่าง</string>
+    <string name="ai_nemotron_summary">32 รูปแบบภาษา · ใช้ RAM ประมาณ 1 GB</string>
+    <string name="ai_dictation_instruction">กดไมโครโฟนเขียนตามคำบอกในช่องข้อความค้างไว้เพื่อเขียนฉบับร่าง</string>
+    <string name="ai_model_settings">โมเดลและการตั้งค่า</string>
+    <string name="ai_model">โมเดล</string>
+    <string name="ai_writing">การเขียน</string>
+    <string name="ai_available">พร้อมใช้</string>
+    <string name="ai_use_model">ใช้โมเดล</string>
+    <string name="ai_switch_model">เปลี่ยนโมเดล</string>
+    <string name="ai_in_use">กำลังใช้งาน</string>
+    <string name="ai_review_settings">ตรวจสอบการตั้งค่า</string>
+    <string name="ai_shared_threads">การเขียนตามคำบอกและการถอดเสียงใช้การตั้งค่าเธรด CPU ร่วมกัน</string>
+    <string name="ai_transcript_warning">การดำเนินการนี้จะล้างข้อความถอดเสียงที่บันทึกไว้</string>
+    <string name="ai_installed_count">ติดตั้งแล้ว: %1$d</string>
     <string name="ai_transcription">ถอดเสียงพูด</string>
-    <string name="ai_transcription_summary">ถอดข้อความเสียงในเครื่องเมื่อคุณสั่ง</string>
+    <string name="ai_transcription_summary">อ่านข้อความเสียงเป็นตัวอักษร</string>
     <string name="voice_transcription_title">ถอดเสียงในเครื่อง</string>
     <string name="voice_transcription_setup">เลือกโมเดลในฟีเจอร์ทดลอง &gt; AI เพื่อถอดข้อความเสียงในเครื่อง</string>
     <string name="voice_transcription_start">ถอดเสียงในเครื่อง</string>
@@ -1199,14 +1211,12 @@
     <string name="voice_transcription_error_inference">โมเดลในเครื่องถอดเสียงนี้ไม่ได้</string>
     <string name="voice_transcription_error_runtime">ระบบประมวลผลการถอดเสียงในเครื่องทำงานไม่สำเร็จ</string>
     <string name="voice_transcription_error_cache">แคชข้อความถอดเสียงในเครื่องไม่พร้อมใช้งาน</string>
-    <string name="ai_active_model_ready">พร้อมใช้กับฟีเจอร์ในเครื่องนี้</string>
-    <string name="ai_model_setup_required">เลือกและตั้งค่าโมเดลในเครื่องที่รองรับก่อน</string>
     <string name="ai_choose_active_model">เลือกโมเดลที่จะใช้</string>
     <string name="ai_advanced_settings">การตั้งค่าขั้นสูง</string>
     <string name="ai_advanced_settings_summary">การตั้งค่ารู้จำเสียงของโมเดลนี้</string>
     <string name="ai_show">แสดง</string>
     <string name="ai_hide">ซ่อน</string>
-    <string name="ai_storage_section">แคชข้อความถอดเสียง</string>
+    <string name="ai_storage_section">ข้อความถอดเสียงที่บันทึกไว้</string>
     <string name="ai_clear_caches">ล้างข้อความถอดเสียง</string>
     <string name="ai_clearing_caches">กำลังล้างข้อความถอดเสียง…</string>
     <string name="ai_clear_caches_summary">ลบแคชข้อความที่ถอดเสียงเสร็จแล้ว โดยเก็บโมเดลที่นำเข้าและการตั้งค่าการถอดเสียงไว้</string>
@@ -3358,8 +3368,8 @@
     <string name="gesture_icon_power">ปุ่มเปิดปิด</string>
     <string name="gesture_icon_link">ลิงก์</string>
     <string name="gesture_icon_more">เพิ่มเติม</string>
-    <string name="ai_text_tools">เครื่องมือข้อความในช่องพิมพ์</string>
-    <string name="ai_text_tools_summary">ทดลองแก้ไข ปรับสำนวน และแปลข้อความในอุปกรณ์ ตรวจสอบผลลัพธ์ก่อนใช้ เพราะข้อเท็จจริงและรูปแบบอาจเปลี่ยนไป</string>
+    <string name="ai_text_tools">การแก้ไขด้วย AI</string>
+    <string name="ai_text_tools_summary">แก้ไข เรียบเรียงใหม่ และแปล</string>
     <string name="ai_import_text_model">นำเข้าโมเดลข้อความ Qwen</string>
     <string name="ai_import_text_model_summary">เลือกไฟล์ <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> ให้ตรงชื่อนี้ ไม่รองรับไฟล์ GGUF อื่น</string>
     <string name="ai_download_text_model">ดาวน์โหลดโมเดลข้อความ Qwen</string>
@@ -3402,7 +3412,6 @@
     <string name="ai_text_writing_style">สำนวนการเขียน</string>
     <string name="ai_text_style_name">ชื่อ (1–40 อักขระ)</string>
     <string name="ai_text_style_instruction">คำสั่งกำหนดสำนวน (สูงสุด 4096 ไบต์ใน UTF-8)</string>
-    <string name="ai_text_preferences">การตั้งค่าข้อความ</string>
     <string name="ai_text_model_license">ใบอนุญาต Apache-2.0</string>
     <string name="read_aloud_title">ตัวอ่านออกเสียง TTS</string>
     <string name="read_aloud_start">ตัวอ่านออกเสียง TTS</string>
@@ -3715,10 +3724,8 @@
     <string name="ai_english_fast_summary">รองรับเฉพาะภาษาอังกฤษ ไม่มีการตรวจจับภาษา</string>
     <string name="ai_english_fast_disclosure">ขนาดดาวน์โหลด: %1$s ขนาดหลังติดตั้ง: %2$s แหล่งที่มา: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g> โฮสต์จะเห็นที่อยู่ IP ของคุณ แต่จะไม่ได้รับเสียงของคุณ การติดตั้งจะไม่เปิดใช้งานการถอดเสียง</string>
     <string name="ai_download_voice_model">ดาวน์โหลด <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">แนะนำ · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">ดาวน์โหลด</string>
     <string name="ai_import">นำเข้า</string>
-    <string name="ai_using_model">เปิดอยู่ · %1$s</string>
     <string name="ai_use_and_enable">ใช้โมเดลและเปิดเครื่องมือ</string>
     <string name="ai_not_now">ไว้ทีหลัง</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3786,4 +3793,8 @@
     <string name="photo_album_viewer_position">%1$d จาก %2$d</string>
     <string name="photo_album_viewer_origin">รูปที่ %1$d จาก %2$d รูป · %3$s</string>
     <string name="photo_album_viewer_load">โหลดจาก %1$s</string>
+    <string name="ai_catalog_disclosure">การรีเฟรชจะเชื่อมต่อกับ GitHub โดยตรง GitHub จะเห็นที่อยู่ IP ของคุณ แต่ไม่เห็นข้อมูลจำเพาะของอุปกรณ์</string>
+    <string name="ai_catalog_failed">ตรวจสอบการอัปเดตไม่ได้ กำลังแสดงแค็ตตาล็อกออฟไลน์</string>
+    <string name="ai_catalog_verified">ตรวจสอบแค็ตตาล็อกแล้ว</string>
+    <string name="ai_catalog_slow">อาจทำงานช้าบนอุปกรณ์นี้</string>
 </resources>

@@ -14,7 +14,11 @@ import io.github.trevarj.motd.ai.AiModelRecord
 import io.github.trevarj.motd.ai.AiSetupPreview
 import io.github.trevarj.motd.ai.AiTranscriptCache
 import io.github.trevarj.motd.ai.AiTranscriptionSettingsRecord
+import io.github.trevarj.motd.ai.NEMOTRON_METADATA
 import io.github.trevarj.motd.ai.TranscriptionSettings
+import io.github.trevarj.motd.ai.WhisperCatalogModel
+import io.github.trevarj.motd.ai.WhisperCatalogState
+import io.github.trevarj.motd.ai.WhisperDevice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -128,6 +132,153 @@ class AiLabsViewModelTest {
         }
 
     @Test
+    fun `catalog setup requires an available model and keeps the reviewed pin across refresh and retry`() =
+        withTestMain {
+            val voice = AiFeature.TRANSCRIPTION
+            val active = model('a')
+            val next = model('b')
+            val persisted =
+                MutableStateFlow(
+                    AiLabsState(
+                        models = listOf(active),
+                        assignments = listOf(AiFeatureAssignment(voice, active.id)),
+                        enabledFeatures = setOf(voice),
+                        transcriptionSettings = listOf(AiTranscriptionSettingsRecord(active.id, TranscriptionSettings())),
+                    ),
+                )
+            val tiny = WhisperCatalogModel("ggml-tiny-q5_1.bin", "1".repeat(40), next.sizeBytes, next.id, 1536, 3072)
+            val small = tiny.copy(file = "ggml-small-q5_1.bin", sha256 = "c".repeat(64), minimumRamMiB = 3072)
+            val device = WhisperDevice(listOf("arm64-v8a"), 2L shl 30, Long.MAX_VALUE)
+            var transfers = 0
+            val vm =
+                AiLabsViewModel(
+                    calls(
+                        persisted,
+                        clearCaches = { error("Installation must not invalidate transcripts") },
+                        catalog = { refresh ->
+                            if (refresh) WhisperCatalogState(2, listOf(small), device) else WhisperCatalogState(1, listOf(tiny, small), device)
+                        },
+                        preview = { selected ->
+                            assertEquals(tiny, selected)
+                            Result.success(AiSetupPreview(tiny.file, tiny.bytes, Long.MAX_VALUE, 4))
+                        },
+                        download = { selected ->
+                            assertEquals(tiny, selected)
+                            transfers++
+                            if (transfers == 1) Result.failure(IOException("interrupted")) else Result.success(next)
+                        },
+                    ),
+                )
+            backgroundScope.launch { vm.state.collect {} }
+            vm.loadWhisperCatalog(false)
+            runCurrent()
+            vm.reviewWhisper(small)
+            runCurrent()
+            assertNull(vm.state.value.setup)
+            vm.reviewWhisper(tiny)
+            runCurrent()
+            assertEquals(tiny, (vm.state.value.setup as AiSetup.Review).whisper)
+            assertEquals(0, transfers)
+            vm.loadWhisperCatalog(true)
+            runCurrent()
+            vm.confirmSetup()
+            runCurrent()
+            assertTrue(vm.state.value.setup is AiSetup.Failed)
+            vm.retrySetup()
+            runCurrent()
+            assertEquals(1, transfers)
+            vm.confirmSetup()
+            runCurrent()
+            assertEquals(2, transfers)
+            assertEquals(AiSetup.Installed(voice, next), vm.state.value.setup)
+            assertEquals(
+                active,
+                vm.state.value
+                    .feature(voice)
+                    .assignedModel,
+            )
+            assertTrue(
+                vm.state.value
+                    .feature(voice)
+                    .enabled,
+            )
+        }
+
+    @Test
+    fun `multilingual dictation install is reviewed separately and never clears voice transcripts`() =
+        withTestMain {
+            val pack =
+                model('d').copy(
+                    format = AiModelFormat.NEMOTRON_GGUF,
+                    capabilities = setOf(AiModelCapability.DICTATION),
+                    metadata = NEMOTRON_METADATA,
+                )
+            val voice = model('a')
+            val persisted =
+                MutableStateFlow(
+                    AiLabsState(
+                        models = listOf(voice),
+                        assignments = listOf(AiFeatureAssignment(AiFeature.TRANSCRIPTION, voice.id)),
+                        enabledFeatures = setOf(AiFeature.TRANSCRIPTION),
+                        transcriptionSettings = listOf(AiTranscriptionSettingsRecord(voice.id, TranscriptionSettings())),
+                    ),
+                )
+            var transfers = 0
+            val vm =
+                AiLabsViewModel(
+                    calls(
+                        persisted,
+                        clearCaches = { error("Dictation must not invalidate saved transcripts") },
+                        preview = { Result.success(AiSetupPreview(pack.displayName, pack.sizeBytes, Long.MAX_VALUE, 4)) },
+                        download = {
+                            transfers++
+                            persisted.value =
+                                persisted.value.copy(
+                                    models = listOf(voice, pack),
+                                    transcriptionSettings = persisted.value.transcriptionSettings + AiTranscriptionSettingsRecord(pack.id, TranscriptionSettings()),
+                                )
+                            Result.success(pack)
+                        },
+                    ),
+                )
+            backgroundScope.launch { vm.state.collect {} }
+            vm.reviewSetup(AiFeature.DICTATION, null)
+            runCurrent()
+            assertFalse((vm.state.value.setup as AiSetup.Review).englishFast)
+            assertEquals(0, transfers)
+            vm.confirmSetup()
+            runCurrent()
+            assertEquals(1, transfers)
+            assertEquals(AiSetup.Installed(AiFeature.DICTATION, pack), vm.state.value.setup)
+            assertFalse(
+                vm.state.value
+                    .feature(AiFeature.DICTATION)
+                    .enabled,
+            )
+            assertEquals(
+                listOf(pack),
+                vm.state.value
+                    .feature(AiFeature.DICTATION)
+                    .selectableModels,
+            )
+            assertEquals(
+                listOf(voice),
+                vm.state.value
+                    .feature(AiFeature.TRANSCRIPTION)
+                    .selectableModels,
+            )
+            vm.assignModel(AiFeature.DICTATION, pack.id, enable = true)
+            vm.deleteModel(pack.id)
+            runCurrent()
+            assertNull(vm.state.value.setup)
+            assertTrue(
+                vm.state.value
+                    .feature(AiFeature.TRANSCRIPTION)
+                    .enabled,
+            )
+        }
+
+    @Test
     fun `English Fast uses its own download only after consent and leaves Whisper assigned`() =
         withTestMain {
             val voice = AiFeature.TRANSCRIPTION
@@ -155,7 +306,7 @@ class AiLabsViewModelTest {
                     ),
                 )
             backgroundScope.launch { vm.state.collect {} }
-            vm.reviewEnglishFastDownload()
+            vm.reviewEnglishFastDownload(voice)
             runCurrent()
             assertEquals(0, transfers)
             vm.confirmSetup()
@@ -163,6 +314,44 @@ class AiLabsViewModelTest {
             assertEquals(AiSetup.Installed(voice, tiny), vm.state.value.setup)
             assertEquals(1, transfers)
             assertEquals(assignment, persisted.value.assignments.single())
+        }
+
+    @Test
+    fun `retry rechecks Dictation space and requires fresh confirmation without enabling either tool`() =
+        withTestMain {
+            val persisted = MutableStateFlow(AiLabsState())
+            var previews = 0
+            var transfers = 0
+            val vm =
+                AiLabsViewModel(
+                    calls(
+                        persisted,
+                        clearCaches = { error("No transcript invalidation during setup") },
+                        englishFastPreview = {
+                            previews++
+                            Result.success(AiSetupPreview("TinyASR", 100, if (previews == 1) 104 else 103, 4))
+                        },
+                        englishFastDownload = {
+                            transfers++
+                            Result.failure(IOException("interrupted"))
+                        },
+                    ),
+                )
+            backgroundScope.launch { vm.state.collect {} }
+            vm.reviewEnglishFastDownload(AiFeature.DICTATION)
+            runCurrent()
+            vm.confirmSetup()
+            runCurrent()
+            val failure = vm.state.value.setup as AiSetup.Failed
+            assertEquals(AiFeature.DICTATION, failure.review.feature)
+            vm.retrySetup()
+            runCurrent()
+            val review = vm.state.value.setup as AiSetup.Review
+            assertFalse(review.preview!!.hasSpace)
+            vm.confirmSetup()
+            runCurrent()
+            assertEquals(1, transfers)
+            assertTrue(persisted.value.enabledFeatures.isEmpty())
         }
 
     @Test
@@ -218,7 +407,9 @@ class AiLabsViewModelTest {
             cache.put(key, "completed transcript")
 
             vm.setFeatureEnabled(AiFeature.TEXT_TOOLS, enabled = false)
-            vm.useAndEnable(AiFeature.TEXT_TOOLS, "d".repeat(64))
+            vm.assignModel(AiFeature.TEXT_TOOLS, "d".repeat(64), enable = true)
+            vm.setFeatureEnabled(AiFeature.DICTATION, enabled = false)
+            vm.assignModel(AiFeature.DICTATION, "e".repeat(64), enable = false)
             vm.deleteModel("d".repeat(64))
             vm.upsertCustomStyle(
                 io.github.trevarj.motd.ai
@@ -238,7 +429,7 @@ class AiLabsViewModelTest {
             runCurrent()
             assertEquals("completed transcript", cache.get(key))
             vm.setFeatureEnabled(AiFeature.TRANSCRIPTION, enabled = true)
-            vm.useAndEnable(AiFeature.TRANSCRIPTION, speech.id)
+            vm.assignModel(AiFeature.TRANSCRIPTION, speech.id, enable = true)
             runCurrent()
             assertEquals("completed transcript", cache.get(key))
 
@@ -247,7 +438,7 @@ class AiLabsViewModelTest {
             assertNull(cache.get(key))
 
             cache.put(key, "completed transcript")
-            vm.useAndEnable(AiFeature.TRANSCRIPTION, "c".repeat(64))
+            vm.assignModel(AiFeature.TRANSCRIPTION, "c".repeat(64), enable = false)
             runCurrent()
             assertNull(cache.get(key))
 
@@ -285,7 +476,7 @@ class AiLabsViewModelTest {
             cache.put(key, "completed transcript")
             try {
                 vm.setFeatureEnabled(AiFeature.TRANSCRIPTION, enabled = false)
-                vm.useAndEnable(AiFeature.TRANSCRIPTION, "c".repeat(64))
+                vm.assignModel(AiFeature.TRANSCRIPTION, "c".repeat(64), enable = true)
                 vm.setCacheTranscripts(false)
                 vm.deleteModel(speech.id)
                 runCurrent()
@@ -311,20 +502,22 @@ class AiLabsViewModelTest {
         persisted: MutableStateFlow<AiLabsState>,
         clearCaches: suspend () -> Result<Unit>,
         mutationResult: Result<Unit> = Result.success(Unit),
-        preview: suspend () -> Result<AiSetupPreview> = { error("Unexpected preview") },
-        download: suspend () -> Result<AiModelRecord> = { error("Unexpected download") },
+        preview: suspend (WhisperCatalogModel?) -> Result<AiSetupPreview> = { error("Unexpected preview") },
+        download: suspend (WhisperCatalogModel?) -> Result<AiModelRecord> = { error("Unexpected download") },
+        catalog: suspend (Boolean) -> WhisperCatalogState = { error("Unexpected catalog access") },
         englishFastPreview: suspend () -> Result<AiSetupPreview> = { error("Unexpected English Fast preview") },
         englishFastDownload: suspend () -> Result<AiModelRecord> = { error("Unexpected English Fast download") },
     ) = AiLabsCalls(
         persistedState = persisted,
         setFeatureEnabled = { _, _ -> mutationResult },
         importModel = { _, _ -> Result.failure(IllegalStateException("unused")) },
-        useAndEnable = { _, _ -> mutationResult },
+        assignModel = { _, _, _ -> mutationResult },
         updateTranscriptionSettings = { _, _ -> mutationResult },
         deleteModel = { mutationResult },
         clearCaches = clearCaches,
-        previewSetup = { _, _ -> preview() },
-        downloadModel = { download() },
+        previewSetup = { _, _, whisper -> preview(whisper) },
+        downloadModel = { _, whisper -> download(whisper) },
+        loadWhisperCatalog = catalog,
         setCacheTranscripts = { mutationResult },
         upsertCustomStyle = { mutationResult },
         deleteCustomStyle = { mutationResult },

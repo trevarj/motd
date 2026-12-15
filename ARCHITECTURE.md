@@ -1,9 +1,10 @@
 # Architecture
 
-motd has four Gradle modules: `:app` is the Android application, `:irc` is a
-pure-JVM IRC engine with no Android dependencies, `:ai-whisper` isolates
-the source-built Android voice-transcription runtime, and `:ai-text` contains
-the source-built CPU text engine. Native modules have no download API
+`:app` is the Android application and `:irc` is a pure-JVM IRC engine with
+no Android dependencies. `:ai-whisper` isolates Whisper and TinyASR,
+`:ai-nemotron` contains the multilingual dictation runtime with its own
+private GGML, and `:ai-text` contains the source-built CPU text engine.
+Native modules have no download API
 and do not bundle model weights; the text engine also has a host smoke runner.
 
 ```mermaid

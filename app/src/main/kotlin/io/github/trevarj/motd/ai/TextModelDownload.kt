@@ -10,6 +10,7 @@ import java.net.URI
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipException
 import javax.net.ssl.HttpsURLConnection
+import io.github.trevarj.motd.ai.nemotron.BuildConfig as NemotronConfig
 
 internal data class AiModelIntegrity(
     val sizeBytes: Long,
@@ -27,6 +28,7 @@ internal data class AiModelArtifact(
 
     companion object {
         val Qwen = AiModelArtifact(BuildConfig.TEXT_MODEL_URL, BuildConfig.TEXT_MODEL_BYTES, BuildConfig.TEXT_MODEL_SHA256)
+        val Nemotron = AiModelArtifact(NemotronConfig.NEMOTRON_MODEL_URL, NemotronConfig.NEMOTRON_MODEL_BYTES, NemotronConfig.NEMOTRON_MODEL_SHA256)
         val WhisperBase =
             AiModelArtifact(
                 "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",

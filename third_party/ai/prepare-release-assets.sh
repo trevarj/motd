@@ -22,12 +22,13 @@ fail() {
 [[ "$release_tag" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid release tag"
 [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || fail "invalid repository slug"
 
-for required in awk find git grep gzip install mkdir mktemp mv rm sha256sum tar; do
+for required in awk find git grep gzip install mkdir mktemp mv rm sha256sum sort tar xargs; do
   command -v "$required" >/dev/null || fail "missing required command: $required"
 done
 
 root_inputs=(
   ai-whisper
+  ai-nemotron
   ai-text
   third_party/ai
   settings.gradle.kts
@@ -49,6 +50,9 @@ git -C "$root_dir" diff --cached --quiet HEAD -- "${root_inputs[@]}" || fail "AI
 source "$lock_file"
 for required in WHISPER_REPOSITORY WHISPER_COMMIT WHISPER_LICENSE WHISPER_LICENSE_FILE \
   TINYASR_REPOSITORY TINYASR_COMMIT TINYASR_LICENSE TINYASR_LICENSE_FILE TINYASR_RUST_VERSION TINYASR_SOURCE_SHA256 \
+  TRANSCRIBE_REPOSITORY TRANSCRIBE_COMMIT TRANSCRIBE_LICENSE TRANSCRIBE_SOURCE_SHA256 TRANSCRIBE_CPU_TREE_SHA256 TRANSCRIBE_GGML_COMMIT \
+  NEMOTRON_MODEL_REPOSITORY NEMOTRON_MODEL_REVISION NEMOTRON_MODEL_FILE NEMOTRON_MODEL_BYTES NEMOTRON_MODEL_SHA256 NEMOTRON_MODEL_LICENSE \
+  NEMOTRON_CHECKPOINT NEMOTRON_CHECKPOINT_REVISION \
   ANDROID_NDK_VERSION CMAKE_VERSION LLAMA_REPOSITORY LLAMA_COMMIT LLAMA_LICENSE LLAMA_LICENSE_FILE \
   TEXT_MODEL_REPOSITORY TEXT_MODEL_REVISION TEXT_MODEL_FILE TEXT_MODEL_BYTES TEXT_MODEL_SHA256 TEXT_MODEL_LICENSE; do
   [[ -n "${!required:-}" ]] || fail "source.lock does not define $required"
@@ -63,6 +67,11 @@ done
 [[ "$TINYASR_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "invalid tinyasr source checksum"
 [[ "$TINYASR_LICENSE_FILE" == third_party/ai/tinyasr/LICENSE && -f "$root_dir/$TINYASR_LICENSE_FILE" ]] || \
   fail "tinyasr license is missing"
+[[ "$TRANSCRIBE_COMMIT" =~ ^[0-9a-f]{40}$ && "$TRANSCRIBE_GGML_COMMIT" =~ ^[0-9a-f]{40}$ &&
+   "$TRANSCRIBE_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ && "$TRANSCRIBE_LICENSE" == MIT ]] || fail "invalid transcribe.cpp pin"
+[[ "$NEMOTRON_MODEL_REVISION" =~ ^[0-9a-f]{40}$ && "$NEMOTRON_CHECKPOINT_REVISION" =~ ^[0-9a-f]{40}$ &&
+   "$NEMOTRON_MODEL_BYTES" =~ ^[1-9][0-9]*$ && "$NEMOTRON_MODEL_SHA256" =~ ^[0-9a-f]{64}$ &&
+   "$NEMOTRON_MODEL_LICENSE" == OpenMDW-1.1 ]] || fail "invalid Nemotron model pin"
 verify_source() {
   local name="$1" relative="$2" expected_commit="$3" expected_repository="$4" license_file="$5"
   local source_dir="$root_dir/$relative" actual_commit parent_commit configured_repository first_line
@@ -120,7 +129,7 @@ copy_tracked() {
 }
 
 copy_tracked "$root_dir" "$package_dir" \
-  ai-whisper ai-text third_party/ai THIRD_PARTY_NOTICES.md docs/fdroid.md \
+  ai-whisper ai-nemotron ai-text third_party/ai THIRD_PARTY_NOTICES.md docs/fdroid.md \
   settings.gradle.kts build.gradle.kts app/build.gradle.kts gradle/libs.versions.toml gradle.properties flake.nix flake.lock
 copy_tracked "$root_dir/third_party/whisper.cpp/source" "$package_dir/third_party/whisper.cpp/source" .
 copy_tracked "$root_dir/third_party/llama.cpp/source" "$package_dir/third_party/llama.cpp/source" .
@@ -140,6 +149,20 @@ tinyasr-license=${TINYASR_LICENSE}
 tinyasr-license-sha256=${tinyasr_license_sha256}
 tinyasr-upstream-archive-sha256=${TINYASR_SOURCE_SHA256}
 tinyasr-rust-version=${TINYASR_RUST_VERSION}
+transcribe-repository=${TRANSCRIBE_REPOSITORY}
+transcribe-commit=${TRANSCRIBE_COMMIT}
+transcribe-ggml-commit=${TRANSCRIBE_GGML_COMMIT}
+transcribe-license=${TRANSCRIBE_LICENSE}
+transcribe-upstream-archive-sha256=${TRANSCRIBE_SOURCE_SHA256}
+transcribe-cpu-tree-sha256=${TRANSCRIBE_CPU_TREE_SHA256}
+nemotron-model-repository=${NEMOTRON_MODEL_REPOSITORY}
+nemotron-model-revision=${NEMOTRON_MODEL_REVISION}
+nemotron-model-file=${NEMOTRON_MODEL_FILE}
+nemotron-model-bytes=${NEMOTRON_MODEL_BYTES}
+nemotron-model-sha256=${NEMOTRON_MODEL_SHA256}
+nemotron-model-license=${NEMOTRON_MODEL_LICENSE}
+nemotron-checkpoint=${NEMOTRON_CHECKPOINT}
+nemotron-checkpoint-revision=${NEMOTRON_CHECKPOINT_REVISION}
 llama-repository=${LLAMA_REPOSITORY}
 llama-commit=${LLAMA_COMMIT}
 llama-license=${LLAMA_LICENSE}
@@ -174,6 +197,15 @@ while IFS= read -r -d '' candidate; do
   fi
 done < <(find "$package_dir" -depth \( -type f -o -type l -o -type d \) -print0)
 
+# Verify what is actually going to ship (including all enabled CPU sources,
+# vendor license grants and upstream patches), not just the working tree.
+(
+  cd "$package_dir/third_party/ai/transcribe"
+  grep -Fqx "sha:  $TRANSCRIBE_GGML_COMMIT" ggml/UPSTREAM || fail "unexpected transcribe.cpp ggml pin"
+  digest="$(find . -type f -printf '%P\0' | sort -z | xargs -0 sha256sum | sha256sum)"
+  [[ "${digest%% *}" == "$TRANSCRIBE_CPU_TREE_SHA256" ]] || fail "transcribe.cpp CPU source package does not match source.lock"
+)
+
 archive_name="${package_name}.tar.gz"
 outer_tar="$work_dir/${package_name}.tar"
 archive_tmp="$work_dir/$archive_name"
@@ -202,6 +234,14 @@ for required_entry in \
   "$package_name/third_party/ai/tinyasr/Cargo.lock" \
   "$package_name/third_party/ai/tinyasr/include/tinyasr.h" \
   "$package_name/third_party/ai/tinyasr/src/lib.rs" \
+  "$package_name/ai-nemotron/build.gradle.kts" \
+  "$package_name/ai-nemotron/src/main/cpp/CMakeLists.txt" \
+  "$package_name/ai-nemotron/src/main/cpp/nemotron_jni.cpp" \
+  "$package_name/ai-nemotron/src/main/kotlin/io/github/trevarj/motd/ai/nemotron/NemotronRuntime.kt" \
+  "$package_name/third_party/ai/transcribe/LICENSE" \
+  "$package_name/third_party/ai/transcribe/THIRD-PARTY-LICENSES.md" \
+  "$package_name/third_party/ai/transcribe/ggml/LICENSE" \
+  "$package_name/third_party/ai/transcribe/include/transcribe.h" \
   "$package_name/third_party/llama.cpp/source/LICENSE" \
   "$package_name/third_party/llama.cpp/source/include/llama.h" \
   "$package_name/third_party/ai/patches/llama-build-info.cmake" \
@@ -225,7 +265,7 @@ cat >> "$notice_path" <<EOF
 
 ## Release-specific AI source provenance: ${release_tag}
 
-- Pinned Whisper, tinyasr, and llama/GGML sources: [${archive_name}](${source_url})
+- Pinned Whisper, tinyasr, transcribe.cpp and llama/GGML sources: [${archive_name}](${source_url})
 - AI source archive SHA-256: \`${source_sha256}\`
 
 The archive contains the enabled runtime sources and retained upstream/vendor
@@ -237,11 +277,11 @@ EOF
 
 cat >> "$compliance_path" <<EOF
 
-The optional local AI runtimes use source-built Whisper, tinyasr, and llama/GGML.
+The optional local AI runtimes use source-built Whisper, tinyasr, transcribe.cpp and llama/GGML.
 Their [source archive](${source_url}) (SHA-256: \`${source_sha256}\`) includes
 enabled sources and upstream licenses, wrappers and pinned build settings.
-It contains no model weights; the Qwen artifact identity and Apache-2.0 provenance
-are recorded separately. Downloaded model retraining/regeneration is not part of
+It contains no model weights; the Qwen (Apache-2.0) and Nemotron (OpenMDW-1.1)
+artifact identities are recorded separately. Downloaded model retraining/regeneration is not part of
 this native-runtime corresponding-source claim.
 EOF
 

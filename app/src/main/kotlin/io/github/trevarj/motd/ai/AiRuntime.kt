@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.ai
 
-import io.github.trevarj.motd.ai.whisper.TinyAsrDictationUpdate
+import io.github.trevarj.motd.ai.nemotron.NemotronRuntime
+import io.github.trevarj.motd.ai.whisper.DictationUpdate
 import io.github.trevarj.motd.ai.whisper.TinyAsrRuntime
 import io.github.trevarj.motd.ai.whisper.TranscriptionRequest
 import io.github.trevarj.motd.ai.whisper.WhisperAudioException
@@ -69,8 +70,8 @@ interface SpeechModelRuntime {
 
     suspend fun dictate(
         chunks: Flow<ShortArray>,
-        cpuThreads: Int,
-        onUpdate: (TinyAsrDictationUpdate) -> Unit,
+        settings: TranscriptionSettings,
+        onUpdate: (DictationUpdate) -> Unit,
     ): String
 
     fun unload()
@@ -80,25 +81,36 @@ interface SpeechModelRuntime {
 class LocalSpeechModelRuntime
     @Inject
     constructor() : SpeechModelRuntime {
-        private var usesTinyAsr = false
+        private var format = AiModelFormat.WHISPER_GGML
 
         override suspend fun inspect(
             modelFile: File,
             capability: AiModelCapability,
         ): AiModelMetadata =
             speechCall {
-                usesTinyAsr = TinyAsrRuntime.isModel(modelFile)
-                if (usesTinyAsr) {
-                    TinyAsrRuntime.load(modelFile)
-                    AiModelMetadata(
-                        architecture = TINYASR_ARCHITECTURE,
-                        quantization = "int4",
-                        maximumAudioSeconds = TinyAsrRuntime.MAX_AUDIO_SECONDS,
-                        maximumCpuThreads = TinyAsrRuntime.MAX_THREADS,
-                        isMultilingual = false,
-                    )
-                } else {
-                    WhisperRuntime.inspect(modelFile).toMetadata()
+                when {
+                    capability == AiModelCapability.DICTATION -> {
+                        format = AiModelFormat.NEMOTRON_GGUF
+                        NemotronRuntime.load(modelFile)
+                        NEMOTRON_METADATA
+                    }
+
+                    TinyAsrRuntime.isModel(modelFile) -> {
+                        format = AiModelFormat.TINYASR_ENGLISH
+                        TinyAsrRuntime.load(modelFile)
+                        AiModelMetadata(
+                            architecture = TINYASR_ARCHITECTURE,
+                            quantization = "int4",
+                            maximumAudioSeconds = TinyAsrRuntime.MAX_AUDIO_SECONDS,
+                            maximumCpuThreads = TinyAsrRuntime.MAX_THREADS,
+                            isMultilingual = false,
+                        )
+                    }
+
+                    else -> {
+                        format = AiModelFormat.WHISPER_GGML
+                        WhisperRuntime.inspect(modelFile).toMetadata()
+                    }
                 }
             }
 
@@ -108,8 +120,22 @@ class LocalSpeechModelRuntime
             tinyAsrOnly: Boolean,
         ) {
             speechCall {
-                usesTinyAsr = tinyAsrOnly || TinyAsrRuntime.isModel(modelFile)
-                if (usesTinyAsr) TinyAsrRuntime.load(modelFile) else WhisperRuntime.load(modelFile)
+                when {
+                    capability == AiModelCapability.DICTATION -> {
+                        format = AiModelFormat.NEMOTRON_GGUF
+                        NemotronRuntime.load(modelFile)
+                    }
+
+                    tinyAsrOnly || TinyAsrRuntime.isModel(modelFile) -> {
+                        format = AiModelFormat.TINYASR_ENGLISH
+                        TinyAsrRuntime.load(modelFile)
+                    }
+
+                    else -> {
+                        format = AiModelFormat.WHISPER_GGML
+                        WhisperRuntime.load(modelFile)
+                    }
+                }
             }
         }
 
@@ -120,7 +146,8 @@ class LocalSpeechModelRuntime
         ): String =
             speechCall {
                 val settings = request.settings
-                if (usesTinyAsr) {
+                if (format == AiModelFormat.NEMOTRON_GGUF) throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
+                if (format == AiModelFormat.TINYASR_ENGLISH) {
                     if (settings.language != "en" || settings.initialPrompt.isNotEmpty()) {
                         throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
                     }
@@ -141,21 +168,23 @@ class LocalSpeechModelRuntime
 
         override suspend fun dictate(
             chunks: Flow<ShortArray>,
-            cpuThreads: Int,
-            onUpdate: (TinyAsrDictationUpdate) -> Unit,
+            settings: TranscriptionSettings,
+            onUpdate: (DictationUpdate) -> Unit,
         ): String =
             speechCall {
-                if (!usesTinyAsr) throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
-                TinyAsrRuntime.dictate(chunks, cpuThreads, onUpdate)
+                when (format) {
+                    AiModelFormat.TINYASR_ENGLISH -> TinyAsrRuntime.dictate(chunks, settings.cpuThreads, onUpdate)
+                    AiModelFormat.NEMOTRON_GGUF -> NemotronRuntime.dictate(chunks, settings.cpuThreads, settings.language, onUpdate)
+                    else -> throw AiRuntimeException(AiRuntimeFailure.INVALID_REQUEST)
+                }
             }
 
         override fun unload() {
             speechCall {
-                if (usesTinyAsr) {
-                    usesTinyAsr = false
-                    TinyAsrRuntime.unload()
-                } else {
-                    WhisperRuntime.unload()
+                when (format) {
+                    AiModelFormat.TINYASR_ENGLISH -> TinyAsrRuntime.unload()
+                    AiModelFormat.NEMOTRON_GGUF -> NemotronRuntime.unload()
+                    else -> WhisperRuntime.unload()
                 }
             }
         }

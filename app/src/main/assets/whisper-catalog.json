@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "revision": 1,
+  "runtime": "WHISPER_GGML",
+  "license": "MIT",
+  "models": [
+    {
+      "file": "ggml-tiny-q5_1.bin",
+      "commit": "5359861c739e955e79d9a303bcbc70fb988958b1",
+      "bytes": 32152673,
+      "sha256": "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7",
+      "minimumRamMiB": 1536,
+      "recommendedRamMiB": 3072
+    },
+    {
+      "file": "ggml-small-q5_1.bin",
+      "commit": "5359861c739e955e79d9a303bcbc70fb988958b1",
+      "bytes": 190085487,
+      "sha256": "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+      "minimumRamMiB": 3072,
+      "recommendedRamMiB": 6144
+    }
+  ]
+}

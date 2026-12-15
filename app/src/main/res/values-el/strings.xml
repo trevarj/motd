@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">Ροή</string>
     <string name="labs_global_feed">Ενιαία ροή</string>
     <string name="labs_global_feed_desc">Συνδυάζει όλα τα κανάλια και τα προσωπικά μηνύματα σε μία ροή, προσβάσιμη από το πλαϊνό μενού ή τη λίστα συνομιλιών. Απενεργοποιημένη από προεπιλογή.</string>
-    <string name="labs_ai">ΤΝ</string>
-    <string name="labs_ai_desc">Τοπική μεταγραφή και εργαλεία κειμένου. Απενεργοποιημένα από προεπιλογή.</string>
-    <string name="ai_labs_title">ΤΝ</string>
-    <string name="ai_local_disclosure">Η μεταγραφή και τα εργαλεία κειμένου εκτελούνται σε αυτή τη συσκευή. Ο ήχος και τα πρόχειρα δεν μεταφορτώνονται για επεξεργασία με ΤΝ. Κατά τη ρύθμιση των μοντέλων, η εφαρμογή συνδέεται με το Hugging Face μόνο αν επιλέξετε να κάνετε λήψη.</string>
-    <string name="ai_model_library">Βιβλιοθήκη μοντέλων</string>
+    <string name="labs_ai">Τοπική ΤΝ</string>
+    <string name="labs_ai_desc">Υπαγόρευση · Μεταγραφή φωνής · Επεξεργασία με ΤΝ</string>
+    <string name="ai_labs_title">Τοπική ΤΝ</string>
+    <string name="ai_local_disclosure">Ο ήχος και το κείμενο υποβάλλονται σε επεξεργασία σε αυτήν τη συσκευή. Τα μοντέλα λαμβάνονται μόνο αν το ζητήσετε.</string>
+    <string name="ai_model_library">Διαχείριση μοντέλων</string>
     <string name="ai_model_library_summary">Ρυθμίστε την τοπική μεταγραφή με το Whisper και τα εργαλεία κειμένου με το Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">Εισήχθη %1$d μοντέλο</item>
-        <item quantity="other">Εισήχθησαν %1$d μοντέλα</item>
-    </plurals>
     <string name="audio_download_and_play">Λήψη και αναπαραγωγή ήχου</string>
     <string name="audio_cancel_loading">Ακύρωση φόρτωσης ήχου</string>
     <string name="voice_message_title">Φωνητικό μήνυμα</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">Κρυπτογραφημένο</string>
     <string name="voice_message_file_details">Στοιχεία αρχείου</string>
     <string name="voice_message_hide_file_details">Απόκρυψη στοιχείων αρχείου</string>
+    <string name="ai_dictation">Υπαγόρευση</string>
+    <string name="ai_dictation_summary">Γράψτε ένα πρόχειρο μιλώντας.</string>
+    <string name="ai_nemotron_summary">32 γλωσσικές παραλλαγές · Περίπου 1 GB RAM</string>
+    <string name="ai_dictation_instruction">Κρατήστε πατημένο το μικρόφωνο υπαγόρευσης στο πεδίο μηνύματος για να γράψετε ένα πρόχειρο.</string>
+    <string name="ai_model_settings">Μοντέλο και ρυθμίσεις</string>
+    <string name="ai_model">Μοντέλο</string>
+    <string name="ai_writing">Σύνταξη</string>
+    <string name="ai_available">Διαθέσιμα</string>
+    <string name="ai_use_model">Χρήση μοντέλου</string>
+    <string name="ai_switch_model">Αλλαγή μοντέλου</string>
+    <string name="ai_in_use">Σε χρήση</string>
+    <string name="ai_review_settings">Έλεγχος ρυθμίσεων</string>
+    <string name="ai_shared_threads">Η υπαγόρευση και η μεταγραφή φωνής μοιράζονται τη ρύθμιση νημάτων CPU.</string>
+    <string name="ai_transcript_warning">Θα διαγραφούν οι αποθηκευμένες μεταγραφές.</string>
+    <string name="ai_installed_count">Εγκατεστημένα: %1$d</string>
     <string name="ai_transcription">Μεταγραφή φωνής</string>
-    <string name="ai_transcription_summary">Η μεταγραφή των φωνητικών μηνυμάτων γίνεται στη συσκευή σας, μόνο όταν το ζητήσετε.</string>
+    <string name="ai_transcription_summary">Διαβάστε φωνητικά μηνύματα ως κείμενο.</string>
     <string name="voice_transcription_title">Τοπική μεταγραφή</string>
     <string name="voice_transcription_setup">Επιλέξτε μοντέλο στην ενότητα «Εργαστήρια &gt; ΤΝ» για να μεταγράφετε φωνητικά μηνύματα τοπικά.</string>
     <string name="voice_transcription_start">Τοπική μεταγραφή</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">Το τοπικό μοντέλο δεν μπόρεσε να μεταγράψει αυτόν τον ήχο.</string>
     <string name="voice_transcription_error_runtime">Παρουσιάστηκε σφάλμα στο περιβάλλον εκτέλεσης της τοπικής μεταγραφής.</string>
     <string name="voice_transcription_error_cache">Η τοπική προσωρινή μνήμη μεταγραφών δεν είναι διαθέσιμη.</string>
-    <string name="ai_active_model_ready">Έτοιμο για αυτή την τοπική λειτουργία.</string>
-    <string name="ai_model_setup_required">Επιλέξτε και ρυθμίστε πρώτα ένα συμβατό τοπικό μοντέλο.</string>
     <string name="ai_choose_active_model">Επιλογή ενεργού μοντέλου</string>
     <string name="ai_advanced_settings">Σύνθετες ρυθμίσεις</string>
     <string name="ai_advanced_settings_summary">Ρυθμίσεις αναγνώρισης ομιλίας για αυτό το μοντέλο.</string>
     <string name="ai_show">Εμφάνιση</string>
     <string name="ai_hide">Απόκρυψη</string>
-    <string name="ai_storage_section">Προσωρινή μνήμη μεταγραφών</string>
+    <string name="ai_storage_section">Αποθηκευμένες μεταγραφές</string>
     <string name="ai_clear_caches">Εκκαθάριση μεταγραφών</string>
     <string name="ai_clearing_caches">Εκκαθάριση μεταγραφών…</string>
     <string name="ai_clear_caches_summary">Διαγράφει τις ολοκληρωμένες μεταγραφές από την προσωρινή μνήμη. Τα μοντέλα που έχετε εισαγάγει και οι ρυθμίσεις μεταγραφής διατηρούνται.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">Τροφοδοσία</string>
     <string name="gesture_icon_link">Σύνδεσμος</string>
     <string name="gesture_icon_more">Περισσότερα</string>
-    <string name="ai_text_tools">Εργαλεία σύνταξης κειμένου</string>
-    <string name="ai_text_tools_summary">Πειραματική διόρθωση, αλλαγή ύφους και μετάφραση στη συσκευή. Ελέγχετε τα αποτελέσματα: τα πραγματολογικά στοιχεία και η μορφοποίηση μπορεί να αλλάξουν.</string>
+    <string name="ai_text_tools">Επεξεργασία με ΤΝ</string>
+    <string name="ai_text_tools_summary">Διόρθωση, αναδιατύπωση και μετάφραση.</string>
     <string name="ai_import_text_model">Εισαγωγή μοντέλου κειμένου Qwen</string>
     <string name="ai_import_text_model_summary">Επιλέξτε ακριβώς το αρχείο <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Άλλα αρχεία GGUF δεν υποστηρίζονται.</string>
     <string name="ai_download_text_model">Λήψη μοντέλου κειμένου Qwen</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">Στιλ γραφής</string>
     <string name="ai_text_style_name">Όνομα (1–40 χαρακτήρες)</string>
     <string name="ai_text_style_instruction">Οδηγία για το στιλ γραφής (έως 4096 UTF-8 byte)</string>
-    <string name="ai_text_preferences">Προτιμήσεις κειμένου</string>
     <string name="ai_text_model_license">Άδεια Apache-2.0</string>
     <string name="read_aloud_title">Εκφώνηση κειμένου</string>
     <string name="read_aloud_start">Εκφώνηση κειμένου</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">Μόνο αγγλικά. Χωρίς ανίχνευση γλώσσας.</string>
     <string name="ai_english_fast_disclosure">Λήψη: %1$s. Μέγεθος μετά την εγκατάσταση: %2$s. Πηγή: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Ο διακομιστής βλέπει τη διεύθυνση IP σου, αλλά όχι τον ήχο σου. Η εγκατάσταση δεν ενεργοποιεί τη μεταγραφή.</string>
     <string name="ai_download_voice_model">Λήψη του <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Προτεινόμενο · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Λήψη</string>
     <string name="ai_import">Εισαγωγή</string>
-    <string name="ai_using_model">Ενεργό · %1$s</string>
     <string name="ai_use_and_enable">Χρήση και ενεργοποίηση</string>
     <string name="ai_not_now">Όχι τώρα</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%1$d από %2$d</string>
     <string name="photo_album_viewer_origin">Φωτογραφία %1$d από %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Φόρτωση από %1$s</string>
+    <string name="ai_catalog_disclosure">Η ανανέωση συνδέεται απευθείας στο GitHub. Το GitHub βλέπει τη διεύθυνση IP σας, όχι τις προδιαγραφές της συσκευής.</string>
+    <string name="ai_catalog_failed">Δεν ήταν δυνατή η επαλήθευση της ενημέρωσης. Εμφανίζεται ο τοπικός κατάλογος.</string>
+    <string name="ai_catalog_verified">Ο κατάλογος επαληθεύτηκε.</string>
+    <string name="ai_catalog_slow">Μπορεί να είναι αργό σε αυτή τη συσκευή.</string>
 </resources>

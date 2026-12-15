@@ -244,8 +244,11 @@ class SettingsSearchTest {
         listOf(
             "ggml" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_MODELS),
             "speech audio" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_TRANSCRIPTION),
-            "local on device" to SettingsSearchDestination.Page(SettingsSearchPage.LABS, SettingsTarget.AI),
-            "GGUF" to SettingsSearchDestination.Page(SettingsSearchPage.LABS, SettingsTarget.AI),
+            "dictation" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_DICTATION),
+            "TinyASR" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_DICTATION),
+            "AI Editing" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_TEXT_TOOLS),
+            "local on device" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI),
+            "GGUF" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI),
             "Qwen" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_MODELS),
             "grammar spelling" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_TEXT_TOOLS),
             "speed" to SettingsSearchDestination.Page(SettingsSearchPage.CHAT, SettingsTarget.READ_ALOUD),

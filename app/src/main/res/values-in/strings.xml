@@ -1142,15 +1142,12 @@
     <string name="labs_feed_section">Linimasa</string>
     <string name="labs_global_feed">Linimasa global</string>
     <string name="labs_global_feed_desc">Gabungkan semua kanal dan pesan langsung dalam satu linimasa yang bisa dibuka dari panel samping atau daftar chat. Fitur ini awalnya nonaktif.</string>
-    <string name="labs_ai">AI</string>
-    <string name="labs_ai_desc">Transkripsi dan alat bantu teks lokal. Nonaktif secara default.</string>
-    <string name="ai_labs_title">AI</string>
-    <string name="ai_local_disclosure">Transkripsi dan alat bantu teks berjalan di perangkat ini. Audio dan draf tidak diunggah untuk diproses oleh AI. Penyiapan model hanya terhubung ke Hugging Face saat Anda memilih untuk mengunduh model.</string>
-    <string name="ai_model_library">Koleksi model</string>
+    <string name="labs_ai">AI lokal</string>
+    <string name="labs_ai_desc">Dikte · Transkripsi suara · Penyuntingan AI</string>
+    <string name="ai_labs_title">AI lokal</string>
+    <string name="ai_local_disclosure">Audio dan teks diproses di perangkat ini. Model hanya diunduh atas permintaan Anda.</string>
+    <string name="ai_model_library">Kelola model</string>
     <string name="ai_model_library_summary">Siapkan Whisper untuk transkripsi lokal dan Qwen untuk alat bantu teks lokal.</string>
-    <plurals name="ai_model_count">
-        <item quantity="other">%1$d model diimpor</item>
-    </plurals>
     <string name="audio_download_and_play">Unduh dan putar audio</string>
     <string name="audio_cancel_loading">Batalkan pemuatan audio</string>
     <string name="voice_message_title">Pesan suara</string>
@@ -1160,8 +1157,23 @@
     <string name="voice_message_encrypted">Terenkripsi</string>
     <string name="voice_message_file_details">Detail file</string>
     <string name="voice_message_hide_file_details">Sembunyikan detail file</string>
+    <string name="ai_dictation">Dikte</string>
+    <string name="ai_dictation_summary">Ucapkan untuk menulis draf.</string>
+    <string name="ai_nemotron_summary">32 variasi bahasa · Sekitar 1 GB RAM</string>
+    <string name="ai_dictation_instruction">Tahan mikrofon dikte di kolom pesan untuk menulis draf.</string>
+    <string name="ai_model_settings">Model dan setelan</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_writing">Penulisan</string>
+    <string name="ai_available">Tersedia</string>
+    <string name="ai_use_model">Gunakan model</string>
+    <string name="ai_switch_model">Ganti model</string>
+    <string name="ai_in_use">Digunakan</string>
+    <string name="ai_review_settings">Tinjau setelan</string>
+    <string name="ai_shared_threads">Dikte dan transkripsi suara memakai setelan thread CPU yang sama.</string>
+    <string name="ai_transcript_warning">Tindakan ini menghapus transkrip tersimpan.</string>
+    <string name="ai_installed_count">Terinstal: %1$d</string>
     <string name="ai_transcription">Transkripsi suara</string>
-    <string name="ai_transcription_summary">Transkripsikan pesan suara secara lokal saat Anda memintanya.</string>
+    <string name="ai_transcription_summary">Baca pesan suara sebagai teks.</string>
     <string name="voice_transcription_title">Transkripsi lokal</string>
     <string name="voice_transcription_setup">Pilih model di Lab &gt; AI untuk mentranskripsikan pesan suara secara lokal.</string>
     <string name="voice_transcription_start">Transkripsikan secara lokal</string>
@@ -1199,14 +1211,12 @@
     <string name="voice_transcription_error_inference">Model lokal tidak dapat mentranskripsikan audio ini.</string>
     <string name="voice_transcription_error_runtime">Runtime transkripsi lokal gagal.</string>
     <string name="voice_transcription_error_cache">Cache transkrip lokal tidak tersedia.</string>
-    <string name="ai_active_model_ready">Siap digunakan untuk fitur lokal ini.</string>
-    <string name="ai_model_setup_required">Pilih dan konfigurasikan model lokal yang kompatibel terlebih dahulu.</string>
     <string name="ai_choose_active_model">Pilih model aktif</string>
     <string name="ai_advanced_settings">Setelan lanjutan</string>
     <string name="ai_advanced_settings_summary">Setelan pengenalan suara untuk model ini.</string>
     <string name="ai_show">Tampilkan</string>
     <string name="ai_hide">Sembunyikan</string>
-    <string name="ai_storage_section">Cache transkrip</string>
+    <string name="ai_storage_section">Transkrip tersimpan</string>
     <string name="ai_clear_caches">Hapus transkrip</string>
     <string name="ai_clearing_caches">Menghapus transkrip…</string>
     <string name="ai_clear_caches_summary">Hapus cache transkrip yang sudah selesai. Model yang diimpor dan setelan transkripsi tetap disimpan.</string>
@@ -3358,8 +3368,8 @@
     <string name="gesture_icon_power">Daya</string>
     <string name="gesture_icon_link">Tautan</string>
     <string name="gesture_icon_more">Lainnya</string>
-    <string name="ai_text_tools">Alat teks draf</string>
-    <string name="ai_text_tools_summary">Koreksi, gaya penulisan, dan terjemahan eksperimental di perangkat. Periksa hasilnya: fakta dan format dapat berubah.</string>
+    <string name="ai_text_tools">Penyuntingan AI</string>
+    <string name="ai_text_tools_summary">Perbaiki, tulis ulang, dan terjemahkan.</string>
     <string name="ai_import_text_model">Impor model teks Qwen</string>
     <string name="ai_import_text_model_summary">Pilih file <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. File GGUF lainnya tidak didukung.</string>
     <string name="ai_download_text_model">Unduh model teks Qwen</string>
@@ -3402,7 +3412,6 @@
     <string name="ai_text_writing_style">Gaya penulisan</string>
     <string name="ai_text_style_name">Nama (1–40 karakter)</string>
     <string name="ai_text_style_instruction">Petunjuk gaya (maks. 4096 byte UTF-8)</string>
-    <string name="ai_text_preferences">Preferensi teks</string>
     <string name="ai_text_model_license">Lisensi Apache-2.0</string>
     <string name="read_aloud_title">Pembaca TTS</string>
     <string name="read_aloud_start">Pembaca TTS</string>
@@ -3716,10 +3725,8 @@
     <string name="ai_english_fast_disclosure">Unduhan: %1$s. Ukuran setelah dipasang: %2$s. Sumber: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Server melihat alamat IP Anda, tetapi tidak menerima audio Anda. Pemasangan tidak mengaktifkan transkripsi.</string>
 
     <string name="ai_download_voice_model">Unduh <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Direkomendasikan · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Unduh</string>
     <string name="ai_import">Impor</string>
-    <string name="ai_using_model">Aktif · %1$s</string>
     <string name="ai_use_and_enable">Gunakan dan aktifkan</string>
     <string name="ai_not_now">Nanti saja</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3787,4 +3794,8 @@
     <string name="photo_album_viewer_position">%1$d dari %2$d</string>
     <string name="photo_album_viewer_origin">Foto %1$d dari %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Muat dari %1$s</string>
+    <string name="ai_catalog_disclosure">Penyegaran terhubung langsung ke GitHub. GitHub melihat alamat IP Anda, bukan spesifikasi perangkat Anda.</string>
+    <string name="ai_catalog_failed">Pembaruan tidak dapat diverifikasi. Katalog offline ditampilkan.</string>
+    <string name="ai_catalog_verified">Katalog terverifikasi.</string>
+    <string name="ai_catalog_slow">Mungkin lambat di perangkat ini.</string>
 </resources>

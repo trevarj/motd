@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">فیڈ</string>
     <string name="labs_global_feed">مجموعی فیڈ</string>
     <string name="labs_global_feed_desc">تمام چینلز اور براہِ راست پیغامات کو ایک فیڈ میں دیکھیں۔ اسے سائیڈ مینو یا چیٹس کی فہرست سے کھولیں۔ یہ بطور ڈیفالٹ بند ہے۔</string>
-    <string name="labs_ai">مصنوعی ذہانت</string>
-    <string name="labs_ai_desc">اسی ڈیوائس پر آواز کو متن میں بدلنے اور متن پر کام کرنے کے ٹولز۔ یہ بطور ڈیفالٹ بند ہیں۔</string>
-    <string name="ai_labs_title">مصنوعی ذہانت</string>
-    <string name="ai_local_disclosure">آواز کو متن میں بدلنے اور متن پر کام کرنے کے ٹولز اسی ڈیوائس پر چلتے ہیں۔ آڈیو اور مسودے مصنوعی ذہانت سے پروسیسنگ کے لیے اپ لوڈ نہیں کیے جاتے۔ ماڈل سیٹ اپ صرف تب Hugging Face سے رابطہ کرتا ہے جب آپ خود ڈاؤن لوڈ کریں۔</string>
-    <string name="ai_model_library">ماڈل لائبریری</string>
+    <string name="labs_ai">مقامی اے آئی</string>
+    <string name="labs_ai_desc">املا · آواز کو متن میں بدلنا · اے آئی سے تدوین</string>
+    <string name="ai_labs_title">مقامی اے آئی</string>
+    <string name="ai_local_disclosure">آڈیو اور متن پر اسی آلے میں کارروائی ہوتی ہے۔ ماڈل صرف آپ کی درخواست پر ڈاؤن لوڈ ہوتے ہیں۔</string>
+    <string name="ai_model_library">ماڈلز کا نظم کریں</string>
     <string name="ai_model_library_summary">اسی ڈیوائس پر آواز کو متن میں بدلنے کے لیے Whisper اور متن پر کام کرنے کے لیے Qwen کے ٹولز سیٹ اپ کریں۔</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d ماڈل درآمد کیا گیا</item>
-        <item quantity="other">%1$d ماڈلز درآمد کیے گئے</item>
-    </plurals>
     <string name="audio_download_and_play">آڈیو ڈاؤن لوڈ کریں اور چلائیں</string>
     <string name="audio_cancel_loading">آڈیو لوڈ کرنا منسوخ کریں</string>
     <string name="voice_message_title">صوتی پیغام</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">خفیہ کردہ</string>
     <string name="voice_message_file_details">فائل کی تفصیلات</string>
     <string name="voice_message_hide_file_details">فائل کی تفصیلات چھپائیں</string>
+    <string name="ai_dictation">املا</string>
+    <string name="ai_dictation_summary">بول کر مسودہ لکھیں۔</string>
+    <string name="ai_nemotron_summary">زبان کی 32 اقسام · تقریباً 1 جی بی ریم</string>
+    <string name="ai_dictation_instruction">مسودہ لکھنے کے لیے پیغام کے خانے میں املا کا مائیکروفون دبا کر رکھیں۔</string>
+    <string name="ai_model_settings">ماڈل اور ترتیبات</string>
+    <string name="ai_model">ماڈل</string>
+    <string name="ai_writing">تحریر</string>
+    <string name="ai_available">دستیاب</string>
+    <string name="ai_use_model">ماڈل استعمال کریں</string>
+    <string name="ai_switch_model">ماڈل تبدیل کریں</string>
+    <string name="ai_in_use">زیر استعمال</string>
+    <string name="ai_review_settings">ترتیبات کا جائزہ لیں</string>
+    <string name="ai_shared_threads">املا اور صوتی نقل کے لیے سی پی یو تھریڈز کی ترتیب مشترک ہے۔</string>
+    <string name="ai_transcript_warning">اس سے محفوظ شدہ نقلیں مٹ جائیں گی۔</string>
+    <string name="ai_installed_count">انسٹال شدہ: %1$d</string>
     <string name="ai_transcription">آواز کو متن میں بدلنا</string>
-    <string name="ai_transcription_summary">آپ کی درخواست پر صوتی پیغامات کو اسی ڈیوائس پر متن میں بدلیں۔</string>
+    <string name="ai_transcription_summary">صوتی پیغامات کو متن کے طور پر پڑھیں۔</string>
     <string name="voice_transcription_title">ڈیوائس پر آواز کو متن میں بدلنا</string>
     <string name="voice_transcription_setup">صوتی پیغامات کو اسی ڈیوائس پر متن میں بدلنے کے لیے لیبز &gt; مصنوعی ذہانت میں ماڈل منتخب کریں۔</string>
     <string name="voice_transcription_start">اسی ڈیوائس پر متن میں بدلیں</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">مقامی ماڈل اس آڈیو کو متن میں نہیں بدل سکا۔</string>
     <string name="voice_transcription_error_runtime">آواز کو متن میں بدلنے والا مقامی رن ٹائم ناکام ہو گیا۔</string>
     <string name="voice_transcription_error_cache">تحریری نقلوں کا مقامی کیش دستیاب نہیں ہے۔</string>
-    <string name="ai_active_model_ready">اسی ڈیوائس پر اس فیچر کے لیے تیار ہے۔</string>
-    <string name="ai_model_setup_required">پہلے کوئی ہم آہنگ مقامی ماڈل منتخب کریں اور اس کی ترتیبات طے کریں۔</string>
     <string name="ai_choose_active_model">فعال ماڈل منتخب کریں</string>
     <string name="ai_advanced_settings">اعلیٰ ترتیبات</string>
     <string name="ai_advanced_settings_summary">اس ماڈل کے لیے آواز کی شناخت کی ترتیبات۔</string>
     <string name="ai_show">دکھائیں</string>
     <string name="ai_hide">چھپائیں</string>
-    <string name="ai_storage_section">تحریری نقلوں کا کیش</string>
+    <string name="ai_storage_section">محفوظ شدہ نقلیں</string>
     <string name="ai_clear_caches">تحریری نقلیں صاف کریں</string>
     <string name="ai_clearing_caches">تحریری نقلیں صاف کی جا رہی ہیں…</string>
     <string name="ai_clear_caches_summary">مکمل تحریری نقلوں کا کیش صاف کریں۔ درآمد شدہ ماڈلز اور آواز کو متن میں بدلنے کی ترتیبات برقرار رہیں گی۔</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">پاور</string>
     <string name="gesture_icon_link">لنک</string>
     <string name="gesture_icon_more">مزید</string>
-    <string name="ai_text_tools">پیغام لکھنے کے ٹولز</string>
-    <string name="ai_text_tools_summary">آزمائشی تصحیح، اسالیبِ تحریر اور ترجمہ، سبھی ڈیوائس پر۔ نتائج کا جائزہ لیں: حقائق اور فارمیٹنگ بدل سکتے ہیں۔</string>
+    <string name="ai_text_tools">اے آئی سے تدوین</string>
+    <string name="ai_text_tools_summary">درست کریں، دوبارہ لکھیں اور ترجمہ کریں۔</string>
     <string name="ai_import_text_model">Qwen ٹیکسٹ ماڈل درآمد کریں</string>
     <string name="ai_import_text_model_summary">عین <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g> فائل منتخب کریں۔ دیگر GGUF فائلیں معاونت یافتہ نہیں ہیں۔</string>
     <string name="ai_download_text_model">Qwen ٹیکسٹ ماڈل ڈاؤن لوڈ کریں</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">تحریر کا انداز</string>
     <string name="ai_text_style_name">نام (1–40 حروف)</string>
     <string name="ai_text_style_instruction">انداز کی ہدایت (4096 UTF-8 بائٹس تک)</string>
-    <string name="ai_text_preferences">متن کی ترجیحات</string>
     <string name="ai_text_model_license">Apache-2.0 لائسنس</string>
     <string name="read_aloud_title">ٹی ٹی ایس ریڈر</string>
     <string name="read_aloud_start">ٹی ٹی ایس ریڈر</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">صرف انگریزی۔ زبان کی شناخت نہیں ہوتی۔</string>
     <string name="ai_english_fast_disclosure">ڈاؤن لوڈ: %1$s۔ انسٹال ہونے کے بعد سائز: %2$s۔ ماخذ: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>۔ ہوسٹ آپ کا IP پتا دیکھتا ہے لیکن آپ کی آڈیو نہیں۔ انسٹال کرنے سے آواز کو متن میں بدلنے کی سہولت فعال نہیں ہوتی۔</string>
     <string name="ai_download_voice_model"><xliff:g id="model">Whisper Base</xliff:g> ڈاؤن لوڈ کریں</string>
-    <string name="ai_recommended_source">تجویز کردہ · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">ڈاؤن لوڈ کریں</string>
     <string name="ai_import">درآمد کریں</string>
-    <string name="ai_using_model">فعال · %1$s</string>
     <string name="ai_use_and_enable">استعمال کریں اور فعال کریں</string>
     <string name="ai_not_now">ابھی نہیں</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%2$d میں سے %1$d</string>
     <string name="photo_album_viewer_origin">%2$d میں سے تصویر %1$d · %3$s</string>
     <string name="photo_album_viewer_load">%1$s سے لوڈ کریں</string>
+    <string name="ai_catalog_disclosure">ریفریش کرنے سے براہ راست GitHub سے رابطہ ہوتا ہے۔ GitHub کو آپ کا IP پتا نظر آتا ہے، آلے کی تفصیلات نہیں۔</string>
+    <string name="ai_catalog_failed">اپ ڈیٹ کی تصدیق نہیں ہو سکی۔ آف لائن کیٹلاگ دکھایا جا رہا ہے۔</string>
+    <string name="ai_catalog_verified">کیٹلاگ کی تصدیق ہو گئی۔</string>
+    <string name="ai_catalog_slow">اس آلے پر رفتار سست ہو سکتی ہے۔</string>
 </resources>

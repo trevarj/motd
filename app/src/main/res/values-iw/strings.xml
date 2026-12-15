@@ -1202,17 +1202,12 @@
     <string name="labs_feed_section">פיד</string>
     <string name="labs_global_feed">פיד כללי</string>
     <string name="labs_global_feed_desc">איחוד כל הערוצים וההודעות הפרטיות לזרם אחד שנפתח מהמגירה או מרשימת השיחות. כבוי כברירת מחדל.</string>
-    <string name="labs_ai">בינה מלאכותית</string>
-    <string name="labs_ai_desc">תמלול וכלי טקסט במכשיר עצמו. כבוי כברירת מחדל.</string>
-    <string name="ai_labs_title">בינה מלאכותית</string>
-    <string name="ai_local_disclosure">התמלול וכלי הטקסט פועלים במכשיר הזה. שמע וטיוטות לא מועלים לעיבוד בבינה מלאכותית. החיבור ל-Hugging Face מתבצע רק בבחירה ידנית להוריד מודל.</string>
-    <string name="ai_model_library">ספריית מודלים</string>
+    <string name="labs_ai">AI מקומי</string>
+    <string name="labs_ai_desc">הכתבה · תמלול קולי · עריכה בעזרת AI</string>
+    <string name="ai_labs_title">AI מקומי</string>
+    <string name="ai_local_disclosure">השמע והטקסט מעובדים במכשיר הזה. מודלים יורדו רק לפי בקשתך.</string>
+    <string name="ai_model_library">ניהול מודלים</string>
     <string name="ai_model_library_summary">הגדרת תמלול מקומי עם Whisper וכלי טקסט עם Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d מודל יובא</item>
-        <item quantity="two">%1$d מודלים יובאו</item>
-        <item quantity="other">%1$d מודלים יובאו</item>
-    </plurals>
     <string name="audio_download_and_play">הורדה והשמעה של שמע</string>
     <string name="audio_cancel_loading">ביטול טעינת השמע</string>
     <string name="voice_message_title">הודעה קולית</string>
@@ -1222,8 +1217,23 @@
     <string name="voice_message_encrypted">מוצפנת</string>
     <string name="voice_message_file_details">פרטי הקובץ</string>
     <string name="voice_message_hide_file_details">הסתרת פרטי הקובץ</string>
+    <string name="ai_dictation">הכתבה</string>
+    <string name="ai_dictation_summary">כתיבת טיוטה בדיבור.</string>
+    <string name="ai_nemotron_summary">32 גרסאות שפה · כ־1 ג״ב של זיכרון RAM</string>
+    <string name="ai_dictation_instruction">כדי לכתוב טיוטה, יש ללחוץ לחיצה ארוכה על מיקרופון ההכתבה בשדה ההודעה.</string>
+    <string name="ai_model_settings">מודל והגדרות</string>
+    <string name="ai_model">מודל</string>
+    <string name="ai_writing">כתיבה</string>
+    <string name="ai_available">זמינים</string>
+    <string name="ai_use_model">שימוש במודל</string>
+    <string name="ai_switch_model">החלפת מודל</string>
+    <string name="ai_in_use">בשימוש</string>
+    <string name="ai_review_settings">בדיקת ההגדרות</string>
+    <string name="ai_shared_threads">הגדרת תהליכוני המעבד משותפת להכתבה ולתמלול קולי.</string>
+    <string name="ai_transcript_warning">הפעולה תמחק את התמלולים השמורים.</string>
+    <string name="ai_installed_count">מותקנים: %1$d</string>
     <string name="ai_transcription">תמלול קולי</string>
-    <string name="ai_transcription_summary">תמלול הודעות קוליות במכשיר לפי בקשה.</string>
+    <string name="ai_transcription_summary">קריאת הודעות קוליות כטקסט.</string>
     <string name="voice_transcription_title">תמלול מקומי</string>
     <string name="voice_transcription_setup">כדי לתמלל הודעות קוליות במכשיר, יש לבחור מודל דרך מעבדה &gt; בינה מלאכותית.</string>
     <string name="voice_transcription_start">תמלול במכשיר</string>
@@ -1261,14 +1271,12 @@
     <string name="voice_transcription_error_inference">המודל המקומי לא הצליח לתמלל את השמע הזה.</string>
     <string name="voice_transcription_error_runtime">מנוע התמלול המקומי נתקל בשגיאה.</string>
     <string name="voice_transcription_error_cache">מטמון התמלולים במכשיר לא זמין.</string>
-    <string name="ai_active_model_ready">מוכן לשימוש בתכונה המקומית הזו.</string>
-    <string name="ai_model_setup_required">יש לבחור ולהגדיר תחילה מודל מקומי תואם.</string>
     <string name="ai_choose_active_model">בחירת מודל פעיל</string>
     <string name="ai_advanced_settings">הגדרות מתקדמות</string>
     <string name="ai_advanced_settings_summary">הגדרות זיהוי דיבור של המודל הזה.</string>
     <string name="ai_show">הצגה</string>
     <string name="ai_hide">הסתרה</string>
-    <string name="ai_storage_section">מטמון תמלולים</string>
+    <string name="ai_storage_section">תמלולים שמורים</string>
     <string name="ai_clear_caches">ניקוי תמלולים</string>
     <string name="ai_clearing_caches">מנקה תמלולים…</string>
     <string name="ai_clear_caches_summary">מחיקת תמלולים שהושלמו מהמטמון. מודלים שיובאו והגדרות תמלול יישמרו.</string>
@@ -3498,8 +3506,8 @@
     <string name="gesture_icon_power">הפעלה וכיבוי</string>
     <string name="gesture_icon_link">קישור</string>
     <string name="gesture_icon_more">עוד</string>
-    <string name="ai_text_tools">כלי טקסט לכתיבה</string>
-    <string name="ai_text_tools_summary">תיקון, סגנונות כתיבה ותרגום ניסיוניים במכשיר. כדאי לבדוק את התוצאות: עובדות ועיצוב עשויים להשתנות.</string>
+    <string name="ai_text_tools">עריכה בעזרת AI</string>
+    <string name="ai_text_tools_summary">תיקון, ניסוח מחדש ותרגום.</string>
     <string name="ai_import_text_model">ייבוא מודל הטקסט של Qwen</string>
     <string name="ai_import_text_model_summary">יש לבחור בדיוק את הקובץ <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. קובצי GGUF אחרים אינם נתמכים.</string>
     <string name="ai_download_text_model">הורדת מודל הטקסט של Qwen</string>
@@ -3542,7 +3550,6 @@
     <string name="ai_text_writing_style">סגנון כתיבה</string>
     <string name="ai_text_style_name">שם (1–40 תווים)</string>
     <string name="ai_text_style_instruction">הנחיית סגנון (עד 4096 בתים בקידוד UTF-8)</string>
-    <string name="ai_text_preferences">העדפות טקסט</string>
     <string name="ai_text_model_license">רישיון Apache-2.0</string>
     <string name="read_aloud_title">הקראה בקול</string>
     <string name="read_aloud_start">הקראה בקול</string>
@@ -3865,10 +3872,8 @@
     <string name="ai_english_fast_summary">אנגלית בלבד. ללא זיהוי שפה.</string>
     <string name="ai_english_fast_disclosure">הורדה: %1$s. גודל לאחר ההתקנה: %2$s. מקור: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. השרת רואה את כתובת ה־IP שלך, אבל לא מקבל את השמע שלך. ההתקנה לא מפעילה את התמלול.</string>
     <string name="ai_download_voice_model">הורדת <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">מומלץ · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">הורדה</string>
     <string name="ai_import">ייבוא</string>
-    <string name="ai_using_model">מופעל · %1$s</string>
     <string name="ai_use_and_enable">שימוש והפעלה</string>
     <string name="ai_not_now">לא עכשיו</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3936,4 +3941,8 @@
     <string name="photo_album_viewer_position">%1$d מתוך %2$d</string>
     <string name="photo_album_viewer_origin">תמונה %1$d מתוך %2$d · %3$s</string>
     <string name="photo_album_viewer_load">טעינה מ־%1$s</string>
+    <string name="ai_catalog_disclosure">הרענון מתחבר ישירות אל GitHub. כתובת ה־IP שלך גלויה ל־GitHub, אך מפרט המכשיר לא.</string>
+    <string name="ai_catalog_failed">לא ניתן לאמת את העדכון. מוצג הקטלוג המקומי.</string>
+    <string name="ai_catalog_verified">הקטלוג אומת.</string>
+    <string name="ai_catalog_slow">ייתכן שהפעולה תהיה איטית במכשיר הזה.</string>
 </resources>

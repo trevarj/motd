@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.trevarj.motd.ai.nemotron.nemotronLocales
+import io.github.trevarj.motd.ui.chat.dictationConfiguration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -130,6 +132,150 @@ class AiLabsRepositoryTest {
         }
 
     @Test
+    fun `catalog Whisper checks the selected pin and native metadata without replacing active voice`() =
+        runTest {
+            val bytes = whisper(29)
+            val model = WhisperCatalogModel("ggml-tiny-q5_1.bin", "a".repeat(40), bytes.size.toLong(), bytes.sha256(), 1536, 3072)
+            var response = whisper(28)
+            val requests = mutableListOf<String>()
+            val fixture =
+                fixture { url, _ ->
+                    requests += url
+                    ByteArrayInputStream(response)
+                }
+            val repo = fixture.repository
+            val voice = AiFeature.TRANSCRIPTION
+            val active = repo.importModel(fixture.source.add(whisper(27)), voice.requiredCapability).getOrThrow()
+            repo.assignModel(voice, active.id, enable = true).getOrThrow()
+            val preview = repo.previewSetup(voice.requiredCapability, null, model).getOrThrow()
+            assertEquals(model.file, preview.displayName)
+            assertEquals(bytes.size.toLong(), preview.sizeBytes)
+            assertTrue(requests.isEmpty())
+
+            var probes = 0
+            fixture.runtime.onInspect = { file, capability ->
+                assertEquals(voice.requiredCapability, capability)
+                assertTrue(bytes.contentEquals(file.readBytes()))
+                probes++
+            }
+            assertEquals(AiLabsFailureKind.CHECKSUM_MISMATCH, repo.downloadWhisperModel(model).failureKind())
+            assertEquals(0, probes)
+            response = bytes
+            assertEquals(AiLabsFailureKind.UNSUPPORTED_ARCHITECTURE, repo.downloadWhisperModel(model).failureKind())
+            assertFalse(repo.modelFile(model.sha256).exists())
+            fixture.runtime.transcriptionMetadata = AiModelMetadata(architecture = "tiny", quantization = "q5_1", isMultilingual = true)
+            val added = repo.downloadWhisperModel(model).getOrThrow()
+            assertEquals(2, probes)
+            assertEquals(setOf("https://huggingface.co/ggerganov/whisper.cpp/resolve/${model.commit}/${model.file}"), requests.toSet())
+            assertEquals(model.sha256, added.id)
+            assertEquals(model.displayName, added.displayName)
+            val installed = repo.textToolsConfiguration()!!.state
+            assertTrue(installed.isModelReadyFor(added, voice))
+            assertFalse(installed.isModelReadyFor(added, AiFeature.DICTATION))
+            assertEquals(active.id, installed.assignedModelId(voice))
+            assertEquals(setOf(voice), installed.enabledFeatures)
+            assertTrue(fixture.temporaryFiles().isEmpty())
+        }
+
+    @Test
+    fun `Nemotron is an authenticated opt-in dictation pack independent of shared TinyASR`() =
+        runTest {
+            val bytes = gguf(67)
+            val pack = AiModelArtifact.Nemotron.copy(sizeBytes = bytes.size.toLong(), sha256 = bytes.sha256())
+            val (english, responses) = englishFastDownload(byteArrayOf(0x54, 0x5a, 0x46, 0x01), byteArrayOf(0x02, 0x03))
+            var response = gguf(66)
+            var requests = 0
+            val fixture =
+                fixture(nemotronArtifact = pack, englishFastArtifact = english) { url, _ ->
+                    if (url == pack.url) {
+                        requests++
+                        ByteArrayInputStream(response)
+                    } else {
+                        ByteArrayInputStream(responses.getValue(url))
+                    }
+                }
+            val repo = fixture.repository
+            val dictate = AiFeature.DICTATION
+            val voice = AiFeature.TRANSCRIPTION
+            fixture.runtime.transcriptionMetadata = englishFastMetadata()
+            val tiny = repo.downloadEnglishFastModel().getOrThrow()
+            repo.assignModel(voice, tiny.id, enable = true).getOrThrow()
+            repo.assignModel(dictate, tiny.id, enable = true).getOrThrow()
+            val prior = repo.textToolsConfiguration()!!.state
+
+            val capability = AiModelCapability.DICTATION
+            fixture.space.bytes = pack.sizeBytes + 3
+            val preview = repo.previewSetup(capability, null).getOrThrow()
+            assertEquals(pack.fileName, preview.displayName)
+            assertFalse(preview.hasSpace)
+            assertEquals(AiLabsFailureKind.INSUFFICIENT_SPACE, repo.downloadRecommendedModel(capability).failureKind())
+            assertEquals(0, requests)
+            fixture.space.bytes = Long.MAX_VALUE
+            assertEquals(AiLabsFailureKind.UNSUPPORTED_ROLE, repo.importModel(fixture.source.add(bytes), capability).failureKind())
+            assertEquals(AiLabsFailureKind.UNSUPPORTED_ROLE, repo.importModel(fixture.source.add(bytes), voice.requiredCapability).failureKind())
+            val probes = mutableListOf<AiModelCapability>()
+            fixture.runtime.onInspect = { _, role -> probes += role }
+            assertEquals(AiLabsFailureKind.CHECKSUM_MISMATCH, repo.downloadRecommendedModel(capability).failureKind())
+            assertTrue(probes.isEmpty())
+            response = bytes
+            assertEquals(AiLabsFailureKind.UNSUPPORTED_ARCHITECTURE, repo.downloadRecommendedModel(capability).failureKind())
+            assertFalse(repo.modelFile(pack.sha256).exists())
+            fixture.runtime.transcriptionMetadata = NEMOTRON_METADATA
+            val installed = repo.downloadRecommendedModel(capability).getOrThrow()
+            assertEquals(listOf(capability, capability), probes)
+            assertEquals(pack.sha256, installed.id)
+            assertEquals(AiModelFormat.NEMOTRON_GGUF, installed.format)
+            assertTrue(fixture.temporaryFiles().isEmpty())
+            val downloaded = repo.textToolsConfiguration()!!.state
+            assertEquals(prior.assignments, downloaded.assignments)
+            assertEquals(prior.enabledFeatures, downloaded.enabledFeatures)
+            assertEquals("auto", downloaded.transcriptionSettingsFor(installed.id)?.language)
+            assertEquals(AiLabsFailureKind.MODEL_NOT_READY, repo.assignModel(voice, installed.id).failureKind())
+            assertEquals(AiLabsFailureKind.MODEL_NOT_READY, repo.assignModel(AiFeature.TEXT_TOOLS, installed.id).failureKind())
+
+            repo.assignModel(dictate, installed.id).getOrThrow()
+            repo.updateTranscriptionSettings(installed.id, TranscriptionSettings(language = " es-us ", cpuThreads = 8)).getOrThrow()
+            for (code in listOf("es", "el-GR", "lt-LT", "lv-LV", "mt-MT", "sl-SI", "he-IL", "th-TH", "nn-NO")) {
+                assertEquals(AiLabsFailureKind.INVALID_SETTINGS, repo.updateTranscriptionSettings(installed.id, TranscriptionSettings(language = code)).failureKind())
+            }
+            assertEquals(AiLabsFailureKind.INVALID_SETTINGS, repo.updateTranscriptionSettings(installed.id, TranscriptionSettings(initialPrompt = "hint")).failureKind())
+            repo.reconcile().getOrThrow()
+            val selected = repo.textToolsConfiguration()!!.state
+            assertEquals(tiny.id, selected.assignedModelId(voice))
+            assertEquals(prior.transcriptionSettingsFor(tiny.id), selected.transcriptionSettingsFor(tiny.id))
+            val configuration = checkNotNull(selected.dictationConfiguration())
+            assertEquals(installed.id, configuration.modelId)
+            assertEquals(capability, configuration.capability)
+            assertEquals(TranscriptionSettings(language = "es-US", cpuThreads = 4), configuration.settings)
+            repo.assignModel(dictate, tiny.id).getOrThrow()
+            assertEquals(prior.dictationConfiguration(), repo.textToolsConfiguration()!!.state.dictationConfiguration())
+            repo.assignModel(dictate, installed.id).getOrThrow()
+            assertEquals(configuration, repo.textToolsConfiguration()!!.state.dictationConfiguration())
+            repo.deleteModel(installed.id).getOrThrow()
+            val remaining = repo.textToolsConfiguration()!!.state
+            assertEquals(setOf(voice), remaining.enabledFeatures)
+            assertEquals(tiny.id, remaining.assignedModelId(voice))
+            assertNull(remaining.dictationConfiguration())
+            assertNull(remaining.transcriptionSettingsFor(installed.id))
+        }
+
+    @Test
+    fun `Nemotron locale prompts cover both published tiers without accepting Whisper-only choices`() {
+        val prompts =
+            """
+            en-US en-GB es-US es-ES fr-FR fr-CA it-IT pt-BR pt-PT nl-NL de-DE tr-TR ru-RU ar-AR hi-IN ja-JP ko-KR vi-VN uk-UA
+            pl-PL sv-SE cs-CZ nb-NO da-DK bg-BG fi-FI hr-HR sk-SK zh-CN hu-HU ro-RO et-EE
+            """.trimIndent().split(Regex("\\s+")).toSet()
+        assertEquals(prompts, nemotronLocales)
+        for (code in prompts + "auto") {
+            val settings = TranscriptionSettings(language = code.lowercase())
+            assertEquals(code, settings.normalizedLanguage(NEMOTRON_METADATA))
+            assertEquals(code, settings.clampedTo(NEMOTRON_METADATA).language)
+        }
+        assertNull(TranscriptionSettings(language = "en-US").normalizedLanguage(AiModelMetadata("whisper", "q5", isMultilingual = true)))
+    }
+
+    @Test
     fun `English Fast verifies both parts and persists a fixed English model selectable alongside Whisper`() =
         runTest {
             val speech = byteArrayOf(0x54, 0x5a, 0x46, 0x01, 0x14, 0x15)
@@ -203,6 +349,62 @@ class AiLabsRepositoryTest {
             assertEquals(listOf(whisperModel), remaining.models)
             assertFalse(voice in remaining.enabledFeatures)
             assertFalse(repo.modelFile(model.id).exists())
+        }
+
+    @Test
+    fun `legacy dictation migrates only effective access and remains independent across edits`() =
+        runTest {
+            val voice = AiFeature.TRANSCRIPTION
+            val dictate = AiFeature.DICTATION
+            val (artifact, responses) = englishFastDownload(byteArrayOf(0x54, 0x5a, 0x46, 0x01), byteArrayOf(0x02, 0x03))
+            val seed = fixture(englishFastArtifact = artifact) { url, _ -> ByteArrayInputStream(responses.getValue(url)) }
+            val whisper = seed.repository.importModel(seed.source.add(whisper(41)), voice.requiredCapability).getOrThrow()
+            seed.repository.assignModel(voice, whisper.id, enable = true).getOrThrow()
+            seed.runtime.transcriptionMetadata = englishFastMetadata()
+            val tiny = seed.repository.downloadEnglishFastModel().getOrThrow()
+            val legacy = seed.repository.textToolsConfiguration()!!.state
+            assertEquals(setOf(voice), legacy.enabledFeatures)
+            assertNull(legacy.assignedModelId(dictate))
+
+            suspend fun migrate(state: AiLabsState): AiLabsRepository {
+                val restored = fixture(englishFastArtifact = artifact)
+                restored.store.edit { it[stringPreferencesKey("state_v1")] = Json.encodeToString(state) }
+                return restored.repository
+            }
+
+            val off = migrate(legacy.copy(enabledFeatures = emptySet()))
+            off.setFeatureEnabled(voice, true).getOrThrow()
+            assertEquals(setOf(voice), off.textToolsConfiguration()!!.state.enabledFeatures)
+            val bad = AiTranscriptionSettingsRecord(tiny.id, TranscriptionSettings(language = "de"))
+            assertEquals(setOf(voice), migrate(legacy.copy(transcriptionSettings = listOf(bad))).textToolsConfiguration()!!.state.enabledFeatures)
+            assertEquals(setOf(voice), migrate(legacy.copy(models = listOf(whisper))).textToolsConfiguration()!!.state.enabledFeatures)
+
+            val repo = migrate(legacy)
+            val migrated = repo.state.first { voice in it.enabledFeatures }
+            assertEquals(setOf(voice, dictate), migrated.enabledFeatures)
+            assertEquals(whisper.id, migrated.assignedModelId(voice))
+            assertEquals(tiny.id, migrated.assignedModelId(dictate))
+            assertEquals(AiLabsFailureKind.MODEL_NOT_READY, repo.assignModel(dictate, whisper.id).failureKind())
+            repo.setFeatureEnabled(dictate, false).getOrThrow()
+            assertEquals(setOf(voice), repo.textToolsConfiguration()!!.state.enabledFeatures)
+            repo.assignModel(voice, tiny.id).getOrThrow()
+            val shared = repo.textToolsConfiguration()!!.state
+            assertEquals(setOf(voice), shared.enabledFeatures)
+            assertEquals(tiny.id, shared.assignedModelId(dictate))
+            assertEquals(tiny.id, shared.assignedModelId(voice))
+            repo.setFeatureEnabled(dictate, true).getOrThrow()
+            repo.setFeatureEnabled(voice, false).getOrThrow()
+            repo.assignModel(voice, whisper.id).getOrThrow()
+            val independent = repo.textToolsConfiguration()!!.state
+            assertEquals(setOf(dictate), independent.enabledFeatures)
+            assertEquals(tiny.id, independent.assignedModelId(dictate))
+            assertEquals(whisper.id, independent.assignedModelId(voice))
+            repo.assignModel(voice, tiny.id, enable = true).getOrThrow()
+            repo.deleteModel(tiny.id).getOrThrow()
+            val removed = repo.textToolsConfiguration()!!.state
+            assertTrue(removed.assignments.isEmpty())
+            assertTrue(removed.enabledFeatures.isEmpty())
+            assertEquals(listOf(whisper), removed.models)
         }
 
     @Test
@@ -1134,6 +1336,7 @@ class AiLabsRepositoryTest {
         ioDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
         textArtifact: AiModelArtifact = AiModelArtifact.Qwen,
         voiceArtifact: AiModelArtifact = AiModelArtifact.WhisperBase,
+        nemotronArtifact: AiModelArtifact = AiModelArtifact.Nemotron,
         englishFastArtifact: AiEnglishFastArtifact = AiEnglishFastArtifact.Pinned,
         openDownload: (String, CancellationSignal) -> InputStream = { _, _ -> error("Unexpected download") },
     ): Fixture {
@@ -1165,6 +1368,7 @@ class AiLabsRepositoryTest {
                 copyBufferBytes = 4,
                 textArtifact = textArtifact,
                 voiceArtifact = voiceArtifact,
+                nemotronArtifact = nemotronArtifact,
                 openDownload = openDownload,
                 englishFastArtifact = englishFastArtifact,
             )

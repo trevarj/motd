@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.ai
 
+import io.github.trevarj.motd.ai.nemotron.NemotronRuntime
+import io.github.trevarj.motd.ai.nemotron.nemotronLocales
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -10,6 +12,15 @@ private val AI_MODEL_ID = Regex("[0-9a-f]{64}")
 private const val MAX_TRANSCRIPTION_PROMPT_UTF8_BYTES = 65_536
 
 internal const val TINYASR_ARCHITECTURE = "tinyasr"
+
+internal val NEMOTRON_METADATA =
+    AiModelMetadata(
+        architecture = "nemotron-3.5-asr-streaming-0.6b",
+        quantization = "Q4_K_M",
+        maximumAudioSeconds = NemotronRuntime.MAX_AUDIO_SECONDS,
+        maximumCpuThreads = NemotronRuntime.MAX_THREADS,
+        isMultilingual = true,
+    )
 
 // Mirrors g_lang at pinned whisper.cpp commit 642b5d3260e020c2fc6f34a9569d10ddd7672963.
 internal val WHISPER_LANGUAGE_CODES =
@@ -23,12 +34,14 @@ internal val WHISPER_LANGUAGE_CODES =
 
 @Serializable
 enum class AiFeature {
+    DICTATION,
     TRANSCRIPTION,
     TEXT_TOOLS,
 }
 
 @Serializable
 enum class AiModelCapability {
+    DICTATION,
     TRANSCRIPTION,
     TEXT_TOOLS,
 }
@@ -38,11 +51,13 @@ enum class AiModelFormat {
     WHISPER_GGML,
     QWEN35_GGUF,
     TINYASR_ENGLISH,
+    NEMOTRON_GGUF,
 }
 
 val AiFeature.requiredCapability: AiModelCapability
     get() =
         when (this) {
+            AiFeature.DICTATION -> AiModelCapability.DICTATION
             AiFeature.TRANSCRIPTION -> AiModelCapability.TRANSCRIPTION
             AiFeature.TEXT_TOOLS -> AiModelCapability.TEXT_TOOLS
         }
@@ -52,6 +67,8 @@ fun AiModelFormat.supports(capability: AiModelCapability): Boolean =
         AiModelFormat.WHISPER_GGML,
         AiModelFormat.TINYASR_ENGLISH,
         -> capability == AiModelCapability.TRANSCRIPTION
+
+        AiModelFormat.NEMOTRON_GGUF -> capability == AiModelCapability.DICTATION
 
         AiModelFormat.QWEN35_GGUF -> capability == AiModelCapability.TEXT_TOOLS
     }
@@ -128,13 +145,16 @@ fun TranscriptionSettings.clampedTo(
     availableProcessors: Int = Runtime.getRuntime().availableProcessors(),
 ): TranscriptionSettings =
     copy(
-        language = language.trim().lowercase(Locale.ROOT).ifEmpty { "auto" },
+        language = normalizedLanguage(metadata) ?: language.trim().lowercase(Locale.ROOT).ifEmpty { "auto" },
         cpuThreads = clampCpuThreads(cpuThreads, availableProcessors, metadata.maximumCpuThreads),
     )
 
 internal fun TranscriptionSettings.normalizedLanguage(metadata: AiModelMetadata): String? {
     val normalized = language.trim().lowercase(Locale.ROOT)
     if (metadata.architecture == TINYASR_ARCHITECTURE) return normalized.takeIf { it == "en" }
+    if (metadata.architecture == NEMOTRON_METADATA.architecture) {
+        return if (normalized == "auto") "auto" else nemotronLocales.firstOrNull { it.equals(normalized, ignoreCase = true) }
+    }
     return normalized.takeIf {
         it.isNotEmpty() &&
             (it == "auto" || it in WHISPER_LANGUAGE_CODES) &&
@@ -144,7 +164,7 @@ internal fun TranscriptionSettings.normalizedLanguage(metadata: AiModelMetadata)
 
 internal fun TranscriptionSettings.isRuntimeCompatible(metadata: AiModelMetadata): Boolean =
     normalizedLanguage(metadata) != null &&
-        if (metadata.architecture == TINYASR_ARCHITECTURE) initialPrompt.isEmpty() else initialPrompt.isValidWhisperPrompt()
+        if (metadata.architecture == TINYASR_ARCHITECTURE || metadata.architecture == NEMOTRON_METADATA.architecture) initialPrompt.isEmpty() else initialPrompt.isValidWhisperPrompt()
 
 internal fun AiModelMetadata.isEnglishFastMetadata(): Boolean = architecture == TINYASR_ARCHITECTURE && isMultilingual == false && maximumAudioSeconds != null && maximumCpuThreads != null
 
@@ -186,18 +206,31 @@ private fun String.isValidWhisperPrompt(): Boolean {
     return true
 }
 
+// TinyASR's persisted capability is TRANSCRIPTION. Its live path shares the
+// same authenticated model, unlike the dictation-only Nemotron pack.
+internal fun AiModelRecord.supports(feature: AiFeature): Boolean = feature.requiredCapability in capabilities || (feature == AiFeature.DICTATION && format == AiModelFormat.TINYASR_ENGLISH)
+
+internal fun AiLabsState.isModelReadyFor(
+    model: AiModelRecord,
+    feature: AiFeature,
+): Boolean = model.supports(feature) && isModelReadyFor(model, model.capabilities.single())
+
 fun AiLabsState.isModelReadyFor(
     model: AiModelRecord,
     capability: AiModelCapability,
 ): Boolean {
     if (capability !in model.capabilities || !model.format.supports(capability)) return false
     return when (capability) {
+        AiModelCapability.DICTATION -> {
+            model.metadata == NEMOTRON_METADATA && transcriptionSettingsFor(model.id)?.isRuntimeCompatible(model.metadata) == true
+        }
+
         AiModelCapability.TRANSCRIPTION -> {
             val compatibleModel =
                 if (model.format == AiModelFormat.TINYASR_ENGLISH) {
                     model.metadata.isEnglishFastMetadata()
                 } else {
-                    model.metadata.architecture != TINYASR_ARCHITECTURE
+                    model.metadata.architecture != TINYASR_ARCHITECTURE && model.metadata.architecture != NEMOTRON_METADATA.architecture
                 }
             compatibleModel && transcriptionSettingsFor(model.id)?.isRuntimeCompatible(model.metadata) == true
         }

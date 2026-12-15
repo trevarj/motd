@@ -1202,17 +1202,12 @@
     <string name="labs_feed_section">Flujo de mensajes</string>
     <string name="labs_global_feed">Actividad global</string>
     <string name="labs_global_feed_desc">Reúne todos los canales y mensajes directos en un solo flujo. Se abre desde el menú lateral o la lista de chats. Desactivado de forma predeterminada.</string>
-    <string name="labs_ai">IA</string>
-    <string name="labs_ai_desc">Herramientas locales de transcripción y texto. Desactivadas de forma predeterminada.</string>
-    <string name="ai_labs_title">IA</string>
-    <string name="ai_local_disclosure">Las herramientas de transcripción y texto se ejecutan en este dispositivo. El audio y los borradores no se suben para que los procese la IA. La configuración de modelos solo se conecta a Hugging Face cuando inicias una descarga de forma explícita.</string>
-    <string name="ai_model_library">Biblioteca de modelos</string>
+    <string name="labs_ai">IA local</string>
+    <string name="labs_ai_desc">Dictado · Transcripción de voz · Edición con IA</string>
+    <string name="ai_labs_title">IA local</string>
+    <string name="ai_local_disclosure">El audio y el texto se procesan en este dispositivo. Los modelos solo se descargan si lo pides.</string>
+    <string name="ai_model_library">Gestionar modelos</string>
     <string name="ai_model_library_summary">Configura la transcripción local con Whisper y las herramientas de texto con Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d modelo importado</item>
-        <item quantity="many">%1$d modelos importados</item>
-        <item quantity="other">%1$d modelos importados</item>
-    </plurals>
     <string name="audio_download_and_play">Descargar y reproducir audio</string>
     <string name="audio_cancel_loading">Cancelar la carga del audio</string>
     <string name="voice_message_title">Mensaje de voz</string>
@@ -1222,8 +1217,23 @@
     <string name="voice_message_encrypted">Cifrado</string>
     <string name="voice_message_file_details">Detalles del archivo</string>
     <string name="voice_message_hide_file_details">Ocultar detalles del archivo</string>
+    <string name="ai_dictation">Dictado</string>
+    <string name="ai_dictation_summary">Habla para escribir un borrador.</string>
+    <string name="ai_nemotron_summary">32 variantes lingüísticas · Aproximadamente 1 GB de RAM</string>
+    <string name="ai_dictation_instruction">Mantén pulsado el micrófono de dictado en el campo del mensaje para escribir un borrador.</string>
+    <string name="ai_model_settings">Modelo y ajustes</string>
+    <string name="ai_model">Modelo</string>
+    <string name="ai_writing">Escritura</string>
+    <string name="ai_available">Disponibles</string>
+    <string name="ai_use_model">Usar modelo</string>
+    <string name="ai_switch_model">Cambiar modelo</string>
+    <string name="ai_in_use">En uso</string>
+    <string name="ai_review_settings">Revisar ajustes</string>
+    <string name="ai_shared_threads">El dictado y la transcripción de voz comparten el ajuste de hilos de CPU.</string>
+    <string name="ai_transcript_warning">Se borrarán las transcripciones guardadas.</string>
+    <string name="ai_installed_count">Instalados: %1$d</string>
     <string name="ai_transcription">Transcripción de voz</string>
-    <string name="ai_transcription_summary">Transcribe mensajes de voz en el dispositivo cuando lo solicites.</string>
+    <string name="ai_transcription_summary">Lee los mensajes de voz como texto.</string>
     <string name="voice_transcription_title">Transcripción local</string>
     <string name="voice_transcription_setup">Elige un modelo en Laboratorio &gt; IA para transcribir mensajes de voz en el dispositivo.</string>
     <string name="voice_transcription_start">Transcribir en el dispositivo</string>
@@ -1261,14 +1271,12 @@
     <string name="voice_transcription_error_inference">El modelo local no pudo transcribir este audio.</string>
     <string name="voice_transcription_error_runtime">Falló el entorno de ejecución de la transcripción local.</string>
     <string name="voice_transcription_error_cache">La caché local de transcripciones no está disponible.</string>
-    <string name="ai_active_model_ready">Listo para usar con esta función local.</string>
-    <string name="ai_model_setup_required">Primero elige y configura un modelo local compatible.</string>
     <string name="ai_choose_active_model">Elegir modelo activo</string>
     <string name="ai_advanced_settings">Configuración avanzada</string>
     <string name="ai_advanced_settings_summary">Configuración del reconocimiento de voz de este modelo.</string>
     <string name="ai_show">Mostrar</string>
     <string name="ai_hide">Ocultar</string>
-    <string name="ai_storage_section">Caché de transcripciones</string>
+    <string name="ai_storage_section">Transcripciones guardadas</string>
     <string name="ai_clear_caches">Borrar transcripciones</string>
     <string name="ai_clearing_caches">Borrando transcripciones…</string>
     <string name="ai_clear_caches_summary">Borra de la caché las transcripciones completadas. Se conservan los modelos importados y la configuración de transcripción.</string>
@@ -3498,8 +3506,8 @@
     <string name="gesture_icon_power">Encendido</string>
     <string name="gesture_icon_link">Enlace</string>
     <string name="gesture_icon_more">Más</string>
-    <string name="ai_text_tools">Herramientas de redacción</string>
-    <string name="ai_text_tools_summary">Funciones experimentales de corrección, estilos de escritura y traducción en el dispositivo. Revisa los resultados: los datos y el formato pueden cambiar.</string>
+    <string name="ai_text_tools">Edición con IA</string>
+    <string name="ai_text_tools_summary">Corrige, reescribe y traduce.</string>
     <string name="ai_import_text_model">Importar el modelo de texto Qwen</string>
     <string name="ai_import_text_model_summary">Selecciona el archivo exacto <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Los demás archivos GGUF no son compatibles.</string>
     <string name="ai_download_text_model">Descargar el modelo de texto Qwen</string>
@@ -3542,7 +3550,6 @@
     <string name="ai_text_writing_style">Estilo de escritura</string>
     <string name="ai_text_style_name">Nombre (1–40 caracteres)</string>
     <string name="ai_text_style_instruction">Instrucción de estilo (hasta 4096 bytes en UTF-8)</string>
-    <string name="ai_text_preferences">Preferencias de texto</string>
     <string name="ai_text_model_license">Licencia Apache-2.0</string>
     <string name="read_aloud_title">Lector de texto a voz</string>
     <string name="read_aloud_start">Lector de texto a voz</string>
@@ -3865,10 +3872,8 @@
     <string name="ai_english_fast_summary">Solo inglés. Sin detección de idioma.</string>
     <string name="ai_english_fast_disclosure">Descarga: %1$s. Tamaño tras la instalación: %2$s. Fuente: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. El servidor ve tu dirección IP, pero no recibe tu audio. La instalación no activa la transcripción.</string>
     <string name="ai_download_voice_model">Descargar <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Recomendado · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Descargar</string>
     <string name="ai_import">Importar</string>
-    <string name="ai_using_model">Activado · %1$s</string>
     <string name="ai_use_and_enable">Usar y activar</string>
     <string name="ai_not_now">Ahora no</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3936,4 +3941,8 @@
     <string name="photo_album_viewer_position">%1$d de %2$d</string>
     <string name="photo_album_viewer_origin">Foto %1$d de %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Cargar desde %1$s</string>
+    <string name="ai_catalog_disclosure">Al actualizar se contacta directamente con GitHub. GitHub ve tu dirección IP, no las especificaciones del dispositivo.</string>
+    <string name="ai_catalog_failed">No se pudo verificar la actualización. Se muestra el catálogo sin conexión.</string>
+    <string name="ai_catalog_verified">Catálogo verificado.</string>
+    <string name="ai_catalog_slow">Puede ir lento en este dispositivo.</string>
 </resources>

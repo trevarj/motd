@@ -65,6 +65,45 @@ Every GitHub release attaches the deterministic
 wrappers and build lock. Model weights are not bundled in the app or the
 corresponding-source archive.
 
+## Multilingual dictation: transcribe.cpp / GGML
+
+The optional **Nemotron 3.5 ASR** pack uses the CPU runtime of
+[transcribe.cpp 0.6.0](https://github.com/handy-computer/transcribe.cpp/tree/fcdf11ce393741db1bf7a84c9d3b6d74c6684866)
+with its patched [GGML](https://github.com/ggml-org/ggml/tree/2ca32666e16586ff4e8008b8c92f2e534b8e4f51).
+Source, patches and vendor grants are retained in `third_party/ai/transcribe`.
+
+The separately downloaded [Q4_K_M GGUF by handy-computer](https://huggingface.co/handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/tree/53ce288f69326b415aeef030cfcb02a08a8096dd)
+is a quantization of [NVIDIA Nemotron 3.5 ASR Streaming 0.6B](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/tree/24b151a851dd15909e1fc611b11bb2da52b9fc81),
+licensed under [OpenMDW-1.1](https://openmdw.ai/license/1-1/).
+No model weights are distributed with motd or its source archive.
+
+MIT License
+
+- Copyright (c) 2026 The transcribe.cpp authors
+- Copyright (c) 2023-2026 The ggml authors
+- Copyright 2024 Mozilla Foundation (llamafile)
+- Copyright 2013-2014 RAD Game Tools and Valve Software (miniz)
+- Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC (miniz)
+- Copyright (c) 2020-present Silero Team (Silero VAD)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## Local text runtime: llama.cpp / GGML
 
 The source-built `:ai-text` module uses [llama.cpp v0.5.0](https://github.com/ggml-org/llama.cpp/tree/7fe450e19305b828c199d602c23a8337aaa1f03b),

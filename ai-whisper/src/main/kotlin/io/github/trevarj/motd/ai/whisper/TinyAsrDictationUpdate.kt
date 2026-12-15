@@ -10,7 +10,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.nio.charset.CharacterCodingException
 
 /** Committed text and its provisional continuation, formatted to be concatenated without a separator. */
-public data class TinyAsrDictationUpdate(
+public data class DictationUpdate(
     val committed: String,
     val partial: String,
 ) {
@@ -32,7 +32,7 @@ internal class TinyAsrDictationTranscript {
     fun accept(
         events: ByteArray?,
         finishing: Boolean = false,
-    ): TinyAsrDictationUpdate? {
+    ): DictationUpdate? {
         var committedChanged = false
         var partialChanged = false
         if (events != null) {
@@ -75,7 +75,7 @@ internal class TinyAsrDictationTranscript {
         if (!updateCommitted && !updatePartial) return null
         if (updateCommitted) committed = committedWords.toString()
         if (updatePartial) partial = partialWords.toString()
-        return TinyAsrDictationUpdate(committed, partial)
+        return DictationUpdate(committed, partial)
     }
 }
 

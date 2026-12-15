@@ -30,7 +30,7 @@ import io.github.trevarj.motd.ai.text.TextOperation
 import io.github.trevarj.motd.ai.text.TextTermination
 import io.github.trevarj.motd.ai.text.TextTransformRequest
 import io.github.trevarj.motd.ai.text.TextTransformResult
-import io.github.trevarj.motd.ai.whisper.TinyAsrDictationUpdate
+import io.github.trevarj.motd.ai.whisper.DictationUpdate
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -162,8 +162,8 @@ class AiTextViewModelTest {
 
                 override suspend fun dictate(
                     chunks: Flow<ShortArray>,
-                    cpuThreads: Int,
-                    onUpdate: (TinyAsrDictationUpdate) -> Unit,
+                    settings: io.github.trevarj.motd.ai.TranscriptionSettings,
+                    onUpdate: (DictationUpdate) -> Unit,
                 ) = error("speech")
 
                 override fun unload() = Unit

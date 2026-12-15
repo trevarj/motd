@@ -1172,16 +1172,12 @@
     <string name="labs_feed_section">Поток</string>
     <string name="labs_global_feed">Общ поток</string>
     <string name="labs_global_feed_desc">Обединява всички канали и лични съобщения в един поток, достъпен от страничното меню или списъка с чатове. Изключено по подразбиране.</string>
-    <string name="labs_ai">ИИ</string>
-    <string name="labs_ai_desc">Локално транскрибиране и инструменти за текст. Изключено по подразбиране.</string>
-    <string name="ai_labs_title">ИИ</string>
-    <string name="ai_local_disclosure">Транскрибирането и инструментите за текст работят на това устройство. Аудиото и черновите не се качват за обработка с ИИ. При настройване на модел се осъществява връзка с Hugging Face само ако изрично поискате изтегляне.</string>
-    <string name="ai_model_library">Библиотека с модели</string>
+    <string name="labs_ai">Локален ИИ</string>
+    <string name="labs_ai_desc">Диктовка · Транскрибиране на глас · Редактиране с ИИ</string>
+    <string name="ai_labs_title">Локален ИИ</string>
+    <string name="ai_local_disclosure">Звукът и текстът се обработват на това устройство. Модели се изтеглят само по ваше искане.</string>
+    <string name="ai_model_library">Управление на моделите</string>
     <string name="ai_model_library_summary">Настройте локално транскрибиране с Whisper и инструменти за текст с Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">Импортиран е %1$d модел</item>
-        <item quantity="other">Импортирани са %1$d модела</item>
-    </plurals>
     <string name="audio_download_and_play">Изтегляне и възпроизвеждане на аудиото</string>
     <string name="audio_cancel_loading">Отмяна на зареждането на аудиото</string>
     <string name="voice_message_title">Гласово съобщение</string>
@@ -1191,8 +1187,23 @@
     <string name="voice_message_encrypted">Шифровано</string>
     <string name="voice_message_file_details">Подробности за файла</string>
     <string name="voice_message_hide_file_details">Скриване на подробностите за файла</string>
+    <string name="ai_dictation">Диктовка</string>
+    <string name="ai_dictation_summary">Говорете, за да напишете чернова.</string>
+    <string name="ai_nemotron_summary">32 езикови варианта · Около 1 ГБ оперативна памет</string>
+    <string name="ai_dictation_instruction">Задръжте микрофона за диктовка в полето за съобщения, за да напишете чернова.</string>
+    <string name="ai_model_settings">Модел и настройки</string>
+    <string name="ai_model">Модел</string>
+    <string name="ai_writing">Писане</string>
+    <string name="ai_available">Налични</string>
+    <string name="ai_use_model">Използване на модела</string>
+    <string name="ai_switch_model">Смяна на модела</string>
+    <string name="ai_in_use">Използва се</string>
+    <string name="ai_review_settings">Преглед на настройките</string>
+    <string name="ai_shared_threads">Диктовката и гласовата транскрипция споделят настройката за процесорни нишки.</string>
+    <string name="ai_transcript_warning">Това изчиства запазените транскрипции.</string>
+    <string name="ai_installed_count">Инсталирани: %1$d</string>
     <string name="ai_transcription">Транскрибиране на глас</string>
-    <string name="ai_transcription_summary">Преобразува гласовите съобщения в текст на устройството, когато поискате.</string>
+    <string name="ai_transcription_summary">Четете гласовите съобщения като текст.</string>
     <string name="voice_transcription_title">Локално транскрибиране</string>
     <string name="voice_transcription_setup">За да транскрибирате гласови съобщения на устройството, изберете модел в „Експериментални функции“ > „ИИ“.</string>
     <string name="voice_transcription_start">Локално транскрибиране</string>
@@ -1230,14 +1241,12 @@
     <string name="voice_transcription_error_inference">Локалният модел не можа да транскрибира това аудио.</string>
     <string name="voice_transcription_error_runtime">Грешка в средата за локално транскрибиране.</string>
     <string name="voice_transcription_error_cache">Локалният кеш за транскрипции е недостъпен.</string>
-    <string name="ai_active_model_ready">Готов за тази локална функция.</string>
-    <string name="ai_model_setup_required">Първо изберете и настройте съвместим локален модел.</string>
     <string name="ai_choose_active_model">Избор на активен модел</string>
     <string name="ai_advanced_settings">Разширени настройки</string>
     <string name="ai_advanced_settings_summary">Настройки за разпознаване на реч за този модел.</string>
     <string name="ai_show">Показване</string>
     <string name="ai_hide">Скриване</string>
-    <string name="ai_storage_section">Кеш за транскрипции</string>
+    <string name="ai_storage_section">Запазени транскрипции</string>
     <string name="ai_clear_caches">Изчистване на транскрипциите</string>
     <string name="ai_clearing_caches">Изчистване на транскрипциите…</string>
     <string name="ai_clear_caches_summary">Премахва завършените транскрипции от кеша. Импортираните модели и настройките за транскрибиране се запазват.</string>
@@ -3428,8 +3437,8 @@
     <string name="gesture_icon_power">Захранване</string>
     <string name="gesture_icon_link">Връзка</string>
     <string name="gesture_icon_more">Още</string>
-    <string name="ai_text_tools">Инструменти за писане на съобщения</string>
-    <string name="ai_text_tools_summary">Експериментални функции за корекция, стилове на писане и превод на устройството. Проверявайте резултатите: фактите и форматирането може да се променят.</string>
+    <string name="ai_text_tools">Редактиране с ИИ</string>
+    <string name="ai_text_tools_summary">Коригирайте, преформулирайте и превеждайте.</string>
     <string name="ai_import_text_model">Импортиране на текстовия модел Qwen</string>
     <string name="ai_import_text_model_summary">Изберете точно файла <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Други файлове от тип GGUF не се поддържат.</string>
     <string name="ai_download_text_model">Изтегляне на текстовия модел Qwen</string>
@@ -3472,7 +3481,6 @@
     <string name="ai_text_writing_style">Стил на писане</string>
     <string name="ai_text_style_name">Име (1–40 знака)</string>
     <string name="ai_text_style_instruction">Указание за стила (до 4096 UTF-8 байта)</string>
-    <string name="ai_text_preferences">Настройки за текста</string>
     <string name="ai_text_model_license">Лиценз Apache-2.0</string>
     <string name="read_aloud_title">Четене на глас</string>
     <string name="read_aloud_start">Четене на глас</string>
@@ -3790,10 +3798,8 @@
     <string name="ai_english_fast_summary">Само на английски. Без разпознаване на езика.</string>
     <string name="ai_english_fast_disclosure">Изтегляне: %1$s. Размер след инсталиране: %2$s. Източник: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. Хостът вижда IP адреса ви, но не и аудиото ви. Инсталирането не включва транскрибирането.</string>
     <string name="ai_download_voice_model">Изтегляне на <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Препоръчан · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Изтегляне</string>
     <string name="ai_import">Импортиране</string>
-    <string name="ai_using_model">Включено · %1$s</string>
     <string name="ai_use_and_enable">Използване и включване</string>
     <string name="ai_not_now">Не сега</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3861,4 +3867,8 @@
     <string name="photo_album_viewer_position">%1$d от %2$d</string>
     <string name="photo_album_viewer_origin">Снимка %1$d от %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Зареждане от %1$s</string>
+    <string name="ai_catalog_disclosure">Опресняването се свързва директно с GitHub. GitHub вижда IP адреса ви, но не и характеристиките на устройството.</string>
+    <string name="ai_catalog_failed">Актуализацията не може да бъде потвърдена. Показва се офлайн каталогът.</string>
+    <string name="ai_catalog_verified">Каталогът е потвърден.</string>
+    <string name="ai_catalog_slow">Може да работи бавно на това устройство.</string>
 </resources>

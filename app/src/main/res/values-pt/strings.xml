@@ -1202,17 +1202,12 @@
     <string name="labs_feed_section">Feed</string>
     <string name="labs_global_feed">Feed global</string>
     <string name="labs_global_feed_desc">Reúne todos os canais e mensagens diretas em um só feed, acessível pelo menu lateral ou pela lista de conversas. Desativado por padrão.</string>
-    <string name="labs_ai">IA</string>
-    <string name="labs_ai_desc">Ferramentas locais de transcrição e texto. Desativadas por padrão.</string>
-    <string name="ai_labs_title">IA</string>
-    <string name="ai_local_disclosure">As ferramentas de transcrição e texto funcionam neste dispositivo. Áudios e rascunhos não são enviados para processamento por IA. A configuração de modelos só entra em contato com o Hugging Face quando você inicia um download explicitamente.</string>
-    <string name="ai_model_library">Biblioteca de modelos</string>
+    <string name="labs_ai">IA local</string>
+    <string name="labs_ai_desc">Ditado · Transcrição de voz · Edição com IA</string>
+    <string name="ai_labs_title">IA local</string>
+    <string name="ai_local_disclosure">O áudio e o texto são processados neste dispositivo. Os modelos só são baixados quando você solicita.</string>
+    <string name="ai_model_library">Gerenciar modelos</string>
     <string name="ai_model_library_summary">Configure a transcrição local com Whisper e as ferramentas de texto com Qwen.</string>
-    <plurals name="ai_model_count">
-        <item quantity="one">%1$d modelo importado</item>
-        <item quantity="many">%1$d modelos importados</item>
-        <item quantity="other">%1$d modelos importados</item>
-    </plurals>
     <string name="audio_download_and_play">Baixar e reproduzir áudio</string>
     <string name="audio_cancel_loading">Cancelar o carregamento do áudio</string>
     <string name="voice_message_title">Mensagem de voz</string>
@@ -1222,8 +1217,23 @@
     <string name="voice_message_encrypted">Criptografada</string>
     <string name="voice_message_file_details">Detalhes do arquivo</string>
     <string name="voice_message_hide_file_details">Ocultar detalhes do arquivo</string>
+    <string name="ai_dictation">Ditado</string>
+    <string name="ai_dictation_summary">Fale para escrever um rascunho.</string>
+    <string name="ai_nemotron_summary">32 variantes linguísticas · Cerca de 1 GB de RAM</string>
+    <string name="ai_dictation_instruction">Mantenha pressionado o microfone de ditado no campo da mensagem para escrever um rascunho.</string>
+    <string name="ai_model_settings">Modelo e configurações</string>
+    <string name="ai_model">Modelo</string>
+    <string name="ai_writing">Escrita</string>
+    <string name="ai_available">Disponíveis</string>
+    <string name="ai_use_model">Usar modelo</string>
+    <string name="ai_switch_model">Trocar modelo</string>
+    <string name="ai_in_use">Em uso</string>
+    <string name="ai_review_settings">Revisar configurações</string>
+    <string name="ai_shared_threads">O ditado e a transcrição de voz compartilham a configuração de threads da CPU.</string>
+    <string name="ai_transcript_warning">Isso apaga as transcrições salvas.</string>
+    <string name="ai_installed_count">Instalados: %1$d</string>
     <string name="ai_transcription">Transcrição de voz</string>
-    <string name="ai_transcription_summary">Transcreva mensagens de voz localmente quando quiser.</string>
+    <string name="ai_transcription_summary">Leia mensagens de voz como texto.</string>
     <string name="voice_transcription_title">Transcrição local</string>
     <string name="voice_transcription_setup">Escolha um modelo em Laboratório &gt; IA para transcrever mensagens de voz localmente.</string>
     <string name="voice_transcription_start">Transcrever localmente</string>
@@ -1261,14 +1271,12 @@
     <string name="voice_transcription_error_inference">O modelo local não conseguiu transcrever este áudio.</string>
     <string name="voice_transcription_error_runtime">Falha no ambiente de execução da transcrição local.</string>
     <string name="voice_transcription_error_cache">O cache local de transcrições não está disponível.</string>
-    <string name="ai_active_model_ready">Pronto para uso neste recurso local.</string>
-    <string name="ai_model_setup_required">Primeiro, escolha e configure um modelo local compatível.</string>
     <string name="ai_choose_active_model">Escolher modelo ativo</string>
     <string name="ai_advanced_settings">Configurações avançadas</string>
     <string name="ai_advanced_settings_summary">Configurações de reconhecimento de voz deste modelo.</string>
     <string name="ai_show">Mostrar</string>
     <string name="ai_hide">Ocultar</string>
-    <string name="ai_storage_section">Cache de transcrições</string>
+    <string name="ai_storage_section">Transcrições salvas</string>
     <string name="ai_clear_caches">Limpar transcrições</string>
     <string name="ai_clearing_caches">Limpando transcrições…</string>
     <string name="ai_clear_caches_summary">Remove do cache as transcrições concluídas. Os modelos importados e as configurações de transcrição são mantidos.</string>
@@ -3498,8 +3506,8 @@
     <string name="gesture_icon_power">Energia</string>
     <string name="gesture_icon_link">Link</string>
     <string name="gesture_icon_more">Mais</string>
-    <string name="ai_text_tools">Ferramentas de edição de texto</string>
-    <string name="ai_text_tools_summary">Correção, estilos de escrita e tradução experimentais no dispositivo. Reveja os resultados: os factos e a formatação podem mudar.</string>
+    <string name="ai_text_tools">Edição com IA</string>
+    <string name="ai_text_tools_summary">Corrija, reescreva e traduza.</string>
     <string name="ai_import_text_model">Importar modelo de texto Qwen</string>
     <string name="ai_import_text_model_summary">Selecione o ficheiro <xliff:g id="text_model_filename">Qwen3.5-2B-Q4_K_M.gguf</xliff:g>. Outros ficheiros GGUF não são compatíveis.</string>
     <string name="ai_download_text_model">Descarregar modelo de texto Qwen</string>
@@ -3542,7 +3550,6 @@
     <string name="ai_text_writing_style">Estilo de escrita</string>
     <string name="ai_text_style_name">Nome (1–40 caracteres)</string>
     <string name="ai_text_style_instruction">Instrução de estilo (até 4096 bytes UTF-8)</string>
-    <string name="ai_text_preferences">Preferências de texto</string>
     <string name="ai_text_model_license">Licença Apache-2.0</string>
     <string name="read_aloud_title">Leitor TTS</string>
     <string name="read_aloud_start">Leitor TTS</string>
@@ -3865,10 +3872,8 @@
     <string name="ai_english_fast_summary">Apenas inglês. Sem detecção de idioma.</string>
     <string name="ai_english_fast_disclosure">Download: %1$s. Tamanho após a instalação: %2$s. Origem: <xliff:g id="source">GitHub</xliff:g> / <xliff:g id="repository">%3$s</xliff:g>. O servidor vê seu endereço IP, mas não recebe seu áudio. A instalação não ativa a transcrição.</string>
     <string name="ai_download_voice_model">Baixar <xliff:g id="model">Whisper Base</xliff:g></string>
-    <string name="ai_recommended_source">Recomendado · %1$s · Hugging Face / <xliff:g id="repository">%2$s</xliff:g></string>
     <string name="ai_download">Baixar</string>
     <string name="ai_import">Importar</string>
-    <string name="ai_using_model">Ativado · %1$s</string>
     <string name="ai_use_and_enable">Usar e ativar</string>
     <string name="ai_not_now">Agora não</string>
     <string name="ai_setup_file">%1$s · %2$s</string>
@@ -3936,4 +3941,8 @@
     <string name="photo_album_viewer_position">%1$d de %2$d</string>
     <string name="photo_album_viewer_origin">Foto %1$d de %2$d · %3$s</string>
     <string name="photo_album_viewer_load">Carregar de %1$s</string>
+    <string name="ai_catalog_disclosure">A atualização conecta-se diretamente ao GitHub. O GitHub vê seu endereço IP, não as especificações do dispositivo.</string>
+    <string name="ai_catalog_failed">Não foi possível verificar a atualização. Exibindo o catálogo offline.</string>
+    <string name="ai_catalog_verified">Catálogo verificado.</string>
+    <string name="ai_catalog_slow">Pode ser lento neste dispositivo.</string>
 </resources>

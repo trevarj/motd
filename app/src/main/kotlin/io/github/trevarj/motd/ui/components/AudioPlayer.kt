@@ -798,20 +798,29 @@ private fun AudioTranscriptionAction(
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = AudioFooterBottomPadding - AudioFooterTopPadding),
             contentAlignment = Alignment.CenterStart,
         ) {
-            Canvas(
+            AudioTranscriptionMark(
+                ink,
                 Modifier
                     .size(AudioTranscriptionMarkSize)
                     .testTag("audio_transcription_mark")
                     .circularActionIndication(interactionSource, ink),
-            ) {
-                val unit = size.minDimension / 20f
-                drawCircle(ink.copy(alpha = 0.45f), 9 * unit, style = Stroke(unit))
-                for (i in -1..1) {
-                    val half = (if (i == 0) 4.5f else 2.75f) * unit
-                    val x = center.x + 4 * i * unit
-                    drawLine(ink, Offset(x, center.y - half), Offset(x, center.y + half), 1.5f * unit, StrokeCap.Round)
-                }
-            }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun AudioTranscriptionMark(
+    ink: Color,
+    modifier: Modifier,
+) {
+    Canvas(modifier) {
+        val unit = size.minDimension / 20f
+        drawCircle(ink.copy(alpha = 0.45f), 9 * unit, style = Stroke(unit))
+        for (i in -1..1) {
+            val half = (if (i == 0) 4.5f else 2.75f) * unit
+            val x = center.x + 4 * i * unit
+            drawLine(ink, Offset(x, center.y - half), Offset(x, center.y + half), 1.5f * unit, StrokeCap.Round)
         }
     }
 }

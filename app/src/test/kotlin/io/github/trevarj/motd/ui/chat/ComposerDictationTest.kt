@@ -17,7 +17,7 @@ import org.junit.Test
 
 class ComposerDictationTest {
     @Test
-    fun dictationNeedsEnabledVoiceTranscriptionAndAReadyEnglishFastModel() {
+    fun dictationUsesItsOwnReadyEnglishFastAssignmentRegardlessOfTranscription() {
         val englishFast =
             AiModelRecord(
                 id = "a".repeat(64),
@@ -50,8 +50,16 @@ class ComposerDictationTest {
             )
         assertNull(installed.dictationConfiguration())
         assertNull(installed.copy(enabledFeatures = setOf(AiFeature.TEXT_TOOLS)).dictationConfiguration())
-        val enabled = installed.copy(enabledFeatures = setOf(AiFeature.TRANSCRIPTION))
-        assertEquals(DictationConfiguration(englishFast.id, 2), enabled.dictationConfiguration())
+        assertNull(installed.copy(enabledFeatures = setOf(AiFeature.TRANSCRIPTION)).dictationConfiguration())
+        assertNull(installed.copy(enabledFeatures = setOf(AiFeature.DICTATION)).dictationConfiguration())
+        val enabled =
+            installed.copy(
+                assignments = installed.assignments + AiFeatureAssignment(AiFeature.DICTATION, englishFast.id),
+                enabledFeatures = setOf(AiFeature.DICTATION),
+            )
+        assertEquals(DictationConfiguration(englishFast.id, AiModelCapability.TRANSCRIPTION, TranscriptionSettings(language = "en", cpuThreads = 2)), enabled.dictationConfiguration())
+        assertEquals(enabled.dictationConfiguration(), enabled.copy(enabledFeatures = enabled.enabledFeatures + AiFeature.TRANSCRIPTION).dictationConfiguration())
+        assertNull(enabled.copy(assignments = listOf(AiFeatureAssignment(AiFeature.DICTATION, whisper.id))).dictationConfiguration())
         assertNull(enabled.copy(models = listOf(whisper)).dictationConfiguration())
         assertNull(enabled.copy(transcriptionSettings = emptyList()).dictationConfiguration())
     }

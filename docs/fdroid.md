@@ -151,8 +151,21 @@ The external fdroiddata recipe must add `third_party/llama.cpp/source/models`
 to `rm`; this repository documentation does not apply that remote change.
 The libbox `build` step runs after scanning and source-tarball creation and
 regenerates its AAR from recursively initialized submodules and F-Droid's pinned
-Go toolchain. Gradle builds Whisper, tinyasr, and text libraries from source,
+Go toolchain. Gradle builds Whisper, tinyasr, Nemotron and text libraries from source,
 and the `preassemble` task asserts the exact native packaging contracts.
+
+The separate `:ai-nemotron` library statically links the vendored transcribe.cpp
+CPU runtime, with its own patched GGML and no external fetch. The Android ABI
+baselines do not require ARM dot-product or x86 AVX instructions. No additional
+F-Droid `srclibs`, scanner exclusions, or model files are needed. To reproduce
+`third_party/ai/transcribe` from `third_party/ai/source.lock`, verify the SHA-256
+of `https://codeload.github.com/handy-computer/transcribe.cpp/tar.gz/$TRANSCRIBE_COMMIT`
+against `TRANSCRIBE_SOURCE_SHA256`. From the extracted root retain `LICENSE`,
+`THIRD-PARTY-LICENSES.md`, `CMakeLists.txt`, `include/`, `src/`, `patches/ggml/`,
+`ggml/{LICENSE,UPSTREAM,CMakeLists.txt,cmake/,include/}`, all files directly in
+`ggml/src/` and its `ggml-cpu/` subtree. GGML already includes upstream's
+patches; do not apply them again. CMake and release packaging check this
+source subset against `TRANSCRIBE_CPU_TREE_SHA256`.
 
 Before the offline build, the external recipe must provision the Rust version
 pinned as `TINYASR_RUST_VERSION` in `third_party/ai/source.lock`, including the
