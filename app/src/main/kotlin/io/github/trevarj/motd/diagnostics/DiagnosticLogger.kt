@@ -84,6 +84,12 @@ class FileDiagnosticLogger
         private val droppedAppends = AtomicLong(0)
         private val sequence = AtomicLong(0)
         private val _enabled = MutableStateFlow(preferences.getBoolean(ENABLED, false))
+
+        @Volatile
+        internal var historyBenchmarkLandmarks =
+            BuildConfig.BUILD_TYPE == "historybench" && preferences.getBoolean(HISTORY_BENCHMARK_LANDMARKS, false)
+            private set
+
         internal var maxFileBytes: Long = MAX_FILE_BYTES
         internal var maxPendingAppends: Int = MAX_PENDING_APPENDS
         internal val pendingAppendCount: Int get() = synchronized(pendingLock) { pendingAppends }
@@ -140,12 +146,28 @@ class FileDiagnosticLogger
             }
         }
 
+        internal fun enableHistoryBenchmarkDiagnostics(landmarksOnly: Boolean) {
+            check(BuildConfig.BUILD_TYPE == "historybench")
+            historyBenchmarkLandmarks = landmarksOnly
+            setEnabled(true)
+            check(
+                preferences
+                    .edit()
+                    .putBoolean(ENABLED, true)
+                    .putBoolean(HISTORY_BENCHMARK_LANDMARKS, landmarksOnly)
+                    .commit(),
+            ) {
+                "Could not persist history benchmark diagnostics"
+            }
+        }
+
         override fun record(
             component: String,
             event: String,
             fields: () -> Map<String, Any?>,
         ) {
             if (!_enabled.value) return
+            if (BuildConfig.BUILD_TYPE == "historybench" && historyBenchmarkLandmarks && !isHistoryBenchmarkLandmark(component, event)) return
             val line =
                 formatDiagnosticLine(
                     timestamp = Instant.now().toString(),
@@ -247,11 +269,42 @@ class FileDiagnosticLogger
         private companion object {
             const val PREFERENCES = "diagnostic_logging"
             const val ENABLED = "enabled"
+            const val HISTORY_BENCHMARK_LANDMARKS = "history_benchmark_landmarks"
             const val DIRECTORY = "diagnostics"
             const val CURRENT_FILE = "motd-diagnostics.log"
             const val PREVIOUS_FILE = "motd-diagnostics.log.1"
             const val MAX_FILE_BYTES = 512L * 1024L
             const val MAX_PENDING_APPENDS = 512
+
+            fun isHistoryBenchmarkLandmark(
+                component: String,
+                event: String,
+            ): Boolean {
+                if (component == "history") {
+                    return when (event) {
+                        "network_sync_started",
+                        "network_sync_finished",
+                        "batch_started",
+                        "batch_finished",
+                        "catch_up_wave_two_started",
+                        "overflow_request_started",
+                        "catch_up_finished",
+                        "catch_up_incomplete",
+                        "catch_up_failed",
+                        "target_history_refused",
+                        "target_history_timed_out",
+                        -> true
+
+                        else -> false
+                    }
+                }
+                return when (component) {
+                    "app" -> event == "process_started"
+                    "connections" -> event == "state_changed"
+                    "diagnostics" -> event == "enabled" || event == "disabled"
+                    else -> false
+                }
+            }
         }
     }
 

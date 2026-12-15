@@ -165,13 +165,23 @@ markers, wrong cursor or gap geometry, or non-history delivery of burst rows. Ke
 `visibleWaveChannels` names the first wave of 12 rooms, not rooms observed on screen; the
 14-room case also reports the overflow boundary and completion for all rooms.
 
+`--diagnostics full` is the default and preserves the stock logging workload. Use
+`--diagnostics landmarks` on an APK that supports it to omit nonessential diagnostic
+events before formatting or writing them, while retaining the phase, wave-membership,
+and retry evidence used by the runner. Both modes use the same timing and exact proof.
+The runner records `diagnosticsMode` in `summary.json` and treats older APKs and
+summaries without this field as `full`.
+
 For a paired comparison, repeat with the candidate APK and a fresh output directory,
 adding `--baseline "$runs/14x120/summary.json"` for the same case (likewise for 12×40).
 Use ordinary-launcher proofs from the same serial/device build and API, ABI, compiler
 filter, case and negotiated capability. The exact proof totals, checkpoint coverage
 relative to the newest corpus row, and visible-wave room membership must match. Keep
-device conditions comparable and repeat pairs in alternating order before drawing a
-performance conclusion. Manually pinned or notification-opened trials are not
+the diagnostics mode the same when comparing revisions. To isolate logging overhead,
+run `full` and `landmarks` with the exact same APK and pass one run's `summary.json`
+as `--baseline` for the other; cross-mode comparisons reject different APK hashes.
+Keep device conditions comparable and repeat pairs in alternating order before drawing
+a performance conclusion. Manually pinned or notification-opened trials are not
 ordinary-launcher baselines.
 
 `*DurableAfterMsRange` bounds completion using committed Room observations and the

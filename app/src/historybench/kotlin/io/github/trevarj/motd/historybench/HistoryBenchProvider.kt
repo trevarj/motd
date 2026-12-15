@@ -22,6 +22,7 @@ import io.github.trevarj.motd.data.prefs.CertTrustStore
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.data.repo.NetworkRepository
+import io.github.trevarj.motd.diagnostics.FileDiagnosticLogger
 import io.github.trevarj.motd.irc.client.HistoryAvailability
 import io.github.trevarj.motd.service.ConnectionManager
 import kotlinx.coroutines.delay
@@ -43,6 +44,8 @@ interface HistoryBenchEntryPoint {
     fun settings(): SettingsRepository
 
     fun connections(): ConnectionManager
+
+    fun fileDiagnostics(): FileDiagnosticLogger
 }
 
 /** Only in the disposable historybench APK. Instantiation on a normal launch has no side effects. */
@@ -62,7 +65,7 @@ class HistoryBenchProvider : ContentProvider() {
         val result =
             runBlocking {
                 when (method) {
-                    "setup" -> setup(app, seams, args)
+                    "setup" -> setup(seams, args)
                     "anchors" -> anchors(app, seams, args)
                     "measure" -> measure(app, seams, args)
                     else -> error("Unknown history benchmark operation")
@@ -127,12 +130,13 @@ class HistoryBenchProvider : ContentProvider() {
     }
 
     private suspend fun setup(
-        app: MotdApplication,
         seams: HistoryBenchEntryPoint,
         args: Bundle,
     ): JSONObject {
         val port = args.getInt("port").also { require(it in 1024..65535) }
         val pin = requireNotNull(args.getString("pin")).also { require(it.matches(Regex("[0-9a-f]{64}"))) }
+        val diagnostics = args.getString("diagnostics", "full")
+        require(diagnostics == "full" || diagnostics == "landmarks") { "Unknown history benchmark diagnostics mode" }
         requireBalanced(args)
         check(
             seams
@@ -158,8 +162,8 @@ class HistoryBenchProvider : ContentProvider() {
             )
         val rootId = seams.networks().addNetwork(root)
         val childId = seams.networks().addNetwork(root.copy(name = "history", role = NetworkRole.BOUNCER_CHILD, parentId = rootId, bouncerNetId = "history"))
-        app.diagnosticLogger.setEnabled(true)
-        return JSONObject().put("child", childId)
+        seams.fileDiagnostics().enableHistoryBenchmarkDiagnostics(diagnostics == "landmarks")
+        return JSONObject().put("child", childId).put("diagnosticsMode", diagnostics)
     }
 
     private suspend fun anchors(
@@ -220,6 +224,9 @@ class HistoryBenchProvider : ContentProvider() {
         requireBalanced(args)
         val expected = minOf(burst, 50) + 1
         check(Process.myPid() == args.getInt("pid")) { "Normal launcher process exited before proof" }
+        val diagnostics = seams.fileDiagnostics()
+        check(diagnostics.enabled.value) { "History benchmark diagnostics are disabled after cold launch" }
+        val diagnosticsMode = if (diagnostics.historyBenchmarkLandmarks) "landmarks" else "full"
         check(
             seams
                 .settings()
@@ -274,6 +281,7 @@ class HistoryBenchProvider : ContentProvider() {
         val utc = System.currentTimeMillis()
         return JSONObject()
             .put("processStartMs", Process.getStartElapsedRealtime())
+            .put("diagnosticsMode", diagnosticsMode)
             .put("capability", capability)
             .put("samples", samples)
             .put("lastObservedMs", last ?: JSONObject.NULL)

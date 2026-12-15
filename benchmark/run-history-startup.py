@@ -23,6 +23,7 @@ FIXTURE = Path(__file__).with_name("soju-history-corpus.py")
 PROVIDER = f"content://{PACKAGE}.proof"
 EPOCH = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
 CASES = {(12, 40), (14, 120)}
+DIAGNOSTICS_MODES = ("full", "landmarks")
 LAUNCH_CLOCK_QUANTUM_MS = 10
 
 
@@ -188,6 +189,10 @@ def aapt2(override):
 
 def compare_visible_wave(before, after):
     require(isinstance(before, dict), "Baseline must be a benchmark summary object")
+    before_diagnostics = before.get("diagnosticsMode", "full")
+    require(before_diagnostics in DIAGNOSTICS_MODES, "Unknown baseline diagnostics mode")
+    require(before_diagnostics == after["diagnosticsMode"] or before.get("apkSha256") == after["apkSha256"],
+            "Cross-mode comparisons require the exact same APK to isolate diagnostic overhead")
     matched = (
         "case", "abi", "sdk", "deviceFingerprint", "deviceSerialSha256", "compilerFilter", "capability",
         "fixtureMessagesDurable", "retainedAnchors", "gapRooms", "zeroWidthBoundaryRooms", "visibleWaveChannels",
@@ -277,7 +282,11 @@ def experiment(args):
         require("Success" in shell("cmd", "package", "compile", "-m", "speed", "-f", PACKAGE, timeout=60), "Device could not apply the speed compiler filter")
         cert_der = ssl.PEM_cert_to_DER_cert((state / "cert.pem").read_text())
         pin = hashlib.sha256(cert_der).hexdigest()
-        child = provider("setup", port=args.soju_port, pin=pin, mode=args.mode)["child"]
+        setup = provider("setup", port=args.soju_port, pin=pin, mode=args.mode, diagnostics=args.diagnostics)
+        # Stock APKs ignore the extra and omit this field: they only support full logging.
+        require(setup.get("diagnosticsMode", "full") == args.diagnostics,
+                f"APK did not enable requested diagnostics mode {args.diagnostics}")
+        child = setup["child"]
         launch = resolve_launcher()
         shell(*launch)
         anchors = provider("anchors", child=child, channels=args.channels)
@@ -310,6 +319,8 @@ def experiment(args):
         trace = shell("content", "read", "--uri", PROVIDER + "/diagnostics")
         (output / "diagnostics.txt").write_text(trace + "\n")
         require(shell("pidof", PACKAGE) == pid and proof["processStartMs"] >= t0, "Startup process was not the normally launched cold process")
+        diagnostics_mode = proof.get("diagnosticsMode", "full")
+        require(diagnostics_mode == args.diagnostics, "Requested diagnostics mode did not persist across force-stop")
         require(proof["lastObservedMs"] is not None, "Timed out with incomplete durable coverage; partial samples are in measure.json")
         rooms = verify_rooms(proof, frozen, args.messages, seed)
         summary = summarize(proof, trace, t0, returned, child, rooms)
@@ -319,6 +330,7 @@ def experiment(args):
         summary["deviceFingerprint"] = shell("getprop", "ro.build.fingerprint")
         summary["deviceSerialSha256"] = hashlib.sha256(args.serial.encode()).hexdigest()
         summary["compilerFilter"] = "speed"
+        summary["diagnosticsMode"] = diagnostics_mode
         with apk.open("rb") as f:
             summary["apkSha256"] = hashlib.file_digest(f, "sha256").hexdigest()
         try:
@@ -364,7 +376,9 @@ def main():
     parser.add_argument("--channels", required=True, type=int)
     parser.add_argument("--messages", required=True, type=int)
     parser.add_argument("--mode", default="balanced", choices=("balanced",))
-    parser.add_argument("--baseline", type=Path, help="optional matched baseline summary.json for visible-wave comparison")
+    parser.add_argument("--diagnostics", default="full", choices=DIAGNOSTICS_MODES,
+                        help="full logging (default, including stock APKs) or benchmark landmarks only")
+    parser.add_argument("--baseline", type=Path, help="optional matched baseline summary.json; different diagnostics modes require identical APKs")
     parser.add_argument("--aapt2", help="Android SDK aapt2 for validating APK package and ABI")
     parser.add_argument("--soju-port", default=19697, type=int)
     parser.add_argument("--ergo-port", default=19667, type=int)
