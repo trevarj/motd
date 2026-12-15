@@ -10,6 +10,7 @@ import io.github.trevarj.motd.data.db.InviteState
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.ObservationOrigin
+import io.github.trevarj.motd.data.db.PlaybackEventGroup
 import io.github.trevarj.motd.data.db.RoomId
 import io.github.trevarj.motd.data.db.TimeProvenance
 import io.github.trevarj.motd.data.db.TimelineEventEntity
@@ -25,6 +26,8 @@ import java.security.MessageDigest
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val PLAYBACK_QUERY_CHUNK_SIZE = 999 / 6
 
 /** One delivery-path representation of a canonical timeline event. */
 data class TimelineObservation(
@@ -157,31 +160,40 @@ class CanonicalTimelineStore
             insertedEventIds: Set<TimelineEventId>,
             prependUnanchored: Boolean,
         ) = db.withTransaction {
-            val canonicalIds =
-                buildList {
-                    for (eventId in orderedEventIds) add(dao.canonicalEventId(eventId))
-                }.distinct()
-            val canonicalInsertedIds =
-                buildSet {
-                    for (eventId in insertedEventIds) add(dao.canonicalEventId(eventId))
-                }
-            val incomingEvents = canonicalIds.mapNotNull { id -> dao.eventById(id) }
-            incomingEvents.groupBy { it.bufferId to it.serverTime }.forEach { (key, incoming) ->
-                val existing = dao.eventsAtTime(key.first, key.second)
-                if (existing.size <= 1) {
-                    incoming.forEachIndexed { index, event ->
-                        dao.updateTimelineOrder(event.id, index.toLong(), confirmed = true)
-                        db.historyGapDao().repointEventBoundary(
-                            event.id,
-                            event.id,
-                            event.serverTime,
-                            index.toLong(),
-                        )
+            if (orderedEventIds.isEmpty()) return@withTransaction
+            val redirects =
+                buildMap {
+                    val requestedIds = (orderedEventIds.asSequence() + insertedEventIds).distinct()
+                    for (ids in requestedIds.chunked(PLAYBACK_QUERY_CHUNK_SIZE)) {
+                        for ((losingId, canonicalId) in dao.eventRedirectsFor(ids)) put(losingId, canonicalId)
                     }
-                    return@forEach
                 }
+            val canonicalIds = orderedEventIds.mapTo(linkedSetOf()) { redirects[it] ?: it }
+            val gaps = db.historyGapDao()
+            val tiedGroups = mutableMapOf<Pair<RoomId, Long>, MutableList<TimelineEventId>>()
+            for (ids in canonicalIds.asSequence().chunked(PLAYBACK_QUERY_CHUNK_SIZE)) {
+                val groups = dao.playbackEventGroups(ids)
+                val singletonIds = ArrayList<TimelineEventId>(groups.size)
+                val tiesById = mutableMapOf<TimelineEventId, PlaybackEventGroup>()
+                for (group in groups) {
+                    if (group.hasTie) tiesById[group.id] = group else singletonIds += group.id
+                }
+                if (singletonIds.isNotEmpty()) {
+                    dao.confirmSingletonPlaybackOrder(singletonIds)
+                    gaps.resetSingletonPlaybackBoundaries(singletonIds)
+                }
+                if (tiesById.isNotEmpty()) {
+                    for (id in ids) {
+                        val group = tiesById[id] ?: continue
+                        tiedGroups.getOrPut(group.bufferId to group.serverTime) { mutableListOf() }.add(id)
+                    }
+                }
+            }
+            if (tiedGroups.isEmpty()) return@withTransaction
 
-                val incomingIds = incoming.map(TimelineEventEntity::id).distinct()
+            val canonicalInsertedIds = insertedEventIds.mapTo(mutableSetOf()) { redirects[it] ?: it }
+            tiedGroups.forEach { (key, incomingIds) ->
+                val existing = dao.eventsAtTime(key.first, key.second)
                 val incomingSet = incomingIds.toSet()
                 val existingBefore = existing.filterNot { it.id in canonicalInsertedIds }
                 val existingById = existingBefore.associateBy(TimelineEventEntity::id)
@@ -227,14 +239,7 @@ class CanonicalTimelineStore
                         timelineOrder = index.toLong(),
                         confirmed = id in incomingSet,
                     )
-                    dao.eventById(id)?.let { event ->
-                        db.historyGapDao().repointEventBoundary(
-                            id,
-                            id,
-                            event.serverTime,
-                            index.toLong(),
-                        )
-                    }
+                    gaps.repointEventBoundary(id, id, key.second, index.toLong())
                 }
             }
         }

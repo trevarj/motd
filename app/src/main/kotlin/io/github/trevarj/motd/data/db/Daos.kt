@@ -2932,6 +2932,13 @@ private const val RECOVERABLE_NOTIFICATION =
            OR (m.kind = 'DCC_TRANSFER' AND m.eventPayload IS NOT NULL)
        )"""
 
+data class PlaybackEventGroup(
+    val id: TimelineEventId,
+    val bufferId: RoomId,
+    val serverTime: Long,
+    val hasTie: Boolean,
+)
+
 @Dao
 interface CanonicalTimelineDao {
     @Query(
@@ -2980,6 +2987,21 @@ interface CanonicalTimelineDao {
 
     @Query("SELECT * FROM messages WHERE bufferId = :roomId ORDER BY id")
     suspend fun eventsForRoom(roomId: RoomId): List<TimelineEventEntity>
+
+    @Query(
+        """SELECT m.id, m.bufferId, m.serverTime, EXISTS (
+               SELECT 1 FROM messages sibling
+               WHERE sibling.bufferId = m.bufferId AND sibling.serverTime = m.serverTime AND sibling.id != m.id
+           ) AS hasTie
+           FROM messages m WHERE m.id IN (:eventIds)""",
+    )
+    suspend fun playbackEventGroups(eventIds: List<TimelineEventId>): List<PlaybackEventGroup>
+
+    @Query(
+        """UPDATE messages SET timelineOrder = 0, timelineOrderConfirmed = 1
+           WHERE id IN (:eventIds) AND (timelineOrder != 0 OR timelineOrderConfirmed = 0)""",
+    )
+    suspend fun confirmSingletonPlaybackOrder(eventIds: List<TimelineEventId>)
 
     @Query(
         """SELECT * FROM messages
@@ -3052,6 +3074,9 @@ interface CanonicalTimelineDao {
         "SELECT COALESCE((SELECT canonicalEventId FROM event_redirects WHERE losingEventId = :eventId), :eventId)",
     )
     suspend fun canonicalEventId(eventId: TimelineEventId): TimelineEventId
+
+    @Query("SELECT losingEventId, canonicalEventId FROM event_redirects WHERE losingEventId IN (:eventIds)")
+    suspend fun eventRedirectsFor(eventIds: List<TimelineEventId>): List<EventRedirectEntity>
 
     @Query("SELECT losingEventId FROM event_redirects WHERE canonicalEventId = :eventId")
     suspend fun losingEventIds(eventId: TimelineEventId): List<TimelineEventId>
@@ -3722,6 +3747,18 @@ interface HistoryGapDao {
         serverTime: Long,
         timelineOrder: Long,
     )
+
+    @Query(
+        """UPDATE history_gaps SET
+               olderServerTime = CASE WHEN olderEventId IN (:eventIds)
+                   THEN (SELECT serverTime FROM messages WHERE id = history_gaps.olderEventId) ELSE olderServerTime END,
+               olderTimelineOrder = CASE WHEN olderEventId IN (:eventIds) THEN 0 ELSE olderTimelineOrder END,
+               newerServerTime = CASE WHEN newerEventId IN (:eventIds)
+                   THEN (SELECT serverTime FROM messages WHERE id = history_gaps.newerEventId) ELSE newerServerTime END,
+               newerTimelineOrder = CASE WHEN newerEventId IN (:eventIds) THEN 0 ELSE newerTimelineOrder END
+           WHERE olderEventId IN (:eventIds) OR newerEventId IN (:eventIds)""",
+    )
+    suspend fun resetSingletonPlaybackBoundaries(eventIds: List<TimelineEventId>)
 }
 
 @Dao

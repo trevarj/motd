@@ -22,6 +22,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -364,6 +365,91 @@ class CanonicalTimelineStoreTest {
                     .single()
             assertEquals(second.id, gap.newerEventId)
             assertEquals(0L, gap.newerTimelineOrder)
+            setup.db.close()
+        }
+
+    @Test
+    fun mixedPlaybackConfirmsRedirectedSingletonAndRepairsBothGapEdges() =
+        runTest {
+            val setup = openSetup("canonical-mixed-playback.db")
+            val historyRoom = setup.db.bufferDao().insert(room(setup.networkId, "#history"))
+            val singleton = tagged(setup.networkId, historyRoom, "singleton", 31_000, "singleton")
+            val pending =
+                setup.store
+                    .ingest(
+                        singleton.copy(
+                            event =
+                                singleton.event.copy(
+                                    bufferId = setup.roomId,
+                                    msgid = null,
+                                    serverTime = 30_000,
+                                    isSelf = true,
+                                    pendingLabel = "mixed-label",
+                                ),
+                            origin = ObservationOrigin.LOCAL_SEND,
+                            label = "mixed-label",
+                            batchId = null,
+                            timeProvenance = TimeProvenance.LOCAL_CLOCK,
+                        ),
+                    ).event
+            val server = setup.store.ingest(singleton).event
+            val first = setup.store.ingest(tagged(setup.networkId, historyRoom, "first", 40_000, "first")).event
+            val second = setup.store.ingest(tagged(setup.networkId, historyRoom, "second", 40_000, "second")).event
+            val gaps = setup.db.historyGapDao()
+            gaps.insert(
+                HistoryGapEntity(
+                    roomId = historyRoom,
+                    olderMsgid = server.msgid,
+                    olderServerTime = server.serverTime,
+                    olderEventId = server.id,
+                    olderTimelineOrder = server.timelineOrder,
+                    newerMsgid = second.msgid,
+                    newerServerTime = second.serverTime,
+                    newerEventId = second.id,
+                    newerTimelineOrder = second.timelineOrder,
+                ),
+            )
+
+            setup.store.ingest(
+                singleton.copy(
+                    event = singleton.event.copy(bufferId = setup.roomId, isSelf = true),
+                    origin = ObservationOrigin.LIVE,
+                    label = "mixed-label",
+                    batchId = null,
+                ),
+            )
+
+            val coalescedGap = gaps.forRoom(historyRoom).single()
+            assertEquals(pending.id, coalescedGap.olderEventId)
+            gaps.update(coalescedGap.copy(olderServerTime = 31_001L))
+
+            setup.store.reconcilePlaybackOrder(
+                orderedEventIds = listOf(second.id, server.id, first.id),
+                insertedEventIds = setOf(server.id),
+                prependUnanchored = false,
+            )
+            setup.store.reconcilePlaybackOrder(
+                orderedEventIds = listOf(first.id, second.id),
+                insertedEventIds = emptySet(),
+                prependUnanchored = false,
+            )
+
+            val canonical = rows(setup.db, setup.roomId).single()
+            assertEquals(pending.id, canonical.id)
+            assertEquals(0L, canonical.timelineOrder)
+            assertTrue(canonical.timelineOrderConfirmed)
+            val tied = rows(setup.db, historyRoom)
+            assertEquals(listOf(first.id, second.id), tied.map { it.id })
+            assertEquals(listOf(1L, 0L), tied.map { it.timelineOrder })
+            assertTrue(tied.all { it.timelineOrderConfirmed })
+            assertEquals(
+                coalescedGap.copy(
+                    olderServerTime = canonical.serverTime,
+                    olderTimelineOrder = 0,
+                    newerTimelineOrder = 0,
+                ),
+                gaps.forRoom(historyRoom).single(),
+            )
             setup.db.close()
         }
 

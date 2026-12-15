@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -5702,8 +5703,13 @@ class HistoryResyncCoordinatorTest {
     @Test
     fun waveTwoSweepsTheOverflowSequentiallyAfterTheVisibleWave() =
         runTest {
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, this, settingsRepository = settingsRepository)
             val names = (1..WAVE_ONE_LIMIT + 3).map { "#chan$it" }
             val ids = insertChannels(names)
+            val overflow = names.drop(WAVE_ONE_LIMIT)
+            val convergedAt = CompletableDeferred<Long>()
+            val firstOverflowRespondedAt = CompletableDeferred<Long>()
+            val overflowStartedAt = ConcurrentHashMap<String, Long>()
             val source =
                 FakeSource(supportsConcurrent = true) { request ->
                     when (request.subcommand) {
@@ -5716,6 +5722,13 @@ class HistoryResyncCoordinatorTest {
                         }
 
                         else -> {
+                            if (request.target in overflow) {
+                                overflowStartedAt[request.target] = testScheduler.currentTime
+                                if (request.target == overflow.first()) {
+                                    delay(125)
+                                    firstOverflowRespondedAt.complete(testScheduler.currentTime)
+                                }
+                            }
                             FakeResponse(
                                 listOf(message("m-${request.target}", 900_000, target = request.target)),
                                 endOfHistory = true,
@@ -5725,12 +5738,17 @@ class HistoryResyncCoordinatorTest {
                 }
 
             val result =
-                async {
-                    coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source)
-                }
-            // Wave two is paced like the background backfill, so it only runs as virtual time advances.
-            advanceTimeBy(HistoryResyncCoordinator.BACKFILL_SEED_PACE_MS * (names.size + 1))
-            assertEquals(HistoryResyncState.Updated(names.size), result.await())
+                coordinator.resyncNetwork(
+                    networkId,
+                    openTargets(ids.zip(names)),
+                    source,
+                    onCatchUpConverged = { convergedAt.complete(testScheduler.currentTime) },
+                )
+            assertEquals(HistoryResyncState.Updated(names.size), result)
+            val pace = HistoryResyncCoordinator.BACKFILL_SEED_PACE_MS
+            assertEquals(convergedAt.getCompleted(), overflowStartedAt.getValue(overflow[0]))
+            assertEquals(firstOverflowRespondedAt.getCompleted() + pace, overflowStartedAt.getValue(overflow[1]))
+            assertEquals(overflowStartedAt.getValue(overflow[1]) + pace, overflowStartedAt.getValue(overflow[2]))
 
             val fetched =
                 source.requests
@@ -5739,11 +5757,77 @@ class HistoryResyncCoordinatorTest {
             assertEquals(names.size, fetched.size)
             // The visible wave is bounded; the rest is swept in the same priority order behind it.
             assertEquals(names.take(WAVE_ONE_LIMIT).toSet(), fetched.take(WAVE_ONE_LIMIT).toSet())
-            assertEquals(names.drop(WAVE_ONE_LIMIT), fetched.drop(WAVE_ONE_LIMIT))
+            assertEquals(overflow, fetched.drop(WAVE_ONE_LIMIT))
             // The sweep is silent: it publishes no per-buffer status and no aggregate progress.
             assertEquals(emptyMap<Long, HistorySyncStatus>(), coordinator.syncStatuses.value)
             assertEquals(emptyMap<Long, SyncPassProgress>(), coordinator.passProgress.value)
         }
+
+    @Test
+    fun cancellingThePassStopsTheRemainingOverflow() = runTest { assertRemainingOverflowStops(cancel = true) }
+
+    @Test
+    fun aSupersededPassDoesNotFetchOrPersistTheNextOverflowTarget() = runTest { assertRemainingOverflowStops(cancel = false) }
+
+    private suspend fun TestScope.assertRemainingOverflowStops(cancel: Boolean) {
+        val names = (1..WAVE_ONE_LIMIT + 2).map { "#chan$it" }
+        val ids = insertChannels(names)
+        val firstOverflow = names[WAVE_ONE_LIMIT]
+        val firstOverflowStarted = CompletableDeferred<Unit>()
+        val ownedJob = SupervisorJob()
+        coordinator =
+            HistoryResyncCoordinator(
+                db,
+                processor,
+                syncPrefs,
+                CoroutineScope(coroutineContext + ownedJob),
+                settingsRepository = settingsRepository,
+            )
+        val source =
+            FakeSource(supportsConcurrent = true) { request ->
+                when (request.subcommand) {
+                    ChatHistoryRequest.Subcommand.TARGETS -> {
+                        FakeResponse(
+                            targets = names.mapIndexed { index, name -> name to (900_000L - index * 1_000) },
+                            endOfHistory = true,
+                        )
+                    }
+
+                    else -> {
+                        if (request.target == firstOverflow) firstOverflowStarted.complete(Unit)
+                        FakeResponse(
+                            listOf(message("m-${request.target}", 900_000, target = request.target)),
+                            endOfHistory = true,
+                        )
+                    }
+                }
+            }
+
+        val current = AtomicBoolean(true)
+        val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source, isCurrent = current::get) }
+        try {
+            firstOverflowStarted.await()
+            advanceTimeBy(HistoryResyncCoordinator.BACKFILL_SEED_PACE_MS / 2)
+            assertEquals(900_000L, db.messageDao().latestBoundary(ids[WAVE_ONE_LIMIT])?.serverTime)
+            if (cancel) {
+                ownedJob.cancelAndJoin()
+                pass.join()
+                assertTrue(pass.isCancelled)
+            } else {
+                current.set(false)
+                assertEquals(HistoryResyncState.Failed("Connection changed; try again"), pass.await())
+            }
+
+            val fetched =
+                source.requests
+                    .filter { it.subcommand == ChatHistoryRequest.Subcommand.LATEST }
+                    .map { it.target }
+            assertEquals(listOf(firstOverflow), fetched.drop(WAVE_ONE_LIMIT))
+            assertNull(db.messageDao().latestBoundary(ids.last()))
+        } finally {
+            ownedJob.cancelAndJoin()
+        }
+    }
 
     @Test
     fun theWatermarkAdvancesBeforeThePacedSweepRuns() =
@@ -5818,12 +5902,22 @@ class HistoryResyncCoordinatorTest {
                     }
                 }
 
-            val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source) }
+            var converged = false
+            val pass =
+                async {
+                    coordinator.resyncNetwork(
+                        networkId,
+                        openTargets(ids.zip(names)),
+                        source,
+                        onCatchUpConverged = { converged = true },
+                    )
+                }
             // Enough virtual time for the sweep to have finished, had it been started at all.
             advanceTimeBy(HistoryResyncCoordinator.BACKFILL_SEED_PACE_MS * (names.size + 1))
             val result = pass.await()
 
             assertEquals(true, (result as? HistoryResyncState.Incomplete)?.retryRecommended)
+            assertFalse(converged)
             val fetched =
                 source.requests
                     .filter { it.subcommand == ChatHistoryRequest.Subcommand.LATEST }
