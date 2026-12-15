@@ -1292,6 +1292,7 @@
     <string name="upload_photos_allow">允许访问照片</string>
     <string name="upload_photos_browse">浏览</string>
     <string name="settings_upload_destination">默认上传位置</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st 不再接受新上传。请选择其他服务。</string>
     <string name="settings_upload_termbin_warning">Termbin 仅接受文本，并会将文本以未加密的方式发送到公开服务。切勿上传密码或私人信息。</string>
     <string name="settings_upload_endpoint">服务端点</string>
     <string name="settings_upload_custom_url">自定义 HTTPS 网址</string>
@@ -1300,6 +1301,7 @@
     <string name="upload_custom_unavailable">上传前，请在“设置 › 上传”中配置自定义 HTTPS 网址。</string>
     <string name="settings_upload_custom_username">用户名（选填）</string>
     <string name="settings_upload_custom_password">密码（选填）</string>
+    <string name="settings_upload_custom_authority">凭据仅用于此 HTTPS 主机和端口。更改主机或端口，或清空网址，都会清除用户名和密码。</string>
     <string name="settings_upload_privacy">隐私和保留期限</string>
     <string name="settings_upload_privacy_unavailable">此服务不支持隐私或到期设置。请在“上传”中选择其他服务。</string>
     <string name="settings_upload_secret">私密链接</string>
@@ -2332,6 +2334,7 @@
     <string name="chat_history_sync_inherit">使用全局设置（%1$s）</string>
     <string name="settings_history_sync_write_failed">无法保存历史同步设置。</string>
     <string name="settings_history_overview_section">概览</string>
+    <string name="settings_history_maintenance_section">维护</string>
     <string name="settings_history_db_size">数据库</string>
     <string name="settings_history_messages">已存记录数</string>
     <string name="settings_history_projected">清理后</string>
@@ -3501,6 +3504,7 @@
     <string name="read_aloud_gap_value">%1$d 毫秒</string>
     <string name="upload_metadata_warning_title">发送原始文件？</string>
     <string name="upload_metadata_warning_body">此文件不支持移除元数据。原始文件可能包含位置、作者或设备详情等隐私信息。</string>
+    <string name="settings_upload_metadata_section">元数据隐私</string>
     <string name="upload_strip_metadata">移除元数据</string>
     <string name="upload_strip_metadata_description">上传非图片文件、直接传输文件或发送语音消息前，移除可清除的元数据。</string>
     <string name="upload_strip_metadata_off_warning">关闭后，文件可能保留位置、作者或设备详情。</string>

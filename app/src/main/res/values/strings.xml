@@ -629,6 +629,9 @@
     <string name="upload_custom_unavailable">Configure the Custom HTTPS URL in Settings › Uploads before uploading.</string>
     <string name="settings_upload_custom_username">Username (optional)</string>
     <string name="settings_upload_custom_password">Password (optional)</string>
+    <string name="settings_upload_custom_authority">Credentials are used only for this HTTPS host and port. Changing the host or port, or clearing the URL, clears both credentials.</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st is unavailable for new uploads. Choose another provider.</string>
+    <string name="settings_upload_metadata_section">Metadata Privacy</string>
     <string name="settings_upload_privacy">Privacy and Retention</string>
     <string name="settings_upload_privacy_unavailable">This provider has no privacy or expiry controls. Choose another provider in Uploads.</string>
     <string name="settings_upload_secret">Secret URL</string>
@@ -1733,6 +1736,7 @@
     <string name="settings_history_projected_off">Never pruned</string>
     <string name="settings_history_apply">Apply</string>
     <string name="settings_local_history_section">Storage</string>
+    <string name="settings_history_maintenance_section">Maintenance</string>
     <string name="network_settings_stored_messages">Messages on this device</string>
     <string name="network_settings_stored_messages_desc">Stored locally from this network</string>
     <string name="network_settings_resync_estimate">≈ %1$s messages, from your current history</string>

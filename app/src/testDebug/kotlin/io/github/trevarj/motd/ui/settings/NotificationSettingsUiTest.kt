@@ -1,10 +1,14 @@
 package io.github.trevarj.motd.ui.settings
 
 import android.provider.Settings
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,6 +31,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModelStore
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.NotificationChannelRow
 import io.github.trevarj.motd.data.repo.BufferRepository
@@ -174,6 +180,8 @@ class NotificationSettingsUiTest {
     fun awaySwitchIsIndependentOfQuietHours() {
         loadGate = CompletableDeferred()
         openScreen(target = SettingsTarget.NOTIFICATION_MUTE_WHILE_AWAY)
+        compose.onNodeWithTag("notification_settings_loading").assertIsDisplayed()
+        compose.onNodeWithTag("settings_target_highlight_NOTIFICATION_MUTE_WHILE_AWAY").assertDoesNotExist()
         compose.runOnIdle { loadGate?.complete(Unit) }
         compose.onNodeWithTag("settings_target_highlight_NOTIFICATION_MUTE_WHILE_AWAY").assertIsDisplayed()
         compose
@@ -258,6 +266,30 @@ class NotificationSettingsUiTest {
     }
 
     @Test
+    fun expandedNetworkRestoresAndScrollsToChannelsBeyondTheViewport() {
+        val restoration = StateRestorationTester(compose)
+        val channels =
+            List(40) { index ->
+                NotificationChannelRow(100L + index, 1, "#zz$index", joined = true, archived = false, muted = false)
+            }
+        openScreen(restoration = restoration, moreChannels = channels)
+
+        val app = RuntimeEnvironment.getApplication()
+        val collapsed = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, app.getString(R.string.system_event_collapsed))
+        val expanded = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, app.getString(R.string.system_event_expanded))
+        row("notification_server_1").assert(collapsed).performClick()
+        row("notification_server_1").assert(expanded)
+        compose.onNodeWithTag("notification_channel_139").assertDoesNotExist()
+        row("notification_channel_139").assertTextContains("#zz39")
+
+        restoration.emulateSavedInstanceStateRestore()
+        row("notification_channel_139").assertTextContains("#zz39")
+        row("notification_server_1").assert(expanded).performClick()
+        row("notification_server_1").assert(collapsed)
+        compose.onNodeWithTag("notification_channel_11").assertDoesNotExist()
+    }
+
+    @Test
     fun loadingAndUnavailableDisableEditsUntilRetryAndFailedSaveKeepsKnownPolicy() {
         saved = NotificationConfig(global = NotificationMode.ALL, channels = mapOf(21L to NotificationMode.OFF))
         loadGate = CompletableDeferred()
@@ -337,7 +369,11 @@ class NotificationSettingsUiTest {
         compose.runOnIdle { assertEquals(0, mutations) }
     }
 
-    private fun openScreen(target: SettingsTarget? = null) {
+    private fun openScreen(
+        target: SettingsTarget? = null,
+        restoration: StateRestorationTester? = null,
+        moreChannels: List<NotificationChannelRow> = emptyList(),
+    ) {
         val ownerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = ownerScope
         val clock = AppClock { 1_000L }
@@ -369,18 +405,19 @@ class NotificationSettingsUiTest {
                                     NotificationChannelRow(11, 1, "#same", joined = true, archived = false, muted = true),
                                     NotificationChannelRow(12, 1, "#second", joined = false, archived = true, muted = false),
                                     NotificationChannelRow(21, 2, "#same", joined = true, archived = false, muted = false),
-                                ),
+                                ) + moreChannels,
                             )
                     },
                 settingsRepository = FakeSettings().apply { state.value = state.value.copy(deliveryMode = DeliveryMode.UNIFIED_PUSH) },
                 clock = clock,
             )
         viewModels.put("notifications", model)
-        compose.setContent {
+        val content: @Composable () -> Unit = {
             MotdTheme(dynamicColor = false) {
                 NotificationSettingsScreen(viewModel = model, target = target)
             }
         }
+        if (restoration == null) compose.setContent(content) else restoration.setContent(content)
     }
 
     private fun row(tag: String): SemanticsNodeInteraction {

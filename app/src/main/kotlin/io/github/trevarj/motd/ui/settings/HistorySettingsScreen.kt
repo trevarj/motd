@@ -5,12 +5,14 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
@@ -26,7 +28,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -125,6 +132,7 @@ fun HistorySettingsContent(
     var historySyncSheetOpen by remember { mutableStateOf(false) }
     var autoCompactSheetOpen by remember { mutableStateOf(false) }
     val effectiveRows = settings.channelRetentionRows
+    val databaseSize = Formatter.formatFileSize(context, databaseSizeBytes)
     SettingsScaffold(
         title = stringResource(R.string.settings_history),
         onBack = onBack,
@@ -148,29 +156,43 @@ fun HistorySettingsContent(
             }
         }
         SettingsGroup(title = stringResource(R.string.settings_history_overview_section)) {
-            SettingsValueRow(
-                title = stringResource(R.string.settings_history_db_size),
-                value = Formatter.formatFileSize(context, databaseSizeBytes),
-                modifier = Modifier.testTag("settings_history_db_size"),
-            )
-            SettingsValueRow(
-                title = stringResource(R.string.settings_history_messages),
-                value = databaseProfile?.let { formatSettingsCount(it.totalRows) } ?: "…",
-                modifier = Modifier.testTag("settings_history_messages"),
-            )
-            SettingsValueRow(
-                title = stringResource(R.string.settings_history_projected),
-                value =
-                    when {
-                        effectiveRows == null -> stringResource(R.string.settings_history_projected_off)
-                        databaseProfile == null -> "…"
-                        else -> Formatter.formatFileSize(context, databaseProfile.projectedBytes(effectiveRows))
-                    },
-                modifier = Modifier.testTag("settings_history_projected"),
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                HistoryStorageMetric(
+                    label = stringResource(R.string.settings_history_db_size),
+                    value = databaseSize,
+                    modifier = Modifier.testTag("settings_history_db_size"),
+                )
+                HistoryStorageMetric(
+                    label = stringResource(R.string.settings_history_messages),
+                    value =
+                        if (databaseProfile == null) {
+                            stringResource(R.string.settings_retention_planner_analyzing)
+                        } else {
+                            formatSettingsCount(databaseProfile.totalRows)
+                        },
+                    modifier =
+                        Modifier.testTag("settings_history_messages").semantics {
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                )
+                HistoryStorageMetric(
+                    label = stringResource(R.string.settings_history_projected),
+                    value =
+                        when {
+                            effectiveRows == null -> stringResource(R.string.settings_history_projected_off)
+                            databaseProfile == null -> "…"
+                            else -> Formatter.formatFileSize(context, databaseProfile.projectedBytes(effectiveRows))
+                        },
+                    modifier = Modifier.testTag("settings_history_projected"),
+                )
+            }
         }
         SettingsGroup(title = stringResource(R.string.settings_local_history_section)) {
             SettingsNavigationRow(
+                icon = Icons.Outlined.History,
                 title = stringResource(R.string.settings_history_retention),
                 value = historyRetentionValue(settings),
                 summary = stringResource(R.string.settings_history_retention_desc),
@@ -184,8 +206,10 @@ fun HistorySettingsContent(
                 savedRows = effectiveRows,
                 onApply = onHistoryRetentionCustomRows,
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        }
+        SettingsGroup(title = stringResource(R.string.settings_history_maintenance_section)) {
             SettingsNavigationRow(
+                icon = Icons.Outlined.Tune,
                 title = stringResource(R.string.settings_auto_compact),
                 value = autoCompactLabel(settings.autoCompactMb),
                 summary = stringResource(R.string.settings_auto_compact_desc),
@@ -194,20 +218,25 @@ fun HistorySettingsContent(
                 targetName = SettingsTarget.AUTO_COMPACT.name,
                 onClick = { autoCompactSheetOpen = true },
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsDivider()
             SettingsTarget(target?.name, SettingsTarget.COMPACT_DATABASE.name) { targetModifier ->
-                SettingsActionRow(
-                    title = stringResource(if (compacting) R.string.settings_compact_database_running else R.string.settings_compact_database),
-                    summary =
-                        if (compacting) {
-                            stringResource(R.string.settings_compact_database_running_desc)
-                        } else {
-                            stringResource(R.string.settings_compact_database_desc, Formatter.formatFileSize(context, databaseSizeBytes))
-                        },
-                    modifier = targetModifier.testTag("settings_compact_database"),
-                    enabled = !compacting,
-                    onClick = onCompactDatabase,
-                )
+                Box(targetModifier) {
+                    SettingsActionRow(
+                        title = stringResource(if (compacting) R.string.settings_compact_database_running else R.string.settings_compact_database),
+                        summary =
+                            if (compacting) {
+                                stringResource(R.string.settings_compact_database_running_desc)
+                            } else {
+                                stringResource(R.string.settings_compact_database_desc, databaseSize)
+                            },
+                        modifier =
+                            Modifier.testTag("settings_compact_database").semantics {
+                                liveRegion = LiveRegionMode.Polite
+                            },
+                        enabled = !compacting,
+                        onClick = onCompactDatabase,
+                    )
+                }
             }
         }
     }
@@ -247,6 +276,32 @@ fun HistorySettingsContent(
             onSelect = onHistoryRetention,
             onDismiss = { retentionSheetOpen = false },
             tag = "settings_history_retention_sheet",
+        )
+    }
+}
+
+@Composable
+private fun HistoryStorageMetric(
+    label: String,
+    value: String,
+    modifier: Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).alignByBaseline(),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f).alignByBaseline(),
         )
     }
 }
@@ -324,7 +379,7 @@ private fun RetentionPlanner(
                 rows?.let(onApply)
                 dirty = false
             },
-            enabled = dirty && rows != null && rows != savedRows,
+            enabled = profile != null && dirty && rows != null && rows != savedRows,
             modifier = Modifier.align(Alignment.End).testTag("settings_retention_apply"),
         ) {
             Text(stringResource(R.string.settings_history_apply))

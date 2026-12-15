@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">Payagan ang access sa mga larawan</string>
     <string name="upload_photos_browse">Mag-browse</string>
     <string name="settings_upload_destination">Default na destinasyon</string>
+    <string name="settings_upload_legacy_unavailable">Hindi na magagamit ang 0x0.st para sa mga bagong upload. Pumili ng ibang provider.</string>
     <string name="settings_upload_termbin_warning">Text lang ang tinatanggap ng Termbin at ipinapadala ito nang walang encryption sa pampublikong serbisyo. Huwag kailanman mag-upload ng password o pribadong impormasyon.</string>
     <string name="settings_upload_endpoint">Endpoint ng serbisyo</string>
     <string name="settings_upload_custom_url">Custom na HTTPS URL</string>
@@ -1331,6 +1332,7 @@
     <string name="upload_custom_unavailable">I-set up ang Custom na HTTPS URL sa Mga setting › Mga upload bago mag-upload.</string>
     <string name="settings_upload_custom_username">Username (opsyonal)</string>
     <string name="settings_upload_custom_password">Password (opsyonal)</string>
+    <string name="settings_upload_custom_authority">Sa HTTPS host at port na ito lang ginagamit ang mga credential. Kapag pinalitan ang host o port, o binura ang URL, mabubura ang username at password.</string>
     <string name="settings_upload_privacy">Privacy at tagal ng pag-iimbak</string>
     <string name="settings_upload_privacy_unavailable">Walang kontrol sa privacy o pag-expire ang provider na ito. Pumili ng ibang provider sa Mga upload.</string>
     <string name="settings_upload_secret">Lihim na URL</string>
@@ -2375,6 +2377,7 @@
     <string name="chat_history_sync_inherit">Gamitin ang pangkalahatang setting (%1$s)</string>
     <string name="settings_history_sync_write_failed">Hindi ma-save ang setting ng pag-sync ng history.</string>
     <string name="settings_history_overview_section">Pangkalahatang-ideya</string>
+    <string name="settings_history_maintenance_section">Pagpapanatili</string>
     <string name="settings_history_db_size">Database</string>
     <string name="settings_history_messages">Mga nakaimbak na record</string>
     <string name="settings_history_projected">Pagkatapos magbawas</string>
@@ -3573,6 +3576,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Ipadala ang orihinal na file?</string>
     <string name="upload_metadata_warning_body">Hindi puwedeng alisin ang metadata ng file na ito. Maaaring may pribadong impormasyon sa orihinal, gaya ng lokasyon, may-akda, o mga detalye ng device.</string>
+    <string name="settings_upload_metadata_section">Privacy ng metadata</string>
     <string name="upload_strip_metadata">Alisin ang metadata</string>
     <string name="upload_strip_metadata_description">Alisin ang metadata na sinusuportahang alisin bago mag-upload ng file na hindi larawan, direktang maglipat ng file, o magpadala ng voice message.</string>
     <string name="upload_strip_metadata_off_warning">Naka-off: maaaring manatili sa mga file ang lokasyon, may-akda, o mga detalye ng device.</string>

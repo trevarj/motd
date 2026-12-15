@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">Hozzáférés engedélyezése a fotókhoz</string>
     <string name="upload_photos_browse">Tallózás</string>
     <string name="settings_upload_destination">Alapértelmezett cél</string>
+    <string name="settings_upload_legacy_unavailable">A 0x0.st nem érhető el új feltöltésekhez. Válassz másik szolgáltatót.</string>
     <string name="settings_upload_termbin_warning">A Termbin csak szöveget fogad el, és azt titkosítás nélkül küldi el egy nyilvános szolgáltatásnak. Soha ne tölts fel jelszavakat vagy bizalmas adatokat.</string>
     <string name="settings_upload_endpoint">Szolgáltatásvégpont</string>
     <string name="settings_upload_custom_url">Egyéni HTTPS URL</string>
@@ -1331,6 +1332,8 @@
     <string name="upload_custom_unavailable">Feltöltés előtt állítsd be az egyéni HTTPS URL-t a Beállítások › Feltöltések menüben.</string>
     <string name="settings_upload_custom_username">Felhasználónév (nem kötelező)</string>
     <string name="settings_upload_custom_password">Jelszó (nem kötelező)</string>
+    <string name="settings_upload_custom_authority">A hitelesítési adatokat a rendszer csak ehhez a HTTPS-kiszolgálóhoz és porthoz használja. Ha megváltoztatod a kiszolgálót vagy a portot, vagy törlöd az URL-t, a felhasználónév és a jelszó is törlődik.</string>
+    <string name="settings_upload_metadata_section">Metaadatok és adatvédelem</string>
     <string name="settings_upload_privacy">Adatvédelem és megőrzés</string>
     <string name="settings_upload_privacy_unavailable">Ennél a szolgáltatónál nincs adatvédelmi vagy lejárati beállítás. Válassz másik szolgáltatót a Feltöltések menüben.</string>
     <string name="settings_upload_secret">Titkos URL</string>
@@ -2421,6 +2424,7 @@
     <string name="settings_retention_planner_note">A közvetlen beszélgetések kategóriánként %1$d× annyi bejegyzést őriznek meg, mint a csatornák. A méretek becsült értékek.</string>
     <string name="settings_retention_rows_label">Megőrzött nem jelenléti bejegyzések csatornánként</string>
     <string name="settings_retention_size_label">Adatbázis célmérete (MB)</string>
+    <string name="settings_history_maintenance_section">Karbantartás</string>
     <string name="settings_auto_compact">Automatikus tömörítés</string>
     <string name="settings_auto_compact_desc">A régi bejegyzések törlése után az alkalmazás újraírja az adatbázisfájlt, ha legalább ennyi tárhely felszabadítható. Az újraírás rövid időre zárolja az adatbázist.</string>
     <string name="settings_auto_compact_off">Soha</string>

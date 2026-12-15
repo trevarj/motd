@@ -1354,10 +1354,12 @@
     <string name="upload_photos_allow">Consenti l’accesso alle foto</string>
     <string name="upload_photos_browse">Sfoglia</string>
     <string name="settings_upload_destination">Destinazione predefinita</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st non è disponibile per nuovi caricamenti. Scegli un altro servizio.</string>
     <string name="settings_upload_termbin_warning">Termbin accetta solo testo e lo invia senza crittografia a un servizio pubblico. Non caricare mai password o informazioni private.</string>
     <string name="settings_upload_endpoint">Endpoint del servizio</string>
     <string name="settings_upload_custom_url">URL HTTPS personalizzato</string>
     <string name="settings_upload_custom_desc">Usa un endpoint HTTPS multipart compatibile con 0x0. Le credenziali sono facoltative.</string>
+    <string name="settings_upload_custom_authority">Le credenziali vengono usate solo per questo host HTTPS e questa porta. Se cambi host o porta o cancelli l’URL, entrambe le credenziali vengono rimosse.</string>
     <string name="settings_upload_custom_error">Inserisci un URL HTTPS valido senza credenziali.</string>
     <string name="upload_custom_unavailable">Prima di caricare, configura l’URL HTTPS personalizzato in Impostazioni › Caricamenti.</string>
     <string name="settings_upload_custom_username">Nome utente (facoltativo)</string>
@@ -2466,6 +2468,7 @@
     <string name="settings_retention_planner_note">Per ogni categoria, nei messaggi diretti si conserva un numero di righe pari a %1$d× quello dei canali. Le dimensioni sono stimate.</string>
     <string name="settings_retention_rows_label">Righe non relative alla presenza da conservare per canale</string>
     <string name="settings_retention_size_label">Dimensione desiderata del database (MB)</string>
+    <string name="settings_history_maintenance_section">Manutenzione</string>
     <string name="settings_auto_compact">Compatta automaticamente</string>
     <string name="settings_auto_compact_desc">Dopo la pulizia, riscrivi il file del database quando è possibile liberare almeno lo spazio indicato. Durante la riscrittura, il database viene bloccato per un breve periodo.</string>
     <string name="settings_auto_compact_off">Mai</string>
@@ -3645,6 +3648,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Inviare il file originale?</string>
     <string name="upload_metadata_warning_body">La rimozione dei metadati non è supportata per questo file. L’originale potrebbe contenere informazioni private, come la posizione, l’autore o i dati del dispositivo.</string>
+    <string name="settings_upload_metadata_section">Privacy dei metadati</string>
     <string name="upload_strip_metadata">Rimuovi metadati</string>
     <string name="upload_strip_metadata_description">Rimuovi i metadati supportati prima di caricare file diversi dalle immagini, trasferire file direttamente o inviare messaggi vocali.</string>
     <string name="upload_strip_metadata_off_warning">Disattivata: i file potrebbero conservare informazioni sulla posizione, sull’autore o sul dispositivo.</string>

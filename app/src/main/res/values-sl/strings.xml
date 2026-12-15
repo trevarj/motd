@@ -1385,10 +1385,12 @@
     <string name="upload_photos_allow">Dovoli dostop do fotografij</string>
     <string name="upload_photos_browse">Prebrskaj</string>
     <string name="settings_upload_destination">Privzeti cilj</string>
+    <string name="settings_upload_legacy_unavailable">Storitev 0x0.st ni na voljo za nova nalaganja. Izberite drugega ponudnika.</string>
     <string name="settings_upload_termbin_warning">Termbin sprejema samo besedilo in ga pošlje brez šifriranja v javno storitev. Nikoli ne nalagajte gesel ali zasebnih podatkov.</string>
     <string name="settings_upload_endpoint">Končna točka storitve</string>
     <string name="settings_upload_custom_url">URL HTTPS po meri</string>
     <string name="settings_upload_custom_desc">Uporabite končno točko HTTPS, združljivo z 0x0, ki sprejema večdelne zahteve. Poverilnice niso obvezne.</string>
+    <string name="settings_upload_custom_authority">Poverilnice se uporabljajo samo za tega gostitelja HTTPS in ta vrata. Če spremenite gostitelja ali vrata oziroma izbrišete URL, se izbrišeta obe poverilnici.</string>
     <string name="settings_upload_custom_error">Vnesite veljaven URL HTTPS brez poverilnic.</string>
     <string name="upload_custom_unavailable">Pred nalaganjem nastavite URL HTTPS po meri v Nastavitve › Nalaganje datotek.</string>
     <string name="settings_upload_custom_username">Uporabniško ime (neobvezno)</string>
@@ -2511,6 +2513,7 @@
     <string name="settings_retention_planner_note">Za zasebne pogovore se v vsaki kategoriji hrani %1$d× toliko zapisov kot za kanale. Velikosti so ocene.</string>
     <string name="settings_retention_rows_label">Število shranjenih zapisov, ki niso o prisotnosti, na kanal</string>
     <string name="settings_retention_size_label">Ciljna velikost podatkovne zbirke (MB)</string>
+    <string name="settings_history_maintenance_section">Vzdrževanje</string>
     <string name="settings_auto_compact">Samodejno skrči zbirko</string>
     <string name="settings_auto_compact_desc">Po odstranitvi zapisov znova zapišite datoteko podatkovne zbirke, ko je mogoče sprostiti vsaj toliko prostora. Zbirka se med ponovnim zapisom za kratek čas zaklene.</string>
     <string name="settings_auto_compact_off">Nikoli</string>
@@ -3717,6 +3720,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Želite poslati izvirno datoteko?</string>
     <string name="upload_metadata_warning_body">Metapodatkov iz te datoteke ni mogoče odstraniti. Izvirnik lahko vsebuje zasebne podatke, kot so lokacija, avtor ali podatki o napravi.</string>
+    <string name="settings_upload_metadata_section">Zasebnost metapodatkov</string>
     <string name="upload_strip_metadata">Odstrani metapodatke</string>
     <string name="upload_strip_metadata_description">Odstranite podprte metapodatke pred nalaganjem datotek, ki niso slike, pred neposrednimi prenosi datotek in pred pošiljanjem glasovnih sporočil.</string>
     <string name="upload_strip_metadata_off_warning">Izklopljeno: datoteke lahko obdržijo podatke o lokaciji, avtorju ali napravi.</string>

@@ -1292,6 +1292,7 @@
     <string name="upload_photos_allow">Izinkan akses ke foto</string>
     <string name="upload_photos_browse">Jelajahi</string>
     <string name="settings_upload_destination">Tujuan default</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st tidak tersedia untuk unggahan baru. Pilih penyedia lain.</string>
     <string name="settings_upload_termbin_warning">Termbin hanya menerima teks dan mengirimkannya tanpa enkripsi ke layanan publik. Jangan pernah mengunggah sandi atau informasi pribadi.</string>
     <string name="settings_upload_endpoint">Endpoint layanan</string>
     <string name="settings_upload_custom_url">URL HTTPS kustom</string>
@@ -1300,6 +1301,7 @@
     <string name="upload_custom_unavailable">Atur URL HTTPS kustom di Setelan › Unggahan sebelum mengunggah.</string>
     <string name="settings_upload_custom_username">Nama pengguna (opsional)</string>
     <string name="settings_upload_custom_password">Sandi (opsional)</string>
+    <string name="settings_upload_custom_authority">Kredensial hanya digunakan untuk host dan port HTTPS ini. Jika host atau port diubah, atau URL dikosongkan, nama pengguna dan sandi akan dihapus.</string>
     <string name="settings_upload_privacy">Privasi dan retensi</string>
     <string name="settings_upload_privacy_unavailable">Penyedia ini tidak memiliki setelan privasi atau masa berlaku. Pilih penyedia lain di Unggahan.</string>
     <string name="settings_upload_secret">URL rahasia</string>
@@ -2332,6 +2334,7 @@
     <string name="chat_history_sync_inherit">Gunakan setelan global (%1$s)</string>
     <string name="settings_history_sync_write_failed">Tidak dapat menyimpan setelan sinkronisasi riwayat.</string>
     <string name="settings_history_overview_section">Ringkasan</string>
+    <string name="settings_history_maintenance_section">Pemeliharaan</string>
     <string name="settings_history_db_size">Basis data</string>
     <string name="settings_history_messages">Entri tersimpan</string>
     <string name="settings_history_projected">Setelah pemangkasan</string>
@@ -3501,6 +3504,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Kirim file asli?</string>
     <string name="upload_metadata_warning_body">Metadata tidak dapat dihapus dari file ini. File asli mungkin memuat informasi pribadi seperti lokasi, nama pembuat, atau detail perangkat.</string>
+    <string name="settings_upload_metadata_section">Privasi metadata</string>
     <string name="upload_strip_metadata">Hapus metadata</string>
     <string name="upload_strip_metadata_description">Hapus metadata yang didukung sebelum mengunggah file selain gambar, mentransfer file secara langsung, dan mengirim pesan suara.</string>
     <string name="upload_strip_metadata_off_warning">Nonaktif: file mungkin masih memuat lokasi, nama pembuat, atau detail perangkat.</string>

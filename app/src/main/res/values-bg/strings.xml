@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">Разрешаване на достъп до снимки</string>
     <string name="upload_photos_browse">Преглед</string>
     <string name="settings_upload_destination">Място за качване по подразбиране</string>
+    <string name="settings_upload_legacy_unavailable">Услугата 0x0.st не е достъпна за нови качвания. Изберете друга услуга.</string>
     <string name="settings_upload_termbin_warning">Termbin приема само текст и го изпраща без шифроване към публична услуга. Никога не качвайте пароли или лична информация.</string>
     <string name="settings_upload_endpoint">Крайна точка на услугата</string>
     <string name="settings_upload_custom_url">Персонализиран HTTPS URL адрес</string>
@@ -1331,6 +1332,8 @@
     <string name="upload_custom_unavailable">Преди да качите файл, задайте персонализиран HTTPS URL адрес в Настройки › Качвания.</string>
     <string name="settings_upload_custom_username">Потребителско име (незадължително)</string>
     <string name="settings_upload_custom_password">Парола (незадължително)</string>
+    <string name="settings_upload_custom_authority">Данните за вход се използват само за този HTTPS хост и порт. При промяна на хоста или порта или при изчистване на URL адреса се изтриват както потребителското име, така и паролата.</string>
+    <string name="settings_upload_metadata_section">Поверителност на метаданните</string>
     <string name="settings_upload_privacy">Поверителност и срок на съхранение</string>
     <string name="settings_upload_privacy_unavailable">Тази услуга не предлага настройки за поверителност или срок на съхранение. Изберете друга услуга в „Качвания“.</string>
     <string name="settings_upload_secret">Таен URL адрес</string>
@@ -2421,6 +2424,7 @@
     <string name="settings_retention_planner_note">В чатовете с лични съобщения се пазят %1$d пъти повече записи от всяка категория, отколкото в каналите. Размерите са приблизителни.</string>
     <string name="settings_retention_rows_label">Запазени записи на канал, без тези за присъствие</string>
     <string name="settings_retention_size_label">Целеви размер на базата данни (МБ)</string>
+    <string name="settings_history_maintenance_section">Поддръжка</string>
     <string name="settings_auto_compact">Автоматично уплътняване</string>
     <string name="settings_auto_compact_desc">След изчистване на старите записи файлът на базата данни се презаписва, ако може да се освободи поне толкова място. Презаписването заключва базата за кратко.</string>
     <string name="settings_auto_compact_off">Никога</string>

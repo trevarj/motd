@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">Fotoğraflara izin ver</string>
     <string name="upload_photos_browse">Göz at</string>
     <string name="settings_upload_destination">Varsayılan hedef</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st yeni yüklemeler için kullanılamıyor. Başka bir sağlayıcı seçin.</string>
     <string name="settings_upload_termbin_warning">Termbin yalnızca metin kabul eder ve metni herkese açık bir hizmete şifrelemeden gönderir. Parola veya özel bilgi yüklemeyin.</string>
     <string name="settings_upload_endpoint">Hizmet uç noktası</string>
     <string name="settings_upload_custom_url">Özel HTTPS URL’si</string>
@@ -1331,6 +1332,8 @@
     <string name="upload_custom_unavailable">Yüklemeden önce Ayarlar › Yüklemeler bölümünden Özel HTTPS URL’si ayarını yapılandırın.</string>
     <string name="settings_upload_custom_username">Kullanıcı adı (isteğe bağlı)</string>
     <string name="settings_upload_custom_password">Parola (isteğe bağlı)</string>
+    <string name="settings_upload_custom_authority">Kimlik bilgileri yalnızca bu HTTPS ana makinesi ve bağlantı noktası için kullanılır. Ana makineyi veya bağlantı noktasını değiştirirseniz ya da URL’yi temizlerseniz hem kullanıcı adı hem de parola silinir.</string>
+    <string name="settings_upload_metadata_section">Üst veri gizliliği</string>
     <string name="settings_upload_privacy">Gizlilik ve saklama</string>
     <string name="settings_upload_privacy_unavailable">Bu sağlayıcıda gizlilik veya sona erme ayarı yok. Yüklemeler bölümünden başka bir sağlayıcı seçin.</string>
     <string name="settings_upload_secret">Gizli URL</string>
@@ -2421,6 +2424,7 @@
     <string name="settings_retention_planner_note">Özel mesajlarda her kategoride kanallara göre %1$d kat daha çok satır saklanır. Boyutlar tahminidir.</string>
     <string name="settings_retention_rows_label">Kanal başına saklanan, durum değişikliği dışındaki satırlar</string>
     <string name="settings_retention_size_label">Hedef veritabanı boyutu (MB)</string>
+    <string name="settings_history_maintenance_section">Bakım</string>
     <string name="settings_auto_compact">Otomatik sıkıştır</string>
     <string name="settings_auto_compact_desc">Temizlikten sonra en az bu kadar alan açılabiliyorsa veritabanı dosyasını yeniden yazar. Bu işlem veritabanını kısa süreliğine kilitler.</string>
     <string name="settings_auto_compact_off">Hiçbir zaman</string>

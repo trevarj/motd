@@ -9,13 +9,23 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,9 +60,11 @@ import io.github.trevarj.motd.service.TestAlertResult
 import io.github.trevarj.motd.service.isBootReceiverEnabled
 import io.github.trevarj.motd.service.setBootReceiverEnabled
 import io.github.trevarj.motd.ui.nav.SettingsTarget
+import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
+import io.github.trevarj.motd.ui.theme.uiIcon
 import android.provider.Settings as AndroidSettings
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
@@ -123,6 +135,8 @@ internal fun DeliverySettingsContent(
                 onRetryPush = onRetryPush,
                 target = target,
             )
+        }
+        SettingsGroup(title = stringResource(R.string.settings_notifications)) {
             // Permission is re-checked in onResume, so the warning flips while the user watches the
             // screen re-appear; ease the height change instead of jumping.
             AnimatedVisibility(
@@ -137,6 +151,7 @@ internal fun DeliverySettingsContent(
             SettingsTarget(target?.name, SettingsTarget.TEST_ALERT.name) { targetModifier ->
                 SettingsNavigationRow(
                     title = stringResource(R.string.settings_test_alert),
+                    icon = uiIcon(Icons.Outlined.Science),
                     modifier = targetModifier.testTag("settings_test_alert"),
                     onClick = { showTestAlert = true },
                 )
@@ -151,11 +166,14 @@ internal fun DeliverySettingsContent(
                     onCheckedChange = onStartOnBoot,
                     switchTag = "settings_start_on_boot",
                     modifier = targetModifier,
+                    icon = uiIcon(Icons.Outlined.PowerSettingsNew),
                 )
             }
+            SettingsDivider(afterLeadingIcon = true)
             SettingsTarget(target?.name, SettingsTarget.BATTERY.name) { targetModifier ->
                 SettingsNavigationRow(
                     title = stringResource(R.string.settings_battery),
+                    icon = uiIcon(Icons.Outlined.Bolt),
                     summary =
                         stringResource(
                             when {
@@ -378,42 +396,34 @@ private fun DeliveryGroup(
                 modifier = targetModifier.testTag("settings_unified_push_row"),
             )
         }
-        // Install-a-distributor action, shown only when push is selectable but no distributor exists.
-        // Opens ntfy's F-Droid listing so the user can fix the missing-distributor gap in one tap.
-        AnimatedVisibility(
-            visible = availability.needsDistributor,
-            enter = fadeIn(MotdMotion.microFadeIn) + expandVertically(animationSpec = MotdMotion.contentSize),
-            exit = fadeOut(MotdMotion.microFadeOut) + shrinkVertically(animationSpec = MotdMotion.contentSize),
-        ) {
-            TextButton(
-                colors = readableTextButtonColors(),
-                onClick = onInstallDistributor,
-                modifier =
-                    Modifier
-                        .padding(start = 52.dp)
-                        .testTag("settings_install_distributor"),
-            ) {
-                Text(stringResource(R.string.settings_delivery_push_install_distributor))
-            }
-        }
-        // The status card appears the moment the user selects the push radio; ease it in so the
-        // radio group below doesn't jump under their finger.
-        AnimatedVisibility(
-            visible = current == DeliveryMode.UNIFIED_PUSH,
-            enter = fadeIn(MotdMotion.microFadeIn) + expandVertically(animationSpec = MotdMotion.contentSize),
-            exit = fadeOut(MotdMotion.microFadeOut) + shrinkVertically(animationSpec = MotdMotion.contentSize),
-        ) {
-            PushStatusCard(
-                availability = availability,
-                onChooseDistributor = onChooseDistributor,
-                onRetry = onRetryPush,
-            )
-        }
+    }
+    AnimatedVisibility(
+        visible = availability.needsDistributor,
+        enter = fadeIn(MotdMotion.microFadeIn) + expandVertically(animationSpec = MotdMotion.contentSize),
+        exit = fadeOut(MotdMotion.microFadeOut) + shrinkVertically(animationSpec = MotdMotion.contentSize),
+    ) {
+        SettingsActionRow(
+            title = stringResource(R.string.settings_delivery_push_install_distributor),
+            modifier = Modifier.padding(start = 36.dp).testTag("settings_install_distributor"),
+            onClick = onInstallDistributor,
+        )
+    }
+    AnimatedVisibility(
+        visible = current == DeliveryMode.UNIFIED_PUSH,
+        enter = fadeIn(MotdMotion.microFadeIn) + expandVertically(animationSpec = MotdMotion.contentSize),
+        exit = fadeOut(MotdMotion.microFadeOut) + shrinkVertically(animationSpec = MotdMotion.contentSize),
+    ) {
+        PushStatus(
+            availability = availability,
+            onChooseDistributor = onChooseDistributor,
+            onRetry = onRetryPush,
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PushStatusCard(
+private fun PushStatus(
     availability: PushAvailability,
     onChooseDistributor: () -> Unit,
     onRetry: () -> Unit,
@@ -430,20 +440,18 @@ private fun PushStatusCard(
                 PushSetupStatus.NEEDS_ATTENTION -> R.string.settings_delivery_push_status_attention
             },
         )
-    Card(
-        colors =
-            androidx.compose.material3.CardDefaults
-                .cardColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier =
-            Modifier
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .testTag("settings_push_status_card"),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+    val scheme = MaterialTheme.colorScheme
+    val detailStyle = MaterialTheme.typography.bodySmall
+    Column(Modifier.fillMaxWidth().testTag("settings_push_status_card")) {
+        SettingsDivider()
+        Column(
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
             availability.distributors
                 .firstOrNull { it.packageName == availability.selectedDistributor }
-                ?.let { Text(it.label, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium) }
+                ?.let { Text(it.label, style = detailStyle) }
             if (availability.eligibleNetworks > 0) {
                 Text(
                     pluralStringResource(
@@ -452,6 +460,7 @@ private fun PushStatusCard(
                         availability.protectedNetworks,
                         availability.eligibleNetworks,
                     ),
+                    style = detailStyle,
                 )
             }
             availability.lastSuccessAt?.let {
@@ -460,67 +469,74 @@ private fun PushStatusCard(
                         R.string.settings_delivery_push_last_success,
                         DateUtils.getRelativeTimeSpanString(it).toString(),
                     ),
+                    style = detailStyle,
                 )
             }
             availability.errorCode?.let {
-                Text(stringResource(R.string.settings_delivery_push_error, it.replace('_', ' ').lowercase()), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                Text(
+                    stringResource(R.string.settings_delivery_push_error, it.replace('_', ' ').lowercase()),
+                    style = detailStyle,
+                    color = scheme.error,
+                )
             }
-            Text(stringResource(R.string.settings_delivery_push_scope))
-            androidx.compose.foundation.layout.Row {
-                if (availability.distributors.isNotEmpty()) {
-                    TextButton(
-                        colors = readableTextButtonColors(background = MaterialTheme.colorScheme.surfaceContainerLow),
-                        onClick = onChooseDistributor,
-                        modifier = Modifier.testTag("settings_push_choose_distributor"),
-                    ) {
-                        Text(
-                            stringResource(
-                                if (availability.selectedDistributor == null) {
-                                    R.string.settings_delivery_push_choose
-                                } else {
-                                    R.string.settings_delivery_push_change
-                                },
-                            ),
-                        )
-                    }
-                }
+            Text(stringResource(R.string.settings_delivery_push_scope), style = detailStyle, color = scheme.onSurfaceVariant)
+        }
+        FlowRow(
+            modifier = Modifier.padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (availability.distributors.isNotEmpty()) {
                 TextButton(
-                    colors = readableTextButtonColors(background = MaterialTheme.colorScheme.surfaceContainerLow),
-                    onClick = onRetry,
-                    modifier = Modifier.testTag("settings_push_retry"),
-                ) { Text(stringResource(R.string.settings_delivery_push_retry)) }
+                    colors = readableTextButtonColors(background = scheme.surfaceContainerLow),
+                    onClick = onChooseDistributor,
+                    modifier = Modifier.testTag("settings_push_choose_distributor"),
+                ) {
+                    Text(
+                        stringResource(
+                            if (availability.selectedDistributor == null) {
+                                R.string.settings_delivery_push_choose
+                            } else {
+                                R.string.settings_delivery_push_change
+                            },
+                        ),
+                    )
+                }
             }
+            TextButton(
+                colors = readableTextButtonColors(background = scheme.surfaceContainerLow),
+                onClick = onRetry,
+                modifier = Modifier.testTag("settings_push_retry"),
+            ) { Text(stringResource(R.string.settings_delivery_push_retry)) }
         }
     }
 }
 
 @Composable
 private fun NotificationPermissionWarning(onFixNotifications: () -> Unit) {
+    val colors = LocalMotdSemanticColors.current
     Card(
-        colors =
-            androidx.compose.material3.CardDefaults.cardColors(
-                containerColor = io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors.current.warningContainer,
-                contentColor = io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors.current.onWarningContainer,
-            ),
+        colors = CardDefaults.cardColors(containerColor = colors.warningContainer, contentColor = colors.onWarningContainer),
         modifier =
             Modifier
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp)
                 .testTag("settings_notification_permission_warning"),
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
             Text(
                 stringResource(R.string.settings_delivery_notifications_blocked),
-                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
             )
-            Text(stringResource(R.string.settings_delivery_notifications_blocked_desc))
+            Text(
+                stringResource(R.string.settings_delivery_notifications_blocked_desc),
+                style = MaterialTheme.typography.bodySmall,
+            )
             TextButton(
                 onClick = onFixNotifications,
                 colors =
                     readableTextButtonColors(
-                        background = io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors.current.warningContainer,
-                        colors =
-                            androidx.compose.material3.ButtonDefaults
-                                .textButtonColors(contentColor = io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors.current.onWarningContainer),
+                        background = colors.warningContainer,
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.onWarningContainer),
                     ),
                 modifier = Modifier.testTag("settings_fix_notifications"),
             ) { Text(stringResource(R.string.settings_delivery_push_fix_notifications)) }

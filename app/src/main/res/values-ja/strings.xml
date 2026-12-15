@@ -1292,6 +1292,7 @@
     <string name="upload_photos_allow">写真へのアクセスを許可</string>
     <string name="upload_photos_browse">参照</string>
     <string name="settings_upload_destination">既定のアップロード先</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st には新規アップロードができません。別のプロバイダーを選んでください。</string>
     <string name="settings_upload_termbin_warning">Termbin はテキスト専用で、暗号化せずに公開サービスへ送信します。パスワードや個人情報は絶対にアップロードしないでください。</string>
     <string name="settings_upload_endpoint">サービスのエンドポイント</string>
     <string name="settings_upload_custom_url">カスタム HTTPS URL</string>
@@ -1300,6 +1301,7 @@
     <string name="upload_custom_unavailable">アップロード前に「設定」→「アップロード」で「カスタム HTTPS URL」を設定してください。</string>
     <string name="settings_upload_custom_username">ユーザー名（任意）</string>
     <string name="settings_upload_custom_password">パスワード（任意）</string>
+    <string name="settings_upload_custom_authority">認証情報は、この HTTPS ホストとポートに対してのみ使用されます。ホストやポートを変更したり、URL を空欄にしたりすると、ユーザー名とパスワードの両方が消去されます。</string>
     <string name="settings_upload_privacy">公開範囲と保持期間</string>
     <string name="settings_upload_privacy_unavailable">このプロバイダーでは公開範囲や有効期限を設定できません。「アップロード」で別のプロバイダーを選んでください。</string>
     <string name="settings_upload_secret">非公開 URL</string>
@@ -2332,6 +2334,7 @@
     <string name="chat_history_sync_inherit">共通設定を使う（%1$s）</string>
     <string name="settings_history_sync_write_failed">履歴の同期設定を保存できませんでした。</string>
     <string name="settings_history_overview_section">概要</string>
+    <string name="settings_history_maintenance_section">メンテナンス</string>
     <string name="settings_history_db_size">データベース</string>
     <string name="settings_history_messages">保存済みのレコード</string>
     <string name="settings_history_projected">整理後</string>
@@ -3501,6 +3504,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">元のファイルを送信しますか？</string>
     <string name="upload_metadata_warning_body">このファイルはメタデータの削除に対応していません。元のファイルには位置情報、作成者、端末の情報など、プライバシーに関わる情報が含まれている場合があります。</string>
+    <string name="settings_upload_metadata_section">メタデータのプライバシー</string>
     <string name="upload_strip_metadata">メタデータを削除</string>
     <string name="upload_strip_metadata_description">画像以外のアップロード、直接ファイル転送、音声メッセージの前に、対応しているメタデータを削除します。</string>
     <string name="upload_strip_metadata_off_warning">オフの場合、ファイルに位置情報、作成者、端末の情報が残ることがあります。</string>

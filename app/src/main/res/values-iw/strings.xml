@@ -1354,6 +1354,7 @@
     <string name="upload_photos_allow">מתן גישה לתמונות</string>
     <string name="upload_photos_browse">עיון</string>
     <string name="settings_upload_destination">יעד ברירת מחדל</string>
+    <string name="settings_upload_legacy_unavailable">השירות 0x0.st לא זמין להעלאות חדשות. יש לבחור ספק אחר.</string>
     <string name="settings_upload_termbin_warning">Termbin מקבל רק טקסט ושולח אותו ללא הצפנה לשירות ציבורי. אין להעלות סיסמאות או מידע פרטי.</string>
     <string name="settings_upload_endpoint">נקודת קצה של השירות</string>
     <string name="settings_upload_custom_url">כתובת HTTPS מותאמת אישית</string>
@@ -1362,6 +1363,8 @@
     <string name="upload_custom_unavailable">לפני ההעלאה יש להגדיר ״כתובת HTTPS מותאמת אישית״ דרך הגדרות › העלאות.</string>
     <string name="settings_upload_custom_username">שם משתמש (אופציונלי)</string>
     <string name="settings_upload_custom_password">סיסמה (אופציונלי)</string>
+    <string name="settings_upload_custom_authority">פרטי הכניסה משמשים רק עבור המארח והיציאה של חיבור HTTPS זה. שינוי המארח או היציאה, או ניקוי כתובת ה־URL, מוחקים את שם המשתמש ואת הסיסמה.</string>
+    <string name="settings_upload_metadata_section">פרטיות מטא־נתונים</string>
     <string name="settings_upload_privacy">פרטיות ומשך שמירה</string>
     <string name="settings_upload_privacy_unavailable">הספק הזה לא מציע הגדרות פרטיות או תפוגה. אפשר לבחור ספק אחר תחת ״העלאות״.</string>
     <string name="settings_upload_secret">כתובת URL סודית</string>
@@ -2466,6 +2469,7 @@
     <string name="settings_retention_planner_note">בשיחות פרטיות נשמרות פי %1$d רשומות בכל קטגוריה לעומת ערוצים. הגדלים משוערים.</string>
     <string name="settings_retention_rows_label">רשומות שאינן אירועי נוכחות שיישמרו לכל ערוץ</string>
     <string name="settings_retention_size_label">גודל רצוי למסד הנתונים (MB)</string>
+    <string name="settings_history_maintenance_section">תחזוקה</string>
     <string name="settings_auto_compact">כיווץ אוטומטי</string>
     <string name="settings_auto_compact_desc">לאחר הניקוי, קובץ מסד הנתונים ייכתב מחדש אם אפשר לפנות לפחות את כמות השטח הזו. הכתיבה נועלת את מסד הנתונים לזמן קצר.</string>
     <string name="settings_auto_compact_off">אף פעם</string>

@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">Να επιτρέπεται η πρόσβαση στις φωτογραφίες</string>
     <string name="upload_photos_browse">Περιήγηση</string>
     <string name="settings_upload_destination">Προεπιλεγμένος προορισμός</string>
+    <string name="settings_upload_legacy_unavailable">Το 0x0.st δεν είναι διαθέσιμο για νέες μεταφορτώσεις. Επιλέξτε άλλον πάροχο.</string>
     <string name="settings_upload_termbin_warning">Το Termbin δέχεται μόνο κείμενο και το στέλνει χωρίς κρυπτογράφηση σε δημόσια υπηρεσία. Μην ανεβάζετε ποτέ κωδικούς πρόσβασης ή ιδιωτικές πληροφορίες.</string>
     <string name="settings_upload_endpoint">Τελικό σημείο υπηρεσίας</string>
     <string name="settings_upload_custom_url">Προσαρμοσμένο URL HTTPS</string>
@@ -1331,6 +1332,8 @@
     <string name="upload_custom_unavailable">Ρυθμίστε το Προσαρμοσμένο URL HTTPS στις Ρυθμίσεις › Μεταφορτώσεις πριν ανεβάσετε αρχεία.</string>
     <string name="settings_upload_custom_username">Όνομα χρήστη (προαιρετικό)</string>
     <string name="settings_upload_custom_password">Κωδικός πρόσβασης (προαιρετικός)</string>
+    <string name="settings_upload_custom_authority">Τα διαπιστευτήρια χρησιμοποιούνται μόνο για αυτόν τον κεντρικό υπολογιστή και τη συγκεκριμένη θύρα HTTPS. Αν αλλάξετε τον κεντρικό υπολογιστή ή τη θύρα, ή αν διαγράψετε το URL, διαγράφονται τόσο το όνομα χρήστη όσο και ο κωδικός πρόσβασης.</string>
+    <string name="settings_upload_metadata_section">Απόρρητο μεταδεδομένων</string>
     <string name="settings_upload_privacy">Απόρρητο και διατήρηση</string>
     <string name="settings_upload_privacy_unavailable">Αυτός ο πάροχος δεν διαθέτει ρυθμίσεις απορρήτου ή λήξης. Επιλέξτε άλλον πάροχο στις Μεταφορτώσεις.</string>
     <string name="settings_upload_secret">Μυστικό URL</string>
@@ -2421,6 +2424,7 @@
     <string name="settings_retention_planner_note">Στις προσωπικές συνομιλίες το όριο εγγραφών ανά κατηγορία είναι %1$d φορές το αντίστοιχο όριο των καναλιών. Τα μεγέθη είναι κατά προσέγγιση.</string>
     <string name="settings_retention_rows_label">Εγγραφές που διατηρούνται ανά κανάλι, εκτός από τις αλλαγές παρουσίας</string>
     <string name="settings_retention_size_label">Επιθυμητό μέγεθος βάσης δεδομένων (MB)</string>
+    <string name="settings_history_maintenance_section">Συντήρηση</string>
     <string name="settings_auto_compact">Αυτόματη σύμπτυξη</string>
     <string name="settings_auto_compact_desc">Μετά τον καθαρισμό, το αρχείο της βάσης δεδομένων εγγράφεται ξανά όταν μπορεί να ελευθερωθεί τουλάχιστον τόσος χώρος. Η βάση δεδομένων κλειδώνεται για λίγο κατά την επανεγγραφή.</string>
     <string name="settings_auto_compact_off">Ποτέ</string>

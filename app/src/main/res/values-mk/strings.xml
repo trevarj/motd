@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">Дозволи пристап до фотографиите</string>
     <string name="upload_photos_browse">Прелистај</string>
     <string name="settings_upload_destination">Стандардно одредиште</string>
+    <string name="settings_upload_legacy_unavailable">Услугата 0x0.st не е достапна за нови прикачувања. Избери друг давател.</string>
     <string name="settings_upload_termbin_warning">Termbin прифаќа само текст и го испраќа нешифриран до јавна услуга. Никогаш не прикачувај лозинки или приватни податоци.</string>
     <string name="settings_upload_endpoint">Крајна точка на услугата</string>
     <string name="settings_upload_custom_url">Сопствена HTTPS адреса</string>
@@ -1331,6 +1332,8 @@
     <string name="upload_custom_unavailable">Пред да прикачиш, постави „Сопствена HTTPS адреса“ во „Поставки“ › „Прикачувања“.</string>
     <string name="settings_upload_custom_username">Корисничко име (изборно)</string>
     <string name="settings_upload_custom_password">Лозинка (изборно)</string>
+    <string name="settings_upload_custom_authority">Податоците за најава се користат само за овој HTTPS домаќин и оваа порта. Ако го смениш домаќинот или портата, или ја избришеш URL-адресата, се бришат и корисничкото име и лозинката.</string>
+    <string name="settings_upload_metadata_section">Приватност на метаподатоците</string>
     <string name="settings_upload_privacy">Приватност и задржување</string>
     <string name="settings_upload_privacy_unavailable">Овој давател нема контроли за приватност или рок. Избери друг давател во „Прикачувања“.</string>
     <string name="settings_upload_secret">Тајна URL-адреса</string>
@@ -2421,6 +2424,7 @@
     <string name="settings_retention_planner_note">Во приватните разговори се чуваат %1$d× повеќе записи по категорија отколку во каналите. Големините се приближни.</string>
     <string name="settings_retention_rows_label">Записи по канал без промени на присутноста</string>
     <string name="settings_retention_size_label">Целна големина на базата (MB)</string>
+    <string name="settings_history_maintenance_section">Одржување</string>
     <string name="settings_auto_compact">Автоматски збивај</string>
     <string name="settings_auto_compact_desc">По прочистувањето, презапиши ја датотеката со базата штом може да се ослободи барем толку простор. При презапишувањето базата накратко се заклучува.</string>
     <string name="settings_auto_compact_off">Никогаш</string>

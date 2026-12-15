@@ -1292,6 +1292,7 @@
     <string name="upload_photos_allow">Cho phép truy cập ảnh</string>
     <string name="upload_photos_browse">Duyệt</string>
     <string name="settings_upload_destination">Nơi tải lên mặc định</string>
+    <string name="settings_upload_legacy_unavailable">Không thể tải tệp mới lên 0x0.st. Hãy chọn nhà cung cấp khác.</string>
     <string name="settings_upload_termbin_warning">Termbin chỉ nhận văn bản và gửi không mã hóa đến một dịch vụ công khai. Tuyệt đối không tải mật khẩu hay thông tin riêng tư lên.</string>
     <string name="settings_upload_endpoint">Điểm cuối dịch vụ</string>
     <string name="settings_upload_custom_url">URL HTTPS tùy chỉnh</string>
@@ -1300,6 +1301,7 @@
     <string name="upload_custom_unavailable">Thiết lập URL HTTPS tùy chỉnh trong Cài đặt › Tải lên trước khi tải tệp lên.</string>
     <string name="settings_upload_custom_username">Tên người dùng (không bắt buộc)</string>
     <string name="settings_upload_custom_password">Mật khẩu (không bắt buộc)</string>
+    <string name="settings_upload_custom_authority">Thông tin xác thực chỉ được dùng cho máy chủ và cổng HTTPS này. Khi đổi máy chủ hoặc cổng, hoặc xóa URL, cả tên người dùng và mật khẩu sẽ bị xóa.</string>
     <string name="settings_upload_privacy">Quyền riêng tư và thời gian lưu</string>
     <string name="settings_upload_privacy_unavailable">Nhà cung cấp này không có tùy chọn về quyền riêng tư hoặc thời hạn. Hãy chọn nhà cung cấp khác trong mục Tải lên.</string>
     <string name="settings_upload_secret">URL bí mật</string>
@@ -2332,6 +2334,7 @@
     <string name="chat_history_sync_inherit">Dùng cài đặt chung (%1$s)</string>
     <string name="settings_history_sync_write_failed">Không lưu được cài đặt đồng bộ lịch sử.</string>
     <string name="settings_history_overview_section">Tổng quan</string>
+    <string name="settings_history_maintenance_section">Bảo trì</string>
     <string name="settings_history_db_size">Cơ sở dữ liệu</string>
     <string name="settings_history_messages">Số bản ghi đã lưu</string>
     <string name="settings_history_projected">Sau khi dọn dẹp</string>
@@ -3501,6 +3504,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Gửi tệp gốc?</string>
     <string name="upload_metadata_warning_body">Tệp này không hỗ trợ xóa siêu dữ liệu. Tệp gốc có thể chứa thông tin riêng tư như vị trí, tác giả hoặc thông tin thiết bị.</string>
+    <string name="settings_upload_metadata_section">Quyền riêng tư của siêu dữ liệu</string>
     <string name="upload_strip_metadata">Xóa siêu dữ liệu</string>
     <string name="upload_strip_metadata_description">Xóa siêu dữ liệu được hỗ trợ trước khi tải tệp không phải ảnh lên, truyền tệp trực tiếp hoặc gửi tin nhắn thoại.</string>
     <string name="upload_strip_metadata_off_warning">Tắt: tệp có thể giữ lại vị trí, tác giả hoặc thông tin thiết bị.</string>

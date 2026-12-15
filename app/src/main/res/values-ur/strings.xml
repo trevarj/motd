@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">تصاویر تک رسائی کی اجازت دیں</string>
     <string name="upload_photos_browse">براؤز کریں</string>
     <string name="settings_upload_destination">پہلے سے طے شدہ منزل</string>
+    <string name="settings_upload_legacy_unavailable">سروس 0x0.st نئی اپ لوڈز کے لیے دستیاب نہیں ہے۔ کوئی اور فراہم کنندہ منتخب کریں۔</string>
     <string name="settings_upload_termbin_warning">Termbin صرف متن قبول کرتا ہے اور اسے انکرپشن کے بغیر ایک عوامی سروس کو بھیجتا ہے۔ پاس ورڈ یا نجی معلومات کبھی اپ لوڈ نہ کریں۔</string>
     <string name="settings_upload_endpoint">سروس کا اینڈ پوائنٹ</string>
     <string name="settings_upload_custom_url">حسبِ ضرورت HTTPS URL</string>
@@ -1331,6 +1332,8 @@
     <string name="upload_custom_unavailable">اپ لوڈ کرنے سے پہلے ترتیبات › اپ لوڈز میں حسبِ ضرورت HTTPS URL سیٹ کریں۔</string>
     <string name="settings_upload_custom_username">صارف نام (اختیاری)</string>
     <string name="settings_upload_custom_password">پاس ورڈ (اختیاری)</string>
+    <string name="settings_upload_custom_authority">اسناد صرف اسی HTTPS ہوسٹ اور پورٹ کے لیے استعمال ہوتی ہیں۔ ہوسٹ یا پورٹ بدلنے یا URL مٹانے سے صارف نام اور پاس ورڈ دونوں مٹ جاتے ہیں۔</string>
+    <string name="settings_upload_metadata_section">میٹا ڈیٹا کی رازداری</string>
     <string name="settings_upload_privacy">رازداری اور برقرار رہنے کی مدت</string>
     <string name="settings_upload_privacy_unavailable">یہ فراہم کنندہ رازداری یا میعاد کے اختیارات نہیں دیتا۔ اپ لوڈز میں کوئی اور فراہم کنندہ منتخب کریں۔</string>
     <string name="settings_upload_secret">خفیہ URL</string>
@@ -2421,6 +2424,7 @@
     <string name="settings_retention_planner_note">براہِ راست پیغامات کی چیٹس میں ہر زمرے کے لیے چینلز کی نسبت %1$d× ریکارڈز رکھے جاتے ہیں۔ حجم تخمینی ہیں۔</string>
     <string name="settings_retention_rows_label">فی چینل محفوظ ریکارڈز، موجودگی کے علاوہ</string>
     <string name="settings_retention_size_label">ڈیٹابیس کا مطلوبہ حجم (MB)</string>
+    <string name="settings_history_maintenance_section">دیکھ بھال</string>
     <string name="settings_auto_compact">خودکار طور پر حجم کم کریں</string>
     <string name="settings_auto_compact_desc">پرانے ریکارڈز حذف کرنے کے بعد، جب کم از کم اتنی جگہ خالی ہو سکے تو ڈیٹابیس فائل دوبارہ لکھیں۔ اس دوران ڈیٹابیس کچھ دیر کے لیے مقفل رہتا ہے۔</string>
     <string name="settings_auto_compact_off">کبھی نہیں</string>

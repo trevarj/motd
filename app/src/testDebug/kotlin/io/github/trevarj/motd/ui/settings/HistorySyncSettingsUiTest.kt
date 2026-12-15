@@ -10,7 +10,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
@@ -20,6 +23,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Room
@@ -30,10 +35,13 @@ import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.db.PrunableRoom
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
+import io.github.trevarj.motd.data.prefs.HistoryRetention
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
 import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.SettingsRepository
+import io.github.trevarj.motd.data.sync.DatabaseProfile
 import io.github.trevarj.motd.data.sync.HistoryPruner
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.nav.SettingsTarget
@@ -127,6 +135,71 @@ class HistorySyncSettingsUiTest {
         compose.onNodeWithTag("settings_history_sync_lazy").performClick()
         compose.onNodeWithText("Could not save history sync setting.").assertIsDisplayed()
         compose.onNodeWithTag("settings_history_sync_mode").assertTextContains("Aggressive")
+    }
+
+    @Test
+    @Config(qualifiers = "en-w411dp-h891dp")
+    fun measurementAndCompactionKeepTheRetentionDraftUntilItCanBeApplied() {
+        val measured =
+            DatabaseProfile(
+                liveBytes = 12_345_000,
+                totalRows = 12_345,
+                rooms = listOf(PrunableRoom(type = BufferType.CHANNEL, rowCount = 12_345, presenceRowCount = 0)),
+            )
+        var profile by mutableStateOf<DatabaseProfile?>(null)
+        var compacting by mutableStateOf(false)
+        var settings by mutableStateOf(Settings(historyRetention = HistoryRetention.OFF))
+        val applied = mutableListOf<Int>()
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                HistorySettingsContent(
+                    settings = settings,
+                    databaseSizeBytes = 12_345_000,
+                    databaseProfile = profile,
+                    onBack = {},
+                    onHistoryRetention = {},
+                    onHistorySyncMode = {},
+                    onHistoryRetentionCustomRows = { rows ->
+                        applied += rows
+                        settings = settings.copy(historyRetention = HistoryRetention.CUSTOM, historyRetentionCustomRows = rows)
+                    },
+                    onCompactDatabase = { compacting = true },
+                    compacting = compacting,
+                )
+            }
+        }
+
+        val rows = compose.onNodeWithTag("settings_retention_rows_field")
+        val size = compose.onNodeWithTag("settings_retention_size_field")
+        val apply = compose.onNodeWithTag("settings_retention_apply")
+        val stored = compose.onNodeWithTag("settings_history_messages")
+        val projected = compose.onNodeWithTag("settings_history_projected")
+        val compact = compose.onNodeWithTag("settings_compact_database")
+        stored.assertTextContains("Measuring the database…")
+        projected.assertTextContains("Never pruned")
+        rows.assertIsNotEnabled()
+        size.assertIsNotEnabled()
+        apply.assertIsNotEnabled()
+
+        compose.runOnIdle { profile = measured }
+        stored.assertTextContains("12,345")
+        size.performScrollTo().performTextReplacement("2,5")
+        apply.assertIsEnabled()
+        compose.runOnIdle { assertEquals(emptyList<Int>(), applied) }
+
+        compact.performScrollTo().performClick()
+        compact.assertIsNotEnabled().assertTextContains("Compacting database…")
+        compose.runOnIdle { profile = null }
+        apply.assertIsNotEnabled()
+
+        compose.runOnIdle {
+            compacting = false
+            profile = measured
+        }
+        compact.assertIsEnabled()
+        apply.performScrollTo().assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(listOf(2_500), applied) }
+        projected.assert(hasText("Never pruned").not())
     }
 
     @Test

@@ -1,20 +1,20 @@
 package io.github.trevarj.motd.ui.settings
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import android.net.Uri
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,13 +38,11 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.attachment.AVAILABLE_ATTACHMENT_BACKENDS
 import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.attachment.AttachmentPrefs
-import io.github.trevarj.motd.attachment.LITTERBOX_EXPIRIES
 import io.github.trevarj.motd.attachment.PasteBackendConfig
 import io.github.trevarj.motd.attachment.backendMaxBytes
 import io.github.trevarj.motd.attachment.forBackend
 import io.github.trevarj.motd.attachment.validateEndpoint
 import io.github.trevarj.motd.ui.nav.SettingsTarget
-import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -101,8 +99,17 @@ fun UploadsSettingsContent(
         customEndpoint = config.customEndpoint
     }
 
-    val connectionFallsBackToProvider =
-        target == SettingsTarget.UPLOAD_CONNECTION && config.backend != AttachmentBackend.CUSTOM_0X0
+    val isCustom = config.backend == AttachmentBackend.CUSTOM_0X0
+    val savedEndpoint =
+        remember(isCustom, config.endpoint) {
+            if (isCustom) validateEndpoint(config.endpoint) else null
+        }
+    val draftEndpoint =
+        remember(isCustom, customEndpoint) {
+            if (isCustom) validateEndpoint(customEndpoint) else null
+        }
+    val authority = remember(savedEndpoint) { savedEndpoint?.let { Uri.parse(it).encodedAuthority } }
+    val connectionFallsBackToProvider = target == SettingsTarget.UPLOAD_CONNECTION && !isCustom
     val providerTarget =
         if (target == SettingsTarget.UPLOADS || connectionFallsBackToProvider) {
             SettingsTarget.UPLOAD_PROVIDER.name
@@ -113,18 +120,63 @@ fun UploadsSettingsContent(
         SettingsTarget(
             providerTarget,
             SettingsTarget.UPLOAD_PROVIDER.name,
-        ) { modifier ->
-            SettingsNavigationRow(
-                title = stringResource(R.string.settings_upload_provider),
-                summary = backendDescription(config.backend),
-                value = attachmentBackendLabel(config.backend),
-                modifier = modifier.testTag("settings_upload_provider"),
-                onClick = { providerSheet = true },
+        ) { targetModifier ->
+            Box(targetModifier) {
+                SettingsNavigationRow(
+                    icon = Icons.Outlined.CloudUpload,
+                    title = stringResource(R.string.settings_upload_provider),
+                    summary = if (isCustom) authority ?: stringResource(R.string.upload_custom_unavailable) else null,
+                    value = attachmentBackendLabel(config.backend),
+                    modifier = Modifier.testTag("settings_upload_provider"),
+                    onClick = { providerSheet = true },
+                )
+            }
+        }
+        SettingsDivider(afterLeadingIcon = true)
+        UploadProviderGuidance(config.backend)
+        val website =
+            if (isCustom) {
+                savedEndpoint?.takeIf { it == draftEndpoint }
+            } else {
+                uploadProviderWebsite(config.backend)
+            }
+        if (website != null) {
+            val uriHandler = LocalUriHandler.current
+            AssistChip(
+                onClick = { uriHandler.openUri(website) },
+                label = {
+                    Text(
+                        when (config.backend) {
+                            AttachmentBackend.SOJU_FILEHOST -> stringResource(R.string.settings_upload_about_soju)
+                            AttachmentBackend.CUSTOM_0X0 -> stringResource(R.string.settings_upload_open_endpoint)
+                            else -> attachmentBackendLabel(config.backend)
+                        },
+                    )
+                },
+                trailingIcon = {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(AssistChipDefaults.IconSize),
+                    )
+                },
+                modifier = Modifier.padding(horizontal = 16.dp).testTag("settings_upload_website"),
             )
         }
     }
 
-    SettingsGroup(title = stringResource(R.string.settings_upload_privacy)) {
+    if (isCustom) {
+        CustomUploadConnection(
+            config = config,
+            endpointDraft = customEndpoint,
+            endpointError = customEndpoint.isNotBlank() && draftEndpoint == null,
+            onEndpointDraftChange = { customEndpoint = it },
+            onUpdate = onUpdate,
+            target = target,
+        )
+    }
+
+    SettingsGroup(title = stringResource(R.string.settings_upload_metadata_section)) {
         val stripImages = config.stripHostedImageMetadata == true
         SwitchRow(
             title = stringResource(R.string.upload_strip_image_metadata),
@@ -132,7 +184,9 @@ fun UploadsSettingsContent(
             checked = stripImages,
             onCheckedChange = { enabled -> onUpdate { it.copy(stripHostedImageMetadata = enabled) } },
             switchTag = "settings_upload_strip_image_metadata",
+            icon = Icons.Outlined.Image,
         )
+        SettingsDivider(afterLeadingIcon = true)
         SwitchRow(
             title = stringResource(R.string.upload_strip_metadata),
             subtitle = stringResource(if (config.stripMetadata) R.string.upload_strip_metadata_description else R.string.upload_strip_metadata_off_warning),
@@ -141,170 +195,12 @@ fun UploadsSettingsContent(
             switchTag = "settings_upload_strip_metadata",
             requestedTarget = target?.name,
             targetName = SettingsTarget.UPLOAD_METADATA.name,
+            icon = Icons.Outlined.Security,
         )
     }
 
-    // One animated region hosts every backend-specific block (warning, endpoint, options) so a
-    // radio pick crossfades and eases the height once instead of snapping three conditionals.
-    AnimatedContent(
-        targetState = config.backend,
-        transitionSpec = {
-            (fadeIn(MotdMotion.microFadeIn) togetherWith fadeOut(MotdMotion.microFadeOut))
-                .using(SizeTransform(sizeAnimationSpec = { _, _ -> MotdMotion.contentSize }))
-        },
-        label = "upload_backend_options",
-    ) { backend ->
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            UploadWarning(
-                message =
-                    stringResource(
-                        when (backend) {
-                            AttachmentBackend.CRAFTERBIN, AttachmentBackend.ZERO_X_ZERO -> R.string.settings_upload_crafterbin_guidance
-                            AttachmentBackend.CUSTOM_0X0 -> R.string.settings_upload_custom_guidance
-                            AttachmentBackend.LITTERBOX -> R.string.settings_upload_litterbox_guidance
-                            AttachmentBackend.UGUU -> R.string.settings_upload_uguu_warning
-                            AttachmentBackend.X0_AT -> R.string.settings_upload_x0at_warning
-                            AttachmentBackend.CNET -> R.string.settings_upload_cnet_warning
-                            AttachmentBackend.CATBOX -> R.string.settings_upload_catbox_warning
-                            AttachmentBackend.SOJU_FILEHOST -> R.string.settings_upload_soju_warning
-                            AttachmentBackend.TERMBIN -> R.string.settings_upload_termbin_warning
-                        },
-                    ),
-                caution = backend == AttachmentBackend.CATBOX || backend == AttachmentBackend.TERMBIN,
-            )
-            val website =
-                when (backend) {
-                    AttachmentBackend.CRAFTERBIN -> "https://crafterbin.glennstack.dev"
-                    AttachmentBackend.X0_AT -> "https://x0.at"
-                    AttachmentBackend.CNET -> "https://paste.c-net.org"
-                    AttachmentBackend.UGUU -> "https://uguu.se/"
-                    AttachmentBackend.LITTERBOX -> "https://litterbox.catbox.moe/"
-                    AttachmentBackend.CATBOX -> "https://catbox.moe/"
-                    AttachmentBackend.SOJU_FILEHOST -> "https://soju.im"
-                    AttachmentBackend.TERMBIN -> "https://termbin.com/"
-                    AttachmentBackend.CUSTOM_0X0 -> validateEndpoint(customEndpoint)?.takeIf { it == validateEndpoint(config.customEndpoint) }
-                    AttachmentBackend.ZERO_X_ZERO -> null
-                }
-            if (website != null) {
-                val uriHandler = LocalUriHandler.current
-                AssistChip(
-                    onClick = { uriHandler.openUri(website) },
-                    label = {
-                        Text(
-                            when (backend) {
-                                AttachmentBackend.SOJU_FILEHOST -> stringResource(R.string.settings_upload_about_soju)
-                                AttachmentBackend.CUSTOM_0X0 -> stringResource(R.string.settings_upload_open_endpoint)
-                                else -> attachmentBackendLabel(backend)
-                            },
-                        )
-                    },
-                    trailingIcon = {
-                        Icon(
-                            Icons.Outlined.Link,
-                            contentDescription = null,
-                            modifier = Modifier.size(AssistChipDefaults.IconSize),
-                        )
-                    },
-                    modifier = Modifier.testTag("settings_upload_website"),
-                )
-            }
-            if (backend == AttachmentBackend.CUSTOM_0X0) {
-                SettingsTarget(target?.name, SettingsTarget.UPLOAD_CONNECTION.name) { targetModifier ->
-                    SettingsGroup(
-                        title = stringResource(R.string.settings_upload_endpoint),
-                        modifier = targetModifier,
-                    ) {
-                        var usernameDraft by remember { mutableStateOf<String?>(null) }
-                        var passwordDraft by remember { mutableStateOf<String?>(null) }
-                        val endpointError = customEndpoint.isNotBlank() && validateEndpoint(customEndpoint) == null
-                        OutlinedTextField(
-                            colors = readableOutlinedTextFieldColors(),
-                            value = customEndpoint,
-                            onValueChange = { value ->
-                                customEndpoint = value
-                                if (value.isBlank()) {
-                                    usernameDraft = ""
-                                    passwordDraft = ""
-                                    onUpdate {
-                                        it.copy(endpoint = "", customEndpoint = "", username = "", password = "")
-                                    }
-                                } else {
-                                    validateEndpoint(value)?.let { endpoint ->
-                                        val authorityChanged =
-                                            config.endpoint.isNotBlank() &&
-                                                !sameUploadAuthority(config.endpoint, endpoint)
-                                        if (authorityChanged) {
-                                            usernameDraft = ""
-                                            passwordDraft = ""
-                                        }
-                                        onUpdate {
-                                            it.copy(
-                                                endpoint = endpoint,
-                                                customEndpoint = endpoint,
-                                                username = if (authorityChanged) "" else it.username,
-                                                password = if (authorityChanged) "" else it.password,
-                                            )
-                                        }
-                                    }
-                                }
-                            },
-                            label = { Text(stringResource(io.github.trevarj.motd.R.string.settings_upload_custom_url)) },
-                            isError = endpointError,
-                            supportingText = {
-                                Text(
-                                    stringResource(
-                                        if (endpointError) {
-                                            io.github.trevarj.motd.R.string.settings_upload_custom_error
-                                        } else {
-                                            io.github.trevarj.motd.R.string.settings_upload_custom_desc
-                                        },
-                                    ),
-                                )
-                            },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                            singleLine = true,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .testTag("settings_upload_custom_endpoint"),
-                        )
-                        OutlinedTextField(
-                            colors = readableOutlinedTextFieldColors(),
-                            value = usernameDraft ?: config.username,
-                            onValueChange = { value ->
-                                usernameDraft = value
-                                onUpdate { it.copy(username = value) }
-                            },
-                            label = { Text(stringResource(io.github.trevarj.motd.R.string.settings_upload_custom_username)) },
-                            singleLine = true,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .testTag("settings_upload_custom_username"),
-                        )
-                        PasswordField(
-                            value = passwordDraft ?: config.password,
-                            onValueChange = { value ->
-                                passwordDraft = value
-                                onUpdate { it.copy(password = value) }
-                            },
-                            label = stringResource(R.string.settings_upload_custom_password),
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .testTag("settings_upload_custom_password"),
-                        )
-                    }
-                }
-            }
-        }
-    }
-
     SettingsTarget(target?.name, SettingsTarget.UPLOAD_LIMIT.name) { targetModifier ->
-        SettingsGroup(title = stringResource(R.string.settings_upload_limits)) {
+        SettingsGroup(title = stringResource(R.string.settings_upload_limits), modifier = targetModifier) {
             val maximumMiB = uploadLimitMaximumMiB(config.backend)
             var sizeDraft by remember(config.backend, config.sizeLimitBytes) {
                 mutableStateOf((config.sizeLimitBytes / MIB).toString())
@@ -331,7 +227,7 @@ fun UploadsSettingsContent(
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                modifier = targetModifier.fillMaxWidth().padding(16.dp).testTag("settings_upload_size_limit"),
+                modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("settings_upload_size_limit"),
             )
         }
     }
@@ -356,24 +252,138 @@ fun UploadsSettingsContent(
 }
 
 @Composable
-private fun UploadWarning(
-    message: String,
-    caution: Boolean = true,
+private fun CustomUploadConnection(
+    config: PasteBackendConfig,
+    endpointDraft: String,
+    endpointError: Boolean,
+    onEndpointDraftChange: (String) -> Unit,
+    onUpdate: ((PasteBackendConfig) -> PasteBackendConfig) -> Unit,
+    target: SettingsTarget?,
 ) {
-    val colors = androidx.compose.material3.MaterialTheme.colorScheme
-    androidx.compose.material3.Surface(
-        color = if (caution) colors.errorContainer else colors.surfaceContainerLow,
-        shape =
-            androidx.compose.foundation.shape
-                .RoundedCornerShape(16.dp),
-    ) {
+    val fieldModifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+    SettingsTarget(target?.name, SettingsTarget.UPLOAD_CONNECTION.name) { targetModifier ->
+        SettingsGroup(
+            title = stringResource(R.string.settings_upload_endpoint),
+            modifier = targetModifier,
+        ) {
+            var usernameDraft by remember { mutableStateOf<String?>(null) }
+            var passwordDraft by remember { mutableStateOf<String?>(null) }
+            OutlinedTextField(
+                colors = readableOutlinedTextFieldColors(),
+                value = endpointDraft,
+                onValueChange = { value ->
+                    onEndpointDraftChange(value)
+                    if (value.isBlank()) {
+                        usernameDraft = ""
+                        passwordDraft = ""
+                        onUpdate { it.copy(endpoint = "", customEndpoint = "", username = "", password = "") }
+                    } else {
+                        validateEndpoint(value)?.let { endpoint ->
+                            if (config.endpoint.isNotBlank() && !sameUploadAuthority(config.endpoint, endpoint)) {
+                                usernameDraft = ""
+                                passwordDraft = ""
+                            }
+                            onUpdate {
+                                val authorityChanged = it.endpoint.isNotBlank() && !sameUploadAuthority(it.endpoint, endpoint)
+                                it.copy(
+                                    endpoint = endpoint,
+                                    customEndpoint = endpoint,
+                                    username = if (authorityChanged) "" else it.username,
+                                    password = if (authorityChanged) "" else it.password,
+                                )
+                            }
+                        }
+                    }
+                },
+                label = { Text(stringResource(R.string.settings_upload_custom_url)) },
+                isError = endpointError,
+                supportingText = {
+                    Text(stringResource(if (endpointError) R.string.settings_upload_custom_error else R.string.settings_upload_custom_desc))
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                singleLine = true,
+                modifier = fieldModifier.testTag("settings_upload_custom_endpoint"),
+            )
+            Text(
+                stringResource(R.string.settings_upload_custom_authority),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            OutlinedTextField(
+                colors = readableOutlinedTextFieldColors(),
+                value = usernameDraft ?: config.username,
+                onValueChange = { value ->
+                    usernameDraft = value
+                    onUpdate { it.copy(username = value) }
+                },
+                label = { Text(stringResource(R.string.settings_upload_custom_username)) },
+                singleLine = true,
+                modifier = fieldModifier.testTag("settings_upload_custom_username"),
+            )
+            PasswordField(
+                value = passwordDraft ?: config.password,
+                onValueChange = { value ->
+                    passwordDraft = value
+                    onUpdate { it.copy(password = value) }
+                },
+                label = stringResource(R.string.settings_upload_custom_password),
+                modifier = fieldModifier.testTag("settings_upload_custom_password"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun UploadProviderGuidance(backend: AttachmentBackend) {
+    val message =
+        stringResource(
+            when (backend) {
+                AttachmentBackend.CRAFTERBIN -> R.string.settings_upload_crafterbin_guidance
+                AttachmentBackend.ZERO_X_ZERO -> R.string.settings_upload_legacy_unavailable
+                AttachmentBackend.CUSTOM_0X0 -> R.string.settings_upload_custom_guidance
+                AttachmentBackend.LITTERBOX -> R.string.settings_upload_litterbox_guidance
+                AttachmentBackend.UGUU -> R.string.settings_upload_uguu_warning
+                AttachmentBackend.X0_AT -> R.string.settings_upload_x0at_warning
+                AttachmentBackend.CNET -> R.string.settings_upload_cnet_warning
+                AttachmentBackend.CATBOX -> R.string.settings_upload_catbox_warning
+                AttachmentBackend.SOJU_FILEHOST -> R.string.settings_upload_soju_warning
+                AttachmentBackend.TERMBIN -> R.string.settings_upload_termbin_warning
+            },
+        )
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    val colors = MaterialTheme.colorScheme
+    if (backend == AttachmentBackend.CATBOX || backend == AttachmentBackend.TERMBIN || backend == AttachmentBackend.ZERO_X_ZERO) {
+        Surface(modifier = modifier, color = colors.errorContainer, shape = MaterialTheme.shapes.small) {
+            Text(
+                message,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onErrorContainer,
+                modifier = Modifier.padding(12.dp).testTag("settings_upload_guidance"),
+            )
+        }
+    } else {
         Text(
             message,
-            color = if (caution) colors.onErrorContainer else colors.onSurface,
-            modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("settings_upload_guidance"),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            modifier = modifier.testTag("settings_upload_guidance"),
         )
     }
 }
+
+private fun uploadProviderWebsite(backend: AttachmentBackend): String? =
+    when (backend) {
+        AttachmentBackend.CRAFTERBIN -> "https://crafterbin.glennstack.dev"
+        AttachmentBackend.X0_AT -> "https://x0.at"
+        AttachmentBackend.CNET -> "https://paste.c-net.org"
+        AttachmentBackend.UGUU -> "https://uguu.se/"
+        AttachmentBackend.LITTERBOX -> "https://litterbox.catbox.moe/"
+        AttachmentBackend.CATBOX -> "https://catbox.moe/"
+        AttachmentBackend.SOJU_FILEHOST -> "https://soju.im"
+        AttachmentBackend.TERMBIN -> "https://termbin.com/"
+        AttachmentBackend.CUSTOM_0X0, AttachmentBackend.ZERO_X_ZERO -> null
+    }
 
 internal fun sameUploadAuthority(
     first: String,

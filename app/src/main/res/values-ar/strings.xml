@@ -1447,6 +1447,7 @@
     <string name="upload_photos_allow">السماح بالوصول إلى الصور</string>
     <string name="upload_photos_browse">تصفّح</string>
     <string name="settings_upload_destination">الوجهة التلقائية</string>
+    <string name="settings_upload_legacy_unavailable">خدمة 0x0.st غير متاحة لعمليات الرفع الجديدة. اختر مزوّدًا آخر.</string>
     <string name="settings_upload_termbin_warning">لا يقبل Termbin سوى النصوص، ويرسلها من دون تشفير إلى خدمة عامة. لا ترفع كلمات المرور أو المعلومات الخاصة أبدًا.</string>
     <string name="settings_upload_endpoint">نقطة نهاية الخدمة</string>
     <string name="settings_upload_custom_url">عنوان URL مخصّص عبر HTTPS</string>
@@ -1455,6 +1456,8 @@
     <string name="upload_custom_unavailable">اضبط عنوان HTTPS المخصّص في الإعدادات › عمليات الرفع قبل رفع الملفات.</string>
     <string name="settings_upload_custom_username">اسم المستخدم (اختياري)</string>
     <string name="settings_upload_custom_password">كلمة المرور (اختيارية)</string>
+    <string name="settings_upload_custom_authority">تُستخدم بيانات الاعتماد لمضيف HTTPS هذا ومنفذه فقط. يؤدي تغيير المضيف أو المنفذ أو مسح عنوان URL إلى مسح اسم المستخدم وكلمة المرور.</string>
+    <string name="settings_upload_metadata_section">خصوصية البيانات الوصفية</string>
     <string name="settings_upload_privacy">الخصوصية والاحتفاظ بالملفات</string>
     <string name="settings_upload_privacy_unavailable">لا يتيح هذا المزوّد ضبط الخصوصية أو مدة الصلاحية. اختر مزوّدًا آخر في قسم عمليات الرفع.</string>
     <string name="settings_upload_secret">رابط سرّي</string>
@@ -2601,6 +2604,7 @@
     <string name="settings_retention_planner_note">عدد الصفوف المحتفَظ بها لكل فئة في الرسائل المباشرة يساوي %1$d× عددها في القنوات. الأحجام تقديرية.</string>
     <string name="settings_retention_rows_label">عدد الصفوف غير المرتبطة بالتواجد المحتفَظ بها لكل قناة</string>
     <string name="settings_retention_size_label">الحجم المستهدف لقاعدة البيانات (ميغابايت)</string>
+    <string name="settings_history_maintenance_section">الصيانة</string>
     <string name="settings_auto_compact">ضغط قاعدة البيانات تلقائيًا</string>
     <string name="settings_auto_compact_desc">بعد حذف الصفوف القديمة، أعد كتابة ملف قاعدة البيانات عندما يصبح من الممكن تحرير هذه المساحة على الأقل. تُقفل قاعدة البيانات لفترة وجيزة أثناء إعادة الكتابة.</string>
     <string name="settings_auto_compact_off">أبدًا</string>

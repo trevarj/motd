@@ -1292,6 +1292,7 @@
     <string name="upload_photos_allow">允許存取相片</string>
     <string name="upload_photos_browse">瀏覽</string>
     <string name="settings_upload_destination">預設上傳目的地</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st 不再接受新的上傳。請選擇其他服務。</string>
     <string name="settings_upload_termbin_warning">Termbin 僅接受文字，並會在未加密的情況下將文字傳送至公開服務。切勿上傳密碼或私人資訊。</string>
     <string name="settings_upload_endpoint">服務端點</string>
     <string name="settings_upload_custom_url">自訂 HTTPS 網址</string>
@@ -1300,6 +1301,7 @@
     <string name="upload_custom_unavailable">上傳前，請先在「設定 › 上傳」中設定自訂 HTTPS 網址。</string>
     <string name="settings_upload_custom_username">使用者名稱（選填）</string>
     <string name="settings_upload_custom_password">密碼（選填）</string>
+    <string name="settings_upload_custom_authority">登入資料僅用於此 HTTPS 主機和連接埠。變更主機或連接埠，或清空網址，都會清除使用者名稱和密碼。</string>
     <string name="settings_upload_privacy">隱私權與保留期限</string>
     <string name="settings_upload_privacy_unavailable">此服務無法設定隱私權或到期時間。請在「上傳」中選擇其他服務。</string>
     <string name="settings_upload_secret">私密網址</string>
@@ -2332,6 +2334,7 @@
     <string name="chat_history_sync_inherit">使用全域設定（%1$s）</string>
     <string name="settings_history_sync_write_failed">無法儲存訊息記錄同步設定。</string>
     <string name="settings_history_overview_section">總覽</string>
+    <string name="settings_history_maintenance_section">維護</string>
     <string name="settings_history_db_size">資料庫</string>
     <string name="settings_history_messages">已儲存筆數</string>
     <string name="settings_history_projected">清理後</string>
@@ -3501,6 +3504,7 @@
     <string name="read_aloud_gap_value">%1$d 毫秒</string>
     <string name="upload_metadata_warning_title">要傳送原始檔案嗎？</string>
     <string name="upload_metadata_warning_body">這個檔案不支援移除中繼資料。原始檔案可能包含位置、作者或裝置詳細資料等私人資訊。</string>
+    <string name="settings_upload_metadata_section">中繼資料隱私權</string>
     <string name="upload_strip_metadata">移除中繼資料</string>
     <string name="upload_strip_metadata_description">上傳非圖片檔案、直接傳輸檔案或傳送語音訊息前，會清除可移除的中繼資料。</string>
     <string name="upload_strip_metadata_off_warning">關閉時，檔案可能保留位置、作者或裝置詳細資料。</string>

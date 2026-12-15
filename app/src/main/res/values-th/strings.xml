@@ -1292,6 +1292,7 @@
     <string name="upload_photos_allow">อนุญาตให้เข้าถึงรูปภาพ</string>
     <string name="upload_photos_browse">เรียกดู</string>
     <string name="settings_upload_destination">ปลายทางเริ่มต้น</string>
+    <string name="settings_upload_legacy_unavailable">ไม่สามารถอัปโหลดไฟล์ใหม่ไปยัง 0x0.st ได้ ให้เลือกผู้ให้บริการรายอื่น</string>
     <string name="settings_upload_termbin_warning">Termbin รับเฉพาะข้อความและส่งไปยังบริการสาธารณะโดยไม่เข้ารหัส ห้ามอัปโหลดรหัสผ่านหรือข้อมูลส่วนตัว</string>
     <string name="settings_upload_endpoint">ปลายทางบริการ</string>
     <string name="settings_upload_custom_url">URL HTTPS กำหนดเอง</string>
@@ -1300,6 +1301,7 @@
     <string name="upload_custom_unavailable">ตั้งค่า URL HTTPS กำหนดเองในการตั้งค่า › การอัปโหลด ก่อนอัปโหลด</string>
     <string name="settings_upload_custom_username">ชื่อผู้ใช้ (ไม่บังคับ)</string>
     <string name="settings_upload_custom_password">รหัสผ่าน (ไม่บังคับ)</string>
+    <string name="settings_upload_custom_authority">ระบบจะใช้ข้อมูลเข้าสู่ระบบกับโฮสต์และพอร์ต HTTPS นี้เท่านั้น หากเปลี่ยนโฮสต์หรือพอร์ต หรือล้าง URL ระบบจะลบทั้งชื่อผู้ใช้และรหัสผ่าน</string>
     <string name="settings_upload_privacy">ความเป็นส่วนตัวและระยะเวลาเก็บ</string>
     <string name="settings_upload_privacy_unavailable">ผู้ให้บริการนี้ไม่มีตัวเลือกความเป็นส่วนตัวหรือวันหมดอายุ เลือกผู้ให้บริการอื่นใน “การอัปโหลด”</string>
     <string name="settings_upload_secret">URL ลับ</string>
@@ -2332,6 +2334,7 @@
     <string name="chat_history_sync_inherit">ใช้การตั้งค่ารวม (%1$s)</string>
     <string name="settings_history_sync_write_failed">บันทึกการตั้งค่าการซิงค์ประวัติไม่ได้</string>
     <string name="settings_history_overview_section">ภาพรวม</string>
+    <string name="settings_history_maintenance_section">การบำรุงรักษา</string>
     <string name="settings_history_db_size">ฐานข้อมูล</string>
     <string name="settings_history_messages">แถวที่จัดเก็บ</string>
     <string name="settings_history_projected">หลังลบรายการเก่า</string>
@@ -3501,6 +3504,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">ส่งไฟล์ต้นฉบับไหม?</string>
     <string name="upload_metadata_warning_body">ไม่รองรับการลบข้อมูลเมตาจากไฟล์นี้ ต้นฉบับอาจมีข้อมูลส่วนตัว เช่น ตำแหน่งที่ตั้ง ผู้เขียน หรือรายละเอียดอุปกรณ์</string>
+    <string name="settings_upload_metadata_section">ความเป็นส่วนตัวของข้อมูลเมตา</string>
     <string name="upload_strip_metadata">ลบข้อมูลเมตา</string>
     <string name="upload_strip_metadata_description">ลบข้อมูลเมตาที่รองรับก่อนอัปโหลดไฟล์ที่ไม่ใช่รูปภาพ โอนไฟล์โดยตรง และส่งข้อความเสียง</string>
     <string name="upload_strip_metadata_off_warning">ปิด: ไฟล์อาจยังมีตำแหน่งที่ตั้ง ผู้เขียน หรือรายละเอียดอุปกรณ์</string>

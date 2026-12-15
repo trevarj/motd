@@ -1354,6 +1354,7 @@
     <string name="upload_photos_allow">Дозволи приступ фотографијама</string>
     <string name="upload_photos_browse">Прегледај</string>
     <string name="settings_upload_destination">Подразумевано одредиште</string>
+    <string name="settings_upload_legacy_unavailable">Сервис 0x0.st није доступан за нова отпремања. Изаберите други сервис.</string>
     <string name="settings_upload_termbin_warning">Termbin прихвата само текст и шаље га без шифровања на јавни сервис. Никада не отпремајте лозинке или приватне податке.</string>
     <string name="settings_upload_endpoint">Крајња тачка сервиса</string>
     <string name="settings_upload_custom_url">Прилагођени HTTPS URL</string>
@@ -1362,6 +1363,8 @@
     <string name="upload_custom_unavailable">Пре отпремања подесите прилагођени HTTPS URL у одељку Подешавања › Отпремања.</string>
     <string name="settings_upload_custom_username">Корисничко име (опционално)</string>
     <string name="settings_upload_custom_password">Лозинка (опционално)</string>
+    <string name="settings_upload_custom_authority">Подаци за пријаву користе се само за овај HTTPS хост и порт. Промена хоста или порта, као и брисање URL-а, брише и корисничко име и лозинку.</string>
+    <string name="settings_upload_metadata_section">Приватност метаподатака</string>
     <string name="settings_upload_privacy">Приватност и чување</string>
     <string name="settings_upload_privacy_unavailable">Овај сервис нема подешавања приватности ни рока чувања. Изаберите други сервис у одељку Отпремања.</string>
     <string name="settings_upload_secret">Тајни URL</string>
@@ -2466,6 +2469,7 @@
     <string name="settings_retention_planner_note">У директним разговорима чува се %1$d× више записа по категорији него на каналима. Величине су процењене.</string>
     <string name="settings_retention_rows_label">Број записа који се чувају по каналу, не рачунајући записе о присутности</string>
     <string name="settings_retention_size_label">Циљна величина базе података (MB)</string>
+    <string name="settings_history_maintenance_section">Одржавање</string>
     <string name="settings_auto_compact">Аутоматски сажми базу</string>
     <string name="settings_auto_compact_desc">После уклањања старијих записа поново уписује датотеку базе чим може да се ослободи бар оволико простора. База је накратко закључана током уписа.</string>
     <string name="settings_auto_compact_off">Никад</string>

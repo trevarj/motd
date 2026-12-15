@@ -1323,10 +1323,12 @@
     <string name="upload_photos_allow">Salli kuvien käyttö</string>
     <string name="upload_photos_browse">Selaa</string>
     <string name="settings_upload_destination">Oletuskohde</string>
+    <string name="settings_upload_legacy_unavailable">Palveluun 0x0.st ei voi tehdä uusia latauksia. Valitse toinen palvelu.</string>
     <string name="settings_upload_termbin_warning">Termbin hyväksyy vain tekstiä ja lähettää sen salaamattomana julkiseen palveluun. Älä koskaan lataa salasanoja tai yksityisiä tietoja.</string>
     <string name="settings_upload_endpoint">Palvelun päätepiste</string>
     <string name="settings_upload_custom_url">Mukautettu HTTPS-osoite</string>
     <string name="settings_upload_custom_desc">Käytä 0x0-yhteensopivaa multipart-latauksia tukevaa HTTPS-päätepistettä. Kirjautumistiedot ovat valinnaiset.</string>
+    <string name="settings_upload_custom_authority">Kirjautumistietoja käytetään vain tämän HTTPS-palvelimen ja portin kanssa. Jos vaihdat palvelinta tai porttia tai tyhjennät URL-osoitteen, molemmat kirjautumistiedot poistetaan.</string>
     <string name="settings_upload_custom_error">Anna kelvollinen HTTPS-osoite ilman kirjautumistietoja.</string>
     <string name="upload_custom_unavailable">Määritä Mukautettu HTTPS-osoite kohdassa Asetukset › Lataukset palvelimelle ennen lataamista.</string>
     <string name="settings_upload_custom_username">Käyttäjänimi (valinnainen)</string>
@@ -2421,6 +2423,7 @@
     <string name="settings_retention_planner_note">Yksityisviesteissä säilytetään luokkaa kohti %1$d× niin monta riviä kuin kanavilla. Koot ovat arvioita.</string>
     <string name="settings_retention_rows_label">Säilytettävät muut kuin läsnäolorivit kanavaa kohti</string>
     <string name="settings_retention_size_label">Tietokannan tavoitekoko (MB)</string>
+    <string name="settings_history_maintenance_section">Ylläpito</string>
     <string name="settings_auto_compact">Tiivistä automaattisesti</string>
     <string name="settings_auto_compact_desc">Kirjoita tietokantatiedosto uudelleen karsinnan jälkeen, kun tilaa voidaan vapauttaa vähintään tämän verran. Uudelleenkirjoitus lukitsee tietokannan hetkeksi.</string>
     <string name="settings_auto_compact_off">Ei koskaan</string>
@@ -3573,6 +3576,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Lähetetäänkö alkuperäinen tiedosto?</string>
     <string name="upload_metadata_warning_body">Tämän tiedoston metatietoja ei voida poistaa. Alkuperäinen tiedosto voi sisältää yksityisiä tietoja, kuten sijainnin, tekijän tai laitteen tietoja.</string>
+    <string name="settings_upload_metadata_section">Metatiedot ja yksityisyys</string>
     <string name="upload_strip_metadata">Poista metatiedot</string>
     <string name="upload_strip_metadata_description">Poista tuetut metatiedot ennen muiden tiedostojen kuin kuvien lähettämistä, suoria tiedostonsiirtoja ja ääniviestien lähettämistä.</string>
     <string name="upload_strip_metadata_off_warning">Pois käytöstä: tiedostoihin saattaa jäädä sijainti-, tekijä- tai laitetietoja.</string>

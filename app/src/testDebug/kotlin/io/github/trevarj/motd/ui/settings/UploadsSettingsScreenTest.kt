@@ -14,9 +14,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -37,6 +39,7 @@ import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.attachment.PasteBackendConfig
 import io.github.trevarj.motd.attachment.forBackend
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
+import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -59,7 +62,7 @@ class UploadsSettingsScreenTest {
     private var dark by mutableStateOf(false)
     private val opened = mutableListOf<String>()
 
-    private fun render() {
+    private fun render(target: SettingsTarget? = null) {
         compose.setContent {
             CompositionLocalProvider(
                 LocalUriHandler provides
@@ -77,7 +80,7 @@ class UploadsSettingsScreenTest {
                         onBack = {},
                         modifier = Modifier.testTag("screen_uploads_settings"),
                     ) {
-                        UploadsSettingsContent(config = config, onUpdate = { config = it(config) })
+                        UploadsSettingsContent(config = config, onUpdate = { config = it(config) }, target = target)
                     }
                 }
             }
@@ -130,10 +133,11 @@ class UploadsSettingsScreenTest {
 
     @Test
     fun customEndpointLinksAndPasswordVisibilityPreserveCredentialBinding() {
+        val savedEndpoint = "https://files.example:443/upload?key=private"
         config =
             PasteBackendConfig().forBackend(AttachmentBackend.CUSTOM_0X0).copy(
-                endpoint = "https://files.example/upload",
-                customEndpoint = "https://files.example/upload",
+                endpoint = savedEndpoint,
+                customEndpoint = savedEndpoint,
                 username = "alice",
                 password = "secret",
             )
@@ -160,15 +164,20 @@ class UploadsSettingsScreenTest {
         compose.onNodeWithContentDescription("Hide password").performClick()
         assertRenderedPassword("•".repeat("secret".length))
         compose.onNodeWithTag("settings_upload_website").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(listOf("https://files.example/upload"), opened) }
+        compose.runOnIdle { assertEquals(listOf(savedEndpoint), opened) }
         compose.onNodeWithText("Open endpoint").assertIsDisplayed()
+        compose
+            .onNodeWithTag("settings_upload_provider")
+            .performScrollTo()
+            .assertTextContains("files.example:443")
+            .assert(hasText("key=private", substring = true).not())
 
         for (invalid in listOf("http://files.example/upload", "https://alice:secret@files.example/upload", "not a URL")) {
             endpoint.performScrollTo().performTextReplacement(invalid)
             compose.onNodeWithTag("settings_upload_website").assertDoesNotExist()
             endpoint.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
             compose.runOnIdle {
-                assertEquals("https://files.example/upload", config.endpoint)
+                assertEquals(savedEndpoint, config.endpoint)
                 assertEquals("alice", config.username)
                 assertEquals("secret", config.password)
                 assertEquals(1, opened.size)
@@ -196,6 +205,20 @@ class UploadsSettingsScreenTest {
             assertEquals("", config.password)
         }
         username.performScrollTo().assertEditableText("")
+    }
+
+    @Test
+    fun connectionSearchTargetsThePickerUntilTheCustomConnectionExists() {
+        render(target = SettingsTarget.UPLOAD_CONNECTION)
+        compose.onNodeWithTag("settings_target_highlight_UPLOAD_PROVIDER").assertIsDisplayed()
+        compose.onNodeWithTag("settings_upload_custom_endpoint").assertDoesNotExist()
+        compose.onNodeWithTag("settings_upload_custom_username").assertDoesNotExist()
+        compose.onNodeWithTag("settings_upload_custom_password").assertDoesNotExist()
+
+        select(AttachmentBackend.CUSTOM_0X0)
+        compose.onNodeWithTag("settings_target_highlight_UPLOAD_PROVIDER").assertDoesNotExist()
+        compose.onNodeWithTag("settings_target_highlight_UPLOAD_CONNECTION").assertIsDisplayed()
+        compose.onNodeWithTag("settings_upload_custom_endpoint").performScrollTo().assertIsDisplayed()
     }
 
     @Test

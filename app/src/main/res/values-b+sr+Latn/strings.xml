@@ -1354,6 +1354,7 @@
     <string name="upload_photos_allow">Dozvoli pristup fotografijama</string>
     <string name="upload_photos_browse">Pregledaj</string>
     <string name="settings_upload_destination">Podrazumevano odredište</string>
+    <string name="settings_upload_legacy_unavailable">Servis 0x0.st nije dostupan za nova otpremanja. Izaberite drugi servis.</string>
     <string name="settings_upload_termbin_warning">Termbin prihvata samo tekst i šalje ga bez šifrovanja na javni servis. Nikada ne otpremajte lozinke ni privatne podatke.</string>
     <string name="settings_upload_endpoint">Krajnja tačka servisa</string>
     <string name="settings_upload_custom_url">Prilagođeni HTTPS URL</string>
@@ -1362,6 +1363,8 @@
     <string name="upload_custom_unavailable">Pre otpremanja podesite prilagođeni HTTPS URL u odeljku Podešavanja › Otpremanja.</string>
     <string name="settings_upload_custom_username">Korisničko ime (opcionalno)</string>
     <string name="settings_upload_custom_password">Lozinka (opcionalno)</string>
+    <string name="settings_upload_custom_authority">Podaci za prijavu koriste se samo za ovaj HTTPS host i port. Promena hosta ili porta, kao i brisanje URL-a, briše i korisničko ime i lozinku.</string>
+    <string name="settings_upload_metadata_section">Privatnost metapodataka</string>
     <string name="settings_upload_privacy">Privatnost i čuvanje</string>
     <string name="settings_upload_privacy_unavailable">Ovaj servis nema opcije za privatnost ni rok čuvanja. Izaberite drugi servis u odeljku Otpremanja.</string>
     <string name="settings_upload_secret">Tajni URL</string>
@@ -2466,6 +2469,7 @@
     <string name="settings_retention_planner_note">Za direktne poruke se po kategoriji čuva %1$d puta onoliko redova koliko za kanale. Veličine su procenjene.</string>
     <string name="settings_retention_rows_label">Broj redova po kanalu koji nisu zapisi o prisustvu</string>
     <string name="settings_retention_size_label">Ciljna veličina baze podataka (MB)</string>
+    <string name="settings_history_maintenance_section">Održavanje</string>
     <string name="settings_auto_compact">Automatski smanji bazu</string>
     <string name="settings_auto_compact_desc">Posle brisanja starih zapisa ponovo upiši datoteku baze kada može da se oslobodi bar ovoliko prostora. Ponovni upis nakratko zaključava bazu.</string>
     <string name="settings_auto_compact_off">Nikad</string>

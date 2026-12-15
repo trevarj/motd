@@ -1354,10 +1354,12 @@
     <string name="upload_photos_allow">Autoriser l’accès aux photos</string>
     <string name="upload_photos_browse">Parcourir</string>
     <string name="settings_upload_destination">Destination par défaut</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st n’est pas disponible pour les nouveaux envois. Choisissez un autre service.</string>
     <string name="settings_upload_termbin_warning">Termbin n’accepte que du texte et l’envoie sans chiffrement à un service public. N’envoyez jamais de mots de passe ni d’informations privées.</string>
     <string name="settings_upload_endpoint">Point de terminaison du service</string>
     <string name="settings_upload_custom_url">URL HTTPS personnalisée</string>
     <string name="settings_upload_custom_desc">Utilisez un point de terminaison HTTPS compatible avec 0x0 qui accepte les requêtes multipart. Les identifiants sont facultatifs.</string>
+    <string name="settings_upload_custom_authority">Les identifiants ne sont utilisés que pour cet hôte HTTPS et ce port. Si vous modifiez l’hôte ou le port, ou si vous effacez l’URL, les deux identifiants sont supprimés.</string>
     <string name="settings_upload_custom_error">Saisissez une URL HTTPS valide sans identifiants.</string>
     <string name="upload_custom_unavailable">Configurez l’URL HTTPS personnalisée dans Paramètres › Envois de fichiers avant d’envoyer un fichier.</string>
     <string name="settings_upload_custom_username">Nom d’utilisateur (facultatif)</string>
@@ -2466,6 +2468,7 @@
     <string name="settings_retention_planner_note">Par catégorie, la limite des conversations privées est égale à %1$d fois celle des canaux. Les tailles sont estimées.</string>
     <string name="settings_retention_rows_label">Lignes hors présence conservées par canal</string>
     <string name="settings_retention_size_label">Taille cible de la base de données (Mo)</string>
+    <string name="settings_history_maintenance_section">Maintenance</string>
     <string name="settings_auto_compact">Compacter automatiquement</string>
     <string name="settings_auto_compact_desc">Après la purge, réécrit le fichier de la base de données dès qu’au moins cet espace peut être libéré. La réécriture verrouille brièvement la base de données.</string>
     <string name="settings_auto_compact_off">Jamais</string>
@@ -3645,6 +3648,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Envoyer le fichier d’origine ?</string>
     <string name="upload_metadata_warning_body">Les métadonnées de ce fichier ne peuvent pas être supprimées. Le fichier d’origine peut contenir des informations privées, comme le lieu, le nom de l’auteur ou des détails sur l’appareil.</string>
+    <string name="settings_upload_metadata_section">Confidentialité des métadonnées</string>
     <string name="upload_strip_metadata">Supprimer les métadonnées</string>
     <string name="upload_strip_metadata_description">Supprimer les métadonnées prises en charge avant la mise en ligne de fichiers autres que des images, les transferts directs de fichiers et l’envoi de messages vocaux.</string>
     <string name="upload_strip_metadata_off_warning">Désactivé : les fichiers peuvent conserver des informations sur le lieu, l’auteur ou l’appareil.</string>

@@ -1354,10 +1354,12 @@
     <string name="upload_photos_allow">Dozvoli pristup fotografijama</string>
     <string name="upload_photos_browse">Pregledaj</string>
     <string name="settings_upload_destination">Zadano odredište</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st nije dostupan za nova otpremanja. Odaberite drugog pružaoca usluge.</string>
     <string name="settings_upload_termbin_warning">Termbin prihvata samo tekst i šalje ga bez šifriranja na javnu uslugu. Nikad ne otpremajte lozinke ni privatne podatke.</string>
     <string name="settings_upload_endpoint">Adresa usluge</string>
     <string name="settings_upload_custom_url">Prilagođeni HTTPS URL</string>
     <string name="settings_upload_custom_desc">Koristite HTTPS odredište koje podržava višedijelne zahtjeve kompatibilne s 0x0. Pristupni podaci su opcionalni.</string>
+    <string name="settings_upload_custom_authority">Pristupni podaci koriste se samo za ovaj HTTPS host i port. Promjena hosta ili porta, kao i brisanje URL-a, briše oba podatka.</string>
     <string name="settings_upload_custom_error">Unesite ispravan HTTPS URL bez pristupnih podataka.</string>
     <string name="upload_custom_unavailable">Prije otpremanja podesite Prilagođeni HTTPS URL u odjeljku Postavke › Otpremanje.</string>
     <string name="settings_upload_custom_username">Korisničko ime (opcionalno)</string>
@@ -2466,6 +2468,7 @@
     <string name="settings_retention_planner_note">Za privatne poruke čuva se %1$d× više redova po kategoriji nego za kanale. Veličine su približne.</string>
     <string name="settings_retention_rows_label">Sačuvani redovi koji nisu podaci o prisutnosti po kanalu</string>
     <string name="settings_retention_size_label">Ciljna veličina baze podataka (MB)</string>
+    <string name="settings_history_maintenance_section">Održavanje</string>
     <string name="settings_auto_compact">Automatski sažmi</string>
     <string name="settings_auto_compact_desc">Nakon čišćenja prepišite datoteku baze podataka čim se može osloboditi barem ovoliko prostora. Baza se pritom nakratko zaključava.</string>
     <string name="settings_auto_compact_off">Nikad</string>
@@ -3645,6 +3648,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Poslati izvornu datoteku?</string>
     <string name="upload_metadata_warning_body">Uklanjanje metapodataka nije podržano za ovu datoteku. Izvorna datoteka može sadržavati privatne podatke, kao što su lokacija, autor ili podaci o uređaju.</string>
+    <string name="settings_upload_metadata_section">Privatnost metapodataka</string>
     <string name="upload_strip_metadata">Ukloni metapodatke</string>
     <string name="upload_strip_metadata_description">Uklonite podržane metapodatke prije otpremanja datoteka koje nisu slike, direktnih prijenosa datoteka i slanja glasovnih poruka.</string>
     <string name="upload_strip_metadata_off_warning">Isključeno: datoteke mogu zadržati podatke o lokaciji, autoru ili uređaju.</string>

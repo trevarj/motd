@@ -1323,10 +1323,12 @@
     <string name="upload_photos_allow">Tillat tilgang til bilder</string>
     <string name="upload_photos_browse">Bla gjennom</string>
     <string name="settings_upload_destination">Standardmål for opplasting</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st er ikke tilgjengelig for nye opplastinger. Velg en annen leverandør.</string>
     <string name="settings_upload_termbin_warning">Termbin tar bare imot tekst og sender den ukryptert til en offentlig tjeneste. Last aldri opp passord eller privat informasjon.</string>
     <string name="settings_upload_endpoint">Tjenestens endepunkt</string>
     <string name="settings_upload_custom_url">Egendefinert HTTPS-adresse</string>
     <string name="settings_upload_custom_desc">Bruk et 0x0-kompatibelt HTTPS-endepunkt som støtter multipart. Innloggingsopplysninger er valgfrie.</string>
+    <string name="settings_upload_custom_authority">Innloggingsopplysningene brukes bare for denne HTTPS-verten og -porten. Hvis du endrer verten eller porten eller tømmer URL-feltet, slettes begge opplysningene.</string>
     <string name="settings_upload_custom_error">Skriv inn en gyldig HTTPS-adresse uten innloggingsopplysninger.</string>
     <string name="upload_custom_unavailable">Angi en egendefinert HTTPS-adresse under Innstillinger › Opplastinger før du laster opp.</string>
     <string name="settings_upload_custom_username">Brukernavn (valgfritt)</string>
@@ -2421,6 +2423,7 @@
     <string name="settings_retention_planner_note">Direktemeldinger beholder %1$d× så mange rader per kategori som kanaler. Størrelsene er anslag.</string>
     <string name="settings_retention_rows_label">Antall rader som beholdes per kanal, uten statusendringer</string>
     <string name="settings_retention_size_label">Ønsket databasestørrelse (MB)</string>
+    <string name="settings_history_maintenance_section">Vedlikehold</string>
     <string name="settings_auto_compact">Komprimer automatisk</string>
     <string name="settings_auto_compact_desc">Skriv om databasefilen etter opprydding når minst så mye plass kan frigjøres. Databasen låses kort mens filen skrives om.</string>
     <string name="settings_auto_compact_off">Aldri</string>
@@ -3573,6 +3576,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Sende originalfilen?</string>
     <string name="upload_metadata_warning_body">Metadata kan ikke fjernes fra denne filen. Originalen kan inneholde private opplysninger om for eksempel sted, opphavsperson eller enhet.</string>
+    <string name="settings_upload_metadata_section">Metadata og personvern</string>
     <string name="upload_strip_metadata">Fjern metadata</string>
     <string name="upload_strip_metadata_description">Fjern metadata som kan fjernes, før opplasting av andre filer enn bilder og før direkte filoverføring og sending av talemeldinger.</string>
     <string name="upload_strip_metadata_off_warning">Av: Filene kan beholde opplysninger om sted, opphavsperson eller enhet.</string>

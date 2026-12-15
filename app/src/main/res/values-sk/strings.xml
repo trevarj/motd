@@ -1385,10 +1385,12 @@
     <string name="upload_photos_allow">Povoliť prístup k fotkám</string>
     <string name="upload_photos_browse">Prehliadať</string>
     <string name="settings_upload_destination">Predvolený cieľ</string>
+    <string name="settings_upload_legacy_unavailable">Služba 0x0.st nie je dostupná na nové nahrávanie. Vyberte iného poskytovateľa.</string>
     <string name="settings_upload_termbin_warning">Termbin prijíma iba text a odosiela ho bez šifrovania do verejnej služby. Nikdy nenahrávajte heslá ani súkromné údaje.</string>
     <string name="settings_upload_endpoint">Koncový bod služby</string>
     <string name="settings_upload_custom_url">Vlastná adresa HTTPS</string>
     <string name="settings_upload_custom_desc">Použite koncový bod HTTPS kompatibilný s 0x0, ktorý podporuje požiadavky typu multipart. Prihlasovacie údaje sú voliteľné.</string>
+    <string name="settings_upload_custom_authority">Prihlasovacie údaje sa používajú len pre tohto hostiteľa a port HTTPS. Ak zmeníte hostiteľa alebo port, prípadne vymažete adresu URL, oba údaje sa odstránia.</string>
     <string name="settings_upload_custom_error">Zadajte platnú adresu HTTPS bez prihlasovacích údajov.</string>
     <string name="upload_custom_unavailable">Pred nahrávaním nastavte vlastnú adresu HTTPS v časti Nastavenia › Nahrávanie.</string>
     <string name="settings_upload_custom_username">Meno používateľa (nepovinné)</string>
@@ -2511,6 +2513,7 @@
     <string name="settings_retention_planner_note">Priame správy uchovávajú v každej kategórii %1$d-násobok počtu záznamov v kanáloch. Veľkosti sú orientačné.</string>
     <string name="settings_retention_rows_label">Počet uchovávaných záznamov na kanál (okrem prítomnosti)</string>
     <string name="settings_retention_size_label">Cieľová veľkosť databázy (MB)</string>
+    <string name="settings_history_maintenance_section">Údržba</string>
     <string name="settings_auto_compact">Automaticky zmenšovať databázu</string>
     <string name="settings_auto_compact_desc">Po odstránení starých záznamov prepíše súbor databázy, keď sa dá uvoľniť aspoň toľkoto miesta. Databáza sa pri prepise na chvíľu uzamkne.</string>
     <string name="settings_auto_compact_off">Nikdy</string>
@@ -3717,6 +3720,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Odoslať pôvodný súbor?</string>
     <string name="upload_metadata_warning_body">Odstránenie metadát sa pri tomto súbore nepodporuje. Pôvodný súbor môže obsahovať súkromné údaje, napríklad polohu, autora alebo podrobnosti o zariadení.</string>
+    <string name="settings_upload_metadata_section">Ochrana súkromia v metadátach</string>
     <string name="upload_strip_metadata">Odstrániť metadáta</string>
     <string name="upload_strip_metadata_description">Odstrániť podporované metadáta pred nahrávaním súborov iných než obrázky, priamym prenosom súborov a odosielaním hlasových správ.</string>
     <string name="upload_strip_metadata_off_warning">Vypnuté: súbory môžu naďalej obsahovať údaje o polohe, autorovi alebo zariadení.</string>

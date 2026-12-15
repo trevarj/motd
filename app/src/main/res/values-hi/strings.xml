@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">फ़ोटो का ऐक्सेस दें</string>
     <string name="upload_photos_browse">ब्राउज़ करें</string>
     <string name="settings_upload_destination">अपलोड की डिफ़ॉल्ट जगह</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st पर नए अपलोड नहीं किए जा सकते। कोई दूसरी सेवा चुनें।</string>
     <string name="settings_upload_termbin_warning">Termbin सिर्फ़ टेक्स्ट स्वीकार करता है और उसे बिना एन्क्रिप्शन के एक सार्वजनिक सेवा को भेजता है। पासवर्ड या निजी जानकारी कभी अपलोड न करें।</string>
     <string name="settings_upload_endpoint">सेवा का एंडपॉइंट</string>
     <string name="settings_upload_custom_url">कस्टम HTTPS URL</string>
@@ -1331,6 +1332,7 @@
     <string name="upload_custom_unavailable">अपलोड करने से पहले सेटिंग › अपलोड में कस्टम HTTPS URL सेट करें।</string>
     <string name="settings_upload_custom_username">उपयोगकर्ता नाम (ज़रूरी नहीं)</string>
     <string name="settings_upload_custom_password">पासवर्ड (ज़रूरी नहीं)</string>
+    <string name="settings_upload_custom_authority">लॉगिन जानकारी सिर्फ़ इसी HTTPS होस्ट और पोर्ट के लिए इस्तेमाल होती है। होस्ट या पोर्ट बदलने या URL हटाने पर उपयोगकर्ता नाम और पासवर्ड दोनों मिट जाएँगे।</string>
     <string name="settings_upload_privacy">निजता और संग्रह अवधि</string>
     <string name="settings_upload_privacy_unavailable">यह सेवा निजता या समय-सीमा के विकल्प नहीं देती। अपलोड सेटिंग में कोई दूसरी सेवा चुनें।</string>
     <string name="settings_upload_secret">गुप्त URL</string>
@@ -2375,6 +2377,7 @@
     <string name="chat_history_sync_inherit">ऐप की सेटिंग इस्तेमाल करें (%1$s)</string>
     <string name="settings_history_sync_write_failed">हिस्ट्री सिंक की सेटिंग सेव नहीं हो सकी।</string>
     <string name="settings_history_overview_section">एक नज़र में</string>
+    <string name="settings_history_maintenance_section">रखरखाव</string>
     <string name="settings_history_db_size">डेटाबेस</string>
     <string name="settings_history_messages">सेव की गई पंक्तियाँ</string>
     <string name="settings_history_projected">छँटाई के बाद</string>
@@ -3573,6 +3576,7 @@
     <string name="read_aloud_gap_value">%1$d मि॰से॰</string>
     <string name="upload_metadata_warning_title">मूल फ़ाइल भेजें?</string>
     <string name="upload_metadata_warning_body">इस फ़ाइल से मेटाडेटा हटाने की सुविधा उपलब्ध नहीं है। मूल फ़ाइल में निजी जानकारी हो सकती है, जैसे लोकेशन, लेखक या डिवाइस की जानकारी।</string>
+    <string name="settings_upload_metadata_section">मेटाडेटा की निजता</string>
     <string name="upload_strip_metadata">मेटाडेटा हटाएँ</string>
     <string name="upload_strip_metadata_description">इमेज के अलावा दूसरी फ़ाइलें अपलोड करने, सीधे फ़ाइल भेजने या वॉइस संदेश भेजने से पहले वह मेटाडेटा हटाएँ जिसे हटाया जा सकता है।</string>
     <string name="upload_strip_metadata_off_warning">बंद: फ़ाइलों में लोकेशन, लेखक या डिवाइस की जानकारी रह सकती है।</string>

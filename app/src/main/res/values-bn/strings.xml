@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">ছবি ব্যবহারের অনুমতি দিন</string>
     <string name="upload_photos_browse">ব্রাউজ করুন</string>
     <string name="settings_upload_destination">ডিফল্ট গন্তব্য</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st-এ নতুন করে আপলোড করা যাবে না। অন্য পরিষেবা বেছে নিন।</string>
     <string name="settings_upload_termbin_warning">Termbin শুধু টেক্সট গ্রহণ করে এবং তা এনক্রিপশন ছাড়াই একটি সর্বজনীন পরিষেবায় পাঠায়। পাসওয়ার্ড বা ব্যক্তিগত তথ্য কখনো আপলোড করবেন না।</string>
     <string name="settings_upload_endpoint">পরিষেবার এন্ডপয়েন্ট</string>
     <string name="settings_upload_custom_url">কাস্টম HTTPS URL</string>
@@ -1331,6 +1332,7 @@
     <string name="upload_custom_unavailable">আপলোড করার আগে সেটিংস › আপলোডে কাস্টম HTTPS URL সেট করুন।</string>
     <string name="settings_upload_custom_username">ব্যবহারকারীর নাম (ঐচ্ছিক)</string>
     <string name="settings_upload_custom_password">পাসওয়ার্ড (ঐচ্ছিক)</string>
+    <string name="settings_upload_custom_authority">লগইন তথ্য শুধু এই HTTPS হোস্ট ও পোর্টের জন্য ব্যবহার করা হয়। হোস্ট বা পোর্ট বদলালে কিংবা URL মুছে দিলে ব্যবহারকারীর নাম ও পাসওয়ার্ড দুটোই মুছে যাবে।</string>
     <string name="settings_upload_privacy">গোপনীয়তা ও সংরক্ষণের মেয়াদ</string>
     <string name="settings_upload_privacy_unavailable">এই পরিষেবায় গোপনীয়তা বা মেয়াদ নিয়ন্ত্রণের ব্যবস্থা নেই। আপলোড সেটিংস থেকে অন্য পরিষেবা বেছে নিন।</string>
     <string name="settings_upload_secret">গোপন URL</string>
@@ -2375,6 +2377,7 @@
     <string name="chat_history_sync_inherit">সামগ্রিক সেটিং ব্যবহার করুন (%1$s)</string>
     <string name="settings_history_sync_write_failed">ইতিহাস সিঙ্কের সেটিং সেভ করা যায়নি।</string>
     <string name="settings_history_overview_section">একনজরে</string>
+    <string name="settings_history_maintenance_section">রক্ষণাবেক্ষণ</string>
     <string name="settings_history_db_size">ডেটাবেস</string>
     <string name="settings_history_messages">সংরক্ষিত সারি</string>
     <string name="settings_history_projected">ছাঁটাইয়ের পর</string>
@@ -3573,6 +3576,7 @@
     <string name="read_aloud_gap_value">%1$d মি.সে.</string>
     <string name="upload_metadata_warning_title">মূল ফাইল পাঠাবেন?</string>
     <string name="upload_metadata_warning_body">এই ফাইলের মেটাডেটা সরানোর সুবিধা নেই। মূল ফাইলে অবস্থান, লেখক বা ডিভাইসের বিবরণের মতো ব্যক্তিগত তথ্য থাকতে পারে।</string>
+    <string name="settings_upload_metadata_section">মেটাডেটার গোপনীয়তা</string>
     <string name="upload_strip_metadata">মেটাডেটা সরান</string>
     <string name="upload_strip_metadata_description">ছবি ছাড়া অন্য ফাইল আপলোড, সরাসরি ফাইল পাঠানো ও ভয়েস মেসেজ পাঠানোর আগে যেসব মেটাডেটা সরানো সম্ভব, সেগুলো সরান।</string>
     <string name="upload_strip_metadata_off_warning">বন্ধ: ফাইলে অবস্থান, লেখক বা ডিভাইসের বিবরণ থেকে যেতে পারে।</string>

@@ -1323,10 +1323,12 @@
     <string name="upload_photos_allow">Tillåt åtkomst till foton</string>
     <string name="upload_photos_browse">Bläddra</string>
     <string name="settings_upload_destination">Standardmål</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st är inte tillgänglig för nya uppladdningar. Välj en annan leverantör.</string>
     <string name="settings_upload_termbin_warning">Termbin tar bara emot text och skickar den okrypterad till en offentlig tjänst. Ladda aldrig upp lösenord eller privat information.</string>
     <string name="settings_upload_endpoint">Tjänstens slutpunkt</string>
     <string name="settings_upload_custom_url">Anpassad HTTPS-webbadress</string>
     <string name="settings_upload_custom_desc">Använd en 0x0-kompatibel HTTPS-slutpunkt som stöder multipart. Inloggningsuppgifter är valfria.</string>
+    <string name="settings_upload_custom_authority">Inloggningsuppgifterna används bara för den här HTTPS-värden och porten. Om du byter värd eller port eller rensar URL-fältet tas båda uppgifterna bort.</string>
     <string name="settings_upload_custom_error">Ange en giltig HTTPS-webbadress utan inloggningsuppgifter.</string>
     <string name="upload_custom_unavailable">Ange en anpassad HTTPS-webbadress under Inställningar › Uppladdningar innan du laddar upp.</string>
     <string name="settings_upload_custom_username">Användarnamn (valfritt)</string>
@@ -2421,6 +2423,7 @@
     <string name="settings_retention_planner_note">I direktchattar sparas %1$d× så många rader per kategori som i kanaler. Storlekarna är uppskattade.</string>
     <string name="settings_retention_rows_label">Sparade rader utan närvarohändelser per kanal</string>
     <string name="settings_retention_size_label">Önskad databasstorlek (MB)</string>
+    <string name="settings_history_maintenance_section">Underhåll</string>
     <string name="settings_auto_compact">Komprimera automatiskt</string>
     <string name="settings_auto_compact_desc">Efter rensning skrivs databasfilen om när minst så här mycket utrymme kan frigöras. Databasen låses en kort stund medan filen skrivs om.</string>
     <string name="settings_auto_compact_off">Aldrig</string>
@@ -3573,6 +3576,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Skicka originalfilen?</string>
     <string name="upload_metadata_warning_body">Det går inte att ta bort metadata från den här filen. Originalet kan innehålla privata uppgifter om exempelvis plats, upphovsperson eller enhet.</string>
+    <string name="settings_upload_metadata_section">Metadata och integritet</string>
     <string name="upload_strip_metadata">Ta bort metadata</string>
     <string name="upload_strip_metadata_description">Ta bort metadata som stöds innan andra filer än bilder laddas upp, filer överförs direkt eller röstmeddelanden skickas.</string>
     <string name="upload_strip_metadata_off_warning">Av: Filer kan fortfarande innehålla uppgifter om plats, upphovsperson eller enhet.</string>

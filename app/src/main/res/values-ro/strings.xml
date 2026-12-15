@@ -1354,10 +1354,12 @@
     <string name="upload_photos_allow">Permite accesul la fotografii</string>
     <string name="upload_photos_browse">Răsfoiește</string>
     <string name="settings_upload_destination">Destinație prestabilită</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st nu este disponibil pentru încărcări noi. Alege alt furnizor.</string>
     <string name="settings_upload_termbin_warning">Termbin acceptă doar text și îl trimite necriptat către un serviciu public. Nu încărca niciodată parole sau informații private.</string>
     <string name="settings_upload_endpoint">Punct de acces al serviciului</string>
     <string name="settings_upload_custom_url">Adresă URL HTTPS personalizată</string>
     <string name="settings_upload_custom_desc">Folosește un punct de acces HTTPS multipart compatibil cu 0x0. Datele de autentificare sunt opționale.</string>
+    <string name="settings_upload_custom_authority">Datele de autentificare sunt folosite doar pentru această gazdă HTTPS și acest port. Dacă schimbi gazda sau portul ori golești câmpul adresei URL, ambele date de autentificare sunt șterse.</string>
     <string name="settings_upload_custom_error">Introdu o adresă URL HTTPS validă, fără date de autentificare.</string>
     <string name="upload_custom_unavailable">Înainte de a încărca, configurează adresa URL HTTPS personalizată în Setări › Încărcări.</string>
     <string name="settings_upload_custom_username">Nume de utilizator (opțional)</string>
@@ -2466,6 +2468,7 @@
     <string name="settings_retention_planner_note">Pentru mesajele directe se păstrează, în fiecare categorie, de %1$d ori mai multe înregistrări decât pentru canale. Dimensiunile sunt estimative.</string>
     <string name="settings_retention_rows_label">Înregistrări fără legătură cu prezența păstrate pe canal</string>
     <string name="settings_retention_size_label">Dimensiunea țintă a bazei de date (MB)</string>
+    <string name="settings_history_maintenance_section">Întreținere</string>
     <string name="settings_auto_compact">Compactează automat</string>
     <string name="settings_auto_compact_desc">După curățare, rescrie fișierul bazei de date dacă se poate elibera cel puțin atât spațiu. Rescrierea blochează pentru scurt timp baza de date.</string>
     <string name="settings_auto_compact_off">Niciodată</string>
@@ -3645,6 +3648,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Trimiți fișierul original?</string>
     <string name="upload_metadata_warning_body">Metadatele nu pot fi eliminate din acest fișier. Originalul poate conține informații private, cum ar fi locația, autorul sau detalii despre dispozitiv.</string>
+    <string name="settings_upload_metadata_section">Confidențialitatea metadatelor</string>
     <string name="upload_strip_metadata">Elimină metadatele</string>
     <string name="upload_strip_metadata_description">Elimină metadatele care pot fi șterse înainte de a încărca fișiere care nu sunt imagini, de a transfera fișiere direct sau de a trimite mesaje vocale.</string>
     <string name="upload_strip_metadata_off_warning">Dezactivat: fișierele pot păstra informații despre locație, autor sau dispozitiv.</string>

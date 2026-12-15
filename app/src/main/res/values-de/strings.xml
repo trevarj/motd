@@ -1323,10 +1323,12 @@
     <string name="upload_photos_allow">Zugriff auf Fotos erlauben</string>
     <string name="upload_photos_browse">Durchsuchen</string>
     <string name="settings_upload_destination">Standardziel</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st steht für neue Uploads nicht zur Verfügung. Wähle einen anderen Anbieter.</string>
     <string name="settings_upload_termbin_warning">Termbin akzeptiert nur Text und sendet ihn unverschlüsselt an einen öffentlichen Dienst. Lade niemals Passwörter oder private Informationen hoch.</string>
     <string name="settings_upload_endpoint">Dienstendpunkt</string>
     <string name="settings_upload_custom_url">Benutzerdefinierte HTTPS-URL</string>
     <string name="settings_upload_custom_desc">Verwende einen 0x0-kompatiblen HTTPS-Endpunkt für Multipart-Uploads. Zugangsdaten sind optional.</string>
+    <string name="settings_upload_custom_authority">Die Zugangsdaten werden nur für diesen HTTPS-Host und -Port verwendet. Wenn du den Host oder Port änderst oder die URL leerst, werden beide Angaben gelöscht.</string>
     <string name="settings_upload_custom_error">Gib eine gültige HTTPS-URL ohne Zugangsdaten ein.</string>
     <string name="upload_custom_unavailable">Richte vor dem Hochladen unter Einstellungen › Uploads die benutzerdefinierte HTTPS-URL ein.</string>
     <string name="settings_upload_custom_username">Benutzername (optional)</string>
@@ -2421,6 +2423,7 @@
     <string name="settings_retention_planner_note">In Direktchats bleiben pro Kategorie %1$d× so viele Einträge gespeichert wie in Kanälen. Die Größen sind Schätzwerte.</string>
     <string name="settings_retention_rows_label">Gespeicherte Einträge ohne Anwesenheitsbezug pro Kanal</string>
     <string name="settings_retention_size_label">Zielgröße der Datenbank (MB)</string>
+    <string name="settings_history_maintenance_section">Wartung</string>
     <string name="settings_auto_compact">Automatisch komprimieren</string>
     <string name="settings_auto_compact_desc">Schreibt die Datenbankdatei nach dem Kürzen neu, sobald sich mindestens so viel Speicherplatz freigeben lässt. Dabei wird die Datenbank kurz gesperrt.</string>
     <string name="settings_auto_compact_off">Nie</string>
@@ -3573,6 +3576,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Originaldatei senden?</string>
     <string name="upload_metadata_warning_body">Bei dieser Datei können Metadaten nicht entfernt werden. Das Original kann private Informationen wie Standort, Autor oder Gerätedetails enthalten.</string>
+    <string name="settings_upload_metadata_section">Datenschutz bei Metadaten</string>
     <string name="upload_strip_metadata">Metadaten entfernen</string>
     <string name="upload_strip_metadata_description">Unterstützte Metadaten vor dem Hochladen von Dateien (außer Bildern), vor direkten Dateiübertragungen und vor dem Senden von Sprachnachrichten entfernen.</string>
     <string name="upload_strip_metadata_off_warning">Aus: Dateien können weiterhin Angaben zu Standort, Autor oder Gerät enthalten.</string>

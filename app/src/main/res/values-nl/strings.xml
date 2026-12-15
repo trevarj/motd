@@ -1323,10 +1323,12 @@
     <string name="upload_photos_allow">Toegang tot foto’s toestaan</string>
     <string name="upload_photos_browse">Bladeren</string>
     <string name="settings_upload_destination">Standaardbestemming</string>
+    <string name="settings_upload_legacy_unavailable">0x0.st is niet beschikbaar voor nieuwe uploads. Kies een andere aanbieder.</string>
     <string name="settings_upload_termbin_warning">Termbin accepteert alleen tekst en verstuurt die onversleuteld naar een openbare dienst. Upload nooit wachtwoorden of privégegevens.</string>
     <string name="settings_upload_endpoint">Eindpunt van de dienst</string>
     <string name="settings_upload_custom_url">Aangepaste HTTPS-URL</string>
     <string name="settings_upload_custom_desc">Gebruik een 0x0-compatibel HTTPS-eindpunt dat multipart ondersteunt. Inloggegevens zijn optioneel.</string>
+    <string name="settings_upload_custom_authority">De inloggegevens worden alleen voor deze HTTPS-host en -poort gebruikt. Als je de host of poort wijzigt of de URL wist, worden beide gegevens gewist.</string>
     <string name="settings_upload_custom_error">Voer een geldige HTTPS-URL zonder inloggegevens in.</string>
     <string name="upload_custom_unavailable">Stel vóór het uploaden de aangepaste HTTPS-URL in via Instellingen › Uploads.</string>
     <string name="settings_upload_custom_username">Gebruikersnaam (optioneel)</string>
@@ -2421,6 +2423,7 @@
     <string name="settings_retention_planner_note">Privéchats bewaren per categorie %1$d× zoveel regels als kanalen. De groottes zijn schattingen.</string>
     <string name="settings_retention_rows_label">Te bewaren regels zonder aanwezigheidsinformatie per kanaal</string>
     <string name="settings_retention_size_label">Gewenste databasegrootte (MB)</string>
+    <string name="settings_history_maintenance_section">Onderhoud</string>
     <string name="settings_auto_compact">Automatisch comprimeren</string>
     <string name="settings_auto_compact_desc">Herschrijf het databasebestand na het opschonen zodra minstens zoveel ruimte kan worden vrijgemaakt. Tijdens het herschrijven wordt de database kort vergrendeld.</string>
     <string name="settings_auto_compact_off">Nooit</string>
@@ -3573,6 +3576,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Origineel bestand verzenden?</string>
     <string name="upload_metadata_warning_body">Voor dit bestand kun je geen metadata verwijderen. Het origineel kan persoonlijke informatie bevatten, zoals locatie-, auteurs- of apparaatgegevens.</string>
+    <string name="settings_upload_metadata_section">Metadata en privacy</string>
     <string name="upload_strip_metadata">Metadata verwijderen</string>
     <string name="upload_strip_metadata_description">Verwijder ondersteunde metadata voordat je andere bestanden dan afbeeldingen uploadt, bestanden rechtstreeks overdraagt of spraakberichten verstuurt.</string>
     <string name="upload_strip_metadata_off_warning">Uit: bestanden kunnen locatie-, auteurs- of apparaatgegevens behouden.</string>

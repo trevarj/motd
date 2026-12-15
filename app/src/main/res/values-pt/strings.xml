@@ -1354,10 +1354,12 @@
     <string name="upload_photos_allow">Permitir acesso às fotos</string>
     <string name="upload_photos_browse">Procurar</string>
     <string name="settings_upload_destination">Destino predefinido</string>
+    <string name="settings_upload_legacy_unavailable">O 0x0.st não está disponível para novos envios. Escolha outro serviço.</string>
     <string name="settings_upload_termbin_warning">O Termbin aceita apenas texto e envia-o sem encriptação para um serviço público. Nunca envie senhas nem informações privadas.</string>
     <string name="settings_upload_endpoint">Endpoint do serviço</string>
     <string name="settings_upload_custom_url">URL HTTPS personalizado</string>
     <string name="settings_upload_custom_desc">Use um endpoint HTTPS multipart compatível com 0x0. As credenciais são opcionais.</string>
+    <string name="settings_upload_custom_authority">As credenciais são usadas apenas para este servidor HTTPS e esta porta. Se alterar o servidor ou a porta, ou apagar o URL, ambas as credenciais são eliminadas.</string>
     <string name="settings_upload_custom_error">Introduza um URL HTTPS válido e sem credenciais.</string>
     <string name="upload_custom_unavailable">Configure o URL HTTPS personalizado em Configurações › Envios antes de enviar.</string>
     <string name="settings_upload_custom_username">Nome de utilizador (opcional)</string>
@@ -2466,6 +2468,7 @@
     <string name="settings_retention_planner_note">As conversas diretas mantêm %1$d× a quantidade de registos por categoria dos canais. Os tamanhos são estimativas.</string>
     <string name="settings_retention_rows_label">Registos que não são de presença mantidos por canal</string>
     <string name="settings_retention_size_label">Tamanho desejado da base de dados (MB)</string>
+    <string name="settings_history_maintenance_section">Manutenção</string>
     <string name="settings_auto_compact">Compactar automaticamente</string>
     <string name="settings_auto_compact_desc">Após a limpeza, reescreve o ficheiro da base de dados assim que for possível libertar pelo menos este espaço. A reescrita bloqueia brevemente a base de dados.</string>
     <string name="settings_auto_compact_off">Nunca</string>
@@ -3645,6 +3648,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Enviar o ficheiro original?</string>
     <string name="upload_metadata_warning_body">Não é possível remover os metadados deste ficheiro. O original pode incluir informações privadas, como a localização, o autor ou dados do dispositivo.</string>
+    <string name="settings_upload_metadata_section">Privacidade dos metadados</string>
     <string name="upload_strip_metadata">Remover metadados</string>
     <string name="upload_strip_metadata_description">Remove os metadados que for possível antes de enviar ficheiros que não sejam imagens, fazer transferências diretas ou enviar mensagens de voz.</string>
     <string name="upload_strip_metadata_off_warning">Desativado: os ficheiros podem manter dados de localização, do autor ou do dispositivo.</string>

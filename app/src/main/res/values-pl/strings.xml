@@ -1385,10 +1385,12 @@
     <string name="upload_photos_allow">Zezwól na dostęp do zdjęć</string>
     <string name="upload_photos_browse">Przeglądaj</string>
     <string name="settings_upload_destination">Domyślna usługa przesyłania</string>
+    <string name="settings_upload_legacy_unavailable">Usługa 0x0.st nie przyjmuje nowych plików. Wybierz inną usługę.</string>
     <string name="settings_upload_termbin_warning">Termbin przyjmuje tylko tekst i przesyła go bez szyfrowania do publicznej usługi. Nigdy nie przesyłaj haseł ani prywatnych informacji.</string>
     <string name="settings_upload_endpoint">Punkt końcowy usługi</string>
     <string name="settings_upload_custom_url">Niestandardowy adres HTTPS</string>
     <string name="settings_upload_custom_desc">Użyj punktu końcowego HTTPS zgodnego z 0x0, który obsługuje przesyłanie w formacie multipart. Dane logowania są opcjonalne.</string>
+    <string name="settings_upload_custom_authority">Dane logowania są używane tylko dla tego hosta i portu HTTPS. Zmiana hosta lub portu albo wyczyszczenie adresu URL powoduje usunięcie obu danych logowania.</string>
     <string name="settings_upload_custom_error">Wpisz prawidłowy adres HTTPS bez danych logowania.</string>
     <string name="upload_custom_unavailable">Przed przesłaniem skonfiguruj niestandardowy adres HTTPS w sekcji Ustawienia › Przesyłanie.</string>
     <string name="settings_upload_custom_username">Nazwa użytkownika (opcjonalnie)</string>
@@ -2511,6 +2513,7 @@
     <string name="settings_retention_planner_note">W czatach prywatnych limit wpisów w każdej kategorii to %1$d× limitu dla kanałów. Rozmiary są szacunkowe.</string>
     <string name="settings_retention_rows_label">Limit wpisów niezwiązanych z obecnością na kanał</string>
     <string name="settings_retention_size_label">Docelowy rozmiar bazy danych (MB)</string>
+    <string name="settings_history_maintenance_section">Konserwacja</string>
     <string name="settings_auto_compact">Kompaktuj automatycznie</string>
     <string name="settings_auto_compact_desc">Po usunięciu starszych wpisów zapisz plik bazy danych od nowa, gdy można odzyskać co najmniej tyle miejsca. Ponowny zapis na krótko blokuje bazę danych.</string>
     <string name="settings_auto_compact_off">Nigdy</string>
@@ -3717,6 +3720,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Wysłać oryginalny plik?</string>
     <string name="upload_metadata_warning_body">Nie można usunąć metadanych z tego pliku. Oryginał może zawierać prywatne informacje, takie jak lokalizacja, dane autora lub informacje o urządzeniu.</string>
+    <string name="settings_upload_metadata_section">Metadane i prywatność</string>
     <string name="upload_strip_metadata">Usuwaj metadane</string>
     <string name="upload_strip_metadata_description">Usuwaj obsługiwane metadane przed przesyłaniem plików innych niż obrazy, bezpośrednim przesyłaniem plików i wysyłaniem wiadomości głosowych.</string>
     <string name="upload_strip_metadata_off_warning">Wyłączone: pliki mogą zachować dane o lokalizacji, autorze lub urządzeniu.</string>

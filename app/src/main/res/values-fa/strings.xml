@@ -1323,6 +1323,7 @@
     <string name="upload_photos_allow">اجازهٔ دسترسی به عکس‌ها</string>
     <string name="upload_photos_browse">مرور</string>
     <string name="settings_upload_destination">مقصد پیش‌فرض</string>
+    <string name="settings_upload_legacy_unavailable">سرویس 0x0.st برای بارگذاری‌های جدید در دسترس نیست. ارائه‌دهندهٔ دیگری انتخاب کنید.</string>
     <string name="settings_upload_termbin_warning">Termbin فقط متن می‌پذیرد و آن را بدون رمزگذاری به سرویسی عمومی می‌فرستد. هرگز گذرواژه یا اطلاعات خصوصی بارگذاری نکنید.</string>
     <string name="settings_upload_endpoint">نقطهٔ پایانی سرویس</string>
     <string name="settings_upload_custom_url">نشانی HTTPS سفارشی</string>
@@ -1331,6 +1332,8 @@
     <string name="upload_custom_unavailable">پیش از بارگذاری، در تنظیمات › بارگذاری‌ها «نشانی HTTPS سفارشی» را تنظیم کنید.</string>
     <string name="settings_upload_custom_username">نام کاربری (اختیاری)</string>
     <string name="settings_upload_custom_password">گذرواژه (اختیاری)</string>
+    <string name="settings_upload_custom_authority">اطلاعات ورود فقط برای همین میزبان و درگاه HTTPS استفاده می‌شود. با تغییر میزبان یا درگاه، یا پاک کردن نشانی URL، هم نام کاربری و هم گذرواژه پاک می‌شوند.</string>
+    <string name="settings_upload_metadata_section">حریم خصوصی فراداده</string>
     <string name="settings_upload_privacy">حریم خصوصی و مدت نگه‌داری</string>
     <string name="settings_upload_privacy_unavailable">این ارائه‌دهنده تنظیمات حریم خصوصی یا انقضا ندارد. در «بارگذاری‌ها» ارائه‌دهندهٔ دیگری انتخاب کنید.</string>
     <string name="settings_upload_secret">نشانی محرمانه</string>
@@ -2421,6 +2424,7 @@
     <string name="settings_retention_planner_note">در هر دسته، برای پیام‌های مستقیم %1$d برابر کانال‌ها ردیف نگه داشته می‌شود. اندازه‌ها تقریبی‌اند.</string>
     <string name="settings_retention_rows_label">تعداد ردیف‌های غیرمرتبط با حضور برای نگهداری در هر کانال</string>
     <string name="settings_retention_size_label">اندازهٔ هدف پایگاه داده (MB)</string>
+    <string name="settings_history_maintenance_section">نگه‌داری</string>
     <string name="settings_auto_compact">فشرده‌سازی خودکار</string>
     <string name="settings_auto_compact_desc">پس از حذف موارد قدیمی، وقتی دست‌کم این مقدار فضا قابل آزادسازی باشد، فایل پایگاه داده را بازنویسی می‌کند. پایگاه داده هنگام بازنویسی برای مدت کوتاهی قفل می‌شود.</string>
     <string name="settings_auto_compact_off">هرگز</string>

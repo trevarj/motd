@@ -1385,10 +1385,12 @@
     <string name="upload_photos_allow">Povolit přístup k fotkám</string>
     <string name="upload_photos_browse">Procházet</string>
     <string name="settings_upload_destination">Výchozí cíl nahrávání</string>
+    <string name="settings_upload_legacy_unavailable">Služba 0x0.st není dostupná pro nové nahrávání. Vyberte jinou službu.</string>
     <string name="settings_upload_termbin_warning">Termbin přijímá pouze text a odesílá ho nešifrovaně do veřejné služby. Nikdy nenahrávejte hesla ani soukromé údaje.</string>
     <string name="settings_upload_endpoint">Koncový bod služby</string>
     <string name="settings_upload_custom_url">Vlastní adresa HTTPS</string>
     <string name="settings_upload_custom_desc">Použijte koncový bod HTTPS kompatibilní s 0x0, který přijímá požadavky typu multipart. Přihlašovací údaje nejsou povinné.</string>
+    <string name="settings_upload_custom_authority">Přihlašovací údaje se používají pouze pro tohoto hostitele a port HTTPS. Změnou hostitele či portu nebo vymazáním adresy URL se oba údaje smažou.</string>
     <string name="settings_upload_custom_error">Zadejte platnou adresu HTTPS bez přihlašovacích údajů.</string>
     <string name="upload_custom_unavailable">Před nahráváním nastavte vlastní adresu HTTPS v části Nastavení › Nahrávání souborů.</string>
     <string name="settings_upload_custom_username">Uživatelské jméno (nepovinné)</string>
@@ -2511,6 +2513,7 @@
     <string name="settings_retention_planner_note">V přímých zprávách se v každé kategorii uchovává %1$d× tolik záznamů co v kanálech. Velikosti jsou odhadované.</string>
     <string name="settings_retention_rows_label">Počet uchovávaných záznamů mimo údaje o přítomnosti na kanál</string>
     <string name="settings_retention_size_label">Cílová velikost databáze (MB)</string>
+    <string name="settings_history_maintenance_section">Údržba</string>
     <string name="settings_auto_compact">Automaticky zmenšovat databázi</string>
     <string name="settings_auto_compact_desc">Pokud lze po promazání uvolnit alespoň tolik místa, soubor databáze se přepíše. Při přepisu se databáze krátce uzamkne.</string>
     <string name="settings_auto_compact_off">Nikdy</string>
@@ -3717,6 +3720,7 @@
     <string name="read_aloud_gap_value">%1$d ms</string>
     <string name="upload_metadata_warning_title">Odeslat původní soubor?</string>
     <string name="upload_metadata_warning_body">U tohoto souboru nelze odstranit metadata. Původní soubor může obsahovat soukromé údaje, například polohu, autora nebo informace o zařízení.</string>
+    <string name="settings_upload_metadata_section">Ochrana soukromí v metadatech</string>
     <string name="upload_strip_metadata">Odstraňovat metadata</string>
     <string name="upload_strip_metadata_description">Odstraňuje podporovaná metadata před nahráním jiných typů souborů než obrázků, přímým přenosem souborů a odesláním hlasových zpráv.</string>
     <string name="upload_strip_metadata_off_warning">Vypnuto: v souborech mohou zůstat údaje o poloze, autorovi nebo zařízení.</string>
