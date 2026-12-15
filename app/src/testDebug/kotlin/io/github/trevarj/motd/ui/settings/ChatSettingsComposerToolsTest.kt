@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.ui.settings
 
 import android.content.Context
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -60,6 +63,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ChatSettingsComposerToolsTest {
@@ -73,9 +77,12 @@ class ChatSettingsComposerToolsTest {
     fun composerAndReplySwitchesRenderAndDispatchIndependently() {
         var emoji: Boolean? = null
         var formatting: Boolean? = null
+        var exits = 0
+        lateinit var backDispatcher: OnBackPressedDispatcher
         val settings = mutableStateOf(Settings(showComposerEmoji = false, showComposerFormattingTools = true))
         val reply = mutableStateOf(ReplyConfig())
         compose.setContent {
+            backDispatcher = requireNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             MotdTheme(dynamicColor = false) {
                 ChatSettingsContent(
                     settings = settings.value,
@@ -83,7 +90,7 @@ class ChatSettingsComposerToolsTest {
                     contentPreviews = ContentPreviewConfig(),
                     voice = VoiceConfig(),
                     avatars = AvatarConfig(),
-                    onBack = {},
+                    onBack = { exits++ },
                     onOpenFriends = {},
                     onOpenFools = {},
                     onOpenDirectConnections = {},
@@ -119,18 +126,30 @@ class ChatSettingsComposerToolsTest {
                     onSaveReadAloudOptions = {},
                     onPreviewReadAloud = {},
                     onStopReadAloudPreview = {},
-                    target = SettingsTarget.PRESENCE,
+                    onEditKeywordHighlightRule = { _, _ -> true },
                 )
             }
         }
 
-        compose.onNodeWithTag("settings_target_highlight_PRESENCE", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("settings_presence_picker", useUnmergedTree = true).assertIsDisplayed()
+        val conversation = compose.onNodeWithTag("chat_settings_conversation")
+        conversation.performScrollTo().performClick()
+        compose.onNodeWithTag("settings_presence_picker").assertIsDisplayed()
         compose.onNodeWithTag("settings_switch_direct_media_proxied", useUnmergedTree = true).assertDoesNotExist()
         val displayNamesFirst = compose.onNodeWithText("Display names first")
         displayNamesFirst.performScrollTo().assertIsOff().performClick()
         displayNamesFirst.assertIsOn().performClick()
         displayNamesFirst.assertIsOff()
+
+        val keywords = compose.onNodeWithTag("keyword_highlight_settings")
+        keywords.performScrollTo().performClick()
+        compose.onNodeWithTag("keyword_highlight_add").assertIsDisplayed()
+        compose.runOnIdle { backDispatcher.onBackPressed() }
+        keywords.assertExists()
+        compose.onNodeWithTag("settings_back").performClick()
+        conversation.assertIsDisplayed()
+
+        val composer = compose.onNodeWithTag("chat_settings_composer")
+        composer.performScrollTo().performClick()
         compose
             .onNodeWithText("Emoji tool")
             .performScrollTo()
@@ -168,15 +187,20 @@ class ChatSettingsComposerToolsTest {
 
         compose.onNodeWithText("Visible reply prefix").assertIsOn()
         compose.onNodeWithText("Swipe to reply").assertIsOff()
+        compose.runOnIdle { backDispatcher.onBackPressed() }
+        composer.assertIsDisplayed()
+        compose.onNodeWithTag("settings_back").performClick()
 
         compose.runOnIdle {
+            assertEquals(1, exits)
             assertEquals(true, emoji)
             assertEquals(false, formatting)
         }
     }
 
     @Test
-    fun chatSoundSettingsNavigationIsAvailableWithMasterOff() {
+    @Config(qualifiers = "w320dp-h360dp")
+    fun chatSoundSettingsNavigationIsAvailableWithMasterOffAndBackRestoresDirectoryScroll() {
         var opened = false
         compose.setContent {
             MotdTheme(dynamicColor = false) {
@@ -226,8 +250,17 @@ class ChatSettingsComposerToolsTest {
                 )
             }
         }
+        val people = compose.onNodeWithTag("chat_settings_people")
+        val startingTop = people.getUnclippedBoundsInRoot().top
+        people.performScrollTo()
+        val audio = compose.onNodeWithTag("chat_settings_voice_audio").performScrollTo()
+        val scrolledTop = people.getUnclippedBoundsInRoot().top
+        assertTrue(scrolledTop < startingTop)
+        audio.performClick()
         compose.onNodeWithTag("settings_chat_sounds_configure").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(opened) }
+        compose.onNodeWithTag("settings_back").performClick()
+        assertEquals(scrolledTop, people.getUnclippedBoundsInRoot().top)
     }
 
     @Test
@@ -286,6 +319,7 @@ class ChatSettingsComposerToolsTest {
             }
         }
 
+        compose.onNodeWithTag("settings_chat_list_swipe_picker").assertIsDisplayed()
         val previewSwitch = compose.onNodeWithTag("settings_switch_chat_list_messages_only_row").performScrollTo()
         previewSwitch.assertIsOn().performClick().assertIsOff()
         previewSwitch.performClick().assertIsOn()
@@ -307,8 +341,9 @@ class ChatSettingsComposerToolsTest {
     }
 
     @Test
-    fun mentionsStartsOffAndPlacementIsChosenOnlyWhenEnabled() {
+    fun targetedMentionsPlacementRequiresEnabledMentionsAndBackExitsDirectly() {
         val settings = mutableStateOf(Settings(mentionsEnabled = false))
+        var exits = 0
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 ChatSettingsContent(
@@ -317,7 +352,7 @@ class ChatSettingsComposerToolsTest {
                     contentPreviews = ContentPreviewConfig(),
                     voice = VoiceConfig(),
                     avatars = AvatarConfig(),
-                    onBack = {},
+                    onBack = { exits++ },
                     onOpenFriends = {},
                     onOpenFools = {},
                     onOpenDirectConnections = {},
@@ -327,6 +362,7 @@ class ChatSettingsComposerToolsTest {
                     onChatListSwipeAction = {},
                     onMentionsEnabled = { settings.value = settings.value.copy(mentionsEnabled = it) },
                     onMentionsPlacement = { settings.value = settings.value.copy(mentionsPlacement = it) },
+                    target = SettingsTarget.MENTIONS_LOCATION,
                     onAutoAwayEnabled = {},
                     onAutoAwayMinutes = {},
                     onAutoAwayMessage = {},
@@ -382,7 +418,11 @@ class ChatSettingsComposerToolsTest {
             .assertIsOn()
             .performClick()
         compose.onNodeWithTag("settings_mentions_location_picker").performScrollTo().assertIsNotEnabled()
-        compose.runOnIdle { assertEquals(MentionsPlacement.FOLDER_TAB, settings.value.mentionsPlacement) }
+        compose.onNodeWithTag("settings_back").performClick()
+        compose.runOnIdle {
+            assertEquals(1, exits)
+            assertEquals(MentionsPlacement.FOLDER_TAB, settings.value.mentionsPlacement)
+        }
     }
 
     @Test

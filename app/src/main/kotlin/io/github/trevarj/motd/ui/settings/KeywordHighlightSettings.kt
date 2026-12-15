@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -106,34 +107,64 @@ internal fun KeywordHighlightSettings(
         onBack = onBack,
         snackbarHostState = snackbar,
     ) {
-        Text(stringResource(R.string.settings_keyword_highlights_help), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(
-            onClick = {
-                previous = null
-                saveFailed = false
-                editorOpen = true
-            },
-            enabled = !saving && rules.size < MAX_KEYWORD_HIGHLIGHT_RULES,
-            modifier = Modifier.fillMaxWidth().testTag("keyword_highlight_add"),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                UiIcon(Icons.Outlined.Add, contentDescription = null)
-                Text(stringResource(R.string.settings_keyword_highlight_add))
+        Text(
+            stringResource(R.string.settings_keyword_highlights_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val atLimit = rules.size >= MAX_KEYWORD_HIGHLIGHT_RULES
+        SettingsGroup(title = stringResource(R.string.activity_filter_keywords)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        previous = null
+                        saveFailed = false
+                        editorOpen = true
+                    },
+                    enabled = !saving && !atLimit,
+                    modifier = Modifier.fillMaxWidth().testTag("keyword_highlight_add"),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        UiIcon(Icons.Outlined.Add, contentDescription = null)
+                        Text(stringResource(R.string.settings_keyword_highlight_add))
+                    }
+                }
+                val status =
+                    when {
+                        atLimit -> {
+                            pluralStringResource(
+                                R.plurals.settings_keyword_highlight_limit,
+                                MAX_KEYWORD_HIGHLIGHT_RULES,
+                                MAX_KEYWORD_HIGHLIGHT_RULES,
+                            )
+                        }
+
+                        rules.isEmpty() -> {
+                            stringResource(R.string.settings_keyword_highlights_empty)
+                        }
+
+                        else -> {
+                            null
+                        }
+                    }
+                status?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-        }
-        if (rules.size >= MAX_KEYWORD_HIGHLIGHT_RULES) {
-            Text(pluralStringResource(R.plurals.settings_keyword_highlight_limit, MAX_KEYWORD_HIGHLIGHT_RULES, MAX_KEYWORD_HIGHLIGHT_RULES))
-        }
-        if (rules.isEmpty()) {
-            Text(stringResource(R.string.settings_keyword_highlights_empty))
-        } else {
-            SettingsGroup {
+            if (rules.isNotEmpty()) {
+                SettingsDivider()
                 rules.forEachIndexed { index, rule ->
                     if (index != 0) SettingsDivider()
                     ListItem(
                         headlineContent = { Text(rule.phrase) },
                         supportingContent = {
-                            Text(stringResource(if (rule.alerts) R.string.settings_keyword_highlight_alerts_on else R.string.settings_keyword_highlight_alerts_off))
+                            Text(
+                                stringResource(if (rule.alerts) R.string.settings_keyword_highlight_alerts_on else R.string.settings_keyword_highlight_alerts_off),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         },
                         trailingContent = {
                             Row {
@@ -196,7 +227,10 @@ private fun KeywordHighlightDialog(
         title = { Text(stringResource(if (initial == null) R.string.settings_keyword_highlight_add else R.string.settings_keyword_highlight_edit)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     OutlinedTextField(
                         value = phrase,
                         onValueChange = { phrase = it },
@@ -233,14 +267,17 @@ private fun KeywordHighlightDialog(
                         isError = phrase.isNotEmpty() && error != null,
                         modifier = Modifier.fillMaxWidth().testTag("keyword_highlight_phrase"),
                     )
-                    SwitchRow(
-                        title = stringResource(R.string.settings_keyword_highlight_alerts),
-                        subtitle = stringResource(R.string.settings_keyword_highlight_alerts_desc),
-                        checked = alerts,
-                        onCheckedChange = { alerts = it },
-                        enabled = !saving,
-                        modifier = Modifier.testTag("keyword_highlight_alerts"),
-                    )
+                    SettingsGroup {
+                        SwitchRow(
+                            title = stringResource(R.string.settings_keyword_highlight_alerts),
+                            subtitle = stringResource(R.string.settings_keyword_highlight_alerts_desc),
+                            checked = alerts,
+                            onCheckedChange = { alerts = it },
+                            enabled = !saving,
+                            modifier = Modifier.testTag("keyword_highlight_alerts"),
+                            icon = Icons.Outlined.Notifications,
+                        )
+                    }
                 }
                 if (saveFailed) {
                     Text(

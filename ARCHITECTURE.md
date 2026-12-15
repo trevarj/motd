@@ -191,7 +191,7 @@ flowchart TD
   Android Back and toolbar Back close active search before leaving Settings;
   the X action still closes search directly.
 - Chat-list and folder previews default to the latest visible message, notice or
-  `/me` action; Settings → Chat can include system events. Preview text, sender
+  `/me` action; Settings → Chat → Conversation can include system events. Preview text, sender
   and time come from the same row. Unanchored, unpinned chats sort by that preview time.
   The setting does not change unread counts, timeline visibility or history activity.
   When Show typing indicators is enabled, a connected chat row replaces its preview text
@@ -910,7 +910,7 @@ flowchart TD
   generates temporary audio for true pause/resume; playback completion precedes
   the configurable inter-message gap. Only installed voices reported as offline
   are offered; third-party speech engines still receive text and are not a privacy
-  sandbox. Settings → Chat → Voice / Audio → TTS Reader and the chat's Voice options
+  sandbox. Settings → Chat → Voice and Audio → TTS Reader and the chat's Voice options
   open the same device-local voice, speed, pitch and gap profile. Voice preview
   never enables chat narration. Preference changes stop audio and cancel/drain
   the old worker before replacing speech at the same cursor and pause state.

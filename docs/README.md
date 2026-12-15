@@ -203,9 +203,9 @@ The channel overflow hides **User profile** unless the connection supports IRCv3
 profile metadata. Soju's bouncer-local pin, mute, and block metadata doesn't
 provide profile support on its child networks. Network Settings and Channel Info
 still show disabled profile settings with an explanation when unavailable.
-The chat avatar editor still sets a device-only override. **Settings → Chat**
-lets you choose whether the real IRC name or the display name is shown first.
-Mentions and commands always use the real IRC identity.
+The chat avatar editor still sets a device-only override.
+**Settings → Chat → Conversation** lets you choose whether the real IRC name or
+the display name is shown first. Mentions and commands always use the real IRC identity.
 
 Appearance's nickname mention style applies None, Bold, or Chip consistently to
 known nicknames and your recorded highlight nickname in message bodies, excluding

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -23,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
@@ -40,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -184,14 +184,9 @@ fun ManageNicksContent(
         onBack = onBack,
         scroll = false,
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Add row -----------------------------------------------------------------------
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val sanitized = sanitizeNickInput(input)
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            SettingsGroup {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -202,7 +197,7 @@ fun ManageNicksContent(
                         value = input,
                         onValueChange = { input = it },
                         singleLine = true,
-                        placeholder = { Text(stringResource(R.string.manage_add_nick_hint)) },
+                        label = { Text(stringResource(R.string.manage_add_nick_hint)) },
                         modifier = Modifier.weight(1f).testTag("manage_nick_input"),
                     )
                     TextButton(
@@ -225,7 +220,6 @@ fun ManageNicksContent(
                 }
             }
 
-            // List --------------------------------------------------------------------------
             if (state.nicks.isEmpty() && state.foolAccounts.isEmpty()) {
                 val emptyRes =
                     when (state.kind) {
@@ -233,21 +227,27 @@ fun ManageNicksContent(
                         NickListKind.FOOLS -> R.string.manage_empty_fools
                         NickListKind.COLORS -> R.string.manage_empty_colors
                     }
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                SettingsGroup {
                     Text(
                         text = stringResource(emptyRes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 32.dp),
+                        modifier = Modifier.padding(16.dp),
                     )
                 }
             } else {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxSize().padding(top = 12.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 ) {
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier.fillMaxWidth()) {
+                        if (state.nicks.isNotEmpty()) {
+                            item {
+                                val count = state.nicks.size
+                                SubLabel(pluralStringResource(R.plurals.settings_nick_count, count, count))
+                            }
+                        }
                         items(state.nicks, key = { "nick:$it" }) { nick ->
                             // Nick keys are stable, so add/remove edits fade and the surviving rows
                             // settle into place instead of snapping.
@@ -259,9 +259,19 @@ fun ManageNicksContent(
                                 )
                             val rowModifier =
                                 when (state.kind) {
-                                    NickListKind.COLORS -> animatedModifier.clickable { editingNick = nick }
-                                    NickListKind.FOOLS -> animatedModifier.clickable { editingFool = nick }
-                                    NickListKind.FRIENDS -> animatedModifier
+                                    NickListKind.COLORS -> {
+                                        animatedModifier.clickable { editingNick = nick }
+                                    }
+
+                                    NickListKind.FOOLS -> {
+                                        animatedModifier.clickable(
+                                            onClickLabel = stringResource(R.string.fool_settings_title, nick),
+                                        ) { editingFool = nick }
+                                    }
+
+                                    NickListKind.FRIENDS -> {
+                                        animatedModifier
+                                    }
                                 }.testTag("manage_nick_$nick")
                             ListItem(
                                 headlineContent = { Text(nick) },
@@ -317,17 +327,21 @@ fun ManageNicksContent(
                                     }
                                 },
                                 modifier = rowModifier,
-                                colors =
-                                    androidx.compose.material3.ListItemDefaults
-                                        .colors(containerColor = Color.Transparent),
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
+                        }
+                        if (state.nicks.isNotEmpty() && state.foolAccounts.isNotEmpty()) {
+                            item { SettingsDivider() }
                         }
                         items(state.foolAccounts, key = ManageFoolAccount::key) { entry ->
                             ListItem(
                                 headlineContent = { Text(stringResource(R.string.whois_account, entry.account)) },
                                 supportingContent = {
                                     Column {
-                                        Text(stringResource(R.string.new_sheet_network_selected, entry.networkName))
+                                        Text(
+                                            stringResource(R.string.new_sheet_network_selected, entry.networkName),
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
                                         FoolRuleSummary(entry.preferences, state.foolsMode)
                                     }
                                 },
@@ -345,11 +359,10 @@ fun ManageNicksContent(
                                             fadeInSpec = MotdMotion.microFadeIn,
                                             placementSpec = MotdMotion.rowPlacement,
                                             fadeOutSpec = MotdMotion.microFadeOut,
-                                        ).clickable { editingAccount = entry.key }
-                                        .testTag("manage_fool_${entry.key}"),
-                                colors =
-                                    androidx.compose.material3.ListItemDefaults
-                                        .colors(containerColor = Color.Transparent),
+                                        ).clickable(onClickLabel = stringResource(R.string.fool_settings_title, entry.account)) {
+                                            editingAccount = entry.key
+                                        }.testTag("manage_fool_${entry.key}"),
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
                         }
                     }
@@ -373,7 +386,7 @@ private fun FoolRuleSummary(
             preferences.notifyDirectMessages -> R.string.fool_notifications_direct
             else -> R.string.fool_notifications_none
         }
-    Text("$visibility\n${stringResource(notifications)}")
+    Text("$visibility\n${stringResource(notifications)}", style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable

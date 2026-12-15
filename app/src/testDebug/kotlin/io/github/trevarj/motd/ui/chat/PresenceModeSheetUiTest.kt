@@ -99,6 +99,7 @@ class PresenceModeSheetUiTest {
                 )
             }
         }
+        compose.onNodeWithTag("chat_settings_conversation").performScrollTo().performClick()
         compose.onNodeWithTag("settings_presence_picker").performScrollTo().performClick()
         scrollTo("settings_presence_sheet_options", "settings_presence_mode_custom")
         compose.onNodeWithTag("settings_presence_mode_custom").performClick().assertIsSelected()

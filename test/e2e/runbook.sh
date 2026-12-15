@@ -1121,14 +1121,18 @@ phase_f() {
   scroll_forward_to_tag settings_category_chat 4 || true
   tap_tag settings_category_chat
   wait_for_text "Chat" 6 || true
-  tap_tag settings_presence_mode_all
-  tap_tag settings_presence_mode_smart  # restore the default
+  tap_tag_scrolling chat_settings_conversation
+  tap_tag_scrolling settings_presence_picker
+  tap_tag_scrolling settings_presence_mode_all
+  tap_tag_scrolling settings_presence_mode_smart  # restore the fixture default
+  adb_shell input keyevent 4                    # presence sheet
+  adb_shell input keyevent 4                    # Chat directory
   ok "cycled presence event mode"
   assert_no_crash
 
   step "Friends manage screen"
-  scroll_forward_to_tag settings_friends 8 || true
-  tap_tag settings_friends
+  tap_tag_scrolling chat_settings_people
+  tap_tag_scrolling settings_friends
   wait_for_text "Friends" 6 || true
   input_by_text_label "Nickname" "bar"
   redump
@@ -1146,11 +1150,13 @@ phase_f() {
   tap_tag settings_fools
   wait_for_text "Fools" 6 || true
   adb_shell input keyevent 4
-  scroll_forward_to_tag settings_fools_mode_hide 4 || true
-  tap_tag settings_fools_mode_hide
-  tap_tag settings_fools_mode_collapse   # restore
+  tap_tag_scrolling settings_fools_mode_picker
+  tap_tag_scrolling settings_fools_mode_hide
+  tap_tag_scrolling settings_fools_mode_collapse   # restore
+  adb_shell input keyevent 4                       # fool visibility sheet
   ok "toggled fools' messages mode"
-  adb_shell input keyevent 4             # back to Settings root
+  adb_shell input keyevent 4                       # Chat directory
+  adb_shell input keyevent 4                       # Settings root
   assert_no_crash
 
   # 51. Push availability (no distributor on CI -> specific disabled string).

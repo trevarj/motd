@@ -1522,12 +1522,14 @@ class RequiredHeadlessE2eTest {
             }
             settings.open()
             settings.chat()
+            settings.scrollToAndClick("chat_settings_conversation")
             settings.scrollToAndClick("keyword_highlight_settings")
             settings.click("keyword_highlight_add")
             settings.replace("keyword_highlight_phrase", word)
             settings.click("keyword_highlight_save")
             settings.awaitTagGone("keyword_highlight_phrase")
             runBlocking { withTimeout(10_000) { preferences.settings.first { it.keywordHighlightRules.any { rule -> rule.phrase == word } } } }
+            settings.click("settings_back")
             settings.click("settings_back")
             settings.returnToRoot()
             settings.click("settings_back")

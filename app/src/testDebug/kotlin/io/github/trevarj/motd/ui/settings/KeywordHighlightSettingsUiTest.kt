@@ -2,6 +2,7 @@ package io.github.trevarj.motd.ui.settings
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.prefs.KeywordHighlightRule
+import io.github.trevarj.motd.data.prefs.MAX_KEYWORD_HIGHLIGHT_RULES
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -85,5 +87,29 @@ class KeywordHighlightSettingsUiTest {
             .performScrollTo()
             .performClick()
         compose.runOnIdle { assertEquals(listOf(KeywordHighlightRule("seed", false)), rules.value) }
+    }
+
+    @Test
+    fun fullListBlocksAddingButAllowsEditingAndRecoversAfterDeleting() {
+        val rules = mutableStateOf(List(MAX_KEYWORD_HIGHLIGHT_RULES) { KeywordHighlightRule("keyword $it", false) })
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                KeywordHighlightSettings(rules.value, onBack = {}) { old, replacement ->
+                    if (old != null && replacement == null) rules.value -= old
+                    true
+                }
+            }
+        }
+
+        val add = compose.onNodeWithTag("keyword_highlight_add")
+        val limit = compose.onNodeWithText("You can add up to $MAX_KEYWORD_HIGHLIGHT_RULES keyword rules.")
+        add.assertIsNotEnabled()
+        limit.assertExists()
+        compose.onNodeWithTag("keyword_highlight_edit_0").performScrollTo().performClick()
+        compose.onNodeWithTag("keyword_highlight_save").assertIsEnabled()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("keyword_highlight_delete_0").performScrollTo().performClick()
+        add.performScrollTo().assertIsEnabled()
+        limit.assertDoesNotExist()
     }
 }

@@ -649,8 +649,8 @@ neither write control. The peer's unauthorized SET receives
 only the next matching SET fail despite the visible role; the editor must report
 the denial and keep its current server value. Try again to confirm success. Check
 the peer's nick sheet and name presentation in the timeline while ensuring its
-IRC nick stays visible. In **Settings → Chat**, toggle **Display names first**;
-try both orders and restore the original. Turn off shared-avatar consent and
+IRC nick stays visible. In **Settings → Chat → Conversation**, toggle
+**Display names first**; try both orders and restore the original. Turn off shared-avatar consent and
 confirm the remote image falls back, even if the URL remains visible in
 metadata; restore consent afterward. Every peer key can be independently
 cleared with `METADATA * SET <key>`. Remove the temporary channel display name

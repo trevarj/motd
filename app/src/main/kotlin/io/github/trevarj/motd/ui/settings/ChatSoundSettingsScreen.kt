@@ -1,11 +1,14 @@
 package io.github.trevarj.motd.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
@@ -15,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -41,6 +45,7 @@ import io.github.trevarj.motd.data.prefs.ChatSoundVariation
 import io.github.trevarj.motd.data.prefs.ChatSoundVoice
 import io.github.trevarj.motd.data.prefs.SettingsRepository
 import io.github.trevarj.motd.service.AndroidChatSoundPlayer
+import io.github.trevarj.motd.ui.components.MetadataPill
 import io.github.trevarj.motd.ui.nav.ChatSoundCue
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -135,16 +140,17 @@ fun ChatSoundSettingsContent(
                 onCheckedChange = onEnabled,
                 switchTag = "chat_sound_settings_enabled",
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsDivider()
             SoundSlider(
                 label = stringResource(R.string.settings_chat_sounds_master_volume),
                 value = config.masterVolume,
                 range = 0..100,
                 tag = "chat_sound_settings_master_volume",
             ) { value -> onConfig { it.copy(masterVolume = value) } }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsDivider()
             SettingsNavigationRow(
                 title = stringResource(R.string.settings_chat_sounds_variation),
+                icon = Icons.Outlined.Tune,
                 value = chatSoundVariationLabel(config.variation),
                 modifier = Modifier.testTag("chat_sound_settings_variation"),
                 onClick = { variationSheetOpen = true },
@@ -153,18 +159,26 @@ fun ChatSoundSettingsContent(
         SettingsGroup(title = stringResource(R.string.settings_chat_sounds_cues)) {
             SettingsNavigationRow(
                 title = stringResource(R.string.settings_chat_sounds_send),
-                summary = chatSoundCueSummary(config.send),
+                icon = Icons.AutoMirrored.Outlined.Send,
+                summary = if (config.send.enabled) chatSoundCueSummary(config.send) else null,
+                value = if (config.send.enabled) null else stringResource(R.string.settings_chat_sounds_disabled),
                 modifier = Modifier.testTag("chat_sound_settings_send_editor"),
                 onClick = {
                     onStop()
                     onOpenCue(ChatSoundCue.SEND)
                 },
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsDivider(afterLeadingIcon = true)
             SettingsNavigationRow(
                 title = stringResource(R.string.settings_chat_sounds_receive),
-                summary = chatSoundCueSummary(config.receive),
-                value = if (config.variation == ChatSoundVariation.MUSICAL) chatSoundMelodyLabel(config.receiveMelody) else null,
+                icon = Icons.Outlined.ArrowDownward,
+                summary = if (config.receive.enabled) chatSoundCueSummary(config.receive) else null,
+                value =
+                    when {
+                        !config.receive.enabled -> stringResource(R.string.settings_chat_sounds_disabled)
+                        config.variation == ChatSoundVariation.MUSICAL -> chatSoundMelodyLabel(config.receiveMelody)
+                        else -> null
+                    },
                 modifier = Modifier.testTag("chat_sound_settings_receive_editor"),
                 onClick = {
                     onStop()
@@ -227,19 +241,22 @@ fun ChatSoundCueEditorContent(
     onPreview: () -> Unit,
     onStop: () -> Unit = {},
 ) {
-    val cue = if (cueKind == ChatSoundCue.SEND) config.send else config.receive
+    val isSend = cueKind == ChatSoundCue.SEND
+    val cue = if (isSend) config.send else config.receive
+    val cueTag = "chat_sound_${cueKind.name.lowercase()}"
+    val musicalReceive = !isSend && config.variation == ChatSoundVariation.MUSICAL
     var voiceSheetOpen by remember { mutableStateOf(false) }
     var toneSheetOpen by remember { mutableStateOf(false) }
     var melodySheetOpen by remember { mutableStateOf(false) }
 
     fun updateCue(transform: (ChatSoundCueConfig) -> ChatSoundCueConfig) {
         onConfig {
-            if (cueKind == ChatSoundCue.SEND) it.copy(send = transform(it.send)) else it.copy(receive = transform(it.receive))
+            if (isSend) it.copy(send = transform(it.send)) else it.copy(receive = transform(it.receive))
         }
     }
     StopChatSoundPreviewsOnLeave(onStop)
     SettingsScaffold(
-        title = if (cueKind == ChatSoundCue.SEND) stringResource(R.string.settings_chat_sounds_send) else stringResource(R.string.settings_chat_sounds_receive),
+        title = stringResource(if (isSend) R.string.settings_chat_sounds_send else R.string.settings_chat_sounds_receive),
         onBack = {
             onStop()
             onBack()
@@ -251,20 +268,20 @@ fun ChatSoundCueEditorContent(
                 subtitle = stringResource(R.string.settings_chat_sounds_cue_enabled_desc),
                 checked = cue.enabled,
                 onCheckedChange = { value -> updateCue { it.copy(enabled = value) } },
-                switchTag = "chat_sound_${cueKind.name.lowercase()}_enabled",
+                switchTag = "${cueTag}_enabled",
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsDivider()
             SettingsNavigationRow(
                 title = stringResource(R.string.settings_chat_sounds_voice),
                 value = chatSoundVoiceLabel(cue.voice),
-                modifier = Modifier.testTag("chat_sound_${cueKind.name.lowercase()}_voice"),
+                modifier = Modifier.testTag("${cueTag}_voice"),
                 onClick = { voiceSheetOpen = true },
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsDivider()
             SettingsNavigationRow(
                 title = stringResource(R.string.settings_chat_sounds_tone),
                 value = chatSoundToneLabel(cue.tone),
-                modifier = Modifier.testTag("chat_sound_${cueKind.name.lowercase()}_tone"),
+                modifier = Modifier.testTag("${cueTag}_tone"),
                 onClick = { toneSheetOpen = true },
             )
         }
@@ -273,14 +290,14 @@ fun ChatSoundCueEditorContent(
                 label = stringResource(R.string.settings_chat_sounds_cue_volume),
                 value = cue.volume,
                 range = 0..100,
-                tag = "chat_sound_${cueKind.name.lowercase()}_volume",
+                tag = "${cueTag}_volume",
             ) { value -> updateCue { it.copy(volume = value) } }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsDivider()
             SoundSlider(
                 label = stringResource(R.string.settings_chat_sounds_pitch),
                 value = cue.pitch,
                 range = -4..4,
-                tag = "chat_sound_${cueKind.name.lowercase()}_pitch",
+                tag = "${cueTag}_pitch",
                 valueLabel = { value ->
                     pluralStringResource(
                         R.plurals.settings_chat_sounds_pitch_value,
@@ -290,35 +307,34 @@ fun ChatSoundCueEditorContent(
                 },
             ) { value -> updateCue { it.copy(pitch = value) } }
         }
-        if (cueKind == ChatSoundCue.RECEIVE) {
+        if (!isSend) {
             SettingsGroup(title = stringResource(R.string.settings_chat_sounds_receive_phrase)) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_chat_sounds_burst_hint)) },
-                    colors =
-                        androidx.compose.material3.ListItemDefaults
-                            .colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsNavigationRow(
                     title = stringResource(R.string.settings_chat_sounds_melody),
-                    summary = if (config.variation == ChatSoundVariation.MUSICAL) null else stringResource(R.string.settings_chat_sounds_melody_musical_hint),
-                    value = chatSoundMelodyLabel(config.receiveMelody),
-                    enabled = config.variation == ChatSoundVariation.MUSICAL,
+                    summary = if (musicalReceive) null else stringResource(R.string.settings_chat_sounds_melody_musical_hint),
+                    value = if (musicalReceive) chatSoundMelodyLabel(config.receiveMelody) else null,
+                    enabled = musicalReceive,
                     modifier = Modifier.testTag("chat_sound_receive_melody"),
                     onClick = { melodySheetOpen = true },
+                )
+                Text(
+                    stringResource(R.string.settings_chat_sounds_burst_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 )
             }
         }
         SettingsGroup(title = stringResource(R.string.settings_chat_sounds_preview)) {
             SettingsActionRow(
-                title = stringResource(if (cueKind == ChatSoundCue.SEND) R.string.settings_chat_sounds_preview_send else R.string.settings_chat_sounds_preview_receive),
-                modifier = Modifier.testTag("chat_sound_${cueKind.name.lowercase()}_preview"),
+                title = stringResource(if (isSend) R.string.settings_chat_sounds_preview_send else R.string.settings_chat_sounds_preview_receive),
+                modifier = Modifier.testTag("${cueTag}_preview"),
                 onClick = onPreview,
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            SettingsDivider()
             SettingsActionRow(
                 title = stringResource(R.string.action_stop),
-                modifier = Modifier.testTag("chat_sound_${cueKind.name.lowercase()}_stop"),
+                modifier = Modifier.testTag("${cueTag}_stop"),
                 onClick = onStop,
             )
         }
@@ -333,25 +349,25 @@ fun ChatSoundCueEditorContent(
                         voice,
                         chatSoundVoiceLabel(voice),
                         summary = if (voice == ChatSoundVoice.SOFT_VIBES) stringResource(R.string.settings_chat_sounds_voice_recommended) else null,
-                        tag = "chat_sound_${cueKind.name.lowercase()}_voice_${voice.name.lowercase()}",
+                        tag = "${cueTag}_voice_${voice.name.lowercase()}",
                     )
                 },
             onSelect = { voice -> updateCue { it.copy(voice = voice) } },
             onDismiss = { voiceSheetOpen = false },
-            tag = "chat_sound_${cueKind.name.lowercase()}_voice_sheet",
+            tag = "${cueTag}_voice_sheet",
         )
     }
     if (toneSheetOpen) {
         SingleChoiceSheet(
             title = stringResource(R.string.settings_chat_sounds_tone),
             selected = cue.tone,
-            options = ChatSoundTone.entries.map { tone -> ChoiceOption(tone, chatSoundToneLabel(tone), tag = "chat_sound_${cueKind.name.lowercase()}_tone_${tone.name.lowercase()}") },
+            options = ChatSoundTone.entries.map { tone -> ChoiceOption(tone, chatSoundToneLabel(tone), tag = "${cueTag}_tone_${tone.name.lowercase()}") },
             onSelect = { tone -> updateCue { it.copy(tone = tone) } },
             onDismiss = { toneSheetOpen = false },
-            tag = "chat_sound_${cueKind.name.lowercase()}_tone_sheet",
+            tag = "${cueTag}_tone_sheet",
         )
     }
-    if (melodySheetOpen) {
+    if (melodySheetOpen && musicalReceive) {
         SingleChoiceSheet(
             title = stringResource(R.string.settings_chat_sounds_melody),
             selected = config.receiveMelody,
@@ -373,48 +389,38 @@ private fun SoundSlider(
     onValue: (Int) -> Unit,
 ) {
     val units = valueLabel(value)
-    ListItem(
-        colors =
-            androidx.compose.material3.ListItemDefaults
-                .colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-        headlineContent = { Text(label) },
-        trailingContent = {
-            io.github.trevarj.motd.ui.components
-                .MetadataPill(units)
-        },
-        supportingContent = {
-            Slider(
-                value = value.toFloat(),
-                onValueChange = { onValue(it.toInt()) },
-                valueRange = range.first.toFloat()..range.last.toFloat(),
-                steps = (range.last - range.first - 1).coerceAtLeast(0),
-                modifier =
-                    Modifier.testTag(tag).semantics {
-                        contentDescription = label
-                        stateDescription = units
-                    },
-            )
-        },
-    )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            MetadataPill(units)
+        }
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onValue(it.toInt()) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = (range.last - range.first - 1).coerceAtLeast(0),
+            modifier =
+                Modifier.fillMaxWidth().testTag(tag).semantics {
+                    contentDescription = label
+                    stateDescription = units
+                },
+        )
+    }
 }
 
 @Composable
 private fun chatSoundCueSummary(cue: ChatSoundCueConfig): String =
-    if (!cue.enabled) {
-        stringResource(R.string.settings_chat_sounds_disabled)
-    } else {
-        stringResource(
-            R.string.settings_chat_sounds_cue_summary,
-            chatSoundVoiceLabel(cue.voice),
-            chatSoundToneLabel(cue.tone),
-            stringResource(R.string.settings_chat_sounds_volume_value, cue.volume),
-            pluralStringResource(
-                R.plurals.settings_chat_sounds_pitch_value,
-                cue.pitch.absoluteValue,
-                cue.pitch,
-            ),
-        )
-    }
+    stringResource(
+        R.string.settings_chat_sounds_cue_summary,
+        chatSoundVoiceLabel(cue.voice),
+        chatSoundToneLabel(cue.tone),
+        stringResource(R.string.settings_chat_sounds_volume_value, cue.volume),
+        pluralStringResource(
+            R.plurals.settings_chat_sounds_pitch_value,
+            cue.pitch.absoluteValue,
+            cue.pitch,
+        ),
+    )
 
 @Composable
 private fun chatSoundVoiceLabel(value: ChatSoundVoice): String =

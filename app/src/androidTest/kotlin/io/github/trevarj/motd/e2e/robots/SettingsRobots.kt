@@ -468,6 +468,7 @@ internal class SettingsRobot(
 
     fun exerciseFoolSettings(nick: String) {
         chat()
+        scrollToAndClick("chat_settings_people")
         scrollToAndClick("settings_fools_mode_picker")
         val modes = listOf("dimmed", "blur", "collapse", "hide")
         val original =
@@ -517,6 +518,7 @@ internal class SettingsRobot(
         awaitTagGone("manage_nick_$nick")
         click("settings_back")
         selectDefaultFoolVisibility(original)
+        click("settings_back")
         returnToRoot()
     }
 

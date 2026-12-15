@@ -10,6 +10,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatColorText
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -25,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -71,7 +76,7 @@ import io.github.trevarj.motd.ui.theme.uiIcon
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
-/** Chat category: presence-event visibility, friends/fools management, and fools' message handling. */
+/** Device preferences for conversations, the composer, audio, and people. */
 @Composable
 fun ChatSettingsScreen(
     onBack: () -> Unit = {},
@@ -223,8 +228,23 @@ fun ChatSettingsContent(
             onStopReadAloudPreview()
         }
     }
+    val linkedSection = target.chatSection()
+    var openedSection by rememberSaveable { mutableStateOf<ChatSection?>(null) }
+    val section = linkedSection ?: openedSection
+    val directoryScroll = rememberScrollState()
+    val scroll = if (section == null) directoryScroll else rememberScrollState()
+
+    fun back() {
+        if (linkedSection == null && openedSection != null) {
+            openedSection = null
+        } else {
+            onBack()
+        }
+    }
+
+    BackHandler(enabled = linkedSection == null && openedSection != null, onBack = ::back)
+
     var keywordHighlightsOpen by rememberSaveable { mutableStateOf(false) }
-    val chatSettingsScroll = rememberScrollState()
     if (keywordHighlightsOpen && onEditKeywordHighlightRule != null) {
         val close = { keywordHighlightsOpen = false }
         BackHandler(onBack = close)
@@ -234,290 +254,344 @@ fun ChatSettingsContent(
 
     val defaultAwayMessage = stringResource(R.string.auto_away_default_message)
     SettingsScaffold(
-        title = stringResource(R.string.settings_chat),
-        onBack = onBack,
+        title = stringResource(section?.title ?: R.string.settings_chat),
+        modifier = Modifier.testTag("screen_chat_settings"),
+        onBack = ::back,
         snackbarHostState = snackbarHostState,
-        scrollState = chatSettingsScroll,
+        scrollState = scroll,
     ) {
-        Text(stringResource(R.string.settings_device_preferences_scope), style = MaterialTheme.typography.bodySmall)
-        SettingsGroup(title = stringResource(R.string.settings_conversation_section)) {
-            SettingsTarget(
-                if (target == SettingsTarget.CHAT) SettingsTarget.PRESENCE.name else target?.name,
-                SettingsTarget.PRESENCE.name,
-            ) { targetModifier ->
-                Box(modifier = targetModifier) {
+        when (section) {
+            null -> {
+                Text(
+                    stringResource(R.string.settings_chat_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                SettingsGroup {
+                    ChatSection.entries.forEach { entry ->
+                        if (entry != ChatSection.CONVERSATION) SettingsDivider(afterLeadingIcon = true)
+                        SettingsNavigationRow(
+                            title = stringResource(entry.title),
+                            summary = stringResource(entry.statusLabel),
+                            value =
+                                when (entry) {
+                                    ChatSection.CONVERSATION -> stringResource(presenceModeLabel(settings.presenceMode))
+                                    ChatSection.COMPOSER -> nicknameTapActionLabel(settings.nicknameTapAction)
+                                    ChatSection.VOICE_AUDIO -> voiceQualityLabel(voice.quality)
+                                    ChatSection.PEOPLE -> stringResource(foolVisibilityLabel(settings.foolsMode))
+                                },
+                            icon = entry.icon,
+                            modifier = Modifier.testTag(entry.tag),
+                            onClick = { openedSection = entry },
+                        )
+                    }
+                }
+                Text(stringResource(R.string.settings_device_preferences_scope), style = MaterialTheme.typography.bodySmall)
+            }
+
+            ChatSection.CONVERSATION -> {
+                SettingsGroup(title = stringResource(R.string.network_settings_presence_section)) {
+                    SettingsTarget(
+                        if (target == SettingsTarget.CHAT) SettingsTarget.PRESENCE.name else target?.name,
+                        SettingsTarget.PRESENCE.name,
+                    ) { targetModifier ->
+                        Box(modifier = targetModifier) {
+                            SettingsNavigationRow(
+                                title = stringResource(R.string.settings_presence_title),
+                                value = stringResource(presenceModeLabel(settings.presenceMode)),
+                                modifier = Modifier.testTag("settings_presence_picker"),
+                                onClick = { presenceSheetOpen = true },
+                            )
+                        }
+                    }
+                }
+
+                SettingsGroup(title = stringResource(R.string.settings_appearance)) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_profile_display_name_first),
+                        subtitle = stringResource(R.string.settings_profile_display_name_first_summary),
+                        checked = settings.profileDisplayNameFirst,
+                        onCheckedChange = onProfileDisplayNameFirst,
+                        switchTag = "settings_profile_display_name_first",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.PROFILE_DISPLAY_NAME_FIRST.name,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SwitchRow(
+                        title = stringResource(R.string.settings_show_redacted_messages),
+                        subtitle = stringResource(R.string.settings_show_redacted_messages_desc),
+                        checked = settings.showRedactedMessages,
+                        onCheckedChange = onShowRedactedMessages,
+                        switchTag = "settings_switch_show_redacted_messages",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.DELETED_MESSAGES.name,
+                    )
+                    DeletedMessageExample(settings.showRedactedMessages, Modifier.padding(horizontal = 16.dp))
+                }
+
+                SettingsGroup(title = stringResource(R.string.settings_appearance_chat_list_section)) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_chat_list_messages_only),
+                        subtitle = stringResource(R.string.settings_chat_list_messages_only_desc),
+                        checked = settings.chatListMessagesOnly,
+                        onCheckedChange = onChatListMessagesOnly,
+                        switchTag = "settings_switch_chat_list_messages_only",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.CHAT_LIST_MESSAGES_ONLY.name,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     SettingsNavigationRow(
-                        title = stringResource(R.string.settings_presence_title),
-                        value = stringResource(presenceModeLabel(settings.presenceMode)),
-                        modifier = Modifier.testTag("settings_presence_picker"),
-                        onClick = { presenceSheetOpen = true },
+                        title = stringResource(R.string.settings_chat_list_swipe),
+                        summary = stringResource(R.string.settings_chat_list_swipe_desc),
+                        value = chatListSwipeActionLabel(settings.chatListSwipeAction),
+                        modifier = Modifier.testTag("settings_chat_list_swipe_picker"),
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.CHAT_LIST_SWIPE.name,
+                        onClick = { swipeSheetOpen = true },
+                    )
+                }
+
+                SettingsGroup {
+                    SwitchRow(
+                        title = stringResource(R.string.activity_title),
+                        subtitle = stringResource(R.string.settings_mentions_desc),
+                        checked = settings.mentionsEnabled,
+                        onCheckedChange = onMentionsEnabled,
+                        switchTag = "settings_mentions_switch",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.MENTIONS.name,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.settings_mentions_location),
+                        value = mentionsPlacementLabel(settings.mentionsPlacement),
+                        modifier = Modifier.testTag("settings_mentions_location_picker"),
+                        enabled = settings.mentionsEnabled,
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.MENTIONS_LOCATION.name,
+                        onClick = { mentionsPlacementSheetOpen = true },
+                    )
+                    if (onEditKeywordHighlightRule != null) {
+                        SettingsDivider()
+                        SettingsNavigationRow(
+                            title = stringResource(R.string.settings_keyword_highlights),
+                            icon = uiIcon(Icons.Filled.FormatColorText),
+                            summary = stringResource(R.string.settings_keyword_highlights_summary),
+                            modifier = Modifier.testTag("keyword_highlight_settings"),
+                            requestedTarget = target?.name,
+                            targetName = SettingsTarget.KEYWORD_HIGHLIGHTS.name,
+                            onClick = { keywordHighlightsOpen = true },
+                        )
+                    }
+                }
+
+                SettingsGroup(title = stringResource(R.string.settings_auto_away_section)) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_auto_away),
+                        subtitle = stringResource(R.string.settings_auto_away_desc),
+                        checked = settings.autoAwayEnabled,
+                        onCheckedChange = onAutoAwayEnabled,
+                        switchTag = "settings_auto_away_switch",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.AUTO_AWAY.name,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.settings_auto_away_delay),
+                        value = pluralStringResource(R.plurals.settings_auto_away_minutes, settings.autoAwayMinutes, settings.autoAwayMinutes),
+                        summary =
+                            if (settings.autoAwayEnabled) {
+                                null
+                            } else {
+                                stringResource(R.string.settings_auto_away_disabled_explanation)
+                            },
+                        modifier = Modifier.testTag("settings_auto_away_delay"),
+                        enabled = settings.autoAwayEnabled,
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.AUTO_AWAY_DELAY.name,
+                        onClick = { awayDelaySheetOpen = true },
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.settings_auto_away_message_title),
+                        value = autoAwayText(settings.autoAwayMessage, defaultAwayMessage),
+                        enabled = settings.autoAwayEnabled,
+                        summary = if (settings.autoAwayEnabled) null else stringResource(R.string.settings_auto_away_disabled_explanation),
+                        modifier = Modifier.testTag("settings_auto_away_message"),
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.AWAY_MESSAGE.name,
+                        onClick = { awayMessageDialogOpen = true },
                     )
                 }
             }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_profile_display_name_first),
-                subtitle = stringResource(R.string.settings_profile_display_name_first_summary),
-                checked = settings.profileDisplayNameFirst,
-                onCheckedChange = onProfileDisplayNameFirst,
-                switchTag = "settings_profile_display_name_first",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.PROFILE_DISPLAY_NAME_FIRST.name,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_show_redacted_messages),
-                subtitle = stringResource(R.string.settings_show_redacted_messages_desc),
-                checked = settings.showRedactedMessages,
-                onCheckedChange = onShowRedactedMessages,
-                switchTag = "settings_switch_show_redacted_messages",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.DELETED_MESSAGES.name,
-            )
-            DeletedMessageExample(settings.showRedactedMessages, Modifier.padding(horizontal = 16.dp))
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_chat_list_messages_only),
-                subtitle = stringResource(R.string.settings_chat_list_messages_only_desc),
-                checked = settings.chatListMessagesOnly,
-                onCheckedChange = onChatListMessagesOnly,
-                switchTag = "settings_switch_chat_list_messages_only",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.CHAT_LIST_MESSAGES_ONLY.name,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsNavigationRow(
-                title = stringResource(R.string.settings_chat_list_swipe),
-                summary = stringResource(R.string.settings_chat_list_swipe_desc),
-                value = chatListSwipeActionLabel(settings.chatListSwipeAction),
-                modifier = Modifier.testTag("settings_chat_list_swipe_picker"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.CHAT_LIST_SWIPE.name,
-                onClick = { swipeSheetOpen = true },
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.activity_title),
-                subtitle = stringResource(R.string.settings_mentions_desc),
-                checked = settings.mentionsEnabled,
-                onCheckedChange = onMentionsEnabled,
-                switchTag = "settings_mentions_switch",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.MENTIONS.name,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsNavigationRow(
-                title = stringResource(R.string.settings_mentions_location),
-                value = mentionsPlacementLabel(settings.mentionsPlacement),
-                modifier = Modifier.testTag("settings_mentions_location_picker"),
-                enabled = settings.mentionsEnabled,
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.MENTIONS_LOCATION.name,
-                onClick = { mentionsPlacementSheetOpen = true },
-            )
-        }
-        if (onEditKeywordHighlightRule != null) {
-            SettingsGroup {
-                SettingsNavigationRow(
-                    title = stringResource(R.string.settings_keyword_highlights),
-                    icon = uiIcon(Icons.Filled.FormatColorText),
-                    summary = stringResource(R.string.settings_keyword_highlights_summary),
-                    modifier = Modifier.testTag("keyword_highlight_settings"),
-                    requestedTarget = target?.name,
-                    targetName = SettingsTarget.KEYWORD_HIGHLIGHTS.name,
-                    onClick = { keywordHighlightsOpen = true },
-                )
+
+            ChatSection.COMPOSER -> {
+                SettingsGroup {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_composer_emoji),
+                        subtitle = stringResource(R.string.settings_composer_emoji_desc),
+                        checked = settings.showComposerEmoji,
+                        onCheckedChange = onShowComposerEmoji,
+                        switchTag = "settings_switch_composer_emoji",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.COMPOSER_EMOJI.name,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SwitchRow(
+                        title = stringResource(R.string.settings_composer_formatting_tools),
+                        subtitle = stringResource(R.string.settings_composer_formatting_tools_desc),
+                        checked = settings.showComposerFormattingTools,
+                        onCheckedChange = onShowComposerFormattingTools,
+                        switchTag = "settings_switch_composer_formatting_tools",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.COMPOSER_FORMATTING.name,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SwitchRow(
+                        title = stringResource(R.string.settings_voice_message_button),
+                        subtitle = stringResource(R.string.settings_voice_message_button_desc),
+                        checked = settings.showVoiceMessageButton,
+                        onCheckedChange = onShowVoiceMessageButton,
+                        switchTag = "settings_switch_voice_message_button",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.VOICE_MESSAGE_BUTTON.name,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.settings_nickname_tap_action),
+                        value = nicknameTapActionLabel(settings.nicknameTapAction),
+                        summary = stringResource(R.string.settings_nickname_tap_action_desc),
+                        modifier = Modifier.testTag("settings_nickname_tap_action"),
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.NICKNAME_TAP_ACTION.name,
+                        onClick = { nicknameTapSheetOpen = true },
+                    )
+                }
+
+                SettingsGroup(title = stringResource(R.string.backup_settings_replies)) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_reply_prefix),
+                        subtitle = stringResource(R.string.settings_reply_prefix_desc),
+                        checked = reply.visibleChannelPrefix,
+                        onCheckedChange = onVisibleReplyPrefix,
+                        switchTag = "settings_switch_reply_prefix",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.REPLY_PREFIX.name,
+                    )
+                    ReplyPrefixExample(reply.visibleChannelPrefix, Modifier.padding(horizontal = 16.dp))
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SwitchRow(
+                        title = stringResource(R.string.settings_swipe_to_reply),
+                        subtitle = stringResource(R.string.settings_swipe_to_reply_desc),
+                        checked = reply.swipeToReplyEnabled,
+                        onCheckedChange = onSwipeToReplyEnabled,
+                        switchTag = "settings_switch_swipe_to_reply",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.SWIPE_TO_REPLY.name,
+                    )
+                }
             }
-        }
-        SettingsGroup(title = stringResource(R.string.settings_auto_away_section)) {
-            SwitchRow(
-                title = stringResource(R.string.settings_auto_away),
-                subtitle = stringResource(R.string.settings_auto_away_desc),
-                checked = settings.autoAwayEnabled,
-                onCheckedChange = onAutoAwayEnabled,
-                switchTag = "settings_auto_away_switch",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.AUTO_AWAY.name,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsNavigationRow(
-                title = stringResource(R.string.settings_auto_away_delay),
-                value = pluralStringResource(R.plurals.settings_auto_away_minutes, settings.autoAwayMinutes, settings.autoAwayMinutes),
-                summary =
-                    if (settings.autoAwayEnabled) {
-                        null
-                    } else {
-                        stringResource(R.string.settings_auto_away_disabled_explanation)
-                    },
-                modifier = Modifier.testTag("settings_auto_away_delay"),
-                enabled = settings.autoAwayEnabled,
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.AUTO_AWAY_DELAY.name,
-                onClick = { awayDelaySheetOpen = true },
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsNavigationRow(
-                title = stringResource(R.string.settings_auto_away_message_title),
-                value = autoAwayText(settings.autoAwayMessage, defaultAwayMessage),
-                enabled = settings.autoAwayEnabled,
-                summary = if (settings.autoAwayEnabled) null else stringResource(R.string.settings_auto_away_disabled_explanation),
-                modifier = Modifier.testTag("settings_auto_away_message"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.AWAY_MESSAGE.name,
-                onClick = { awayMessageDialogOpen = true },
-            )
-        }
-        SettingsGroup(title = stringResource(R.string.settings_composer_section)) {
-            SwitchRow(
-                title = stringResource(R.string.settings_chat_sounds),
-                subtitle = stringResource(R.string.settings_chat_sounds_desc),
-                checked = settings.chatSoundsEnabled,
-                onCheckedChange = onChatSoundsEnabled,
-                switchTag = "settings_switch_chat_sounds",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.CHAT_SOUNDS.name,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsNavigationRow(
-                title = stringResource(R.string.settings_chat_sounds_configure),
-                summary = stringResource(R.string.settings_chat_sounds_configure_desc),
-                modifier = Modifier.testTag("settings_chat_sounds_configure"),
-                onClick = onOpenChatSounds,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_composer_emoji),
-                subtitle = stringResource(R.string.settings_composer_emoji_desc),
-                checked = settings.showComposerEmoji,
-                onCheckedChange = onShowComposerEmoji,
-                switchTag = "settings_switch_composer_emoji",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.COMPOSER_EMOJI.name,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_composer_formatting_tools),
-                subtitle = stringResource(R.string.settings_composer_formatting_tools_desc),
-                checked = settings.showComposerFormattingTools,
-                onCheckedChange = onShowComposerFormattingTools,
-                switchTag = "settings_switch_composer_formatting_tools",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.COMPOSER_FORMATTING.name,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_voice_message_button),
-                subtitle = stringResource(R.string.settings_voice_message_button_desc),
-                checked = settings.showVoiceMessageButton,
-                onCheckedChange = onShowVoiceMessageButton,
-                switchTag = "settings_switch_voice_message_button",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.VOICE_MESSAGE_BUTTON.name,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsNavigationRow(
-                title = stringResource(R.string.settings_nickname_tap_action),
-                value = nicknameTapActionLabel(settings.nicknameTapAction),
-                summary = stringResource(R.string.settings_nickname_tap_action_desc),
-                modifier = Modifier.testTag("settings_nickname_tap_action"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.NICKNAME_TAP_ACTION.name,
-                onClick = { nicknameTapSheetOpen = true },
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_reply_prefix),
-                subtitle = stringResource(R.string.settings_reply_prefix_desc),
-                checked = reply.visibleChannelPrefix,
-                onCheckedChange = onVisibleReplyPrefix,
-                switchTag = "settings_switch_reply_prefix",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.REPLY_PREFIX.name,
-            )
-            ReplyPrefixExample(reply.visibleChannelPrefix, Modifier.padding(horizontal = 16.dp))
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_swipe_to_reply),
-                subtitle = stringResource(R.string.settings_swipe_to_reply_desc),
-                checked = reply.swipeToReplyEnabled,
-                onCheckedChange = onSwipeToReplyEnabled,
-                switchTag = "settings_switch_swipe_to_reply",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.SWIPE_TO_REPLY.name,
-            )
-        }
-        SettingsGroup(title = stringResource(R.string.settings_voice_audio_section)) {
-            SettingsNavigationRow(
-                title = stringResource(R.string.read_aloud_title),
-                summary = stringResource(R.string.read_aloud_settings_summary),
-                value = stringResource(R.string.read_aloud_rate, (readerConfig.options.rate * 100).toInt()),
-                modifier = Modifier.testTag("settings_read_aloud_options"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.READ_ALOUD.name,
-                onClick = {
-                    onOpenReadAloudOptions()
-                    readAloudOptionsOpen = true
-                },
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsNavigationRow(
-                title = stringResource(R.string.settings_voice_quality),
-                value = voiceQualityLabel(voice.quality),
-                summary = voiceQualityDescription(voice.quality),
-                modifier = Modifier.testTag("settings_voice_quality"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.VOICE_QUALITY.name,
-                onClick = { qualitySheetOpen = true },
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SwitchRow(
-                title = stringResource(R.string.settings_voice_noise_reduction),
-                subtitle = stringResource(R.string.settings_voice_noise_reduction_desc),
-                checked = voice.noiseReduction,
-                onCheckedChange = onVoiceNoiseReduction,
-                switchTag = "settings_switch_voice_noise_reduction",
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.VOICE_NOISE_REDUCTION.name,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsTarget(target?.name, SettingsTarget.AUDIO_CACHE.name) { targetModifier ->
-                SettingsActionRow(
-                    title = stringResource(R.string.settings_clear_audio_cache),
-                    summary = stringResource(R.string.settings_clear_audio_cache_desc),
-                    modifier = targetModifier.testTag("settings_clear_audio_cache"),
-                    onClick = onClearAudioCache,
-                )
+
+            ChatSection.VOICE_AUDIO -> {
+                SettingsGroup {
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.read_aloud_title),
+                        summary = stringResource(R.string.read_aloud_settings_summary),
+                        value = stringResource(R.string.read_aloud_rate, (readerConfig.options.rate * 100).toInt()),
+                        modifier = Modifier.testTag("settings_read_aloud_options"),
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.READ_ALOUD.name,
+                        onClick = {
+                            onOpenReadAloudOptions()
+                            readAloudOptionsOpen = true
+                        },
+                    )
+                }
+
+                SettingsGroup(title = stringResource(R.string.settings_voice_section)) {
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.settings_voice_quality),
+                        value = voiceQualityLabel(voice.quality),
+                        summary = voiceQualityDescription(voice.quality),
+                        modifier = Modifier.testTag("settings_voice_quality"),
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.VOICE_QUALITY.name,
+                        onClick = { qualitySheetOpen = true },
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SwitchRow(
+                        title = stringResource(R.string.settings_voice_noise_reduction),
+                        subtitle = stringResource(R.string.settings_voice_noise_reduction_desc),
+                        checked = voice.noiseReduction,
+                        onCheckedChange = onVoiceNoiseReduction,
+                        switchTag = "settings_switch_voice_noise_reduction",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.VOICE_NOISE_REDUCTION.name,
+                    )
+                }
+
+                SettingsGroup(title = stringResource(R.string.settings_chat_sounds_playback)) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_chat_sounds),
+                        subtitle = stringResource(R.string.settings_chat_sounds_desc),
+                        checked = settings.chatSoundsEnabled,
+                        onCheckedChange = onChatSoundsEnabled,
+                        switchTag = "settings_switch_chat_sounds",
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.CHAT_SOUNDS.name,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.settings_chat_sounds_configure),
+                        summary = stringResource(R.string.settings_chat_sounds_configure_desc),
+                        modifier = Modifier.testTag("settings_chat_sounds_configure"),
+                        onClick = onOpenChatSounds,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsTarget(target?.name, SettingsTarget.AUDIO_CACHE.name) { targetModifier ->
+                        SettingsActionRow(
+                            title = stringResource(R.string.settings_clear_audio_cache),
+                            summary = stringResource(R.string.settings_clear_audio_cache_desc),
+                            modifier = targetModifier.testTag("settings_clear_audio_cache"),
+                            onClick = onClearAudioCache,
+                        )
+                    }
+                }
             }
-        }
-        SettingsGroup(title = stringResource(R.string.settings_people)) {
-            SettingsNavigationRow(
-                icon = Icons.Outlined.PersonOutline,
-                title = stringResource(R.string.settings_friends),
-                value = pluralStringResource(R.plurals.settings_nick_count, settings.friends.size, settings.friends.size),
-                modifier = Modifier.testTag("settings_friends"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.FRIENDS.name,
-                onClick = onOpenFriends,
-            )
-            SettingsNavigationRow(
-                icon = Icons.Outlined.Block,
-                title = stringResource(R.string.settings_fools),
-                value = formatSettingsCount(settings.fools.size + settings.foolAccounts.values.sumOf { it.size }),
-                modifier = Modifier.testTag("settings_fools"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.FOOLS.name,
-                onClick = onOpenFools,
-            )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            SettingsNavigationRow(
-                title = stringResource(R.string.settings_fools_mode),
-                summary = stringResource(R.string.settings_fools_mode_desc),
-                value = stringResource(foolVisibilityLabel(settings.foolsMode)),
-                modifier = Modifier.testTag("settings_fools_mode_picker"),
-                requestedTarget = target?.name,
-                targetName = SettingsTarget.FOOLS_MODE.name,
-                onClick = { foolsSheetOpen = true },
-            )
+
+            ChatSection.PEOPLE -> {
+                SettingsGroup {
+                    SettingsNavigationRow(
+                        icon = Icons.Outlined.PersonOutline,
+                        title = stringResource(R.string.settings_friends),
+                        value = pluralStringResource(R.plurals.settings_nick_count, settings.friends.size, settings.friends.size),
+                        modifier = Modifier.testTag("settings_friends"),
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.FRIENDS.name,
+                        onClick = onOpenFriends,
+                    )
+                    SettingsNavigationRow(
+                        icon = Icons.Outlined.Block,
+                        title = stringResource(R.string.settings_fools),
+                        value = formatSettingsCount(settings.fools.size + settings.foolAccounts.values.sumOf { it.size }),
+                        modifier = Modifier.testTag("settings_fools"),
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.FOOLS.name,
+                        onClick = onOpenFools,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    SettingsNavigationRow(
+                        title = stringResource(R.string.settings_fools_mode),
+                        summary = stringResource(R.string.settings_fools_mode_desc),
+                        value = stringResource(foolVisibilityLabel(settings.foolsMode)),
+                        modifier = Modifier.testTag("settings_fools_mode_picker"),
+                        requestedTarget = target?.name,
+                        targetName = SettingsTarget.FOOLS_MODE.name,
+                        onClick = { foolsSheetOpen = true },
+                    )
+                }
+            }
         }
     }
     if (readAloudOptionsOpen) {
@@ -676,6 +750,57 @@ fun ChatSettingsContent(
         )
     }
 }
+
+private enum class ChatSection(
+    val title: Int,
+    val icon: ImageVector,
+    val tag: String,
+    val statusLabel: Int,
+) {
+    CONVERSATION(R.string.settings_conversation_section, Icons.Outlined.Forum, "chat_settings_conversation", R.string.settings_presence_title),
+    COMPOSER(R.string.settings_composer_section, Icons.Outlined.Edit, "chat_settings_composer", R.string.settings_nickname_tap_action),
+    VOICE_AUDIO(R.string.settings_voice_audio_section, Icons.Outlined.Mic, "chat_settings_voice_audio", R.string.settings_voice_quality),
+    PEOPLE(R.string.settings_people, Icons.Outlined.PeopleOutline, "chat_settings_people", R.string.settings_fools_mode),
+}
+
+private fun SettingsTarget?.chatSection(): ChatSection? =
+    when (this) {
+        SettingsTarget.CHAT,
+        SettingsTarget.PRESENCE,
+        SettingsTarget.PROFILE_DISPLAY_NAME_FIRST,
+        SettingsTarget.DELETED_MESSAGES,
+        SettingsTarget.CHAT_LIST_MESSAGES_ONLY,
+        SettingsTarget.CHAT_LIST_SWIPE,
+        SettingsTarget.MENTIONS,
+        SettingsTarget.MENTIONS_LOCATION,
+        SettingsTarget.KEYWORD_HIGHLIGHTS,
+        SettingsTarget.AUTO_AWAY,
+        SettingsTarget.AUTO_AWAY_DELAY,
+        SettingsTarget.AWAY_MESSAGE,
+        -> ChatSection.CONVERSATION
+
+        SettingsTarget.COMPOSER_EMOJI,
+        SettingsTarget.COMPOSER_FORMATTING,
+        SettingsTarget.VOICE_MESSAGE_BUTTON,
+        SettingsTarget.NICKNAME_TAP_ACTION,
+        SettingsTarget.REPLY_PREFIX,
+        SettingsTarget.SWIPE_TO_REPLY,
+        -> ChatSection.COMPOSER
+
+        SettingsTarget.READ_ALOUD,
+        SettingsTarget.VOICE_QUALITY,
+        SettingsTarget.VOICE_NOISE_REDUCTION,
+        SettingsTarget.CHAT_SOUNDS,
+        SettingsTarget.AUDIO_CACHE,
+        -> ChatSection.VOICE_AUDIO
+
+        SettingsTarget.FRIENDS,
+        SettingsTarget.FOOLS,
+        SettingsTarget.FOOLS_MODE,
+        -> ChatSection.PEOPLE
+
+        else -> null
+    }
 
 @Composable
 private fun nicknameTapActionLabel(action: NicknameTapAction): String =

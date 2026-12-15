@@ -5,7 +5,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -55,12 +57,17 @@ class ChatSoundSettingsScreenTest {
         }
 
         compose.onNodeWithTag("chat_sound_settings_enabled_row").assertIsOff()
-        compose.onNodeWithTag("chat_sound_settings_variation").performClick()
+        val receiveRow = hasAnyAncestor(hasTestTag("chat_sound_settings_receive_editor"))
+        compose.onNode(receiveRow and hasText("Off"), useUnmergedTree = true).assertExists()
+        compose.onNode(receiveRow and hasText("Homecoming"), useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("chat_sound_settings_variation").performScrollTo().performClick()
         compose.onNodeWithTag("chat_sound_settings_variation_musical").assertIsSelected()
         compose.onNodeWithTag("chat_sound_settings_variation_natural").performClick()
         compose.onNodeWithTag("chat_sound_settings_send_editor").performScrollTo().performClick()
         compose.onNodeWithTag("chat_sound_settings_receive_editor").performScrollTo().performClick()
         compose.onNodeWithTag("chat_sound_settings_reset").performScrollTo().performClick()
+        compose.onNode(receiveRow and hasText("Off"), useUnmergedTree = true).assertDoesNotExist()
+        compose.onNode(receiveRow and hasText("Homecoming"), useUnmergedTree = true).assertExists()
 
         compose.runOnIdle {
             assertEquals(listOf(ChatSoundCue.SEND, ChatSoundCue.RECEIVE), opened)
