@@ -53,6 +53,10 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 sealed interface HistoryResyncState {
     data object Idle : HistoryResyncState
@@ -1247,7 +1251,6 @@ class HistoryResyncCoordinator
                     source = source,
                     isCurrent = isCurrent,
                     hasDiscoveryWatermark = true,
-                    paceBetweenTargetsMs = BACKFILL_SEED_PACE_MS,
                     automaticBackfill = true,
                 )
             return !pass.policyDeferred
@@ -1290,6 +1293,7 @@ class HistoryResyncCoordinator
             chromeEligible: Boolean = true,
             onCatchUpConverged: (suspend () -> Unit)? = null,
             discoveryLowerMs: Long? = null,
+            overflowTimeSource: TimeSource = TimeSource.Monotonic,
         ): HistoryResyncState =
             coalesced(
                 RequestSpec(
@@ -1463,7 +1467,14 @@ class HistoryResyncCoordinator
                         // work the reader isn't looking at.
                         val overflow =
                             if (waveOneConverged && plan.waveTwo.isNotEmpty()) {
-                                sweepWaveTwo(networkId, plan.waveTwo, source, isCurrent, previousSync != null)
+                                sweepWaveTwo(
+                                    networkId,
+                                    plan.waveTwo,
+                                    source,
+                                    isCurrent,
+                                    previousSync != null,
+                                    overflowTimeSource.takeIf { discoveryLowerMs == null },
+                                )
                             } else {
                                 null
                             }
@@ -1919,19 +1930,51 @@ class HistoryResyncCoordinator
             source: HistorySource,
             isCurrent: () -> Boolean,
             hasDiscoveryWatermark: Boolean,
+            timeSource: TimeSource?,
         ): TargetPass {
             diagnostics.record("history", "catch_up_wave_two_started") {
                 mapOf("network_id" to networkId, "targets" to targets.size)
             }
+            var lastRequestStart: TimeMark? = null
+            val timedSource =
+                if (timeSource != null) {
+                    object : HistorySource by source {
+                        override suspend fun chathistory(req: ChatHistoryRequest): ChatHistoryResponse {
+                            // This runs inside the wire gate, not while waiting for it or when joining
+                            // another caller's LATEST flight.
+                            if (!isCurrent()) throw StaleConnectionException()
+                            diagnostics.record("history", "overflow_request_started") {
+                                mapOf("network_id" to networkId, "target_fp" to diagnostics.fingerprint(source.normalizeTarget(req.target)))
+                            }
+                            lastRequestStart = timeSource.markNow()
+                            return source.chathistory(req)
+                        }
+                    }
+                } else {
+                    source
+                }
+            var paceNextManualFetch = false
             return syncTargets(
                 networkId = networkId,
                 targets = targets,
-                source = source,
+                source = timedSource,
                 isCurrent = isCurrent,
                 hasDiscoveryWatermark = hasDiscoveryWatermark,
-                session = null,
-                paceBetweenTargetsMs = BACKFILL_SEED_PACE_MS,
-                paceFirstFetch = false,
+                paceOverflow = {
+                    val remaining =
+                        if (timeSource != null) {
+                            lastRequestStart?.let { OVERFLOW_REQUEST_PACE_MS.milliseconds - it.elapsedNow() } ?: Duration.ZERO
+                        } else {
+                            // Explicit history refresh keeps its completion-relative pacing.
+                            val waited = paceNextManualFetch
+                            paceNextManualFetch = true
+                            if (waited) OVERFLOW_REQUEST_PACE_MS.milliseconds else Duration.ZERO
+                        }
+                    if (remaining > Duration.ZERO) delay(remaining)
+                    currentCoroutineContext().ensureActive()
+                    if (!isCurrent()) throw StaleConnectionException()
+                    remaining > Duration.ZERO
+                },
             )
         }
 
@@ -1943,8 +1986,7 @@ class HistoryResyncCoordinator
             hasDiscoveryWatermark: Boolean,
             // Null publishes nothing: the paced background backfill must stay invisible.
             session: SyncStatusSession? = null,
-            paceBetweenTargetsMs: Long = 0,
-            paceFirstFetch: Boolean = true,
+            paceOverflow: (suspend () -> Boolean)? = null,
             automaticBackfill: Boolean = false,
         ): TargetPass {
             val ready =
@@ -1973,7 +2015,7 @@ class HistoryResyncCoordinator
                 }
             }
 
-            if (ready.supportsConcurrentRequests && paceBetweenTargetsMs == 0L) {
+            if (ready.supportsConcurrentRequests && paceOverflow == null && !automaticBackfill) {
                 // Bounded fan-out: labeled-response correlates concurrent CHATHISTORY, so a reconnect
                 // pass may keep several targets on the wire. The coordinator-side permit is
                 // load-bearing: a fetch's timeout starts when it is CALLED and includes gate wait, so
@@ -2017,25 +2059,7 @@ class HistoryResyncCoordinator
                     recordOutcome(targets[index], checkNotNull(outcome) { "history target $index did not settle" })
                 }
             } else {
-                // Strictly sequential: connections without labeled-response, and the paced sweeps
-                // and backfill seeds, keep today's one-at-a-time order.
-                var paceNextFetch = paceFirstFetch
-                val paceFetch: (suspend () -> Boolean)? =
-                    if (paceBetweenTargetsMs > 0) {
-                        {
-                            val waited = paceNextFetch
-                            if (waited) {
-                                delay(paceBetweenTargetsMs)
-                            } else {
-                                currentCoroutineContext().ensureActive()
-                                paceNextFetch = true
-                            }
-                            if (!isCurrent()) throw StaleConnectionException()
-                            waited
-                        }
-                    } else {
-                        null
-                    }
+                // Unlabeled reconnect and both paced paths settle each target before the next.
                 for (target in targets) {
                     val outcome =
                         syncOneTarget(
@@ -2046,7 +2070,7 @@ class HistoryResyncCoordinator
                             hasDiscoveryWatermark = hasDiscoveryWatermark,
                             session = session,
                             allowConcurrent = false,
-                            paceFetch = paceFetch,
+                            paceOverflow = paceOverflow,
                             automaticBackfill = automaticBackfill,
                         )
                     recordOutcome(target, outcome)
@@ -2069,7 +2093,7 @@ class HistoryResyncCoordinator
             hasDiscoveryWatermark: Boolean,
             session: SyncStatusSession?,
             allowConcurrent: Boolean,
-            paceFetch: (suspend () -> Boolean)? = null,
+            paceOverflow: (suspend () -> Boolean)? = null,
             // Present only for a concurrent pass; the sequential driver has no width to adapt.
             fanOut: AdaptiveFanOut? = null,
             automaticBackfill: Boolean = false,
@@ -2111,7 +2135,10 @@ class HistoryResyncCoordinator
                 session?.settle(canonicalRoomId, HistorySyncStatus.Idle)
                 return TargetOutcome()
             }
-            if (automaticBackfill) paceFetch?.invoke()
+            if (automaticBackfill) {
+                delay(BACKFILL_SEED_PACE_MS)
+                if (!isCurrent()) throw StaleConnectionException()
+            }
             val targetResult =
                 try {
                     val seedSource =
@@ -2135,7 +2162,7 @@ class HistoryResyncCoordinator
                         discoveredLatestMessageTime = targetSpec.latestMessageTime,
                         session = session,
                         allowConcurrent = allowConcurrent,
-                        paceFetch = if (automaticBackfill) null else paceFetch,
+                        paceOverflow = paceOverflow,
                     )
                 } catch (_: BackfillPolicyStopped) {
                     return TargetOutcome(policyDeferred = true)
@@ -2289,7 +2316,7 @@ class HistoryResyncCoordinator
             allowConcurrent: Boolean = false,
             preserveUnread: Boolean = false,
             onSyncing: (() -> Unit)? = null,
-            paceFetch: (suspend () -> Boolean)? = null,
+            paceOverflow: (suspend () -> Boolean)? = null,
         ): WorkResult {
             fun needsFetch(room: BufferEntity): Boolean =
                 !room.dismissed ||
@@ -2301,7 +2328,7 @@ class HistoryResyncCoordinator
             val buffers = db.bufferDao()
             var room = buffers.observeById(bufferId) ?: throw StaleConnectionException()
             if (!needsFetch(room)) return WorkResult()
-            if (paceFetch?.invoke() == true) {
+            if (paceOverflow?.invoke() == true) {
                 room = buffers.observeById(bufferId) ?: throw StaleConnectionException()
                 if (!needsFetch(room)) return WorkResult()
             }
@@ -2313,7 +2340,7 @@ class HistoryResyncCoordinator
                     room.historyDiscardedThroughTime,
                 ).takeIf { it.msgid != null || it.serverTime != null }
             val requestLimit = minOf(source.pageLimit(), RECENT_PAGE_SIZE)
-            if (paceFetch != null && !isCurrent()) throw StaleConnectionException()
+            if (paceOverflow != null && !isCurrent()) throw StaleConnectionException()
             // Everything above can settle this target without a round trip, so only announce Syncing
             // once a request is genuinely about to go on the wire.
             session?.syncing(bufferId)
@@ -2763,5 +2790,8 @@ class HistoryResyncCoordinator
 
             /** Delay before each backfill per-target newest-page seed. */
             const val BACKFILL_SEED_PACE_MS = 500L
+
+            /** Minimum spacing between reconnect overflow requests for successive targets. */
+            const val OVERFLOW_REQUEST_PACE_MS = 500L
         }
     }

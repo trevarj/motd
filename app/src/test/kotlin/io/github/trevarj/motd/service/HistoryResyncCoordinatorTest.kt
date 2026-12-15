@@ -5700,7 +5700,12 @@ class HistoryResyncCoordinatorTest {
         }
 
     @Test
-    fun waveTwoSweepsTheOverflowSequentiallyAfterTheVisibleWave() =
+    fun waveTwoSweepsTheOverflowSequentiallyAfterTheVisibleWave() = assertOverflowPacing(firstRequestMs = 125)
+
+    @Test
+    fun waveTwoDoesNotAddAWaitAfterAnOverflowRequestLongerThanThePace() = assertOverflowPacing(firstRequestMs = 750)
+
+    private fun assertOverflowPacing(firstRequestMs: Long) =
         runTest {
             coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, this, settingsRepository = settingsRepository)
             val names = (1..WAVE_ONE_LIMIT + 3).map { "#chan$it" }
@@ -5724,7 +5729,7 @@ class HistoryResyncCoordinatorTest {
                             if (request.target in overflow) {
                                 overflowStartedAt[request.target] = testScheduler.currentTime
                                 if (request.target == overflow.first()) {
-                                    delay(125)
+                                    delay(firstRequestMs)
                                     firstOverflowRespondedAt.complete(testScheduler.currentTime)
                                 }
                             }
@@ -5742,11 +5747,13 @@ class HistoryResyncCoordinatorTest {
                     openTargets(ids.zip(names)),
                     source,
                     onCatchUpConverged = { convergedAt.complete(testScheduler.currentTime) },
+                    overflowTimeSource = testScheduler.timeSource,
                 )
             assertEquals(HistoryResyncState.Updated(names.size), result)
-            val pace = HistoryResyncCoordinator.BACKFILL_SEED_PACE_MS
-            assertEquals(convergedAt.getCompleted(), overflowStartedAt.getValue(overflow[0]))
-            assertEquals(firstOverflowRespondedAt.getCompleted() + pace, overflowStartedAt.getValue(overflow[1]))
+            val pace = HistoryResyncCoordinator.OVERFLOW_REQUEST_PACE_MS
+            val firstStart = overflowStartedAt.getValue(overflow[0])
+            assertEquals(convergedAt.getCompleted(), firstStart)
+            assertEquals(maxOf(firstStart + pace, firstOverflowRespondedAt.getCompleted()), overflowStartedAt.getValue(overflow[1]))
             assertEquals(overflowStartedAt.getValue(overflow[1]) + pace, overflowStartedAt.getValue(overflow[2]))
 
             val fetched =
@@ -5803,10 +5810,19 @@ class HistoryResyncCoordinatorTest {
             }
 
         val current = AtomicBoolean(true)
-        val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source, isCurrent = current::get) }
+        val pass =
+            async {
+                coordinator.resyncNetwork(
+                    networkId,
+                    openTargets(ids.zip(names)),
+                    source,
+                    isCurrent = current::get,
+                    overflowTimeSource = testScheduler.timeSource,
+                )
+            }
         try {
             firstOverflowStarted.await()
-            advanceTimeBy(HistoryResyncCoordinator.BACKFILL_SEED_PACE_MS / 2)
+            advanceTimeBy(HistoryResyncCoordinator.OVERFLOW_REQUEST_PACE_MS / 2)
             assertEquals(900_000L, db.messageDao().latestBoundary(ids[WAVE_ONE_LIMIT])?.serverTime)
             if (cancel) {
                 ownedJob.cancelAndJoin()
@@ -5880,9 +5896,18 @@ class HistoryResyncCoordinatorTest {
                 }
 
             val current = AtomicBoolean(true)
-            val interrupted = async { coordinator.resyncNetwork(networkId, openBuffers, source, isCurrent = current::get) }
+            val interrupted =
+                async {
+                    coordinator.resyncNetwork(
+                        networkId,
+                        openBuffers,
+                        source,
+                        isCurrent = current::get,
+                        overflowTimeSource = testScheduler.timeSource,
+                    )
+                }
             firstOverflowStarted.await()
-            advanceTimeBy(HistoryResyncCoordinator.BACKFILL_SEED_PACE_MS / 2)
+            advanceTimeBy(HistoryResyncCoordinator.OVERFLOW_REQUEST_PACE_MS / 2)
             assertEquals(advertised.getValue(firstOverflow), db.messageDao().latestBoundary(ids[WAVE_ONE_LIMIT])?.serverTime)
             current.set(false)
             assertEquals(HistoryResyncState.Failed("Connection changed; try again"), interrupted.await())
