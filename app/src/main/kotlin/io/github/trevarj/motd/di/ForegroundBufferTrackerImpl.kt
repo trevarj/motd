@@ -7,18 +7,31 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Trivial [ForegroundBufferTracker]: a single [MutableStateFlow] holding the bufferId currently
- * visible in the UI. Set by [io.github.trevarj.motd.ui.chat.ChatViewModel], read by the
- * notification-suppression logic. Replaces WP1's stub.
- */
+/** Tracks actual chat visibility separately from the launch target used to prioritize history. */
 @Singleton
 class ForegroundBufferTrackerImpl
     @Inject
     constructor() : ForegroundBufferTracker {
         private val _foreground = MutableStateFlow<Long?>(null)
         private var owner: Any? = null
+        private var historyOpenOwner: Any? = null
+        private var pendingHistoryOpenTargetId: Long? = null
         override val foregroundBufferId: StateFlow<Long?> = _foreground.asStateFlow()
+
+        @get:Synchronized
+        override val historyOpenTargetId: Long?
+            get() = pendingHistoryOpenTargetId
+
+        @Synchronized
+        internal fun setHistoryOpenTarget(
+            owner: Any,
+            bufferId: Long?,
+        ) {
+            if (bufferId == null && historyOpenOwner !== owner) return
+            val pendingId = bufferId?.takeUnless { it == _foreground.value }
+            historyOpenOwner = owner.takeIf { pendingId != null }
+            pendingHistoryOpenTargetId = pendingId
+        }
 
         @Synchronized
         override fun set(
@@ -26,6 +39,10 @@ class ForegroundBufferTrackerImpl
             bufferId: Long?,
         ) {
             if (bufferId == null && this.owner !== owner) return
+            if (bufferId != null && (this.owner !== owner || bufferId == pendingHistoryOpenTargetId)) {
+                historyOpenOwner = null
+                pendingHistoryOpenTargetId = null
+            }
             this.owner = owner.takeIf { bufferId != null }
             _foreground.value = bufferId
         }

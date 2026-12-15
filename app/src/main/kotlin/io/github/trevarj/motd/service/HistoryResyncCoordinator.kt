@@ -338,7 +338,8 @@ class HistoryResyncCoordinator
             val inserted: Int,
             val status: WorkStatus,
             val retryRecommended: Boolean,
-            val policyDeferred: Boolean = false,
+            val earliestRetryableTime: Long?,
+            val policyDeferred: Boolean,
         )
 
         /** One target's contribution to a pass; skips and refused targets contribute the neutral value. */
@@ -1393,10 +1394,15 @@ class HistoryResyncCoordinator
                             }
                         val mergedTargets = mergeSyncTargets(openBuffers, discovery.targets, source)
                         val candidates = classifyTargets(mergedTargets, source)
+                        val openingBufferId =
+                            foregroundBuffers.historyOpenTargetId?.let { roomId ->
+                                db.bufferDao().canonicalId(roomId)
+                            }
                         val plan =
                             planCatchUpWaves(
                                 candidates = candidates,
                                 foregroundBufferId = foregroundBuffers.foregroundBufferId.value,
+                                openingBufferId = openingBufferId,
                             )
                         // A room discovery proved is already current gets no request and no spinner. Settling it
                         // up front is what stops a quiet account's reconnect from painting the whole list as
@@ -1421,34 +1427,31 @@ class HistoryResyncCoordinator
                                 session = session,
                             )
                         val status = discovery.status.merge(targetPass.status)
-                        // The watermark bounds the next pass's TARGETS window, so only DISCOVERY decides it:
-                        // per-target message gaps are owned by room cursors and durable gaps, and on an active
-                        // account some target is always mid-catch-up — gating on targetPass starved the
-                        // watermark forever, re-running full-window discovery on every reconnect. The
-                        // unproven-tie incompleteness still enumerated the whole window (only the proof is
-                        // missing) and TARGETS_FUZZ_MS absorbs same-timestamp stragglers, so it advances too;
-                        // hard discovery failures (unusable boundary, saturated tie) still preserve.
-                        // A narrower manual window proves nothing about the time it skipped.
+                        // Only discovery proves coverage. An unproven tie still enumerated the window;
+                        // a hard discovery failure or narrower manual window proves nothing about the
+                        // interval it skipped. Ordinary message gaps belong to the per-room cursors.
                         val discoveryComplete =
                             discovery.status == WorkStatus.Complete ||
                                 (discovery.status as? WorkStatus.Incomplete)?.unprovenTieOnly == true
                         val covered = lower <= automaticLower && discoveryComplete
-                        if (!isCurrent()) throw StaleConnectionException()
-                        val checkpoint = discovery.checkpoint?.coerceAtLeast(previousSync ?: Long.MIN_VALUE) ?: previousSync
-                        // Null drops an invalid legacy value once covered discovery finds no eligible
-                        // timestamp. Compare against what this pass read, not a successor's write.
-                        if (
-                            covered && checkpoint != storedSync &&
-                            !syncPrefs.compareAndSetLastSuccessfulSync(networkId, storedSync, checkpoint)
-                        ) {
-                            throw StaleConnectionException()
-                        }
+                        val fullCheckpoint = discovery.checkpoint?.coerceAtLeast(previousSync ?: Long.MIN_VALUE) ?: previousSync
+                        val visibleCheckpoint =
+                            boundDiscoveryCheckpoint(fullCheckpoint, previousSync, targetPass.earliestRetryableTime)
+                        val earlyCheckpoint =
+                            if (covered) {
+                                val oldestOverflow =
+                                    plan.waveTwo.fold<SyncTarget, Long?>(null) { oldest, target ->
+                                        earliestAdvertisement(oldest, target.latestMessageTime)
+                                    }
+                                boundDiscoveryCheckpoint(visibleCheckpoint, previousSync, oldestOverflow)
+                            } else {
+                                storedSync
+                            }
+                        advanceDiscoveryCheckpoint(networkId, storedSync, earlyCheckpoint, isCurrent)
                         currentCoroutineContext().ensureActive()
                         if (!isCurrent()) throw StaleConnectionException()
-                        // Strictly after the watermark, and deliberately: wave two is a paced sweep that can run
-                        // for as long as the account has rooms, and the next reconnect's discovery window must
-                        // not be held open behind it. The caller's entry gate is handed back on the same
-                        // boundary and for the same reason.
+                        // Hand back the entry gate before the paced sweep. The early watermark makes
+                        // progress now but keeps unswept advertisements in the next discovery window.
                         val waveOneState =
                             status.toState(
                                 targetPass.inserted,
@@ -1456,28 +1459,27 @@ class HistoryResyncCoordinator
                             )
                         val waveOneConverged = !waveOneState.isRetryableCatchUpFailure()
                         if (waveOneConverged) onCatchUpConverged?.invoke()
-                        // The sweep rides that same boundary: a retryable wave one is about to re-run this whole
-                        // pass, and pacing the overflow in front of that retry delays the one timeline the reader
-                        // is actually looking at by the length of the sweep. The overflow keeps its chat-list cue
-                        // either way — discovery did not re-advertise it, so nothing retires it — and is seeded by
-                        // the attempt that converges, by opening the chat, or by the paced backfill.
+                        // A retryable visible wave will rerun this pass. Don't delay that retry behind
+                        // work the reader isn't looking at.
                         val overflow =
-                            if (waveOneConverged) {
+                            if (waveOneConverged && plan.waveTwo.isNotEmpty()) {
                                 sweepWaveTwo(networkId, plan.waveTwo, source, isCurrent, previousSync != null)
                             } else {
-                                0
+                                null
                             }
+                        if (covered && overflow != null) {
+                            val settledCheckpoint =
+                                boundDiscoveryCheckpoint(visibleCheckpoint, previousSync, overflow.earliestRetryableTime)
+                            advanceDiscoveryCheckpoint(networkId, earlyCheckpoint, settledCheckpoint, isCurrent)
+                        }
                         if (!isCurrent()) throw StaleConnectionException()
-                        if (covered && (checkpoint != null || targetPass.inserted + overflow > 0)) {
+                        val inserted = targetPass.inserted + (overflow?.inserted ?: 0)
+                        if (covered && (fullCheckpoint != null || inserted > 0)) {
                             pruner.schedule(networkId)
                         }
-                        // Wave two contributes what it inserted and nothing else. Its status must not reach
-                        // `retryRecommended`: a silent background sweep that reports "retry the whole pass"
-                        // would re-run full discovery for work the user never saw.
-                        status.toState(
-                            targetPass.inserted + overflow,
-                            retryRecommended = targetPass.retryRecommended,
-                        )
+                        // Wave two affects the checkpoint but not the visible retry decision: it is
+                        // silent work, rediscovered on a later pass rather than restarting this one.
+                        status.toState(inserted, retryRecommended = targetPass.retryRecommended)
                     } catch (_: TimeoutCancellationException) {
                         HistoryResyncState.Failed("History refresh timed out")
                     } catch (cancelled: CancellationException) {
@@ -1542,6 +1544,42 @@ class HistoryResyncCoordinator
                 is HistoryResyncState.Failed -> true
                 else -> false
             }
+
+        private fun earliestAdvertisement(
+            first: Long?,
+            second: Long?,
+        ): Long? =
+            when {
+                first == null -> second
+                second == null -> first
+                else -> minOf(first, second)
+            }
+
+        private fun boundDiscoveryCheckpoint(
+            checkpoint: Long?,
+            previousSync: Long?,
+            unfinishedTime: Long?,
+        ): Long? {
+            if (checkpoint == null || unfinishedTime == null) return checkpoint
+            // The next TARGETS lower bound is exclusive: checkpoint minus fuzz must be < this time.
+            val overlap = TARGETS_FUZZ_MS - 1
+            val limit = unfinishedTime.coerceAtMost(Long.MAX_VALUE - overlap) + overlap
+            return checkpoint.coerceAtMost(limit).coerceAtLeast(previousSync ?: Long.MIN_VALUE)
+        }
+
+        private suspend fun advanceDiscoveryCheckpoint(
+            networkId: Long,
+            expected: Long?,
+            checkpoint: Long?,
+            isCurrent: () -> Boolean,
+        ) {
+            currentCoroutineContext().ensureActive()
+            if (!isCurrent()) throw StaleConnectionException()
+            // Null drops an invalid legacy value after covered discovery finds no eligible timestamp.
+            if (checkpoint != expected && !syncPrefs.compareAndSetLastSuccessfulSync(networkId, expected, checkpoint)) {
+                throw StaleConnectionException()
+            }
+        }
 
         /**
          * Enumerate the complete TARGETS interval before the network cursor is advanced. TARGETS has
@@ -1756,9 +1794,8 @@ class HistoryResyncCoordinator
                         )
                     }
             }
-            // Read at sort time, not at pass start: every catch-up retry attempt re-sorts, so switching
-            // chats mid-backoff re-prioritizes the newly visible conversation. The FIFO fan-out admits
-            // in launch order, so this ordering decides who is in the first wave of requests.
+            // Read at sort time, not at pass start: switching chats mid-backoff re-prioritizes the
+            // newly visible conversation on the next attempt.
             return targets.values.sortedWith(catchUpOrder(foregroundBuffers.foregroundBufferId.value))
         }
 
@@ -1882,8 +1919,7 @@ class HistoryResyncCoordinator
             source: HistorySource,
             isCurrent: () -> Boolean,
             hasDiscoveryWatermark: Boolean,
-        ): Int {
-            if (targets.isEmpty()) return 0
+        ): TargetPass {
             diagnostics.record("history", "catch_up_wave_two_started") {
                 mapOf("network_id" to networkId, "targets" to targets.size)
             }
@@ -1896,7 +1932,7 @@ class HistoryResyncCoordinator
                 session = null,
                 paceBetweenTargetsMs = BACKFILL_SEED_PACE_MS,
                 paceFirstFetch = false,
-            ).inserted
+            )
         }
 
         private suspend fun syncTargets(
@@ -1918,73 +1954,93 @@ class HistoryResyncCoordinator
                     is HistoryAvailability.Ready -> availability
                 }
             if (!isCurrent()) throw StaleConnectionException()
-            val outcomes =
-                if (ready.supportsConcurrentRequests && paceBetweenTargetsMs == 0L) {
-                    // Bounded fan-out: labeled-response correlates concurrent CHATHISTORY, so a reconnect
-                    // pass may keep several targets on the wire. The coordinator-side permit is
-                    // load-bearing: a fetch's timeout starts when it is CALLED and includes gate wait, so
-                    // launching every target's fetch at once would start every timeout clock at once and
-                    // mass-expire the tail of a large pass. The width adapts to what the server keeps up
-                    // with, and admission is FIFO, so the ordering [mergeSyncTargets] chose survives.
-                    val fanOut = AdaptiveFanOut()
-                    val nextIndex = AtomicInteger()
-                    val ordered = arrayOfNulls<TargetOutcome>(targets.size)
-                    coroutineScope {
-                        List(minOf(targets.size, HistoryPageLoader.MAX_CONCURRENT_WIRE_REQUESTS)) {
-                            async {
-                                while (true) {
-                                    val claimed =
-                                        fanOut.withSlot {
-                                            val index = nextIndex.getAndIncrement()
-                                            if (index >= targets.size) {
-                                                null
-                                            } else {
-                                                index to
-                                                    syncOneTarget(
-                                                        networkId = networkId,
-                                                        targetSpec = targets[index],
-                                                        source = source,
-                                                        isCurrent = isCurrent,
-                                                        hasDiscoveryWatermark = hasDiscoveryWatermark,
-                                                        session = session,
-                                                        allowConcurrent = true,
-                                                        fanOut = fanOut,
-                                                        automaticBackfill = automaticBackfill,
-                                                    )
-                                            }
-                                        } ?: break
-                                    ordered[claimed.first] = claimed.second
-                                }
+            var inserted = 0
+            var status: WorkStatus = WorkStatus.Complete
+            var retryRecommended = false
+            var earliestRetryableTime: Long? = null
+            var policyDeferred = false
+
+            fun recordOutcome(
+                target: SyncTarget,
+                outcome: TargetOutcome,
+            ) {
+                inserted += outcome.inserted
+                status = status.merge(outcome.status)
+                policyDeferred = policyDeferred || outcome.policyDeferred
+                if (outcome.retryRecommended) {
+                    retryRecommended = true
+                    earliestRetryableTime = earliestAdvertisement(earliestRetryableTime, target.latestMessageTime)
+                }
+            }
+
+            if (ready.supportsConcurrentRequests && paceBetweenTargetsMs == 0L) {
+                // Bounded fan-out: labeled-response correlates concurrent CHATHISTORY, so a reconnect
+                // pass may keep several targets on the wire. The coordinator-side permit is
+                // load-bearing: a fetch's timeout starts when it is CALLED and includes gate wait, so
+                // launching every target's fetch at once would start every timeout clock at once and
+                // mass-expire the tail of a large pass. The width adapts to what the server keeps up
+                // with, and FIFO admission preserves the order of the wave.
+                val fanOut = AdaptiveFanOut()
+                val nextIndex = AtomicInteger()
+                val ordered = arrayOfNulls<TargetOutcome>(targets.size)
+                coroutineScope {
+                    List(minOf(targets.size, HistoryPageLoader.MAX_CONCURRENT_WIRE_REQUESTS)) {
+                        async {
+                            while (true) {
+                                val claimed =
+                                    fanOut.withSlot {
+                                        val index = nextIndex.getAndIncrement()
+                                        if (index >= targets.size) {
+                                            null
+                                        } else {
+                                            index to
+                                                syncOneTarget(
+                                                    networkId = networkId,
+                                                    targetSpec = targets[index],
+                                                    source = source,
+                                                    isCurrent = isCurrent,
+                                                    hasDiscoveryWatermark = hasDiscoveryWatermark,
+                                                    session = session,
+                                                    allowConcurrent = true,
+                                                    fanOut = fanOut,
+                                                    automaticBackfill = automaticBackfill,
+                                                )
+                                        }
+                                    } ?: break
+                                ordered[claimed.first] = claimed.second
                             }
-                        }.awaitAll()
-                    }
-                    ordered.mapIndexed { index, outcome ->
-                        checkNotNull(outcome) { "history target $index did not settle" }
-                    }
-                } else {
-                    // Strictly sequential: connections without labeled-response, and the paced sweeps
-                    // and backfill seeds, keep today's one-at-a-time order.
-                    var paceNextFetch = paceFirstFetch
-                    val paceFetch: (suspend () -> Boolean)? =
-                        if (paceBetweenTargetsMs > 0) {
-                            {
-                                val waited = paceNextFetch
-                                if (waited) {
-                                    delay(paceBetweenTargetsMs)
-                                } else {
-                                    currentCoroutineContext().ensureActive()
-                                    paceNextFetch = true
-                                }
-                                if (!isCurrent()) throw StaleConnectionException()
-                                waited
-                            }
-                        } else {
-                            null
                         }
-                    targets.map { targetSpec ->
+                    }.awaitAll()
+                }
+                // Fold in wave order so the first Incomplete reason stays deterministic.
+                ordered.forEachIndexed { index, outcome ->
+                    recordOutcome(targets[index], checkNotNull(outcome) { "history target $index did not settle" })
+                }
+            } else {
+                // Strictly sequential: connections without labeled-response, and the paced sweeps
+                // and backfill seeds, keep today's one-at-a-time order.
+                var paceNextFetch = paceFirstFetch
+                val paceFetch: (suspend () -> Boolean)? =
+                    if (paceBetweenTargetsMs > 0) {
+                        {
+                            val waited = paceNextFetch
+                            if (waited) {
+                                delay(paceBetweenTargetsMs)
+                            } else {
+                                currentCoroutineContext().ensureActive()
+                                paceNextFetch = true
+                            }
+                            if (!isCurrent()) throw StaleConnectionException()
+                            waited
+                        }
+                    } else {
+                        null
+                    }
+                for (target in targets) {
+                    val outcome =
                         syncOneTarget(
                             networkId = networkId,
-                            targetSpec = targetSpec,
+                            targetSpec = target,
                             source = source,
                             isCurrent = isCurrent,
                             hasDiscoveryWatermark = hasDiscoveryWatermark,
@@ -1993,18 +2049,10 @@ class HistoryResyncCoordinator
                             paceFetch = paceFetch,
                             automaticBackfill = automaticBackfill,
                         )
-                    }
+                    recordOutcome(target, outcome)
                 }
-            // Fold in list order so the first Incomplete reason (newest-first) stays deterministic.
-            return TargetPass(
-                inserted = outcomes.sumOf { it.inserted },
-                status =
-                    outcomes.fold(WorkStatus.Complete as WorkStatus) { acc, outcome ->
-                        acc.merge(outcome.status)
-                    },
-                retryRecommended = outcomes.any { it.retryRecommended },
-                policyDeferred = outcomes.any { it.policyDeferred },
-            )
+            }
+            return TargetPass(inserted, status, retryRecommended, earliestRetryableTime, policyDeferred)
         }
 
         /**

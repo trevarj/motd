@@ -2447,10 +2447,8 @@ class HistoryResyncCoordinatorTest {
     @Test
     fun incompleteTargetPassStillAdvancesTheDiscoveryWatermark() =
         runTest {
-            // The watermark bounds TARGETS discovery only; a per-target message-level incompleteness
-            // must not starve it (an active account always has some target mid-catch-up). Hard
-            // discovery failures preserving the watermark are pinned by
-            // [saturatedTargetsTimestampTieReturnsIncompleteWithoutWatermark].
+            // A retryable room inside the timestamp overlap still gets rediscovered after the
+            // watermark advances; an active account needn't replay the whole discovery window.
             processor.process(networkId, message("seed", 100))
             syncPrefs.setLastSuccessfulSync(networkId, 1_000)
             val source =
@@ -5489,13 +5487,14 @@ class HistoryResyncCoordinatorTest {
     private suspend fun seedCursor(
         roomId: Long = bufferId,
         newestServerTime: Long,
+        msgid: String = "seeded",
     ) {
         db.historyCursorDao().upsert(
             HistoryCursorEntity(
                 roomId = roomId,
-                newestMsgid = "seeded",
+                newestMsgid = msgid,
                 newestServerTime = newestServerTime,
-                oldestMsgid = "seeded",
+                oldestMsgid = msgid,
                 oldestServerTime = newestServerTime,
             ),
         )
@@ -5830,69 +5829,216 @@ class HistoryResyncCoordinatorTest {
     }
 
     @Test
-    fun theWatermarkAdvancesBeforeThePacedSweepRuns() =
+    fun reconnectRediscoversUnfinishedOverflowAfterInterruption() =
         runTest {
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, this, settingsRepository = settingsRepository)
             val names = (1..WAVE_ONE_LIMIT + 2).map { "#chan$it" }
             val ids = insertChannels(names)
-            // Room persistence resumes on its own executor, so the pass's requests can be observed from
-            // more than one thread; the counter and the sample have to survive that.
-            val fetches = AtomicInteger()
-            val watermarkAtSweep = CompletableDeferred<Long?>()
+            val openBuffers = openTargets(ids.zip(names))
+            val seedTime = 100_000L
+            val newestTime = 900_000L
+            val advertised = names.mapIndexed { index, name -> name to (newestTime - index * 20_000L) }.toMap()
+            val firstOverflow = names[WAVE_ONE_LIMIT]
+            val unfinished = names.last()
+            val unfinishedId = ids.last()
+            val unfinishedTime = advertised.getValue(unfinished)
+            val unfinishedMsgid = "tail-$unfinished"
+
+            ids.zip(names).forEach { (id, name) ->
+                val seedMsgid = "seed-$name"
+                processor.process(networkId, message(seedMsgid, seedTime, target = name))
+                seedCursor(id, newestServerTime = seedTime, msgid = seedMsgid)
+            }
+            syncPrefs.setLastSuccessfulSync(networkId, seedTime)
+
+            val firstOverflowStarted = CompletableDeferred<Unit>()
             val source =
                 FakeSource(supportsConcurrent = true) { request ->
                     when (request.subcommand) {
                         ChatHistoryRequest.Subcommand.TARGETS -> {
+                            val lower = requireNotNull(request.bound2).timestampBoundMillis()
+                            val upper = requireNotNull(request.bound1).timestampBoundMillis()
                             FakeResponse(
-                                targets = names.mapIndexed { index, name -> name to (900_000L - index * 1_000) },
+                                targets = advertised.toList().filter { (_, time) -> time > lower && time < upper },
+                                endOfHistory = true,
+                            )
+                        }
+
+                        ChatHistoryRequest.Subcommand.LATEST -> {
+                            val target = request.target
+                            if (target == firstOverflow) firstOverflowStarted.complete(Unit)
+                            FakeResponse(
+                                events = listOf(message("tail-$target", advertised.getValue(target), target = target)),
                                 endOfHistory = true,
                             )
                         }
 
                         else -> {
-                            if (fetches.incrementAndGet() > WAVE_ONE_LIMIT) {
-                                watermarkAtSweep.complete(syncPrefs.lastSuccessfulSync(networkId))
-                            }
-                            FakeResponse(
-                                listOf(message("m-${request.target}", 900_000, target = request.target)),
-                                endOfHistory = true,
-                            )
+                            error("unexpected ${request.subcommand}")
                         }
                     }
                 }
 
-            val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source) }
-            advanceTimeBy(HistoryResyncCoordinator.BACKFILL_SEED_PACE_MS * (names.size + 1))
-            pass.await()
+            val current = AtomicBoolean(true)
+            val interrupted = async { coordinator.resyncNetwork(networkId, openBuffers, source, isCurrent = current::get) }
+            firstOverflowStarted.await()
+            advanceTimeBy(HistoryResyncCoordinator.BACKFILL_SEED_PACE_MS / 2)
+            assertEquals(advertised.getValue(firstOverflow), db.messageDao().latestBoundary(ids[WAVE_ONE_LIMIT])?.serverTime)
+            current.set(false)
+            assertEquals(HistoryResyncState.Failed("Connection changed; try again"), interrupted.await())
 
-            // The next reconnect's discovery window must not be held open behind a sweep that can run
-            // for as long as the account has rooms.
-            assertEquals(names.size, fetches.get())
-            assertEquals(900_000L, watermarkAtSweep.await())
+            assertEquals(unfinishedTime + HistoryResyncCoordinator.TARGETS_FUZZ_MS - 1, syncPrefs.lastSuccessfulSync(networkId))
+            assertEquals(seedTime, db.historyCursorDao().byRoom(unfinishedId)?.newestServerTime)
+            assertEquals(listOf("seed-$unfinished"), rows(unfinishedId).map { it.msgid })
+            assertFalse(source.requests.any { it.target == unfinished })
+
+            suspend fun unfinishedTailTimes() = rows(unfinishedId).filter { it.msgid == unfinishedMsgid }.map { it.serverTime }
+
+            val requestsBeforeResume = source.requests.size
+            assertEquals(HistoryResyncState.Updated(1), coordinator.resyncNetwork(networkId, openBuffers, source))
+            val resumeRequests = source.requests.drop(requestsBeforeResume)
+            val resumedDiscovery = resumeRequests.single { it.subcommand == ChatHistoryRequest.Subcommand.TARGETS }
+            val resumedLower = requireNotNull(resumedDiscovery.bound2).timestampBoundMillis()
+            assertEquals(unfinishedTime - 1, resumedLower)
+            assertEquals(listOf(unfinishedTime), unfinishedTailTimes())
+            assertEquals(unfinished, resumeRequests.single { it.subcommand == ChatHistoryRequest.Subcommand.LATEST }.target)
+            assertEquals(unfinishedTime, db.historyCursorDao().byRoom(unfinishedId)?.newestServerTime)
+            assertEquals(newestTime, syncPrefs.lastSuccessfulSync(networkId))
+
+            val requestsBeforeUnchanged = source.requests.size
+            assertEquals(HistoryResyncState.UpToDate, coordinator.resyncNetwork(networkId, openBuffers, source))
+            assertFalse(source.requests.drop(requestsBeforeUnchanged).any { it.target == unfinished })
+            assertEquals(listOf(unfinishedTime), unfinishedTailTimes())
         }
+
+    @Test
+    fun overflowRetryKeepsOnlyTheRetryableAdvertisementInTheDiscoveryWindow() =
+        runTest {
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, this, settingsRepository = settingsRepository)
+            val names = (1..WAVE_ONE_LIMIT + 2).map { "#chan$it" }
+            val ids = insertChannels(names)
+            val openBuffers = openTargets(ids.zip(names))
+            val newestTime = 900_000L
+            val advertised = names.mapIndexed { index, name -> name to (newestTime - index * 20_000L) }.toMap()
+            val retryTarget = names[WAVE_ONE_LIMIT]
+            val retryTime = advertised.getValue(retryTarget)
+            val refusedTarget = names.last()
+            // Give the refused room a cursor so only rediscovery could make it eligible on the next pass.
+            seedCursor(ids.last(), newestServerTime = 100_000L)
+            syncPrefs.setLastSuccessfulSync(networkId, 100_000L)
+            var replayCaughtUp = false
+            val source =
+                FakeSource { request ->
+                    when (request.subcommand) {
+                        ChatHistoryRequest.Subcommand.TARGETS -> {
+                            val lower = requireNotNull(request.bound2).timestampBoundMillis()
+                            FakeResponse(targets = advertised.toList().filter { it.second > lower }, endOfHistory = true)
+                        }
+
+                        ChatHistoryRequest.Subcommand.LATEST -> {
+                            val target = request.target
+                            if (target == refusedTarget) {
+                                throw IrcCommandException("CHATHISTORY", "MESSAGE_ERROR", "Could not retrieve history")
+                            }
+                            val time = advertised.getValue(target)
+                            val eventTime = if (target == retryTarget && !replayCaughtUp) time - 10_000L else time
+                            FakeResponse(listOf(message("m-$target-$eventTime", eventTime, target = target)), endOfHistory = true)
+                        }
+
+                        else -> {
+                            error("Unexpected history request: $request")
+                        }
+                    }
+                }
+
+            assertEquals(HistoryResyncState.Updated(names.size - 1), coordinator.resyncNetwork(networkId, openBuffers, source))
+            assertTrue(source.requests.any { it.target == refusedTarget })
+            assertEquals(retryTime + HistoryResyncCoordinator.TARGETS_FUZZ_MS - 1, syncPrefs.lastSuccessfulSync(networkId))
+
+            replayCaughtUp = true
+            source.requests.clear()
+            assertEquals(HistoryResyncState.Updated(1), coordinator.resyncNetwork(networkId, openBuffers, source))
+            val request = source.requests.single { it.subcommand == ChatHistoryRequest.Subcommand.TARGETS }
+            assertEquals(retryTime - 1, requireNotNull(request.bound2).timestampBoundMillis())
+            assertEquals(retryTarget, source.requests.single { it.subcommand == ChatHistoryRequest.Subcommand.LATEST }.target)
+            assertEquals(retryTime, db.historyCursorDao().byRoom(ids[WAVE_ONE_LIMIT])?.newestServerTime)
+            assertEquals(newestTime, syncPrefs.lastSuccessfulSync(networkId))
+        }
+
+    @Test
+    fun theWatermarkAdvancesInTwoPhasesAroundThePacedSweep() = runTest { assertCheckpointAroundSweep() }
+
+    @Test
+    fun theSettledSweepCannotOverwriteASuccessorCheckpoint() = runTest { assertCheckpointAroundSweep(successor = 950_000L) }
+
+    private suspend fun TestScope.assertCheckpointAroundSweep(successor: Long? = null) {
+        coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, this, settingsRepository = settingsRepository)
+        val names = (1..WAVE_ONE_LIMIT + 2).map { "#chan$it" }
+        val ids = insertChannels(names)
+        val newestTime = 900_000L
+        val advertised = names.mapIndexed { index, name -> name to (newestTime - index * 20_000L) }.toMap()
+        val watermarkAtSweep = CompletableDeferred<Long?>()
+        val source =
+            FakeSource(supportsConcurrent = true) { request ->
+                when (request.subcommand) {
+                    ChatHistoryRequest.Subcommand.TARGETS -> {
+                        FakeResponse(targets = advertised.toList() + ("#departed" to 100_000L), endOfHistory = true)
+                    }
+
+                    ChatHistoryRequest.Subcommand.LATEST -> {
+                        if (request.target == names[WAVE_ONE_LIMIT]) {
+                            watermarkAtSweep.complete(syncPrefs.lastSuccessfulSync(networkId))
+                            if (successor != null) syncPrefs.setLastSuccessfulSync(networkId, successor)
+                        }
+                        val time = advertised.getValue(request.target)
+                        FakeResponse(listOf(message("m-${request.target}", time, target = request.target)), endOfHistory = true)
+                    }
+
+                    else -> {
+                        error("Unexpected history request: $request")
+                    }
+                }
+            }
+
+        val result = coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source)
+        val oldestOverflow = advertised.getValue(names.last())
+        assertEquals(oldestOverflow + HistoryResyncCoordinator.TARGETS_FUZZ_MS - 1, watermarkAtSweep.await())
+        if (successor == null) {
+            assertEquals(HistoryResyncState.Updated(names.size), result)
+            assertEquals(newestTime, syncPrefs.lastSuccessfulSync(networkId))
+        } else {
+            assertEquals(HistoryResyncState.Failed("Connection changed; try again"), result)
+            assertEquals(successor, syncPrefs.lastSuccessfulSync(networkId))
+        }
+    }
 
     @Test
     fun aRetryableVisibleWaveSkipsThePacedSweep() =
         runTest {
             val names = (1..WAVE_ONE_LIMIT + 2).map { "#chan$it" }
             val ids = insertChannels(names)
+            val retryTarget = names.last()
+            val advertised = names.mapIndexed { index, name -> name to (900_000L - index * 20_000L) }.toMap()
+            val openBuffers = ids.zip(names).map { (id, name) -> OpenBufferTarget(id, name, pinned = name == retryTarget) }
+            syncPrefs.setLastSuccessfulSync(networkId, 100_000L)
             val source =
                 FakeSource(supportsConcurrent = true) { request ->
                     when (request.subcommand) {
                         ChatHistoryRequest.Subcommand.TARGETS -> {
                             FakeResponse(
-                                targets = names.mapIndexed { index, name -> name to (900_000L - index * 1_000) },
+                                targets = advertised.toList(),
                                 endOfHistory = true,
                             )
                         }
 
-                        // The visible wave's first room inserts a row but still lands below what discovery
+                        // The pinned room inserts a row but lands below what discovery
                         // advertised, which is the pass asking to be retried rather than a dead advertisement.
                         else -> {
                             FakeResponse(
                                 listOf(
                                     message(
                                         "m-${request.target}",
-                                        if (request.target == names.first()) 800_000 else 900_000,
+                                        if (request.target == retryTarget) 600_000 else advertised.getValue(request.target),
                                         target = request.target,
                                     ),
                                 ),
@@ -5907,7 +6053,7 @@ class HistoryResyncCoordinatorTest {
                 async {
                     coordinator.resyncNetwork(
                         networkId,
-                        openTargets(ids.zip(names)),
+                        openBuffers,
                         source,
                         onCatchUpConverged = { converged = true },
                     )
@@ -5925,7 +6071,11 @@ class HistoryResyncCoordinatorTest {
             // The retry is about to re-run this whole pass; pacing the overflow in front of it would
             // delay the one timeline the reader is looking at by the length of the sweep.
             assertEquals(WAVE_ONE_LIMIT, fetched.size)
-            assertEquals(emptyList<String>(), fetched.filter { it in names.drop(WAVE_ONE_LIMIT) })
+            assertEquals((listOf(retryTarget) + names.take(WAVE_ONE_LIMIT - 1)).toSet(), fetched.toSet())
+            assertEquals(
+                advertised.getValue(retryTarget) + HistoryResyncCoordinator.TARGETS_FUZZ_MS - 1,
+                syncPrefs.lastSuccessfulSync(networkId),
+            )
         }
 
     @Test

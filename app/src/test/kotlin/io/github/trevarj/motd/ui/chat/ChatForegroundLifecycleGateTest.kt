@@ -45,4 +45,43 @@ class ChatForegroundLifecycleGateTest {
 
         assertNull(tracker.foregroundBufferId.value)
     }
+
+    @Test
+    fun coldOpenDoesNotAdvertiseVisibilityAndRetiresWhenChatTakesForeground() {
+        val tracker = ForegroundBufferTrackerImpl()
+        val activity = Any()
+        val chat = Any()
+
+        tracker.setHistoryOpenTarget(activity, 7L)
+
+        assertEquals(7L, tracker.historyOpenTargetId)
+        assertNull(tracker.foregroundBufferId.value)
+
+        tracker.set(chat, 8L)
+
+        assertEquals(8L, tracker.foregroundBufferId.value)
+        assertNull(tracker.historyOpenTargetId)
+    }
+
+    @Test
+    fun staleActivityClearCannotRetireNewerColdOpen() {
+        val tracker = ForegroundBufferTrackerImpl()
+        val oldActivity = Any()
+        val newActivity = Any()
+        val bubble = Any()
+
+        tracker.set(bubble, 4L)
+        tracker.setHistoryOpenTarget(oldActivity, 7L)
+        tracker.setHistoryOpenTarget(newActivity, 8L)
+        tracker.setHistoryOpenTarget(oldActivity, null)
+        tracker.set(bubble, 4L)
+
+        assertEquals(4L, tracker.foregroundBufferId.value)
+        assertEquals(8L, tracker.historyOpenTargetId)
+
+        tracker.setHistoryOpenTarget(newActivity, null)
+
+        assertEquals(4L, tracker.foregroundBufferId.value)
+        assertNull(tracker.historyOpenTargetId)
+    }
 }

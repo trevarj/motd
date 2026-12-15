@@ -457,10 +457,10 @@ interface TypingTracker {
     fun typingNicks(bufferId: Long): StateFlow<List<String>>
 }
 
-/** Buffer currently visible in the foreground UI. Set by ChatViewModel (WP7), read by the
- *  notification suppression logic (WP5). WP1 provides the trivial impl (a MutableStateFlow). */
+/** Tracks the chat visible to the user and, separately, a cold launch target for catch-up ordering. */
 interface ForegroundBufferTracker {
     val foregroundBufferId: StateFlow<Long?>
+    val historyOpenTargetId: Long? get() = null
 
     fun set(
         owner: Any,

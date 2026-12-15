@@ -45,7 +45,7 @@ class CatchUpWavePlanTest {
     }
 
     @Test
-    fun `unchanged rooms are settled instead of fetched`() {
+    fun `unchanged rooms are settled instead of fetched even if they are opening`() {
         val plan =
             planCatchUpWaves(
                 candidates =
@@ -57,6 +57,7 @@ class CatchUpWavePlanTest {
                         CatchUpCandidate(target(null, "stranger"), changed = false),
                     ),
                 foregroundBufferId = null,
+                openingBufferId = 1,
             )
 
         assertEquals(listOf("#busy"), plan.waveOne.map { it.name })
@@ -65,7 +66,7 @@ class CatchUpWavePlanTest {
     }
 
     @Test
-    fun `wave one leads with the visible chat then pinned then the most recent advertisement`() {
+    fun `changed targets prioritize visible then opening then pinned then stable recency`() {
         val plan =
             planCatchUpWaves(
                 candidates =
@@ -77,13 +78,18 @@ class CatchUpWavePlanTest {
                         // No advertisement at all (an open buffer with no cursor): it still has to be
                         // fetched, but it sorts behind everything discovery actually described.
                         CatchUpCandidate(target(5, "#unknown"), changed = true),
+                        CatchUpCandidate(target(6, "#opening", latest = 25), changed = true),
+                        CatchUpCandidate(target(7, "#also-unknown"), changed = true),
                     ),
                 foregroundBufferId = 4,
+                waveOneLimit = 2,
+                openingBufferId = 6,
             )
 
+        assertEquals(listOf("#visible", "#opening"), plan.waveOne.map { it.name })
         assertEquals(
-            listOf("#visible", "#pinned", "#newest", "#old", "#unknown"),
-            plan.waveOne.map { it.name },
+            listOf("#pinned", "#newest", "#old", "#unknown", "#also-unknown"),
+            plan.waveTwo.map { it.name },
         )
     }
 

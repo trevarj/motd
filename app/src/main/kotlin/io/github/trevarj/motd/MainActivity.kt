@@ -53,6 +53,7 @@ import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.customPalette
 import io.github.trevarj.motd.data.prefs.paletteSelection
 import io.github.trevarj.motd.data.prefs.resolveWallpaper
+import io.github.trevarj.motd.di.ForegroundBufferTrackerImpl
 import io.github.trevarj.motd.di.NotificationPermissionStatus
 import io.github.trevarj.motd.diagnostics.DiagnosticLogger
 import io.github.trevarj.motd.dickord.DickordLabsPrefs
@@ -123,6 +124,8 @@ class MainActivity :
 
     @Inject lateinit var connectionManager: ConnectionManagerImpl
 
+    @Inject lateinit var foregroundBufferTracker: ForegroundBufferTrackerImpl
+
     @Inject lateinit var notificationPermission: NotificationPermissionStatus
 
     @Inject lateinit var pendingShareStore: PendingShareStore
@@ -141,6 +144,7 @@ class MainActivity :
     // updated by onNewIntent (warm start); the nav graph consumes it and clears it after routing.
     private var notificationTarget by mutableStateOf<NotificationTarget?>(null)
     private var notificationSource by mutableStateOf<Intent?>(null)
+    private val historyOpenOwner = Any()
 
     // Keep the launch classification even when routing consumes and clears an intent.
     private var launcherStartup by mutableStateOf(false)
@@ -164,6 +168,10 @@ class MainActivity :
         // Swap the launch/splash theme for the app theme before drawing Compose content.
         setTheme(R.style.Theme_Motd)
         super.onCreate(savedInstanceState)
+        val launchTarget = parseNotificationTarget(intent)
+        if (savedInstanceState == null && launchTarget != null) {
+            foregroundBufferTracker.setHistoryOpenTarget(historyOpenOwner, launchTarget.bufferId)
+        }
         applyRecentsPrivacy(settingsRepository)
         enableEdgeToEdge()
         configureStartupSplash(isFirstActivityCreation = savedInstanceState == null)
@@ -171,9 +179,8 @@ class MainActivity :
         requestPostNotificationsIfNeeded()
         maybeStartForegroundService()
         launcherStartup = savedInstanceState == null && intent.isLauncherEntry()
-        // Cold start: the launcher created the activity with the notification's content intent.
-        notificationTarget = parseNotificationTarget(intent)
-        notificationSource = intent.takeIf { notificationTarget != null }
+        notificationTarget = launchTarget
+        notificationSource = intent.takeIf { launchTarget != null }
         incomingIntake.receive(intent, restoring = savedInstanceState != null)
         acceptInvitationFrom(intent)
 
@@ -293,6 +300,7 @@ class MainActivity :
 
     /** Warm start: the running activity is re-delivered the tapped notification's content intent. */
     override fun onNewIntent(intent: Intent) {
+        foregroundBufferTracker.setHistoryOpenTarget(historyOpenOwner, null)
         super.onNewIntent(intent)
         setIntent(intent)
         launcherStartup = launcherStartup && intent.isLauncherEntry()
@@ -321,6 +329,16 @@ class MainActivity :
     override fun onResume() {
         super.onResume()
         notificationPermission.refresh()
+    }
+
+    override fun onStop() {
+        foregroundBufferTracker.setHistoryOpenTarget(historyOpenOwner, null)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        foregroundBufferTracker.setHistoryOpenTarget(historyOpenOwner, null)
+        super.onDestroy()
     }
 
     /** Prevent recreation from replaying a notification whose navigation was already consumed. */

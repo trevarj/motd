@@ -71,14 +71,18 @@ internal fun reachedAdvertisedTolerance(
 /**
  * The order a pass admits targets in, and therefore the order the user sees rooms fill in.
  *
- * The chat being looked at first — it is the one place a stale timeline is actually visible — then
- * pinned rooms, then whatever discovery says moved most recently. `sortedWith` is stable, so
- * targets discovery said nothing about keep their incoming (buffer-id) order at the tail.
+ * The visible chat first, then an explicitly opening chat, then pinned rooms and whatever
+ * discovery says moved most recently. `sortedWith` is stable, so targets discovery said nothing
+ * about keep their incoming (buffer-id) order at the tail.
  */
-internal fun catchUpOrder(foregroundBufferId: Long?): Comparator<SyncTarget> =
+internal fun catchUpOrder(
+    foregroundBufferId: Long?,
+    openingBufferId: Long? = null,
+): Comparator<SyncTarget> =
     compareByDescending<SyncTarget> {
         foregroundBufferId != null && it.knownBufferId == foregroundBufferId
-    }.thenByDescending { it.pinned }
+    }.thenByDescending { openingBufferId != null && it.knownBufferId == openingBufferId }
+        .thenByDescending { it.pinned }
         .thenByDescending { it.latestMessageTime != null }
         .thenByDescending { it.latestMessageTime ?: Long.MIN_VALUE }
 
@@ -99,9 +103,10 @@ internal fun planCatchUpWaves(
     candidates: List<CatchUpCandidate>,
     foregroundBufferId: Long?,
     waveOneLimit: Int = WAVE_ONE_LIMIT,
+    openingBufferId: Long? = null,
 ): CatchUpWavePlan {
     val (changed, unchanged) = candidates.partition { it.changed }
-    val ordered = changed.map { it.target }.sortedWith(catchUpOrder(foregroundBufferId))
+    val ordered = changed.map { it.target }.sortedWith(catchUpOrder(foregroundBufferId, openingBufferId))
     val limit = waveOneLimit.coerceAtLeast(1)
     return CatchUpWavePlan(
         waveOne = ordered.take(limit),
