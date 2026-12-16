@@ -186,6 +186,8 @@ class Fixture:
         self.spacing = context["spacing_ms"] / 1000
         self.ergo = context["ergo_port"]
         self.soju = context["soju_port"]
+        self.https_port = context.get("https_port")
+        self.filehost_port = context.get("filehost_port")
 
     @property
     def channel_numbers(self):
@@ -288,15 +290,20 @@ class Fixture:
                         request = command.readline().strip()
                     if not request:
                         continue  # socket readiness check
-                    require(request in {"anchors", "burst"}, f"invalid feed command {request!r}")
+                    channels = self.channel_numbers
                     if request == "anchors":
                         indices = range(1)
-                    else:
+                    elif request == "burst":
                         require(previous_echo is not None, "no anchor was sent")
                         time.sleep(max(0, previous_echo + 1.1 - time.monotonic()))
                         indices = range(1, self.messages + 1)
+                    elif request in {"live 9001", "live 9002"}:
+                        indices = (int(request.split()[1]),)
+                        channels = (1,)
+                    else:
+                        raise ValueError(f"invalid feed command {request!r}")
                     for index in indices:
-                        for number in self.channel_numbers:
+                        for number in channels:
                             name, text = channel(number), body(number, index)
                             if previous_echo is not None:
                                 time.sleep(max(0, previous_echo + self.spacing - time.monotonic()))
@@ -360,6 +367,12 @@ listen ircs://127.0.0.1:{self.soju}
 listen unix+admin://{self.state}/admin.sock
 tls cert.pem key.pem
 """)
+        if self.https_port:
+            (self.state / "uploads").mkdir()
+            with (self.state / "soju.conf").open("a") as config:
+                config.write(f"file-upload fs {self.state}/uploads\n"
+                             f"listen https://{HOST}:{self.https_port}\n"
+                             f"http-ingress https://{HOST}:{self.filehost_port}\n")
         self.run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "key.pem",
                  "-out", "cert.pem", "-days", "3650", "-subj", "/CN=localhost", "-addext",
                  "subjectAltName=DNS:localhost,IP:127.0.0.1", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -368,13 +381,18 @@ tls cert.pem key.pem
         require((args.channels, args.messages) in CASES, "Choose 12×40 or 14×120")
         require(self.state.parent.is_dir() and len(str(self.state / "admin.sock").encode()) < 108
                 and not any(char.isspace() for char in str(self.state)), "use a short new state path without spaces")
-        require(args.ergo_port != args.soju_port, "the fixture listeners require separate ports")
-        for port in (args.ergo_port, args.soju_port):
+        require((args.https_port is None) == (args.filehost_port is None), "provide both FILEHOST ports or neither")
+        ports = [args.ergo_port, args.soju_port]
+        if args.https_port:
+            ports.extend((args.https_port, args.filehost_port))
+        require(len(set(ports)) == len(ports), "the fixture listeners require separate ports")
+        for port in ports:
             with socket.socket() as test:
                 test.bind((HOST, port))
         self.state.mkdir(mode=0o700)
         self.meta.write_text(json.dumps({key: vars(args)[key] for key in
-                                        ("channels", "messages", "spacing_ms", "ergo_port", "soju_port")}))
+                                        ("channels", "messages", "spacing_ms", "ergo_port", "soju_port",
+                                         "https_port", "filehost_port")}))
         self.load()
         try:
             self.configs()
@@ -550,11 +568,15 @@ def main():
     up.add_argument("--spacing-ms", type=bounded(2, 1000), default=3)
     up.add_argument("--ergo-port", type=bounded(1024, 65535), default=19667)
     up.add_argument("--soju-port", type=bounded(1024, 65535), default=19697)
+    up.add_argument("--https-port", type=bounded(1024, 65535))
+    up.add_argument("--filehost-port", type=bounded(1024, 65535))
+    live = sub.add_parser("live", help="send a connected control to the first channel")
     verify = sub.add_parser("verify", help="check all rows of the current phase via real Soju CHATHISTORY")
     verify.add_argument("--page-size", type=bounded(1, 100), default=50)
     for child in (up, sub.add_parser("burst", help="send the fixed burst once the app is stopped"),
-                  verify, sub.add_parser("down", help="stop and remove the owned fixture"), sub.add_parser("_serve")):
+                  verify, sub.add_parser("down", help="stop and remove the owned fixture"), sub.add_parser("_serve"), live):
         child.add_argument("state", type=Path)
+    live.add_argument("ordinal", type=int, choices=(9001, 9002))
     args = parser.parse_args()
     fixture = Fixture(args.state)
     if args.action == "up":
@@ -568,6 +590,8 @@ def main():
         fixture.verify(fixture.messages if done else 0, args.page_size)
     elif args.action == "burst":
         fixture.burst()
+    elif args.action == "live":
+        fixture.feed(f"live {args.ordinal}")
     elif args.action == "down":
         fixture.stop()
         shutil.rmtree(fixture.state)

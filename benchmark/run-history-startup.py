@@ -2,6 +2,7 @@
 """One absent-process, release-like historybench launch against an owned real Soju corpus."""
 
 import argparse
+from contextlib import ExitStack
 import datetime as dt
 import fcntl
 import hashlib
@@ -16,6 +17,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+from network_phone_probes import check_uploads, open_relays
 
 
 PACKAGE = "io.github.trevarj.motd.historybench"
@@ -289,14 +292,20 @@ def experiment(args):
     output = args.output.resolve()
     output.mkdir(mode=0o700)
     state = output / "corpus"
-    installed = reverse = False
+    installed = reverse = filehost_reverse = False
     reverse_port = f"tcp:{args.soju_port}"
+    filehost_port = f"tcp:{args.filehost_port}"
+    relays = ExitStack()
 
     def shell(*argv, timeout=30, check=True):
         return run([*adb, "shell", shlex.join(map(str, argv))], timeout=timeout, check=check).stdout.strip()
 
     def corpus(action, *extra):
-        return run([sys.executable, str(FIXTURE), action, str(state), *map(str, extra)], timeout=120).stdout
+        result = run([sys.executable, str(FIXTURE), action, str(state), *map(str, extra)], timeout=120, check=False)
+        if result.returncode:
+            detail = next((line for line in result.stdout.splitlines() if line.startswith("history fixture: ")), "")
+            raise ValueError(f"Soju corpus {action} failed ({result.returncode}): {detail or 'see private fixture state'}")
+        return result.stdout
 
     def provider(method, **params):
         command = ["content", "call", "--uri", PROVIDER, "--method", method]
@@ -317,6 +326,34 @@ def experiment(args):
         require(re.fullmatch(re.escape(PACKAGE) + r"/[\w.]+", name), "Missing isolated normal launcher activity")
         return ["am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", name]
 
+    def network_proofs(capture, launch, pid, child):
+        parts = {}
+        for label, delay in (("normal", 0), ("delayed", 0.25)):
+            capture.options_delay = delay
+            request_start = len(capture.http)
+            uploaded = provider("network-uploads", child=child, port=args.filehost_port)
+            parts[label] = check_uploads(state, args.filehost_port, uploaded, capture.http[request_start:])
+            save(output / f"uploads-{label}.json", uploaded)
+        if args.lag:
+            start = time.monotonic()
+            shell("input", "keyevent", "KEYCODE_HOME")
+            require(PACKAGE not in shell("dumpsys", "activity", "activities").split("topResumedActivity=")[-1].splitlines()[0],
+                    "Home did not background the benchmark launcher")
+            corpus("live", 9001)
+            live = provider("network-live-proof", child=child, channels=args.channels, channel=1, ordinal=9001)
+            require(live["pid"] == int(pid) and live["row"][4:] == [False, True], "Background delivery was not live on the original process")
+            time.sleep(max(0, start + 125 - time.monotonic()))
+            resume = time.monotonic()
+            shell(*launch)
+            corpus("live", 9002)
+            live = provider("network-live-proof", child=child, channels=args.channels, channel=1, ordinal=9002)
+            require(live["pid"] == int(pid) and live["row"][4:] == [False, True], "Resume delivery was not live on the original process")
+            time.sleep(max(0, resume + 35 - time.monotonic()))
+            parts["lag"] = capture.lag(start, resume, time.monotonic())
+        parts["registry"] = provider("network-registry")
+        parts["mirror"] = provider("network-mirror")
+        return parts
+
     try:
         require(shell("am", "get-current-user") == "0", "Only the unlocked primary Android user is supported")
         sdk = int(shell("getprop", "ro.build.version.sdk"))
@@ -326,9 +363,17 @@ def experiment(args):
         for user in users:
             packages = shell("pm", "list", "packages", "--user", user, "-u", PACKAGE).splitlines()
             require(f"package:{PACKAGE}" not in packages, "Historybench already exists; refusing to replace or clear it")
-        corpus("up", "--channels", args.channels, "--messages", args.messages, "--soju-port", args.soju_port, "--ergo-port", args.ergo_port)
-        run([*adb, "reverse", "--no-rebind", reverse_port, reverse_port])
+        filehost = ["--https-port", args.https_port, "--filehost-port", args.filehost_port] if args.network else []
+        corpus("up", "--channels", args.channels, "--messages", args.messages, "--soju-port", args.soju_port, "--ergo-port", args.ergo_port, *filehost)
+        reverse_target = reverse_port
+        if args.network:
+            relay_port, capture = relays.enter_context(open_relays(state, args.soju_port, args.https_port, args.filehost_port))
+            reverse_target = f"tcp:{relay_port}"
+        run([*adb, "reverse", "--no-rebind", reverse_port, reverse_target])
         reverse = True
+        if args.network:
+            run([*adb, "reverse", "--no-rebind", filehost_port, filehost_port])
+            filehost_reverse = True
         installation = run([*adb, "install", "--user", "0", str(apk)], timeout=90).stdout
         require("Success" in installation.splitlines(), "Android did not confirm the fresh historybench installation")
         installed = True
@@ -343,9 +388,13 @@ def experiment(args):
         require(setup.get("diagnosticsMode", "full") == args.diagnostics,
                 f"APK did not enable requested diagnostics mode {args.diagnostics}")
         child = setup["child"]
+        if args.marker_queries:
+            provider("network-marker-seed", child=child, count=args.marker_queries)
         launch = resolve_launcher()
         shell(*launch)
         anchors = provider("anchors", child=child, channels=args.channels)
+        if args.marker_queries:
+            provider("network-marker-proof", child=child, count=args.marker_queries)
         shutil.copyfile(state / "anchors.json", output / "server-anchors.json")
         seed = verify_rooms(anchors, source_rows(output / "server-anchors.json", args.channels, 0), 0)
         shell("am", "force-stop", PACKAGE)
@@ -366,6 +415,7 @@ def experiment(args):
         cmd = f"if pidof {PACKAGE} >/dev/null; then exit 31; fi; "
         cmd += "read -r t _ </proc/uptime; echo t0=$t; " + shlex.join(launch) + "; status=$?; "
         cmd += "read -r t _ </proc/uptime; echo returned=$t; exit $status"
+        launch_requested = time.monotonic()
         raw_launch = shell("sh", "-c", cmd)
         (output / "launcher.txt").write_text(raw_launch + "\n")
         t0, returned = (round(float(re.search(rf"^{key}=(\d+\.\d+)$", raw_launch, re.M)[1]) * 1000) for key in ("t0", "returned"))
@@ -411,17 +461,34 @@ def experiment(args):
         finally:
             save(output / "summary.json", summary)
             print(json.dumps(summary, indent=2))
+        if args.network:
+            try:
+                marker = capture.markers(launch_requested, args.channels, args.marker_queries)
+                marker["proof"] = provider("network-marker-proof", child=child, count=args.marker_queries)
+                save(output / "marker-wire.json", marker)
+                save(output / "network.json", network_proofs(capture, launch, pid, child))
+            finally:
+                save(output / "wire.json", capture.irc)
+                save(output / "http.json", capture.http)
     finally:
         # Clean only resources acquired by this invocation, not the user's other app or reverses.
         cleanup_failed = False
         for command in (
             [*adb, "uninstall", PACKAGE] if installed else None,
             [*adb, "reverse", "--remove", reverse_port] if reverse else None,
-            [sys.executable, str(FIXTURE), "down", str(state)] if state.is_dir() else None,
+            [*adb, "reverse", "--remove", filehost_port] if filehost_reverse else None,
         ):
             if command is not None:
                 try:
                     cleanup_failed |= bool(run(command, check=False).returncode)
+                except subprocess.TimeoutExpired:
+                    cleanup_failed = True
+        try:
+            relays.close()
+        finally:
+            if state.is_dir():
+                try:
+                    cleanup_failed |= bool(run([sys.executable, str(FIXTURE), "down", str(state)], check=False).returncode)
                 except subprocess.TimeoutExpired:
                     cleanup_failed = True
         if cleanup_failed:
@@ -454,11 +521,21 @@ def main():
     parser.add_argument("--aapt2", help="Android SDK aapt2 for validating APK package and ABI")
     parser.add_argument("--soju-port", default=19697, type=int)
     parser.add_argument("--ergo-port", default=19667, type=int)
+    parser.add_argument("--network", action="store_true", help="measure network workloads after the exact startup proof")
+    parser.add_argument("--marker-queries", default=0, type=int, help="optionally seed archived query targets for scaled marker startup")
+    parser.add_argument("--lag", action="store_true", help="include a 125-second Home and 35-second resume wire sample")
+    parser.add_argument("--https-port", default=19698, type=int)
+    parser.add_argument("--filehost-port", default=19699, type=int)
     args = parser.parse_args()
     try:
         require((args.channels, args.messages) in CASES, "Choose 12×40 (overlap/no gap) or 14×120 (visible wave + overflow/gaps)")
         require(re.fullmatch(r"[\w.:-]+", args.serial) and args.serial not in {".", ".."}, "Invalid device serial")
         require(1024 <= args.soju_port <= 65535 and 1024 <= args.ergo_port <= 65535 and args.soju_port != args.ergo_port, "Ports must be distinct and unprivileged")
+        require(not (args.marker_queries or args.lag) or args.network, "--marker-queries and --lag require --network")
+        require(0 <= args.marker_queries <= 244, "Choose 0..244 synthetic query targets")
+        if args.network:
+            ports = {args.soju_port, args.ergo_port, args.https_port, args.filehost_port}
+            require(len(ports) == 4 and all(1024 <= port <= 65535 for port in ports), "All network fixture ports must be different and unprivileged")
         lockdir = Path(tempfile.gettempdir()) / f"motd-historybench-{os.getuid()}"
         lockdir.mkdir(mode=0o700, exist_ok=True)
         with (lockdir / args.serial).open("a") as lock:

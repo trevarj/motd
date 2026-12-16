@@ -16,6 +16,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.trevarj.motd.MotdApplication
+import io.github.trevarj.motd.attachment.AttachmentUploader
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.TimelineAnchor
@@ -29,6 +30,7 @@ import io.github.trevarj.motd.data.visibility.messagePagingQuery
 import io.github.trevarj.motd.diagnostics.FileDiagnosticLogger
 import io.github.trevarj.motd.irc.client.HistoryAvailability
 import io.github.trevarj.motd.service.ConnectionManager
+import io.github.trevarj.motd.service.IrcEventSink
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -52,6 +54,10 @@ interface HistoryBenchEntryPoint {
     fun connections(): ConnectionManager
 
     fun fileDiagnostics(): FileDiagnosticLogger
+
+    fun events(): IrcEventSink
+
+    fun uploader(): AttachmentUploader
 }
 
 /** Only in the disposable historybench APK. Instantiation on a normal launch has no side effects. */
@@ -75,6 +81,12 @@ class HistoryBenchProvider : ContentProvider() {
                     "anchors" -> anchors(app, seams, args)
                     "measure" -> measure(app, seams, args)
                     "sqlite" -> sqlite(app, args)
+                    "network-registry" -> NetworkBench.registry()
+                    "network-mirror" -> NetworkBench.mirror(app, seams)
+                    "network-uploads" -> JSONObject().put("samples", NetworkBench.uploads(seams, fixtureChild(args), args.getInt("port")))
+                    "network-marker-seed" -> NetworkBench.markerSeed(app, fixtureChild(args), args.getInt("count"))
+                    "network-marker-proof" -> NetworkBench.markerProof(app, fixtureChild(args), args.getInt("count"))
+                    "network-live-proof" -> liveProof(app, args)
                     else -> error("Unknown history benchmark operation")
                 }
             }
@@ -455,6 +467,23 @@ class HistoryBenchProvider : ContentProvider() {
             }
         }
         return rooms.values.toList()
+    }
+
+    private suspend fun liveProof(
+        app: MotdApplication,
+        args: Bundle,
+    ): JSONObject {
+        val ordinal = args.getInt("ordinal").also { require(it in 121..9999) }
+        val channel = args.getInt("channel").also { require(it in 1..fixtureChannels(args)) }
+        val child = fixtureChild(args)
+        return withTimeout(15_000) {
+            var row: Row?
+            do {
+                row = exactSnapshot(app, child).single { it.channel == channel }.rows.singleOrNull { it.ordinal == ordinal }
+                if (row == null) delay(POLL_MS)
+            } while (row == null)
+            JSONObject().put("row", row.json()).put("pid", Process.myPid())
+        }
     }
 
     private fun fixtureChild(args: Bundle) = args.getInt("child").toLong().also { require(it > 0) }
