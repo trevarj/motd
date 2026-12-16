@@ -681,7 +681,6 @@
     <string name="settings_search_keywords_network_avatar">profilbild</string>
     <string name="settings_search_keywords_network_connection">server värd port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> betrodd ladda upp inloggningsuppgifter</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> transport</string>
-    <string name="settings_search_keywords_network_tools">servermeddelanden ignoreringar tystningar operatör</string>
     <string name="settings_search_keywords_networks">anslutningar servrar bouncers</string>
     <string name="settings_search_keywords_nick_colors">smeknamn avsändare</string>
     <string name="settings_search_keywords_nick_mention_style">smeknamn omnämnanden meddelandetext ingen fetstil etikett bakgrund</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">Bryggan är offline – sparade chattar visas</string>
     <string name="dickord_portal_list_hint">Discord-konversationer finns på fliken Discord.</string>
     <string name="dickord_portal_info">Konversationsinformation</string>
-    <string name="labs_feed_section">Flöde</string>
     <string name="labs_global_feed">Globalt flöde</string>
     <string name="labs_global_feed_desc">Samla alla kanaler och direktmeddelanden i ett flöde som öppnas från sidomenyn eller chattlistan. Av som standard.</string>
     <string name="labs_ai">Lokal AI</string>
@@ -1375,12 +1373,10 @@
     <string name="network_settings_obfs_reality_desc">Klistra in en VLESS-delningslänk som använder TCP + REALITY eller WebSocket + TLS, utan flow. motd startar sin inbyggda tunnel och håller loopback-proxyn privat.</string>
     <string name="network_settings_obfs_reality_link">VLESS-länk</string>
     <string name="network_settings_obfs_dns_note">DNS-uppslag görs på distans via proxyn (inget läckage, .onion fungerar).</string>
-    <string name="network_settings_delete">Ta bort nätverk</string>
     <string name="network_settings_delete_confirm_title">Vill du ta bort nätverket?</string>
     <string name="network_settings_delete_confirm_message">Nätverket tas bort tillsammans med alla dess buffertar och all historik.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Bouncern tas bort tillsammans med alla lokalt importerade nätverk, kanaler och buffertar samt all lokalt importerad historik. Inga nätverk tas bort från bouncern.</string>
     <string name="network_settings_save">Spara</string>
-    <string name="network_settings_general_section">Allmänt</string>
     <string name="network_settings_connection_section">Anslutning</string>
     <string name="network_settings_trusted_filehost">Betrodd filvärd</string>
     <string name="network_settings_trusted_filehost_desc">Valfritt exakt värdnamn för en Soju-filvärd. Vid uppladdning till den här extra värden skickas dina inloggningsuppgifter för nätverket. HTTPS-certifikatet och värdnamnet kontrolleras fortfarande.</string>
@@ -1390,7 +1386,6 @@
     <string name="network_settings_on_connect_commands_desc">Körs en rad i taget efter registrering vid varje anslutning. Råa IRC-kommandon eller snedstreckskommandon. /delay anges i sekunder. Kommandon som kräver en chatt hoppas över. Kan innehålla hemliga uppgifter. Säkerhetskopieras endast krypterat.</string>
     <string name="network_settings_on_connect_commands_root">Endast bouncerns rotsession</string>
     <string name="network_settings_on_connect_commands_child">Endast det här bouncer-nätverket.</string>
-    <string name="network_settings_identity_section">Identitet och autentisering</string>
     <string name="network_auto_regain_preferred_nick">Byt tillbaka till önskat smeknamn</string>
     <string name="network_auto_regain_preferred_nick_desc">Om du loggar in med ett reservnamn byter appen tillbaka när ditt önskade smeknamn blir ledigt. Kräver IRC MONITOR, utan regelbundna kontroller.</string>
     <string name="network_route_private_notices_to_server">Visa privata notiser i Servermeddelanden</string>
@@ -1398,7 +1393,6 @@
     <string name="network_settings_presence_section">Närvaro</string>
     <string name="network_settings_initial_away">Frånvaromeddelande vid anslutning</string>
     <string name="network_settings_initial_away_desc">Valfritt. Ställer in det här frånvaromeddelandet varje gång du ansluter till nätverket. Lämna tomt för att förbli tillgänglig.</string>
-    <string name="network_settings_tools_section">Nätverksverktyg</string>
     <string name="network_settings_danger_section">Riskzon</string>
     <string name="network_settings_transport">Transport</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2582,20 +2576,15 @@
     <string name="network_settings_status_failed">Misslyckades – %1$s</string>
     <string name="network_settings_status_connect">Anslut</string>
     <string name="network_settings_status_disconnect">Koppla från</string>
-    <string name="network_settings_status_reconnect">Återanslut</string>
     <string name="network_settings_autoconnect">Anslut automatiskt</string>
     <string name="network_settings_autoconnect_desc">Återanslut till det här nätverket vid start.</string>
-    <string name="network_settings_bouncer_networks">Bouncer-nätverk</string>
-    <string name="network_settings_bouncer_networks_desc">Hantera nätverk som är kopplade till det här soju-kontot</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · via %2$s</string>
     <string name="network_settings_managed_by">Hanteras av %1$s</string>
     <string name="network_settings_managed_by_desc">Transport och inloggning hanteras via soju-anslutningen</string>
     <string name="network_settings_server_messages">Servermeddelanden</string>
-    <string name="network_settings_network_tools">Integritet och operatörsverktyg</string>
     <string name="network_settings_network_tools_desc">Hantera ignoreringsregler, tystade chattar och avancerade operatörskommandon för IRC</string>
-    <string name="network_tools_title">Nätverksverktyg</string>
     <string name="network_tools_privacy_section">Integritet</string>
     <string name="network_tools_ignore_hint">Smeknamn eller mask</string>
     <string name="network_tools_ignore_help">Exempel: alice, alice!*@*, *!user@example.net</string>
@@ -2699,7 +2688,6 @@
     <string name="add_network_retry">Försök igen</string>
     <string name="add_network_failed">Det gick inte att ansluta – %1$s</string>
     <string name="bouncer_control_title">Kontrollcenter för Soju</string>
-    <string name="bouncer_connect">Anslut</string>
     <string name="bouncer_show_in_motd">Visas i motd</string>
     <string name="bouncer_delete_from_bouncer">Ta bort från bouncern</string>
     <string name="bouncer_delete_confirm_title">Ta bort nätverket?</string>
@@ -2710,7 +2698,6 @@
     <string name="bouncer_add">Lägg till</string>
     <string name="bouncer_tab_networks">Nätverk</string>
     <string name="bouncer_tab_channels">Kanaler</string>
-    <string name="bouncer_tab_account">Konto</string>
     <string name="bouncer_tab_admin">Admin</string>
     <string name="bouncer_tab_console">Konsol</string>
     <string name="bouncer_overview_loading">Läser in nätverk …</string>
@@ -2753,9 +2740,7 @@
     <string name="bouncer_account_identity_help">Används när ett nätverk inte har egna inställningar för ditt smeknamn eller riktiga namn.</string>
     <string name="bouncer_account_upstream_auth">Autentisering mot IRC-servern</string>
     <string name="bouncer_status">Status</string>
-    <string name="bouncer_sasl_set">Ställ in SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Återställ</string>
     <string name="bouncer_sasl_reset_title">Återställa autentiseringen mot IRC-servern?</string>
     <string name="bouncer_sasl_reset_message">Detta tar bort uppgifterna för SASL och CertFP för %1$s.</string>
     <string name="bouncer_certfp_help">CertFP skapar en privat nyckel på soju och byter autentiseringsmetod för det här nätverket till SASL EXTERNAL.</string>
@@ -3879,4 +3864,74 @@
     <string name="ai_catalog_failed">Det gick inte att verifiera uppdateringen. Den lokala katalogen visas.</string>
     <string name="ai_catalog_verified">Katalogen har verifierats.</string>
     <string name="ai_catalog_slow">Kan vara långsam på den här enheten.</string>
+
+    <string name="settings_search_keywords_network_startup">automatisk anslutning start anslutningskommandon frånvaro</string>
+    <string name="settings_search_keywords_network_file_host">betrodd uppladdning inloggningsuppgifter <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">privata notiser sparade meddelanden chatthistorik synkronisera igen</string>
+    <string name="network_detail_direct_irc">Direkt IRC-anslutning</string>
+    <string name="network_detail_attached_to">Via %1$s</string>
+    <string name="network_detail_attached">Kopplat till Soju</string>
+    <string name="network_detail_server_startup">Server och start</string>
+    <string name="network_detail_identity_sign_in">Identitet och inloggning</string>
+    <string name="network_detail_soju_sign_in">Inloggning till Soju</string>
+    <string name="network_detail_soju_sign_in_help">Logga in på det här Soju-kontot från motd. Hantera inloggningsuppgifter för enskilda IRC-nätverk under Inloggning till IRC.</string>
+    <string name="network_detail_routing_security">Routning och säkerhet</string>
+    <string name="network_detail_trusted_file_host">Betrodd filvärd</string>
+    <string name="network_detail_no_extra_file_host">Ingen extra filvärd</string>
+    <string name="network_detail_on_connect">Vid anslutning</string>
+    <string name="network_detail_startup_automatic">Automatisk anslutning vid start</string>
+    <string name="network_detail_startup_manual">Manuell anslutning</string>
+    <string name="network_detail_starts_available">Tillgänglig vid anslutning</string>
+    <string name="network_detail_starts_away">Frånvarande vid anslutning</string>
+    <string name="network_detail_parent_missing">Soju-kontot är inte tillgängligt</string>
+    <string name="network_detail_your_profile">Din profil</string>
+    <string name="network_detail_name_avatar">Namn och profilbild</string>
+    <string name="network_detail_messages_tools">Meddelanden och verktyg</string>
+    <string name="network_detail_messages_history">Meddelanden och historik</string>
+    <string name="network_detail_history_summary">Sparade meddelanden och synkronisering av historik</string>
+    <string name="network_detail_stored_count">Sparade: %1$s</string>
+    <string name="network_detail_privacy_moderation">Integritet och moderering</string>
+    <string name="network_detail_plaintext">Utan TLS</string>
+    <string name="network_detail_on_soju">På Soju</string>
+    <string name="network_detail_this_device">Den här enheten</string>
+    <string name="network_detail_push_delivery">Leverans av pushnotiser</string>
+    <string name="network_detail_push_delivery_summary">Leveransinställningar för hela appen</string>
+    <string name="network_detail_remove">Ta bort från motd</string>
+    <string name="network_detail_remove_child_message">Det lokala nätverket tas bort från motd tillsammans med sina chattar och sin historik. Nätverket tas inte bort från Soju.</string>
+    <string name="bouncer_show_all_in_motd">Visa alla</string>
+    <string name="bouncer_hide_all_in_motd">Dölj alla</string>
+    <string name="bouncer_edit_on_soju">Redigera på Soju</string>
+    <string name="bouncer_upstream_sign_in">Inloggning till IRC</string>
+    <string name="bouncer_upstream_sign_in_summary">Standardsmeknamn och sparade inloggningsuppgifter för IRC-nätverk</string>
+    <string name="bouncer_channels_summary">Anslutna och frikopplade kanaler</string>
+    <string name="bouncer_choose_irc_network">Välj IRC-nätverk</string>
+    <string name="bouncer_channel_status_latest">Senast inlästa status (skrivskyddad)</string>
+    <string name="bouncer_channel_add_title">Lägg till kanalkonfiguration</string>
+    <string name="bouncer_channel_add_summary">Spara en kanal på ett IRC-nätverk</string>
+    <string name="bouncer_channel_edit_title">Redigera kanalkonfiguration</string>
+    <string name="bouncer_channel_edit_summary">Ändra inställningarna för frikoppling och vidarebefordran av meddelanden</string>
+    <string name="bouncer_channel_remove_label">Ta bort kanalkonfiguration</string>
+    <string name="bouncer_channel_remove_summary">Ta bort en sparad kanal från Soju</string>
+    <string name="bouncer_sasl_password_title">Lösenord (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Spara ett användarnamn och lösenord för IRC-servern</string>
+    <string name="bouncer_certfp_title">Klientcertifikat (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Återställ autentiseringen mot IRC-servern</string>
+    <string name="bouncer_admin_advanced">Avancerade åtgärder</string>
+    <string name="bouncer_admin_advanced_summary">Ta bort användare, kör kommandon som en användare eller hantera felsökningsloggning</string>
+    <string name="bouncer_console_output">Utdata från BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Administration kräver ett anslutet administratörskonto på Soju.</string>
+    <string name="bouncer_upstream_state">%1$s på Soju</string>
+    <string name="bouncer_upstream_state_unknown">Okänd anslutningsstatus till IRC-servern</string>
+    <string name="settings_networks_manage_soju">Hantera Soju-nätverk</string>
+    <string name="settings_networks_show_saved">Visa sparade nätverk för %1$s</string>
+    <string name="settings_networks_hide_saved">Dölj sparade nätverk för %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d sparat nätverk</item>
+        <item quantity="other">%1$d sparade nätverk</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d nätverk kräver åtgärd</item>
+        <item quantity="other">%1$d nätverk kräver åtgärd</item>
+    </plurals>
+    <string name="settings_networks_hidden">Dolt i motd</string>
 </resources>

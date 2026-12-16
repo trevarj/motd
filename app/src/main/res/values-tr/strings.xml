@@ -684,7 +684,6 @@
     <string name="settings_search_keywords_network_avatar">profil resmi</string>
     <string name="settings_search_keywords_network_connection">sunucu adres bağlantı noktası <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> güvenilir yükleme kimlik bilgileri</string>
     <string name="settings_search_keywords_network_obfuscation">vekil sunucu proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> aktarım</string>
-    <string name="settings_search_keywords_network_tools">sunucu mesajları yoksayma sessize alma operatör</string>
     <string name="settings_search_keywords_networks">bağlantılar sunucular aracı sunucular</string>
     <string name="settings_search_keywords_nick_colors">takma ad gönderen</string>
     <string name="settings_search_keywords_nick_mention_style">takma ad bahsetme mesaj gövdesi yok kalın etiket arka plan</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">Köprü çevrimdışı — kayıtlı sohbetler gösteriliyor</string>
     <string name="dickord_portal_list_hint">Discord sohbetleri, Discord sekmesindedir.</string>
     <string name="dickord_portal_info">Sohbet bilgileri</string>
-    <string name="labs_feed_section">Akış</string>
     <string name="labs_global_feed">Genel Akış</string>
     <string name="labs_global_feed_desc">Tüm kanalları ve doğrudan mesajları tek bir akışta birleştir. Akışı çekmeceden veya sohbet listesinden açabilirsiniz. Varsayılan olarak kapalıdır.</string>
     <string name="labs_ai">Yerel yapay zekâ</string>
@@ -1376,12 +1374,10 @@
     <string name="network_settings_obfs_reality_desc">TCP + REALITY veya WebSocket + TLS kullanan, flow ayarı olmayan bir VLESS paylaşım bağlantısı yapıştırın. motd, yerleşik tünelini başlatır ve geri döngü vekil sunucusunu dışarıya açmaz.</string>
     <string name="network_settings_obfs_reality_link">VLESS bağlantısı</string>
     <string name="network_settings_obfs_dns_note">DNS, vekil sunucu üzerinden uzaktan çözümlenir (sızıntı olmaz; .onion çalışır).</string>
-    <string name="network_settings_delete">Ağı sil</string>
     <string name="network_settings_delete_confirm_title">Ağ silinsin mi?</string>
     <string name="network_settings_delete_confirm_message">Ağ, tüm sohbet arabellekleri ve geçmişiyle birlikte kaldırılır.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Aracı sunucu ve yerel olarak içe aktarılan tüm ağlar, kanallar, sohbet arabellekleri ve geçmiş kaldırılır. Aracı sunucudaki ağlar silinmez.</string>
     <string name="network_settings_save">Kaydet</string>
-    <string name="network_settings_general_section">Genel</string>
     <string name="network_settings_connection_section">Bağlantı</string>
     <string name="network_settings_trusted_filehost">Güvenilen dosya sunucusu</string>
     <string name="network_settings_trusted_filehost_desc">İsteğe bağlı. soju dosya sunucusunun tam ana makine adı. Bu ek sunucuya yükleme yapıldığında ağ kimlik bilgileriniz gönderilir. HTTPS sertifikası ve ana makine adı yine doğrulanır.</string>
@@ -1391,7 +1387,6 @@
     <string name="network_settings_on_connect_commands_desc">Her bağlantıda kayıt tamamlandıktan sonra komutlar, her satırda bir komut olacak şekilde sırayla çalıştırılır. Ham IRC veya eğik çizgiyle başlayan komutları kullanın. /delay saniye cinsindendir. Sohbet gerektiren komutlar atlanır. Gizli bilgiler içerebilir; yalnızca şifreli yedeklere alınır.</string>
     <string name="network_settings_on_connect_commands_root">Yalnızca aracı sunucunun ana oturumu</string>
     <string name="network_settings_on_connect_commands_child">Yalnızca aracı sunucudaki bu ağ.</string>
-    <string name="network_settings_identity_section">Kimlik ve kimlik doğrulama</string>
     <string name="network_auto_regain_preferred_nick">Tercih edilen takma ada dön</string>
     <string name="network_auto_regain_preferred_nick_desc">Yedek takma adla oturum açtıysanız tercih ettiğiniz takma ad boşa çıktığında ona dönün. IRC MONITOR gerekir; düzenli sorgulama yapılmaz.</string>
     <string name="network_route_private_notices_to_server">Özel bildirimleri Sunucu mesajları’nda göster</string>
@@ -1399,7 +1394,6 @@
     <string name="network_settings_presence_section">Çevrimiçi durum</string>
     <string name="network_settings_initial_away">Başlangıçtaki uzakta mesajı</string>
     <string name="network_settings_initial_away_desc">İsteğe bağlı. Bu ağa her bağlanıldığında bu uzakta mesajını ayarlar. Uygun görünmek için boş bırakın.</string>
-    <string name="network_settings_tools_section">Ağ araçları</string>
     <string name="network_settings_danger_section">Tehlikeli işlemler</string>
     <string name="network_settings_transport">Aktarım protokolü</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2583,20 +2577,15 @@
     <string name="network_settings_status_failed">Başarısız oldu — %1$s</string>
     <string name="network_settings_status_connect">Bağlan</string>
     <string name="network_settings_status_disconnect">Bağlantıyı kes</string>
-    <string name="network_settings_status_reconnect">Yeniden bağlan</string>
     <string name="network_settings_autoconnect">Otomatik bağlan</string>
     <string name="network_settings_autoconnect_desc">Uygulama açıldığında bu ağa yeniden bağlan.</string>
-    <string name="network_settings_bouncer_networks">Aktarıcı ağları</string>
-    <string name="network_settings_bouncer_networks_desc">Bu soju hesabına bağlı ağları yönet</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · %2$s üzerinden</string>
     <string name="network_settings_managed_by">Yöneten: %1$s</string>
     <string name="network_settings_managed_by_desc">Aktarım ve oturum açma için soju bağlantısı kullanılır</string>
     <string name="network_settings_server_messages">Sunucu mesajları</string>
-    <string name="network_settings_network_tools">Gizlilik ve operatör araçları</string>
     <string name="network_settings_network_tools_desc">Yok sayma kurallarını, sessize alınan sohbetleri ve gelişmiş IRC operatör komutlarını yönet</string>
-    <string name="network_tools_title">Ağ araçları</string>
     <string name="network_tools_privacy_section">Gizlilik</string>
     <string name="network_tools_ignore_hint">Takma ad veya maske</string>
     <string name="network_tools_ignore_help">Örnekler: alice, alice!*@*, *!user@example.net</string>
@@ -2700,7 +2689,6 @@
     <string name="add_network_retry">Yeniden dene</string>
     <string name="add_network_failed">Bağlanılamadı — %1$s</string>
     <string name="bouncer_control_title">soju yönetim merkezi</string>
-    <string name="bouncer_connect">Bağlan</string>
     <string name="bouncer_show_in_motd">motd’de göster</string>
     <string name="bouncer_delete_from_bouncer">Aktarıcıdan sil</string>
     <string name="bouncer_delete_confirm_title">Ağ silinsin mi?</string>
@@ -2711,7 +2699,6 @@
     <string name="bouncer_add">Ekle</string>
     <string name="bouncer_tab_networks">Ağlar</string>
     <string name="bouncer_tab_channels">Kanallar</string>
-    <string name="bouncer_tab_account">Hesap</string>
     <string name="bouncer_tab_admin">Yönetim</string>
     <string name="bouncer_tab_console">Konsol</string>
     <string name="bouncer_overview_loading">Ağlar yükleniyor…</string>
@@ -2754,9 +2741,7 @@
     <string name="bouncer_account_identity_help">Bir ağ için ayrı bir takma ad veya gerçek ad belirtilmediğinde kullanılır.</string>
     <string name="bouncer_account_upstream_auth">IRC sunucusunda kimlik doğrulama</string>
     <string name="bouncer_status">Durum</string>
-    <string name="bouncer_sasl_set">SASL PLAIN ayarla</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Sıfırla</string>
     <string name="bouncer_sasl_reset_title">IRC sunucusunda kimlik doğrulama sıfırlansın mı?</string>
     <string name="bouncer_sasl_reset_message">%1$s için SASL ve CertFP kimlik bilgileri kaldırılır.</string>
     <string name="bouncer_certfp_help">CertFP, soju üzerinde özel bir anahtar oluşturur ve bu ağı SASL EXTERNAL yöntemine geçirir.</string>
@@ -3879,4 +3864,73 @@
     <string name="ai_catalog_failed">Güncelleme doğrulanamadı. Çevrimdışı katalog gösteriliyor.</string>
     <string name="ai_catalog_verified">Katalog doğrulandı.</string>
     <string name="ai_catalog_slow">Bu cihazda yavaş çalışabilir.</string>
+    <string name="settings_search_keywords_network_startup">otomatik bağlantı başlangıç komutları başlangıçta uzakta</string>
+    <string name="settings_search_keywords_network_file_host">güvenilen dosya sunucusu yükleme oturum bilgileri <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">özel bildirimler kayıtlı mesajlar sohbet geçmişi yeniden eşitleme</string>
+    <string name="network_detail_direct_irc">Doğrudan IRC bağlantısı</string>
+    <string name="network_detail_attached_to">%1$s üzerinden</string>
+    <string name="network_detail_attached">Soju üzerinden bağlı</string>
+    <string name="network_detail_server_startup">Sunucu ve başlangıç</string>
+    <string name="network_detail_identity_sign_in">Kimlik ve oturum açma</string>
+    <string name="network_detail_soju_sign_in">Soju oturumu</string>
+    <string name="network_detail_soju_sign_in_help">motd üzerinden bu Soju hesabında oturum açın. Her IRC ağının oturum bilgilerini IRC ağlarında oturum açma bölümünden yönetin.</string>
+    <string name="network_detail_routing_security">Yönlendirme ve güvenlik</string>
+    <string name="network_detail_trusted_file_host">Güvenilen dosya sunucusu</string>
+    <string name="network_detail_no_extra_file_host">Ek dosya sunucusu yok</string>
+    <string name="network_detail_on_connect">Bağlanırken</string>
+    <string name="network_detail_startup_automatic">Otomatik bağlantı</string>
+    <string name="network_detail_startup_manual">Elle bağlantı</string>
+    <string name="network_detail_starts_available">Çevrimiçi olarak başla</string>
+    <string name="network_detail_starts_away">Uzakta olarak başla</string>
+    <string name="network_detail_parent_missing">Soju hesabı kullanılamıyor</string>
+    <string name="network_detail_your_profile">Profiliniz</string>
+    <string name="network_detail_name_avatar">Ad ve profil resmi</string>
+    <string name="network_detail_messages_tools">Mesajlar ve araçlar</string>
+    <string name="network_detail_messages_history">Mesajlar ve geçmiş</string>
+    <string name="network_detail_history_summary">Kayıtlı mesajlar ve geçmişi eşitleme</string>
+    <string name="network_detail_stored_count">Kayıtlı: %1$s</string>
+    <string name="network_detail_privacy_moderation">Gizlilik ve moderasyon</string>
+    <string name="network_detail_plaintext">TLS yok</string>
+    <string name="network_detail_on_soju">Soju üzerinde</string>
+    <string name="network_detail_this_device">Bu cihazda</string>
+    <string name="network_detail_push_delivery">Anlık bildirim iletimi</string>
+    <string name="network_detail_push_delivery_summary">Uygulama genelindeki bildirim iletim ayarları</string>
+    <string name="network_detail_remove">motd uygulamasından kaldır</string>
+    <string name="network_detail_remove_child_message">Ağın yerel kopyası, sohbetleri ve geçmişi motd uygulamasından kaldırılır. Ağ Soju üzerinden silinmez.</string>
+    <string name="bouncer_show_all_in_motd">Tümünü göster</string>
+    <string name="bouncer_hide_all_in_motd">Tümünü gizle</string>
+    <string name="bouncer_edit_on_soju">Soju üzerinde düzenle</string>
+    <string name="bouncer_upstream_sign_in">IRC ağlarında oturum açma</string>
+    <string name="bouncer_upstream_sign_in_summary">Varsayılan takma ad ve kayıtlı IRC ağı oturum bilgileri</string>
+    <string name="bouncer_channels_summary">Katılınan ve ayrılınan kanallar</string>
+    <string name="bouncer_choose_irc_network">IRC ağını seçin</string>
+    <string name="bouncer_channel_status_latest">Son yüklenen durum (salt okunur)</string>
+    <string name="bouncer_channel_add_title">Kanal yapılandırması ekle</string>
+    <string name="bouncer_channel_add_summary">Bir IRC ağında kanal kaydet</string>
+    <string name="bouncer_channel_edit_title">Kanal yapılandırmasını düzenle</string>
+    <string name="bouncer_channel_edit_summary">Kanaldan ayrılma ve mesaj aktarma ayarlarını değiştir</string>
+    <string name="bouncer_channel_remove_label">Kanal yapılandırmasını sil</string>
+    <string name="bouncer_channel_remove_summary">Soju üzerindeki kayıtlı bir kanalı sil</string>
+    <string name="bouncer_sasl_password_title">Parola (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">IRC sunucusu için kullanıcı adı ve parola kaydet</string>
+    <string name="bouncer_certfp_title">İstemci sertifikası (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">IRC sunucusunda kimlik doğrulamayı sıfırla</string>
+    <string name="bouncer_admin_advanced">Gelişmiş işlemler</string>
+    <string name="bouncer_admin_advanced_summary">Kullanıcıları silin, bir kullanıcı adına komut çalıştırın veya hata ayıklama günlüklerini yönetin</string>
+    <string name="bouncer_console_output">BouncerServ çıktısı</string>
+    <string name="bouncer_admin_unavailable">Yönetim işlemleri için bir Soju yönetici hesabıyla bağlanmanız gerekir.</string>
+    <string name="bouncer_upstream_state">Soju üzerinde: %1$s</string>
+    <string name="bouncer_upstream_state_unknown">IRC sunucusuyla bağlantı durumu bilinmiyor</string>
+    <string name="settings_networks_manage_soju">Soju ağlarını yönet</string>
+    <string name="settings_networks_show_saved">%1$s için kayıtlı ağları göster</string>
+    <string name="settings_networks_hide_saved">%1$s için kayıtlı ağları gizle</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d kayıtlı ağ</item>
+        <item quantity="other">%1$d kayıtlı ağ</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d ağla ilgilenmeniz gerekiyor</item>
+        <item quantity="other">%1$d ağla ilgilenmeniz gerekiyor</item>
+    </plurals>
+    <string name="settings_networks_hidden">motd uygulamasında gizli</string>
 </resources>

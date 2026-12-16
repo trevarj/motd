@@ -705,7 +705,6 @@
     <string name="settings_search_keywords_network_avatar">imagine de profil</string>
     <string name="settings_search_keywords_network_connection">server gazdă port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> de încredere încărcare date de autentificare</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> transport</string>
-    <string name="settings_search_keywords_network_tools">server mesaje ignorări notificări dezactivate operator</string>
     <string name="settings_search_keywords_networks">conexiuni servere bouncere</string>
     <string name="settings_search_keywords_nick_colors">poreclă expeditor</string>
     <string name="settings_search_keywords_nick_mention_style">poreclă mențiuni corpul mesajului fără stil aldin etichetă fundal</string>
@@ -1203,7 +1202,6 @@
     <string name="dickord_portal_offline">Puntea este offline. Se afișează conversațiile salvate.</string>
     <string name="dickord_portal_list_hint">Conversațiile Discord se află în fila Discord.</string>
     <string name="dickord_portal_info">Informații despre conversație</string>
-    <string name="labs_feed_section">Flux</string>
     <string name="labs_global_feed">Flux global</string>
     <string name="labs_global_feed_desc">Reunește toate canalele și mesajele directe într-un singur flux, accesibil din meniul de navigare sau din lista de conversații. Dezactivat în mod prestabilit.</string>
     <string name="labs_ai">IA locală</string>
@@ -1407,12 +1405,10 @@
     <string name="network_settings_obfs_reality_desc">Lipește un link de partajare VLESS care folosește TCP + REALITY sau WebSocket + TLS, fără flow. motd pornește tunelul integrat și păstrează proxy-ul loopback privat.</string>
     <string name="network_settings_obfs_reality_link">Link VLESS</string>
     <string name="network_settings_obfs_dns_note">Interogările DNS sunt rezolvate de la distanță prin proxy (fără scurgeri DNS, cu suport pentru .onion).</string>
-    <string name="network_settings_delete">Șterge rețeaua</string>
     <string name="network_settings_delete_confirm_title">Ștergi rețeaua?</string>
     <string name="network_settings_delete_confirm_message">Se vor șterge rețeaua, toate bufferele și întregul ei istoric.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Se vor șterge bouncerul și toate rețelele, canalele, bufferele și istoricul importate local. Rețelele nu vor fi șterse de pe bouncer.</string>
     <string name="network_settings_save">Salvează</string>
-    <string name="network_settings_general_section">General</string>
     <string name="network_settings_connection_section">Conexiune</string>
     <string name="network_settings_trusted_filehost">Gazdă de fișiere de încredere</string>
     <string name="network_settings_trusted_filehost_desc">Opțional: numele exact al serverului de fișiere Soju. La încărcarea pe această gazdă suplimentară se trimit datele de autentificare ale rețelei tale. Certificatul HTTPS și numele gazdei sunt verificate în continuare.</string>
@@ -1422,7 +1418,6 @@
     <string name="network_settings_on_connect_commands_desc">Comenzile se execută pe rând, după înregistrare, la fiecare conectare. Folosește comenzi IRC brute sau comenzi cu bară oblică. /delay folosește secunde. Comenzile care necesită o conversație sunt omise. Pot conține date secrete și sunt incluse doar în copiile de rezervă criptate.</string>
     <string name="network_settings_on_connect_commands_root">Doar pentru sesiunea principală a bouncerului</string>
     <string name="network_settings_on_connect_commands_child">Doar pentru această rețea a bouncerului.</string>
-    <string name="network_settings_identity_section">Identitate și autentificare</string>
     <string name="network_auto_regain_preferred_nick">Revino la pseudonimul preferat</string>
     <string name="network_auto_regain_preferred_nick_desc">Dacă te conectezi cu un pseudonim de rezervă, revii la cel preferat când devine disponibil. Necesită IRC MONITOR, fără verificări periodice.</string>
     <string name="network_route_private_notices_to_server">Afișează notificările private în Mesaje de la server</string>
@@ -1430,7 +1425,6 @@
     <string name="network_settings_presence_section">Prezență</string>
     <string name="network_settings_initial_away">Mesaj inițial de absență</string>
     <string name="network_settings_initial_away_desc">Opțional. Setează acest mesaj de absență la fiecare conectare la rețea. Lasă câmpul gol pentru a rămâne disponibil.</string>
-    <string name="network_settings_tools_section">Instrumente de rețea</string>
     <string name="network_settings_danger_section">Zonă de risc</string>
     <string name="network_settings_transport">Transport</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2629,20 +2623,15 @@
     <string name="network_settings_status_failed">Eșec — %1$s</string>
     <string name="network_settings_status_connect">Conectează</string>
     <string name="network_settings_status_disconnect">Deconectează</string>
-    <string name="network_settings_status_reconnect">Reconectează</string>
     <string name="network_settings_autoconnect">Conectare automată</string>
     <string name="network_settings_autoconnect_desc">Reconectează-te la această rețea la pornire.</string>
-    <string name="network_settings_bouncer_networks">Rețelele bouncerului</string>
-    <string name="network_settings_bouncer_networks_desc">Gestionează rețelele asociate acestui cont soju</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · prin %2$s</string>
     <string name="network_settings_managed_by">Gestionat de %1$s</string>
     <string name="network_settings_managed_by_desc">Transportul și autentificarea sunt asigurate de conexiunea soju</string>
     <string name="network_settings_server_messages">Mesaje de la server</string>
-    <string name="network_settings_network_tools">Confidențialitate și instrumente pentru operatori</string>
     <string name="network_settings_network_tools_desc">Gestionează regulile de ignorare, conversațiile fără notificări și comenzile avansate pentru operatori IRC</string>
-    <string name="network_tools_title">Instrumente de rețea</string>
     <string name="network_tools_privacy_section">Confidențialitate</string>
     <string name="network_tools_ignore_hint">Pseudonim sau mască</string>
     <string name="network_tools_ignore_help">Exemple: alice, alice!*@*, *!user@example.net</string>
@@ -2746,7 +2735,6 @@
     <string name="add_network_retry">Încearcă din nou</string>
     <string name="add_network_failed">Conectarea a eșuat — %1$s</string>
     <string name="bouncer_control_title">Centru de control Soju</string>
-    <string name="bouncer_connect">Conectează-te</string>
     <string name="bouncer_show_in_motd">Afișare în motd</string>
     <string name="bouncer_delete_from_bouncer">Șterge din bouncer</string>
     <string name="bouncer_delete_confirm_title">Ștergi rețeaua?</string>
@@ -2757,7 +2745,6 @@
     <string name="bouncer_add">Adaugă</string>
     <string name="bouncer_tab_networks">Rețele</string>
     <string name="bouncer_tab_channels">Canale</string>
-    <string name="bouncer_tab_account">Cont</string>
     <string name="bouncer_tab_admin">Administrare</string>
     <string name="bouncer_tab_console">Consolă</string>
     <string name="bouncer_overview_loading">Se încarcă rețelele…</string>
@@ -2801,9 +2788,7 @@
     <string name="bouncer_account_identity_help">Se folosește dacă nu ai ales alt pseudonim sau nume real pentru rețeaua respectivă.</string>
     <string name="bouncer_account_upstream_auth">Autentificare la serverul IRC</string>
     <string name="bouncer_status">Stare</string>
-    <string name="bouncer_sasl_set">Configurează SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Resetează</string>
     <string name="bouncer_sasl_reset_title">Resetezi autentificarea la serverul IRC?</string>
     <string name="bouncer_sasl_reset_message">Această acțiune elimină datele de autentificare SASL și CertFP pentru %1$s.</string>
     <string name="bouncer_certfp_help">CertFP generează o cheie privată pe soju și trece această rețea la SASL EXTERNAL.</string>
@@ -3953,4 +3938,76 @@
     <string name="ai_catalog_failed">Actualizarea nu a putut fi verificată. Se afișează catalogul offline.</string>
     <string name="ai_catalog_verified">Catalog verificat.</string>
     <string name="ai_catalog_slow">Poate funcționa lent pe acest dispozitiv.</string>
+
+    <string name="settings_search_keywords_network_startup">conectare automată pornire comenzi mesaj inițial de absență</string>
+    <string name="settings_search_keywords_network_file_host">gazdă de fișiere de încredere încărcare date de autentificare <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">notificări private mesaje stocate istoric conversații resincronizare</string>
+    <string name="network_detail_direct_irc">IRC direct</string>
+    <string name="network_detail_attached_to">Prin %1$s</string>
+    <string name="network_detail_attached">Rețea asociată cu Soju</string>
+    <string name="network_detail_server_startup">Server și pornire</string>
+    <string name="network_detail_identity_sign_in">Identitate și autentificare</string>
+    <string name="network_detail_soju_sign_in">Autentificare în Soju</string>
+    <string name="network_detail_soju_sign_in_help">Autentifică-te în acest cont Soju din motd. Gestionează datele de autentificare ale fiecărei rețele IRC în secțiunea „Autentificare la rețelele IRC”.</string>
+    <string name="network_detail_routing_security">Rutare și securitate</string>
+    <string name="network_detail_trusted_file_host">Gazdă de fișiere de încredere</string>
+    <string name="network_detail_no_extra_file_host">Nicio gazdă de fișiere suplimentară</string>
+    <string name="network_detail_on_connect">La conectare</string>
+    <string name="network_detail_startup_automatic">Conectare automată</string>
+    <string name="network_detail_startup_manual">Conectare manuală</string>
+    <string name="network_detail_starts_available">Stare inițială: disponibil</string>
+    <string name="network_detail_starts_away">Stare inițială: absent</string>
+    <string name="network_detail_parent_missing">Contul Soju nu este disponibil</string>
+    <string name="network_detail_your_profile">Profilul tău</string>
+    <string name="network_detail_name_avatar">Nume și avatar</string>
+    <string name="network_detail_messages_tools">Mesaje și instrumente</string>
+    <string name="network_detail_messages_history">Mesaje și istoric</string>
+    <string name="network_detail_history_summary">Mesaje stocate și sincronizarea istoricului</string>
+    <string name="network_detail_stored_count">Mesaje stocate: %1$s</string>
+    <string name="network_detail_privacy_moderation">Confidențialitate și moderare</string>
+    <string name="network_detail_plaintext">Fără TLS</string>
+    <string name="network_detail_on_soju">Pe Soju</string>
+    <string name="network_detail_this_device">Acest dispozitiv</string>
+    <string name="network_detail_push_delivery">Livrarea notificărilor push</string>
+    <string name="network_detail_push_delivery_summary">Setări de livrare pentru întreaga aplicație</string>
+    <string name="network_detail_remove">Elimină din motd</string>
+    <string name="network_detail_remove_child_message">Copia locală a rețelei, conversațiile și istoricul ei vor fi eliminate din motd. Rețeaua nu va fi ștearsă de pe Soju.</string>
+    <string name="bouncer_show_all_in_motd">Afișează toate rețelele</string>
+    <string name="bouncer_hide_all_in_motd">Ascunde toate rețelele</string>
+    <string name="bouncer_edit_on_soju">Editează pe Soju</string>
+    <string name="bouncer_upstream_sign_in">Autentificare la rețelele IRC</string>
+    <string name="bouncer_upstream_sign_in_summary">Pseudonimul implicit și datele de autentificare salvate pentru rețelele IRC</string>
+    <string name="bouncer_channels_summary">Canale la care te-ai alăturat și canale detașate</string>
+    <string name="bouncer_choose_irc_network">Alege o rețea IRC</string>
+    <string name="bouncer_channel_status_latest">Ultima stare încărcată (doar pentru citire)</string>
+    <string name="bouncer_channel_add_title">Adaugă o configurație de canal</string>
+    <string name="bouncer_channel_add_summary">Salvează un canal dintr-o rețea IRC</string>
+    <string name="bouncer_channel_edit_title">Editează configurația canalului</string>
+    <string name="bouncer_channel_edit_summary">Modifică setările de detașare și redirecționare a mesajelor</string>
+    <string name="bouncer_channel_remove_label">Șterge configurația canalului</string>
+    <string name="bouncer_channel_remove_summary">Elimină un canal salvat de pe Soju</string>
+    <string name="bouncer_sasl_password_title">Parolă (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Salvează un nume de utilizator și o parolă pentru serverul IRC</string>
+    <string name="bouncer_certfp_title">Certificat de client (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Resetează autentificarea la serverul IRC</string>
+    <string name="bouncer_admin_advanced">Operațiuni avansate</string>
+    <string name="bouncer_admin_advanced_summary">Șterge utilizatori, rulează comenzi în numele unui utilizator sau gestionează jurnalele de depanare</string>
+    <string name="bouncer_console_output">Rezultate BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Pentru administrare, trebuie să fii conectat cu un cont Soju de administrator.</string>
+    <string name="bouncer_upstream_state">%1$s pe Soju</string>
+    <string name="bouncer_upstream_state_unknown">Starea conexiunii IRC este necunoscută</string>
+    <string name="settings_networks_manage_soju">Gestionează rețelele Soju</string>
+    <string name="settings_networks_show_saved">Afișează rețelele salvate pentru %1$s</string>
+    <string name="settings_networks_hide_saved">Ascunde rețelele salvate pentru %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d rețea salvată</item>
+        <item quantity="few">%1$d rețele salvate</item>
+        <item quantity="other">%1$d de rețele salvate</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d rețea necesită atenție</item>
+        <item quantity="few">%1$d rețele necesită atenție</item>
+        <item quantity="other">%1$d de rețele necesită atenție</item>
+    </plurals>
+    <string name="settings_networks_hidden">Ascunsă în motd</string>
 </resources>

@@ -657,7 +657,6 @@
     <string name="settings_search_keywords_network_avatar">foto profil</string>
     <string name="settings_search_keywords_network_connection">server host port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> tepercaya unggah kredensial</string>
     <string name="settings_search_keywords_network_obfuscation">proksi <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> transpor</string>
-    <string name="settings_search_keywords_network_tools">pesan server abaikan bisukan operator</string>
     <string name="settings_search_keywords_networks">koneksi server bouncer</string>
     <string name="settings_search_keywords_nick_colors">nama panggilan pengirim</string>
     <string name="settings_search_keywords_nick_mention_style">nama panggilan sebutan isi pesan tanpa gaya tebal label latar belakang</string>
@@ -1143,7 +1142,6 @@
     <string name="dickord_portal_offline">Bridge offline — menampilkan chat tersimpan</string>
     <string name="dickord_portal_list_hint">Percakapan Discord ada di tab Discord.</string>
     <string name="dickord_portal_info">Info percakapan</string>
-    <string name="labs_feed_section">Linimasa</string>
     <string name="labs_global_feed">Linimasa global</string>
     <string name="labs_global_feed_desc">Gabungkan semua kanal dan pesan langsung dalam satu linimasa yang bisa dibuka dari panel samping atau daftar chat. Fitur ini awalnya nonaktif.</string>
     <string name="labs_ai">AI lokal</string>
@@ -1343,12 +1341,10 @@
     <string name="network_settings_obfs_reality_desc">Tempel link berbagi VLESS yang menggunakan TCP + REALITY atau WebSocket + TLS, tanpa flow. motd menjalankan tunnel bawaannya dan menjaga proxy loopback tetap privat.</string>
     <string name="network_settings_obfs_reality_link">Link VLESS</string>
     <string name="network_settings_obfs_dns_note">Resolusi DNS dilakukan dari jarak jauh melalui proxy (tidak ada kebocoran DNS; .onion berfungsi).</string>
-    <string name="network_settings_delete">Hapus jaringan</string>
     <string name="network_settings_delete_confirm_title">Hapus jaringan?</string>
     <string name="network_settings_delete_confirm_message">Jaringan beserta semua buffer dan riwayat pesannya akan dihapus.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Bouncer beserta semua jaringan, kanal, buffer, dan riwayat pesan yang diimpor secara lokal akan dihapus. Jaringan di bouncer tidak ikut dihapus.</string>
     <string name="network_settings_save">Simpan</string>
-    <string name="network_settings_general_section">Umum</string>
     <string name="network_settings_connection_section">Koneksi</string>
     <string name="network_settings_trusted_filehost">Host file tepercaya</string>
     <string name="network_settings_trusted_filehost_desc">Opsional. Masukkan nama host yang persis untuk host file Soju. Upload ke host tambahan ini akan mengirim kredensial jaringan Anda. Pemeriksaan sertifikat HTTPS dan nama host tetap berlaku.</string>
@@ -1358,7 +1354,6 @@
     <string name="network_settings_on_connect_commands_desc">Dijalankan satu baris demi satu baris setelah registrasi pada setiap koneksi. Gunakan perintah IRC mentah atau perintah garis miring. /delay menggunakan satuan detik. Perintah yang memerlukan chat akan dilewati. Dapat memuat informasi rahasia; hanya disertakan dalam cadangan terenkripsi.</string>
     <string name="network_settings_on_connect_commands_root">Hanya sesi root bouncer</string>
     <string name="network_settings_on_connect_commands_child">Hanya jaringan bouncer ini.</string>
-    <string name="network_settings_identity_section">Identitas dan autentikasi</string>
     <string name="network_auto_regain_preferred_nick">Kembali ke nama panggilan pilihan</string>
     <string name="network_auto_regain_preferred_nick_desc">Jika Anda login dengan nama panggilan cadangan, gunakan kembali nama panggilan pilihan saat tersedia. Memerlukan IRC MONITOR, tanpa polling.</string>
     <string name="network_route_private_notices_to_server">Tampilkan pemberitahuan pribadi di Pesan server</string>
@@ -1366,7 +1361,6 @@
     <string name="network_settings_presence_section">Status kehadiran</string>
     <string name="network_settings_initial_away">Pesan tidak aktif awal</string>
     <string name="network_settings_initial_away_desc">Opsional. Gunakan pesan tidak aktif ini setiap kali terhubung ke jaringan ini. Kosongkan agar status tetap tersedia.</string>
-    <string name="network_settings_tools_section">Alat jaringan</string>
     <string name="network_settings_danger_section">Tindakan berisiko</string>
     <string name="network_settings_transport">Transport</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2535,20 +2529,15 @@
     <string name="network_settings_status_failed">Gagal — %1$s</string>
     <string name="network_settings_status_connect">Hubungkan</string>
     <string name="network_settings_status_disconnect">Putuskan</string>
-    <string name="network_settings_status_reconnect">Hubungkan ulang</string>
     <string name="network_settings_autoconnect">Hubungkan otomatis</string>
     <string name="network_settings_autoconnect_desc">Hubungkan ulang ke jaringan ini saat aplikasi dimulai.</string>
-    <string name="network_settings_bouncer_networks">Jaringan bouncer</string>
-    <string name="network_settings_bouncer_networks_desc">Kelola jaringan yang terhubung ke akun soju ini</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · melalui %2$s</string>
     <string name="network_settings_managed_by">Dikelola oleh %1$s</string>
     <string name="network_settings_managed_by_desc">Pengaturan transport dan login berasal dari koneksi soju</string>
     <string name="network_settings_server_messages">Pesan server</string>
-    <string name="network_settings_network_tools">Alat privasi dan operator</string>
     <string name="network_settings_network_tools_desc">Kelola aturan pengabaian pesan, chat yang dibisukan, dan perintah lanjutan untuk operator IRC</string>
-    <string name="network_tools_title">Alat jaringan</string>
     <string name="network_tools_privacy_section">Privasi</string>
     <string name="network_tools_ignore_hint">Nama panggilan atau mask</string>
     <string name="network_tools_ignore_help">Contoh: alice, alice!*@*, *!user@example.net</string>
@@ -2652,7 +2641,6 @@
     <string name="add_network_retry">Coba lagi</string>
     <string name="add_network_failed">Tidak dapat terhubung — %1$s</string>
     <string name="bouncer_control_title">Pusat Kontrol Soju</string>
-    <string name="bouncer_connect">Hubungkan</string>
     <string name="bouncer_show_in_motd">Ditampilkan di motd</string>
     <string name="bouncer_delete_from_bouncer">Hapus dari bouncer</string>
     <string name="bouncer_delete_confirm_title">Hapus jaringan?</string>
@@ -2663,7 +2651,6 @@
     <string name="bouncer_add">Tambah</string>
     <string name="bouncer_tab_networks">Jaringan</string>
     <string name="bouncer_tab_channels">Kanal</string>
-    <string name="bouncer_tab_account">Akun</string>
     <string name="bouncer_tab_admin">Admin</string>
     <string name="bouncer_tab_console">Konsol</string>
     <string name="bouncer_overview_loading">Memuat jaringan…</string>
@@ -2705,9 +2692,7 @@
     <string name="bouncer_account_identity_help">Digunakan jika jaringan tidak menetapkan nama panggilan atau nama asli yang berbeda.</string>
     <string name="bouncer_account_upstream_auth">Autentikasi ke server IRC</string>
     <string name="bouncer_status">Status</string>
-    <string name="bouncer_sasl_set">Setel SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Reset</string>
     <string name="bouncer_sasl_reset_title">Reset autentikasi ke server IRC?</string>
     <string name="bouncer_sasl_reset_message">Tindakan ini menghapus kredensial SASL dan CertFP untuk %1$s.</string>
     <string name="bouncer_certfp_help">CertFP membuat kunci privat di soju dan mengalihkan jaringan ini ke SASL EXTERNAL.</string>
@@ -3806,4 +3791,71 @@
     <string name="ai_catalog_failed">Pembaruan tidak dapat diverifikasi. Katalog offline ditampilkan.</string>
     <string name="ai_catalog_verified">Katalog terverifikasi.</string>
     <string name="ai_catalog_slow">Mungkin lambat di perangkat ini.</string>
+    <string name="settings_search_keywords_network_startup">koneksi otomatis perintah saat mulai status awal tidak aktif</string>
+    <string name="settings_search_keywords_network_file_host">host tepercaya unggah kredensial <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">pemberitahuan pribadi pesan tersimpan riwayat percakapan sinkronkan ulang</string>
+    <string name="network_detail_direct_irc">IRC langsung</string>
+    <string name="network_detail_attached_to">Melalui %1$s</string>
+    <string name="network_detail_attached">Terhubung ke Soju</string>
+    <string name="network_detail_server_startup">Server dan cara memulai</string>
+    <string name="network_detail_identity_sign_in">Identitas dan login</string>
+    <string name="network_detail_soju_sign_in">Login ke Soju</string>
+    <string name="network_detail_soju_sign_in_help">Masuk ke akun Soju ini dari motd. Kelola kredensial setiap jaringan IRC di Login ke server IRC.</string>
+    <string name="network_detail_routing_security">Perutean dan keamanan</string>
+    <string name="network_detail_trusted_file_host">Host file tepercaya</string>
+    <string name="network_detail_no_extra_file_host">Tidak ada host file tambahan</string>
+    <string name="network_detail_on_connect">Saat terhubung</string>
+    <string name="network_detail_startup_automatic">Hubungkan otomatis</string>
+    <string name="network_detail_startup_manual">Hubungkan manual</string>
+    <string name="network_detail_starts_available">Mulai dengan status tersedia</string>
+    <string name="network_detail_starts_away">Mulai dengan status tidak aktif</string>
+    <string name="network_detail_parent_missing">Akun Soju tidak tersedia</string>
+    <string name="network_detail_your_profile">Profil Anda</string>
+    <string name="network_detail_name_avatar">Nama dan foto profil</string>
+    <string name="network_detail_messages_tools">Pesan dan alat</string>
+    <string name="network_detail_messages_history">Pesan dan riwayat</string>
+    <string name="network_detail_history_summary">Pesan tersimpan dan sinkronisasi riwayat</string>
+    <string name="network_detail_stored_count">%1$s tersimpan</string>
+    <string name="network_detail_privacy_moderation">Privasi dan moderasi</string>
+    <string name="network_detail_plaintext">Tanpa TLS</string>
+    <string name="network_detail_on_soju">Di Soju</string>
+    <string name="network_detail_this_device">Perangkat ini</string>
+    <string name="network_detail_push_delivery">Pengiriman notifikasi push</string>
+    <string name="network_detail_push_delivery_summary">Setelan pengiriman untuk seluruh aplikasi</string>
+    <string name="network_detail_remove">Hapus dari motd</string>
+    <string name="network_detail_remove_child_message">Tindakan ini menghapus jaringan lokal beserta percakapan dan riwayatnya dari motd. Jaringan tidak akan dihapus dari Soju.</string>
+    <string name="bouncer_show_all_in_motd">Tampilkan semua</string>
+    <string name="bouncer_hide_all_in_motd">Sembunyikan semua</string>
+    <string name="bouncer_edit_on_soju">Edit di Soju</string>
+    <string name="bouncer_upstream_sign_in">Login ke server IRC</string>
+    <string name="bouncer_upstream_sign_in_summary">Nama panggilan bawaan dan login jaringan IRC yang tersimpan</string>
+    <string name="bouncer_channels_summary">Kanal yang telah diikuti dan kanal yang terlepas</string>
+    <string name="bouncer_choose_irc_network">Pilih jaringan IRC</string>
+    <string name="bouncer_channel_status_latest">Status terakhir yang dimuat (hanya baca)</string>
+    <string name="bouncer_channel_add_title">Tambah konfigurasi kanal</string>
+    <string name="bouncer_channel_add_summary">Simpan kanal di jaringan IRC</string>
+    <string name="bouncer_channel_edit_title">Edit konfigurasi kanal</string>
+    <string name="bouncer_channel_edit_summary">Ubah setelan pelepasan kanal dan penerusan pesan</string>
+    <string name="bouncer_channel_remove_label">Hapus konfigurasi kanal</string>
+    <string name="bouncer_channel_remove_summary">Hapus kanal yang tersimpan dari Soju</string>
+    <string name="bouncer_sasl_password_title">Kata sandi (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Simpan nama pengguna dan kata sandi untuk server IRC</string>
+    <string name="bouncer_certfp_title">Sertifikat klien (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Reset autentikasi ke server IRC</string>
+    <string name="bouncer_admin_advanced">Operasi lanjutan</string>
+    <string name="bouncer_admin_advanced_summary">Hapus pengguna, jalankan perintah sebagai pengguna, atau kelola pencatatan debug</string>
+    <string name="bouncer_console_output">Keluaran BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Administrasi memerlukan akun administrator Soju yang terhubung.</string>
+    <string name="bouncer_upstream_state">%1$s di Soju</string>
+    <string name="bouncer_upstream_state_unknown">Status server IRC tidak diketahui</string>
+    <string name="settings_networks_manage_soju">Kelola jaringan Soju</string>
+    <string name="settings_networks_show_saved">Tampilkan jaringan tersimpan untuk %1$s</string>
+    <string name="settings_networks_hide_saved">Sembunyikan jaringan tersimpan untuk %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="other">%1$d jaringan tersimpan</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="other">%1$d perlu perhatian</item>
+    </plurals>
+    <string name="settings_networks_hidden">Tersembunyi di motd</string>
 </resources>

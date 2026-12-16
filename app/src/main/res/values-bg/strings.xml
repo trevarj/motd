@@ -681,7 +681,6 @@
     <string name="settings_search_keywords_network_avatar">профилна снимка</string>
     <string name="settings_search_keywords_network_connection">сървър хост порт <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> доверен качване данни за вход</string>
     <string name="settings_search_keywords_network_obfuscation">прокси <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> транспорт</string>
-    <string name="settings_search_keywords_network_tools">сървър съобщения игнориране заглушаване оператор</string>
     <string name="settings_search_keywords_networks">връзки сървъри IRC баунсъри</string>
     <string name="settings_search_keywords_nick_colors">псевдоним подател</string>
     <string name="settings_search_keywords_nick_mention_style">псевдоним споменавания текст на съобщението без стил удебелен етикет фон</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">Мостът е офлайн — показват се запазените чатове</string>
     <string name="dickord_portal_list_hint">Разговорите в Discord са в раздела Discord.</string>
     <string name="dickord_portal_info">Информация за разговора</string>
-    <string name="labs_feed_section">Поток</string>
     <string name="labs_global_feed">Общ поток</string>
     <string name="labs_global_feed_desc">Обединява всички канали и лични съобщения в един поток, достъпен от страничното меню или списъка с чатове. Изключено по подразбиране.</string>
     <string name="labs_ai">Локален ИИ</string>
@@ -1376,12 +1374,10 @@
     <string name="network_settings_obfs_reality_desc">Поставете връзка за споделяне на VLESS, която използва TCP + REALITY или WebSocket + TLS, без flow. motd стартира вградения си тунел и ограничава достъпа до проксито до локалния интерфейс.</string>
     <string name="network_settings_obfs_reality_link">Връзка за VLESS</string>
     <string name="network_settings_obfs_dns_note">DNS заявките се обработват отдалечено през проксито (без изтичане на DNS заявки, с поддръжка на .onion).</string>
-    <string name="network_settings_delete">Изтриване на мрежата</string>
     <string name="network_settings_delete_confirm_title">Да се изтрие ли мрежата?</string>
     <string name="network_settings_delete_confirm_message">Това премахва мрежата и всичките ѝ буфери и история.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Това премахва IRC баунсъра и всички локално импортирани мрежи, канали, буфери и история. Мрежите в IRC баунсъра не се изтриват.</string>
     <string name="network_settings_save">Запазване</string>
-    <string name="network_settings_general_section">Общи</string>
     <string name="network_settings_connection_section">Връзка</string>
     <string name="network_settings_trusted_filehost">Доверен файлов хост</string>
     <string name="network_settings_trusted_filehost_desc">По желание въведете точното име на файловия сървър на Soju. При качване към този допълнителен хост се изпращат данните ви за вход в мрежата. HTTPS сертификатът и името на хоста продължават да се проверяват.</string>
@@ -1391,7 +1387,6 @@
     <string name="network_settings_on_connect_commands_desc">Изпълняват се ред по ред след регистрация при всяко свързване. Директни команди IRC или команди с наклонена черта. /delay използва секунди. Командите, които изискват чат, се пропускат. Може да съдържат поверителни данни. Архивират се само в шифровани резервни копия.</string>
     <string name="network_settings_on_connect_commands_root">Само за основната сесия на IRC баунсъра</string>
     <string name="network_settings_on_connect_commands_child">Само за тази мрежа на IRC баунсъра.</string>
-    <string name="network_settings_identity_section">Самоличност и удостоверяване</string>
     <string name="network_auto_regain_preferred_nick">Връщане към предпочитания псевдоним</string>
     <string name="network_auto_regain_preferred_nick_desc">Ако влезете с резервен псевдоним, приложението ще върне предпочитания, когато той се освободи. Изисква IRC MONITOR, без периодични проверки.</string>
     <string name="network_route_private_notices_to_server">Показване на личните известия в „Съобщения от сървъра“</string>
@@ -1399,7 +1394,6 @@
     <string name="network_settings_presence_section">Присъствие</string>
     <string name="network_settings_initial_away">Първоначално съобщение за отсъствие</string>
     <string name="network_settings_initial_away_desc">Незадължително. Това съобщение за отсъствие се задава при всяко свързване с мрежата. Оставете празно, за да останете на линия.</string>
-    <string name="network_settings_tools_section">Мрежови инструменти</string>
     <string name="network_settings_danger_section">Рискови действия</string>
     <string name="network_settings_transport">Транспорт</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2583,20 +2577,15 @@
     <string name="network_settings_status_failed">Неуспешно — %1$s</string>
     <string name="network_settings_status_connect">Свързване</string>
     <string name="network_settings_status_disconnect">Прекъсване на връзката</string>
-    <string name="network_settings_status_reconnect">Повторно свързване</string>
     <string name="network_settings_autoconnect">Автоматично свързване</string>
     <string name="network_settings_autoconnect_desc">Повторно свързване с тази мрежа при стартиране.</string>
-    <string name="network_settings_bouncer_networks">Мрежи на баунсъра</string>
-    <string name="network_settings_bouncer_networks_desc">Управление на мрежите, свързани с този профил в soju</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · през %2$s</string>
     <string name="network_settings_managed_by">Управлява се от %1$s</string>
     <string name="network_settings_managed_by_desc">Транспортът и входът се осигуряват от връзката с soju</string>
     <string name="network_settings_server_messages">Съобщения от сървъра</string>
-    <string name="network_settings_network_tools">Поверителност и операторски инструменти</string>
     <string name="network_settings_network_tools_desc">Управление на правилата за игнориране, заглушените чатове и разширените операторски команди на IRC</string>
-    <string name="network_tools_title">Мрежови инструменти</string>
     <string name="network_tools_privacy_section">Поверителност</string>
     <string name="network_tools_ignore_hint">Псевдоним или маска</string>
     <string name="network_tools_ignore_help">Примери: alice, alice!*@*, *!user@example.net</string>
@@ -2700,7 +2689,6 @@
     <string name="add_network_retry">Повторен опит</string>
     <string name="add_network_failed">Неуспешно свързване — %1$s</string>
     <string name="bouncer_control_title">Център за управление на Soju</string>
-    <string name="bouncer_connect">Свързване</string>
     <string name="bouncer_show_in_motd">Показване в motd</string>
     <string name="bouncer_delete_from_bouncer">Изтриване от баунсъра</string>
     <string name="bouncer_delete_confirm_title">Да се изтрие ли мрежата?</string>
@@ -2711,7 +2699,6 @@
     <string name="bouncer_add">Добавяне</string>
     <string name="bouncer_tab_networks">Мрежи</string>
     <string name="bouncer_tab_channels">Канали</string>
-    <string name="bouncer_tab_account">Профил</string>
     <string name="bouncer_tab_admin">Администриране</string>
     <string name="bouncer_tab_console">Конзола</string>
     <string name="bouncer_overview_loading">Мрежите се зареждат…</string>
@@ -2754,9 +2741,7 @@
     <string name="bouncer_account_identity_help">Използва се, когато за дадена мрежа не сте задали друг псевдоним или истинско име.</string>
     <string name="bouncer_account_upstream_auth">Удостоверяване пред IRC сървъра</string>
     <string name="bouncer_status">Състояние</string>
-    <string name="bouncer_sasl_set">Настройване на SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Нулиране</string>
     <string name="bouncer_sasl_reset_title">Да се нулира ли удостоверяването пред IRC сървъра?</string>
     <string name="bouncer_sasl_reset_message">Това премахва данните за удостоверяване чрез SASL и CertFP за %1$s.</string>
     <string name="bouncer_certfp_help">CertFP генерира частен ключ в soju и превключва тази мрежа на SASL EXTERNAL.</string>
@@ -3879,4 +3864,74 @@
     <string name="ai_catalog_failed">Актуализацията не може да бъде потвърдена. Показва се офлайн каталогът.</string>
     <string name="ai_catalog_verified">Каталогът е потвърден.</string>
     <string name="ai_catalog_slow">Може да работи бавно на това устройство.</string>
+
+    <string name="settings_search_keywords_network_startup">автоматично свързване стартиране команди начално отсъствие</string>
+    <string name="settings_search_keywords_network_file_host">доверен хост качване на файлове данни за вход <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">лични известия запазени съобщения история на чата повторно синхронизиране</string>
+    <string name="network_detail_direct_irc">Директна връзка с IRC</string>
+    <string name="network_detail_attached_to">Чрез %1$s</string>
+    <string name="network_detail_attached">Свързана със Soju</string>
+    <string name="network_detail_server_startup">Сървър и стартиране</string>
+    <string name="network_detail_identity_sign_in">Самоличност и вход</string>
+    <string name="network_detail_soju_sign_in">Вход в Soju</string>
+    <string name="network_detail_soju_sign_in_help">Влезте в този профил в Soju от motd. Управлявайте данните за вход в отделните IRC мрежи в „Вход в IRC мрежи“.</string>
+    <string name="network_detail_routing_security">Маршрутизиране и сигурност</string>
+    <string name="network_detail_trusted_file_host">Доверен хост за файлове</string>
+    <string name="network_detail_no_extra_file_host">Няма допълнителен хост за файлове</string>
+    <string name="network_detail_on_connect">При свързване</string>
+    <string name="network_detail_startup_automatic">Автоматично свързване</string>
+    <string name="network_detail_startup_manual">Ръчно свързване</string>
+    <string name="network_detail_starts_available">Начален статус: На линия</string>
+    <string name="network_detail_starts_away">Начален статус: Отсъствам</string>
+    <string name="network_detail_parent_missing">Профилът в Soju не е достъпен</string>
+    <string name="network_detail_your_profile">Вашият профил</string>
+    <string name="network_detail_name_avatar">Име и аватар</string>
+    <string name="network_detail_messages_tools">Съобщения и инструменти</string>
+    <string name="network_detail_messages_history">Съобщения и история</string>
+    <string name="network_detail_history_summary">Запазени съобщения и синхронизиране на историята</string>
+    <string name="network_detail_stored_count">Запазени съобщения: %1$s</string>
+    <string name="network_detail_privacy_moderation">Поверителност и модериране</string>
+    <string name="network_detail_plaintext">Без TLS</string>
+    <string name="network_detail_on_soju">В Soju</string>
+    <string name="network_detail_this_device">Това устройство</string>
+    <string name="network_detail_push_delivery">Пуш известия</string>
+    <string name="network_detail_push_delivery_summary">Общи настройки за доставяне на известия</string>
+    <string name="network_detail_remove">Премахване от motd</string>
+    <string name="network_detail_remove_child_message">Мрежата, чатовете и историята ѝ ще бъдат премахнати само локално от motd. Мрежата няма да бъде изтрита от Soju.</string>
+    <string name="bouncer_show_all_in_motd">Показване на всички</string>
+    <string name="bouncer_hide_all_in_motd">Скриване на всички</string>
+    <string name="bouncer_edit_on_soju">Редактиране в Soju</string>
+    <string name="bouncer_upstream_sign_in">Вход в IRC мрежи</string>
+    <string name="bouncer_upstream_sign_in_summary">Псевдоним по подразбиране и запазени данни за вход в IRC мрежи</string>
+    <string name="bouncer_channels_summary">Канали, в които участвате, и откачени канали</string>
+    <string name="bouncer_choose_irc_network">Избор на IRC мрежа</string>
+    <string name="bouncer_channel_status_latest">Последно заредено състояние (само за четене)</string>
+    <string name="bouncer_channel_add_title">Добавяне на конфигурация на канал</string>
+    <string name="bouncer_channel_add_summary">Запазване на канал в IRC мрежа</string>
+    <string name="bouncer_channel_edit_title">Редактиране на конфигурацията на канала</string>
+    <string name="bouncer_channel_edit_summary">Промяна на настройките за откачане и препращане на съобщения</string>
+    <string name="bouncer_channel_remove_label">Изтриване на конфигурацията на канала</string>
+    <string name="bouncer_channel_remove_summary">Премахване на запазен канал от Soju</string>
+    <string name="bouncer_sasl_password_title">Парола (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Запазване на потребителско име и парола за IRC сървъра</string>
+    <string name="bouncer_certfp_title">Клиентски сертификат (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Нулиране на удостоверяването пред IRC сървъра</string>
+    <string name="bouncer_admin_advanced">Разширени операции</string>
+    <string name="bouncer_admin_advanced_summary">Изтриване на потребители, изпълнение на команди от тяхно име или управление на диагностичните журнали</string>
+    <string name="bouncer_console_output">Изход от BouncerServ</string>
+    <string name="bouncer_admin_unavailable">За администриране е необходим свързан администраторски профил в Soju.</string>
+    <string name="bouncer_upstream_state">%1$s в Soju</string>
+    <string name="bouncer_upstream_state_unknown">Неизвестно състояние на връзката с IRC сървъра</string>
+    <string name="settings_networks_manage_soju">Управление на мрежите в Soju</string>
+    <string name="settings_networks_show_saved">Показване на запазените мрежи за %1$s</string>
+    <string name="settings_networks_hide_saved">Скриване на запазените мрежи за %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d запазена мрежа</item>
+        <item quantity="other">%1$d запазени мрежи</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d мрежа изисква внимание</item>
+        <item quantity="other">%1$d мрежи изискват внимание</item>
+    </plurals>
+    <string name="settings_networks_hidden">Скрита в motd</string>
 </resources>

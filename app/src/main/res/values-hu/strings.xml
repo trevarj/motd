@@ -681,7 +681,6 @@
     <string name="settings_search_keywords_network_avatar">profilkép</string>
     <string name="settings_search_keywords_network_connection">szerver kiszolgálónév port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> megbízható feltöltés hitelesítési adatok</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> adatátvitel</string>
-    <string name="settings_search_keywords_network_tools">szerverüzenetek mellőzések némítások operátor</string>
     <string name="settings_search_keywords_networks">kapcsolatok szerverek IRC-bouncerek</string>
     <string name="settings_search_keywords_nick_colors">becenév feladó</string>
     <string name="settings_search_keywords_nick_mention_style">becenév említések üzenetszöveg nincs félkövér címke háttér</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">A híd nem érhető el – a mentett beszélgetések láthatók</string>
     <string name="dickord_portal_list_hint">A Discord-beszélgetések a Discord lapon találhatók.</string>
     <string name="dickord_portal_info">Beszélgetés adatai</string>
-    <string name="labs_feed_section">Üzenetfolyam</string>
     <string name="labs_global_feed">Összesített hírfolyam</string>
     <string name="labs_global_feed_desc">Az összes csatorna és közvetlen beszélgetés egyetlen üzenetfolyamban, amely az oldalsó menüből vagy a beszélgetéslistából nyitható meg. Alapértelmezés szerint ki van kapcsolva.</string>
     <string name="labs_ai">Helyi AI</string>
@@ -1376,12 +1374,10 @@
     <string name="network_settings_obfs_reality_desc">Illessz be egy VLESS megosztási linket, amely TCP + REALITY vagy WebSocket + TLS beállítást használ, flow nélkül. A motd elindítja a beépített alagutat, a loopback proxy pedig csak helyben érhető el.</string>
     <string name="network_settings_obfs_reality_link">VLESS-link</string>
     <string name="network_settings_obfs_dns_note">A DNS-feloldás távolról, a proxyn keresztül történik (nincs DNS-szivárgás, a .onion működik).</string>
-    <string name="network_settings_delete">Hálózat törlése</string>
     <string name="network_settings_delete_confirm_title">Törlöd a hálózatot?</string>
     <string name="network_settings_delete_confirm_message">Ezzel törlöd a hálózatot, valamint az összes hozzá tartozó puffert és előzményt.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Ezzel törlöd a bouncert, valamint az összes helyileg importált hálózatot, csatornát, puffert és előzményt. A bouncerről nem törlődnek a hálózatok.</string>
     <string name="network_settings_save">Mentés</string>
-    <string name="network_settings_general_section">Általános</string>
     <string name="network_settings_connection_section">Kapcsolat</string>
     <string name="network_settings_trusted_filehost">Megbízható fájltárhely</string>
     <string name="network_settings_trusted_filehost_desc">Nem kötelező. Add meg a Soju fájltárhely pontos gépnevét. Ha erre a további tárhelyre töltesz fel, az alkalmazás elküldi a hálózati hitelesítési adataidat. A HTTPS-tanúsítvány és a gépnév ellenőrzése továbbra is érvényes.</string>
@@ -1391,7 +1387,6 @@
     <string name="network_settings_on_connect_commands_desc">A parancsok minden csatlakozáskor, a regisztráció után futnak le, soronként. Nyers IRC-parancsokat vagy perjellel kezdődő parancsokat adhatsz meg. A /delay után másodpercben add meg a várakozási időt. A csevegést igénylő parancsok kimaradnak. Titkos adatokat tartalmazhatnak, ezért csak titkosított biztonsági mentésbe kerülnek.</string>
     <string name="network_settings_on_connect_commands_root">Csak a bouncer fő munkamenetében</string>
     <string name="network_settings_on_connect_commands_child">Csak a bouncer ezen hálózatán.</string>
-    <string name="network_settings_identity_section">Személyazonosság és hitelesítés</string>
     <string name="network_auto_regain_preferred_nick">Visszaváltás az elsődleges becenévre</string>
     <string name="network_auto_regain_preferred_nick_desc">Ha tartalék becenévvel jelentkezel be, az alkalmazás visszavált az elsődleges becenevedre, amint az felszabadul. Ehhez IRC MONITOR szükséges. Az alkalmazás nem végez rendszeres lekérdezést.</string>
     <string name="network_route_private_notices_to_server">Privát értesítések megjelenítése a Szerverüzenetek között</string>
@@ -1399,7 +1394,6 @@
     <string name="network_settings_presence_section">Jelenlét</string>
     <string name="network_settings_initial_away">Kezdeti távolléti üzenet</string>
     <string name="network_settings_initial_away_desc">Nem kötelező. Az alkalmazás minden csatlakozáskor beállítja ezt a távolléti üzenetet ezen a hálózaton. Hagyd üresen, ha elérhető szeretnél maradni.</string>
-    <string name="network_settings_tools_section">Hálózati eszközök</string>
     <string name="network_settings_danger_section">Veszélyzóna</string>
     <string name="network_settings_transport">Átviteli mód</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2583,20 +2577,15 @@
     <string name="network_settings_status_failed">Sikertelen – %1$s</string>
     <string name="network_settings_status_connect">Csatlakozás</string>
     <string name="network_settings_status_disconnect">Kapcsolat bontása</string>
-    <string name="network_settings_status_reconnect">Újracsatlakozás</string>
     <string name="network_settings_autoconnect">Automatikus csatlakozás</string>
     <string name="network_settings_autoconnect_desc">Újracsatlakozás ehhez a hálózathoz indításkor.</string>
-    <string name="network_settings_bouncer_networks">A bouncer hálózatai</string>
-    <string name="network_settings_bouncer_networks_desc">Az ehhez a soju-fiókhoz tartozó hálózatok kezelése</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · ezen keresztül: %2$s</string>
     <string name="network_settings_managed_by">Kezelő: %1$s</string>
     <string name="network_settings_managed_by_desc">Az adatátvitel és a bejelentkezés a soju-kapcsolaton keresztül történik</string>
     <string name="network_settings_server_messages">Szerverüzenetek</string>
-    <string name="network_settings_network_tools">Adatvédelmi és operátori eszközök</string>
     <string name="network_settings_network_tools_desc">Mellőzési szabályok és némított beszélgetések kezelése, speciális IRC operátori parancsok</string>
-    <string name="network_tools_title">Hálózati eszközök</string>
     <string name="network_tools_privacy_section">Adatvédelem</string>
     <string name="network_tools_ignore_hint">Becenév vagy maszk</string>
     <string name="network_tools_ignore_help">Példák: alice, alice!*@*, *!user@example.net</string>
@@ -2700,7 +2689,6 @@
     <string name="add_network_retry">Újrapróbálkozás</string>
     <string name="add_network_failed">Nem sikerült csatlakozni – %1$s</string>
     <string name="bouncer_control_title">Soju vezérlőközpont</string>
-    <string name="bouncer_connect">Csatlakozás</string>
     <string name="bouncer_show_in_motd">Megjelenítés a motd alkalmazásban</string>
     <string name="bouncer_delete_from_bouncer">Törlés a bouncerből</string>
     <string name="bouncer_delete_confirm_title">Törlöd a hálózatot?</string>
@@ -2711,7 +2699,6 @@
     <string name="bouncer_add">Hozzáadás</string>
     <string name="bouncer_tab_networks">Hálózatok</string>
     <string name="bouncer_tab_channels">Csatornák</string>
-    <string name="bouncer_tab_account">Fiók</string>
     <string name="bouncer_tab_admin">Adminisztráció</string>
     <string name="bouncer_tab_console">Konzol</string>
     <string name="bouncer_overview_loading">Hálózatok betöltése…</string>
@@ -2754,9 +2741,7 @@
     <string name="bouncer_account_identity_help">Akkor használatos, ha az adott hálózat nem írja felül a becenevedet vagy a valódi nevedet.</string>
     <string name="bouncer_account_upstream_auth">Hitelesítés az IRC-szerveren</string>
     <string name="bouncer_status">Állapot</string>
-    <string name="bouncer_sasl_set">SASL PLAIN beállítása</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Visszaállítás</string>
     <string name="bouncer_sasl_reset_title">Visszaállítod az IRC-szerverhez használt hitelesítést?</string>
     <string name="bouncer_sasl_reset_message">Ezzel törlöd a(z) %1$s hálózat SASL és CertFP hitelesítő adatait.</string>
     <string name="bouncer_certfp_help">A CertFP privát kulcsot hoz létre a soju-szerveren, és a hálózatot SASL EXTERNAL hitelesítésre állítja át.</string>
@@ -3879,4 +3864,74 @@
     <string name="ai_catalog_failed">A frissítést nem sikerült ellenőrizni. Az offline katalógus látható.</string>
     <string name="ai_catalog_verified">Katalógus ellenőrizve.</string>
     <string name="ai_catalog_slow">Ezen az eszközön lassú lehet.</string>
+
+    <string name="settings_search_keywords_network_startup">automatikus csatlakozás indítás parancsok kezdeti távollét</string>
+    <string name="settings_search_keywords_network_file_host">megbízható fájlfeltöltés hitelesítő adatok <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">privát értesítések tárolt üzenetek csevegési előzmények újraszinkronizálás</string>
+    <string name="network_detail_direct_irc">Közvetlen IRC-kapcsolat</string>
+    <string name="network_detail_attached_to">Ezen keresztül: %1$s</string>
+    <string name="network_detail_attached">Sojun keresztül</string>
+    <string name="network_detail_server_startup">Szerver és indítás</string>
+    <string name="network_detail_identity_sign_in">Azonosítás és bejelentkezés</string>
+    <string name="network_detail_soju_sign_in">Bejelentkezés a Sojuba</string>
+    <string name="network_detail_soju_sign_in_help">Jelentkezz be ebbe a Soju-fiókba a motd alkalmazásból. Az egyes IRC-hálózatok belépési adatait a „Bejelentkezés IRC-hálózatokra” részen kezelheted.</string>
+    <string name="network_detail_routing_security">Útválasztás és biztonság</string>
+    <string name="network_detail_trusted_file_host">Megbízható fájlkiszolgáló</string>
+    <string name="network_detail_no_extra_file_host">Nincs további fájlkiszolgáló</string>
+    <string name="network_detail_on_connect">Csatlakozáskor</string>
+    <string name="network_detail_startup_automatic">Automatikus csatlakozás</string>
+    <string name="network_detail_startup_manual">Kézi csatlakozás</string>
+    <string name="network_detail_starts_available">Kezdeti állapot: elérhető</string>
+    <string name="network_detail_starts_away">Kezdeti állapot: távol</string>
+    <string name="network_detail_parent_missing">A Soju-fiók nem érhető el</string>
+    <string name="network_detail_your_profile">Saját profil</string>
+    <string name="network_detail_name_avatar">Név és profilkép</string>
+    <string name="network_detail_messages_tools">Üzenetek és eszközök</string>
+    <string name="network_detail_messages_history">Üzenetek és előzmények</string>
+    <string name="network_detail_history_summary">Tárolt üzenetek és az előzmények szinkronizálása</string>
+    <string name="network_detail_stored_count">Tárolt üzenetek: %1$s</string>
+    <string name="network_detail_privacy_moderation">Adatvédelem és moderálás</string>
+    <string name="network_detail_plaintext">TLS nélkül</string>
+    <string name="network_detail_on_soju">A Soju szerverén</string>
+    <string name="network_detail_this_device">Ez az eszköz</string>
+    <string name="network_detail_push_delivery">Push-értesítések kézbesítése</string>
+    <string name="network_detail_push_delivery_summary">Az egész alkalmazásra érvényes kézbesítési beállítások</string>
+    <string name="network_detail_remove">Eltávolítás a motd alkalmazásból</string>
+    <string name="network_detail_remove_child_message">A hálózat, a hozzá tartozó beszélgetések és az előzmények csak helyben, a motd alkalmazásból törlődnek. A hálózat megmarad a Soju szerverén.</string>
+    <string name="bouncer_show_all_in_motd">Összes megjelenítése</string>
+    <string name="bouncer_hide_all_in_motd">Összes elrejtése</string>
+    <string name="bouncer_edit_on_soju">Szerkesztés a Soju szerverén</string>
+    <string name="bouncer_upstream_sign_in">Bejelentkezés IRC-hálózatokra</string>
+    <string name="bouncer_upstream_sign_in_summary">Alapértelmezett becenév és mentett belépési adatok az IRC-hálózatokhoz</string>
+    <string name="bouncer_channels_summary">Csatlakoztatott és leválasztott csatornák</string>
+    <string name="bouncer_choose_irc_network">IRC-hálózat kiválasztása</string>
+    <string name="bouncer_channel_status_latest">Legutóbb betöltött állapot (csak olvasható)</string>
+    <string name="bouncer_channel_add_title">Csatornabeállítás hozzáadása</string>
+    <string name="bouncer_channel_add_summary">Csatorna mentése egy IRC-hálózaton</string>
+    <string name="bouncer_channel_edit_title">Csatornabeállítások szerkesztése</string>
+    <string name="bouncer_channel_edit_summary">A leválasztás és az üzenettovábbítás beállításainak módosítása</string>
+    <string name="bouncer_channel_remove_label">Csatornabeállítás törlése</string>
+    <string name="bouncer_channel_remove_summary">Mentett csatorna eltávolítása a Soju szerveréről</string>
+    <string name="bouncer_sasl_password_title">Jelszó (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Az IRC-szerveren használt felhasználónév és jelszó mentése</string>
+    <string name="bouncer_certfp_title">Kliensoldali tanúsítvány (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Az IRC-szerverhez használt hitelesítés visszaállítása</string>
+    <string name="bouncer_admin_advanced">Speciális műveletek</string>
+    <string name="bouncer_admin_advanced_summary">Felhasználók törlése, parancsok futtatása a nevükben vagy a hibakeresési naplózás kezelése</string>
+    <string name="bouncer_console_output">BouncerServ-kimenet</string>
+    <string name="bouncer_admin_unavailable">Az adminisztrációhoz aktív kapcsolat szükséges egy Soju-rendszergazdai fiókkal.</string>
+    <string name="bouncer_upstream_state">A Soju szerverén: %1$s</string>
+    <string name="bouncer_upstream_state_unknown">Az IRC-szerverhez tartozó kapcsolat állapota ismeretlen</string>
+    <string name="settings_networks_manage_soju">A Soju-hálózatok kezelése</string>
+    <string name="settings_networks_show_saved">Mentett hálózatok megjelenítése ehhez: %1$s</string>
+    <string name="settings_networks_hide_saved">Mentett hálózatok elrejtése ehhez: %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d mentett hálózat</item>
+        <item quantity="other">%1$d mentett hálózat</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d hálózat figyelmet igényel</item>
+        <item quantity="other">%1$d hálózat figyelmet igényel</item>
+    </plurals>
+    <string name="settings_networks_hidden">Elrejtve a motd alkalmazásban</string>
 </resources>

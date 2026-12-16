@@ -684,7 +684,6 @@
     <string name="settings_search_keywords_network_avatar">larawan ng profile</string>
     <string name="settings_search_keywords_network_connection">server host port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> pinagkakatiwalaan pag-upload credential</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> transport</string>
-    <string name="settings_search_keywords_network_tools">server mensahe huwag pansinin mute operator</string>
     <string name="settings_search_keywords_networks">koneksyon server bouncer</string>
     <string name="settings_search_keywords_nick_colors">palayaw nagpadala</string>
     <string name="settings_search_keywords_nick_mention_style">palayaw pagbanggit katawan ng mensahe wala bold chip background</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">Offline ang bridge — ipinapakita ang mga naka-save na chat</string>
     <string name="dickord_portal_list_hint">Nasa tab na Discord ang mga pag-uusap sa Discord.</string>
     <string name="dickord_portal_info">Impormasyon ng pag-uusap</string>
-    <string name="labs_feed_section">Feed</string>
     <string name="labs_global_feed">Pinagsamang Feed</string>
     <string name="labs_global_feed_desc">Pagsamahin ang lahat ng channel at DM sa iisang feed na mabubuksan mula sa drawer o sa listahan ng chat. Naka-off bilang default.</string>
     <string name="labs_ai">Lokal na AI</string>
@@ -1375,12 +1373,10 @@
     <string name="network_settings_obfs_reality_desc">Mag-paste ng VLESS share link na gumagamit ng TCP + REALITY o WebSocket + TLS, nang walang flow. Pinapagana ng motd ang built-in na tunnel nito at pinananatiling pribado ang loopback proxy.</string>
     <string name="network_settings_obfs_reality_link">VLESS link</string>
     <string name="network_settings_obfs_dns_note">Sa proxy mismo nire-resolve ang DNS (walang leak; gumagana ang .onion).</string>
-    <string name="network_settings_delete">Burahin ang network</string>
     <string name="network_settings_delete_confirm_title">Burahin ang network?</string>
     <string name="network_settings_delete_confirm_message">Aalisin nito ang network at lahat ng buffer at history nito.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Aalisin nito ang bouncer at lahat ng lokal na in-import na network, channel, buffer, at history. Hindi nito buburahin ang mga network mula sa bouncer.</string>
     <string name="network_settings_save">I-save</string>
-    <string name="network_settings_general_section">Pangkalahatan</string>
     <string name="network_settings_connection_section">Koneksyon</string>
     <string name="network_settings_trusted_filehost">Pinagkakatiwalaang file host</string>
     <string name="network_settings_trusted_filehost_desc">Opsyonal na eksaktong hostname ng soju file host. Ipinapadala ng mga upload sa karagdagang host na ito ang mga credential ng network mo; sinusuri pa rin ang HTTPS certificate at hostname.</string>
@@ -1390,7 +1386,6 @@
     <string name="network_settings_on_connect_commands_desc">Isang linya kada beses, pagkatapos magrehistro, sa bawat pagkonekta. Puwede ang raw na IRC o slash command; segundo ang gamit ng /delay. Nilalaktawan ang mga command na nangangailangan ng chat. Maaaring may sensitibong impormasyon; naka-encrypt na backup lang.</string>
     <string name="network_settings_on_connect_commands_root">Sa root session lang ng bouncer</string>
     <string name="network_settings_on_connect_commands_child">Sa network lang na ito ng bouncer.</string>
-    <string name="network_settings_identity_section">Pagkakakilanlan at authentication</string>
     <string name="network_auto_regain_preferred_nick">Bumalik sa gustong palayaw</string>
     <string name="network_auto_regain_preferred_nick_desc">Kung nag-sign in ka gamit ang pansamantalang palayaw, bumalik sa gusto mong palayaw kapag available na ito. Kailangan ng IRC MONITOR; walang polling.</string>
     <string name="network_route_private_notices_to_server">Ipakita ang mga pribadong notice sa Mga mensahe ng server</string>
@@ -1398,7 +1393,6 @@
     <string name="network_settings_presence_section">Status ng presensya</string>
     <string name="network_settings_initial_away">Paunang mensahe kapag wala ka</string>
     <string name="network_settings_initial_away_desc">Opsyonal. Itakda ang mensaheng ito kapag kumokonekta ang network na ito; hayaang blangko para manatiling available.</string>
-    <string name="network_settings_tools_section">Mga tool ng network</string>
     <string name="network_settings_danger_section">Mga mapanganib na aksyon</string>
     <string name="network_settings_transport">Transport</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2582,20 +2576,15 @@
     <string name="network_settings_status_failed">Hindi nagtagumpay — %1$s</string>
     <string name="network_settings_status_connect">Kumonekta</string>
     <string name="network_settings_status_disconnect">Idiskonekta</string>
-    <string name="network_settings_status_reconnect">Kumonekta muli</string>
     <string name="network_settings_autoconnect">Awtomatikong kumonekta</string>
     <string name="network_settings_autoconnect_desc">Kumonekta muli sa network na ito sa pagbukas ng app.</string>
-    <string name="network_settings_bouncer_networks">Mga network ng bouncer</string>
-    <string name="network_settings_bouncer_networks_desc">Pamahalaan ang mga network na naka-link sa soju account na ito</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · sa pamamagitan ng %2$s</string>
     <string name="network_settings_managed_by">Pinamamahalaan ng %1$s</string>
     <string name="network_settings_managed_by_desc">Mula sa koneksyon ng soju ang transport at pag-login</string>
     <string name="network_settings_server_messages">Mga mensahe ng server</string>
-    <string name="network_settings_network_tools">Mga tool sa privacy at para sa operator</string>
     <string name="network_settings_network_tools_desc">Pamahalaan ang mga panuntunan sa pag-ignore, mga naka-mute na chat, at advanced na command ng IRC operator</string>
-    <string name="network_tools_title">Mga tool ng network</string>
     <string name="network_tools_privacy_section">Privacy</string>
     <string name="network_tools_ignore_hint">Nickname o mask</string>
     <string name="network_tools_ignore_help">Mga halimbawa: alice, alice!*@*, *!user@example.net</string>
@@ -2699,7 +2688,6 @@
     <string name="add_network_retry">Subukan muli</string>
     <string name="add_network_failed">Hindi makakonekta — %1$s</string>
     <string name="bouncer_control_title">Control Center ng Soju</string>
-    <string name="bouncer_connect">Kumonekta</string>
     <string name="bouncer_show_in_motd">Ipinapakita sa motd</string>
     <string name="bouncer_delete_from_bouncer">I-delete sa bouncer</string>
     <string name="bouncer_delete_confirm_title">I-delete ang network?</string>
@@ -2710,7 +2698,6 @@
     <string name="bouncer_add">Idagdag</string>
     <string name="bouncer_tab_networks">Mga network</string>
     <string name="bouncer_tab_channels">Mga channel</string>
-    <string name="bouncer_tab_account">Account</string>
     <string name="bouncer_tab_admin">Admin</string>
     <string name="bouncer_tab_console">Console</string>
     <string name="bouncer_overview_loading">Nilo-load ang mga network…</string>
@@ -2753,9 +2740,7 @@
     <string name="bouncer_account_identity_help">Ginagamit kapag walang sariling setting ang network para sa nickname o tunay mong pangalan.</string>
     <string name="bouncer_account_upstream_auth">Authentication sa upstream server</string>
     <string name="bouncer_status">Status</string>
-    <string name="bouncer_sasl_set">Itakda ang SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">I-reset</string>
     <string name="bouncer_sasl_reset_title">I-reset ang authentication sa upstream server?</string>
     <string name="bouncer_sasl_reset_message">Aalisin nito ang mga credential sa SASL at CertFP para sa %1$s.</string>
     <string name="bouncer_certfp_help">Gumagawa ang CertFP ng private key sa soju at inililipat ang network na ito sa SASL EXTERNAL.</string>
@@ -3880,4 +3865,73 @@
     <string name="ai_catalog_failed">Hindi ma-verify ang update. Ang offline na catalog ang ipinapakita.</string>
     <string name="ai_catalog_verified">Na-verify ang catalog.</string>
     <string name="ai_catalog_slow">Maaaring mabagal sa device na ito.</string>
+    <string name="settings_search_keywords_network_startup">awtomatikong koneksyon mga command sa pagsisimula paunang status kapag wala</string>
+    <string name="settings_search_keywords_network_file_host">pinagkakatiwalaang host pag-upload mga credential <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">pribadong abiso naka-save na mensahe history ng chat i-sync muli</string>
+    <string name="network_detail_direct_irc">Direktang IRC</string>
+    <string name="network_detail_attached_to">Sa pamamagitan ng %1$s</string>
+    <string name="network_detail_attached">Naka-link sa Soju</string>
+    <string name="network_detail_server_startup">Server at pagsisimula</string>
+    <string name="network_detail_identity_sign_in">Pagkakakilanlan at pag-sign in</string>
+    <string name="network_detail_soju_sign_in">Pag-sign in sa Soju</string>
+    <string name="network_detail_soju_sign_in_help">Mag-sign in sa Soju account na ito mula sa motd. Pamahalaan ang mga credential ng bawat IRC network sa Pag-sign in sa upstream server.</string>
+    <string name="network_detail_routing_security">Routing at seguridad</string>
+    <string name="network_detail_trusted_file_host">Pinagkakatiwalaang file host</string>
+    <string name="network_detail_no_extra_file_host">Walang karagdagang file host</string>
+    <string name="network_detail_on_connect">Kapag kumonekta</string>
+    <string name="network_detail_startup_automatic">Awtomatikong kumonekta</string>
+    <string name="network_detail_startup_manual">Manu-manong kumonekta</string>
+    <string name="network_detail_starts_available">Magsimula bilang available</string>
+    <string name="network_detail_starts_away">Magsimula na may status na wala ka</string>
+    <string name="network_detail_parent_missing">Hindi available ang Soju account</string>
+    <string name="network_detail_your_profile">Profile mo</string>
+    <string name="network_detail_name_avatar">Pangalan at larawan ng profile</string>
+    <string name="network_detail_messages_tools">Mga mensahe at tool</string>
+    <string name="network_detail_messages_history">Mga mensahe at history</string>
+    <string name="network_detail_history_summary">Mga naka-save na mensahe at pag-sync ng history</string>
+    <string name="network_detail_stored_count">%1$s ang naka-save</string>
+    <string name="network_detail_privacy_moderation">Privacy at moderation</string>
+    <string name="network_detail_plaintext">Walang TLS</string>
+    <string name="network_detail_on_soju">Sa Soju</string>
+    <string name="network_detail_this_device">Sa device na ito</string>
+    <string name="network_detail_push_delivery">Paghahatid ng mga push notification</string>
+    <string name="network_detail_push_delivery_summary">Mga setting sa paghahatid para sa buong app</string>
+    <string name="network_detail_remove">Alisin sa motd</string>
+    <string name="network_detail_remove_child_message">Aalisin nito sa motd ang lokal na network, pati ang mga chat at history nito. Hindi nito buburahin ang network sa Soju.</string>
+    <string name="bouncer_show_all_in_motd">Ipakita lahat</string>
+    <string name="bouncer_hide_all_in_motd">Itago lahat</string>
+    <string name="bouncer_edit_on_soju">I-edit sa Soju</string>
+    <string name="bouncer_upstream_sign_in">Pag-sign in sa upstream server</string>
+    <string name="bouncer_upstream_sign_in_summary">Default na palayaw at naka-save na mga login sa mga IRC network</string>
+    <string name="bouncer_channels_summary">Mga sinalihang channel at mga naka-detach na channel</string>
+    <string name="bouncer_choose_irc_network">Pumili ng IRC network</string>
+    <string name="bouncer_channel_status_latest">Huling na-load na status (tingnan lang)</string>
+    <string name="bouncer_channel_add_title">Magdagdag ng configuration ng channel</string>
+    <string name="bouncer_channel_add_summary">Mag-save ng channel sa isang IRC network</string>
+    <string name="bouncer_channel_edit_title">I-edit ang configuration ng channel</string>
+    <string name="bouncer_channel_edit_summary">Baguhin ang mga setting ng pag-detach at pagpasa ng mensahe</string>
+    <string name="bouncer_channel_remove_label">I-delete ang configuration ng channel</string>
+    <string name="bouncer_channel_remove_summary">Alisin ang naka-save na channel sa Soju</string>
+    <string name="bouncer_sasl_password_title">Password (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Mag-save ng username at password para sa upstream server</string>
+    <string name="bouncer_certfp_title">Certificate ng client (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">I-reset ang authentication sa upstream server</string>
+    <string name="bouncer_admin_advanced">Mga advanced na operasyon</string>
+    <string name="bouncer_admin_advanced_summary">Magbura ng mga user, magpatakbo ng mga command bilang isang user, o pamahalaan ang pag-log para sa pag-debug</string>
+    <string name="bouncer_console_output">Resulta mula sa BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Kailangang nakakonekta ang account ng administrator ng Soju para magamit ang mga kontrol sa pangangasiwa.</string>
+    <string name="bouncer_upstream_state">%1$s sa Soju</string>
+    <string name="bouncer_upstream_state_unknown">Hindi alam ang status ng upstream server</string>
+    <string name="settings_networks_manage_soju">Pamahalaan ang mga network ng Soju</string>
+    <string name="settings_networks_show_saved">Ipakita ang mga naka-save na network para sa %1$s</string>
+    <string name="settings_networks_hide_saved">Itago ang mga naka-save na network para sa %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d naka-save na network</item>
+        <item quantity="other">%1$d naka-save na network</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d ang kailangang suriin</item>
+        <item quantity="other">%1$d ang kailangang suriin</item>
+    </plurals>
+    <string name="settings_networks_hidden">Nakatago sa motd</string>
 </resources>

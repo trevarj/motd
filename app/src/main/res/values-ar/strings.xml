@@ -777,7 +777,6 @@
     <string name="settings_search_keywords_network_avatar">صورة الملف الشخصي</string>
     <string name="settings_search_keywords_network_connection">الخادم المضيف المنفذ <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> موثوق رفع بيانات الاعتماد</string>
     <string name="settings_search_keywords_network_obfuscation">الخادم الوكيل <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> النقل</string>
-    <string name="settings_search_keywords_network_tools">رسائل الخادم التجاهل الكتم مشغّل</string>
     <string name="settings_search_keywords_networks">اتصالات خوادم وسطاء IRC</string>
     <string name="settings_search_keywords_nick_colors">اسم مستعار مرسل</string>
     <string name="settings_search_keywords_nick_mention_style">اسم مستعار إشارات متن الرسالة بلا تنسيق خط عريض شارة خلفية</string>
@@ -1293,7 +1292,6 @@
     <string name="dickord_portal_offline">الجسر غير متصل — تُعرض المحادثات المحفوظة</string>
     <string name="dickord_portal_list_hint">تجد محادثات Discord في علامة التبويب Discord.</string>
     <string name="dickord_portal_info">معلومات المحادثة</string>
-    <string name="labs_feed_section">الموجز</string>
     <string name="labs_global_feed">الموجز العام</string>
     <string name="labs_global_feed_desc">ادمج كل القنوات والمحادثات الخاصة في موجز واحد يمكنك فتحه من القائمة الجانبية أو قائمة المحادثات. الميزة متوقفة تلقائيًا.</string>
     <string name="labs_ai">الذكاء الاصطناعي المحلي</string>
@@ -1504,12 +1502,10 @@
     <string name="network_settings_obfs_reality_desc">ألصق رابط مشاركة VLESS يستخدم TCP + REALITY أو WebSocket + TLS، بدون flow. يشغّل motd النفق المضمّن فيه ويُبقي وكيل الاسترجاع المحلي خاصًا.</string>
     <string name="network_settings_obfs_reality_link">رابط VLESS</string>
     <string name="network_settings_obfs_dns_note">يُجرى تحليل DNS عن بُعد عبر الوكيل (دون تسرّب، وتعمل عناوين .onion).</string>
-    <string name="network_settings_delete">حذف الشبكة</string>
     <string name="network_settings_delete_confirm_title">هل تريد حذف الشبكة؟</string>
     <string name="network_settings_delete_confirm_message">يؤدي هذا إلى إزالة الشبكة وكل مخازن رسائلها وسجلّها.</string>
     <string name="network_settings_delete_bouncer_confirm_message">يؤدي هذا إلى إزالة وسيط IRC وكل الشبكات والقنوات ومخازن الرسائل والسجلّ المستوردة محليًا. لا تُحذف أي شبكة من الوسيط نفسه.</string>
     <string name="network_settings_save">حفظ</string>
-    <string name="network_settings_general_section">عام</string>
     <string name="network_settings_connection_section">الاتصال</string>
     <string name="network_settings_trusted_filehost">مضيف ملفات موثوق به</string>
     <string name="network_settings_trusted_filehost_desc">اختياري. أدخل اسم المضيف المطابق تمامًا لمضيف ملفات Soju. عند رفع الملفات إلى هذا المضيف الإضافي، تُرسَل بيانات اعتماد شبكتك، مع استمرار التحقّق من شهادة HTTPS واسم المضيف.</string>
@@ -1519,7 +1515,6 @@
     <string name="network_settings_on_connect_commands_desc">تُنفَّذ الأوامر سطرًا تلو الآخر بعد التسجيل عند كل اتصال. استخدم أوامر IRC مباشرة أو أوامر تبدأ بشرطة مائلة. يستخدم /delay الثواني. تُتخطّى الأوامر التي تتطلّب محادثة. قد تتضمّن الأوامر معلومات سرّية، لذا لا تُحفَظ إلا في نسخ احتياطية مشفّرة.</string>
     <string name="network_settings_on_connect_commands_root">جلسة وسيط IRC الرئيسية فقط</string>
     <string name="network_settings_on_connect_commands_child">هذه الشبكة على وسيط IRC فقط.</string>
-    <string name="network_settings_identity_section">الهوية والمصادقة</string>
     <string name="network_auto_regain_preferred_nick">العودة إلى الاسم المستعار المفضّل</string>
     <string name="network_auto_regain_preferred_nick_desc">إذا سجّلت الدخول باسم مستعار بديل، يعود التطبيق إلى اسمك المستعار المفضّل عندما يصبح متاحًا. يتطلّب IRC MONITOR، دون استعلام دوري.</string>
     <string name="network_route_private_notices_to_server">عرض الإشعارات الخاصة في رسائل الخادم</string>
@@ -1527,7 +1522,6 @@
     <string name="network_settings_presence_section">حالة التواجد</string>
     <string name="network_settings_initial_away">رسالة الغياب عند الاتصال</string>
     <string name="network_settings_initial_away_desc">اختياري. تُضبط رسالة الغياب هذه عند كل اتصال بالشبكة. اترك الحقل فارغًا للبقاء متاحًا.</string>
-    <string name="network_settings_tools_section">أدوات الشبكة</string>
     <string name="network_settings_danger_section">منطقة الخطر</string>
     <string name="network_settings_transport">النقل</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2771,20 +2765,15 @@
     <string name="network_settings_status_failed">فشل — %1$s</string>
     <string name="network_settings_status_connect">اتصال</string>
     <string name="network_settings_status_disconnect">قطع الاتصال</string>
-    <string name="network_settings_status_reconnect">إعادة الاتصال</string>
     <string name="network_settings_autoconnect">الاتصال تلقائيًا</string>
     <string name="network_settings_autoconnect_desc">أعِد الاتصال بهذه الشبكة عند بدء التشغيل.</string>
-    <string name="network_settings_bouncer_networks">شبكات الوسيط</string>
-    <string name="network_settings_bouncer_networks_desc">إدارة الشبكات المرتبطة بحساب soju هذا</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · عبر %2$s</string>
     <string name="network_settings_managed_by">يديره %1$s</string>
     <string name="network_settings_managed_by_desc">يُستخدم اتصال soju لنقل البيانات وتسجيل الدخول</string>
     <string name="network_settings_server_messages">رسائل الخادم</string>
-    <string name="network_settings_network_tools">أدوات الخصوصية ومشغّل الخادم</string>
     <string name="network_settings_network_tools_desc">إدارة قواعد التجاهل والمحادثات المكتومة وأوامر IRC المتقدمة لمشغّل الخادم</string>
-    <string name="network_tools_title">أدوات الشبكة</string>
     <string name="network_tools_privacy_section">الخصوصية</string>
     <string name="network_tools_ignore_hint">اسم مستعار أو قناع</string>
     <string name="network_tools_ignore_help">أمثلة: alice، alice!*@*، *!user@example.net</string>
@@ -2888,7 +2877,6 @@
     <string name="add_network_retry">إعادة المحاولة</string>
     <string name="add_network_failed">تعذّر الاتصال — %1$s</string>
     <string name="bouncer_control_title">مركز التحكّم في Soju</string>
-    <string name="bouncer_connect">اتصال</string>
     <string name="bouncer_show_in_motd">تظهر في motd</string>
     <string name="bouncer_delete_from_bouncer">حذف من الوسيط</string>
     <string name="bouncer_delete_confirm_title">هل تريد حذف الشبكة؟</string>
@@ -2899,7 +2887,6 @@
     <string name="bouncer_add">إضافة</string>
     <string name="bouncer_tab_networks">الشبكات</string>
     <string name="bouncer_tab_channels">القنوات</string>
-    <string name="bouncer_tab_account">الحساب</string>
     <string name="bouncer_tab_admin">الإدارة</string>
     <string name="bouncer_tab_console">وحدة التحكّم</string>
     <string name="bouncer_overview_loading">جارٍ تحميل الشبكات…</string>
@@ -2946,9 +2933,7 @@
     <string name="bouncer_account_identity_help">تُستخدم عندما لا تحدد الشبكة اسمًا مستعارًا أو اسمًا حقيقيًا مختلفًا.</string>
     <string name="bouncer_account_upstream_auth">المصادقة لدى خادم الشبكة</string>
     <string name="bouncer_status">الحالة</string>
-    <string name="bouncer_sasl_set">إعداد SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">إعادة ضبط</string>
     <string name="bouncer_sasl_reset_title">إعادة ضبط المصادقة لدى خادم الشبكة؟</string>
     <string name="bouncer_sasl_reset_message">يؤدي هذا إلى إزالة بيانات اعتماد SASL وCertFP الخاصة بـ %1$s.</string>
     <string name="bouncer_certfp_help">تنشئ CertFP مفتاحًا خاصًا على soju وتحوّل مصادقة هذه الشبكة إلى SASL EXTERNAL.</string>
@@ -4175,4 +4160,82 @@
     <string name="ai_catalog_failed">تعذّر التحقق من التحديث. يُعرض الكتالوج المحلي.</string>
     <string name="ai_catalog_verified">تم التحقق من الكتالوج.</string>
     <string name="ai_catalog_slow">قد يكون الأداء بطيئًا على هذا الجهاز.</string>
+
+    <string name="settings_search_keywords_network_startup">اتصال تلقائي بدء التشغيل أوامر غياب عند الاتصال</string>
+    <string name="settings_search_keywords_network_file_host">مضيف موثوق رفع الملفات بيانات الاعتماد <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">تنبيهات خاصة رسائل مخزّنة سجل المحادثات إعادة المزامنة</string>
+    <string name="network_detail_direct_irc">اتصال IRC مباشر</string>
+    <string name="network_detail_attached_to">عبر %1$s</string>
+    <string name="network_detail_attached">متصلة عبر Soju</string>
+    <string name="network_detail_server_startup">الخادم وبدء التشغيل</string>
+    <string name="network_detail_identity_sign_in">الهوية وتسجيل الدخول</string>
+    <string name="network_detail_soju_sign_in">تسجيل الدخول إلى Soju</string>
+    <string name="network_detail_soju_sign_in_help">سجّل الدخول إلى حساب Soju هذا من motd. أدِر بيانات اعتماد كل شبكة IRC في قسم «تسجيل الدخول إلى خادم الشبكة».</string>
+    <string name="network_detail_routing_security">التوجيه والأمان</string>
+    <string name="network_detail_trusted_file_host">مضيف ملفات موثوق به</string>
+    <string name="network_detail_no_extra_file_host">لا يوجد مضيف ملفات إضافي</string>
+    <string name="network_detail_on_connect">عند الاتصال</string>
+    <string name="network_detail_startup_automatic">تشغيل تلقائي</string>
+    <string name="network_detail_startup_manual">تشغيل يدوي</string>
+    <string name="network_detail_starts_available">الحالة عند البدء: متاح</string>
+    <string name="network_detail_starts_away">الحالة عند البدء: غائب</string>
+    <string name="network_detail_parent_missing">حساب Soju غير متاح</string>
+    <string name="network_detail_your_profile">ملفك الشخصي</string>
+    <string name="network_detail_name_avatar">الاسم والصورة الشخصية</string>
+    <string name="network_detail_messages_tools">الرسائل والأدوات</string>
+    <string name="network_detail_messages_history">الرسائل والسجل</string>
+    <string name="network_detail_history_summary">الرسائل المخزّنة ومزامنة السجل</string>
+    <string name="network_detail_stored_count">المخزّن: %1$s</string>
+    <string name="network_detail_privacy_moderation">الخصوصية والإشراف</string>
+    <string name="network_detail_plaintext">بلا TLS</string>
+    <string name="network_detail_on_soju">على Soju</string>
+    <string name="network_detail_this_device">هذا الجهاز</string>
+    <string name="network_detail_push_delivery">تسليم الإشعارات الفورية</string>
+    <string name="network_detail_push_delivery_summary">إعدادات تسليم الإشعارات للتطبيق بأكمله</string>
+    <string name="network_detail_remove">إزالة من motd</string>
+    <string name="network_detail_remove_child_message">يؤدي هذا إلى إزالة الشبكة المحلية ومحادثاتها وسجلّها من motd. لن تُحذف الشبكة من Soju.</string>
+    <string name="bouncer_show_all_in_motd">إظهار الكل</string>
+    <string name="bouncer_hide_all_in_motd">إخفاء الكل</string>
+    <string name="bouncer_edit_on_soju">تعديل على Soju</string>
+    <string name="bouncer_upstream_sign_in">تسجيل الدخول إلى خادم الشبكة</string>
+    <string name="bouncer_upstream_sign_in_summary">الاسم المستعار الافتراضي وبيانات الدخول المحفوظة لشبكات IRC</string>
+    <string name="bouncer_channels_summary">القنوات المنضم إليها والقنوات المفصولة</string>
+    <string name="bouncer_choose_irc_network">اختيار شبكة IRC</string>
+    <string name="bouncer_channel_status_latest">آخر حالة جرى تحميلها (للقراءة فقط)</string>
+    <string name="bouncer_channel_add_title">إضافة إعدادات قناة</string>
+    <string name="bouncer_channel_add_summary">حفظ قناة على شبكة IRC</string>
+    <string name="bouncer_channel_edit_title">تعديل إعدادات القناة</string>
+    <string name="bouncer_channel_edit_summary">تغيير إعدادات الفصل وتمرير الرسائل</string>
+    <string name="bouncer_channel_remove_label">حذف إعدادات القناة</string>
+    <string name="bouncer_channel_remove_summary">إزالة قناة محفوظة من Soju</string>
+    <string name="bouncer_sasl_password_title">كلمة المرور (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">حفظ اسم المستخدم وكلمة المرور لخادم الشبكة</string>
+    <string name="bouncer_certfp_title">شهادة العميل (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">إعادة ضبط المصادقة لدى خادم الشبكة</string>
+    <string name="bouncer_admin_advanced">عمليات متقدمة</string>
+    <string name="bouncer_admin_advanced_summary">حذف المستخدمين أو تنفيذ الأوامر باسم مستخدم أو إدارة تسجيل بيانات تصحيح الأخطاء</string>
+    <string name="bouncer_console_output">مخرجات BouncerServ</string>
+    <string name="bouncer_admin_unavailable">تتطلب الإدارة الاتصال بحساب مسؤول في Soju.</string>
+    <string name="bouncer_upstream_state">%1$s على Soju</string>
+    <string name="bouncer_upstream_state_unknown">حالة خادم الشبكة غير معروفة</string>
+    <string name="settings_networks_manage_soju">إدارة شبكات Soju</string>
+    <string name="settings_networks_show_saved">إظهار الشبكات المحفوظة لحساب %1$s</string>
+    <string name="settings_networks_hide_saved">إخفاء الشبكات المحفوظة لحساب %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="zero">لا شبكات محفوظة (%1$d)</item>
+        <item quantity="one">شبكة محفوظة واحدة (%1$d)</item>
+        <item quantity="two">شبكتان محفوظتان (%1$d)</item>
+        <item quantity="few">%1$d شبكات محفوظة</item>
+        <item quantity="many">%1$d شبكةً محفوظةً</item>
+        <item quantity="other">%1$d شبكة محفوظة</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="zero">لا شبكات تتطلب الانتباه (%1$d)</item>
+        <item quantity="one">شبكة واحدة تتطلب الانتباه (%1$d)</item>
+        <item quantity="two">شبكتان تتطلبان الانتباه (%1$d)</item>
+        <item quantity="few">%1$d شبكات تتطلب الانتباه</item>
+        <item quantity="many">%1$d شبكةً تتطلب الانتباه</item>
+        <item quantity="other">%1$d شبكة تتطلب الانتباه</item>
+    </plurals>
+    <string name="settings_networks_hidden">مخفية في motd</string>
 </resources>

@@ -729,7 +729,6 @@
     <string name="settings_search_keywords_network_avatar">profilový obrázek</string>
     <string name="settings_search_keywords_network_connection">server hostitel port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> důvěryhodný nahrát přihlašovací údaje</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> přenos</string>
-    <string name="settings_search_keywords_network_tools">serverové zprávy ignorování ztlumení operátor</string>
     <string name="settings_search_keywords_networks">připojení servery bouncery</string>
     <string name="settings_search_keywords_nick_colors">přezdívka odesílatel</string>
     <string name="settings_search_keywords_nick_mention_style">přezdívka zmínky text zprávy bez zvýraznění tučně štítek pozadí</string>
@@ -1233,7 +1232,6 @@
     <string name="dickord_portal_offline">Most je offline – zobrazují se uložené chaty</string>
     <string name="dickord_portal_list_hint">Konverzace z Discordu najdete na kartě Discord.</string>
     <string name="dickord_portal_info">Informace o konverzaci</string>
-    <string name="labs_feed_section">Přehled zpráv</string>
     <string name="labs_global_feed">Přehled všech zpráv</string>
     <string name="labs_global_feed_desc">Sloučí všechny kanály a přímé zprávy do jednoho přehledu, který otevřete z postranní nabídky nebo ze seznamu chatů. Ve výchozím nastavení je vypnutý.</string>
     <string name="labs_ai">Místní AI</string>
@@ -1439,12 +1437,10 @@
     <string name="network_settings_obfs_reality_desc">Vložte odkaz pro sdílení VLESS s konfigurací TCP + REALITY nebo WebSocket + TLS, bez parametru flow. motd spustí vestavěný tunel a proxy zpřístupní jen přes místní smyčku.</string>
     <string name="network_settings_obfs_reality_link">Odkaz VLESS</string>
     <string name="network_settings_obfs_dns_note">Dotazy DNS se vyřizují vzdáleně přes proxy (bez úniku dat DNS, adresy .onion fungují).</string>
-    <string name="network_settings_delete">Smazat síť</string>
     <string name="network_settings_delete_confirm_title">Smazat síť?</string>
     <string name="network_settings_delete_confirm_message">Tím se odstraní síť, všechny její buffery i historie.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Tím se odstraní bouncer a všechny místně importované sítě, kanály, buffery a historie. Sítě na bounceru se nesmažou.</string>
     <string name="network_settings_save">Uložit</string>
-    <string name="network_settings_general_section">Obecné</string>
     <string name="network_settings_connection_section">Připojení</string>
     <string name="network_settings_trusted_filehost">Důvěryhodný souborový server</string>
     <string name="network_settings_trusted_filehost_desc">Nepovinný přesný název hostitele souborového serveru Soju. Při nahrávání na tento další server se odesílají přihlašovací údaje k síti. Certifikát HTTPS i název hostitele se nadále ověřují.</string>
@@ -1454,7 +1450,6 @@
     <string name="network_settings_on_connect_commands_desc">Při každém připojení se po registraci spouštějí příkazy po jednotlivých řádcích. Použijte přímo příkazy IRC nebo příkazy s lomítkem. /delay používá sekundy. Příkazy vyžadující konverzaci se přeskočí. Mohou obsahovat citlivé údaje, proto se zálohují pouze šifrovaně.</string>
     <string name="network_settings_on_connect_commands_root">Jen kořenová relace bounceru</string>
     <string name="network_settings_on_connect_commands_child">Jen tato síť bounceru.</string>
-    <string name="network_settings_identity_section">Identita a ověřování</string>
     <string name="network_auto_regain_preferred_nick">Vrátit se k preferované přezdívce</string>
     <string name="network_auto_regain_preferred_nick_desc">Pokud se přihlásíte s náhradní přezdívkou, aplikace se vrátí k preferované, jakmile se uvolní. Vyžaduje IRC MONITOR, bez opakovaného dotazování.</string>
     <string name="network_route_private_notices_to_server">Zobrazovat soukromá oznámení ve zprávách serveru</string>
@@ -1462,7 +1457,6 @@
     <string name="network_settings_presence_section">Dostupnost</string>
     <string name="network_settings_initial_away">Počáteční zpráva o nepřítomnosti</string>
     <string name="network_settings_initial_away_desc">Nepovinné. Tato zpráva o nepřítomnosti se nastaví při každém připojení k síti. Pokud chcete zůstat k dispozici, nechte pole prázdné.</string>
-    <string name="network_settings_tools_section">Nástroje sítě</string>
     <string name="network_settings_danger_section">Rizikové akce</string>
     <string name="network_settings_transport">Přenos</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2676,20 +2670,15 @@
     <string name="network_settings_status_failed">Selhalo — %1$s</string>
     <string name="network_settings_status_connect">Připojit</string>
     <string name="network_settings_status_disconnect">Odpojit</string>
-    <string name="network_settings_status_reconnect">Znovu připojit</string>
     <string name="network_settings_autoconnect">Připojovat automaticky</string>
     <string name="network_settings_autoconnect_desc">Po spuštění se znovu připojí k této síti.</string>
-    <string name="network_settings_bouncer_networks">Sítě bounceru</string>
-    <string name="network_settings_bouncer_networks_desc">Spravujte sítě přiřazené k tomuto účtu soju</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · přes %2$s</string>
     <string name="network_settings_managed_by">Spravuje %1$s</string>
     <string name="network_settings_managed_by_desc">Přenos dat a přihlášení zajišťuje připojení soju</string>
     <string name="network_settings_server_messages">Zprávy serveru</string>
-    <string name="network_settings_network_tools">Soukromí a nástroje operátora</string>
     <string name="network_settings_network_tools_desc">Spravujte pravidla ignorování, ztlumené chaty a pokročilé příkazy operátora IRC</string>
-    <string name="network_tools_title">Síťové nástroje</string>
     <string name="network_tools_privacy_section">Soukromí</string>
     <string name="network_tools_ignore_hint">Přezdívka nebo maska</string>
     <string name="network_tools_ignore_help">Příklady: alice, alice!*@*, *!user@example.net</string>
@@ -2793,7 +2782,6 @@
     <string name="add_network_retry">Zkusit znovu</string>
     <string name="add_network_failed">Připojení se nezdařilo – %1$s</string>
     <string name="bouncer_control_title">Centrum správy Soju</string>
-    <string name="bouncer_connect">Připojit</string>
     <string name="bouncer_show_in_motd">Zobrazovat v aplikaci motd</string>
     <string name="bouncer_delete_from_bouncer">Smazat z bounceru</string>
     <string name="bouncer_delete_confirm_title">Smazat síť?</string>
@@ -2804,7 +2792,6 @@
     <string name="bouncer_add">Přidat</string>
     <string name="bouncer_tab_networks">Sítě</string>
     <string name="bouncer_tab_channels">Kanály</string>
-    <string name="bouncer_tab_account">Účet</string>
     <string name="bouncer_tab_admin">Správa</string>
     <string name="bouncer_tab_console">Konzole</string>
     <string name="bouncer_overview_loading">Načítání sítí…</string>
@@ -2849,9 +2836,7 @@
     <string name="bouncer_account_identity_help">Použije se, pokud síť nemá vlastní nastavení přezdívky nebo skutečného jména.</string>
     <string name="bouncer_account_upstream_auth">Ověřování vůči IRC serveru</string>
     <string name="bouncer_status">Stav</string>
-    <string name="bouncer_sasl_set">Nastavit SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Resetovat</string>
     <string name="bouncer_sasl_reset_title">Resetovat ověřování vůči IRC serveru?</string>
     <string name="bouncer_sasl_reset_message">Odeberou se ověřovací údaje SASL a CertFP pro síť %1$s.</string>
     <string name="bouncer_certfp_help">CertFP vygeneruje soukromý klíč na soju a přepne tuto síť na SASL EXTERNAL.</string>
@@ -4027,4 +4012,78 @@
     <string name="ai_catalog_failed">Aktualizaci se nepodařilo ověřit. Zobrazuje se offline katalog.</string>
     <string name="ai_catalog_verified">Katalog byl ověřen.</string>
     <string name="ai_catalog_slow">Na tomto zařízení může být pomalý.</string>
+
+    <string name="settings_search_keywords_network_startup">automatické připojení spuštění příkazy počáteční nepřítomnost</string>
+    <string name="settings_search_keywords_network_file_host">důvěryhodný server nahrávání souborů přihlašovací údaje <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">soukromá oznámení uložené zprávy historie chatu opětovná synchronizace</string>
+    <string name="network_detail_direct_irc">Přímé připojení k IRC</string>
+    <string name="network_detail_attached_to">Přes %1$s</string>
+    <string name="network_detail_attached">Připojeno přes Soju</string>
+    <string name="network_detail_server_startup">Server a spuštění</string>
+    <string name="network_detail_identity_sign_in">Identita a přihlášení</string>
+    <string name="network_detail_soju_sign_in">Přihlášení k Soju</string>
+    <string name="network_detail_soju_sign_in_help">Přihlaste se z aplikace motd k tomuto účtu Soju. Údaje pro jednotlivé sítě IRC můžete spravovat v části „Přihlášení k sítím IRC“.</string>
+    <string name="network_detail_routing_security">Směrování a zabezpečení</string>
+    <string name="network_detail_trusted_file_host">Důvěryhodný server pro soubory</string>
+    <string name="network_detail_no_extra_file_host">Žádný další server pro soubory</string>
+    <string name="network_detail_on_connect">Při připojení</string>
+    <string name="network_detail_startup_automatic">Automatické připojení</string>
+    <string name="network_detail_startup_manual">Ruční připojení</string>
+    <string name="network_detail_starts_available">Počáteční stav: K dispozici</string>
+    <string name="network_detail_starts_away">Počáteční stav: Nepřítomnost</string>
+    <string name="network_detail_parent_missing">Účet Soju není dostupný</string>
+    <string name="network_detail_your_profile">Váš profil</string>
+    <string name="network_detail_name_avatar">Jméno a avatar</string>
+    <string name="network_detail_messages_tools">Zprávy a nástroje</string>
+    <string name="network_detail_messages_history">Zprávy a historie</string>
+    <string name="network_detail_history_summary">Uložené zprávy a synchronizace historie</string>
+    <string name="network_detail_stored_count">Uložené zprávy: %1$s</string>
+    <string name="network_detail_privacy_moderation">Soukromí a moderování</string>
+    <string name="network_detail_plaintext">Bez TLS</string>
+    <string name="network_detail_on_soju">Na Soju</string>
+    <string name="network_detail_this_device">Toto zařízení</string>
+    <string name="network_detail_push_delivery">Doručování oznámení push</string>
+    <string name="network_detail_push_delivery_summary">Nastavení doručování pro celou aplikaci</string>
+    <string name="network_detail_remove">Odebrat z motd</string>
+    <string name="network_detail_remove_child_message">Síť, její chaty i historie se odeberou pouze místně z aplikace motd. Ze Soju se síť nesmaže.</string>
+    <string name="bouncer_show_all_in_motd">Zobrazit vše</string>
+    <string name="bouncer_hide_all_in_motd">Skrýt vše</string>
+    <string name="bouncer_edit_on_soju">Upravit na Soju</string>
+    <string name="bouncer_upstream_sign_in">Přihlášení k sítím IRC</string>
+    <string name="bouncer_upstream_sign_in_summary">Výchozí přezdívka a uložené přihlašovací údaje pro sítě IRC</string>
+    <string name="bouncer_channels_summary">Kanály, ke kterým jste se připojili, a odpojené kanály</string>
+    <string name="bouncer_choose_irc_network">Vybrat síť IRC</string>
+    <string name="bouncer_channel_status_latest">Naposledy načtený stav (jen pro čtení)</string>
+    <string name="bouncer_channel_add_title">Přidat konfiguraci kanálu</string>
+    <string name="bouncer_channel_add_summary">Uložit kanál v síti IRC</string>
+    <string name="bouncer_channel_edit_title">Upravit konfiguraci kanálu</string>
+    <string name="bouncer_channel_edit_summary">Změnit nastavení odpojení kanálu a předávání zpráv</string>
+    <string name="bouncer_channel_remove_label">Smazat konfiguraci kanálu</string>
+    <string name="bouncer_channel_remove_summary">Odebrat uložený kanál ze Soju</string>
+    <string name="bouncer_sasl_password_title">Heslo (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Uložit uživatelské jméno a heslo pro server IRC</string>
+    <string name="bouncer_certfp_title">Klientský certifikát (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Resetovat ověřování vůči serveru IRC</string>
+    <string name="bouncer_admin_advanced">Pokročilé operace</string>
+    <string name="bouncer_admin_advanced_summary">Mazání uživatelů, spouštění příkazů jejich jménem a správa protokolování ladění</string>
+    <string name="bouncer_console_output">Výstup BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Správa vyžaduje připojený účet správce Soju.</string>
+    <string name="bouncer_upstream_state">%1$s na Soju</string>
+    <string name="bouncer_upstream_state_unknown">Neznámý stav připojení k serveru IRC</string>
+    <string name="settings_networks_manage_soju">Spravovat sítě na Soju</string>
+    <string name="settings_networks_show_saved">Zobrazit uložené sítě pro %1$s</string>
+    <string name="settings_networks_hide_saved">Skrýt uložené sítě pro %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d uložená síť</item>
+        <item quantity="few">%1$d uložené sítě</item>
+        <item quantity="many">%1$d uložené sítě</item>
+        <item quantity="other">%1$d uložených sítí</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d síť vyžaduje pozornost</item>
+        <item quantity="few">%1$d sítě vyžadují pozornost</item>
+        <item quantity="many">%1$d sítě vyžaduje pozornost</item>
+        <item quantity="other">%1$d sítí vyžaduje pozornost</item>
+    </plurals>
+    <string name="settings_networks_hidden">Skryto v motd</string>
 </resources>

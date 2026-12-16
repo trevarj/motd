@@ -684,7 +684,6 @@
     <string name="settings_search_keywords_network_avatar">profiilikuva</string>
     <string name="settings_search_keywords_network_connection">palvelin osoite portti <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> luotetut lataustunnukset</string>
     <string name="settings_search_keywords_network_obfuscation">välityspalvelin <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> siirtotapa</string>
-    <string name="settings_search_keywords_network_tools">palvelinviestit estot mykistykset operaattori</string>
     <string name="settings_search_keywords_networks">yhteydet palvelimet IRC-välityspalvelimet</string>
     <string name="settings_search_keywords_nick_colors">nimimerkki lähettäjä</string>
     <string name="settings_search_keywords_nick_mention_style">nimimerkkimaininnat viestin sisältö ei mitään lihavoitu tunniste tausta</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">Silta ei ole yhteydessä · näytetään tallennetut keskustelut</string>
     <string name="dickord_portal_list_hint">Discord-keskustelut ovat Discord-välilehdellä.</string>
     <string name="dickord_portal_info">Keskustelun tiedot</string>
-    <string name="labs_feed_section">Syöte</string>
     <string name="labs_global_feed">Yhteinen syöte</string>
     <string name="labs_global_feed_desc">Yhdistä kaikki kanavat ja yksityisviestit yhdeksi syötteeksi, jonka voi avata sivupaneelista tai keskusteluluettelosta. Oletuksena pois käytöstä.</string>
     <string name="labs_ai">Paikallinen tekoäly</string>
@@ -1375,12 +1373,10 @@
     <string name="network_settings_obfs_reality_desc">Liitä VLESS-jakolinkki, joka käyttää TCP + REALITY- tai WebSocket + TLS -yhdistelmää ilman flow-asetusta. motd käynnistää oman tunnelinsa ja pitää paikallisen välityspalvelimen yksityisenä.</string>
     <string name="network_settings_obfs_reality_link">VLESS-linkki</string>
     <string name="network_settings_obfs_dns_note">DNS-kyselyt ratkaistaan etänä välityspalvelimen kautta (ei vuotoja, .onion-osoitteet toimivat).</string>
-    <string name="network_settings_delete">Poista verkko</string>
     <string name="network_settings_delete_confirm_title">Poistetaanko verkko?</string>
     <string name="network_settings_delete_confirm_message">Tämä poistaa verkon sekä kaikki sen viestipuskurit ja historian.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Tämä poistaa välityspalvelimen sekä kaikki paikallisesti tuodut verkot, kanavat, viestipuskurit ja historian. Verkkoja ei poisteta välityspalvelimelta.</string>
     <string name="network_settings_save">Tallenna</string>
-    <string name="network_settings_general_section">Yleiset</string>
     <string name="network_settings_connection_section">Yhteys</string>
     <string name="network_settings_trusted_filehost">Luotettu tiedostopalvelin</string>
     <string name="network_settings_trusted_filehost_desc">Valinnainen sojun tiedostopalvelimen tarkka verkkonimi. Tähän lisäpalvelimeen ladattaessa lähetetään verkon kirjautumistiedot. HTTPS-varmenne ja verkkonimi tarkistetaan silti.</string>
@@ -1390,7 +1386,6 @@
     <string name="network_settings_on_connect_commands_desc">Komennot suoritetaan rivi kerrallaan rekisteröitymisen jälkeen jokaisella yhteyskerralla. Voit käyttää IRC-raakakomentoja tai kauttaviivakomentoja. /delay käyttää sekunteja. Keskustelua edellyttävät komennot ohitetaan. Voi sisältää salaisuuksia, joten sisällytetään vain salattuun varmuuskopioon.</string>
     <string name="network_settings_on_connect_commands_root">Vain välityspalvelimen pääistunto</string>
     <string name="network_settings_on_connect_commands_child">Vain tämä välitetty verkko.</string>
-    <string name="network_settings_identity_section">Tunnistetiedot ja tunnistautuminen</string>
     <string name="network_auto_regain_preferred_nick">Palaa ensisijaiseen nimimerkkiin</string>
     <string name="network_auto_regain_preferred_nick_desc">Jos kirjaudut varanimimerkillä, ota ensisijainen nimimerkkisi uudelleen käyttöön, kun se vapautuu. Vaatii IRC MONITOR -tuen. Ei toistuvaa kyselyä.</string>
     <string name="network_route_private_notices_to_server">Näytä yksityiset ilmoitukset palvelinviesteissä</string>
@@ -1398,7 +1393,6 @@
     <string name="network_settings_presence_section">Läsnäolo</string>
     <string name="network_settings_initial_away">Poissaoloviesti yhdistettäessä</string>
     <string name="network_settings_initial_away_desc">Valinnainen. Aseta tämä poissaoloviesti aina, kun verkkoon yhdistetään. Jätä tyhjäksi, jos haluat näkyä tavoitettavana.</string>
-    <string name="network_settings_tools_section">Verkkotyökalut</string>
     <string name="network_settings_danger_section">Vaaravyöhyke</string>
     <string name="network_settings_transport">Siirtotapa</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2582,20 +2576,15 @@
     <string name="network_settings_status_failed">Epäonnistui – %1$s</string>
     <string name="network_settings_status_connect">Yhdistä</string>
     <string name="network_settings_status_disconnect">Katkaise yhteys</string>
-    <string name="network_settings_status_reconnect">Yhdistä uudelleen</string>
     <string name="network_settings_autoconnect">Yhdistä automaattisesti</string>
     <string name="network_settings_autoconnect_desc">Yhdistä tähän verkkoon sovelluksen käynnistyessä.</string>
-    <string name="network_settings_bouncer_networks">Välityspalvelimen verkot</string>
-    <string name="network_settings_bouncer_networks_desc">Hallitse tähän soju-tiliin liitettyjä verkkoja</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · reitti: %2$s</string>
     <string name="network_settings_managed_by">Hallinnassa: %1$s</string>
     <string name="network_settings_managed_by_desc">Yhteys ja kirjautuminen määräytyvät soju-yhteyden mukaan</string>
     <string name="network_settings_server_messages">Palvelinviestit</string>
-    <string name="network_settings_network_tools">Tietosuoja ja operaattorin työkalut</string>
     <string name="network_settings_network_tools_desc">Hallitse ohituksia, mykistettyjä keskusteluja ja IRC-operaattorin lisäkomentoja</string>
-    <string name="network_tools_title">Verkkotyökalut</string>
     <string name="network_tools_privacy_section">Tietosuoja</string>
     <string name="network_tools_ignore_hint">Nimimerkki tai peite</string>
     <string name="network_tools_ignore_help">Esimerkkejä: alice, alice!*@*, *!user@example.net</string>
@@ -2699,7 +2688,6 @@
     <string name="add_network_retry">Yritä uudelleen</string>
     <string name="add_network_failed">Yhteyttä ei voitu muodostaa – %1$s</string>
     <string name="bouncer_control_title">sojun hallintakeskus</string>
-    <string name="bouncer_connect">Yhdistä</string>
     <string name="bouncer_show_in_motd">Näkyy motdissa</string>
     <string name="bouncer_delete_from_bouncer">Poista välityspalvelimelta</string>
     <string name="bouncer_delete_confirm_title">Poistetaanko verkko?</string>
@@ -2710,7 +2698,6 @@
     <string name="bouncer_add">Lisää</string>
     <string name="bouncer_tab_networks">Verkot</string>
     <string name="bouncer_tab_channels">Kanavat</string>
-    <string name="bouncer_tab_account">Tili</string>
     <string name="bouncer_tab_admin">Ylläpito</string>
     <string name="bouncer_tab_console">Konsoli</string>
     <string name="bouncer_overview_loading">Ladataan verkkoja…</string>
@@ -2753,9 +2740,7 @@
     <string name="bouncer_account_identity_help">Käytetään, jos verkolle ei ole määritetty omaa nimimerkkiä tai oikeaa nimeä.</string>
     <string name="bouncer_account_upstream_auth">Todennus IRC-palvelimelle</string>
     <string name="bouncer_status">Tila</string>
-    <string name="bouncer_sasl_set">Määritä SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Palauta</string>
     <string name="bouncer_sasl_reset_title">Nollataanko todennus IRC-palvelimelle?</string>
     <string name="bouncer_sasl_reset_message">Verkon %1$s SASL- ja CertFP-tunnistetiedot poistetaan.</string>
     <string name="bouncer_certfp_help">CertFP luo yksityisen avaimen sojuun ja ottaa SASL EXTERNALin käyttöön tässä verkossa.</string>
@@ -3879,4 +3864,74 @@
     <string name="ai_catalog_failed">Päivitystä ei voitu vahvistaa. Näytetään paikallinen luettelo.</string>
     <string name="ai_catalog_verified">Luettelo vahvistettu.</string>
     <string name="ai_catalog_slow">Saattaa toimia hitaasti tällä laitteella.</string>
+
+    <string name="settings_search_keywords_network_startup">automaattinen yhdistäminen käynnistys komennot poissaolo yhdistettäessä</string>
+    <string name="settings_search_keywords_network_file_host">luotettu tiedostojen lähetys kirjautumistiedot <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">yksityiset ilmoitukset tallennetut viestit keskusteluhistoria uudelleensynkronointi</string>
+    <string name="network_detail_direct_irc">Suora IRC-yhteys</string>
+    <string name="network_detail_attached_to">Palvelimen %1$s kautta</string>
+    <string name="network_detail_attached">Liitetty Sojuun</string>
+    <string name="network_detail_server_startup">Palvelin ja käynnistys</string>
+    <string name="network_detail_identity_sign_in">Tunnistetiedot ja kirjautuminen</string>
+    <string name="network_detail_soju_sign_in">Kirjautuminen Sojuun</string>
+    <string name="network_detail_soju_sign_in_help">Kirjaudu tälle Soju-tilille motdista. Voit hallita yksittäisten IRC-verkkojen kirjautumistietoja kohdassa Kirjautuminen IRC-verkkoihin.</string>
+    <string name="network_detail_routing_security">Reititys ja tietoturva</string>
+    <string name="network_detail_trusted_file_host">Luotettu tiedostopalvelin</string>
+    <string name="network_detail_no_extra_file_host">Ei ylimääräistä tiedostopalvelinta</string>
+    <string name="network_detail_on_connect">Yhdistettäessä</string>
+    <string name="network_detail_startup_automatic">Automaattinen yhdistäminen</string>
+    <string name="network_detail_startup_manual">Manuaalinen yhdistäminen</string>
+    <string name="network_detail_starts_available">Tavoitettavissa yhdistettäessä</string>
+    <string name="network_detail_starts_away">Poissa yhdistettäessä</string>
+    <string name="network_detail_parent_missing">Soju-tili ei ole käytettävissä</string>
+    <string name="network_detail_your_profile">Profiilisi</string>
+    <string name="network_detail_name_avatar">Nimi ja avatar</string>
+    <string name="network_detail_messages_tools">Viestit ja työkalut</string>
+    <string name="network_detail_messages_history">Viestit ja historia</string>
+    <string name="network_detail_history_summary">Tallennetut viestit ja viestihistorian synkronointi</string>
+    <string name="network_detail_stored_count">Tallennettu: %1$s</string>
+    <string name="network_detail_privacy_moderation">Tietosuoja ja moderointi</string>
+    <string name="network_detail_plaintext">Ei TLS-salausta</string>
+    <string name="network_detail_on_soju">Sojussa</string>
+    <string name="network_detail_this_device">Tämä laite</string>
+    <string name="network_detail_push_delivery">Push-ilmoitusten toimitus</string>
+    <string name="network_detail_push_delivery_summary">Koko sovelluksen toimitusasetukset</string>
+    <string name="network_detail_remove">Poista motdista</string>
+    <string name="network_detail_remove_child_message">Paikallinen verkko sekä sen keskustelut ja viestihistoria poistetaan motdista. Verkkoa ei poisteta Sojusta.</string>
+    <string name="bouncer_show_all_in_motd">Näytä kaikki</string>
+    <string name="bouncer_hide_all_in_motd">Piilota kaikki</string>
+    <string name="bouncer_edit_on_soju">Muokkaa Sojussa</string>
+    <string name="bouncer_upstream_sign_in">Kirjautuminen IRC-verkkoihin</string>
+    <string name="bouncer_upstream_sign_in_summary">Oletusnimimerkki ja IRC-verkkojen tallennetut kirjautumistiedot</string>
+    <string name="bouncer_channels_summary">Kanavat, joihin on liitytty tai jotka on irrotettu</string>
+    <string name="bouncer_choose_irc_network">Valitse IRC-verkko</string>
+    <string name="bouncer_channel_status_latest">Viimeksi ladattu tila (vain luku)</string>
+    <string name="bouncer_channel_add_title">Lisää kanavan määritys</string>
+    <string name="bouncer_channel_add_summary">Tallenna IRC-verkon kanava</string>
+    <string name="bouncer_channel_edit_title">Muokkaa kanavan määritystä</string>
+    <string name="bouncer_channel_edit_summary">Muuta irrotuksen ja viestien välityksen asetuksia</string>
+    <string name="bouncer_channel_remove_label">Poista kanavan määritys</string>
+    <string name="bouncer_channel_remove_summary">Poista tallennettu kanava Sojusta</string>
+    <string name="bouncer_sasl_password_title">Salasana (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Tallenna IRC-palvelimen käyttäjätunnus ja salasana</string>
+    <string name="bouncer_certfp_title">Asiakasvarmenne (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Nollaa todennus IRC-palvelimelle</string>
+    <string name="bouncer_admin_advanced">Edistyneet toiminnot</string>
+    <string name="bouncer_admin_advanced_summary">Poista käyttäjiä, suorita komentoja käyttäjänä tai hallitse virheenkorjauslokia</string>
+    <string name="bouncer_console_output">BouncerServin tuloste</string>
+    <string name="bouncer_admin_unavailable">Hallinta edellyttää yhteyttä Soju-palvelimeen ylläpitäjän tilillä.</string>
+    <string name="bouncer_upstream_state">%1$s Sojussa</string>
+    <string name="bouncer_upstream_state_unknown">IRC-palvelinyhteyden tila ei ole tiedossa</string>
+    <string name="settings_networks_manage_soju">Hallitse Sojun verkkoja</string>
+    <string name="settings_networks_show_saved">Näytä tilin %1$s tallennetut verkot</string>
+    <string name="settings_networks_hide_saved">Piilota tilin %1$s tallennetut verkot</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d tallennettu verkko</item>
+        <item quantity="other">%1$d tallennettua verkkoa</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d verkko vaatii huomiota</item>
+        <item quantity="other">%1$d verkkoa vaatii huomiota</item>
+    </plurals>
+    <string name="settings_networks_hidden">Piilotettu motdissa</string>
 </resources>

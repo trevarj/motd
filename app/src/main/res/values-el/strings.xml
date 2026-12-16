@@ -681,7 +681,6 @@
     <string name="settings_search_keywords_network_avatar">εικόνα προφίλ</string>
     <string name="settings_search_keywords_network_connection">διακομιστής κεντρικός υπολογιστής θύρα <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> αξιόπιστο μεταφόρτωση διαπιστευτήρια</string>
     <string name="settings_search_keywords_network_obfuscation">διακομιστής μεσολάβησης <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> μεταφορά</string>
-    <string name="settings_search_keywords_network_tools">μηνύματα διακομιστή αγνοήσεις σιγάσεις χειριστής</string>
     <string name="settings_search_keywords_networks">συνδέσεις διακομιστές bouncer IRC</string>
     <string name="settings_search_keywords_nick_colors">ψευδώνυμο αποστολέας</string>
     <string name="settings_search_keywords_nick_mention_style">ψευδώνυμο αναφορές σώμα μηνύματος χωρίς μορφοποίηση έντονα ετικέτα φόντο</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">Η γέφυρα είναι εκτός σύνδεσης — εμφανίζονται οι αποθηκευμένες συνομιλίες</string>
     <string name="dickord_portal_list_hint">Οι συνομιλίες του Discord βρίσκονται στην καρτέλα Discord.</string>
     <string name="dickord_portal_info">Πληροφορίες συνομιλίας</string>
-    <string name="labs_feed_section">Ροή</string>
     <string name="labs_global_feed">Ενιαία ροή</string>
     <string name="labs_global_feed_desc">Συνδυάζει όλα τα κανάλια και τα προσωπικά μηνύματα σε μία ροή, προσβάσιμη από το πλαϊνό μενού ή τη λίστα συνομιλιών. Απενεργοποιημένη από προεπιλογή.</string>
     <string name="labs_ai">Τοπική ΤΝ</string>
@@ -1376,12 +1374,10 @@
     <string name="network_settings_obfs_reality_desc">Επικολλήστε έναν σύνδεσμο κοινής χρήσης VLESS που χρησιμοποιεί TCP + REALITY ή WebSocket + TLS, χωρίς flow. Το motd εκκινεί την ενσωματωμένη σήραγγά του και διατηρεί ιδιωτικό τον διακομιστή μεσολάβησης loopback.</string>
     <string name="network_settings_obfs_reality_link">Σύνδεσμος VLESS</string>
     <string name="network_settings_obfs_dns_note">Η επίλυση DNS γίνεται απομακρυσμένα μέσω του διακομιστή μεσολάβησης (χωρίς διαρροές, με υποστήριξη .onion).</string>
-    <string name="network_settings_delete">Διαγραφή δικτύου</string>
     <string name="network_settings_delete_confirm_title">Να διαγραφεί το δίκτυο;</string>
     <string name="network_settings_delete_confirm_message">Θα διαγραφούν το δίκτυο, όλα τα buffer του και το ιστορικό του.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Από αυτή τη συσκευή θα διαγραφούν ο bouncer, όλα τα δίκτυα, τα κανάλια και οι συνομιλίες που έχουν εισαχθεί, καθώς και το ιστορικό τους. Δεν θα διαγραφούν δίκτυα από τον bouncer.</string>
     <string name="network_settings_save">Αποθήκευση</string>
-    <string name="network_settings_general_section">Γενικά</string>
     <string name="network_settings_connection_section">Σύνδεση</string>
     <string name="network_settings_trusted_filehost">Αξιόπιστος διακομιστής αρχείων</string>
     <string name="network_settings_trusted_filehost_desc">Προαιρετικό ακριβές όνομα κεντρικού υπολογιστή για διακομιστή αρχείων Soju. Κατά τη μεταφόρτωση σε αυτόν τον πρόσθετο διακομιστή αποστέλλονται τα διαπιστευτήρια του δικτύου σας. Οι έλεγχοι του πιστοποιητικού HTTPS και του ονόματος κεντρικού υπολογιστή εξακολουθούν να ισχύουν.</string>
@@ -1391,7 +1387,6 @@
     <string name="network_settings_on_connect_commands_desc">Εκτελούνται μία γραμμή τη φορά μετά την εγγραφή, σε κάθε σύνδεση. Χρησιμοποιήστε εντολές IRC αυτούσιες ή εντολές με κάθετο. Η εντολή /delay χρησιμοποιεί δευτερόλεπτα. Οι εντολές που απαιτούν συνομιλία παραλείπονται. Μπορεί να περιέχουν απόρρητα στοιχεία. Αποθηκεύονται μόνο σε κρυπτογραφημένα αντίγραφα ασφαλείας.</string>
     <string name="network_settings_on_connect_commands_root">Μόνο στην κύρια συνεδρία του bouncer</string>
     <string name="network_settings_on_connect_commands_child">Μόνο σε αυτό το δίκτυο του bouncer.</string>
-    <string name="network_settings_identity_section">Ταυτότητα και έλεγχος ταυτότητας</string>
     <string name="network_auto_regain_preferred_nick">Επαναφορά προτιμώμενου ψευδωνύμου</string>
     <string name="network_auto_regain_preferred_nick_desc">Αν συνδεθείτε με εφεδρικό ψευδώνυμο, θα επανέλθετε στο προτιμώμενο ψευδώνυμο μόλις γίνει διαθέσιμο. Απαιτείται IRC MONITOR. Δεν γίνονται περιοδικοί έλεγχοι.</string>
     <string name="network_route_private_notices_to_server">Εμφάνιση ιδιωτικών ειδοποιήσεων στα Μηνύματα διακομιστή</string>
@@ -1399,7 +1394,6 @@
     <string name="network_settings_presence_section">Παρουσία</string>
     <string name="network_settings_initial_away">Αρχικό μήνυμα απουσίας</string>
     <string name="network_settings_initial_away_desc">Προαιρετικό. Αυτό το μήνυμα απουσίας ορίζεται κάθε φορά που συνδέεστε σε αυτό το δίκτυο. Αφήστε το πεδίο κενό για να παραμένετε διαθέσιμοι.</string>
-    <string name="network_settings_tools_section">Εργαλεία δικτύου</string>
     <string name="network_settings_danger_section">Επικίνδυνες ενέργειες</string>
     <string name="network_settings_transport">Πρωτόκολλο μεταφοράς</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2583,20 +2577,15 @@
     <string name="network_settings_status_failed">Αποτυχία — %1$s</string>
     <string name="network_settings_status_connect">Σύνδεση</string>
     <string name="network_settings_status_disconnect">Αποσύνδεση</string>
-    <string name="network_settings_status_reconnect">Επανασύνδεση</string>
     <string name="network_settings_autoconnect">Αυτόματη σύνδεση</string>
     <string name="network_settings_autoconnect_desc">Επανασύνδεση σε αυτό το δίκτυο κατά την εκκίνηση.</string>
-    <string name="network_settings_bouncer_networks">Δίκτυα bouncer</string>
-    <string name="network_settings_bouncer_networks_desc">Διαχειριστείτε τα δίκτυα που συνδέονται με αυτόν τον λογαριασμό soju</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · μέσω %2$s</string>
     <string name="network_settings_managed_by">Διαχείριση από %1$s</string>
     <string name="network_settings_managed_by_desc">Η μεταφορά δεδομένων και η είσοδος γίνονται μέσω της σύνδεσης soju</string>
     <string name="network_settings_server_messages">Μηνύματα διακομιστή</string>
-    <string name="network_settings_network_tools">Απόρρητο και εργαλεία χειριστή</string>
     <string name="network_settings_network_tools_desc">Διαχείριση κανόνων αγνόησης, συνομιλιών σε σίγαση και προηγμένων εντολών χειριστή IRC</string>
-    <string name="network_tools_title">Εργαλεία δικτύου</string>
     <string name="network_tools_privacy_section">Απόρρητο</string>
     <string name="network_tools_ignore_hint">Ψευδώνυμο ή μάσκα</string>
     <string name="network_tools_ignore_help">Παραδείγματα: alice, alice!*@*, *!user@example.net</string>
@@ -2700,7 +2689,6 @@
     <string name="add_network_retry">Νέα προσπάθεια</string>
     <string name="add_network_failed">Δεν ήταν δυνατή η σύνδεση — %1$s</string>
     <string name="bouncer_control_title">Κέντρο ελέγχου Soju</string>
-    <string name="bouncer_connect">Σύνδεση</string>
     <string name="bouncer_show_in_motd">Εμφάνιση στο motd</string>
     <string name="bouncer_delete_from_bouncer">Διαγραφή από τον bouncer</string>
     <string name="bouncer_delete_confirm_title">Να διαγραφεί το δίκτυο;</string>
@@ -2711,7 +2699,6 @@
     <string name="bouncer_add">Προσθήκη</string>
     <string name="bouncer_tab_networks">Δίκτυα</string>
     <string name="bouncer_tab_channels">Κανάλια</string>
-    <string name="bouncer_tab_account">Λογαριασμός</string>
     <string name="bouncer_tab_admin">Διαχείριση</string>
     <string name="bouncer_tab_console">Κονσόλα</string>
     <string name="bouncer_overview_loading">Φόρτωση δικτύων…</string>
@@ -2754,9 +2741,7 @@
     <string name="bouncer_account_identity_help">Χρησιμοποιείται όταν δεν έχει οριστεί διαφορετικό ψευδώνυμο ή πραγματικό όνομα για το συγκεκριμένο δίκτυο.</string>
     <string name="bouncer_account_upstream_auth">Έλεγχος ταυτότητας στο δίκτυο IRC</string>
     <string name="bouncer_status">Κατάσταση</string>
-    <string name="bouncer_sasl_set">Ρύθμιση SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Επαναφορά</string>
     <string name="bouncer_sasl_reset_title">Να γίνει επαναφορά του ελέγχου ταυτότητας στο δίκτυο IRC;</string>
     <string name="bouncer_sasl_reset_message">Θα αφαιρεθούν τα διαπιστευτήρια SASL και CertFP για το %1$s.</string>
     <string name="bouncer_certfp_help">Το CertFP δημιουργεί ένα ιδιωτικό κλειδί στο soju και αλλάζει τη μέθοδο ελέγχου ταυτότητας αυτού του δικτύου σε SASL EXTERNAL.</string>
@@ -3879,4 +3864,73 @@
     <string name="ai_catalog_failed">Δεν ήταν δυνατή η επαλήθευση της ενημέρωσης. Εμφανίζεται ο τοπικός κατάλογος.</string>
     <string name="ai_catalog_verified">Ο κατάλογος επαληθεύτηκε.</string>
     <string name="ai_catalog_slow">Μπορεί να είναι αργό σε αυτή τη συσκευή.</string>
+    <string name="settings_search_keywords_network_startup">αυτόματη σύνδεση εκκίνηση εντολές αρχική απουσία</string>
+    <string name="settings_search_keywords_network_file_host">αξιόπιστος διακομιστής αρχείων μεταφόρτωση διαπιστευτήρια <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">ιδιωτικές ειδοποιήσεις αποθηκευμένα μηνύματα ιστορικό συνομιλιών επανασυγχρονισμός</string>
+    <string name="network_detail_direct_irc">Απευθείας σύνδεση IRC</string>
+    <string name="network_detail_attached_to">Μέσω %1$s</string>
+    <string name="network_detail_attached">Σύνδεση μέσω Soju</string>
+    <string name="network_detail_server_startup">Διακομιστής και εκκίνηση</string>
+    <string name="network_detail_identity_sign_in">Ταυτότητα και είσοδος</string>
+    <string name="network_detail_soju_sign_in">Είσοδος στο Soju</string>
+    <string name="network_detail_soju_sign_in_help">Συνδεθείτε σε αυτόν τον λογαριασμό Soju από το motd. Διαχειριστείτε τα διαπιστευτήρια κάθε δικτύου IRC στην ενότητα «Είσοδος σε δίκτυα IRC».</string>
+    <string name="network_detail_routing_security">Δρομολόγηση και ασφάλεια</string>
+    <string name="network_detail_trusted_file_host">Αξιόπιστος διακομιστής αρχείων</string>
+    <string name="network_detail_no_extra_file_host">Χωρίς πρόσθετο διακομιστή αρχείων</string>
+    <string name="network_detail_on_connect">Κατά τη σύνδεση</string>
+    <string name="network_detail_startup_automatic">Αυτόματη σύνδεση</string>
+    <string name="network_detail_startup_manual">Μη αυτόματη σύνδεση</string>
+    <string name="network_detail_starts_available">Αρχική κατάσταση: διαθεσιμότητα</string>
+    <string name="network_detail_starts_away">Αρχική κατάσταση: απουσία</string>
+    <string name="network_detail_parent_missing">Ο λογαριασμός Soju δεν είναι διαθέσιμος</string>
+    <string name="network_detail_your_profile">Το προφίλ σας</string>
+    <string name="network_detail_name_avatar">Όνομα και εικόνα προφίλ</string>
+    <string name="network_detail_messages_tools">Μηνύματα και εργαλεία</string>
+    <string name="network_detail_messages_history">Μηνύματα και ιστορικό</string>
+    <string name="network_detail_history_summary">Αποθηκευμένα μηνύματα και συγχρονισμός ιστορικού</string>
+    <string name="network_detail_stored_count">Αποθηκευμένα: %1$s</string>
+    <string name="network_detail_privacy_moderation">Απόρρητο και εποπτεία</string>
+    <string name="network_detail_plaintext">Χωρίς TLS</string>
+    <string name="network_detail_on_soju">Στο Soju</string>
+    <string name="network_detail_this_device">Σε αυτή τη συσκευή</string>
+    <string name="network_detail_push_delivery">Παράδοση ειδοποιήσεων push</string>
+    <string name="network_detail_push_delivery_summary">Ρυθμίσεις παράδοσης για όλη την εφαρμογή</string>
+    <string name="network_detail_remove">Αφαίρεση από το motd</string>
+    <string name="network_detail_remove_child_message">Το τοπικό αντίγραφο του δικτύου, οι συνομιλίες του και το ιστορικό του θα αφαιρεθούν από το motd. Το δίκτυο δεν θα διαγραφεί από το Soju.</string>
+    <string name="bouncer_show_all_in_motd">Εμφάνιση όλων</string>
+    <string name="bouncer_hide_all_in_motd">Απόκρυψη όλων</string>
+    <string name="bouncer_edit_on_soju">Επεξεργασία στο Soju</string>
+    <string name="bouncer_upstream_sign_in">Είσοδος σε δίκτυα IRC</string>
+    <string name="bouncer_upstream_sign_in_summary">Προεπιλεγμένο ψευδώνυμο και αποθηκευμένα στοιχεία σύνδεσης σε δίκτυα IRC</string>
+    <string name="bouncer_channels_summary">Συνδεδεμένα και αποσυνδεδεμένα κανάλια</string>
+    <string name="bouncer_choose_irc_network">Επιλογή δικτύου IRC</string>
+    <string name="bouncer_channel_status_latest">Τελευταία κατάσταση που φορτώθηκε (μόνο για ανάγνωση)</string>
+    <string name="bouncer_channel_add_title">Προσθήκη ρυθμίσεων καναλιού</string>
+    <string name="bouncer_channel_add_summary">Αποθήκευση καναλιού σε δίκτυο IRC</string>
+    <string name="bouncer_channel_edit_title">Επεξεργασία ρυθμίσεων καναλιού</string>
+    <string name="bouncer_channel_edit_summary">Αλλαγή ρυθμίσεων αποσύνδεσης και προώθησης μηνυμάτων</string>
+    <string name="bouncer_channel_remove_label">Διαγραφή ρυθμίσεων καναλιού</string>
+    <string name="bouncer_channel_remove_summary">Διαγραφή αποθηκευμένου καναλιού από το Soju</string>
+    <string name="bouncer_sasl_password_title">Κωδικός πρόσβασης (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Αποθήκευση ονόματος χρήστη και κωδικού πρόσβασης για το δίκτυο IRC</string>
+    <string name="bouncer_certfp_title">Πιστοποιητικό πελάτη (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Επαναφορά ελέγχου ταυτότητας στο δίκτυο IRC</string>
+    <string name="bouncer_admin_advanced">Προχωρημένες λειτουργίες</string>
+    <string name="bouncer_admin_advanced_summary">Διαγραφή χρηστών, εκτέλεση εντολών ως χρήστης ή διαχείριση της καταγραφής εντοπισμού σφαλμάτων</string>
+    <string name="bouncer_console_output">Έξοδος BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Η διαχείριση απαιτεί σύνδεση σε λογαριασμό διαχειριστή του Soju.</string>
+    <string name="bouncer_upstream_state">%1$s στο Soju</string>
+    <string name="bouncer_upstream_state_unknown">Άγνωστη κατάσταση σύνδεσης στο δίκτυο IRC</string>
+    <string name="settings_networks_manage_soju">Διαχείριση δικτύων Soju</string>
+    <string name="settings_networks_show_saved">Εμφάνιση αποθηκευμένων δικτύων για %1$s</string>
+    <string name="settings_networks_hide_saved">Απόκρυψη αποθηκευμένων δικτύων για %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d αποθηκευμένο δίκτυο</item>
+        <item quantity="other">%1$d αποθηκευμένα δίκτυα</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d δίκτυο χρειάζεται προσοχή</item>
+        <item quantity="other">%1$d δίκτυα χρειάζονται προσοχή</item>
+    </plurals>
+    <string name="settings_networks_hidden">Σε απόκρυψη στο motd</string>
 </resources>

@@ -684,7 +684,6 @@
     <string name="settings_search_keywords_network_avatar">عکس نمایه</string>
     <string name="settings_search_keywords_network_connection">سرور میزبان پورت <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> معتمد اطلاعات ورود بارگذاری</string>
     <string name="settings_search_keywords_network_obfuscation">پراکسی <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> انتقال</string>
-    <string name="settings_search_keywords_network_tools">سرور پیام‌ها نادیده‌گیری بی‌صدا اپراتور</string>
     <string name="settings_search_keywords_networks">اتصال‌ها سرورها بانسرها</string>
     <string name="settings_search_keywords_nick_colors">نام مستعار فرستنده</string>
     <string name="settings_search_keywords_nick_mention_style">نام مستعار اشاره‌ها متن پیام هیچ‌کدام پررنگ برچسب پس‌زمینه</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">پل آفلاین است — گفت‌وگوهای ذخیره‌شده نمایش داده می‌شوند</string>
     <string name="dickord_portal_list_hint">گفت‌وگوهای Discord در زبانهٔ Discord هستند.</string>
     <string name="dickord_portal_info">اطلاعات گفت‌وگو</string>
-    <string name="labs_feed_section">خوراک</string>
     <string name="labs_global_feed">خوراک سراسری</string>
     <string name="labs_global_feed_desc">همهٔ کانال‌ها و پیام‌های مستقیم را در یک جریان ادغام کنید؛ از کشو یا فهرست گفت‌وگوها باز می‌شود. به‌طور پیش‌فرض خاموش است.</string>
     <string name="labs_ai">هوش مصنوعی محلی</string>
@@ -1376,12 +1374,10 @@
     <string name="network_settings_obfs_reality_desc">پیوند هم‌رسانی VLESS با TCP + REALITY یا WebSocket + TLS و بدون flow را جای‌گذاری کنید. motd تونل داخلی را راه می‌اندازد و دسترسی به پراکسی حلقهٔ بازگشت را محدود نگه می‌دارد.</string>
     <string name="network_settings_obfs_reality_link">پیوند VLESS</string>
     <string name="network_settings_obfs_dns_note">DNS از راه دور و از طریق پراکسی حل می‌شود (بدون نشت؛ .onion نیز کار می‌کند).</string>
-    <string name="network_settings_delete">حذف شبکه</string>
     <string name="network_settings_delete_confirm_title">شبکه حذف شود؟</string>
     <string name="network_settings_delete_confirm_message">این کار شبکه و تمام بافرها و سابقهٔ آن را حذف می‌کند.</string>
     <string name="network_settings_delete_bouncer_confirm_message">این کار بانسر و همهٔ شبکه‌ها، کانال‌ها، بافرها و سابقهٔ درون‌ریزی‌شده روی دستگاه را حذف می‌کند. شبکه‌ها از خود بانسر حذف نمی‌شوند.</string>
     <string name="network_settings_save">ذخیره</string>
-    <string name="network_settings_general_section">عمومی</string>
     <string name="network_settings_connection_section">اتصال</string>
     <string name="network_settings_trusted_filehost">میزبان فایل معتمد</string>
     <string name="network_settings_trusted_filehost_desc">نام دقیق میزبان فایل soju (اختیاری). هنگام بارگذاری در این میزبان اضافی، اطلاعات ورود شبکهٔ شما ارسال می‌شود. اعتبارسنجی گواهی HTTPS و نام میزبان همچنان انجام می‌شود.</string>
@@ -1391,7 +1387,6 @@
     <string name="network_settings_on_connect_commands_desc">در هر اتصال، پس از ثبت روی سرور، دستورها یک‌به‌یک اجرا می‌شوند. دستور خام IRC یا دستور اسلش‌دار مجاز است؛ /delay بر حسب ثانیه است. دستورهایی که به گفت‌وگو نیاز دارند اجرا نمی‌شوند. ممکن است حاوی اطلاعات محرمانه باشد؛ فقط پشتیبان رمزگذاری‌شده.</string>
     <string name="network_settings_on_connect_commands_root">فقط نشست ریشهٔ بانسر</string>
     <string name="network_settings_on_connect_commands_child">فقط همین شبکهٔ بانسر.</string>
-    <string name="network_settings_identity_section">هویت و احراز هویت</string>
     <string name="network_auto_regain_preferred_nick">بازگشت به نام مستعار دلخواه</string>
     <string name="network_auto_regain_preferred_nick_desc">اگر با نام مستعار جایگزین وارد شوید، وقتی نام دلخواه آزاد شود به آن برگردید. به IRC MONITOR نیاز دارد؛ بررسی دوره‌ای نمی‌کند.</string>
     <string name="network_route_private_notices_to_server">نمایش اطلاعیه‌های خصوصی در «پیام‌های سرور»</string>
@@ -1399,7 +1394,6 @@
     <string name="network_settings_presence_section">وضعیت حضور</string>
     <string name="network_settings_initial_away">پیام اولیهٔ دور از دسترس</string>
     <string name="network_settings_initial_away_desc">اختیاری. هنگام هر اتصال به این شبکه، این پیام دور از دسترس تنظیم شود؛ برای اینکه در دسترس بمانید، خالی بگذارید.</string>
-    <string name="network_settings_tools_section">ابزارهای شبکه</string>
     <string name="network_settings_danger_section">عملیات پرخطر</string>
     <string name="network_settings_transport">انتقال</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2583,20 +2577,15 @@
     <string name="network_settings_status_failed">ناموفق — %1$s</string>
     <string name="network_settings_status_connect">اتصال</string>
     <string name="network_settings_status_disconnect">قطع اتصال</string>
-    <string name="network_settings_status_reconnect">اتصال دوباره</string>
     <string name="network_settings_autoconnect">اتصال خودکار</string>
     <string name="network_settings_autoconnect_desc">هنگام راه‌اندازی دوباره به این شبکه متصل می‌شود.</string>
-    <string name="network_settings_bouncer_networks">شبکه‌های بانسر</string>
-    <string name="network_settings_bouncer_networks_desc">مدیریت شبکه‌های متصل به این حساب soju</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · از طریق %2$s</string>
     <string name="network_settings_managed_by">تحت مدیریت %1$s</string>
     <string name="network_settings_managed_by_desc">مسیر انتقال و اطلاعات ورود از اتصال soju گرفته می‌شوند</string>
     <string name="network_settings_server_messages">پیام‌های سرور</string>
-    <string name="network_settings_network_tools">حریم خصوصی و ابزارهای اپراتور</string>
     <string name="network_settings_network_tools_desc">مدیریت قوانین نادیده‌گرفتن، گفتگوهای بی‌صدا و فرمان‌های پیشرفتهٔ اپراتور IRC</string>
-    <string name="network_tools_title">ابزارهای شبکه</string>
     <string name="network_tools_privacy_section">حریم خصوصی</string>
     <string name="network_tools_ignore_hint">نام مستعار یا ماسک</string>
     <string name="network_tools_ignore_help">نمونه‌ها: alice, alice!*@*, *!user@example.net</string>
@@ -2700,7 +2689,6 @@
     <string name="add_network_retry">تلاش دوباره</string>
     <string name="add_network_failed">اتصال برقرار نشد — %1$s</string>
     <string name="bouncer_control_title">مرکز کنترل soju</string>
-    <string name="bouncer_connect">اتصال</string>
     <string name="bouncer_show_in_motd">نمایش در motd</string>
     <string name="bouncer_delete_from_bouncer">حذف از بانسر</string>
     <string name="bouncer_delete_confirm_title">شبکه حذف شود؟</string>
@@ -2711,7 +2699,6 @@
     <string name="bouncer_add">افزودن</string>
     <string name="bouncer_tab_networks">شبکه‌ها</string>
     <string name="bouncer_tab_channels">کانال‌ها</string>
-    <string name="bouncer_tab_account">حساب</string>
     <string name="bouncer_tab_admin">مدیریت</string>
     <string name="bouncer_tab_console">کنسول</string>
     <string name="bouncer_overview_loading">در حال بارگیری شبکه‌ها…</string>
@@ -2754,9 +2741,7 @@
     <string name="bouncer_account_identity_help">وقتی برای یک شبکه نام مستعار یا نام واقعی جداگانه‌ای تعیین نشده باشد، از این هویت استفاده می‌شود.</string>
     <string name="bouncer_account_upstream_auth">احراز هویت در سرور بالادستی</string>
     <string name="bouncer_status">وضعیت</string>
-    <string name="bouncer_sasl_set">تنظیم SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">بازنشانی</string>
     <string name="bouncer_sasl_reset_title">احراز هویت در سرور بالادستی بازنشانی شود؟</string>
     <string name="bouncer_sasl_reset_message">اطلاعات احراز هویت SASL و CertFP برای %1$s حذف می‌شوند.</string>
     <string name="bouncer_certfp_help">CertFP کلید خصوصی را روی soju ایجاد و این شبکه را به SASL EXTERNAL منتقل می‌کند.</string>
@@ -3879,4 +3864,74 @@
     <string name="ai_catalog_failed">تأیید به‌روزرسانی ممکن نبود. فهرست آفلاین نمایش داده می‌شود.</string>
     <string name="ai_catalog_verified">فهرست تأیید شد.</string>
     <string name="ai_catalog_slow">ممکن است روی این دستگاه کند باشد.</string>
+
+    <string name="settings_search_keywords_network_startup">اتصال خودکار راه‌اندازی دستورهای پس از اتصال وضعیت اولیهٔ دور از دسترس</string>
+    <string name="settings_search_keywords_network_file_host">میزبان معتمد بارگذاری اطلاعات ورود <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">اعلان‌های خصوصی پیام‌های ذخیره‌شده تاریخچهٔ گفت‌وگو همگام‌سازی دوباره</string>
+    <string name="network_detail_direct_irc">اتصال مستقیم IRC</string>
+    <string name="network_detail_attached_to">از طریق %1$s</string>
+    <string name="network_detail_attached">متصل به Soju</string>
+    <string name="network_detail_server_startup">سرور و راه‌اندازی</string>
+    <string name="network_detail_identity_sign_in">هویت و ورود</string>
+    <string name="network_detail_soju_sign_in">ورود به Soju</string>
+    <string name="network_detail_soju_sign_in_help">از motd وارد این حساب Soju شوید. اطلاعات ورود هر شبکهٔ IRC را در بخش «ورود به سرور بالادستی» مدیریت کنید.</string>
+    <string name="network_detail_routing_security">مسیریابی و امنیت</string>
+    <string name="network_detail_trusted_file_host">میزبان فایل معتمد</string>
+    <string name="network_detail_no_extra_file_host">بدون میزبان فایل اضافی</string>
+    <string name="network_detail_on_connect">هنگام اتصال</string>
+    <string name="network_detail_startup_automatic">راه‌اندازی خودکار</string>
+    <string name="network_detail_startup_manual">راه‌اندازی دستی</string>
+    <string name="network_detail_starts_available">وضعیت اولیه: در دسترس</string>
+    <string name="network_detail_starts_away">وضعیت اولیه: دور از دسترس</string>
+    <string name="network_detail_parent_missing">حساب Soju در دسترس نیست</string>
+    <string name="network_detail_your_profile">نمایهٔ شما</string>
+    <string name="network_detail_name_avatar">نام و عکس نمایه</string>
+    <string name="network_detail_messages_tools">پیام‌ها و ابزارها</string>
+    <string name="network_detail_messages_history">پیام‌ها و تاریخچه</string>
+    <string name="network_detail_history_summary">پیام‌های ذخیره‌شده و همگام‌سازی تاریخچه</string>
+    <string name="network_detail_stored_count">%1$s ذخیره‌شده</string>
+    <string name="network_detail_privacy_moderation">حریم خصوصی و نظارت</string>
+    <string name="network_detail_plaintext">بدون TLS</string>
+    <string name="network_detail_on_soju">در Soju</string>
+    <string name="network_detail_this_device">این دستگاه</string>
+    <string name="network_detail_push_delivery">ارسال اعلان‌های لحظه‌ای</string>
+    <string name="network_detail_push_delivery_summary">تنظیمات ارسال اعلان برای کل برنامه</string>
+    <string name="network_detail_remove">برداشتن از motd</string>
+    <string name="network_detail_remove_child_message">این کار شبکهٔ محلی، گفت‌وگوها و تاریخچهٔ آن را از motd برمی‌دارد. شبکه از Soju حذف نمی‌شود.</string>
+    <string name="bouncer_show_all_in_motd">نمایش همه</string>
+    <string name="bouncer_hide_all_in_motd">پنهان کردن همه</string>
+    <string name="bouncer_edit_on_soju">ویرایش در Soju</string>
+    <string name="bouncer_upstream_sign_in">ورود به سرور بالادستی</string>
+    <string name="bouncer_upstream_sign_in_summary">نام مستعار پیش‌فرض و اطلاعات ورود ذخیره‌شدهٔ شبکه‌های IRC</string>
+    <string name="bouncer_channels_summary">کانال‌های عضو و جداشده</string>
+    <string name="bouncer_choose_irc_network">انتخاب شبکهٔ IRC</string>
+    <string name="bouncer_channel_status_latest">آخرین وضعیت بارگیری‌شده (فقط خواندنی)</string>
+    <string name="bouncer_channel_add_title">افزودن پیکربندی کانال</string>
+    <string name="bouncer_channel_add_summary">ذخیرهٔ کانال در یک شبکهٔ IRC</string>
+    <string name="bouncer_channel_edit_title">ویرایش پیکربندی کانال</string>
+    <string name="bouncer_channel_edit_summary">تغییر تنظیمات جداسازی و انتقال پیام‌ها</string>
+    <string name="bouncer_channel_remove_label">حذف پیکربندی کانال</string>
+    <string name="bouncer_channel_remove_summary">حذف کانال ذخیره‌شده از Soju</string>
+    <string name="bouncer_sasl_password_title">گذرواژه (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">ذخیرهٔ نام کاربری و گذرواژهٔ سرور بالادستی</string>
+    <string name="bouncer_certfp_title">گواهی کارخواه (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">بازنشانی احراز هویت در سرور بالادستی</string>
+    <string name="bouncer_admin_advanced">عملیات پیشرفته</string>
+    <string name="bouncer_admin_advanced_summary">حذف کاربران، اجرای دستورها به‌جای یک کاربر یا مدیریت ثبت گزارش اشکال‌زدایی</string>
+    <string name="bouncer_console_output">خروجی BouncerServ</string>
+    <string name="bouncer_admin_unavailable">برای مدیریت، باید با حساب مدیر به Soju متصل باشید.</string>
+    <string name="bouncer_upstream_state">%1$s در Soju</string>
+    <string name="bouncer_upstream_state_unknown">وضعیت سرور بالادستی نامشخص است</string>
+    <string name="settings_networks_manage_soju">مدیریت شبکه‌های Soju</string>
+    <string name="settings_networks_show_saved">نمایش شبکه‌های ذخیره‌شدهٔ %1$s</string>
+    <string name="settings_networks_hide_saved">پنهان کردن شبکه‌های ذخیره‌شدهٔ %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d شبکهٔ ذخیره‌شده</item>
+        <item quantity="other">%1$d شبکهٔ ذخیره‌شده</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d شبکه نیاز به بررسی دارد</item>
+        <item quantity="other">%1$d شبکه نیاز به بررسی دارند</item>
+    </plurals>
+    <string name="settings_networks_hidden">پنهان در motd</string>
 </resources>

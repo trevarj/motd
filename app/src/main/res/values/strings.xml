@@ -456,7 +456,6 @@
     <string name="dickord_portal_offline">Bridge offline — showing saved chats</string>
     <string name="dickord_portal_list_hint">Discord conversations are in the Discord tab.</string>
     <string name="dickord_portal_info">Conversation Info</string>
-    <string name="labs_feed_section">Feed</string>
     <string name="labs_global_feed">Global Feed</string>
     <string name="labs_global_feed_desc">Merge every channel and DM into one stream, opened from the drawer or the chat list. Off by default.</string>
     <string name="labs_ai">Local AI</string>
@@ -491,7 +490,7 @@
     <string name="ai_review_settings">Review settings</string>
     <string name="ai_shared_threads">CPU threads are shared by Dictation and Voice Transcription.</string>
     <string name="ai_transcript_warning">This clears saved transcripts.</string>
-    <string name="ai_installed_count">%1$d installed</string>
+    <string name="ai_installed_count">Installed: %1$d</string>
     <string name="ai_whisper_base" translatable="false">Whisper Base</string>
     <string name="ai_nemotron" translatable="false">Nemotron 3.5 ASR</string>
     <string name="ai_nemotron_summary">32 language variants · About 1 GB of RAM</string>
@@ -705,12 +704,10 @@
     <string name="network_settings_obfs_reality_desc">Paste a VLESS share link using TCP + REALITY or WebSocket + TLS, without flow. motd starts its embedded tunnel and keeps the loopback proxy private.</string>
     <string name="network_settings_obfs_reality_link">VLESS link</string>
     <string name="network_settings_obfs_dns_note">DNS is resolved remotely through the proxy (no leak; .onion works).</string>
-    <string name="network_settings_delete">Delete network</string>
     <string name="network_settings_delete_confirm_title">Delete Network?</string>
     <string name="network_settings_delete_confirm_message">This removes the network and all of its buffers and history.</string>
     <string name="network_settings_delete_bouncer_confirm_message">This removes the bouncer and all locally imported networks, channels, buffers, and history. It does not delete networks from the bouncer.</string>
     <string name="network_settings_save">Save</string>
-    <string name="network_settings_general_section">General</string>
     <string name="network_settings_connection_section">Connection</string>
     <string name="network_settings_trusted_filehost">Trusted file host</string>
     <string name="network_settings_trusted_filehost_desc">Optional exact hostname for a Soju file host. Uploads to this additional host send your network credentials; HTTPS certificate and hostname checks still apply.</string>
@@ -720,7 +717,6 @@
     <string name="network_settings_on_connect_commands_desc">One line at a time, after registration, on every connection. Raw IRC or slash commands; /delay uses seconds. Commands needing a chat are skipped. May contain secrets; encrypted backup only.</string>
     <string name="network_settings_on_connect_commands_root">Root bouncer session only</string>
     <string name="network_settings_on_connect_commands_child">This bouncer network only.</string>
-    <string name="network_settings_identity_section">Identity and Authentication</string>
     <string name="network_auto_regain_preferred_nick">Switch back to preferred nickname</string>
     <string name="network_auto_regain_preferred_nick_desc">If you sign in with a fallback nickname, switch back when your preferred nickname becomes available. Requires IRC MONITOR; no polling.</string>
     <string name="network_route_private_notices_to_server">Show private notices in Server messages</string>
@@ -728,7 +724,6 @@
     <string name="network_settings_presence_section">Presence</string>
     <string name="network_settings_initial_away">Initial away message</string>
     <string name="network_settings_initial_away_desc">Optional. Set this away message whenever this network connects; leave blank to stay available.</string>
-    <string name="network_settings_tools_section">Network Tools</string>
     <string name="network_settings_danger_section">Danger Zone</string>
     <string name="network_settings_transport">Transport</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -1946,20 +1941,15 @@
     <string name="network_settings_status_failed">Failed — %1$s</string>
     <string name="network_settings_status_connect">Connect</string>
     <string name="network_settings_status_disconnect">Disconnect</string>
-    <string name="network_settings_status_reconnect">Reconnect</string>
     <string name="network_settings_autoconnect">Connect automatically</string>
     <string name="network_settings_autoconnect_desc">Reconnect to this network on startup.</string>
-    <string name="network_settings_bouncer_networks">Bouncer Networks</string>
-    <string name="network_settings_bouncer_networks_desc">Manage networks bound to this soju account</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · via %2$s</string>
     <string name="network_settings_managed_by">Managed by %1$s</string>
     <string name="network_settings_managed_by_desc">Transport and login come from the soju connection</string>
     <string name="network_settings_server_messages">Server Messages</string>
-    <string name="network_settings_network_tools">Privacy and operator tools</string>
     <string name="network_settings_network_tools_desc">Manage ignores, muted chats, and advanced IRC operator commands</string>
-    <string name="network_tools_title">Network Tools</string>
     <string name="network_tools_privacy_section">Privacy</string>
     <string name="network_tools_ignore_hint">Nick or mask</string>
     <string name="network_tools_ignore_help">Examples: alice, alice!*@*, *!user@example.net</string>
@@ -2069,7 +2059,6 @@
 
     <!-- soju bound-network manager (WP-V2, §5.5) -->
     <string name="bouncer_control_title">Soju Control Center</string>
-    <string name="bouncer_connect">Connect</string>
     <string name="bouncer_show_in_motd">Shown in motd</string>
     <string name="bouncer_show_all_in_motd">Show all</string>
     <string name="bouncer_hide_all_in_motd">Hide all</string>
@@ -2083,7 +2072,6 @@
     <string name="bouncer_add">Add</string>
     <string name="bouncer_tab_networks">Networks</string>
     <string name="bouncer_tab_channels">Channels</string>
-    <string name="bouncer_tab_account">Account</string>
     <string name="bouncer_tab_admin">Admin</string>
     <string name="bouncer_tab_console">Console</string>
     <string name="bouncer_upstream_sign_in">Upstream Sign-In</string>
@@ -2147,9 +2135,7 @@
     <string name="bouncer_account_identity_help">Used when an individual network does not override your nickname or real name.</string>
     <string name="bouncer_account_upstream_auth">Upstream Authentication</string>
     <string name="bouncer_status">Status</string>
-    <string name="bouncer_sasl_set">Set SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Reset</string>
     <string name="bouncer_sasl_reset_title">Reset Upstream Authentication?</string>
     <string name="bouncer_sasl_reset_message">This removes SASL and CertFP credentials for %1$s.</string>
     <string name="bouncer_certfp_help">CertFP generates a private key on soju and switches this network to SASL EXTERNAL.</string>

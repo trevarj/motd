@@ -708,7 +708,6 @@
     <string name="settings_search_keywords_network_avatar">תמונת פרופיל</string>
     <string name="settings_search_keywords_network_connection">שרת כתובת יציאה <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> מהימן העלאה פרטי כניסה</string>
     <string name="settings_search_keywords_network_obfuscation">פרוקסי <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> תעבורה</string>
-    <string name="settings_search_keywords_network_tools">שרת הודעות התעלמות השתקה מפעיל</string>
     <string name="settings_search_keywords_networks">חיבורים שרתים באונסרים</string>
     <string name="settings_search_keywords_nick_colors">כינוי שולח</string>
     <string name="settings_search_keywords_nick_mention_style">כינוי אזכורים גוף ההודעה ללא מודגש תגית רקע</string>
@@ -1203,7 +1202,6 @@
     <string name="dickord_portal_offline">הגשר לא מחובר — מוצגות השיחות השמורות</string>
     <string name="dickord_portal_list_hint">שיחות Discord מופיעות בלשונית Discord.</string>
     <string name="dickord_portal_info">מידע על השיחה</string>
-    <string name="labs_feed_section">פיד</string>
     <string name="labs_global_feed">פיד כללי</string>
     <string name="labs_global_feed_desc">איחוד כל הערוצים וההודעות הפרטיות לזרם אחד שנפתח מהמגירה או מרשימת השיחות. כבוי כברירת מחדל.</string>
     <string name="labs_ai">AI מקומי</string>
@@ -1408,12 +1406,10 @@
     <string name="network_settings_obfs_reality_desc">יש להדביק קישור שיתוף של VLESS שמשתמש ב-TCP + REALITY או ב-WebSocket + TLS, ללא flow. motd מפעילה את המנהרה המובנית ומשאירה את פרוקסי הלולאה המקומית פרטי.</string>
     <string name="network_settings_obfs_reality_link">קישור VLESS</string>
     <string name="network_settings_obfs_dns_note">בקשות DNS נפתרות מרחוק דרך הפרוקסי (ללא דליפות ובתמיכה ב-.onion).</string>
-    <string name="network_settings_delete">מחיקת רשת</string>
     <string name="network_settings_delete_confirm_title">למחוק את הרשת?</string>
     <string name="network_settings_delete_confirm_message">הפעולה מסירה את הרשת ואת כל מאגרי השיחות וההיסטוריה שלה.</string>
     <string name="network_settings_delete_bouncer_confirm_message">הפעולה מסירה את הבאונסר ואת כל הרשתות, הערוצים, מאגרי השיחות וההיסטוריה שיובאו למכשיר. היא לא מוחקת רשתות מהבאונסר.</string>
     <string name="network_settings_save">שמירה</string>
-    <string name="network_settings_general_section">כללי</string>
     <string name="network_settings_connection_section">חיבור</string>
     <string name="network_settings_trusted_filehost">שרת קבצים מהימן</string>
     <string name="network_settings_trusted_filehost_desc">אפשר להזין את שם המארח המדויק של שרת קבצים של Soju. העלאות לשרת הנוסף הזה שולחות את פרטי הכניסה לרשת שלך. בדיקות תעודת HTTPS ושם המארח עדיין חלות.</string>
@@ -1423,7 +1419,6 @@
     <string name="network_settings_on_connect_commands_desc">שורה אחת בכל פעם, אחרי ההרשמה ובכל חיבור. אפשר להשתמש בפקודות IRC גולמיות או בפקודות שמתחילות בלוכסן. /delay מקבלת שניות. פקודות שדורשות שיחה לא יורצו. הפקודות עשויות לכלול מידע סודי, ולכן יישמרו רק בגיבוי מוצפן.</string>
     <string name="network_settings_on_connect_commands_root">חיבור הבאונסר הראשי בלבד</string>
     <string name="network_settings_on_connect_commands_child">רשת הבאונסר הזו בלבד.</string>
-    <string name="network_settings_identity_section">זהות ואימות</string>
     <string name="network_auto_regain_preferred_nick">חזרה לכינוי המועדף</string>
     <string name="network_auto_regain_preferred_nick_desc">בעת כניסה עם כינוי חלופי, יתבצע מעבר בחזרה לכינוי המועדף כשהוא יתפנה. נדרש IRC MONITOR, ללא בדיקות חוזרות.</string>
     <string name="network_route_private_notices_to_server">הצגת הודעות NOTICE פרטיות ב״הודעות שרת״</string>
@@ -1431,7 +1426,6 @@
     <string name="network_settings_presence_section">זמינות</string>
     <string name="network_settings_initial_away">הודעת היעדרות ראשונית</string>
     <string name="network_settings_initial_away_desc">אופציונלי. הודעת ההיעדרות תוגדר בכל חיבור לרשת הזו. אפשר להשאיר ריק כדי להישאר במצב זמין.</string>
-    <string name="network_settings_tools_section">כלי רשת</string>
     <string name="network_settings_danger_section">אזור מסוכן</string>
     <string name="network_settings_transport">תעבורה</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2630,20 +2624,15 @@
     <string name="network_settings_status_failed">החיבור נכשל — %1$s</string>
     <string name="network_settings_status_connect">התחברות</string>
     <string name="network_settings_status_disconnect">התנתקות</string>
-    <string name="network_settings_status_reconnect">התחברות מחדש</string>
     <string name="network_settings_autoconnect">חיבור אוטומטי</string>
     <string name="network_settings_autoconnect_desc">התחברות מחדש לרשת הזו בהפעלת האפליקציה.</string>
-    <string name="network_settings_bouncer_networks">רשתות בבאונסר</string>
-    <string name="network_settings_bouncer_networks_desc">ניהול רשתות המשויכות לחשבון soju הזה</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · דרך %2$s</string>
     <string name="network_settings_managed_by">בניהול %1$s</string>
     <string name="network_settings_managed_by_desc">התעבורה ופרטי ההתחברות מגיעים מהחיבור ל־soju</string>
     <string name="network_settings_server_messages">הודעות שרת</string>
-    <string name="network_settings_network_tools">כלי פרטיות ומפעילי שרת</string>
     <string name="network_settings_network_tools_desc">ניהול כללי התעלמות, שיחות מושתקות ופקודות מתקדמות למפעילי IRC</string>
-    <string name="network_tools_title">כלי רשת</string>
     <string name="network_tools_privacy_section">פרטיות</string>
     <string name="network_tools_ignore_hint">כינוי או מסכה</string>
     <string name="network_tools_ignore_help">דוגמאות: alice, alice!*@*, *!user@example.net</string>
@@ -2747,7 +2736,6 @@
     <string name="add_network_retry">ניסיון חוזר</string>
     <string name="add_network_failed">לא ניתן היה להתחבר — %1$s</string>
     <string name="bouncer_control_title">מרכז הבקרה של Soju</string>
-    <string name="bouncer_connect">התחברות</string>
     <string name="bouncer_show_in_motd">מוצג ב־motd</string>
     <string name="bouncer_delete_from_bouncer">מחיקה מהבאונסר</string>
     <string name="bouncer_delete_confirm_title">למחוק את הרשת?</string>
@@ -2758,7 +2746,6 @@
     <string name="bouncer_add">הוספה</string>
     <string name="bouncer_tab_networks">רשתות</string>
     <string name="bouncer_tab_channels">ערוצים</string>
-    <string name="bouncer_tab_account">חשבון</string>
     <string name="bouncer_tab_admin">ניהול</string>
     <string name="bouncer_tab_console">מסוף</string>
     <string name="bouncer_overview_loading">הרשתות נטענות…</string>
@@ -2802,9 +2789,7 @@
     <string name="bouncer_account_identity_help">בשימוש כשרשת מסוימת לא מגדירה כינוי או שם אמיתי משלה עבורך.</string>
     <string name="bouncer_account_upstream_auth">אימות מול שרת הרשת</string>
     <string name="bouncer_status">מצב</string>
-    <string name="bouncer_sasl_set">הגדרת SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">איפוס</string>
     <string name="bouncer_sasl_reset_title">לאפס את האימות מול שרת הרשת?</string>
     <string name="bouncer_sasl_reset_message">פעולה זו תסיר את פרטי SASL ו־CertFP עבור %1$s.</string>
     <string name="bouncer_certfp_help">CertFP יוצר מפתח פרטי ב־soju ומעביר את הרשת הזו ל־SASL EXTERNAL.</string>
@@ -3953,4 +3938,75 @@
     <string name="ai_catalog_failed">לא ניתן לאמת את העדכון. מוצג הקטלוג המקומי.</string>
     <string name="ai_catalog_verified">הקטלוג אומת.</string>
     <string name="ai_catalog_slow">ייתכן שהפעולה תהיה איטית במכשיר הזה.</string>
+    <string name="settings_search_keywords_network_startup">חיבור אוטומטי בהפעלה פקודות התחברות מצב היעדרות ראשוני</string>
+    <string name="settings_search_keywords_network_file_host">שרת קבצים מהימן העלאה פרטי התחברות <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">הודעות שרת פרטיות הודעות שמורות היסטוריית שיחות סנכרון מחדש</string>
+    <string name="network_detail_direct_irc">חיבור ישיר ל־IRC</string>
+    <string name="network_detail_attached_to">דרך %1$s</string>
+    <string name="network_detail_attached">חיבור דרך Soju</string>
+    <string name="network_detail_server_startup">שרת והפעלה</string>
+    <string name="network_detail_identity_sign_in">זהות והתחברות</string>
+    <string name="network_detail_soju_sign_in">התחברות ל־Soju</string>
+    <string name="network_detail_soju_sign_in_help">כאן אפשר להתחבר לחשבון Soju הזה דרך motd. את פרטי ההתחברות לכל רשת IRC אפשר לנהל בקטע ״התחברות לרשתות IRC״.</string>
+    <string name="network_detail_routing_security">ניתוב ואבטחה</string>
+    <string name="network_detail_trusted_file_host">שרת קבצים מהימן</string>
+    <string name="network_detail_no_extra_file_host">אין שרת קבצים נוסף</string>
+    <string name="network_detail_on_connect">בעת ההתחברות</string>
+    <string name="network_detail_startup_automatic">חיבור אוטומטי בהפעלה</string>
+    <string name="network_detail_startup_manual">חיבור ידני</string>
+    <string name="network_detail_starts_available">מצב התחלתי: זמינות</string>
+    <string name="network_detail_starts_away">מצב התחלתי: היעדרות</string>
+    <string name="network_detail_parent_missing">חשבון Soju אינו זמין</string>
+    <string name="network_detail_your_profile">הפרופיל שלך</string>
+    <string name="network_detail_name_avatar">שם ותמונת פרופיל</string>
+    <string name="network_detail_messages_tools">הודעות וכלים</string>
+    <string name="network_detail_messages_history">הודעות והיסטוריה</string>
+    <string name="network_detail_history_summary">הודעות שמורות וסנכרון היסטוריה</string>
+    <string name="network_detail_stored_count">נשמרו: %1$s</string>
+    <string name="network_detail_privacy_moderation">פרטיות וניהול שיחות</string>
+    <string name="network_detail_plaintext">ללא TLS</string>
+    <string name="network_detail_on_soju">ב־Soju</string>
+    <string name="network_detail_this_device">במכשיר הזה</string>
+    <string name="network_detail_push_delivery">מסירת התראות דחיפה</string>
+    <string name="network_detail_push_delivery_summary">הגדרות מסירה לכל האפליקציה</string>
+    <string name="network_detail_remove">הסרה מ־motd</string>
+    <string name="network_detail_remove_child_message">העותק המקומי של הרשת, השיחות וההיסטוריה שלה יוסרו מ־motd. הרשת עצמה לא תימחק מ־Soju.</string>
+    <string name="bouncer_show_all_in_motd">הצגת הכול</string>
+    <string name="bouncer_hide_all_in_motd">הסתרת הכול</string>
+    <string name="bouncer_edit_on_soju">עריכה ב־Soju</string>
+    <string name="bouncer_upstream_sign_in">התחברות לרשתות IRC</string>
+    <string name="bouncer_upstream_sign_in_summary">כינוי ברירת מחדל ופרטי התחברות שמורים לרשתות IRC</string>
+    <string name="bouncer_channels_summary">ערוצים שהצטרפת אליהם וערוצים מנותקים</string>
+    <string name="bouncer_choose_irc_network">בחירת רשת IRC</string>
+    <string name="bouncer_channel_status_latest">המצב האחרון שנטען (לקריאה בלבד)</string>
+    <string name="bouncer_channel_add_title">הוספת הגדרות לערוץ</string>
+    <string name="bouncer_channel_add_summary">שמירת ערוץ ברשת IRC</string>
+    <string name="bouncer_channel_edit_title">עריכת הגדרות ערוץ</string>
+    <string name="bouncer_channel_edit_summary">שינוי הגדרות הניתוק והעברת ההודעות</string>
+    <string name="bouncer_channel_remove_label">מחיקת הגדרות ערוץ</string>
+    <string name="bouncer_channel_remove_summary">הסרת ערוץ שמור מ־Soju</string>
+    <string name="bouncer_sasl_password_title">סיסמה (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">שמירת שם משתמש וסיסמה לשרת הרשת</string>
+    <string name="bouncer_certfp_title">תעודת לקוח (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">איפוס האימות מול שרת הרשת</string>
+    <string name="bouncer_admin_advanced">פעולות מתקדמות</string>
+    <string name="bouncer_admin_advanced_summary">מחיקת משתמשים, הפעלת פקודות בשם משתמש או ניהול יומן ניפוי השגיאות</string>
+    <string name="bouncer_console_output">פלט BouncerServ</string>
+    <string name="bouncer_admin_unavailable">פעולות ניהול מחייבות חיבור לחשבון מנהל מערכת ב־Soju.</string>
+    <string name="bouncer_upstream_state">ב־Soju: %1$s</string>
+    <string name="bouncer_upstream_state_unknown">מצב החיבור לשרת הרשת אינו ידוע</string>
+    <string name="settings_networks_manage_soju">ניהול רשתות ב־Soju</string>
+    <string name="settings_networks_show_saved">הצגת רשתות שמורות עבור %1$s</string>
+    <string name="settings_networks_hide_saved">הסתרת רשתות שמורות עבור %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d רשת שמורה</item>
+        <item quantity="two">%1$d רשתות שמורות</item>
+        <item quantity="other">%1$d רשתות שמורות</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d רשת דורשת טיפול</item>
+        <item quantity="two">%1$d רשתות דורשות טיפול</item>
+        <item quantity="other">%1$d רשתות דורשות טיפול</item>
+    </plurals>
+    <string name="settings_networks_hidden">מוסתר ב־motd</string>
 </resources>

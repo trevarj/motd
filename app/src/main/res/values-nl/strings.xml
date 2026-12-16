@@ -681,7 +681,6 @@
     <string name="settings_search_keywords_network_avatar">profielafbeelding</string>
     <string name="settings_search_keywords_network_connection">server host poort <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> vertrouwd uploaden inloggegevens</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> transport</string>
-    <string name="settings_search_keywords_network_tools">serverberichten negeren dempen operator</string>
     <string name="settings_search_keywords_networks">verbindingen servers bouncers</string>
     <string name="settings_search_keywords_nick_colors">bijnaam afzender</string>
     <string name="settings_search_keywords_nick_mention_style">bijnaam vermeldingen berichttekst geen vet label achtergrond</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">Bridge offline — opgeslagen chats worden getoond</string>
     <string name="dickord_portal_list_hint">Discord-gesprekken staan op het tabblad Discord.</string>
     <string name="dickord_portal_info">Gespreksinfo</string>
-    <string name="labs_feed_section">Feed</string>
     <string name="labs_global_feed">Algemene feed</string>
     <string name="labs_global_feed_desc">Voeg alle kanalen en DM’s samen in één feed. Open deze via het zijmenu of de chatlijst. Standaard uitgeschakeld.</string>
     <string name="labs_ai">Lokale AI</string>
@@ -1375,12 +1373,10 @@
     <string name="network_settings_obfs_reality_desc">Plak een VLESS-deellink die TCP + REALITY of WebSocket + TLS gebruikt, zonder flow. motd start de ingebouwde tunnel en houdt de loopbackproxy privé.</string>
     <string name="network_settings_obfs_reality_link">VLESS-link</string>
     <string name="network_settings_obfs_dns_note">DNS-verzoeken worden op afstand via de proxy afgehandeld. Er is geen DNS-lek en .onion-adressen werken.</string>
-    <string name="network_settings_delete">Netwerk verwijderen</string>
     <string name="network_settings_delete_confirm_title">Netwerk verwijderen?</string>
     <string name="network_settings_delete_confirm_message">Hiermee verwijder je het netwerk, alle bijbehorende buffers en de volledige geschiedenis.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Hiermee verwijder je de bouncer en alle lokaal geïmporteerde netwerken, kanalen, buffers en geschiedenis. De netwerken op de bouncer worden niet verwijderd.</string>
     <string name="network_settings_save">Opslaan</string>
-    <string name="network_settings_general_section">Algemeen</string>
     <string name="network_settings_connection_section">Verbinding</string>
     <string name="network_settings_trusted_filehost">Vertrouwde bestandshost</string>
     <string name="network_settings_trusted_filehost_desc">Optionele, exacte hostnaam van een Soju-bestandshost. Als je naar deze extra host uploadt, worden je inloggegevens voor het netwerk meegestuurd. Het HTTPS-certificaat en de hostnaam worden nog steeds gecontroleerd.</string>
@@ -1390,7 +1386,6 @@
     <string name="network_settings_on_connect_commands_desc">Bij elke verbinding worden de opdrachten na registratie regel voor regel uitgevoerd. Gebruik onbewerkte IRC-opdrachten of slashopdrachten. /delay gebruikt seconden. Opdrachten waarvoor een chat nodig is, worden overgeslagen. Kan geheime gegevens bevatten. Alleen versleutelde back-ups.</string>
     <string name="network_settings_on_connect_commands_root">Alleen de hoofdsessie van de bouncer</string>
     <string name="network_settings_on_connect_commands_child">Alleen dit bouncernetwerk.</string>
-    <string name="network_settings_identity_section">Identiteit en authenticatie</string>
     <string name="network_auto_regain_preferred_nick">Terug naar voorkeursnick</string>
     <string name="network_auto_regain_preferred_nick_desc">Als je je aanmeldt met een reservenick, schakelt de app terug zodra je voorkeursnick beschikbaar is. Vereist IRC MONITOR, zonder polling.</string>
     <string name="network_route_private_notices_to_server">Privémeldingen tonen in Serverberichten</string>
@@ -1398,7 +1393,6 @@
     <string name="network_settings_presence_section">Aanwezigheid</string>
     <string name="network_settings_initial_away">Afwezigheidsbericht bij verbinding</string>
     <string name="network_settings_initial_away_desc">Optioneel. Stel dit afwezigheidsbericht in telkens wanneer je verbinding maakt met dit netwerk. Laat leeg om beschikbaar te blijven.</string>
-    <string name="network_settings_tools_section">Netwerkhulpmiddelen</string>
     <string name="network_settings_danger_section">Gevarenzone</string>
     <string name="network_settings_transport">Transport</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2582,20 +2576,15 @@
     <string name="network_settings_status_failed">Mislukt — %1$s</string>
     <string name="network_settings_status_connect">Verbinden</string>
     <string name="network_settings_status_disconnect">Verbinding verbreken</string>
-    <string name="network_settings_status_reconnect">Opnieuw verbinden</string>
     <string name="network_settings_autoconnect">Automatisch verbinden</string>
     <string name="network_settings_autoconnect_desc">Maak bij het opstarten opnieuw verbinding met dit netwerk.</string>
-    <string name="network_settings_bouncer_networks">Bouncernetwerken</string>
-    <string name="network_settings_bouncer_networks_desc">Beheer netwerken die aan dit soju-account zijn gekoppeld</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · via %2$s</string>
     <string name="network_settings_managed_by">Beheerd door %1$s</string>
     <string name="network_settings_managed_by_desc">De soju-verbinding regelt het transport en de aanmelding</string>
     <string name="network_settings_server_messages">Serverberichten</string>
-    <string name="network_settings_network_tools">Privacy- en operatorfuncties</string>
     <string name="network_settings_network_tools_desc">Beheer negeerregels, gedempte chats en geavanceerde IRC-operatoropdrachten</string>
-    <string name="network_tools_title">Netwerkfuncties</string>
     <string name="network_tools_privacy_section">Privacy</string>
     <string name="network_tools_ignore_hint">Bijnaam of masker</string>
     <string name="network_tools_ignore_help">Voorbeelden: alice, alice!*@*, *!user@example.net</string>
@@ -2699,7 +2688,6 @@
     <string name="add_network_retry">Opnieuw proberen</string>
     <string name="add_network_failed">Verbinding maken mislukt — %1$s</string>
     <string name="bouncer_control_title">Soju-beheercentrum</string>
-    <string name="bouncer_connect">Verbinden</string>
     <string name="bouncer_show_in_motd">Zichtbaar in motd</string>
     <string name="bouncer_delete_from_bouncer">Verwijderen uit bouncer</string>
     <string name="bouncer_delete_confirm_title">Netwerk verwijderen?</string>
@@ -2710,7 +2698,6 @@
     <string name="bouncer_add">Toevoegen</string>
     <string name="bouncer_tab_networks">Netwerken</string>
     <string name="bouncer_tab_channels">Kanalen</string>
-    <string name="bouncer_tab_account">Account</string>
     <string name="bouncer_tab_admin">Beheer</string>
     <string name="bouncer_tab_console">Console</string>
     <string name="bouncer_overview_loading">Netwerken laden…</string>
@@ -2753,9 +2740,7 @@
     <string name="bouncer_account_identity_help">Wordt gebruikt als een netwerk geen eigen bijnaam of echte naam opgeeft.</string>
     <string name="bouncer_account_upstream_auth">Authenticatie bij IRC-server</string>
     <string name="bouncer_status">Status</string>
-    <string name="bouncer_sasl_set">SASL PLAIN instellen</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Resetten</string>
     <string name="bouncer_sasl_reset_title">Authenticatie bij IRC-server resetten?</string>
     <string name="bouncer_sasl_reset_message">Hiermee verwijder je de inloggegevens voor SASL en CertFP voor %1$s.</string>
     <string name="bouncer_certfp_help">CertFP genereert een privésleutel op soju en schakelt dit netwerk over op SASL EXTERNAL.</string>
@@ -3879,4 +3864,74 @@
     <string name="ai_catalog_failed">De update kon niet worden geverifieerd. De offlinecatalogus wordt getoond.</string>
     <string name="ai_catalog_verified">Catalogus geverifieerd.</string>
     <string name="ai_catalog_slow">Kan traag zijn op dit apparaat.</string>
+
+    <string name="settings_search_keywords_network_startup">automatisch verbinden opstarten verbindingscommando’s afwezigheid</string>
+    <string name="settings_search_keywords_network_file_host">vertrouwd uploaden inloggegevens <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">privémededelingen opgeslagen berichten chatgeschiedenis opnieuw synchroniseren</string>
+    <string name="network_detail_direct_irc">Directe IRC-verbinding</string>
+    <string name="network_detail_attached_to">Via %1$s</string>
+    <string name="network_detail_attached">Gekoppeld aan Soju</string>
+    <string name="network_detail_server_startup">Server en opstarten</string>
+    <string name="network_detail_identity_sign_in">Identiteit en inloggen</string>
+    <string name="network_detail_soju_sign_in">Inloggen bij Soju</string>
+    <string name="network_detail_soju_sign_in_help">Log vanuit motd in bij dit Soju-account. Beheer inloggegevens voor afzonderlijke IRC-netwerken onder ‘Inloggen bij IRC’.</string>
+    <string name="network_detail_routing_security">Routering en beveiliging</string>
+    <string name="network_detail_trusted_file_host">Vertrouwde bestandshost</string>
+    <string name="network_detail_no_extra_file_host">Geen extra bestandshost</string>
+    <string name="network_detail_on_connect">Bij verbinding</string>
+    <string name="network_detail_startup_automatic">Automatisch verbinden bij opstarten</string>
+    <string name="network_detail_startup_manual">Handmatig verbinden</string>
+    <string name="network_detail_starts_available">Beschikbaar bij verbinding</string>
+    <string name="network_detail_starts_away">Afwezig bij verbinding</string>
+    <string name="network_detail_parent_missing">Soju-account niet beschikbaar</string>
+    <string name="network_detail_your_profile">Je profiel</string>
+    <string name="network_detail_name_avatar">Naam en avatar</string>
+    <string name="network_detail_messages_tools">Berichten en hulpmiddelen</string>
+    <string name="network_detail_messages_history">Berichten en geschiedenis</string>
+    <string name="network_detail_history_summary">Opgeslagen berichten en synchronisatie van de geschiedenis</string>
+    <string name="network_detail_stored_count">Opgeslagen: %1$s</string>
+    <string name="network_detail_privacy_moderation">Privacy en moderatie</string>
+    <string name="network_detail_plaintext">Zonder TLS</string>
+    <string name="network_detail_on_soju">Op Soju</string>
+    <string name="network_detail_this_device">Dit apparaat</string>
+    <string name="network_detail_push_delivery">Bezorging van pushmeldingen</string>
+    <string name="network_detail_push_delivery_summary">Bezorginstellingen voor de hele app</string>
+    <string name="network_detail_remove">Verwijderen uit motd</string>
+    <string name="network_detail_remove_child_message">Hiermee verwijder je het lokale netwerk met zijn chats en geschiedenis uit motd. Het netwerk wordt niet uit Soju verwijderd.</string>
+    <string name="bouncer_show_all_in_motd">Alles tonen</string>
+    <string name="bouncer_hide_all_in_motd">Alles verbergen</string>
+    <string name="bouncer_edit_on_soju">Bewerken op Soju</string>
+    <string name="bouncer_upstream_sign_in">Inloggen bij IRC</string>
+    <string name="bouncer_upstream_sign_in_summary">Standaardbijnaam en opgeslagen inloggegevens voor IRC-netwerken</string>
+    <string name="bouncer_channels_summary">Kanalen waaraan je deelneemt en losgekoppelde kanalen</string>
+    <string name="bouncer_choose_irc_network">IRC-netwerk kiezen</string>
+    <string name="bouncer_channel_status_latest">Laatst geladen status (alleen-lezen)</string>
+    <string name="bouncer_channel_add_title">Kanaalconfiguratie toevoegen</string>
+    <string name="bouncer_channel_add_summary">Een kanaal op een IRC-netwerk opslaan</string>
+    <string name="bouncer_channel_edit_title">Kanaalconfiguratie bewerken</string>
+    <string name="bouncer_channel_edit_summary">Instellingen voor loskoppelen en doorsturen van berichten wijzigen</string>
+    <string name="bouncer_channel_remove_label">Kanaalconfiguratie verwijderen</string>
+    <string name="bouncer_channel_remove_summary">Een opgeslagen kanaal uit Soju verwijderen</string>
+    <string name="bouncer_sasl_password_title">Wachtwoord (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Een gebruikersnaam en wachtwoord voor de IRC-server opslaan</string>
+    <string name="bouncer_certfp_title">Clientcertificaat (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Authenticatie bij de IRC-server resetten</string>
+    <string name="bouncer_admin_advanced">Geavanceerde acties</string>
+    <string name="bouncer_admin_advanced_summary">Gebruikers verwijderen, commando’s uitvoeren als gebruiker of debuglogging beheren</string>
+    <string name="bouncer_console_output">Uitvoer van BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Voor beheer moet een Soju-beheerdersaccount verbonden zijn.</string>
+    <string name="bouncer_upstream_state">%1$s op Soju</string>
+    <string name="bouncer_upstream_state_unknown">Verbindingsstatus met de IRC-server onbekend</string>
+    <string name="settings_networks_manage_soju">Soju-netwerken beheren</string>
+    <string name="settings_networks_show_saved">Opgeslagen netwerken voor %1$s tonen</string>
+    <string name="settings_networks_hide_saved">Opgeslagen netwerken voor %1$s verbergen</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d opgeslagen netwerk</item>
+        <item quantity="other">%1$d opgeslagen netwerken</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d netwerk vereist aandacht</item>
+        <item quantity="other">%1$d netwerken vereisen aandacht</item>
+    </plurals>
+    <string name="settings_networks_hidden">Verborgen in motd</string>
 </resources>

@@ -681,7 +681,6 @@
     <string name="settings_search_keywords_network_avatar">پروفائل تصویر</string>
     <string name="settings_search_keywords_network_connection">سرور ہوسٹ پورٹ <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> قابلِ اعتماد اپ لوڈ اسناد</string>
     <string name="settings_search_keywords_network_obfuscation">پراکسی <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> ترسیل</string>
-    <string name="settings_search_keywords_network_tools">سرور پیغامات نظر انداز کردہ خاموش کردہ آپریٹر</string>
     <string name="settings_search_keywords_networks">کنکشنز سرورز باؤنسرز</string>
     <string name="settings_search_keywords_nick_colors">عرف بھیجنے والا</string>
     <string name="settings_search_keywords_nick_mention_style">عرف تذکرے پیغام کا متن کوئی نہیں جلی متن چِپ پس منظر</string>
@@ -1173,7 +1172,6 @@
     <string name="dickord_portal_offline">برج آف لائن ہے — محفوظ چیٹس دکھائی جا رہی ہیں</string>
     <string name="dickord_portal_list_hint">Discord کی گفتگوئیں Discord ٹیب میں ہیں۔</string>
     <string name="dickord_portal_info">گفتگو کی معلومات</string>
-    <string name="labs_feed_section">فیڈ</string>
     <string name="labs_global_feed">مجموعی فیڈ</string>
     <string name="labs_global_feed_desc">تمام چینلز اور براہِ راست پیغامات کو ایک فیڈ میں دیکھیں۔ اسے سائیڈ مینو یا چیٹس کی فہرست سے کھولیں۔ یہ بطور ڈیفالٹ بند ہے۔</string>
     <string name="labs_ai">مقامی اے آئی</string>
@@ -1376,12 +1374,10 @@
     <string name="network_settings_obfs_reality_desc">TCP + REALITY یا WebSocket + TLS استعمال کرنے والا VLESS شیئر لنک چسپاں کریں، flow کے بغیر۔ motd اپنی بلٹ اِن ٹنل شروع کرتا ہے اور لوپ بیک پراکسی کو نجی رکھتا ہے۔</string>
     <string name="network_settings_obfs_reality_link">VLESS لنک</string>
     <string name="network_settings_obfs_dns_note">DNS ریزولیوشن پراکسی کے ذریعے ریموٹ طور پر ہوتی ہے (کوئی لیک نہیں؛ .onion کام کرتا ہے)۔</string>
-    <string name="network_settings_delete">نیٹ ورک حذف کریں</string>
     <string name="network_settings_delete_confirm_title">نیٹ ورک حذف کریں؟</string>
     <string name="network_settings_delete_confirm_message">اس سے نیٹ ورک، اس کے تمام بفرز اور سرگزشت حذف ہو جائیں گے۔</string>
     <string name="network_settings_delete_bouncer_confirm_message">اس سے باؤنسر اور مقامی طور پر درآمد کیے گئے تمام نیٹ ورکس، چینلز، بفرز اور سرگزشت حذف ہو جائیں گے۔ باؤنسر سے نیٹ ورکس حذف نہیں ہوں گے۔</string>
     <string name="network_settings_save">محفوظ کریں</string>
-    <string name="network_settings_general_section">عمومی</string>
     <string name="network_settings_connection_section">کنکشن</string>
     <string name="network_settings_trusted_filehost">قابلِ اعتماد فائل ہوسٹ</string>
     <string name="network_settings_trusted_filehost_desc">اختیاری۔ Soju فائل ہوسٹ کا عین ہوسٹ نام درج کریں۔ اس اضافی ہوسٹ پر اپ لوڈ کرتے وقت آپ کے نیٹ ورک کی اسناد بھیجی جاتی ہیں؛ HTTPS سرٹیفکیٹ اور ہوسٹ نام کی جانچ بدستور ہوتی ہے۔</string>
@@ -1391,7 +1387,6 @@
     <string name="network_settings_on_connect_commands_desc">ہر کنکشن پر رجسٹریشن کے بعد ایک وقت میں ایک سطر چلتی ہے۔ خام IRC یا سلیش کمانڈز استعمال کریں؛ /delay سیکنڈ میں ہے۔ جن کمانڈز کو چیٹ درکار ہو، انہیں چھوڑ دیا جاتا ہے۔ خفیہ معلومات ہو سکتی ہیں؛ صرف انکرپٹڈ بیک اپ میں شامل ہوتی ہیں۔</string>
     <string name="network_settings_on_connect_commands_root">صرف روٹ باؤنسر سیشن</string>
     <string name="network_settings_on_connect_commands_child">صرف یہ باؤنسر نیٹ ورک۔</string>
-    <string name="network_settings_identity_section">شناخت اور توثیق</string>
     <string name="network_auto_regain_preferred_nick">ترجیحی عرف پر واپس جائیں</string>
     <string name="network_auto_regain_preferred_nick_desc">اگر آپ متبادل عرف سے سائن ان کریں تو اپنا ترجیحی عرف دستیاب ہوتے ہی اس پر واپس جائیں۔ IRC MONITOR درکار ہے؛ پولنگ نہیں ہوتی۔</string>
     <string name="network_route_private_notices_to_server">نجی نوٹس سرور کے پیغامات میں دکھائیں</string>
@@ -1399,7 +1394,6 @@
     <string name="network_settings_presence_section">دستیابی</string>
     <string name="network_settings_initial_away">ابتدائی غیر حاضری کا پیغام</string>
     <string name="network_settings_initial_away_desc">اختیاری۔ جب بھی یہ نیٹ ورک منسلک ہو، غیر حاضری کا یہ پیغام سیٹ کریں؛ دستیاب رہنے کے لیے خالی چھوڑیں۔</string>
-    <string name="network_settings_tools_section">نیٹ ورک کے ٹولز</string>
     <string name="network_settings_danger_section">احتیاط طلب اقدامات</string>
     <string name="network_settings_transport">ٹرانسپورٹ</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2583,20 +2577,15 @@
     <string name="network_settings_status_failed">ناکام — %1$s</string>
     <string name="network_settings_status_connect">جڑیں</string>
     <string name="network_settings_status_disconnect">کنکشن منقطع کریں</string>
-    <string name="network_settings_status_reconnect">دوبارہ جڑیں</string>
     <string name="network_settings_autoconnect">خودکار طور پر جڑیں</string>
     <string name="network_settings_autoconnect_desc">ایپ شروع ہونے پر اس نیٹ ورک سے دوبارہ جڑیں۔</string>
-    <string name="network_settings_bouncer_networks">باؤنسر کے نیٹ ورکس</string>
-    <string name="network_settings_bouncer_networks_desc">اس soju اکاؤنٹ سے منسلک نیٹ ورکس کا نظم کریں</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · بذریعہ %2$s</string>
     <string name="network_settings_managed_by">%1$s کے زیرِ انتظام</string>
     <string name="network_settings_managed_by_desc">ڈیٹا کی ترسیل اور لاگ اِن کے لیے soju کا کنکشن استعمال ہوتا ہے</string>
     <string name="network_settings_server_messages">سرور کے پیغامات</string>
-    <string name="network_settings_network_tools">رازداری اور آپریٹر کے ٹولز</string>
     <string name="network_settings_network_tools_desc">نظر انداز کرنے کے قواعد، خاموش چیٹس اور IRC کے جدید آپریٹر کمانڈز کا نظم کریں</string>
-    <string name="network_tools_title">نیٹ ورک کے ٹولز</string>
     <string name="network_tools_privacy_section">رازداری</string>
     <string name="network_tools_ignore_hint">عرف یا ماسک</string>
     <string name="network_tools_ignore_help">مثالیں: alice, alice!*@*, *!user@example.net</string>
@@ -2700,7 +2689,6 @@
     <string name="add_network_retry">دوبارہ کوشش کریں</string>
     <string name="add_network_failed">کنکشن نہیں ہو سکا — %1$s</string>
     <string name="bouncer_control_title">Soju کنٹرول مرکز</string>
-    <string name="bouncer_connect">کنیکٹ کریں</string>
     <string name="bouncer_show_in_motd">motd میں دکھایا جاتا ہے</string>
     <string name="bouncer_delete_from_bouncer">باؤنسر سے حذف کریں</string>
     <string name="bouncer_delete_confirm_title">نیٹ ورک حذف کریں؟</string>
@@ -2711,7 +2699,6 @@
     <string name="bouncer_add">شامل کریں</string>
     <string name="bouncer_tab_networks">نیٹ ورکس</string>
     <string name="bouncer_tab_channels">چینلز</string>
-    <string name="bouncer_tab_account">اکاؤنٹ</string>
     <string name="bouncer_tab_admin">منتظم</string>
     <string name="bouncer_tab_console">کنسول</string>
     <string name="bouncer_overview_loading">نیٹ ورکس لوڈ ہو رہے ہیں…</string>
@@ -2754,9 +2741,7 @@
     <string name="bouncer_account_identity_help">جب کسی نیٹ ورک کے لیے الگ عرفی نام یا اصل نام مقرر نہ ہو تو یہ شناخت استعمال ہوتی ہے۔</string>
     <string name="bouncer_account_upstream_auth">اپ اسٹریم توثیق</string>
     <string name="bouncer_status">حالت</string>
-    <string name="bouncer_sasl_set">SASL PLAIN سیٹ کریں</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">ری سیٹ کریں</string>
     <string name="bouncer_sasl_reset_title">اپ اسٹریم توثیق ری سیٹ کریں؟</string>
     <string name="bouncer_sasl_reset_message">اس سے %1$s کے لیے SASL اور CertFP کی توثیقی معلومات حذف ہو جائیں گی۔</string>
     <string name="bouncer_certfp_help">CertFP، soju پر ایک نجی کلید بناتا ہے اور اس نیٹ ورک کو SASL EXTERNAL پر منتقل کر دیتا ہے۔</string>
@@ -3879,4 +3864,74 @@
     <string name="ai_catalog_failed">اپ ڈیٹ کی تصدیق نہیں ہو سکی۔ آف لائن کیٹلاگ دکھایا جا رہا ہے۔</string>
     <string name="ai_catalog_verified">کیٹلاگ کی تصدیق ہو گئی۔</string>
     <string name="ai_catalog_slow">اس آلے پر رفتار سست ہو سکتی ہے۔</string>
+
+    <string name="settings_search_keywords_network_startup">خودکار کنکشن آغاز کمانڈز ابتدائی غیر حاضری</string>
+    <string name="settings_search_keywords_network_file_host">قابلِ اعتماد ہوسٹ اپ لوڈ اسناد <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">نجی نوٹس محفوظ پیغامات چیٹ کی ہسٹری دوبارہ سنک</string>
+    <string name="network_detail_direct_irc">براہِ راست IRC</string>
+    <string name="network_detail_attached_to">%1$s کے ذریعے</string>
+    <string name="network_detail_attached">Soju سے منسلک</string>
+    <string name="network_detail_server_startup">سرور اور آغاز</string>
+    <string name="network_detail_identity_sign_in">شناخت اور سائن اِن</string>
+    <string name="network_detail_soju_sign_in">Soju میں سائن اِن</string>
+    <string name="network_detail_soju_sign_in_help">motd سے اس Soju اکاؤنٹ میں سائن اِن کریں۔ ہر IRC نیٹ ورک کی اسناد کا نظم «اپ اسٹریم سائن اِن» میں کریں۔</string>
+    <string name="network_detail_routing_security">روٹنگ اور سکیورٹی</string>
+    <string name="network_detail_trusted_file_host">قابلِ اعتماد فائل ہوسٹ</string>
+    <string name="network_detail_no_extra_file_host">کوئی اضافی فائل ہوسٹ نہیں</string>
+    <string name="network_detail_on_connect">کنکشن پر</string>
+    <string name="network_detail_startup_automatic">خودکار آغاز</string>
+    <string name="network_detail_startup_manual">دستی آغاز</string>
+    <string name="network_detail_starts_available">ابتدائی حالت: دستیاب</string>
+    <string name="network_detail_starts_away">ابتدائی حالت: غیر حاضر</string>
+    <string name="network_detail_parent_missing">Soju اکاؤنٹ دستیاب نہیں</string>
+    <string name="network_detail_your_profile">آپ کی پروفائل</string>
+    <string name="network_detail_name_avatar">نام اور پروفائل تصویر</string>
+    <string name="network_detail_messages_tools">پیغامات اور ٹولز</string>
+    <string name="network_detail_messages_history">پیغامات اور ہسٹری</string>
+    <string name="network_detail_history_summary">محفوظ پیغامات اور ہسٹری کی مطابقت پذیری</string>
+    <string name="network_detail_stored_count">محفوظ: %1$s</string>
+    <string name="network_detail_privacy_moderation">رازداری اور نگرانی</string>
+    <string name="network_detail_plaintext">TLS کے بغیر</string>
+    <string name="network_detail_on_soju">Soju پر</string>
+    <string name="network_detail_this_device">یہ ڈیوائس</string>
+    <string name="network_detail_push_delivery">پُش اطلاعات کی ترسیل</string>
+    <string name="network_detail_push_delivery_summary">پوری ایپ کے لیے اطلاعات کی ترسیل کی ترتیبات</string>
+    <string name="network_detail_remove">motd سے ہٹائیں</string>
+    <string name="network_detail_remove_child_message">اس سے مقامی نیٹ ورک اور اس کی چیٹس اور ہسٹری motd سے ہٹ جائیں گی۔ نیٹ ورک Soju سے حذف نہیں ہوگا۔</string>
+    <string name="bouncer_show_all_in_motd">سب دکھائیں</string>
+    <string name="bouncer_hide_all_in_motd">سب چھپائیں</string>
+    <string name="bouncer_edit_on_soju">Soju پر ترمیم کریں</string>
+    <string name="bouncer_upstream_sign_in">اپ اسٹریم سائن اِن</string>
+    <string name="bouncer_upstream_sign_in_summary">طے شدہ عرفی نام اور IRC نیٹ ورکس کی محفوظ لاگ اِن اسناد</string>
+    <string name="bouncer_channels_summary">شامل شدہ اور غیر منسلک چینلز</string>
+    <string name="bouncer_choose_irc_network">IRC نیٹ ورک منتخب کریں</string>
+    <string name="bouncer_channel_status_latest">آخری بار لوڈ کی گئی حالت (صرف دیکھنے کے لیے)</string>
+    <string name="bouncer_channel_add_title">چینل کی ترتیبات شامل کریں</string>
+    <string name="bouncer_channel_add_summary">IRC نیٹ ورک پر چینل محفوظ کریں</string>
+    <string name="bouncer_channel_edit_title">چینل کی ترتیبات میں ترمیم کریں</string>
+    <string name="bouncer_channel_edit_summary">چینل منقطع کرنے اور پیغامات آگے بھیجنے کی ترتیبات بدلیں</string>
+    <string name="bouncer_channel_remove_label">چینل کی ترتیبات حذف کریں</string>
+    <string name="bouncer_channel_remove_summary">Soju سے محفوظ چینل ہٹائیں</string>
+    <string name="bouncer_sasl_password_title">پاس ورڈ (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">اپ اسٹریم صارف نام اور پاس ورڈ محفوظ کریں</string>
+    <string name="bouncer_certfp_title">کلائنٹ سرٹیفکیٹ (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">اپ اسٹریم توثیق ری سیٹ کریں</string>
+    <string name="bouncer_admin_advanced">اعلیٰ درجے کی کارروائیاں</string>
+    <string name="bouncer_admin_advanced_summary">صارفین حذف کریں، کسی صارف کی حیثیت سے کمانڈز چلائیں یا ڈیبگ لاگنگ کا نظم کریں</string>
+    <string name="bouncer_console_output">BouncerServ کا آؤٹ پٹ</string>
+    <string name="bouncer_admin_unavailable">انتظام کے لیے Soju کے منتظم اکاؤنٹ کا منسلک ہونا ضروری ہے۔</string>
+    <string name="bouncer_upstream_state">Soju پر %1$s</string>
+    <string name="bouncer_upstream_state_unknown">اپ اسٹریم کی حالت نامعلوم ہے</string>
+    <string name="settings_networks_manage_soju">Soju نیٹ ورکس کا نظم کریں</string>
+    <string name="settings_networks_show_saved">%1$s کے محفوظ نیٹ ورکس دکھائیں</string>
+    <string name="settings_networks_hide_saved">%1$s کے محفوظ نیٹ ورکس چھپائیں</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d محفوظ نیٹ ورک</item>
+        <item quantity="other">%1$d محفوظ نیٹ ورکس</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d نیٹ ورک پر توجہ درکار ہے</item>
+        <item quantity="other">%1$d نیٹ ورکس پر توجہ درکار ہے</item>
+    </plurals>
+    <string name="settings_networks_hidden">motd میں مخفی</string>
 </resources>

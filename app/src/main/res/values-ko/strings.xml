@@ -660,7 +660,6 @@
     <string name="settings_search_keywords_network_avatar">프로필 사진</string>
     <string name="settings_search_keywords_network_connection">서버 호스트 포트 <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> 신뢰 업로드 인증 정보</string>
     <string name="settings_search_keywords_network_obfuscation">프록시 <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> 전송</string>
-    <string name="settings_search_keywords_network_tools">서버 메시지 무시 알림 끄기 운영자</string>
     <string name="settings_search_keywords_networks">연결 서버 바운서</string>
     <string name="settings_search_keywords_nick_colors">닉네임 보낸 사람</string>
     <string name="settings_search_keywords_nick_mention_style">닉네임 멘션 메시지 본문 없음 굵게 칩 배경</string>
@@ -1143,7 +1142,6 @@
     <string name="dickord_portal_offline">브리지 오프라인 · 저장된 채팅 표시 중</string>
     <string name="dickord_portal_list_hint">Discord 대화는 Discord 탭에 있습니다.</string>
     <string name="dickord_portal_info">대화 정보</string>
-    <string name="labs_feed_section">피드</string>
     <string name="labs_global_feed">통합 피드</string>
     <string name="labs_global_feed_desc">모든 채널과 DM을 한 스트림으로 모아 서랍이나 채팅 목록에서 엽니다. 기본으로 꺼져 있습니다.</string>
     <string name="labs_ai">로컬 AI</string>
@@ -1343,12 +1341,10 @@
     <string name="network_settings_obfs_reality_desc">flow 없이 TCP + REALITY 또는 WebSocket + TLS를 사용하는 VLESS 공유 링크를 붙여 넣으세요. motd가 내장 터널을 시작하고 루프백 프록시를 비공개로 유지합니다.</string>
     <string name="network_settings_obfs_reality_link">VLESS 링크</string>
     <string name="network_settings_obfs_dns_note">DNS는 프록시를 통해 원격으로 확인합니다(DNS 유출 방지, .onion 지원).</string>
-    <string name="network_settings_delete">네트워크 삭제</string>
     <string name="network_settings_delete_confirm_title">네트워크를 삭제할까요?</string>
     <string name="network_settings_delete_confirm_message">이 네트워크와 해당 네트워크의 모든 버퍼 및 기록을 제거합니다.</string>
     <string name="network_settings_delete_bouncer_confirm_message">이 바운서와 기기로 가져온 모든 네트워크, 채널, 버퍼, 기록을 제거합니다. 바운서에 있는 네트워크는 삭제하지 않습니다.</string>
     <string name="network_settings_save">저장</string>
-    <string name="network_settings_general_section">일반</string>
     <string name="network_settings_connection_section">연결</string>
     <string name="network_settings_trusted_filehost">신뢰하는 파일 호스트</string>
     <string name="network_settings_trusted_filehost_desc">Soju 파일 호스트의 정확한 호스트 이름을 입력할 수 있습니다. 이 추가 호스트에 업로드할 때 네트워크 인증 정보를 전송합니다. HTTPS 인증서와 호스트 이름은 계속 확인합니다.</string>
@@ -1358,7 +1354,6 @@
     <string name="network_settings_on_connect_commands_desc">연결할 때마다 등록 후 한 줄씩 실행합니다. 원시 IRC 명령이나 슬래시 명령을 입력하세요. /delay는 초 단위이며 대화가 필요한 명령은 건너뜁니다. 민감한 정보가 포함될 수 있으므로 암호화된 백업에만 포함됩니다.</string>
     <string name="network_settings_on_connect_commands_root">바운서 루트 세션에만 적용</string>
     <string name="network_settings_on_connect_commands_child">이 바운서 네트워크에만 적용됩니다.</string>
-    <string name="network_settings_identity_section">ID 및 인증</string>
     <string name="network_auto_regain_preferred_nick">선호하는 닉네임으로 돌아가기</string>
     <string name="network_auto_regain_preferred_nick_desc">대체 닉네임으로 로그인했다면 선호하는 닉네임을 사용할 수 있게 될 때 다시 바꿉니다. IRC MONITOR가 필요하며 주기적으로 조회하지 않습니다.</string>
     <string name="network_route_private_notices_to_server">비공개 알림을 ‘서버 메시지’에 표시</string>
@@ -1366,7 +1361,6 @@
     <string name="network_settings_presence_section">접속 상태</string>
     <string name="network_settings_initial_away">초기 자리 비움 메시지</string>
     <string name="network_settings_initial_away_desc">선택사항입니다. 이 네트워크에 연결할 때마다 이 자리 비움 메시지를 설정합니다. 접속 가능 상태를 유지하려면 비워 두세요.</string>
-    <string name="network_settings_tools_section">네트워크 도구</string>
     <string name="network_settings_danger_section">위험한 작업</string>
     <string name="network_settings_transport">전송 방식</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2535,20 +2529,15 @@
     <string name="network_settings_status_failed">실패 — %1$s</string>
     <string name="network_settings_status_connect">연결</string>
     <string name="network_settings_status_disconnect">연결 해제</string>
-    <string name="network_settings_status_reconnect">다시 연결</string>
     <string name="network_settings_autoconnect">자동 연결</string>
     <string name="network_settings_autoconnect_desc">앱을 시작할 때 이 네트워크에 다시 연결합니다.</string>
-    <string name="network_settings_bouncer_networks">바운서 네트워크</string>
-    <string name="network_settings_bouncer_networks_desc">이 soju 계정에 연결된 네트워크를 관리합니다</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · %2$s 경유</string>
     <string name="network_settings_managed_by">%1$s에서 관리</string>
     <string name="network_settings_managed_by_desc">soju 연결의 전송 및 로그인 설정을 사용합니다</string>
     <string name="network_settings_server_messages">서버 메시지</string>
-    <string name="network_settings_network_tools">개인정보 및 운영자 도구</string>
     <string name="network_settings_network_tools_desc">무시 규칙, 알림을 끈 채팅 및 고급 IRC 운영자 명령을 관리합니다</string>
-    <string name="network_tools_title">네트워크 도구</string>
     <string name="network_tools_privacy_section">개인정보</string>
     <string name="network_tools_ignore_hint">닉네임 또는 마스크</string>
     <string name="network_tools_ignore_help">예: alice, alice!*@*, *!user@example.net</string>
@@ -2652,7 +2641,6 @@
     <string name="add_network_retry">다시 시도</string>
     <string name="add_network_failed">연결하지 못했습니다 — %1$s</string>
     <string name="bouncer_control_title">Soju 관리 센터</string>
-    <string name="bouncer_connect">연결</string>
     <string name="bouncer_show_in_motd">motd에 표시</string>
     <string name="bouncer_delete_from_bouncer">바운서에서 삭제</string>
     <string name="bouncer_delete_confirm_title">네트워크를 삭제할까요?</string>
@@ -2663,7 +2651,6 @@
     <string name="bouncer_add">추가</string>
     <string name="bouncer_tab_networks">네트워크</string>
     <string name="bouncer_tab_channels">채널</string>
-    <string name="bouncer_tab_account">계정</string>
     <string name="bouncer_tab_admin">관리</string>
     <string name="bouncer_tab_console">콘솔</string>
     <string name="bouncer_overview_loading">네트워크를 불러오는 중…</string>
@@ -2705,9 +2692,7 @@
     <string name="bouncer_account_identity_help">개별 네트워크에 별도의 닉네임이나 실명을 지정하지 않은 경우 사용합니다.</string>
     <string name="bouncer_account_upstream_auth">상위 서버 인증</string>
     <string name="bouncer_status">상태</string>
-    <string name="bouncer_sasl_set">SASL PLAIN 설정</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">재설정</string>
     <string name="bouncer_sasl_reset_title">상위 서버 인증을 재설정할까요?</string>
     <string name="bouncer_sasl_reset_message">%1$s의 SASL 및 CertFP 인증 정보를 삭제합니다.</string>
     <string name="bouncer_certfp_help">CertFP는 soju에서 개인 키를 생성하고 이 네트워크의 인증을 SASL EXTERNAL로 전환합니다.</string>
@@ -3805,4 +3790,72 @@
     <string name="ai_catalog_failed">업데이트를 확인할 수 없어 오프라인 카탈로그를 표시합니다.</string>
     <string name="ai_catalog_verified">카탈로그를 검증했습니다.</string>
     <string name="ai_catalog_slow">이 기기에서는 느릴 수 있습니다.</string>
+
+    <string name="settings_search_keywords_network_startup">자동 연결 시작 명령 연결 시 자리 비움</string>
+    <string name="settings_search_keywords_network_file_host">신뢰 파일 호스트 업로드 인증 정보 <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">비공개 알림 저장된 메시지 대화 기록 다시 동기화</string>
+    <string name="network_detail_direct_irc">IRC 직접 연결</string>
+    <string name="network_detail_attached_to">%1$s 경유</string>
+    <string name="network_detail_attached">Soju 경유</string>
+    <string name="network_detail_server_startup">서버 및 시작 설정</string>
+    <string name="network_detail_identity_sign_in">사용자 정보 및 로그인</string>
+    <string name="network_detail_soju_sign_in">Soju 로그인</string>
+    <string name="network_detail_soju_sign_in_help">motd에서 이 Soju 계정으로 로그인합니다. 각 IRC 네트워크의 인증 정보는 ‘상위 서버 로그인’에서 관리하세요.</string>
+    <string name="network_detail_routing_security">라우팅 및 보안</string>
+    <string name="network_detail_trusted_file_host">신뢰하는 파일 호스트</string>
+    <string name="network_detail_no_extra_file_host">추가 파일 호스트 없음</string>
+    <string name="network_detail_on_connect">연결 시 동작</string>
+    <string name="network_detail_startup_automatic">자동 연결</string>
+    <string name="network_detail_startup_manual">수동 연결</string>
+    <string name="network_detail_starts_available">온라인 상태로 시작</string>
+    <string name="network_detail_starts_away">자리 비움 상태로 시작</string>
+    <string name="network_detail_parent_missing">Soju 계정을 사용할 수 없음</string>
+    <string name="network_detail_your_profile">내 프로필</string>
+    <string name="network_detail_name_avatar">이름 및 아바타</string>
+    <string name="network_detail_messages_tools">메시지 및 도구</string>
+    <string name="network_detail_messages_history">메시지 및 대화 기록</string>
+    <string name="network_detail_history_summary">저장된 메시지 및 대화 기록 동기화</string>
+    <string name="network_detail_stored_count">%1$s개 저장됨</string>
+    <string name="network_detail_privacy_moderation">개인정보 보호 및 운영 도구</string>
+    <string name="network_detail_plaintext">TLS 미사용</string>
+    <string name="network_detail_on_soju">Soju에서 관리</string>
+    <string name="network_detail_this_device">이 기기</string>
+    <string name="network_detail_push_delivery">푸시 알림 전달</string>
+    <string name="network_detail_push_delivery_summary">앱 전체에 적용되는 전달 설정</string>
+    <string name="network_detail_remove">motd에서 제거</string>
+    <string name="network_detail_remove_child_message">이 기기의 motd에서 이 네트워크와 해당 채팅 및 대화 기록을 제거합니다. Soju의 네트워크는 삭제되지 않습니다.</string>
+    <string name="bouncer_show_all_in_motd">모두 표시</string>
+    <string name="bouncer_hide_all_in_motd">모두 숨기기</string>
+    <string name="bouncer_edit_on_soju">Soju에서 편집</string>
+    <string name="bouncer_upstream_sign_in">상위 서버 로그인</string>
+    <string name="bouncer_upstream_sign_in_summary">기본 닉네임 및 저장된 IRC 네트워크 로그인 정보</string>
+    <string name="bouncer_channels_summary">참여 중인 채널 및 분리된 채널</string>
+    <string name="bouncer_choose_irc_network">IRC 네트워크 선택</string>
+    <string name="bouncer_channel_status_latest">마지막으로 불러온 상태(읽기 전용)</string>
+    <string name="bouncer_channel_add_title">채널 설정 추가</string>
+    <string name="bouncer_channel_add_summary">IRC 네트워크에 채널 저장</string>
+    <string name="bouncer_channel_edit_title">채널 설정 편집</string>
+    <string name="bouncer_channel_edit_summary">채널 분리 및 메시지 중계 설정 변경</string>
+    <string name="bouncer_channel_remove_label">채널 설정 삭제</string>
+    <string name="bouncer_channel_remove_summary">Soju에서 저장된 채널 삭제</string>
+    <string name="bouncer_sasl_password_title">비밀번호(SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">상위 서버의 사용자 이름과 비밀번호 저장</string>
+    <string name="bouncer_certfp_title">클라이언트 인증서(CertFP)</string>
+    <string name="bouncer_sasl_reset_label">상위 서버 인증 재설정</string>
+    <string name="bouncer_admin_advanced">고급 작업</string>
+    <string name="bouncer_admin_advanced_summary">사용자 삭제, 사용자 권한으로 명령 실행 또는 디버그 로그 관리</string>
+    <string name="bouncer_console_output">BouncerServ 출력</string>
+    <string name="bouncer_admin_unavailable">관리 작업을 하려면 Soju 관리자 계정으로 연결해야 합니다.</string>
+    <string name="bouncer_upstream_state">Soju 상태: %1$s</string>
+    <string name="bouncer_upstream_state_unknown">상위 서버 상태를 알 수 없음</string>
+    <string name="settings_networks_manage_soju">Soju 네트워크 관리</string>
+    <string name="settings_networks_show_saved">%1$s의 저장된 네트워크 표시</string>
+    <string name="settings_networks_hide_saved">%1$s의 저장된 네트워크 숨기기</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="other">저장된 네트워크 %1$d개</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="other">%1$d개 확인 필요</item>
+    </plurals>
+    <string name="settings_networks_hidden">motd에서 숨겨짐</string>
 </resources>

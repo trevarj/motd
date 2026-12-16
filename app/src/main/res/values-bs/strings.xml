@@ -708,7 +708,6 @@
     <string name="settings_search_keywords_network_avatar">profilna slika</string>
     <string name="settings_search_keywords_network_connection">server adresa port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> pouzdano otpremanje pristupni podaci</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> transport</string>
-    <string name="settings_search_keywords_network_tools">serverske poruke ignoriranje utišavanje operator</string>
     <string name="settings_search_keywords_networks">veze serveri posrednici</string>
     <string name="settings_search_keywords_nick_colors">nadimak pošiljalac</string>
     <string name="settings_search_keywords_nick_mention_style">spominjanja nadimka tijelo poruke bez podebljano oznaka pozadina</string>
@@ -1203,7 +1202,6 @@
     <string name="dickord_portal_offline">Most je van mreže — prikazuju se sačuvani razgovori</string>
     <string name="dickord_portal_list_hint">Discord razgovori nalaze se na kartici Discord.</string>
     <string name="dickord_portal_info">Informacije o razgovoru</string>
-    <string name="labs_feed_section">Tok</string>
     <string name="labs_global_feed">Objedinjeni tok</string>
     <string name="labs_global_feed_desc">Objedinite sve kanale i direktne poruke u jedan tok koji se otvara iz ladice ili liste razgovora. Zadano je isključeno.</string>
     <string name="labs_ai">Lokalni AI</string>
@@ -1407,12 +1405,10 @@
     <string name="network_settings_obfs_reality_desc">Zalijepite VLESS link za dijeljenje koji koristi TCP + REALITY ili WebSocket + TLS, bez parametra flow. motd pokreće ugrađeni tunel i zadržava povratni proxy samo za lokalnu upotrebu.</string>
     <string name="network_settings_obfs_reality_link">VLESS link</string>
     <string name="network_settings_obfs_dns_note">DNS se razrješava udaljeno preko proxyja (bez curenja podataka; .onion radi).</string>
-    <string name="network_settings_delete">Obriši mrežu</string>
     <string name="network_settings_delete_confirm_title">Obrisati mrežu?</string>
     <string name="network_settings_delete_confirm_message">Ovim se uklanja mreža sa svim njenim međuspremnicima i historijom.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Ovim se uklanjaju posrednik i sve lokalno uvezene mreže, kanali, međuspremnici i historija. Mreže na posredniku se ne brišu.</string>
     <string name="network_settings_save">Sačuvaj</string>
-    <string name="network_settings_general_section">Opće</string>
     <string name="network_settings_connection_section">Veza</string>
     <string name="network_settings_trusted_filehost">Pouzdani server za datoteke</string>
     <string name="network_settings_trusted_filehost_desc">Opcionalni tačni naziv soju servera za datoteke. Otpremanje na ovaj dodatni server šalje pristupne podatke mreže. Provjere HTTPS certifikata i naziva servera i dalje se primjenjuju.</string>
@@ -1422,7 +1418,6 @@
     <string name="network_settings_on_connect_commands_desc">Jedan red po izvršavanju, nakon registracije pri svakom povezivanju. Koristite sirove IRC naredbe ili naredbe s kosom crtom; /delay koristi sekunde. Naredbe koje zahtijevaju razgovor se preskaču. Mogu sadržavati tajne podatke i čuvaju se samo u šifriranoj sigurnosnoj kopiji.</string>
     <string name="network_settings_on_connect_commands_root">Samo glavna sesija posrednika</string>
     <string name="network_settings_on_connect_commands_child">Samo ova mreža posrednika.</string>
-    <string name="network_settings_identity_section">Identitet i provjera identiteta</string>
     <string name="network_auto_regain_preferred_nick">Vrati se na željeni nadimak</string>
     <string name="network_auto_regain_preferred_nick_desc">Ako se prijavite rezervnim nadimkom, prebacite se na željeni čim postane dostupan. Potreban je IRC MONITOR. Nema periodičnih provjera.</string>
     <string name="network_route_private_notices_to_server">Prikaži privatna obavještenja u Porukama servera</string>
@@ -1430,7 +1425,6 @@
     <string name="network_settings_presence_section">Prisutnost</string>
     <string name="network_settings_initial_away">Početna poruka o odsustvu</string>
     <string name="network_settings_initial_away_desc">Opcionalno. Postavite ovu poruku o odsustvu pri svakom povezivanju s ovom mrežom. Ostavite prazno da ostanete dostupni.</string>
-    <string name="network_settings_tools_section">Mrežni alati</string>
     <string name="network_settings_danger_section">Opasne radnje</string>
     <string name="network_settings_transport">Transport</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2629,20 +2623,15 @@
     <string name="network_settings_status_failed">Neuspjelo — %1$s</string>
     <string name="network_settings_status_connect">Poveži se</string>
     <string name="network_settings_status_disconnect">Prekini vezu</string>
-    <string name="network_settings_status_reconnect">Poveži se ponovo</string>
     <string name="network_settings_autoconnect">Poveži se automatski</string>
     <string name="network_settings_autoconnect_desc">Ponovo se povežite s ovom mrežom pri pokretanju aplikacije.</string>
-    <string name="network_settings_bouncer_networks">Mreže na posredniku</string>
-    <string name="network_settings_bouncer_networks_desc">Upravljajte mrežama povezanim s ovim soju računom.</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · preko %2$s</string>
     <string name="network_settings_managed_by">Upravlja %1$s</string>
     <string name="network_settings_managed_by_desc">Za prijenos i prijavu koristi se soju veza</string>
     <string name="network_settings_server_messages">Poruke servera</string>
-    <string name="network_settings_network_tools">Privatnost i alati za operatere</string>
     <string name="network_settings_network_tools_desc">Upravljajte pravilima ignorisanja, utišanim razgovorima i naprednim naredbama IRC operatera.</string>
-    <string name="network_tools_title">Mrežni alati</string>
     <string name="network_tools_privacy_section">Privatnost</string>
     <string name="network_tools_ignore_hint">Nadimak ili maska</string>
     <string name="network_tools_ignore_help">Primjeri: alice, alice!*@*, *!user@example.net</string>
@@ -2746,7 +2735,6 @@
     <string name="add_network_retry">Pokušaj ponovo</string>
     <string name="add_network_failed">Povezivanje nije uspjelo — %1$s</string>
     <string name="bouncer_control_title">Kontrolni centar za soju</string>
-    <string name="bouncer_connect">Poveži se</string>
     <string name="bouncer_show_in_motd">Prikazano u aplikaciji motd</string>
     <string name="bouncer_delete_from_bouncer">Izbriši s posrednika</string>
     <string name="bouncer_delete_confirm_title">Izbrisati mrežu?</string>
@@ -2757,7 +2745,6 @@
     <string name="bouncer_add">Dodaj</string>
     <string name="bouncer_tab_networks">Mreže</string>
     <string name="bouncer_tab_channels">Kanali</string>
-    <string name="bouncer_tab_account">Račun</string>
     <string name="bouncer_tab_admin">Administracija</string>
     <string name="bouncer_tab_console">Konzola</string>
     <string name="bouncer_overview_loading">Učitavanje mreža…</string>
@@ -2801,9 +2788,7 @@
     <string name="bouncer_account_identity_help">Koristi se kad na pojedinačnoj mreži nije postavljen poseban nadimak ili pravo ime.</string>
     <string name="bouncer_account_upstream_auth">Provjera identiteta prema IRC serveru</string>
     <string name="bouncer_status">Status</string>
-    <string name="bouncer_sasl_set">Postavi SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Vrati na zadano</string>
     <string name="bouncer_sasl_reset_title">Poništiti provjeru identiteta prema IRC serveru?</string>
     <string name="bouncer_sasl_reset_message">Ovim se uklanjaju SASL i CertFP podaci za prijavu za %1$s.</string>
     <string name="bouncer_certfp_help">CertFP generira privatni ključ na soju posredniku i prebacuje ovu mrežu na SASL EXTERNAL.</string>
@@ -3953,4 +3938,75 @@
     <string name="ai_catalog_failed">Ažuriranje nije moguće provjeriti. Prikazan je lokalni katalog.</string>
     <string name="ai_catalog_verified">Katalog je provjeren.</string>
     <string name="ai_catalog_slow">Može raditi sporo na ovom uređaju.</string>
+    <string name="settings_search_keywords_network_startup">automatsko povezivanje pokretanje naredbe početno odsustvo</string>
+    <string name="settings_search_keywords_network_file_host">pouzdano otpremanje pristupni podaci <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">privatne obavijesti sačuvane poruke historija razgovora ponovna sinhronizacija</string>
+    <string name="network_detail_direct_irc">Direktna IRC veza</string>
+    <string name="network_detail_attached_to">Preko %1$s</string>
+    <string name="network_detail_attached">Povezano sa servisom Soju</string>
+    <string name="network_detail_server_startup">Server i pokretanje</string>
+    <string name="network_detail_identity_sign_in">Identitet i prijava</string>
+    <string name="network_detail_soju_sign_in">Prijava na Soju</string>
+    <string name="network_detail_soju_sign_in_help">Prijavite se na ovaj Soju račun iz aplikacije motd. Podacima za prijavu na pojedinačne IRC mreže upravljate u odjeljku Prijava na IRC mreže.</string>
+    <string name="network_detail_routing_security">Usmjeravanje i sigurnost</string>
+    <string name="network_detail_trusted_file_host">Pouzdani server za datoteke</string>
+    <string name="network_detail_no_extra_file_host">Nema dodatnog servera za datoteke</string>
+    <string name="network_detail_on_connect">Pri povezivanju</string>
+    <string name="network_detail_startup_automatic">Automatsko povezivanje</string>
+    <string name="network_detail_startup_manual">Ručno povezivanje</string>
+    <string name="network_detail_starts_available">Početni status: dostupno</string>
+    <string name="network_detail_starts_away">Početni status: odsutno</string>
+    <string name="network_detail_parent_missing">Soju račun nije dostupan</string>
+    <string name="network_detail_your_profile">Vaš profil</string>
+    <string name="network_detail_name_avatar">Ime i avatar</string>
+    <string name="network_detail_messages_tools">Poruke i alati</string>
+    <string name="network_detail_messages_history">Poruke i historija</string>
+    <string name="network_detail_history_summary">Sačuvane poruke i sinhronizacija historije</string>
+    <string name="network_detail_stored_count">Sačuvano: %1$s</string>
+    <string name="network_detail_privacy_moderation">Privatnost i moderiranje</string>
+    <string name="network_detail_plaintext">Bez TLS-a</string>
+    <string name="network_detail_on_soju">Na servisu Soju</string>
+    <string name="network_detail_this_device">Ovaj uređaj</string>
+    <string name="network_detail_push_delivery">Isporuka push obavijesti</string>
+    <string name="network_detail_push_delivery_summary">Postavke isporuke za cijelu aplikaciju</string>
+    <string name="network_detail_remove">Ukloni iz aplikacije motd</string>
+    <string name="network_detail_remove_child_message">Ovim se iz aplikacije motd uklanjaju lokalna mreža, njeni razgovori i historija. Mreža se ne briše sa servisa Soju.</string>
+    <string name="bouncer_show_all_in_motd">Prikaži sve</string>
+    <string name="bouncer_hide_all_in_motd">Sakrij sve</string>
+    <string name="bouncer_edit_on_soju">Uredi na servisu Soju</string>
+    <string name="bouncer_upstream_sign_in">Prijava na IRC mreže</string>
+    <string name="bouncer_upstream_sign_in_summary">Zadani nadimak i sačuvani podaci za prijavu na IRC mreže</string>
+    <string name="bouncer_channels_summary">Priključeni i odvojeni kanali</string>
+    <string name="bouncer_choose_irc_network">Odaberite IRC mrežu</string>
+    <string name="bouncer_channel_status_latest">Posljednji učitani status (samo za čitanje)</string>
+    <string name="bouncer_channel_add_title">Dodaj postavke kanala</string>
+    <string name="bouncer_channel_add_summary">Sačuvajte kanal na IRC mreži</string>
+    <string name="bouncer_channel_edit_title">Uredi postavke kanala</string>
+    <string name="bouncer_channel_edit_summary">Promijenite postavke odvajanja i prosljeđivanja poruka</string>
+    <string name="bouncer_channel_remove_label">Izbriši postavke kanala</string>
+    <string name="bouncer_channel_remove_summary">Uklonite sačuvani kanal sa servisa Soju</string>
+    <string name="bouncer_sasl_password_title">Lozinka (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Sačuvajte korisničko ime i lozinku za IRC mrežu</string>
+    <string name="bouncer_certfp_title">Klijentski certifikat (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Poništi provjeru identiteta na IRC mreži</string>
+    <string name="bouncer_admin_advanced">Napredne radnje</string>
+    <string name="bouncer_admin_advanced_summary">Brišite korisnike, pokrećite naredbe kao drugi korisnik ili upravljajte zapisima za otklanjanje grešaka</string>
+    <string name="bouncer_console_output">Ispis servisa BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Za administraciju je potreban povezan administratorski račun na servisu Soju.</string>
+    <string name="bouncer_upstream_state">%1$s na servisu Soju</string>
+    <string name="bouncer_upstream_state_unknown">Status veze s IRC mrežom nije poznat</string>
+    <string name="settings_networks_manage_soju">Upravljaj mrežama na servisu Soju</string>
+    <string name="settings_networks_show_saved">Prikaži sačuvane mreže za %1$s</string>
+    <string name="settings_networks_hide_saved">Sakrij sačuvane mreže za %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d sačuvana mreža</item>
+        <item quantity="few">%1$d sačuvane mreže</item>
+        <item quantity="other">%1$d sačuvanih mreža</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d mreža zahtijeva pažnju</item>
+        <item quantity="few">%1$d mreže zahtijevaju pažnju</item>
+        <item quantity="other">%1$d mreža zahtijeva pažnju</item>
+    </plurals>
+    <string name="settings_networks_hidden">Skriveno u aplikaciji motd</string>
 </resources>

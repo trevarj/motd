@@ -1,6 +1,5 @@
 package io.github.trevarj.motd.ui.settings
 
-import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +28,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -108,7 +108,7 @@ fun UploadsSettingsContent(
         remember(isCustom, customEndpoint) {
             if (isCustom) validateEndpoint(customEndpoint) else null
         }
-    val authority = remember(savedEndpoint) { savedEndpoint?.let { Uri.parse(it).encodedAuthority } }
+    val authority = remember(savedEndpoint) { savedEndpoint?.toUri()?.encodedAuthority }
     val connectionFallsBackToProvider = target == SettingsTarget.UPLOAD_CONNECTION && !isCustom
     val providerTarget =
         if (target == SettingsTarget.UPLOADS || connectionFallsBackToProvider) {

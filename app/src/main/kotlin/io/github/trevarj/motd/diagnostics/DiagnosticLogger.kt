@@ -150,15 +150,10 @@ class FileDiagnosticLogger
             check(BuildConfig.BUILD_TYPE == "historybench")
             historyBenchmarkLandmarks = landmarksOnly
             setEnabled(true)
-            check(
-                preferences
-                    .edit()
-                    .putBoolean(ENABLED, true)
-                    .putBoolean(HISTORY_BENCHMARK_LANDMARKS, landmarksOnly)
-                    .commit(),
-            ) {
-                "Could not persist history benchmark diagnostics"
-            }
+            val editor = preferences.edit()
+            editor.putBoolean(ENABLED, true)
+            editor.putBoolean(HISTORY_BENCHMARK_LANDMARKS, landmarksOnly)
+            if (!editor.commit()) error("Could not persist history benchmark diagnostics")
         }
 
         override fun record(

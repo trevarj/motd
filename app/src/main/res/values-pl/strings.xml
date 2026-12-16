@@ -729,7 +729,6 @@
     <string name="settings_search_keywords_network_avatar">zdjęcie profilowe</string>
     <string name="settings_search_keywords_network_connection">serwer host port <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> zaufany przesyłanie dane uwierzytelniające</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> transport</string>
-    <string name="settings_search_keywords_network_tools">serwer wiadomości ignorowanie wyciszenia operator</string>
     <string name="settings_search_keywords_networks">połączenia serwery bouncery</string>
     <string name="settings_search_keywords_nick_colors">pseudonim nadawca</string>
     <string name="settings_search_keywords_nick_mention_style">pseudonim wzmianki treść wiadomości brak pogrubienie plakietka tło</string>
@@ -1233,7 +1232,6 @@
     <string name="dickord_portal_offline">Most jest offline — wyświetlane są zapisane czaty</string>
     <string name="dickord_portal_list_hint">Rozmowy z Discorda znajdziesz na karcie Discord.</string>
     <string name="dickord_portal_info">Informacje o rozmowie</string>
-    <string name="labs_feed_section">Strumień</string>
     <string name="labs_global_feed">Strumień globalny</string>
     <string name="labs_global_feed_desc">Połącz wszystkie kanały i rozmowy prywatne w jeden strumień dostępny z menu bocznego lub listy czatów. Domyślnie wyłączony.</string>
     <string name="labs_ai">Lokalna AI</string>
@@ -1439,12 +1437,10 @@
     <string name="network_settings_obfs_reality_desc">Wklej link udostępniania VLESS używający TCP + REALITY lub WebSocket + TLS, bez parametru flow. motd uruchamia wbudowany tunel i nie udostępnia lokalnego proxy poza urządzeniem.</string>
     <string name="network_settings_obfs_reality_link">Link VLESS</string>
     <string name="network_settings_obfs_dns_note">Zapytania DNS są rozwiązywane zdalnie przez proxy (bez wycieków, z obsługą .onion).</string>
-    <string name="network_settings_delete">Usuń sieć</string>
     <string name="network_settings_delete_confirm_title">Usunąć sieć?</string>
     <string name="network_settings_delete_confirm_message">Spowoduje to usunięcie sieci oraz wszystkich jej buforów i historii wiadomości.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Spowoduje to usunięcie bouncera oraz wszystkich lokalnie zaimportowanych sieci, kanałów, buforów i historii wiadomości. Sieci nie zostaną usunięte z bouncera.</string>
     <string name="network_settings_save">Zapisz</string>
-    <string name="network_settings_general_section">Ogólne</string>
     <string name="network_settings_connection_section">Połączenie</string>
     <string name="network_settings_trusted_filehost">Zaufany host plików</string>
     <string name="network_settings_trusted_filehost_desc">Opcjonalna, dokładna nazwa hosta plików Soju. Przy przesyłaniu na ten dodatkowy host wysyłane są dane logowania do sieci. Certyfikat HTTPS i nazwa hosta nadal są sprawdzane.</string>
@@ -1454,7 +1450,6 @@
     <string name="network_settings_on_connect_commands_desc">Polecenia są wykonywane wiersz po wierszu po rejestracji, przy każdym połączeniu. Użyj surowych poleceń IRC lub poleceń z ukośnikiem. /delay przyjmuje czas w sekundach. Polecenia wymagające czatu są pomijane. Mogą zawierać poufne dane, więc trafiają tylko do szyfrowanej kopii zapasowej.</string>
     <string name="network_settings_on_connect_commands_root">Tylko główna sesja bouncera</string>
     <string name="network_settings_on_connect_commands_child">Tylko ta sieć bouncera.</string>
-    <string name="network_settings_identity_section">Tożsamość i uwierzytelnianie</string>
     <string name="network_auto_regain_preferred_nick">Wróć do preferowanego pseudonimu</string>
     <string name="network_auto_regain_preferred_nick_desc">Jeśli zalogujesz się z zapasowym pseudonimem, aplikacja wróci do preferowanego pseudonimu, gdy będzie dostępny. Wymaga IRC MONITOR, bez okresowego odpytywania.</string>
     <string name="network_route_private_notices_to_server">Pokazuj prywatne komunikaty NOTICE w sekcji „Komunikaty serwera”</string>
@@ -1462,7 +1457,6 @@
     <string name="network_settings_presence_section">Dostępność</string>
     <string name="network_settings_initial_away">Początkowy komunikat o nieobecności</string>
     <string name="network_settings_initial_away_desc">Opcjonalne. Ten komunikat o nieobecności jest ustawiany przy każdym połączeniu z tą siecią. Pozostaw puste, aby zachować status dostępności.</string>
-    <string name="network_settings_tools_section">Narzędzia sieciowe</string>
     <string name="network_settings_danger_section">Ryzykowne działania</string>
     <string name="network_settings_transport">Transport</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2676,20 +2670,15 @@
     <string name="network_settings_status_failed">Niepowodzenie — %1$s</string>
     <string name="network_settings_status_connect">Połącz</string>
     <string name="network_settings_status_disconnect">Rozłącz</string>
-    <string name="network_settings_status_reconnect">Połącz ponownie</string>
     <string name="network_settings_autoconnect">Łącz automatycznie</string>
     <string name="network_settings_autoconnect_desc">Łącz ponownie z tą siecią przy uruchamianiu aplikacji.</string>
-    <string name="network_settings_bouncer_networks">Sieci bouncera</string>
-    <string name="network_settings_bouncer_networks_desc">Zarządzaj sieciami powiązanymi z tym kontem soju</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · przez %2$s</string>
     <string name="network_settings_managed_by">Zarządzane przez %1$s</string>
     <string name="network_settings_managed_by_desc">Ustawienia transportu i logowania pochodzą z połączenia soju</string>
     <string name="network_settings_server_messages">Komunikaty serwera</string>
-    <string name="network_settings_network_tools">Prywatność i narzędzia operatora</string>
     <string name="network_settings_network_tools_desc">Zarządzaj regułami ignorowania, wyciszonymi czatami i zaawansowanymi poleceniami operatora IRC</string>
-    <string name="network_tools_title">Narzędzia sieci</string>
     <string name="network_tools_privacy_section">Prywatność</string>
     <string name="network_tools_ignore_hint">Nick lub maska</string>
     <string name="network_tools_ignore_help">Przykłady: alice, alice!*@*, *!user@example.net</string>
@@ -2793,7 +2782,6 @@
     <string name="add_network_retry">Spróbuj ponownie</string>
     <string name="add_network_failed">Nie udało się połączyć — %1$s</string>
     <string name="bouncer_control_title">Panel sterowania Soju</string>
-    <string name="bouncer_connect">Połącz</string>
     <string name="bouncer_show_in_motd">Widoczność w motd</string>
     <string name="bouncer_delete_from_bouncer">Usuń z bouncera</string>
     <string name="bouncer_delete_confirm_title">Usunąć sieć?</string>
@@ -2804,7 +2792,6 @@
     <string name="bouncer_add">Dodaj</string>
     <string name="bouncer_tab_networks">Sieci</string>
     <string name="bouncer_tab_channels">Kanały</string>
-    <string name="bouncer_tab_account">Konto</string>
     <string name="bouncer_tab_admin">Administracja</string>
     <string name="bouncer_tab_console">Konsola</string>
     <string name="bouncer_overview_loading">Wczytywanie sieci…</string>
@@ -2849,9 +2836,7 @@
     <string name="bouncer_account_identity_help">Używana, gdy dla danej sieci nie ustawiono osobnego pseudonimu lub prawdziwego imienia i nazwiska.</string>
     <string name="bouncer_account_upstream_auth">Uwierzytelnianie na serwerze IRC</string>
     <string name="bouncer_status">Stan</string>
-    <string name="bouncer_sasl_set">Ustaw SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Resetuj</string>
     <string name="bouncer_sasl_reset_title">Zresetować uwierzytelnianie na serwerze IRC?</string>
     <string name="bouncer_sasl_reset_message">Spowoduje to usunięcie danych uwierzytelniających SASL i CertFP dla %1$s.</string>
     <string name="bouncer_certfp_help">CertFP generuje klucz prywatny na soju i przełącza tę sieć na SASL EXTERNAL.</string>
@@ -4027,4 +4012,78 @@
     <string name="ai_catalog_failed">Nie udało się zweryfikować aktualizacji. Wyświetlono katalog offline.</string>
     <string name="ai_catalog_verified">Katalog zweryfikowany.</string>
     <string name="ai_catalog_slow">Na tym urządzeniu może działać wolno.</string>
+
+    <string name="settings_search_keywords_network_startup">automatyczne połączenie uruchamianie polecenia początkowa nieobecność</string>
+    <string name="settings_search_keywords_network_file_host">zaufany serwer przesyłanie plików dane logowania <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">prywatne powiadomienia zapisane wiadomości historia rozmów ponowna synchronizacja</string>
+    <string name="network_detail_direct_irc">Bezpośrednie połączenie IRC</string>
+    <string name="network_detail_attached_to">Przez %1$s</string>
+    <string name="network_detail_attached">Połączenie przez Soju</string>
+    <string name="network_detail_server_startup">Serwer i uruchamianie</string>
+    <string name="network_detail_identity_sign_in">Tożsamość i logowanie</string>
+    <string name="network_detail_soju_sign_in">Logowanie do Soju</string>
+    <string name="network_detail_soju_sign_in_help">Zaloguj się na to konto Soju w aplikacji motd. Danymi logowania do poszczególnych sieci IRC możesz zarządzać w sekcji „Logowanie do sieci IRC”.</string>
+    <string name="network_detail_routing_security">Kierowanie ruchem i bezpieczeństwo</string>
+    <string name="network_detail_trusted_file_host">Zaufany serwer plików</string>
+    <string name="network_detail_no_extra_file_host">Brak dodatkowego serwera plików</string>
+    <string name="network_detail_on_connect">Przy połączeniu</string>
+    <string name="network_detail_startup_automatic">Automatyczne łączenie</string>
+    <string name="network_detail_startup_manual">Ręczne łączenie</string>
+    <string name="network_detail_starts_available">Status początkowy: dostępność</string>
+    <string name="network_detail_starts_away">Status początkowy: nieobecność</string>
+    <string name="network_detail_parent_missing">Konto Soju jest niedostępne</string>
+    <string name="network_detail_your_profile">Twój profil</string>
+    <string name="network_detail_name_avatar">Nazwa i awatar</string>
+    <string name="network_detail_messages_tools">Wiadomości i narzędzia</string>
+    <string name="network_detail_messages_history">Wiadomości i historia</string>
+    <string name="network_detail_history_summary">Zapisane wiadomości i synchronizacja historii</string>
+    <string name="network_detail_stored_count">Zapisane wiadomości: %1$s</string>
+    <string name="network_detail_privacy_moderation">Prywatność i moderacja</string>
+    <string name="network_detail_plaintext">Bez TLS</string>
+    <string name="network_detail_on_soju">Na serwerze Soju</string>
+    <string name="network_detail_this_device">To urządzenie</string>
+    <string name="network_detail_push_delivery">Dostarczanie powiadomień push</string>
+    <string name="network_detail_push_delivery_summary">Ustawienia dostarczania dla całej aplikacji</string>
+    <string name="network_detail_remove">Usuń z motd</string>
+    <string name="network_detail_remove_child_message">Sieć wraz z rozmowami i historią zostanie usunięta lokalnie z aplikacji motd. Nie spowoduje to usunięcia sieci z Soju.</string>
+    <string name="bouncer_show_all_in_motd">Pokaż wszystkie</string>
+    <string name="bouncer_hide_all_in_motd">Ukryj wszystkie</string>
+    <string name="bouncer_edit_on_soju">Edytuj na serwerze Soju</string>
+    <string name="bouncer_upstream_sign_in">Logowanie do sieci IRC</string>
+    <string name="bouncer_upstream_sign_in_summary">Domyślny pseudonim i zapisane dane logowania do sieci IRC</string>
+    <string name="bouncer_channels_summary">Kanały, do których dołączono, i kanały odłączone</string>
+    <string name="bouncer_choose_irc_network">Wybierz sieć IRC</string>
+    <string name="bouncer_channel_status_latest">Ostatnio wczytany stan (tylko do odczytu)</string>
+    <string name="bouncer_channel_add_title">Dodaj konfigurację kanału</string>
+    <string name="bouncer_channel_add_summary">Zapisz kanał w sieci IRC</string>
+    <string name="bouncer_channel_edit_title">Edytuj konfigurację kanału</string>
+    <string name="bouncer_channel_edit_summary">Zmień ustawienia odłączania kanału i przekazywania wiadomości</string>
+    <string name="bouncer_channel_remove_label">Usuń konfigurację kanału</string>
+    <string name="bouncer_channel_remove_summary">Usuń zapisany kanał z Soju</string>
+    <string name="bouncer_sasl_password_title">Hasło (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Zapisz nazwę użytkownika i hasło do serwera IRC</string>
+    <string name="bouncer_certfp_title">Certyfikat klienta (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Zresetuj uwierzytelnianie na serwerze IRC</string>
+    <string name="bouncer_admin_advanced">Operacje zaawansowane</string>
+    <string name="bouncer_admin_advanced_summary">Usuwanie użytkowników, wykonywanie poleceń w ich imieniu i zarządzanie logami debugowania</string>
+    <string name="bouncer_console_output">Wyjście BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Do administrowania wymagane jest połączenie z kontem administratora Soju.</string>
+    <string name="bouncer_upstream_state">%1$s na serwerze Soju</string>
+    <string name="bouncer_upstream_state_unknown">Nieznany stan połączenia z serwerem IRC</string>
+    <string name="settings_networks_manage_soju">Zarządzaj sieciami na serwerze Soju</string>
+    <string name="settings_networks_show_saved">Pokaż zapisane sieci dla %1$s</string>
+    <string name="settings_networks_hide_saved">Ukryj zapisane sieci dla %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="one">%1$d zapisana sieć</item>
+        <item quantity="few">%1$d zapisane sieci</item>
+        <item quantity="many">%1$d zapisanych sieci</item>
+        <item quantity="other">%1$d zapisanej sieci</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="one">%1$d sieć wymaga uwagi</item>
+        <item quantity="few">%1$d sieci wymagają uwagi</item>
+        <item quantity="many">%1$d sieci wymaga uwagi</item>
+        <item quantity="other">%1$d sieci wymaga uwagi</item>
+    </plurals>
+    <string name="settings_networks_hidden">Ukryta w motd</string>
 </resources>

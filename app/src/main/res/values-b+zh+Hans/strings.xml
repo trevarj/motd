@@ -657,7 +657,6 @@
     <string name="settings_search_keywords_network_avatar">个人资料图片</string>
     <string name="settings_search_keywords_network_connection">服务器 主机 端口 <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> 受信任 上传 凭据</string>
     <string name="settings_search_keywords_network_obfuscation">代理 <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> 传输</string>
-    <string name="settings_search_keywords_network_tools">服务器消息 忽略 静音 管理员</string>
     <string name="settings_search_keywords_networks">连接 服务器 IRC 中继</string>
     <string name="settings_search_keywords_nick_colors">昵称 发送者</string>
     <string name="settings_search_keywords_nick_mention_style">昵称 @提及 消息正文 无 粗体 标签 背景</string>
@@ -1143,7 +1142,6 @@
     <string name="dickord_portal_offline">桥接服务已离线，正在显示已保存的聊天</string>
     <string name="dickord_portal_list_hint">Discord 会话位于 Discord 标签页。</string>
     <string name="dickord_portal_info">会话信息</string>
-    <string name="labs_feed_section">消息流</string>
     <string name="labs_global_feed">全局消息流</string>
     <string name="labs_global_feed_desc">将所有频道和私聊合并到一个消息流中，可从侧栏或聊天列表打开。默认关闭。</string>
     <string name="labs_ai">本地 AI</string>
@@ -1343,12 +1341,10 @@
     <string name="network_settings_obfs_reality_desc">粘贴使用 TCP + REALITY 或 WebSocket + TLS 的 VLESS 分享链接，不要包含 flow。motd 会启动内置隧道，并确保回环代理不对外开放。</string>
     <string name="network_settings_obfs_reality_link">VLESS 链接</string>
     <string name="network_settings_obfs_dns_note">DNS 由代理远程解析（不会泄露 DNS 查询，支持 .onion）。</string>
-    <string name="network_settings_delete">删除网络</string>
     <string name="network_settings_delete_confirm_title">要删除此网络吗？</string>
     <string name="network_settings_delete_confirm_message">这会移除此网络及其所有缓冲区和消息历史。</string>
     <string name="network_settings_delete_bouncer_confirm_message">这会移除此 IRC 中继，以及本地导入的所有网络、频道、缓冲区和消息历史。不会删除 IRC 中继上的网络。</string>
     <string name="network_settings_save">保存</string>
-    <string name="network_settings_general_section">常规</string>
     <string name="network_settings_connection_section">连接</string>
     <string name="network_settings_trusted_filehost">受信任的文件主机</string>
     <string name="network_settings_trusted_filehost_desc">选填。请输入 Soju 文件主机的确切主机名。上传到这个额外的主机时会发送你的网络凭据，仍会验证 HTTPS 证书和主机名。</string>
@@ -1358,7 +1354,6 @@
     <string name="network_settings_on_connect_commands_desc">每次连接完成注册后逐行执行。支持原始 IRC 命令或斜杠命令；/delay 以秒为单位。需要聊天上下文的命令会跳过。命令可能包含敏感信息，仅支持加密备份。</string>
     <string name="network_settings_on_connect_commands_root">仅在 IRC 中继的根会话中执行</string>
     <string name="network_settings_on_connect_commands_child">仅在此 IRC 中继网络中执行。</string>
-    <string name="network_settings_identity_section">身份和身份验证</string>
     <string name="network_auto_regain_preferred_nick">切回首选昵称</string>
     <string name="network_auto_regain_preferred_nick_desc">如果使用备用昵称登录，会在首选昵称可用时切回。需要 IRC MONITOR，不使用轮询。</string>
     <string name="network_route_private_notices_to_server">在服务器消息中显示私密通知</string>
@@ -1366,7 +1361,6 @@
     <string name="network_settings_presence_section">在线状态</string>
     <string name="network_settings_initial_away">初始离开消息</string>
     <string name="network_settings_initial_away_desc">选填。每次连接到此网络时设置这条离开消息；留空则保持在线状态。</string>
-    <string name="network_settings_tools_section">网络工具</string>
     <string name="network_settings_danger_section">危险操作</string>
     <string name="network_settings_transport">传输方式</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2535,20 +2529,15 @@
     <string name="network_settings_status_failed">失败 — %1$s</string>
     <string name="network_settings_status_connect">连接</string>
     <string name="network_settings_status_disconnect">断开连接</string>
-    <string name="network_settings_status_reconnect">重新连接</string>
     <string name="network_settings_autoconnect">自动连接</string>
     <string name="network_settings_autoconnect_desc">启动时重新连接到此网络。</string>
-    <string name="network_settings_bouncer_networks">中继网络</string>
-    <string name="network_settings_bouncer_networks_desc">管理绑定到此 soju 账号的网络</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · 经由 %2$s</string>
     <string name="network_settings_managed_by">由 %1$s 管理</string>
     <string name="network_settings_managed_by_desc">通过 soju 连接传输数据和登录</string>
     <string name="network_settings_server_messages">服务器消息</string>
-    <string name="network_settings_network_tools">隐私和管理员工具</string>
     <string name="network_settings_network_tools_desc">管理忽略规则和已静音的聊天，并使用高级 IRC 管理员命令</string>
-    <string name="network_tools_title">网络工具</string>
     <string name="network_tools_privacy_section">隐私</string>
     <string name="network_tools_ignore_hint">昵称或掩码</string>
     <string name="network_tools_ignore_help">示例：alice、alice!*@*、*!user@example.net</string>
@@ -2652,7 +2641,6 @@
     <string name="add_network_retry">重试</string>
     <string name="add_network_failed">无法连接 — %1$s</string>
     <string name="bouncer_control_title">Soju 控制中心</string>
-    <string name="bouncer_connect">连接</string>
     <string name="bouncer_show_in_motd">在 motd 中显示</string>
     <string name="bouncer_delete_from_bouncer">从中继中删除</string>
     <string name="bouncer_delete_confirm_title">删除网络？</string>
@@ -2663,7 +2651,6 @@
     <string name="bouncer_add">添加</string>
     <string name="bouncer_tab_networks">网络</string>
     <string name="bouncer_tab_channels">频道</string>
-    <string name="bouncer_tab_account">账号</string>
     <string name="bouncer_tab_admin">管理</string>
     <string name="bouncer_tab_console">控制台</string>
     <string name="bouncer_overview_loading">正在加载网络…</string>
@@ -2705,9 +2692,7 @@
     <string name="bouncer_account_identity_help">如果某个网络未单独设置昵称或真实姓名，则使用此处对应的值。</string>
     <string name="bouncer_account_upstream_auth">上游身份验证</string>
     <string name="bouncer_status">状态</string>
-    <string name="bouncer_sasl_set">设置 SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">重置</string>
     <string name="bouncer_sasl_reset_title">要重置上游身份验证吗？</string>
     <string name="bouncer_sasl_reset_message">这会移除 %1$s 的 SASL 和 CertFP 凭据。</string>
     <string name="bouncer_certfp_help">CertFP 会在 soju 上生成私钥，并将此网络切换为 SASL EXTERNAL。</string>
@@ -3805,4 +3790,72 @@
     <string name="ai_catalog_failed">无法验证更新。正在显示离线目录。</string>
     <string name="ai_catalog_verified">目录已验证。</string>
     <string name="ai_catalog_slow">在此设备上可能较慢。</string>
+
+    <string name="settings_search_keywords_network_startup">自动连接 启动 连接命令 初始离开</string>
+    <string name="settings_search_keywords_network_file_host">受信任 文件主机 上传 凭据 <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">私密通知 已保存的消息 聊天记录 重新同步</string>
+    <string name="network_detail_direct_irc">IRC 直连</string>
+    <string name="network_detail_attached_to">经由 %1$s</string>
+    <string name="network_detail_attached">通过 Soju 连接</string>
+    <string name="network_detail_server_startup">服务器与启动</string>
+    <string name="network_detail_identity_sign_in">身份与登录</string>
+    <string name="network_detail_soju_sign_in">Soju 登录</string>
+    <string name="network_detail_soju_sign_in_help">通过 motd 登录此 Soju 账号。各 IRC 网络的登录凭据可在“上游登录”中管理。</string>
+    <string name="network_detail_routing_security">路由与安全</string>
+    <string name="network_detail_trusted_file_host">受信任的文件主机</string>
+    <string name="network_detail_no_extra_file_host">未设置额外的文件主机</string>
+    <string name="network_detail_on_connect">连接时</string>
+    <string name="network_detail_startup_automatic">启动时自动连接</string>
+    <string name="network_detail_startup_manual">手动连接</string>
+    <string name="network_detail_starts_available">连接后保持在线</string>
+    <string name="network_detail_starts_away">连接后设为离开</string>
+    <string name="network_detail_parent_missing">Soju 账号不可用</string>
+    <string name="network_detail_your_profile">个人资料</string>
+    <string name="network_detail_name_avatar">名称与头像</string>
+    <string name="network_detail_messages_tools">消息与工具</string>
+    <string name="network_detail_messages_history">消息与聊天记录</string>
+    <string name="network_detail_history_summary">已保存的消息与历史同步</string>
+    <string name="network_detail_stored_count">已保存 %1$s 条</string>
+    <string name="network_detail_privacy_moderation">隐私与管理</string>
+    <string name="network_detail_plaintext">未使用 TLS</string>
+    <string name="network_detail_on_soju">Soju 端</string>
+    <string name="network_detail_this_device">本机</string>
+    <string name="network_detail_push_delivery">推送通知</string>
+    <string name="network_detail_push_delivery_summary">适用于整个应用的推送设置</string>
+    <string name="network_detail_remove">从 motd 移除</string>
+    <string name="network_detail_remove_child_message">这会从 motd 移除本地网络及其聊天和历史记录，不会删除 Soju 上的网络。</string>
+    <string name="bouncer_show_all_in_motd">全部显示</string>
+    <string name="bouncer_hide_all_in_motd">全部隐藏</string>
+    <string name="bouncer_edit_on_soju">在 Soju 上编辑</string>
+    <string name="bouncer_upstream_sign_in">上游登录</string>
+    <string name="bouncer_upstream_sign_in_summary">默认昵称与已保存的 IRC 网络登录凭据</string>
+    <string name="bouncer_channels_summary">已加入和已分离的频道</string>
+    <string name="bouncer_choose_irc_network">选择 IRC 网络</string>
+    <string name="bouncer_channel_status_latest">上次加载的状态（只读）</string>
+    <string name="bouncer_channel_add_title">添加频道配置</string>
+    <string name="bouncer_channel_add_summary">保存 IRC 网络中的频道</string>
+    <string name="bouncer_channel_edit_title">编辑频道配置</string>
+    <string name="bouncer_channel_edit_summary">更改分离与消息转发设置</string>
+    <string name="bouncer_channel_remove_label">删除频道配置</string>
+    <string name="bouncer_channel_remove_summary">从 Soju 删除已保存的频道</string>
+    <string name="bouncer_sasl_password_title">密码（SASL PLAIN）</string>
+    <string name="bouncer_sasl_password_summary">保存上游用户名和密码</string>
+    <string name="bouncer_certfp_title">客户端证书（CertFP）</string>
+    <string name="bouncer_sasl_reset_label">重置上游身份验证</string>
+    <string name="bouncer_admin_advanced">高级操作</string>
+    <string name="bouncer_admin_advanced_summary">删除用户、以某个用户的身份执行命令，或管理调试日志</string>
+    <string name="bouncer_console_output">BouncerServ 输出</string>
+    <string name="bouncer_admin_unavailable">请使用 Soju 管理员账号连接后再执行管理操作。</string>
+    <string name="bouncer_upstream_state">Soju 端：%1$s</string>
+    <string name="bouncer_upstream_state_unknown">上游状态未知</string>
+    <string name="settings_networks_manage_soju">管理 Soju 网络</string>
+    <string name="settings_networks_show_saved">显示 %1$s 的已保存网络</string>
+    <string name="settings_networks_hide_saved">隐藏 %1$s 的已保存网络</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="other">已保存 %1$d 个网络</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="other">%1$d 个网络需要处理</item>
+    </plurals>
+    <string name="settings_networks_hidden">已在 motd 中隐藏</string>
 </resources>

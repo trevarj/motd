@@ -660,7 +660,6 @@
     <string name="settings_search_keywords_network_avatar">ảnh hồ sơ</string>
     <string name="settings_search_keywords_network_connection">máy chủ địa chỉ cổng <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> tin cậy tải lên thông tin xác thực</string>
     <string name="settings_search_keywords_network_obfuscation">proxy <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> giao thức truyền tải</string>
-    <string name="settings_search_keywords_network_tools">tin nhắn máy chủ bỏ qua tắt tiếng điều hành viên</string>
     <string name="settings_search_keywords_networks">kết nối máy chủ bouncer</string>
     <string name="settings_search_keywords_nick_colors">biệt danh người gửi</string>
     <string name="settings_search_keywords_nick_mention_style">lượt nhắc biệt danh nội dung tin nhắn không in đậm thẻ nền</string>
@@ -1143,7 +1142,6 @@
     <string name="dickord_portal_offline">Cầu nối ngoại tuyến — đang hiện các cuộc trò chuyện đã lưu</string>
     <string name="dickord_portal_list_hint">Các cuộc trò chuyện Discord nằm trong thẻ Discord.</string>
     <string name="dickord_portal_info">Thông tin cuộc trò chuyện</string>
-    <string name="labs_feed_section">Luồng</string>
     <string name="labs_global_feed">Luồng chung</string>
     <string name="labs_global_feed_desc">Gộp mọi kênh và tin nhắn riêng vào một luồng, có thể mở từ ngăn kéo hoặc danh sách trò chuyện. Mặc định tắt.</string>
     <string name="labs_ai">AI cục bộ</string>
@@ -1343,12 +1341,10 @@
     <string name="network_settings_obfs_reality_desc">Dán liên kết chia sẻ VLESS dùng TCP + REALITY hoặc WebSocket + TLS, không có flow. motd sẽ chạy đường hầm tích hợp và giữ proxy vòng lặp ở chế độ riêng tư.</string>
     <string name="network_settings_obfs_reality_link">Liên kết VLESS</string>
     <string name="network_settings_obfs_dns_note">DNS được phân giải từ xa qua proxy (không rò rỉ; dùng được .onion).</string>
-    <string name="network_settings_delete">Xóa mạng</string>
     <string name="network_settings_delete_confirm_title">Xóa mạng?</string>
     <string name="network_settings_delete_confirm_message">Thao tác này sẽ xóa mạng cùng toàn bộ bộ đệm trò chuyện và lịch sử của mạng đó.</string>
     <string name="network_settings_delete_bouncer_confirm_message">Thao tác này sẽ xóa bouncer cùng mọi mạng, kênh, bộ đệm trò chuyện và lịch sử đã nhập trên thiết bị. Không xóa mạng khỏi bouncer.</string>
     <string name="network_settings_save">Lưu</string>
-    <string name="network_settings_general_section">Chung</string>
     <string name="network_settings_connection_section">Kết nối</string>
     <string name="network_settings_trusted_filehost">Máy chủ lưu tệp tin cậy</string>
     <string name="network_settings_trusted_filehost_desc">Không bắt buộc. Nhập chính xác tên máy chủ lưu tệp soju. Khi tải lên máy chủ bổ sung này, ứng dụng sẽ gửi thông tin xác thực mạng của bạn và vẫn kiểm tra chứng chỉ HTTPS cũng như tên máy chủ.</string>
@@ -1358,7 +1354,6 @@
     <string name="network_settings_on_connect_commands_desc">Sau khi đăng ký, chạy lần lượt từng dòng mỗi khi kết nối. Dùng lệnh IRC thô hoặc lệnh bắt đầu bằng dấu gạch chéo; /delay tính bằng giây. Lệnh cần cuộc trò chuyện sẽ bị bỏ qua. Có thể chứa thông tin bí mật; chỉ sao lưu dạng mã hóa.</string>
     <string name="network_settings_on_connect_commands_root">Chỉ áp dụng cho phiên bouncer gốc</string>
     <string name="network_settings_on_connect_commands_child">Chỉ áp dụng cho mạng này trên bouncer.</string>
-    <string name="network_settings_identity_section">Danh tính và xác thực</string>
     <string name="network_auto_regain_preferred_nick">Chuyển lại biệt danh ưu tiên</string>
     <string name="network_auto_regain_preferred_nick_desc">Nếu đăng nhập bằng biệt danh dự phòng, ứng dụng sẽ chuyển lại biệt danh ưu tiên ngay khi có thể dùng. Cần IRC MONITOR; không kiểm tra định kỳ.</string>
     <string name="network_route_private_notices_to_server">Hiện thông báo riêng trong Tin nhắn máy chủ</string>
@@ -1366,7 +1361,6 @@
     <string name="network_settings_presence_section">Trạng thái hiện diện</string>
     <string name="network_settings_initial_away">Tin nhắn vắng mặt ban đầu</string>
     <string name="network_settings_initial_away_desc">Không bắt buộc. Đặt tin nhắn vắng mặt này mỗi khi kết nối với mạng; để trống để vẫn ở trạng thái có mặt.</string>
-    <string name="network_settings_tools_section">Công cụ mạng</string>
     <string name="network_settings_danger_section">Khu vực nguy hiểm</string>
     <string name="network_settings_transport">Giao thức truyền tải</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2535,20 +2529,15 @@
     <string name="network_settings_status_failed">Không thành công — %1$s</string>
     <string name="network_settings_status_connect">Kết nối</string>
     <string name="network_settings_status_disconnect">Ngắt kết nối</string>
-    <string name="network_settings_status_reconnect">Kết nối lại</string>
     <string name="network_settings_autoconnect">Tự động kết nối</string>
     <string name="network_settings_autoconnect_desc">Kết nối lại với mạng này khi khởi động.</string>
-    <string name="network_settings_bouncer_networks">Mạng của bouncer</string>
-    <string name="network_settings_bouncer_networks_desc">Quản lý các mạng liên kết với tài khoản soju này</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · qua %2$s</string>
     <string name="network_settings_managed_by">Do %1$s quản lý</string>
     <string name="network_settings_managed_by_desc">Kết nối và đăng nhập dùng thông tin từ kết nối soju</string>
     <string name="network_settings_server_messages">Tin nhắn máy chủ</string>
-    <string name="network_settings_network_tools">Công cụ quyền riêng tư và điều hành</string>
     <string name="network_settings_network_tools_desc">Quản lý quy tắc bỏ qua, cuộc trò chuyện đã tắt thông báo và lệnh điều hành IRC nâng cao</string>
-    <string name="network_tools_title">Công cụ mạng</string>
     <string name="network_tools_privacy_section">Quyền riêng tư</string>
     <string name="network_tools_ignore_hint">Biệt danh hoặc mẫu so khớp</string>
     <string name="network_tools_ignore_help">Ví dụ: alice, alice!*@*, *!user@example.net</string>
@@ -2652,7 +2641,6 @@
     <string name="add_network_retry">Thử lại</string>
     <string name="add_network_failed">Không kết nối được — %1$s</string>
     <string name="bouncer_control_title">Trung tâm điều khiển Soju</string>
-    <string name="bouncer_connect">Kết nối</string>
     <string name="bouncer_show_in_motd">Hiện trong motd</string>
     <string name="bouncer_delete_from_bouncer">Xóa khỏi bouncer</string>
     <string name="bouncer_delete_confirm_title">Xóa mạng?</string>
@@ -2663,7 +2651,6 @@
     <string name="bouncer_add">Thêm</string>
     <string name="bouncer_tab_networks">Mạng</string>
     <string name="bouncer_tab_channels">Kênh</string>
-    <string name="bouncer_tab_account">Tài khoản</string>
     <string name="bouncer_tab_admin">Quản trị</string>
     <string name="bouncer_tab_console">Bảng lệnh</string>
     <string name="bouncer_overview_loading">Đang tải các mạng…</string>
@@ -2705,9 +2692,7 @@
     <string name="bouncer_account_identity_help">Dùng khi một mạng không đặt riêng biệt danh hoặc tên thật của bạn.</string>
     <string name="bouncer_account_upstream_auth">Xác thực với máy chủ IRC</string>
     <string name="bouncer_status">Trạng thái</string>
-    <string name="bouncer_sasl_set">Thiết lập SASL PLAIN</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">Đặt lại</string>
     <string name="bouncer_sasl_reset_title">Đặt lại thông tin xác thực với máy chủ IRC?</string>
     <string name="bouncer_sasl_reset_message">Thao tác này xóa thông tin xác thực SASL và CertFP của %1$s.</string>
     <string name="bouncer_certfp_help">CertFP tạo khóa riêng trên soju và chuyển mạng này sang SASL EXTERNAL.</string>
@@ -3806,4 +3791,71 @@
     <string name="ai_catalog_failed">Không thể xác minh bản cập nhật. Đang hiển thị danh mục ngoại tuyến.</string>
     <string name="ai_catalog_verified">Đã xác minh danh mục.</string>
     <string name="ai_catalog_slow">Có thể chạy chậm trên thiết bị này.</string>
+    <string name="settings_search_keywords_network_startup">kết nối tự động lệnh khởi động trạng thái vắng mặt ban đầu</string>
+    <string name="settings_search_keywords_network_file_host">máy chủ tin cậy tải lên thông tin xác thực <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">thông báo riêng tư tin nhắn đã lưu lịch sử trò chuyện đồng bộ lại</string>
+    <string name="network_detail_direct_irc">Kết nối IRC trực tiếp</string>
+    <string name="network_detail_attached_to">Qua %1$s</string>
+    <string name="network_detail_attached">Liên kết với Soju</string>
+    <string name="network_detail_server_startup">Máy chủ và khởi động</string>
+    <string name="network_detail_identity_sign_in">Danh tính và đăng nhập</string>
+    <string name="network_detail_soju_sign_in">Đăng nhập Soju</string>
+    <string name="network_detail_soju_sign_in_help">Đăng nhập vào tài khoản Soju này từ motd. Quản lý thông tin xác thực của từng mạng IRC trong mục Đăng nhập máy chủ IRC.</string>
+    <string name="network_detail_routing_security">Định tuyến và bảo mật</string>
+    <string name="network_detail_trusted_file_host">Máy chủ lưu tệp tin cậy</string>
+    <string name="network_detail_no_extra_file_host">Không có máy chủ lưu tệp bổ sung</string>
+    <string name="network_detail_on_connect">Khi kết nối</string>
+    <string name="network_detail_startup_automatic">Tự động kết nối</string>
+    <string name="network_detail_startup_manual">Kết nối thủ công</string>
+    <string name="network_detail_starts_available">Bắt đầu ở trạng thái có mặt</string>
+    <string name="network_detail_starts_away">Bắt đầu ở trạng thái vắng mặt</string>
+    <string name="network_detail_parent_missing">Tài khoản Soju không khả dụng</string>
+    <string name="network_detail_your_profile">Hồ sơ của bạn</string>
+    <string name="network_detail_name_avatar">Tên và ảnh đại diện</string>
+    <string name="network_detail_messages_tools">Tin nhắn và công cụ</string>
+    <string name="network_detail_messages_history">Tin nhắn và lịch sử</string>
+    <string name="network_detail_history_summary">Tin nhắn đã lưu và đồng bộ lịch sử</string>
+    <string name="network_detail_stored_count">Đã lưu %1$s</string>
+    <string name="network_detail_privacy_moderation">Quyền riêng tư và điều hành</string>
+    <string name="network_detail_plaintext">Không dùng TLS</string>
+    <string name="network_detail_on_soju">Trên Soju</string>
+    <string name="network_detail_this_device">Thiết bị này</string>
+    <string name="network_detail_push_delivery">Gửi thông báo đẩy</string>
+    <string name="network_detail_push_delivery_summary">Cài đặt gửi thông báo cho toàn bộ ứng dụng</string>
+    <string name="network_detail_remove">Gỡ khỏi motd</string>
+    <string name="network_detail_remove_child_message">Thao tác này gỡ mạng cục bộ cùng các cuộc trò chuyện và lịch sử của mạng đó khỏi motd. Mạng trên Soju sẽ không bị xóa.</string>
+    <string name="bouncer_show_all_in_motd">Hiện tất cả</string>
+    <string name="bouncer_hide_all_in_motd">Ẩn tất cả</string>
+    <string name="bouncer_edit_on_soju">Chỉnh sửa trên Soju</string>
+    <string name="bouncer_upstream_sign_in">Đăng nhập máy chủ IRC</string>
+    <string name="bouncer_upstream_sign_in_summary">Biệt danh mặc định và thông tin đăng nhập mạng IRC đã lưu</string>
+    <string name="bouncer_channels_summary">Các kênh đã tham gia và đã tách</string>
+    <string name="bouncer_choose_irc_network">Chọn mạng IRC</string>
+    <string name="bouncer_channel_status_latest">Trạng thái lần tải gần nhất (chỉ đọc)</string>
+    <string name="bouncer_channel_add_title">Thêm cấu hình kênh</string>
+    <string name="bouncer_channel_add_summary">Lưu một kênh trên mạng IRC</string>
+    <string name="bouncer_channel_edit_title">Chỉnh sửa cấu hình kênh</string>
+    <string name="bouncer_channel_edit_summary">Thay đổi cài đặt tách kênh và chuyển tiếp tin nhắn</string>
+    <string name="bouncer_channel_remove_label">Xóa cấu hình kênh</string>
+    <string name="bouncer_channel_remove_summary">Xóa kênh đã lưu khỏi Soju</string>
+    <string name="bouncer_sasl_password_title">Mật khẩu (SASL PLAIN)</string>
+    <string name="bouncer_sasl_password_summary">Lưu tên người dùng và mật khẩu cho máy chủ IRC</string>
+    <string name="bouncer_certfp_title">Chứng chỉ máy khách (CertFP)</string>
+    <string name="bouncer_sasl_reset_label">Đặt lại thông tin xác thực với máy chủ IRC</string>
+    <string name="bouncer_admin_advanced">Thao tác nâng cao</string>
+    <string name="bouncer_admin_advanced_summary">Xóa người dùng, chạy lệnh dưới danh nghĩa người dùng hoặc quản lý việc ghi nhật ký gỡ lỗi</string>
+    <string name="bouncer_console_output">Kết quả từ BouncerServ</string>
+    <string name="bouncer_admin_unavailable">Cần kết nối bằng tài khoản quản trị viên Soju để quản trị.</string>
+    <string name="bouncer_upstream_state">%1$s trên Soju</string>
+    <string name="bouncer_upstream_state_unknown">Không rõ trạng thái máy chủ IRC</string>
+    <string name="settings_networks_manage_soju">Quản lý mạng Soju</string>
+    <string name="settings_networks_show_saved">Hiện các mạng đã lưu cho %1$s</string>
+    <string name="settings_networks_hide_saved">Ẩn các mạng đã lưu cho %1$s</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="other">%1$d mạng đã lưu</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="other">%1$d mạng cần kiểm tra</item>
+    </plurals>
+    <string name="settings_networks_hidden">Đã ẩn trong motd</string>
 </resources>

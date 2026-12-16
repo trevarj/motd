@@ -660,7 +660,6 @@
     <string name="settings_search_keywords_network_avatar">プロフィール画像</string>
     <string name="settings_search_keywords_network_connection">サーバー ホスト ポート <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> 信頼済み アップロード 認証情報</string>
     <string name="settings_search_keywords_network_obfuscation">プロキシ <xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> <xliff:g id="technical_term_3">%3$s</xliff:g> <xliff:g id="technical_term_4">%4$s</xliff:g> トランスポート</string>
-    <string name="settings_search_keywords_network_tools">サーバー メッセージ 無視 ミュート オペレーター</string>
     <string name="settings_search_keywords_networks">接続 サーバー バウンサー</string>
     <string name="settings_search_keywords_nick_colors">ニックネーム 送信者</string>
     <string name="settings_search_keywords_nick_mention_style">ニックネーム メンション メッセージ本文 なし 太字 チップ 背景</string>
@@ -1143,7 +1142,6 @@
     <string name="dickord_portal_offline">ブリッジはオフラインです。保存済みのチャットを表示しています</string>
     <string name="dickord_portal_list_hint">Discord の会話は「Discord」タブにあります。</string>
     <string name="dickord_portal_info">会話の情報</string>
-    <string name="labs_feed_section">フィード</string>
     <string name="labs_global_feed">全体フィード</string>
     <string name="labs_global_feed_desc">すべてのチャンネルと DM を 1 つのフィードにまとめます。ドロワーまたはチャット一覧から開けます。初期状態ではオフです。</string>
     <string name="labs_ai">ローカル AI</string>
@@ -1343,12 +1341,10 @@
     <string name="network_settings_obfs_reality_desc">TCP + REALITY または WebSocket + TLS を使用する VLESS の共有リンク（flow なし）を貼り付けてください。motd は内蔵トンネルを起動し、ループバックプロキシを端末外に公開しません。</string>
     <string name="network_settings_obfs_reality_link">VLESS リンク</string>
     <string name="network_settings_obfs_dns_note">DNS はプロキシ経由でリモート解決されます（DNS リークなし、.onion 対応）。</string>
-    <string name="network_settings_delete">ネットワークを削除</string>
     <string name="network_settings_delete_confirm_title">ネットワークを削除しますか？</string>
     <string name="network_settings_delete_confirm_message">このネットワークと、そのすべてのバッファおよび履歴が削除されます。</string>
     <string name="network_settings_delete_bouncer_confirm_message">このバウンサーと、端末にインポートされたすべてのネットワーク、チャンネル、バッファ、履歴が削除されます。バウンサー側のネットワークは削除されません。</string>
     <string name="network_settings_save">保存</string>
-    <string name="network_settings_general_section">全般</string>
     <string name="network_settings_connection_section">接続</string>
     <string name="network_settings_trusted_filehost">信頼済みファイルホスト</string>
     <string name="network_settings_trusted_filehost_desc">Soju のファイルホスト名を正確に入力してください（任意）。追加したホストへのアップロードでは、ネットワークの認証情報を送信します。HTTPS の証明書とホスト名は引き続き検証されます。</string>
@@ -1358,7 +1354,6 @@
     <string name="network_settings_on_connect_commands_desc">接続するたびに、登録後に 1 行ずつ実行します。IRC コマンドを直接入力するか、スラッシュコマンドを使用してください。/delay の単位は秒です。チャットが必要なコマンドはスキップされます。機密情報が含まれる可能性があるため、暗号化バックアップのみに含まれます。</string>
     <string name="network_settings_on_connect_commands_root">バウンサーの親セッションのみ</string>
     <string name="network_settings_on_connect_commands_child">このバウンサーネットワークのみ。</string>
-    <string name="network_settings_identity_section">ユーザー情報と認証</string>
     <string name="network_auto_regain_preferred_nick">優先ニックネームに戻す</string>
     <string name="network_auto_regain_preferred_nick_desc">予備のニックネームでログインした場合、優先ニックネームが空き次第、元に戻します。IRC MONITOR が必要です。ポーリングは行いません。</string>
     <string name="network_route_private_notices_to_server">プライベート通知を「サーバーメッセージ」に表示</string>
@@ -1366,7 +1361,6 @@
     <string name="network_settings_presence_section">プレゼンス</string>
     <string name="network_settings_initial_away">接続時の離席メッセージ</string>
     <string name="network_settings_initial_away_desc">このネットワークに接続するたびに、ここで指定した離席メッセージを設定します（任意）。オンラインのままにするには空欄にしてください。</string>
-    <string name="network_settings_tools_section">ネットワークツール</string>
     <string name="network_settings_danger_section">要注意の操作</string>
     <string name="network_settings_transport">トランスポート</string>
     <string name="network_settings_transport_tcp">TCP / TLS</string>
@@ -2535,20 +2529,15 @@
     <string name="network_settings_status_failed">失敗 — %1$s</string>
     <string name="network_settings_status_connect">接続</string>
     <string name="network_settings_status_disconnect">切断</string>
-    <string name="network_settings_status_reconnect">再接続</string>
     <string name="network_settings_autoconnect">自動接続</string>
     <string name="network_settings_autoconnect_desc">起動時にこのネットワークに再接続します。</string>
-    <string name="network_settings_bouncer_networks">バウンサーのネットワーク</string>
-    <string name="network_settings_bouncer_networks_desc">この soju アカウントに紐づくネットワークを管理します</string>
     <string name="settings_network_soju_suffix">%1$s · soju</string>
     <string name="settings_network_znc_suffix">%1$s · ZNC</string>
     <string name="settings_network_via_suffix">%1$s · %2$s 経由</string>
     <string name="network_settings_managed_by">%1$s が管理</string>
     <string name="network_settings_managed_by_desc">通信とログインには soju の接続を使います</string>
     <string name="network_settings_server_messages">サーバーメッセージ</string>
-    <string name="network_settings_network_tools">プライバシーと管理者ツール</string>
     <string name="network_settings_network_tools_desc">無視ルール、ミュート中のチャット、IRC 管理者向けのコマンドを管理します</string>
-    <string name="network_tools_title">ネットワークツール</string>
     <string name="network_tools_privacy_section">プライバシー</string>
     <string name="network_tools_ignore_hint">ニックネームまたはマスク</string>
     <string name="network_tools_ignore_help">例：alice、alice!*@*、*!user@example.net</string>
@@ -2652,7 +2641,6 @@
     <string name="add_network_retry">再試行</string>
     <string name="add_network_failed">接続できませんでした — %1$s</string>
     <string name="bouncer_control_title">Soju コントロールセンター</string>
-    <string name="bouncer_connect">接続</string>
     <string name="bouncer_show_in_motd">motd に表示</string>
     <string name="bouncer_delete_from_bouncer">バウンサーから削除</string>
     <string name="bouncer_delete_confirm_title">ネットワークを削除しますか？</string>
@@ -2663,7 +2651,6 @@
     <string name="bouncer_add">追加</string>
     <string name="bouncer_tab_networks">ネットワーク</string>
     <string name="bouncer_tab_channels">チャンネル</string>
-    <string name="bouncer_tab_account">アカウント</string>
     <string name="bouncer_tab_admin">管理</string>
     <string name="bouncer_tab_console">コンソール</string>
     <string name="bouncer_overview_loading">ネットワークを読み込み中…</string>
@@ -2705,9 +2692,7 @@
     <string name="bouncer_account_identity_help">個別のネットワークでニックネームや本名を指定していない場合に使います。</string>
     <string name="bouncer_account_upstream_auth">接続先ネットワークの認証</string>
     <string name="bouncer_status">状態</string>
-    <string name="bouncer_sasl_set">SASL PLAIN を設定</string>
     <string name="bouncer_sasl_set_title">SASL PLAIN · %1$s</string>
-    <string name="bouncer_reset">リセット</string>
     <string name="bouncer_sasl_reset_title">接続先ネットワークの認証をリセットしますか？</string>
     <string name="bouncer_sasl_reset_message">%1$s の SASL と CertFP の認証情報を削除します。</string>
     <string name="bouncer_certfp_help">CertFP は soju 上で秘密鍵を生成し、このネットワークを SASL EXTERNAL に切り替えます。</string>
@@ -3805,4 +3790,72 @@
     <string name="ai_catalog_failed">更新を検証できませんでした。オフラインのカタログを表示しています。</string>
     <string name="ai_catalog_verified">カタログを検証しました。</string>
     <string name="ai_catalog_slow">この端末では動作が遅くなる場合があります。</string>
+
+    <string name="settings_search_keywords_network_startup">自動接続 起動 接続後のコマンド 接続時の離席</string>
+    <string name="settings_search_keywords_network_file_host">信頼済み ファイルホスト アップロード 認証情報 <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_network_history">プライベート通知 保存済みメッセージ チャット履歴 再同期</string>
+    <string name="network_detail_direct_irc">IRC に直接接続</string>
+    <string name="network_detail_attached_to">%1$s 経由</string>
+    <string name="network_detail_attached">Soju 経由</string>
+    <string name="network_detail_server_startup">サーバーと起動時の設定</string>
+    <string name="network_detail_identity_sign_in">ユーザー情報とログイン</string>
+    <string name="network_detail_soju_sign_in">Soju へのログイン</string>
+    <string name="network_detail_soju_sign_in_help">motd からこの Soju アカウントにログインします。各 IRC ネットワークの認証情報は「接続先へのログイン」で管理してください。</string>
+    <string name="network_detail_routing_security">ルーティングとセキュリティ</string>
+    <string name="network_detail_trusted_file_host">信頼済みファイルホスト</string>
+    <string name="network_detail_no_extra_file_host">追加のファイルホストなし</string>
+    <string name="network_detail_on_connect">接続時の動作</string>
+    <string name="network_detail_startup_automatic">自動接続</string>
+    <string name="network_detail_startup_manual">手動接続</string>
+    <string name="network_detail_starts_available">オンラインで開始</string>
+    <string name="network_detail_starts_away">離席状態で開始</string>
+    <string name="network_detail_parent_missing">Soju アカウントを利用できません</string>
+    <string name="network_detail_your_profile">自分のプロフィール</string>
+    <string name="network_detail_name_avatar">名前とアバター</string>
+    <string name="network_detail_messages_tools">メッセージとツール</string>
+    <string name="network_detail_messages_history">メッセージと履歴</string>
+    <string name="network_detail_history_summary">保存済みメッセージと履歴の同期</string>
+    <string name="network_detail_stored_count">%1$s 件を保存済み</string>
+    <string name="network_detail_privacy_moderation">プライバシーとモデレーション</string>
+    <string name="network_detail_plaintext">TLS なし</string>
+    <string name="network_detail_on_soju">Soju 側</string>
+    <string name="network_detail_this_device">この端末</string>
+    <string name="network_detail_push_delivery">プッシュ配信</string>
+    <string name="network_detail_push_delivery_summary">アプリ全体の配信設定</string>
+    <string name="network_detail_remove">motd から削除</string>
+    <string name="network_detail_remove_child_message">この端末の motd からネットワークとそのチャットおよび履歴を削除します。Soju 側のネットワークは削除されません。</string>
+    <string name="bouncer_show_all_in_motd">すべて表示</string>
+    <string name="bouncer_hide_all_in_motd">すべて非表示</string>
+    <string name="bouncer_edit_on_soju">Soju 側で編集</string>
+    <string name="bouncer_upstream_sign_in">接続先へのログイン</string>
+    <string name="bouncer_upstream_sign_in_summary">既定のニックネームと保存済みの IRC ネットワーク認証情報</string>
+    <string name="bouncer_channels_summary">参加中および切り離し済みのチャンネル</string>
+    <string name="bouncer_choose_irc_network">IRC ネットワークを選択</string>
+    <string name="bouncer_channel_status_latest">前回取得した状態（読み取り専用）</string>
+    <string name="bouncer_channel_add_title">チャンネル設定を追加</string>
+    <string name="bouncer_channel_add_summary">IRC ネットワークにチャンネルを保存</string>
+    <string name="bouncer_channel_edit_title">チャンネル設定を編集</string>
+    <string name="bouncer_channel_edit_summary">切り離しとメッセージ中継の設定を変更</string>
+    <string name="bouncer_channel_remove_label">チャンネル設定を削除</string>
+    <string name="bouncer_channel_remove_summary">保存済みのチャンネルを Soju から削除</string>
+    <string name="bouncer_sasl_password_title">パスワード（SASL PLAIN）</string>
+    <string name="bouncer_sasl_password_summary">接続先のユーザー名とパスワードを保存</string>
+    <string name="bouncer_certfp_title">クライアント証明書（CertFP）</string>
+    <string name="bouncer_sasl_reset_label">接続先の認証をリセット</string>
+    <string name="bouncer_admin_advanced">高度な操作</string>
+    <string name="bouncer_admin_advanced_summary">ユーザーの削除、ユーザーとしてのコマンド実行、デバッグログの管理</string>
+    <string name="bouncer_console_output">BouncerServ の出力</string>
+    <string name="bouncer_admin_unavailable">管理操作には Soju の管理者アカウントでの接続が必要です。</string>
+    <string name="bouncer_upstream_state">Soju 側：%1$s</string>
+    <string name="bouncer_upstream_state_unknown">接続先の状態は不明</string>
+    <string name="settings_networks_manage_soju">Soju ネットワークを管理</string>
+    <string name="settings_networks_show_saved">%1$s の保存済みネットワークを表示</string>
+    <string name="settings_networks_hide_saved">%1$s の保存済みネットワークを非表示</string>
+    <plurals name="settings_networks_saved_count">
+        <item quantity="other">保存済みネットワーク %1$d 件</item>
+    </plurals>
+    <plurals name="settings_networks_attention_count">
+        <item quantity="other">要確認 %1$d 件</item>
+    </plurals>
+    <string name="settings_networks_hidden">motd で非表示</string>
 </resources>
