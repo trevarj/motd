@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -59,6 +61,7 @@ class AboutScreenUiTest {
         val export = compose.onNodeWithTag("about_export_diagnostics")
         val progress = compose.onNodeWithTag("about_export_diagnostics_progress")
         export.performScrollTo().performClick().assertIsNotEnabled()
+        compose.onNodeWithTag("about_upload_diagnostics").assertIsNotEnabled()
         progress.performScrollTo().assertIsDisplayed()
 
         compose.runOnIdle {
@@ -67,5 +70,74 @@ class AboutScreenUiTest {
         progress.assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.about_export_diagnostics_failure)).performScrollTo().assertIsDisplayed()
         export.performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun diagnosticUploadRequiresExplicitNetworkAndConsent() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val review =
+            DiagnosticUploadState.Review(
+                backend = AttachmentBackend.SOJU_FILEHOST,
+                sojuNetworks =
+                    listOf(
+                        DiagnosticUploadNetwork(7L, "Lobby", "lobby.example"),
+                        DiagnosticUploadNetwork(42L, "Support", "support.example"),
+                    ),
+            )
+        var state by mutableStateOf(AboutDiagnosticsUiState())
+        val confirmations = mutableListOf<Long?>()
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                AboutContent(
+                    state = state,
+                    onBack = {},
+                    onDiagnosticLoggingChanged = {},
+                    onExportDiagnostics = {},
+                    onPrepareDiagnosticUpload = { state = state.copy(upload = review) },
+                    onConfirmDiagnosticUpload = { networkId ->
+                        confirmations += networkId
+                        state = state.copy(upload = DiagnosticUploadState.Uploading)
+                    },
+                    onCancelDiagnosticUpload = { state = state.copy(upload = DiagnosticUploadState.Idle) },
+                )
+            }
+        }
+
+        val upload = compose.onNodeWithTag("about_upload_diagnostics")
+        val dialog = compose.onNodeWithTag("about_upload_diagnostics_dialog")
+        val confirm = compose.onNodeWithTag("about_upload_diagnostics_confirm")
+        val cancel = compose.onNodeWithTag("about_upload_diagnostics_cancel")
+        upload.performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.about_upload_diagnostics_consent)).assertIsDisplayed()
+        confirm.assertIsNotEnabled()
+        compose
+            .onNodeWithTag("about_upload_diagnostics_network_7")
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
+        confirm.assertIsEnabled()
+        cancel.performClick()
+        dialog.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(emptyList<Long?>(), confirmations) }
+
+        upload.performScrollTo().performClick()
+        confirm.assertIsNotEnabled()
+        compose
+            .onNodeWithTag("about_upload_diagnostics_network_42")
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
+        compose.runOnIdle { assertEquals(emptyList<Long?>(), confirmations) }
+        confirm.performClick()
+        dialog.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(42L), confirmations) }
+        upload.assertIsNotEnabled()
+        compose.onNodeWithTag("about_export_diagnostics").assertIsNotEnabled()
+        val progress = compose.onNodeWithTag("about_upload_diagnostics_progress")
+        progress.performScrollTo().assertIsDisplayed()
+
+        cancel.performScrollTo().performClick()
+        progress.assertDoesNotExist()
+        upload.performScrollTo().assertIsEnabled()
     }
 }

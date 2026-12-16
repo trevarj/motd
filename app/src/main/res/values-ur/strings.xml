@@ -1551,6 +1551,11 @@
     <string name="about_export_diagnostics_summary">ریکارڈ کو ٹیکسٹ فائل کے طور پر محفوظ کریں تاکہ مسئلے کی اطلاع دیتے وقت اسے شیئر کر سکیں۔</string>
     <string name="about_export_diagnostics_success">تشخیصی لاگ محفوظ ہو گیا۔</string>
     <string name="about_export_diagnostics_failure">تشخیصی لاگ محفوظ نہیں ہو سکا۔</string>
+    <string name="about_upload_diagnostics">تشخیصی لاگ اپ لوڈ کریں</string>
+    <string name="about_upload_diagnostics_consent">کیا تشخیصی لاگ منتخب سروس کو بھیج دیا جائے؟ جس کسی کے پاس لنک ہو، وہ اسے پڑھ سکتا ہے۔ چیٹ میں کچھ بھی پوسٹ نہیں کیا جائے گا۔</string>
+    <string name="about_upload_diagnostics_success">تشخیصی لاگ اپ لوڈ ہو گیا۔</string>
+    <string name="about_upload_diagnostics_failure">تشخیصی لاگ اپ لوڈ نہیں ہو سکا۔</string>
+    <string name="about_upload_diagnostics_soju_unavailable">فائل ہوسٹنگ والے کسی Soju نیٹ ورک سے جڑیں یا ترتیبات میں اپ لوڈ سروس بدلیں۔</string>
     <string name="chat_typing_one">%1$s ٹائپ کر رہے ہیں…</string>
     <string name="chat_typing_two">%1$s اور %2$s ٹائپ کر رہے ہیں…</string>
     <string name="chat_typing_many">%1$s، %2$s اور دیگر ٹائپ کر رہے ہیں…</string>

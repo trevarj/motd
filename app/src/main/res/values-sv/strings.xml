@@ -1550,6 +1550,11 @@
     <string name="about_export_diagnostics_summary">Spara loggen som en textfil som du kan dela när du rapporterar ett problem.</string>
     <string name="about_export_diagnostics_success">Diagnostikloggen har sparats.</string>
     <string name="about_export_diagnostics_failure">Det gick inte att spara diagnostikloggen.</string>
+    <string name="about_upload_diagnostics">Ladda upp diagnostikloggen</string>
+    <string name="about_upload_diagnostics_consent">Vill du skicka diagnostikloggen till den valda tjänsten? Alla som har länken kan kanske läsa den. Inget publiceras i chatten.</string>
+    <string name="about_upload_diagnostics_success">Diagnostikloggen har laddats upp.</string>
+    <string name="about_upload_diagnostics_failure">Det gick inte att ladda upp diagnostikloggen.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Anslut till ett Soju-nätverk med en filserver eller byt uppladdningstjänst i Inställningar.</string>
     <string name="chat_typing_one">%1$s skriver …</string>
     <string name="chat_typing_two">%1$s och %2$s skriver …</string>
     <string name="chat_typing_many">%1$s, %2$s och andra skriver …</string>

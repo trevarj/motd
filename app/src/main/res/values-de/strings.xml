@@ -1550,6 +1550,11 @@
     <string name="about_export_diagnostics_summary">Speichere das Diagnoseprotokoll als Textdatei, um es bei einer Problemmeldung mitzusenden.</string>
     <string name="about_export_diagnostics_success">Diagnoseprotokoll gespeichert.</string>
     <string name="about_export_diagnostics_failure">Diagnoseprotokoll konnte nicht gespeichert werden.</string>
+    <string name="about_upload_diagnostics">Diagnoseprotokoll hochladen</string>
+    <string name="about_upload_diagnostics_consent">Diagnoseprotokoll an den ausgewählten Dienst senden? Alle, die den Link haben, können es möglicherweise lesen. Im Chat wird nichts gepostet.</string>
+    <string name="about_upload_diagnostics_success">Das Diagnoseprotokoll wurde hochgeladen.</string>
+    <string name="about_upload_diagnostics_failure">Das Diagnoseprotokoll konnte nicht hochgeladen werden.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Stelle eine Verbindung zu einem Soju-Netzwerk mit einem Dateihost her oder ändere den Upload-Dienst in den Einstellungen.</string>
     <string name="chat_typing_one">%1$s schreibt…</string>
     <string name="chat_typing_two">%1$s und %2$s schreiben…</string>
     <string name="chat_typing_many">%1$s, %2$s und andere schreiben…</string>

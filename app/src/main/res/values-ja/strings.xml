@@ -1517,6 +1517,11 @@
     <string name="about_export_diagnostics_summary">問題を報告するときに共有できるよう、記録した診断ログをテキストファイルに保存します。</string>
     <string name="about_export_diagnostics_success">診断ログを保存しました。</string>
     <string name="about_export_diagnostics_failure">診断ログを保存できませんでした。</string>
+    <string name="about_upload_diagnostics">診断ログをアップロード</string>
+    <string name="about_upload_diagnostics_consent">診断ログを選択したサービスに送信しますか？リンクを知っている人は誰でもログを閲覧できる可能性があります。チャットには何も投稿されません。</string>
+    <string name="about_upload_diagnostics_success">診断ログをアップロードしました。</string>
+    <string name="about_upload_diagnostics_failure">診断ログをアップロードできませんでした。</string>
+    <string name="about_upload_diagnostics_soju_unavailable">ファイルホストのある Soju ネットワークに接続するか、設定でアップロード先のサービスを変更してください。</string>
     <string name="chat_typing_one">%1$s が入力中…</string>
     <string name="chat_typing_two">%1$s と %2$s が入力中…</string>
     <string name="chat_typing_many">%1$s、%2$s ほかが入力中…</string>

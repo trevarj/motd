@@ -1683,6 +1683,11 @@
     <string name="about_export_diagnostics_summary">احفظ بيانات التتبّع المسجّلة في ملف نصي لمشاركته عند الإبلاغ عن مشكلة.</string>
     <string name="about_export_diagnostics_success">تم حفظ سجل التشخيص.</string>
     <string name="about_export_diagnostics_failure">تعذّر حفظ سجل التشخيص.</string>
+    <string name="about_upload_diagnostics">رفع سجل التشخيص</string>
+    <string name="about_upload_diagnostics_consent">هل تريد إرسال سجل التشخيص إلى الخدمة المحددة؟ قد يتمكن أي شخص لديه الرابط من قراءته. لن يُنشر أي شيء في الدردشة.</string>
+    <string name="about_upload_diagnostics_success">تم رفع سجل التشخيص.</string>
+    <string name="about_upload_diagnostics_failure">تعذّر رفع سجل التشخيص.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">اتصل بشبكة Soju توفّر استضافة الملفات، أو غيّر خدمة الرفع في الإعدادات.</string>
     <string name="chat_typing_one">%1$s يكتب…</string>
     <string name="chat_typing_two">%1$s و%2$s يكتبان…</string>
     <string name="chat_typing_many">%1$s و%2$s وآخرون يكتبون…</string>

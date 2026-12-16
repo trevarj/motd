@@ -1551,6 +1551,11 @@
     <string name="about_export_diagnostics_summary">Αποθηκεύστε τα καταγεγραμμένα στοιχεία σε αρχείο κειμένου για να τα κοινοποιήσετε κατά την αναφορά προβλήματος.</string>
     <string name="about_export_diagnostics_success">Το διαγνωστικό αρχείο αποθηκεύτηκε.</string>
     <string name="about_export_diagnostics_failure">Δεν ήταν δυνατή η αποθήκευση του διαγνωστικού αρχείου.</string>
+    <string name="about_upload_diagnostics">Μεταφόρτωση διαγνωστικού αρχείου</string>
+    <string name="about_upload_diagnostics_consent">Να σταλεί το διαγνωστικό αρχείο στην επιλεγμένη υπηρεσία; Όποιος έχει τον σύνδεσμο ενδέχεται να μπορεί να το διαβάσει. Δεν θα δημοσιευτεί τίποτα στη συνομιλία.</string>
+    <string name="about_upload_diagnostics_success">Το διαγνωστικό αρχείο μεταφορτώθηκε.</string>
+    <string name="about_upload_diagnostics_failure">Δεν ήταν δυνατή η μεταφόρτωση του διαγνωστικού αρχείου.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Συνδεθείτε σε ένα δίκτυο Soju με φιλοξενία αρχείων ή αλλάξτε την υπηρεσία μεταφόρτωσης στις Ρυθμίσεις.</string>
     <string name="chat_typing_one">%1$s πληκτρολογεί…</string>
     <string name="chat_typing_two">%1$s και %2$s πληκτρολογούν…</string>
     <string name="chat_typing_many">%1$s, %2$s και άλλοι πληκτρολογούν…</string>

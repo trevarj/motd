@@ -1517,6 +1517,11 @@
     <string name="about_export_diagnostics_summary">將擷取的診斷資訊儲存為文字檔，以便在回報問題時分享。</string>
     <string name="about_export_diagnostics_success">已儲存診斷記錄。</string>
     <string name="about_export_diagnostics_failure">無法儲存診斷記錄。</string>
+    <string name="about_upload_diagnostics">上傳診斷記錄</string>
+    <string name="about_upload_diagnostics_consent">要將診斷記錄傳送至選取的服務嗎？任何取得連結的人都可能查看記錄。不會在聊天室中發布任何內容。</string>
+    <string name="about_upload_diagnostics_success">已上傳診斷記錄。</string>
+    <string name="about_upload_diagnostics_failure">無法上傳診斷記錄。</string>
+    <string name="about_upload_diagnostics_soju_unavailable">請連線至有檔案主機的 Soju 網路，或在設定中變更上傳服務。</string>
     <string name="chat_typing_one">%1$s 正在輸入…</string>
     <string name="chat_typing_two">%1$s 和 %2$s 正在輸入…</string>
     <string name="chat_typing_many">%1$s、%2$s 等人正在輸入…</string>

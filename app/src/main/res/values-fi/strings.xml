@@ -1550,6 +1550,11 @@
     <string name="about_export_diagnostics_summary">Tallenna kerätyt lokitiedot tekstitiedostoksi, jonka voit jakaa ongelmailmoituksen yhteydessä.</string>
     <string name="about_export_diagnostics_success">Vianmääritysloki tallennettu.</string>
     <string name="about_export_diagnostics_failure">Vianmäärityslokia ei voitu tallentaa.</string>
+    <string name="about_upload_diagnostics">Lähetä vianmääritysloki</string>
+    <string name="about_upload_diagnostics_consent">Lähetetäänkö vianmääritysloki valittuun palveluun? Kuka tahansa, jolla on linkki, voi ehkä lukea lokin. Keskusteluun ei lähetetä mitään.</string>
+    <string name="about_upload_diagnostics_success">Vianmääritysloki lähetettiin.</string>
+    <string name="about_upload_diagnostics_failure">Vianmäärityslokia ei voitu lähettää.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Muodosta yhteys Soju-verkkoon, jossa on tiedostopalvelin, tai vaihda lähetyspalvelua asetuksissa.</string>
     <string name="chat_typing_one">%1$s kirjoittaa…</string>
     <string name="chat_typing_two">%1$s ja %2$s kirjoittavat…</string>
     <string name="chat_typing_many">%1$s, %2$s ja muut kirjoittavat…</string>

@@ -1550,6 +1550,11 @@
     <string name="about_export_diagnostics_summary">Sla de vastgelegde gegevens op als tekstbestand om te delen als je een probleem meldt.</string>
     <string name="about_export_diagnostics_success">Diagnostisch logboek opgeslagen.</string>
     <string name="about_export_diagnostics_failure">Kan het diagnostische logboek niet opslaan.</string>
+    <string name="about_upload_diagnostics">Diagnostisch logboek uploaden</string>
+    <string name="about_upload_diagnostics_consent">Wil je het diagnostische logboek naar de gekozen dienst sturen? Iedereen met de link kan het mogelijk lezen. Er wordt niets in de chat geplaatst.</string>
+    <string name="about_upload_diagnostics_success">Het diagnostische logboek is geüpload.</string>
+    <string name="about_upload_diagnostics_failure">Kan het diagnostische logboek niet uploaden.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Maak verbinding met een Soju-netwerk met een bestandsserver of kies een andere uploaddienst in Instellingen.</string>
     <string name="chat_typing_one">%1$s typt…</string>
     <string name="chat_typing_two">%1$s en %2$s typen…</string>
     <string name="chat_typing_many">%1$s, %2$s en anderen typen…</string>

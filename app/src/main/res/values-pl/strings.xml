@@ -1616,6 +1616,11 @@
     <string name="about_export_diagnostics_summary">Zapisz zebrane dane w pliku tekstowym, aby dołączyć go do zgłoszenia problemu.</string>
     <string name="about_export_diagnostics_success">Zapisano dziennik diagnostyczny.</string>
     <string name="about_export_diagnostics_failure">Nie udało się zapisać dziennika diagnostycznego.</string>
+    <string name="about_upload_diagnostics">Prześlij dziennik diagnostyczny</string>
+    <string name="about_upload_diagnostics_consent">Czy przesłać dziennik diagnostyczny do wybranej usługi? Każdy, kto ma link, może mieć dostęp do jego treści. Na czacie nic nie zostanie opublikowane.</string>
+    <string name="about_upload_diagnostics_success">Przesłano dziennik diagnostyczny.</string>
+    <string name="about_upload_diagnostics_failure">Nie udało się przesłać dziennika diagnostycznego.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Połącz się z siecią Soju z hostingiem plików lub zmień usługę przesyłania plików w ustawieniach.</string>
     <string name="chat_typing_one">%1$s pisze…</string>
     <string name="chat_typing_two">%1$s i %2$s piszą…</string>
     <string name="chat_typing_many">%1$s, %2$s i inni piszą…</string>

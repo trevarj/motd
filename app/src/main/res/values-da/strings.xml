@@ -1550,6 +1550,11 @@
     <string name="about_export_diagnostics_summary">Gem loggen som en tekstfil, du kan dele, når du rapporterer et problem.</string>
     <string name="about_export_diagnostics_success">Diagnostikloggen er gemt.</string>
     <string name="about_export_diagnostics_failure">Kunne ikke gemme diagnostikloggen.</string>
+    <string name="about_upload_diagnostics">Upload diagnostiklog</string>
+    <string name="about_upload_diagnostics_consent">Vil du sende diagnostikloggen til den valgte tjeneste? Alle med linket kan muligvis læse den. Der bliver ikke lagt noget op i chatten.</string>
+    <string name="about_upload_diagnostics_success">Diagnostikloggen er uploadet.</string>
+    <string name="about_upload_diagnostics_failure">Kunne ikke uploade diagnostikloggen.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Opret forbindelse til et Soju-netværk med en filvært, eller skift uploadtjeneste i Indstillinger.</string>
     <string name="chat_typing_one">%1$s skriver…</string>
     <string name="chat_typing_two">%1$s og %2$s skriver…</string>
     <string name="chat_typing_many">%1$s, %2$s og andre skriver…</string>

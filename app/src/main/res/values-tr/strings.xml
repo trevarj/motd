@@ -1551,6 +1551,11 @@
     <string name="about_export_diagnostics_summary">Sorun bildirirken paylaşmak için toplanan kayıtları metin dosyası olarak kaydedin.</string>
     <string name="about_export_diagnostics_success">Tanılama günlüğü kaydedildi.</string>
     <string name="about_export_diagnostics_failure">Tanılama günlüğü kaydedilemedi.</string>
+    <string name="about_upload_diagnostics">Tanılama günlüğünü yükle</string>
+    <string name="about_upload_diagnostics_consent">Tanılama günlüğü seçilen hizmete gönderilsin mi? Bağlantıya sahip olan herkes günlüğü okuyabilir. Sohbete hiçbir şey gönderilmez.</string>
+    <string name="about_upload_diagnostics_success">Tanılama günlüğü yüklendi.</string>
+    <string name="about_upload_diagnostics_failure">Tanılama günlüğü yüklenemedi.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Dosya barındırma özelliği olan bir Soju ağına bağlanın veya Ayarlar’dan yükleme hizmetini değiştirin.</string>
     <string name="chat_typing_one">%1$s yazıyor…</string>
     <string name="chat_typing_two">%1$s ve %2$s yazıyor…</string>
     <string name="chat_typing_many">%1$s, %2$s ve diğerleri yazıyor…</string>

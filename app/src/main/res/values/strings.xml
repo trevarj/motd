@@ -891,6 +891,11 @@
     <string name="about_export_diagnostics_summary">Save the captured trace as a text file to share when reporting a problem.</string>
     <string name="about_export_diagnostics_success">Diagnostic log saved.</string>
     <string name="about_export_diagnostics_failure">Could not save the diagnostic log.</string>
+    <string name="about_upload_diagnostics">Upload diagnostic log</string>
+    <string name="about_upload_diagnostics_consent">Send the diagnostic log to the selected service? Anyone with the link may be able to read it. Nothing is posted to chat.</string>
+    <string name="about_upload_diagnostics_success">Diagnostic log uploaded.</string>
+    <string name="about_upload_diagnostics_failure">Could not upload the diagnostic log.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Connect to a Soju network with a file host, or change the upload service in Settings.</string>
 
     <!-- Chat components (WP7 review) -->
     <string name="chat_typing_one">%1$s is typing…</string>

@@ -1583,6 +1583,11 @@
     <string name="about_export_diagnostics_summary">Spremite prikupljene podatke kao tekstnu datoteku koju možete priložiti prijavi problema.</string>
     <string name="about_export_diagnostics_success">Dijagnostički zapis je spremljen.</string>
     <string name="about_export_diagnostics_failure">Spremanje dijagnostičkog zapisa nije uspjelo.</string>
+    <string name="about_upload_diagnostics">Prenesi dijagnostički zapis</string>
+    <string name="about_upload_diagnostics_consent">Želiš li poslati dijagnostički zapis odabranoj usluzi? Svatko tko ima poveznicu možda će moći pročitati zapis. Ništa se neće objaviti u razgovoru.</string>
+    <string name="about_upload_diagnostics_success">Dijagnostički zapis je prenesen.</string>
+    <string name="about_upload_diagnostics_failure">Prijenos dijagnostičkog zapisa nije uspio.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Poveži se s mrežom Soju koja ima poslužitelj datoteka ili u postavkama promijeni uslugu za prijenos.</string>
     <string name="chat_typing_one">%1$s piše…</string>
     <string name="chat_typing_two">%1$s i %2$s pišu…</string>
     <string name="chat_typing_many">%1$s, %2$s i ostali pišu…</string>

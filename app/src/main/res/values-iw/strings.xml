@@ -1584,6 +1584,11 @@
     <string name="about_export_diagnostics_summary">שמירת התיעוד כקובץ טקסט לשיתוף בעת דיווח על בעיה.</string>
     <string name="about_export_diagnostics_success">יומן האבחון נשמר.</string>
     <string name="about_export_diagnostics_failure">לא ניתן לשמור את יומן האבחון.</string>
+    <string name="about_upload_diagnostics">העלאת יומן האבחון</string>
+    <string name="about_upload_diagnostics_consent">לשלוח את יומן האבחון לשירות שנבחר? כל מי שיש לו את הקישור עשוי לקרוא את היומן. לא יפורסם דבר בצ׳אט.</string>
+    <string name="about_upload_diagnostics_success">יומן האבחון הועלה.</string>
+    <string name="about_upload_diagnostics_failure">לא ניתן להעלות את יומן האבחון.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">יש להתחבר לרשת Soju עם שירות לאחסון קבצים או לשנות את שירות ההעלאה בהגדרות.</string>
     <string name="chat_typing_one">%1$s בהקלדה…</string>
     <string name="chat_typing_two">%1$s ו-%2$s מקלידים…</string>
     <string name="chat_typing_many">%1$s, %2$s ועוד מקלידים…</string>

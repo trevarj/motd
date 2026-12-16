@@ -1583,6 +1583,11 @@
     <string name="about_export_diagnostics_summary">Salva i dati registrati in un file di testo da condividere quando segnali un problema.</string>
     <string name="about_export_diagnostics_success">Registro diagnostico salvato.</string>
     <string name="about_export_diagnostics_failure">Impossibile salvare il registro diagnostico.</string>
+    <string name="about_upload_diagnostics">Carica registro diagnostico</string>
+    <string name="about_upload_diagnostics_consent">Vuoi inviare il registro diagnostico al servizio selezionato? Chiunque abbia il link potrebbe leggerlo. Non verrà pubblicato nulla in chat.</string>
+    <string name="about_upload_diagnostics_success">Registro diagnostico caricato.</string>
+    <string name="about_upload_diagnostics_failure">Impossibile caricare il registro diagnostico.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Connettiti a una rete Soju con un server di file oppure cambia il servizio di caricamento nelle impostazioni.</string>
     <string name="chat_typing_one">%1$s sta scrivendo…</string>
     <string name="chat_typing_two">%1$s e %2$s stanno scrivendo…</string>
     <string name="chat_typing_many">%1$s, %2$s e altri stanno scrivendo…</string>

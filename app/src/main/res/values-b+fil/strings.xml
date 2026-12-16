@@ -1550,6 +1550,11 @@
     <string name="about_export_diagnostics_summary">I-save bilang text file ang nakuhang tala para maibahagi kapag nag-uulat ng problema.</string>
     <string name="about_export_diagnostics_success">Na-save ang diagnostic log.</string>
     <string name="about_export_diagnostics_failure">Hindi na-save ang diagnostic log.</string>
+    <string name="about_upload_diagnostics">I-upload ang diagnostic log</string>
+    <string name="about_upload_diagnostics_consent">Ipapadala ba ang diagnostic log sa napiling serbisyo? Maaaring mabasa ito ng sinumang may link. Walang ipo-post sa chat.</string>
+    <string name="about_upload_diagnostics_success">Na-upload na ang diagnostic log.</string>
+    <string name="about_upload_diagnostics_failure">Hindi na-upload ang diagnostic log.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Kumonekta sa isang Soju network na may file host, o palitan ang serbisyo sa pag-upload sa Mga Setting.</string>
     <string name="chat_typing_one">Nagta-type si %1$s…</string>
     <string name="chat_typing_two">Nagta-type sina %1$s at %2$s…</string>
     <string name="chat_typing_many">Nagta-type sina %1$s, %2$s at iba pa…</string>

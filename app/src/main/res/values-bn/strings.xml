@@ -1550,6 +1550,11 @@
     <string name="about_export_diagnostics_summary">সমস্যা জানানোর সময় শেয়ার করতে রেকর্ড করা তথ্য টেক্সট ফাইল হিসেবে সেভ করুন।</string>
     <string name="about_export_diagnostics_success">সমস্যা নির্ণয়ের লগ সেভ হয়েছে।</string>
     <string name="about_export_diagnostics_failure">সমস্যা নির্ণয়ের লগ সেভ করা যায়নি।</string>
+    <string name="about_upload_diagnostics">সমস্যা নির্ণয়ের লগ আপলোড করুন</string>
+    <string name="about_upload_diagnostics_consent">সমস্যা নির্ণয়ের লগটি কি নির্বাচিত পরিষেবায় পাঠানো হবে? লিঙ্কটি যার কাছে থাকবে, তিনি লগটি পড়তে পারবেন। চ্যাটে কিছুই পোস্ট করা হবে না।</string>
+    <string name="about_upload_diagnostics_success">সমস্যা নির্ণয়ের লগ আপলোড হয়েছে।</string>
+    <string name="about_upload_diagnostics_failure">সমস্যা নির্ণয়ের লগ আপলোড করা যায়নি।</string>
+    <string name="about_upload_diagnostics_soju_unavailable">ফাইল হোস্টিং আছে এমন একটি Soju নেটওয়ার্কে সংযোগ করুন, অথবা সেটিংসে আপলোড পরিষেবা বদলান।</string>
     <string name="chat_typing_one">%1$s লিখছেন…</string>
     <string name="chat_typing_two">%1$s ও %2$s লিখছেন…</string>
     <string name="chat_typing_many">%1$s, %2$s ও অন্যরা লিখছেন…</string>

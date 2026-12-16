@@ -1584,6 +1584,11 @@
     <string name="about_export_diagnostics_summary">Sačuvajte prikupljene zapise u tekstualnoj datoteci koju možete da podelite pri prijavi problema.</string>
     <string name="about_export_diagnostics_success">Dijagnostički dnevnik je sačuvan.</string>
     <string name="about_export_diagnostics_failure">Čuvanje dijagnostičkog dnevnika nije uspelo.</string>
+    <string name="about_upload_diagnostics">Otpremi dijagnostički dnevnik</string>
+    <string name="about_upload_diagnostics_consent">Poslati dijagnostički dnevnik izabranoj usluzi? Svako ko ima vezu možda će moći da pročita dnevnik. Ništa se neće objaviti u razgovoru.</string>
+    <string name="about_upload_diagnostics_success">Dijagnostički dnevnik je otpremljen.</string>
+    <string name="about_upload_diagnostics_failure">Otpremanje dijagnostičkog dnevnika nije uspelo.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Povežite se na mrežu Soju koja ima server za datoteke ili u podešavanjima promenite uslugu za otpremanje.</string>
     <string name="chat_typing_one">%1$s kuca…</string>
     <string name="chat_typing_two">%1$s i %2$s kucaju…</string>
     <string name="chat_typing_many">%1$s, %2$s i ostali kucaju…</string>

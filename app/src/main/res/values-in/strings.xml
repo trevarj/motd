@@ -1517,6 +1517,11 @@
     <string name="about_export_diagnostics_summary">Simpan jejak yang direkam sebagai file teks untuk dibagikan saat melaporkan masalah.</string>
     <string name="about_export_diagnostics_success">Log diagnostik disimpan.</string>
     <string name="about_export_diagnostics_failure">Tidak dapat menyimpan log diagnostik.</string>
+    <string name="about_upload_diagnostics">Unggah log diagnostik</string>
+    <string name="about_upload_diagnostics_consent">Kirim log diagnostik ke layanan yang dipilih? Siapa pun yang memiliki tautan mungkin dapat membacanya. Tidak ada yang akan diposting ke chat.</string>
+    <string name="about_upload_diagnostics_success">Log diagnostik telah diunggah.</string>
+    <string name="about_upload_diagnostics_failure">Tidak dapat mengunggah log diagnostik.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Hubungkan ke jaringan Soju yang memiliki host file, atau ubah layanan unggah di Setelan.</string>
     <string name="chat_typing_one">%1$s sedang mengetik…</string>
     <string name="chat_typing_two">%1$s dan %2$s sedang mengetik…</string>
     <string name="chat_typing_many">%1$s, %2$s, dan lainnya sedang mengetik…</string>

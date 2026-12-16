@@ -1551,6 +1551,11 @@
     <string name="about_export_diagnostics_summary">Запазете записаните данни като текстов файл, за да го споделите при подаване на сигнал за проблем.</string>
     <string name="about_export_diagnostics_success">Диагностичният журнал е запазен.</string>
     <string name="about_export_diagnostics_failure">Диагностичният журнал не можа да се запази.</string>
+    <string name="about_upload_diagnostics">Качване на диагностичния журнал</string>
+    <string name="about_upload_diagnostics_consent">Да се изпрати ли диагностичният журнал до избраната услуга? Всеки, който има връзката, може да получи достъп до него. В чата няма да се публикува нищо.</string>
+    <string name="about_upload_diagnostics_success">Диагностичният журнал е качен.</string>
+    <string name="about_upload_diagnostics_failure">Диагностичният журнал не можа да се качи.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Свържете се с мрежа на Soju с файлов сървър или сменете услугата за качване в настройките.</string>
     <string name="chat_typing_one">%1$s пише…</string>
     <string name="chat_typing_two">%1$s и %2$s пишат…</string>
     <string name="chat_typing_many">%1$s, %2$s и други пишат…</string>

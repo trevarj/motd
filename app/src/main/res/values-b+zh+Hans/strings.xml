@@ -1517,6 +1517,11 @@
     <string name="about_export_diagnostics_summary">将已记录的跟踪信息保存为文本文件，以便在报告问题时分享。</string>
     <string name="about_export_diagnostics_success">诊断日志已保存。</string>
     <string name="about_export_diagnostics_failure">无法保存诊断日志。</string>
+    <string name="about_upload_diagnostics">上传诊断日志</string>
+    <string name="about_upload_diagnostics_consent">要将诊断日志发送到所选服务吗？知道链接的任何人都可能查看日志。不会向聊天发送任何内容。</string>
+    <string name="about_upload_diagnostics_success">诊断日志已上传。</string>
+    <string name="about_upload_diagnostics_failure">无法上传诊断日志。</string>
+    <string name="about_upload_diagnostics_soju_unavailable">请连接到提供文件托管服务的 Soju 网络，或在设置中更改上传服务。</string>
     <string name="chat_typing_one">%1$s 正在输入…</string>
     <string name="chat_typing_two">%1$s 和 %2$s 正在输入…</string>
     <string name="chat_typing_many">%1$s、%2$s 等人正在输入…</string>

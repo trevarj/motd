@@ -1551,6 +1551,11 @@
     <string name="about_export_diagnostics_summary">Mentsd a naplót szövegfájlként, hogy hibabejelentéskor megoszthasd.</string>
     <string name="about_export_diagnostics_success">Diagnosztikai napló mentve.</string>
     <string name="about_export_diagnostics_failure">Nem sikerült menteni a diagnosztikai naplót.</string>
+    <string name="about_upload_diagnostics">Diagnosztikai napló feltöltése</string>
+    <string name="about_upload_diagnostics_consent">Elküldöd a diagnosztikai naplót a kiválasztott szolgáltatásnak? A link birtokában bárki elolvashatja a naplót. A csevegésbe nem kerül semmi.</string>
+    <string name="about_upload_diagnostics_success">A diagnosztikai napló feltöltve.</string>
+    <string name="about_upload_diagnostics_failure">Nem sikerült feltölteni a diagnosztikai naplót.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Csatlakozz egy fájltárhellyel rendelkező Soju-hálózathoz, vagy válassz másik feltöltési szolgáltatást a Beállításokban.</string>
     <string name="chat_typing_one">%1$s épp ír…</string>
     <string name="chat_typing_two">%1$s és %2$s épp írnak…</string>
     <string name="chat_typing_many">%1$s, %2$s és mások épp írnak…</string>

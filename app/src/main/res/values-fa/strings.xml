@@ -1551,6 +1551,11 @@
     <string name="about_export_diagnostics_summary">گزارش ثبت‌شده را به‌عنوان فایل متنی ذخیره کنید تا هنگام اعلام مشکل هم‌رسانی کنید.</string>
     <string name="about_export_diagnostics_success">گزارش عیب‌یابی ذخیره شد.</string>
     <string name="about_export_diagnostics_failure">ذخیرهٔ گزارش عیب‌یابی ممکن نبود.</string>
+    <string name="about_upload_diagnostics">بارگذاری گزارش عیب‌یابی</string>
+    <string name="about_upload_diagnostics_consent">گزارش عیب‌یابی به سرویس انتخاب‌شده ارسال شود؟ هر کسی که پیوند را داشته باشد ممکن است بتواند آن را بخواند. چیزی در گپ منتشر نمی‌شود.</string>
+    <string name="about_upload_diagnostics_success">گزارش عیب‌یابی بارگذاری شد.</string>
+    <string name="about_upload_diagnostics_failure">بارگذاری گزارش عیب‌یابی ممکن نبود.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">به یک شبکهٔ Soju با امکان میزبانی فایل وصل شوید یا سرویس بارگذاری را در تنظیمات تغییر دهید.</string>
     <string name="chat_typing_one">%1$s در حال نوشتن است…</string>
     <string name="chat_typing_two">%1$s و %2$s در حال نوشتن هستند…</string>
     <string name="chat_typing_many">%1$s، %2$s و دیگران در حال نوشتن هستند…</string>

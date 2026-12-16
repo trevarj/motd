@@ -1616,6 +1616,11 @@
     <string name="about_export_diagnostics_summary">Uložte záznam jako textový soubor, který můžete přiložit k hlášení problému.</string>
     <string name="about_export_diagnostics_success">Diagnostický protokol byl uložen.</string>
     <string name="about_export_diagnostics_failure">Diagnostický protokol se nepodařilo uložit.</string>
+    <string name="about_upload_diagnostics">Nahrát diagnostický protokol</string>
+    <string name="about_upload_diagnostics_consent">Odeslat diagnostický protokol do vybrané služby? Každý, kdo má odkaz, si ho možná bude moci přečíst. Do chatu se nic neodešle.</string>
+    <string name="about_upload_diagnostics_success">Diagnostický protokol byl nahrán.</string>
+    <string name="about_upload_diagnostics_failure">Diagnostický protokol se nepodařilo nahrát.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Připojte se k síti Soju se souborovým serverem nebo v Nastavení změňte službu pro nahrávání.</string>
     <string name="chat_typing_one">%1$s píše…</string>
     <string name="chat_typing_two">%1$s a %2$s píšou…</string>
     <string name="chat_typing_many">%1$s, %2$s a další píšou…</string>

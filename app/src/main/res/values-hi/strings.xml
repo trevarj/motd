@@ -1550,6 +1550,11 @@
     <string name="about_export_diagnostics_summary">रिकॉर्ड की गई जानकारी को टेक्स्ट फ़ाइल के तौर पर सेव करें, ताकि समस्या की रिपोर्ट करते समय उसे शेयर कर सकें।</string>
     <string name="about_export_diagnostics_success">डायग्नोस्टिक लॉग सेव हो गया।</string>
     <string name="about_export_diagnostics_failure">डायग्नोस्टिक लॉग सेव नहीं हो सका।</string>
+    <string name="about_upload_diagnostics">डायग्नोस्टिक लॉग अपलोड करें</string>
+    <string name="about_upload_diagnostics_consent">क्या डायग्नोस्टिक लॉग चुनी गई सेवा को भेजें? जिसके पास भी लिंक होगा, वह इसे पढ़ सकता है। चैट में कुछ भी पोस्ट नहीं किया जाएगा।</string>
+    <string name="about_upload_diagnostics_success">डायग्नोस्टिक लॉग अपलोड हो गया।</string>
+    <string name="about_upload_diagnostics_failure">डायग्नोस्टिक लॉग अपलोड नहीं हो सका।</string>
+    <string name="about_upload_diagnostics_soju_unavailable">फ़ाइल होस्टिंग वाले किसी Soju नेटवर्क से जुड़ें या सेटिंग में अपलोड सेवा बदलें।</string>
     <string name="chat_typing_one">%1$s टाइप कर रहे हैं…</string>
     <string name="chat_typing_two">%1$s और %2$s टाइप कर रहे हैं…</string>
     <string name="chat_typing_many">%1$s, %2$s और अन्य लोग टाइप कर रहे हैं…</string>

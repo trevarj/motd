@@ -1583,6 +1583,11 @@
     <string name="about_export_diagnostics_summary">Salvează datele înregistrate într-un fișier text pe care îl poți trimite când raportezi o problemă.</string>
     <string name="about_export_diagnostics_success">Jurnalul de diagnosticare a fost salvat.</string>
     <string name="about_export_diagnostics_failure">Jurnalul de diagnosticare nu a putut fi salvat.</string>
+    <string name="about_upload_diagnostics">Încarcă jurnalul de diagnosticare</string>
+    <string name="about_upload_diagnostics_consent">Vrei să trimiți jurnalul de diagnosticare către serviciul selectat? Oricine are linkul ar putea să-l citească. Nu se postează nimic în chat.</string>
+    <string name="about_upload_diagnostics_success">Jurnalul de diagnosticare a fost încărcat.</string>
+    <string name="about_upload_diagnostics_failure">Jurnalul de diagnosticare nu a putut fi încărcat.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Conectează-te la o rețea Soju cu un server de fișiere sau schimbă serviciul de încărcare din Setări.</string>
     <string name="chat_typing_one">%1$s scrie…</string>
     <string name="chat_typing_two">%1$s și %2$s scriu…</string>
     <string name="chat_typing_many">%1$s, %2$s și alții scriu…</string>

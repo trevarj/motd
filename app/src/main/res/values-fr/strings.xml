@@ -1583,6 +1583,11 @@
     <string name="about_export_diagnostics_summary">Enregistrez les traces recueillies dans un fichier texte à partager lorsque vous signalez un problème.</string>
     <string name="about_export_diagnostics_success">Journal de diagnostic enregistré.</string>
     <string name="about_export_diagnostics_failure">Impossible d’enregistrer le journal de diagnostic.</string>
+    <string name="about_upload_diagnostics">Envoyer le journal de diagnostic</string>
+    <string name="about_upload_diagnostics_consent">Envoyer le journal de diagnostic au service sélectionné ? Toute personne disposant du lien pourrait le lire. Rien n’est publié dans la discussion.</string>
+    <string name="about_upload_diagnostics_success">Le journal de diagnostic a été envoyé.</string>
+    <string name="about_upload_diagnostics_failure">Impossible d’envoyer le journal de diagnostic.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Connectez-vous à un réseau Soju qui dispose d’un hébergeur de fichiers, ou changez de service d’envoi dans les paramètres.</string>
     <string name="chat_typing_one">%1$s écrit…</string>
     <string name="chat_typing_two">%1$s et %2$s écrivent…</string>
     <string name="chat_typing_many">%1$s, %2$s et d’autres écrivent…</string>

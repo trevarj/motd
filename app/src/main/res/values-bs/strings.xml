@@ -1583,6 +1583,11 @@
     <string name="about_export_diagnostics_summary">Sačuvajte zabilježene podatke kao tekstualnu datoteku da ih možete podijeliti pri prijavi problema.</string>
     <string name="about_export_diagnostics_success">Dijagnostički dnevnik je sačuvan.</string>
     <string name="about_export_diagnostics_failure">Čuvanje dijagnostičkog dnevnika nije uspjelo.</string>
+    <string name="about_upload_diagnostics">Otpremi dijagnostički dnevnik</string>
+    <string name="about_upload_diagnostics_consent">Poslati dijagnostički dnevnik odabranoj usluzi? Svako ko ima poveznicu možda će moći pročitati dnevnik. Ništa se neće objaviti u razgovoru.</string>
+    <string name="about_upload_diagnostics_success">Dijagnostički dnevnik je otpremljen.</string>
+    <string name="about_upload_diagnostics_failure">Otpremanje dijagnostičkog dnevnika nije uspjelo.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Povežite se na mrežu Soju koja ima server za datoteke ili u postavkama promijenite uslugu za otpremanje.</string>
     <string name="chat_typing_one">%1$s piše…</string>
     <string name="chat_typing_two">%1$s i %2$s pišu…</string>
     <string name="chat_typing_many">%1$s, %2$s i ostali pišu…</string>

@@ -1551,6 +1551,11 @@
     <string name="about_export_diagnostics_summary">Зачувај ги записите како текстуална датотека за да ги споделиш при пријавување проблем.</string>
     <string name="about_export_diagnostics_success">Дијагностичкиот дневник е зачуван.</string>
     <string name="about_export_diagnostics_failure">Дијагностичкиот дневник не можеше да се зачува.</string>
+    <string name="about_upload_diagnostics">Прикачи дијагностички дневник</string>
+    <string name="about_upload_diagnostics_consent">Да се испрати дијагностичкиот дневник до избраната услуга? Секој што ја има врската можеби ќе може да го прочита. Ништо нема да се објави во разговорот.</string>
+    <string name="about_upload_diagnostics_success">Дијагностичкиот дневник е прикачен.</string>
+    <string name="about_upload_diagnostics_failure">Дијагностичкиот дневник не можеше да се прикачи.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Поврзи се на мрежа на Soju со сервер за датотеки или смени ја услугата за прикачување во поставките.</string>
     <string name="chat_typing_one">%1$s пишува…</string>
     <string name="chat_typing_two">%1$s и %2$s пишуваат…</string>
     <string name="chat_typing_many">%1$s, %2$s и други пишуваат…</string>

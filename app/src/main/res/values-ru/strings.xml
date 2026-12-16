@@ -1617,6 +1617,11 @@
     <string name="about_export_diagnostics_summary">Сохраните журнал в текстовый файл, чтобы приложить его к отчёту о проблеме.</string>
     <string name="about_export_diagnostics_success">Журнал диагностики сохранён.</string>
     <string name="about_export_diagnostics_failure">Не удалось сохранить журнал диагностики.</string>
+    <string name="about_upload_diagnostics">Загрузить журнал диагностики</string>
+    <string name="about_upload_diagnostics_consent">Отправить журнал диагностики в выбранный сервис? Его сможет прочитать любой, у кого есть ссылка. В чат ничего не будет отправлено.</string>
+    <string name="about_upload_diagnostics_success">Журнал диагностики загружен.</string>
+    <string name="about_upload_diagnostics_failure">Не удалось загрузить журнал диагностики.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Подключитесь к сети Soju с файловым хостингом или смените сервис загрузки в настройках.</string>
     <string name="chat_typing_one">%1$s печатает…</string>
     <string name="chat_typing_two">%1$s и %2$s печатают…</string>
     <string name="chat_typing_many">%1$s, %2$s и другие печатают…</string>

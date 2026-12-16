@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.about
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.os.PersistableBundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,6 +37,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,6 +70,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.ui.components.MetadataPill
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.settings.PersistentStatusNotice
@@ -74,6 +79,7 @@ import io.github.trevarj.motd.ui.settings.SettingsGroup
 import io.github.trevarj.motd.ui.settings.SettingsNavigationRow
 import io.github.trevarj.motd.ui.settings.SettingsScaffold
 import io.github.trevarj.motd.ui.settings.SwitchRow
+import io.github.trevarj.motd.ui.settings.attachmentBackendLabel
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.ceramicLogoColorMatrix
 import io.github.trevarj.motd.ui.theme.readableForeground
@@ -104,6 +110,9 @@ fun AboutScreen(
         onOpenCommunity = onOpenCommunity,
         onDiagnosticLoggingChanged = viewModel::setDiagnosticLoggingEnabled,
         onExportDiagnostics = { createDiagnosticDocument.launch("motd-diagnostics-${System.currentTimeMillis()}.txt") },
+        onPrepareDiagnosticUpload = viewModel::prepareDiagnosticUpload,
+        onConfirmDiagnosticUpload = viewModel::confirmDiagnosticUpload,
+        onCancelDiagnosticUpload = viewModel::cancelDiagnosticUpload,
     )
 }
 
@@ -115,12 +124,18 @@ internal fun AboutContent(
     onDiagnosticLoggingChanged: (Boolean) -> Unit,
     onExportDiagnostics: () -> Unit,
     onOpenCommunity: () -> Unit = {},
+    onPrepareDiagnosticUpload: () -> Unit = {},
+    onConfirmDiagnosticUpload: (Long?) -> Unit = {},
+    onCancelDiagnosticUpload: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val buildLabel = remember(context) { aboutBuildLabel(appVersion(context), BuildConfig.MOTD_SOURCE_COMMIT) }
     val licenseUrl = stringResource(R.string.about_license_url)
     val githubUrl = stringResource(R.string.settings_github_url)
     var showEmojiNotices by rememberSaveable { mutableStateOf(false) }
+    val upload = state.upload
+    val uploadBusy = upload == DiagnosticUploadState.Preparing || upload == DiagnosticUploadState.Uploading
+    val diagnosticsBusy = state.exporting || uploadBusy || upload is DiagnosticUploadState.Review
     SettingsScaffold(
         title = stringResource(R.string.about_title),
         onBack = onBack,
@@ -182,7 +197,7 @@ internal fun AboutContent(
                     ) {
                         OutlinedButton(
                             onClick = onExportDiagnostics,
-                            enabled = !state.exporting,
+                            enabled = !diagnosticsBusy,
                             modifier = Modifier.testTag("about_export_diagnostics"),
                         ) {
                             Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -206,6 +221,14 @@ internal fun AboutContent(
                                 error = result == ExportResult.FAILURE,
                             )
                         }
+                        OutlinedButton(
+                            onClick = onPrepareDiagnosticUpload,
+                            enabled = !diagnosticsBusy,
+                            modifier = Modifier.testTag("about_upload_diagnostics"),
+                        ) {
+                            Text(stringResource(R.string.about_upload_diagnostics))
+                        }
+                        DiagnosticUploadStatus(upload, onCancelDiagnosticUpload)
                     }
                 }
             }
@@ -294,6 +317,145 @@ internal fun AboutContent(
     if (showEmojiNotices) {
         EmojiNoticesDialog(onDismiss = { showEmojiNotices = false })
     }
+    if (upload is DiagnosticUploadState.Review) {
+        DiagnosticUploadReviewDialog(upload, onConfirmDiagnosticUpload, onCancelDiagnosticUpload)
+    }
+}
+
+@Composable
+private fun DiagnosticUploadStatus(
+    upload: DiagnosticUploadState,
+    onCancel: () -> Unit,
+) {
+    when (upload) {
+        DiagnosticUploadState.Idle, is DiagnosticUploadState.Review -> {
+            Unit
+        }
+
+        DiagnosticUploadState.Preparing, DiagnosticUploadState.Uploading -> {
+            if (upload == DiagnosticUploadState.Uploading) {
+                AboutDetail(stringResource(R.string.upload_uploading))
+            }
+            LinearProgressIndicator(Modifier.fillMaxWidth().testTag("about_upload_diagnostics_progress"))
+            TextButton(
+                onClick = onCancel,
+                colors = readableTextButtonColors(),
+                modifier = Modifier.testTag("about_upload_diagnostics_cancel"),
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+
+        is DiagnosticUploadState.Uploaded -> {
+            val context = LocalContext.current
+            val clipLabel = stringResource(R.string.about_upload_diagnostics)
+            PersistentStatusNotice(text = stringResource(R.string.about_upload_diagnostics_success))
+            TextButton(
+                onClick = {
+                    val clip = ClipData.newPlainText(clipLabel, upload.url)
+                    clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+                },
+                colors = readableTextButtonColors(),
+                modifier = Modifier.testTag("about_upload_diagnostics_copy"),
+            ) {
+                Text(stringResource(R.string.upload_copy_link))
+            }
+        }
+
+        DiagnosticUploadState.Failed -> {
+            PersistentStatusNotice(text = stringResource(R.string.about_upload_diagnostics_failure), error = true)
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun DiagnosticUploadReviewDialog(
+    review: DiagnosticUploadState.Review,
+    onConfirm: (Long?) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val isSoju = review.backend == AttachmentBackend.SOJU_FILEHOST
+    val available = review.available && (!isSoju || review.sojuNetworks.isNotEmpty())
+    var selectedNetworkId by remember(review) { mutableStateOf<Long?>(null) }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("about_upload_diagnostics_dialog"),
+        title = { Text(stringResource(R.string.about_upload_diagnostics)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(attachmentBackendLabel(review.backend), fontWeight = FontWeight.Medium)
+                if (available) {
+                    if (!isSoju) review.authority?.let { Text(it) }
+                    Text(stringResource(R.string.about_upload_diagnostics_consent))
+                    if (review.backend == AttachmentBackend.TERMBIN) {
+                        Text(stringResource(R.string.settings_upload_termbin_warning))
+                    }
+                    if (isSoju) {
+                        Column(Modifier.selectableGroup()) {
+                            review.sojuNetworks.forEach { network ->
+                                val selected = selectedNetworkId == network.id
+                                Row(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .testTag("about_upload_diagnostics_network_${network.id}")
+                                            .selectable(
+                                                selected = selected,
+                                                role = Role.RadioButton,
+                                                onClick = { selectedNetworkId = network.id },
+                                            ).padding(vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    RadioButton(selected = selected, onClick = null)
+                                    Column {
+                                        Text(network.label)
+                                        AboutDetail(network.authority)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        stringResource(
+                            when (review.backend) {
+                                AttachmentBackend.SOJU_FILEHOST -> R.string.about_upload_diagnostics_soju_unavailable
+                                AttachmentBackend.CUSTOM_0X0 -> R.string.upload_custom_unavailable
+                                else -> R.string.about_upload_diagnostics_failure
+                            },
+                        ),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (available) {
+                TextButton(
+                    onClick = { onConfirm(selectedNetworkId) },
+                    enabled = !isSoju || selectedNetworkId != null,
+                    colors = readableTextButtonColors(),
+                    modifier = Modifier.testTag("about_upload_diagnostics_confirm"),
+                ) {
+                    Text(stringResource(R.string.upload_action))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onCancel,
+                colors = readableTextButtonColors(),
+                modifier = Modifier.testTag("about_upload_diagnostics_cancel"),
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }
 
 @Composable

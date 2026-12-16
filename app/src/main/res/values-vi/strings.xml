@@ -1517,6 +1517,11 @@
     <string name="about_export_diagnostics_summary">Lưu thông tin đã ghi dưới dạng tệp văn bản để chia sẻ khi báo cáo sự cố.</string>
     <string name="about_export_diagnostics_success">Đã lưu nhật ký chẩn đoán.</string>
     <string name="about_export_diagnostics_failure">Không lưu được nhật ký chẩn đoán.</string>
+    <string name="about_upload_diagnostics">Tải nhật ký chẩn đoán lên</string>
+    <string name="about_upload_diagnostics_consent">Gửi nhật ký chẩn đoán đến dịch vụ đã chọn? Bất kỳ ai có liên kết đều có thể đọc được nhật ký. Không có nội dung nào được đăng vào cuộc trò chuyện.</string>
+    <string name="about_upload_diagnostics_success">Đã tải nhật ký chẩn đoán lên.</string>
+    <string name="about_upload_diagnostics_failure">Không tải được nhật ký chẩn đoán lên.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Hãy kết nối với mạng Soju có máy chủ lưu tệp hoặc đổi dịch vụ tải lên trong Cài đặt.</string>
     <string name="chat_typing_one">%1$s đang nhập…</string>
     <string name="chat_typing_two">%1$s và %2$s đang nhập…</string>
     <string name="chat_typing_many">%1$s, %2$s và những người khác đang nhập…</string>

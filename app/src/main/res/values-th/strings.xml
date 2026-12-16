@@ -1517,6 +1517,11 @@
     <string name="about_export_diagnostics_summary">บันทึกข้อมูลที่เก็บไว้เป็นไฟล์ข้อความเพื่อแชร์เมื่อรายงานปัญหา</string>
     <string name="about_export_diagnostics_success">บันทึกไฟล์ข้อมูลวินิจฉัยแล้ว</string>
     <string name="about_export_diagnostics_failure">บันทึกไฟล์ข้อมูลวินิจฉัยไม่ได้</string>
+    <string name="about_upload_diagnostics">อัปโหลดไฟล์ข้อมูลวินิจฉัย</string>
+    <string name="about_upload_diagnostics_consent">ส่งไฟล์ข้อมูลวินิจฉัยไปยังบริการที่เลือกหรือไม่ ทุกคนที่มีลิงก์อาจอ่านข้อมูลนี้ได้ ระบบจะไม่โพสต์อะไรลงในแชท</string>
+    <string name="about_upload_diagnostics_success">อัปโหลดไฟล์ข้อมูลวินิจฉัยแล้ว</string>
+    <string name="about_upload_diagnostics_failure">อัปโหลดไฟล์ข้อมูลวินิจฉัยไม่ได้</string>
+    <string name="about_upload_diagnostics_soju_unavailable">เชื่อมต่อกับเครือข่าย Soju ที่มีโฮสต์ไฟล์ หรือเปลี่ยนบริการอัปโหลดในการตั้งค่า</string>
     <string name="chat_typing_one">%1$s กำลังพิมพ์…</string>
     <string name="chat_typing_two">%1$s และ %2$s กำลังพิมพ์…</string>
     <string name="chat_typing_many">%1$s, %2$s และคนอื่น ๆ กำลังพิมพ์…</string>

@@ -1616,6 +1616,11 @@
     <string name="about_export_diagnostics_summary">Zabeležene podatke shranite kot besedilno datoteko, da jih lahko priložite prijavi težave.</string>
     <string name="about_export_diagnostics_success">Diagnostični dnevnik je shranjen.</string>
     <string name="about_export_diagnostics_failure">Diagnostičnega dnevnika ni bilo mogoče shraniti.</string>
+    <string name="about_upload_diagnostics">Naloži diagnostični dnevnik</string>
+    <string name="about_upload_diagnostics_consent">Želite poslati diagnostični dnevnik izbrani storitvi? Vsakdo s povezavo ga bo morda lahko prebral. V klepetu ne bo nič objavljeno.</string>
+    <string name="about_upload_diagnostics_success">Diagnostični dnevnik je bil naložen.</string>
+    <string name="about_upload_diagnostics_failure">Diagnostičnega dnevnika ni bilo mogoče naložiti.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">Povežite se z omrežjem Soju z datotečnim strežnikom ali v nastavitvah zamenjajte storitev za nalaganje.</string>
     <string name="chat_typing_one">%1$s tipka…</string>
     <string name="chat_typing_two">%1$s in %2$s tipkata…</string>
     <string name="chat_typing_many">%1$s, %2$s in drugi tipkajo…</string>

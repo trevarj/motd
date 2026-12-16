@@ -1517,6 +1517,11 @@
     <string name="about_export_diagnostics_summary">문제를 신고할 때 공유할 수 있도록 수집한 로그를 텍스트 파일로 저장합니다.</string>
     <string name="about_export_diagnostics_success">진단 로그를 저장했습니다.</string>
     <string name="about_export_diagnostics_failure">진단 로그를 저장하지 못했습니다.</string>
+    <string name="about_upload_diagnostics">진단 로그 업로드</string>
+    <string name="about_upload_diagnostics_consent">선택한 서비스로 진단 로그를 보낼까요? 링크가 있는 사람은 누구나 로그를 읽을 수 있습니다. 채팅에는 아무것도 게시되지 않습니다.</string>
+    <string name="about_upload_diagnostics_success">진단 로그를 업로드했습니다.</string>
+    <string name="about_upload_diagnostics_failure">진단 로그를 업로드하지 못했습니다.</string>
+    <string name="about_upload_diagnostics_soju_unavailable">파일 호스트가 있는 Soju 네트워크에 연결하거나 설정에서 업로드 서비스를 변경하세요.</string>
     <string name="chat_typing_one">%1$s 님이 입력 중…</string>
     <string name="chat_typing_two">%1$s 님과 %2$s 님이 입력 중…</string>
     <string name="chat_typing_many">%1$s 님, %2$s 님 외 여러 명이 입력 중…</string>
