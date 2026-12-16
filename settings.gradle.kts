@@ -10,6 +10,14 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven("https://repo1.maven.org/maven2") {
+                    name = "MavenCentralGroovy"
+                }
+            }
+            filter { includeGroup("org.apache.groovy") }
+        }
     }
 }
 rootProject.name = "motd"
