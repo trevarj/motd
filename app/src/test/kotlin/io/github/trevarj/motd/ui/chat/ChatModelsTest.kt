@@ -478,6 +478,7 @@ class ChatModelsTest {
         assertEquals(listOf(second, first, head), projectPendingSends(beforeAdoption, pending, 1L, policy).items)
 
         val failed = first.copy(failed = true, pendingLabel = null)
+        assertEquals(listOf(second, failed, head), projectPendingSends(beforeAdoption, listOf(failed, second), 1L, policy).items)
         val afterFailure = ItemSnapshotList(0, 0, listOf(failed, head))
         assertEquals(listOf(second, failed, head), projectPendingSends(afterFailure, pending, 1L, policy).items)
 

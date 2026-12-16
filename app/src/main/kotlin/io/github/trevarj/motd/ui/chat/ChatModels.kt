@@ -806,7 +806,7 @@ internal fun projectPendingSends(
     if (head == null && snapshot.size != 0) return snapshot
     val prefix =
         pending.filterTo(ArrayList()) { row ->
-            row.bufferId == roomId && row.pendingLabel != null && isLocalOutgoingRow(row) &&
+            row.bufferId == roomId && (row.pendingLabel != null || row.failed) && isLocalOutgoingRow(row) &&
                 policy.timeline(row) && (head == null || newestMessageFirst.compare(row, head) < 0) &&
                 snapshot.items.none { it.id == row.id }
         }
@@ -820,6 +820,21 @@ internal fun projectPendingSends(
         }
     return ItemSnapshotList(0, snapshot.placeholdersAfter, rows)
 }
+
+internal fun startupOutgoingSends(
+    snapshot: ItemSnapshotList<MessageEntity>,
+    committed: List<MessageEntity>,
+    roomId: Long,
+    policy: MessageVisibilityPolicy,
+    timelineVisible: Boolean,
+): List<MessageEntity> =
+    committed
+        .mapNotNull { send ->
+            if (send.bufferId != roomId || !isLocalOutgoingRow(send)) return@mapNotNull null
+            val paged = snapshot.items.firstOrNull { it.id == send.id }
+            if (timelineVisible && paged != null) return@mapNotNull null
+            (paged ?: send).takeIf { it.bufferId == roomId && policy.timeline(it) }
+        }.sortedWith(newestMessageFirst)
 
 internal fun leadingLiveEntries(
     previous: List<MessageEntity>,

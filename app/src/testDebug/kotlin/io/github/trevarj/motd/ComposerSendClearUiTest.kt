@@ -550,6 +550,7 @@ class ComposerSendClearUiTest {
         forwardEnabled: Boolean = false,
         surfaceEffects: SurfaceEffects = SurfaceEffects(),
         onSubmitWithTravel: ((String, String) -> Unit)? = null,
+        sendHandoff: ChatSendHandoff? = null,
         onSubmit: (String, Boolean) -> Unit,
     ) {
         compose.setContent {
@@ -613,7 +614,7 @@ class ComposerSendClearUiTest {
                             onInviteUser = onInviteUser,
                             nickNormalizer = { it.lowercase() },
                             onSubmit = onSubmit,
-                            sendHandoff = onSubmitWithTravel?.let { ChatSendHandoff(it) },
+                            sendHandoff = sendHandoff ?: onSubmitWithTravel?.let { ChatSendHandoff(it) },
                             onTyping = {},
                             onSetReply = {
                                 onSetReply(it)
@@ -5398,6 +5399,101 @@ class ComposerSendClearUiTest {
         sentRow.assertDoesNotExist()
         compose.onNodeWithTag("chat_scroll_to_bottom_fab").assertIsDisplayed().performClick()
         sentRow.assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun durableSendShowsProgressWhileHistorySyncKeepsTheTimelineVeiled() =
+        assertStartupSend(
+            initialConnection = IrcClientState.Ready("me", emptySet(), emptyMap()),
+            initialEntry = EntryPositionState.Pending,
+            historySyncStatus = HistorySyncStatus.Syncing,
+        )
+
+    @Test
+    @Config(sdk = [35])
+    fun durableSendShowsProgressBeforeRegistrationCompletes() =
+        assertStartupSend(
+            initialConnection = IrcClientState.Registering,
+            initialEntry = EntryPositionState.Settled,
+            historySyncStatus = HistorySyncStatus.AwaitingConnection,
+        )
+
+    private fun assertStartupSend(
+        initialConnection: IrcClientState,
+        initialEntry: EntryPositionState,
+        historySyncStatus: HistorySyncStatus,
+    ) {
+        val pending =
+            MessageEntity(
+                id = 42,
+                bufferId = buffer.id,
+                serverTime = 1_000,
+                sender = "me",
+                kind = MessageKind.PRIVMSG,
+                text = "Outgoing during startup",
+                isSelf = true,
+                pendingLabel = "startup-send",
+                dedupKey = "pending:startup-send",
+                serverTimeAuthoritative = false,
+                timelineOrder = 42,
+            )
+        val notTerminal = LoadState.NotLoading(endOfPaginationReached = false)
+        val pages =
+            MutableStateFlow(
+                PagingData.from(emptyList<MessageEntity>(), sourceLoadStates = LoadStates(LoadState.Loading, notTerminal, notTerminal)),
+            )
+        val committed = MutableStateFlow<List<MessageEntity>>(emptyList())
+        var draft by mutableStateOf(ComposerDraftState(pending.text, hydrated = true, revision = 1))
+        var connection by mutableStateOf(initialConnection)
+        var entry by mutableStateOf(initialEntry)
+        val submitted = mutableListOf<String>()
+        setContent(
+            liveConnection = { connection },
+            draft = { draft },
+            pages = pages,
+            historySyncStatus = historySyncStatus,
+            entryState = { entry },
+            collapseTitleBar = { false },
+            sendHandoff = ChatSendHandoff(submitWithTravel = { text, _ -> submitted += text }, unpagedSends = committed),
+            onSubmit = { text, _ -> submitted += text },
+        )
+
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val sending = compose.onNodeWithContentDescription("Sending…")
+        val veil = compose.onNodeWithTag(CHAT_ENTRY_VEIL_TAG)
+        if (initialEntry is EntryPositionState.Pending) veil.assertIsDisplayed()
+        compose.onNodeWithTag("chat_composer_send").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(listOf(pending.text), submitted) }
+        field.assertTextEquals(pending.text)
+        sending.assertDoesNotExist()
+
+        // Accept the send without Paging delivering a row yet.
+        compose.runOnIdle {
+            committed.value = listOf(pending)
+            draft = draft.copy(text = "", revision = draft.revision + 1)
+        }
+        field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        if (initialEntry is EntryPositionState.Pending) veil.assertIsDisplayed()
+        val body = compose.onNodeWithText(pending.text, useUnmergedTree = true)
+        val bodies = compose.onAllNodesWithText(pending.text, useUnmergedTree = true)
+        bodies.assertCountEquals(1)
+        val bodyBounds = body.assertIsDisplayed().getUnclippedBoundsInRoot()
+        val composerTop = compose.onNodeWithTag("chat_bottom_host").getUnclippedBoundsInRoot().top
+        assertTrue("The outgoing body must be above the composer", bodyBounds.bottom <= composerTop)
+        sending.assertIsDisplayed().assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+
+        // Keep the handoff populated across the Paging update to cover the overlap before retirement.
+        val confirmed = pending.copy(msgid = "startup-echo", pendingLabel = null, serverTimeAuthoritative = true)
+        compose.runOnIdle {
+            connection = IrcClientState.Ready("me", emptySet(), emptyMap())
+            entry = EntryPositionState.Settled
+            pages.value = PagingData.from(listOf(confirmed))
+        }
+        compose.onNodeWithTag(timelineMessageTag(confirmed.msgid, confirmed.id), useUnmergedTree = true).assertIsDisplayed()
+        body.assertIsDisplayed()
+        bodies.assertCountEquals(1)
+        sending.assertDoesNotExist()
     }
 
     @Test

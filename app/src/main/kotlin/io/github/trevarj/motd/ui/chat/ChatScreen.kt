@@ -3802,8 +3802,13 @@ internal fun ChatContent(
             derivedStateOf { listState.isScrollInProgress && programmaticScrolls == 0 }
         }
 
+        fun retainComposerUntilAccepted(text: String): Boolean =
+            sendHandoff?.unpagedSends != null && (!isServerBuffer || buffer?.isBouncerConsole == true) &&
+                parseCommand(text) is ChatCommand.Message &&
+                (!initialPositionSettled || historySyncStatus.isActive || state.connState !is IrcClientState.Ready)
+
         fun prepareComposerSend(text: String): Boolean {
-            val atLiveEnd = atTimelineLiveEnd.value && (items.itemCount > 0 || listState.firstVisibleItemIndex == 0)
+            val atLiveEnd = !entryVeilLifted || (atTimelineLiveEnd.value && (items.itemCount > 0 || listState.firstVisibleItemIndex == 0))
             val sendsMessage = parseCommand(text) is ChatCommand.Message
             val followNewest =
                 (atLiveEnd && !userScrolling && jumpTarget == null && !hasPendingJump()) ||
@@ -5187,12 +5192,13 @@ internal fun ChatContent(
                                                         "long_draft=false"
                                                     }
                                                     val followNewest = prepareComposerSend(text)
+                                                    val retainDraft = retainComposerUntilAccepted(text)
                                                     // Empty the field on the tap frame. The ViewModel still owns the
                                                     // durable draft and republishes it if the send never lands, so this
                                                     // is presentation only -- notifying onDraftChanged here would count
                                                     // as an edit and make the submission itself stale.
                                                     val travelLabel =
-                                                        if (followNewest && sendHandoff != null && sendTravel != null &&
+                                                        if (!retainDraft && followNewest && sendHandoff != null && sendTravel != null &&
                                                             travelMayStart && liveViewportAvailable() && !sendTravel.fieldBounds.isEmpty &&
                                                             parseCommand(text) is ChatCommand.Message &&
                                                             scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f
@@ -5205,7 +5211,7 @@ internal fun ChatContent(
                                                         } else {
                                                             null
                                                         }
-                                                    composerText = TextFieldValue("")
+                                                    if (!retainDraft) composerText = TextFieldValue("")
                                                     if (travelLabel != null && sendHandoff != null) {
                                                         sendHandoff.submitWithTravel(text, travelLabel)
                                                     } else {
@@ -5306,6 +5312,7 @@ internal fun ChatContent(
                             // Scaffold measures the host before the full-area timeline in this same pass.
                             if (bottomHostPadding !== innerPadding) bottomHostPadding = innerPadding
                             Box(modifier = Modifier.fillMaxSize()) {
+                                val unpagedSends = sendHandoff?.unpagedSends?.collectAsStateWithLifecycle()
                                 CompositionLocalProvider(
                                     LocalSpacing provides conversationSpacing,
                                     LocalCompactNickBrackets provides conversationLayout.effectiveCompactNickBrackets(globalCompactNickBrackets),
@@ -5395,6 +5402,33 @@ internal fun ChatContent(
                                                     }
                                                 }
                                             }
+                                        val paged = items.itemSnapshotList
+                                        val pending = unpagedSends?.value.orEmpty()
+                                        val awaitingTimeline = !timelineVisible || !initialPositionSettled
+                                        if (sendHandoff != null && pending.isNotEmpty() && !awaitingTimeline) {
+                                            LaunchedEffect(paged, pending) { sendHandoff.onPagedSends(paged.items) }
+                                        }
+                                        val snapshot =
+                                            if (pending.isNotEmpty() && buffer != null && !awaitingTimeline &&
+                                                payloadAllowed && !suppressNextAutoFollow && autoFollow.following && liveViewportAvailable()
+                                            ) {
+                                                remember(paged, pending, buffer.id, visibilityPolicy) {
+                                                    projectPendingSends(paged, pending, buffer.id, visibilityPolicy)
+                                                }
+                                            } else {
+                                                paged
+                                            }
+                                        val startupSends =
+                                            if (snapshot === paged && pending.isNotEmpty() && buffer != null &&
+                                                (awaitingTimeline || (autoFollow.following && atTimelineLiveEnd.value)) &&
+                                                !userScrolling && jumpTarget == null && !hasPendingJump()
+                                            ) {
+                                                remember(paged, pending, buffer.id, visibilityPolicy, timelineVisible) {
+                                                    startupOutgoingSends(paged, pending, buffer.id, visibilityPolicy, timelineVisible)
+                                                }
+                                            } else {
+                                                emptyList()
+                                            }
                                         // Keep positioning hidden, then paint and release input together on
                                         // readiness; a post-placement fade only delays already-available rows.
                                         Box(
@@ -5412,22 +5446,6 @@ internal fun ChatContent(
                                                         blendMode = BlendMode.DstOut,
                                                     ).then(if (timelineVisible) Modifier else Modifier.clearAndSetSemantics {}),
                                         ) {
-                                            val paged = items.itemSnapshotList
-                                            val unpagedSends = sendHandoff?.unpagedSends
-                                            val pending = unpagedSends?.collectAsStateWithLifecycle()?.value.orEmpty()
-                                            if (sendHandoff != null && pending.isNotEmpty()) {
-                                                LaunchedEffect(paged, pending) { sendHandoff.onPagedSends(paged.items) }
-                                            }
-                                            val snapshot =
-                                                if (pending.isNotEmpty() && buffer != null && timelineVisible && initialPositionSettled &&
-                                                    payloadAllowed && !suppressNextAutoFollow && autoFollow.following && liveViewportAvailable()
-                                                ) {
-                                                    remember(paged, pending, buffer.id, visibilityPolicy) {
-                                                        projectPendingSends(paged, pending, buffer.id, visibilityPolicy)
-                                                    }
-                                                } else {
-                                                    paged
-                                                }
                                             val presented =
                                                 snapshot.items.takeIf {
                                                     snapshot.placeholdersBefore == 0 && it.isNotEmpty() && it !== lastLivePresentation.rows
@@ -5631,13 +5649,27 @@ internal fun ChatContent(
                                                         },
                                             )
                                         }
+                                        if (startupSends.isNotEmpty()) {
+                                            StartupOutgoingMessages(
+                                                rows = startupSends,
+                                                networkId = buffer?.networkId,
+                                                onRetry = onRetry,
+                                                canRetry = canRetryMessage,
+                                                onDelete = onDelete,
+                                                modifier =
+                                                    Modifier
+                                                        .align(Alignment.BottomCenter)
+                                                        .padding(innerPadding)
+                                                        .padding(top = padding.calculateTopPadding()),
+                                            )
+                                        }
                                     }
                                 }
 
                                 // Paging begins with a transient empty refresh before Room delivers its first
                                 // page. Only show the empty state once APPEND proves the buffer is terminally
                                 // empty; otherwise the large placeholder flashes during every chat entry.
-                                if (showEmptyTimeline) {
+                                if (showEmptyTimeline && unpagedSends?.value.isNullOrEmpty()) {
                                     io.github.trevarj.motd.ui.components.EmptyState(
                                         icon = Icons.Outlined.Forum,
                                         title = stringResource(R.string.chat_empty_title),
@@ -6071,7 +6103,7 @@ internal fun ChatContent(
                                 val followNewest = prepareComposerSend(composerText.text)
                                 longDraftPrompt = false
                                 onSubmit(composerText.text, followNewest)
-                                composerText = TextFieldValue("")
+                                if (!retainComposerUntilAccepted(composerText.text)) composerText = TextFieldValue("")
                                 if (followNewest) scope.launch { scrollToNewest(animate = true, reason = "long_draft_send") }
                             }
                         }) { Text(stringResource(R.string.chat_long_draft_send)) }

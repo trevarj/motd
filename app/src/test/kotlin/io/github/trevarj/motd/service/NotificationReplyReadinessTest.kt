@@ -542,6 +542,121 @@ class NotificationReplyReadinessTest {
         }
 
     @Test
+    fun composerAcceptsDurablyBeforeRegistrationAndConfirmsTheSameRowAfterSelfJoin() =
+        runBlocking {
+            val fixture = managerFixture()
+            try {
+                val room = fixture.room(BufferType.CHANNEL)
+                val (client, connection) = startRegisteringNetwork(fixture)
+                val text = "composer send during registration"
+                val accepted =
+                    withTimeout(5_000) {
+                        fixture.manager.sendMessage(room.id, text) as SendAcceptance.Accepted
+                    }
+                val pending =
+                    fixture.db
+                        .messageDao()
+                        .byIds(accepted.eventIds)
+                        .single()
+                val label = checkNotNull(pending.pendingLabel)
+                assertEquals(pending.id, accepted.committedRows.single().id)
+                assertEquals(label, accepted.committedRows.single().pendingLabel)
+                assertEquals(text, pending.text)
+                assertFalse(pending.failed)
+                assertFalse(accepted.wireOutcome.isCompleted)
+                assertEquals(emptyList<String>(), connection.messages())
+
+                ready(client, connection, "batch message-tags server-time labeled-response echo-message")
+                connection.barrier()
+                assertFalse(accepted.wireOutcome.isCompleted)
+                assertEquals(emptyList<String>(), connection.messages())
+
+                connection.feed(":me!user@host JOIN #room")
+                val line = connection.awaitLine { IrcMessage.parse(it).command == "PRIVMSG" }
+                val message = IrcMessage.parse(line)
+                assertEquals(listOf("#room", text), message.params)
+                assertEquals(label, message.tags["label"])
+                assertEquals(ImmediateWireAcceptance.ACCEPTED, withTimeout(5_000) { accepted.wireOutcome.await() })
+                connection.feed("@label=$label;msgid=startup-echo :me!user@host PRIVMSG #room :$text")
+
+                val confirmed =
+                    withTimeout(5_000) {
+                        fixture.db
+                            .messageDao()
+                            .observeRawMessage(
+                                SimpleSQLiteQuery("SELECT * FROM messages WHERE id = ? AND msgid = 'startup-echo'", arrayOf<Any>(pending.id)),
+                            ).first { it != null }!!
+                    }
+                assertNull(confirmed.pendingLabel)
+                assertFalse(confirmed.failed)
+                connection.barrier()
+                assertEquals(listOf(line), connection.messages())
+            } finally {
+                fixture.close()
+            }
+        }
+
+    @Test
+    fun queuedComposerSendUsesTheSameClientWhenRegistrationFinishesBeforeItsWireTurn() =
+        runBlocking {
+            val fixture = managerFixture()
+            var wireLock: Mutex? = null
+            try {
+                val room = fixture.room(BufferType.QUERY, "alice")
+                val (client, connection) = startRegisteringNetwork(fixture)
+                wireLock = fixture.holdWireLock()
+                val accepted = fixture.manager.sendMessage(room.id, "queued composer send") as SendAcceptance.Accepted
+                assertFalse(accepted.wireOutcome.isCompleted)
+                ready(client, connection)
+
+                wireLock.unlock()
+                wireLock = null
+                assertEquals(ImmediateWireAcceptance.ACCEPTED, withTimeout(5_000) { accepted.wireOutcome.await() })
+                connection.awaitLine { it == "PRIVMSG alice :queued composer send" }
+                val confirmed =
+                    fixture.db
+                        .messageDao()
+                        .byIds(accepted.eventIds)
+                        .single()
+                assertFalse(confirmed.failed)
+                assertNull(confirmed.pendingLabel)
+                connection.barrier()
+                assertEquals(listOf("PRIVMSG alice :queued composer send"), connection.messages())
+            } finally {
+                wireLock?.unlock()
+                fixture.close()
+            }
+        }
+
+    @Test
+    fun disconnectDuringRegistrationFailsTheAcceptedComposerRowWithoutSending() =
+        runBlocking {
+            val fixture = managerFixture()
+            try {
+                val room = fixture.room(BufferType.QUERY, "alice")
+                val (_, connection) = startRegisteringNetwork(fixture)
+                val accepted = fixture.manager.sendMessage(room.id, "disconnect before registration") as SendAcceptance.Accepted
+                val pending = accepted.committedRows.single()
+                assertFalse(pending.failed)
+                assertFalse(accepted.wireOutcome.isCompleted)
+
+                fixture.manager.disconnect(fixture.networkId)
+                assertEquals(ImmediateWireAcceptance.DISCONNECTED, withTimeout(5_000) { accepted.wireOutcome.await() })
+                val failed =
+                    fixture.db
+                        .messageDao()
+                        .byIds(accepted.eventIds)
+                        .single()
+                assertEquals(pending.id, failed.id)
+                assertTrue(failed.failed)
+                assertEquals(1, fixture.db.messageDao().countForBuffer(room.id))
+                assertEquals(emptyList<String>(), connection.messages())
+            } finally {
+                fixture.close()
+            }
+        }
+
+    @Test
     fun managerReturnsDurableNotificationIdsBeforeAnotherSendsWireLockIsReleased() =
         runBlocking {
             val fixture = managerFixture()
@@ -941,13 +1056,18 @@ class NotificationReplyReadinessTest {
         caps: String = "batch message-tags server-time",
     ): Pair<IrcClient, RecordingPeerConnection> =
         withTimeout(10_000) {
-            fixture.manager.startAll()
-            val connection = fixture.peer.accept()
-            fixture.manager.connectionStates.first { it[fixture.networkId] is IrcClientState.Registering }
-            val client = checkNotNull(fixture.manager.clientFor(fixture.networkId))
+            val (client, connection) = startRegisteringNetwork(fixture)
             ready(client, connection, caps)
             fixture.manager.connectionStates.first { it[fixture.networkId] is IrcClientState.Ready }
             client to connection
+        }
+
+    private suspend fun startRegisteringNetwork(fixture: ManagerFixture): Pair<IrcClient, RecordingPeerConnection> =
+        withTimeout(10_000) {
+            fixture.manager.startAll()
+            val connection = fixture.peer.accept()
+            fixture.manager.connectionStates.first { it[fixture.networkId] is IrcClientState.Registering }
+            checkNotNull(fixture.manager.clientFor(fixture.networkId)) to connection
         }
 
     private suspend fun ready(
@@ -1224,7 +1344,11 @@ class NotificationReplyReadinessTest {
             }
         }
 
-        fun messages(): List<String> = recorded.filter { it.startsWith("PRIVMSG ") }
+        fun messages(): List<String> =
+            recorded.filter { line ->
+                val command = if (line.startsWith('@')) line.substringAfter(' ') else line
+                command.startsWith("PRIVMSG ")
+            }
 
         fun preferredNickWrites(): Int = recorded.count { it == "NICK me" }
 

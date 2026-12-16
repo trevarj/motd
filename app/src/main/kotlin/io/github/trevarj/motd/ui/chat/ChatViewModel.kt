@@ -1201,6 +1201,19 @@ class ChatViewModel
             _unpagedSends.update { pending -> pending.filterNot { send -> rows.any { it.id == send.id } } }
         }
 
+        private suspend fun refreshUnpagedSends(eventIds: List<Long>) {
+            val pending = _unpagedSends.value
+            if (pending.isEmpty()) return
+            val updated =
+                eventIds.mapNotNull { id ->
+                    if (pending.none { it.id == id }) return@mapNotNull null
+                    messageRepository.byId(id)
+                }
+            if (updated.isNotEmpty()) {
+                _unpagedSends.update { rows -> rows.map { row -> updated.firstOrNull { it.id == row.id } ?: row } }
+            }
+        }
+
         private val _externalTranslations = MutableStateFlow<Map<Long, InlineTranslation>>(emptyMap())
         val externalTranslations: StateFlow<Map<Long, InlineTranslation>> = _externalTranslations.asStateFlow()
         private val _externalTranslationInFlight = MutableStateFlow(false)
@@ -2864,10 +2877,14 @@ class ChatViewModel
         /** Retry mutates the same durable row; no replacement deletion is involved. */
         fun retry(message: MessageEntity) =
             viewModelScope.launch {
-                val rejection = connectionManager.retryMessage(message.id) as? SendAcceptance.Rejected
-                if (rejection != null) {
+                val result = connectionManager.retryMessage(message.id)
+                if (result is SendAcceptance.Accepted) {
+                    refreshUnpagedSends(result.eventIds)
+                    result.wireOutcome.await()
+                    refreshUnpagedSends(result.eventIds)
+                } else if (result is SendAcceptance.Rejected) {
                     val event =
-                        if (rejection.reason == SendRejectionReason.NOT_IN_CHANNEL) {
+                        if (result.reason == SendRejectionReason.NOT_IN_CHANNEL) {
                             ChatUiEvent.NotInChannel
                         } else {
                             ChatUiEvent.SendRejected
@@ -2880,6 +2897,7 @@ class ChatViewModel
         fun deleteFailed(message: MessageEntity) =
             viewModelScope.launch {
                 messageRepository.deleteMessage(message.id)
+                _unpagedSends.update { rows -> rows.filterNot { it.id == message.id } }
             }
 
         /** Re-join the current channel after a self-PART (local or reflected from a bouncer). */
@@ -2993,6 +3011,13 @@ class ChatViewModel
                                 acceptance
                             }
                         if (result is SendAcceptance.Accepted) {
+                            if (followNewest && result.committedRows.isNotEmpty()) {
+                                launch {
+                                    if (result.wireOutcome.await() != ImmediateWireAcceptance.ACCEPTED) {
+                                        refreshUnpagedSends(result.eventIds)
+                                    }
+                                }
+                            }
                             connectionManager.sendTyping(roomId, "done")
                         } else if (result is SendAcceptance.Rejected) {
                             val event =

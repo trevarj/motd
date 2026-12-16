@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -1112,6 +1113,49 @@ fun MessageList(
             contentPadding = timelineContentPadding,
             content = timelineContent,
         )
+    }
+}
+
+@Composable
+internal fun StartupOutgoingMessages(
+    rows: List<MessageEntity>,
+    networkId: Long?,
+    onRetry: (MessageEntity) -> Unit,
+    canRetry: (MessageEntity) -> Boolean,
+    onDelete: (MessageEntity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val formatTime = rememberMessageTimeFormatter()
+    val deleteTarget = remember { mutableStateOf<Long?>(null) }
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        reverseLayout = true,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        items(rows, key = { it.id }) { row ->
+            MessageBubble(
+                sender = row.sender,
+                text = row.ircFormattedText ?: row.text,
+                timeMs = row.serverTime,
+                formattedTime = formatTime(row.serverTime),
+                isSelf = true,
+                kind = row.kind,
+                showSender = false,
+                networkId = networkId,
+                failed = row.failed,
+                pending = row.pendingLabel != null,
+                modifier = Modifier.testTag(timelineMessageTag(row.msgid, row.id)),
+            )
+            if (row.failed) {
+                RetryRow(
+                    failed = true,
+                    messageId = row.id,
+                    deleteTarget = deleteTarget,
+                    onRetry = { onRetry(row) }.takeIf { canRetry(row) },
+                    onDelete = { onDelete(row) },
+                )
+            }
+        }
     }
 }
 

@@ -536,6 +536,9 @@ internal suspend fun completeDurableAcceptance(
 
 internal const val NOTIFICATION_REPLY_READY_TIMEOUT_MS = 5_000L
 
+private val IrcClientState.isStarting: Boolean
+    get() = this == IrcClientState.Connecting || this == IrcClientState.Registering
+
 internal fun retainNotificationReplyNetwork(
     inFlight: ConcurrentHashMap<Long, Int>,
     networkId: Long,
@@ -3284,7 +3287,10 @@ class ConnectionManagerImpl
                     return@sending SendAcceptance.Rejected(SendRejectionReason.NOT_IN_CHANNEL)
                 }
                 val client = notificationClient ?: clientFor(buffer.networkId)
-                val ready = client?.state?.value as? IrcClientState.Ready
+                val clientState = client?.state?.value
+                val ready = clientState as? IrcClientState.Ready
+                val startupClient =
+                    client.takeIf { notificationClient == null && scheduled == null && clientState?.isStarting == true }
                 val parentId: Long? = replyToEventId
                 val canonicalParent: MessageEntity? =
                     if (parentId != null) {
@@ -3388,10 +3394,23 @@ class ConnectionManagerImpl
                                 eventProcessor.failPendingEvents(eventIds)
                                 return@transition ImmediateWireAcceptance.FAILED
                             }
+                            val wireBuffer =
+                                if (startupClient == null) {
+                                    currentBuffer
+                                } else {
+                                    currentBuffer
+                                        ?.let { awaitStartupSendDestination(it, startupClient) }
+                                        ?.takeUnless { pinnedRecipientMatches?.invoke(it) == false }
+                                }
                             writeDurablePlan(
-                                buffer = currentBuffer ?: buffer,
+                                buffer = wireBuffer ?: buffer,
                                 client = client,
-                                ready = ready,
+                                ready =
+                                    if (startupClient == null) {
+                                        ready
+                                    } else {
+                                        wireBuffer?.let { startupClient.state.value as? IrcClientState.Ready }
+                                    },
                                 planned = planned,
                                 eventIds = eventIds,
                                 replyToMsgid = delivery.wireReplyToMsgid,
@@ -3494,6 +3513,48 @@ class ConnectionManagerImpl
                     )
                 }
             }
+
+        private fun IrcClient.hasJoinedTarget(
+            target: String,
+            joined: Set<String>,
+        ): Boolean {
+            val rules = isupport.identityRules
+            val normalizedTarget = rules.normalize(target)
+            return joined.any { rules.normalize(it) == normalizedTarget }
+        }
+
+        private suspend fun awaitStartupSendDestination(
+            buffer: BufferEntity,
+            client: IrcClient,
+        ): BufferEntity? {
+            if (buffer.type == BufferType.CHANNEL && (!buffer.joined || buffer.pendingCloseAt != null)) return null
+            if (!awaitStartupSendReady(buffer, client)) return null
+            return bufferDao.observeById(buffer.id)?.takeIf {
+                it.type != BufferType.CHANNEL ||
+                    (it.joined && it.pendingCloseAt == null && client.hasJoinedTarget(it.ircTarget, client.joinedChannels.value))
+            }
+        }
+
+        private suspend fun awaitStartupSendReady(
+            buffer: BufferEntity,
+            client: IrcClient,
+        ): Boolean {
+            if (clientFor(buffer.networkId) !== client) return false
+            return scope
+                .async(start = CoroutineStart.UNDISPATCHED) {
+                    withTimeoutOrNull(STARTUP_SEND_READY_TIMEOUT_MS) {
+                        val terminal =
+                            if (buffer.type == BufferType.CHANNEL) {
+                                combine(client.state, client.joinedChannels) { state, joined ->
+                                    state.takeUnless { it is IrcClientState.Ready && !client.hasJoinedTarget(buffer.ircTarget, joined) }
+                                }.first { it != null && !it.isStarting }
+                            } else {
+                                client.state.first { !it.isStarting }
+                            }
+                        terminal is IrcClientState.Ready
+                    } == true
+                }.await()
+        }
 
         private data class PlannedOutgoingChunk(
             val chunk: OutgoingMessageChunk,
@@ -4037,6 +4098,7 @@ class ConnectionManagerImpl
             const val WEBPUSH_CAP = "soju.im/webpush"
             const val READ_MARKER_RESPONSE_TIMEOUT_MS = 5_000L
             const val ECHO_TIMEOUT_MS = 30_000L
+            private const val STARTUP_SEND_READY_TIMEOUT_MS = 30_000L
             const val INVITE_READY_TIMEOUT_MS = 30_000L
             const val ROSTER_REQUEST_TIMEOUT_MS = 15_000L
             private const val SCHEDULED_ECHO_WAIT_MS = 3_000L
