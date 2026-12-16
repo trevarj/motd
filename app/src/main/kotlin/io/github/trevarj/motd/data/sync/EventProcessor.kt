@@ -24,7 +24,6 @@ import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkIdentityEntity
-import io.github.trevarj.motd.data.db.NetworkRole
 import io.github.trevarj.motd.data.db.ObservationOrigin
 import io.github.trevarj.motd.data.db.ReactionEntity
 import io.github.trevarj.motd.data.db.RoomAliasNamespace
@@ -4075,36 +4074,26 @@ class EventProcessor
             networkId: Long,
             e: IrcEvent.BouncerNetworkState,
         ) {
-            val root = networkDao.byId(networkId) ?: return
-            // Only the bouncer ROOT connection materializes child networks. A bound child is scoped to
-            // a single upstream network, but its soju connection still receives BOUNCER NETWORK
-            // notifications; handling them here would spawn duplicate children parented to the child
-            // itself, which cannot resolve a valid root to bind through and fail SASL 904 (#40).
-            if (root.role != NetworkRole.BOUNCER_ROOT) return
-            val existing = networkDao.childrenOf(root.id).firstOrNull { it.bouncerNetId == e.netId }
-            // "*" attrs (empty map) signals deletion of the child network.
-            if (e.attrs.isEmpty() && existing != null) {
-                val deleted = networkDao.deleteLocalTree(existing.id)
+            // Bound children receive NETWORK notifications too. Both queries require a real root
+            // and an already imported child; discovery is not local import intent (#40).
+            if (e.attrs.isEmpty()) {
+                val deleted =
+                    db.withTransaction {
+                        val childId = networkDao.bouncerChildId(networkId, e.netId) ?: return@withTransaction null
+                        networkDao.deleteLocalTree(childId)
+                    } ?: return
                 accountSettings?.clearFoolAccounts(deleted)
                 return
             }
-            if (e.attrs.isEmpty()) return
-            if (existing == null) {
-                // NETWORK notifications are discovery state, not local import intent. Explicit import
-                // paths create BOUNCER_CHILD rows; passive bouncer state only maintains existing rows.
-                return
-            } else {
-                // The row name is a local alias; Soju's name is the slash-SASL selector. Partial
-                // NETWORK notifications leave omitted attrs unchanged rather than using root
-                // defaults, which would restart an otherwise healthy bound actor.
-                networkDao.updateBouncerConnection(
-                    existing.id,
-                    e.attrs["host"] ?: existing.host,
-                    e.attrs["port"]?.toIntOrNull() ?: existing.port,
-                    e.attrs["nickname"] ?: existing.nick,
-                    e.attrs["name"]?.takeIf { it.isNotBlank() },
-                )
-            }
+
+            // The row name is a local alias; Soju's name is the slash-SASL selector. Omitted
+            // attributes must not replace the child's connection fields with root defaults.
+            val host = e.attrs["host"]
+            val port = e.attrs["port"]?.toIntOrNull()
+            val nick = e.attrs["nickname"]
+            val name = e.attrs["name"]?.takeIf { it.isNotBlank() }
+            if (host == null && port == null && nick == null && name == null) return
+            networkDao.updateBouncerConnection(networkId, e.netId, host, port, nick, name)
         }
 
         // -- server buffer --------------------------------------

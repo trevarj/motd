@@ -267,13 +267,19 @@ class PushInstanceCoordinatorTest {
 
         override suspend fun update(n: NetworkEntity) = Unit
 
+        override suspend fun bouncerChildId(
+            rootId: Long,
+            netId: String,
+        ): Long? = error("Unexpected bouncer notification during push registration")
+
         override suspend fun updateBouncerConnection(
-            id: Long,
-            host: String,
-            port: Int,
-            nick: String,
+            rootId: Long,
+            netId: String,
+            host: String?,
+            port: Int?,
+            nick: String?,
             bouncerNetworkName: String?,
-        ) = Unit
+        ): Int = error("Unexpected bouncer notification during push registration")
 
         override suspend fun childrenOf(rootId: Long): List<NetworkEntity> = emptyList()
 

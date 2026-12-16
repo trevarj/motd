@@ -826,6 +826,42 @@ class AllMigrationsTest {
             }
         }
 
+    @Test
+    fun migrateVersion65ToCurrent_preservesDuplicateMirrorsAndUpdatesOnlyTheOldest() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            legacyHelper = openExportedDatabase(context, 65)
+            legacyHelper!!.writableDatabase.execSQL(
+                """INSERT INTO networks
+                    (id,name,role,parentId,bouncerNetId,bouncerNetworkName,host,port,tls,nick,username,realname,
+                     saslMechanism,autoConnect,ordering,restoreAutoConnect,hiddenLocally)
+                    VALUES (1,'Soju','BOUNCER_ROOT',NULL,NULL,NULL,'bnc.example',6697,1,'me','me','Me','NONE',1,0,0,0),
+                           (3,'Second','BOUNCER_CHILD',1,'42','Other','irc.two',6697,1,'two','me','Me','NONE',1,1,0,0),
+                           (2,'First','BOUNCER_CHILD',1,'42',NULL,'irc.one',6698,1,'one','me','Me','NONE',1,2,0,1)""",
+            )
+            legacyHelper!!.close()
+            legacyHelper = null
+
+            val migrated = Room.databaseBuilder(context, MotdDatabase::class.java, DB_NAME).addMigrations(*ALL_MIGRATIONS).build()
+            try {
+                val dao = migrated.networkDao()
+                val first = requireNotNull(dao.byId(2))
+                val second = requireNotNull(dao.byId(3))
+                assertEquals("First", first.name)
+                assertTrue(first.hiddenLocally)
+                assertNull(first.bouncerNetworkName)
+                assertEquals("Second", second.name)
+                assertEquals("Other", second.bouncerNetworkName)
+                assertEquals(2L, dao.bouncerChildId(1, "42"))
+                assertEquals(1, dao.updateBouncerConnection(1, "42", null, null, null, "First"))
+                assertEquals(0, dao.updateBouncerConnection(1, "42", "irc.one", 6698, "one", "First"))
+                assertEquals(first.copy(bouncerNetworkName = "First"), dao.byId(2))
+                assertEquals(second, dao.byId(3))
+            } finally {
+                migrated.close()
+            }
+        }
+
     private fun openExportedDatabase(
         context: Context,
         version: Int,
@@ -856,6 +892,6 @@ class AllMigrationsTest {
         const val DB_NAME = "all-migrations-test.db"
 
         /** Mirrors the CLASS-retained `@Database` version for the migrated database check. */
-        const val DECLARED_VERSION = 65
+        const val DECLARED_VERSION = 66
     }
 }

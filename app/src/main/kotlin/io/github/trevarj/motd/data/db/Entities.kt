@@ -103,7 +103,10 @@ enum class DccTransferState {
     REMOVED,
 }
 
-@Entity(tableName = "networks")
+@Entity(
+    tableName = "networks",
+    indices = [Index(value = ["parentId", "bouncerNetId"])],
+)
 data class NetworkEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,

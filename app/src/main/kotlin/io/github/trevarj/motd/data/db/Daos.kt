@@ -216,6 +216,13 @@ private fun searchKeyIn(
     value: String,
 ): String = "instr($packedKeys, ',' || hex($value) || ',') > 0"
 
+private const val BOUNCER_CHILD_ID =
+    """SELECT child.id FROM networks child
+       JOIN networks root ON root.id = child.parentId
+       WHERE child.parentId = :rootId AND child.bouncerNetId = :netId
+         AND root.role = 'BOUNCER_ROOT' AND child.role = 'BOUNCER_CHILD'
+       ORDER BY child.id LIMIT 1"""
+
 // Room is the authoritative boundary for fixed persistence queries. Prefer typed entity or
 // projection methods here; keep raw SQL at callers only when predicates are genuinely dynamic.
 
@@ -322,19 +329,32 @@ interface NetworkDao {
         full.forEachIndexed { index, id -> setOrdering(id, index) }
     }
 
+    @Query(BOUNCER_CHILD_ID)
+    suspend fun bouncerChildId(
+        rootId: Long,
+        netId: String,
+    ): Long?
+
     @Query(
         """UPDATE networks
-           SET host = :host, port = :port, nick = :nick,
+           SET host = COALESCE(:host, host),
+               port = COALESCE(:port, port),
+               nick = COALESCE(:nick, nick),
                bouncerNetworkName = COALESCE(:bouncerNetworkName, bouncerNetworkName)
-           WHERE id = :id""",
+           WHERE id = ($BOUNCER_CHILD_ID)
+             AND ((:host IS NOT NULL AND host IS NOT :host)
+               OR (:port IS NOT NULL AND port IS NOT :port)
+               OR (:nick IS NOT NULL AND nick IS NOT :nick)
+               OR (:bouncerNetworkName IS NOT NULL AND bouncerNetworkName IS NOT :bouncerNetworkName))""",
     )
     suspend fun updateBouncerConnection(
-        id: Long,
-        host: String,
-        port: Int,
-        nick: String,
+        rootId: Long,
+        netId: String,
+        host: String?,
+        port: Int?,
+        nick: String?,
         bouncerNetworkName: String?,
-    )
+    ): Int
 
     @Query("SELECT * FROM networks WHERE parentId = :rootId")
     suspend fun childrenOf(rootId: Long): List<NetworkEntity>

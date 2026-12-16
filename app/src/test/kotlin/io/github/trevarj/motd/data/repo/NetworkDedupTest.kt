@@ -122,15 +122,19 @@ class NetworkDedupTest {
             rows[n.id] = n
         }
 
+        override suspend fun bouncerChildId(
+            rootId: Long,
+            netId: String,
+        ): Long? = error("Unexpected bouncer notification during local network editing")
+
         override suspend fun updateBouncerConnection(
-            id: Long,
-            host: String,
-            port: Int,
-            nick: String,
+            rootId: Long,
+            netId: String,
+            host: String?,
+            port: Int?,
+            nick: String?,
             bouncerNetworkName: String?,
-        ) {
-            rows[id]?.let { rows[id] = it.copy(host = host, port = port, nick = nick, bouncerNetworkName = bouncerNetworkName ?: it.bouncerNetworkName) }
-        }
+        ): Int = error("Unexpected bouncer notification during local network editing")
     }
 
     private class RecordingEnrollmentCleanup : InviteEnrollmentCleanup {

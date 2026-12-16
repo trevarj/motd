@@ -47,7 +47,7 @@ import io.github.trevarj.motd.data.saved.SavedMessagesDao
         MemberEntity::class,
         DccTransferEntity::class,
     ],
-    version = 65,
+    version = 66,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -1371,6 +1371,13 @@ val MIGRATION_64_65 =
         }
     }
 
+val MIGRATION_65_66 =
+    object : Migration(65, 66) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE INDEX index_networks_parentId_bouncerNetId ON networks(parentId, bouncerNetId)")
+        }
+    }
+
 /**
  * The complete registered upgrade path, single-sourced so the runtime builder (DbModule) and the
  * migration tests cannot drift apart.
@@ -1448,6 +1455,7 @@ val ALL_MIGRATIONS: Array<Migration> =
         MIGRATION_62_63,
         MIGRATION_63_64,
         MIGRATION_64_65,
+        MIGRATION_65_66,
     )
 
 private fun legacyReactionNormalizedSender(column: String): String = "replace(replace(replace(replace(lower($column), '[', '{'), ']', '}'), '\\', '|'), '~', '^')"

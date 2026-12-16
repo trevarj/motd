@@ -55,6 +55,7 @@ import io.github.trevarj.motd.irc.proto.Prefix
 import io.github.trevarj.motd.push.PushEventHandler
 import io.github.trevarj.motd.push.WebPushCrypto
 import io.github.trevarj.motd.push.launchUnifiedPushBroadcast
+import io.github.trevarj.motd.service.networkFingerprint
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -4729,9 +4730,9 @@ class EventProcessorTest {
             processor.process(rootId, IrcEvent.BouncerNetworkState("42", mapOf("name" to "OFTC renamed")))
             val updatedChild = db.networkDao().childrenOf(rootId).single()
             val retainedRoom = db.bufferDao().byName(updatedChild.id, "#layout")
-            assertEquals(child.id, updatedChild.id)
-            assertEquals("Work IRC", updatedChild.name)
-            assertEquals("OFTC renamed", updatedChild.bouncerNetworkName)
+            val root = db.networkDao().byId(rootId)!!
+            assertEquals(child.copy(bouncerNetworkName = "OFTC renamed"), updatedChild)
+            assertNotEquals(networkFingerprint(child, root), networkFingerprint(updatedChild, root))
             assertEquals(originalRoom.id, retainedRoom?.id)
             assertEquals(LayoutDensity.COMPACT, retainedRoom?.layoutDensityOverride)
             assertEquals(originalMessage.id, pagingList(originalRoom.id).single().id)
@@ -4779,17 +4780,80 @@ class EventProcessorTest {
                 ),
             )
 
+            val child = db.networkDao().childrenOf(rootId).single()
+            val sql = db.openHelper.writableDatabase
+            sql.execSQL("CREATE TABLE network_updates (networkId INTEGER NOT NULL)")
+            sql.execSQL(
+                """CREATE TRIGGER record_network_update AFTER UPDATE ON networks
+                   BEGIN INSERT INTO network_updates VALUES (NEW.id); END""",
+            )
+
+            fun updatedIds() =
+                sql.query("SELECT networkId FROM network_updates").use { cursor ->
+                    buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) }
+                }
+
             // Soju's later NETWORK notifications may omit unchanged attrs. They must not replace the
             // child endpoint/nick with root defaults, which would churn the child's fingerprint.
-            for (attrs in listOf(mapOf("state" to "connected"), mapOf("name" to " \t"))) {
+            val full = mapOf("host" to "irc.oftc.net", "port" to "6698", "nickname" to "childNick", "name" to "OFTC")
+            for (attrs in listOf(full, mapOf("state" to "connected"), mapOf("name" to " \t", "port" to "invalid"))) {
                 processor.process(rootId, IrcEvent.BouncerNetworkState("42", attrs))
-
-                val child = db.networkDao().childrenOf(rootId).single()
-                assertEquals("irc.oftc.net", child.host)
-                assertEquals(6698, child.port)
-                assertEquals("childNick", child.nick)
-                assertEquals("OFTC", child.bouncerNetworkName)
+                assertEquals(child, db.networkDao().childrenOf(rootId).single())
+                assertEquals(emptyList<Long>(), updatedIds())
             }
+
+            val rename = IrcEvent.BouncerNetworkState("42", mapOf("name" to "OFTC new", "port" to "invalid"))
+            processor.process(rootId, rename)
+            processor.process(rootId, rename)
+            val renamed = child.copy(bouncerNetworkName = "OFTC new")
+            assertEquals(renamed, db.networkDao().byId(child.id))
+            assertEquals(listOf(child.id), updatedIds())
+
+            processor.process(rootId, IrcEvent.BouncerNetworkState("42", mapOf("host" to "")))
+            assertEquals(renamed.copy(host = ""), db.networkDao().byId(child.id))
+            processor.process(rootId, IrcEvent.BouncerNetworkState("42", mapOf("nickname" to "", "name" to " ")))
+            assertEquals(renamed.copy(host = "", nick = ""), db.networkDao().byId(child.id))
+            processor.process(rootId, IrcEvent.BouncerNetworkState("42", mapOf("port" to "7000")))
+            assertEquals(renamed.copy(host = "", nick = "", port = 7000), db.networkDao().byId(child.id))
+        }
+
+    @Test
+    fun bouncerNetworkState_scopesRenameAndDeleteToTheRootsImportedChildEvenWhenHidden() =
+        runTest {
+            makeBouncerRoot()
+            val dao = db.networkDao()
+            val root = dao.byId(networkId)!!
+            val otherRootId = dao.insert(root.copy(id = 0, name = "Other root"))
+            val child =
+                root.copy(
+                    id = 0,
+                    name = "Local alias",
+                    role = NetworkRole.BOUNCER_CHILD,
+                    parentId = networkId,
+                    bouncerNetId = "42",
+                    hiddenLocally = true,
+                )
+            val otherChildId = dao.insert(child.copy(parentId = otherRootId))
+            dao.insert(child.copy(parentId = otherChildId))
+            dao.insert(child.copy(role = NetworkRole.DIRECT))
+            dao.insert(child.copy(bouncerNetId = "042"))
+            val childId = dao.insert(child)
+            val before = dao.allNow().associateBy { it.id }
+            val rename = IrcEvent.BouncerNetworkState("42", mapOf("name" to "New selector"))
+            val delete = IrcEvent.BouncerNetworkState("42", emptyMap())
+
+            processor.process(otherChildId, rename)
+            processor.process(otherChildId, delete)
+            assertEquals(before, dao.allNow().associateBy { it.id })
+
+            processor.process(networkId, rename)
+            val renamed = child.copy(id = childId, bouncerNetworkName = "New selector")
+            assertEquals(before + (childId to renamed), dao.allNow().associateBy { it.id })
+
+            processor.process(networkId, delete)
+            processor.process(networkId, delete)
+            processor.process(networkId, rename)
+            assertEquals(before - childId, dao.allNow().associateBy { it.id })
         }
 
     // --- Round 5: server buffer routing ---
