@@ -1,0 +1,5 @@
+- Find network, Soju, chat, appearance, privacy and notification controls in clearer Settings menus.
+- Configure dictation, voice transcription and AI editing separately. Try optional multilingual Nemotron dictation and device-filtered Whisper downloads.
+- Catch up on recent IRC history sooner after reconnecting and load older gaps on demand.
+- Fix registration on some ZNC servers and remove a round trip from Soju uploads.
+- Reduce background lag probes while keeping connection checks.
