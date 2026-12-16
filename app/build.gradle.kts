@@ -602,6 +602,8 @@ dependencies {
     implementation(libs.room.ktx)
     implementation(libs.room.paging)
     ksp(libs.room.compiler)
+    add("historybenchImplementation", libs.sqlite.bundled)
+    add("historybenchImplementation", libs.sqlite.framework)
     implementation(libs.paging.runtime)
     implementation(libs.paging.compose)
     implementation(libs.datastore.preferences)

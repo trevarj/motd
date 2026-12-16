@@ -92,7 +92,7 @@ def verify_rooms(proof, corpus, burst, initial=None):
     return rooms
 
 
-def summarize(proof, trace, start, stop, child, rooms):
+def summarize(proof, trace, start, stop, child, rooms, include_sqlite=False):
     offset = proof["clockUtcMs"] - proof["clockElapsedMs"]
     logs = []
     for line in trace.splitlines():
@@ -143,7 +143,7 @@ def summarize(proof, trace, start, stop, child, rooms):
         return [max(0, low - start_uncertainty_ms), high]
 
     boundary_count = sum(room["gaps"] == f"{room['readTime']}:{room['readTime']}:1" for room in rooms.values())
-    return {
+    summary = {
         "launchT0ElapsedMs": start,
         "launchClockQuantumMs": LAUNCH_CLOCK_QUANTUM_MS,
         "launcherCommandReturnedAfterMs": stop - start,
@@ -171,6 +171,62 @@ def summarize(proof, trace, start, stop, child, rooms):
         "observedChildWatermarkUtcMs": next(iter(rooms.values()))["watermark"],
         "newestFixtureRowUtcMs": max(room["newest"] for room in rooms.values()),
     }
+    if include_sqlite:
+        launch_us = start * 1000
+        cold_start_us = max(start, proof["processStartMs"]) * 1000
+        transactions = [
+            fields for _, fields in events("page_transaction_committed")
+            if fields.get("component") == "history" and int(fields["started_elapsed_us"]) >= cold_start_us
+        ]
+        require(len(transactions) == len(rooms),
+                f"Expected {len(rooms)} cold child LATEST transactions, got {len(transactions)}")
+        channels_by_target = {hashlib.sha256(f"#history-{ch:02}".encode()).hexdigest()[:16]: ch for ch in rooms}
+        require({fields.get("target_fp") for fields in transactions} == channels_by_target.keys(),
+                "Cold child LATEST transactions do not cover the exact fixture rooms")
+        sync_seq = int(sync[0][1]["seq"])
+        overflow_seq = int(wave_two[0][1]["seq"]) if wave_two else None
+        samples = []
+        for fields in transactions:
+            channel = channels_by_target[fields["target_fp"]]
+            seq = int(fields["seq"])
+            require(seq > sync_seq and (overflow_seq is None or (seq < overflow_seq) == (channel in visible_channels)),
+                    f"Room {channel}: LATEST transaction was outside its catch-up phase")
+            primary_count = int(fields["primary_count"])
+            elapsed_us = int(fields["elapsed_us"])
+            require(primary_count == min(len(rooms[channel]["rows"]), 50) and elapsed_us >= 0,
+                    f"Room {channel}: invalid LATEST transaction sample")
+            samples.append({
+                "channel": channel,
+                "primaryCount": primary_count,
+                "startedAfterLaunchUs": int(fields["started_elapsed_us"]) - launch_us,
+                "elapsedUs": elapsed_us,
+            })
+        summary["roomLatestPageTransactions"] = sorted(samples, key=lambda sample: sample["startedAfterLaunchUs"])
+    return summary
+
+
+def verify_sqlite(proof, channels):
+    require(proof.get("rooms") == channels, "SQLite snapshot has the wrong fixture room count")
+    paging_samples = proof.get("pagingRefreshSamplesUs")
+    require(isinstance(paging_samples, list) and len(paging_samples) == channels and
+            all(type(value) is int and value >= 0 for value in paging_samples),
+            "Expected one settled Room Paging refresh sample per channel")
+    for name in ("platform", "bundled"):
+        engine = proof.get(name)
+        require(isinstance(engine, dict) and
+                isinstance(engine.get("sqliteVersion"), str) and engine["sqliteVersion"] and
+                isinstance(engine.get("sqliteSourceId"), str) and engine["sqliteSourceId"] and
+                isinstance(engine.get("compileOptions"), list),
+                f"Missing {name} SQLite engine identity")
+        require(engine.get("journalMode") == "wal" and engine.get("synchronous") == 1 and
+                engine.get("foreignKeys") == 1 and engine.get("walAutoCheckpointPages") == 1000,
+                f"Unexpected {name} SQLite writer settings")
+    reports = proof.get("proof", {})
+    for workload in ("recent", "boundaries", "fts", "committedAppend"):
+        result = reports.get(workload, {})
+        require(type(result.get("rows")) is int and result["rows"] > 0 and
+                re.fullmatch(r"[a-f0-9]{1,16}", result.get("checksum", "")),
+                f"Missing shared SQLite row proof for {workload}")
 
 
 def aapt2(override):
@@ -315,15 +371,30 @@ def experiment(args):
         t0, returned = (round(float(re.search(rf"^{key}=(\d+\.\d+)$", raw_launch, re.M)[1]) * 1000) for key in ("t0", "returned"))
         require("Error" not in raw_launch and "Warning" not in raw_launch, "Normal launcher did not cold-start the device app")
         pid = shell("sh", "-c", f"for i in 1 2 3 4 5 6 7 8 9 10; do pidof {PACKAGE} && exit; sleep .1; done; exit 32")
-        proof = provider("measure", child=child, channels=args.channels, burst=args.messages, mode=args.mode, pid=int(pid))
-        trace = shell("content", "read", "--uri", PROVIDER + "/diagnostics")
-        (output / "diagnostics.txt").write_text(trace + "\n")
-        require(shell("pidof", PACKAGE) == pid and proof["processStartMs"] >= t0, "Startup process was not the normally launched cold process")
-        diagnostics_mode = proof.get("diagnosticsMode", "full")
-        require(diagnostics_mode == args.diagnostics, "Requested diagnostics mode did not persist across force-stop")
-        require(proof["lastObservedMs"] is not None, "Timed out with incomplete durable coverage; partial samples are in measure.json")
-        rooms = verify_rooms(proof, frozen, args.messages, seed)
-        summary = summarize(proof, trace, t0, returned, child, rooms)
+        proof_args = dict(child=child, channels=args.channels, burst=args.messages, mode=args.mode, pid=int(pid))
+        proof = provider("measure", **proof_args)
+
+        def diagnostics():
+            journal = shell("content", "read", "--uri", PROVIDER + "/diagnostics")
+            (output / "diagnostics.txt").write_text(journal + "\n")
+            return journal
+
+        if not args.sqlite:
+            trace = diagnostics()
+        try:
+            require(shell("pidof", PACKAGE) == pid and proof["processStartMs"] >= t0, "Startup process was not the normally launched cold process")
+            diagnostics_mode = proof.get("diagnosticsMode", "full")
+            require(diagnostics_mode == args.diagnostics, "Requested diagnostics mode did not persist across force-stop")
+            require(proof["lastObservedMs"] is not None, "Timed out with incomplete durable coverage; partial samples are in measure.json")
+            rooms = verify_rooms(proof, frozen, args.messages, seed)
+            if args.sqlite:
+                sqlite = provider("sqlite", **proof_args)
+        finally:
+            if args.sqlite:
+                trace = diagnostics()
+        if args.sqlite:
+            verify_sqlite(sqlite, args.channels)
+        summary = summarize(proof, trace, t0, returned, child, rooms, include_sqlite=args.sqlite)
         summary["case"] = [args.channels, args.messages, args.mode]
         summary["abi"] = abi
         summary["sdk"] = sdk
@@ -378,6 +449,7 @@ def main():
     parser.add_argument("--mode", default="balanced", choices=("balanced",))
     parser.add_argument("--diagnostics", default="full", choices=DIAGNOSTICS_MODES,
                         help="full logging (default, including stock APKs) or benchmark landmarks only")
+    parser.add_argument("--sqlite", action="store_true", help="compare platform and bundled SQLite after exact startup proof")
     parser.add_argument("--baseline", type=Path, help="optional matched baseline summary.json; different diagnostics modes require identical APKs")
     parser.add_argument("--aapt2", help="Android SDK aapt2 for validating APK package and ABI")
     parser.add_argument("--soju-port", default=19697, type=int)

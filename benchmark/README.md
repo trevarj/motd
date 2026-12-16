@@ -195,6 +195,28 @@ sampling. None of these are first-visible UI, frame or TLS latency measurements.
 single eligible pair. Overlap is inconclusive; a slower non-overlapping pair is a
 measurement, not a harness failure or a CI threshold.
 
+### Optional SQLite comparison
+
+On a physical phone, add `--sqlite` to either case with a historybench APK that supports it.
+After the ordinary timed launch and exact Room snapshot proof, the runner saves `sqlite.json`
+and exports the final diagnostic journal. The raw comparison uses identical private copies
+of one settled database snapshot with the platform and bundled SQLite drivers. It checks
+matching results for recent-page reads, room boundaries, FTS searches and a synthetic history
+page commit. The report includes both engine versions, source IDs, selected compile options,
+writer settings and repeated timings. These are warmed, single-connection driver workloads,
+not two versions of the app running Room.
+
+The app still uses platform SQLite through Room. `summary.json` adds
+`roomLatestPageTransactions`, one elapsed-time sample per cold child LATEST page (12 or 14).
+Each sample includes the count of primary messages returned by the server, not just newly
+inserted rows. The interval starts after the per-network writer lock is acquired and includes
+Room/coroutine wait, Kotlin ingestion and commit; it is not pure SQL time. Launch-relative
+offsets still inherit the launch clock's 10 ms uncertainty. Separately, `sqlite.json` includes
+`pagingRefreshSamplesUs` from one actual local Room `PagingSource` refresh per settled room,
+outside startup. These are not remote history, UI rendering or bundled Room timings. A move
+to the bundled driver for Room would require separately porting its legacy migrations,
+callbacks, open-helper and transaction APIs.
+
 ## Running on a device farm
 
 Build both APKs (`:app:assembleBenchmark :benchmark:assembleBenchmark`) and run the

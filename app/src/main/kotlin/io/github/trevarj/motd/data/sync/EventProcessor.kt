@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.data.sync
 
+import android.os.SystemClock
 import androidx.room.withTransaction
+import io.github.trevarj.motd.BuildConfig
 import io.github.trevarj.motd.avatar.validateAvatarUrl
 import io.github.trevarj.motd.bouncer.isBouncerConsole
 import io.github.trevarj.motd.bouncer.redactBouncerServCommand
@@ -1795,6 +1797,16 @@ class EventProcessor
             val invalidations = mutableListOf<Pair<RoomId, TimelineEventId>>()
             val persisted =
                 sequencer.withNetwork(networkId) {
+                    val transactionStartedNs =
+                        if (
+                            BuildConfig.BUILD_TYPE == "historybench" &&
+                            request.subcommand == ChatHistoryRequest.Subcommand.LATEST &&
+                            diagnostics.enabled.value
+                        ) {
+                            SystemClock.elapsedRealtimeNanos()
+                        } else {
+                            0L
+                        }
                     val persisted =
                         db.withTransaction {
                             persistHistoryPageInTransaction(
@@ -1807,6 +1819,18 @@ class EventProcessor
                                 preserveUnread,
                             )
                         }
+                    if (BuildConfig.BUILD_TYPE == "historybench" && transactionStartedNs != 0L) {
+                        val elapsedUs = (SystemClock.elapsedRealtimeNanos() - transactionStartedNs) / 1_000
+                        diagnostics.record("history", "page_transaction_committed") {
+                            mapOf(
+                                "network_id" to networkId,
+                                "primary_count" to response.primaryMessageCount,
+                                "started_elapsed_us" to transactionStartedNs / 1_000,
+                                "elapsed_us" to elapsedUs,
+                                "target_fp" to diagnostics.fingerprint(request.target),
+                            )
+                        }
+                    }
                     bufferStore.drainCommittedRoomMerges()
                     persisted
                 }

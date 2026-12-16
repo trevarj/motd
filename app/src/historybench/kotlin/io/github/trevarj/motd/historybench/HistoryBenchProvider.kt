@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
+import androidx.paging.PagingSource
 import androidx.sqlite.db.SimpleSQLiteQuery
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -21,7 +22,10 @@ import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.prefs.CertTrustStore
 import io.github.trevarj.motd.data.prefs.HistorySyncMode
 import io.github.trevarj.motd.data.prefs.SettingsRepository
+import io.github.trevarj.motd.data.repo.MESSAGE_PAGING_CONFIG
 import io.github.trevarj.motd.data.repo.NetworkRepository
+import io.github.trevarj.motd.data.visibility.MessageVisibilitySpec
+import io.github.trevarj.motd.data.visibility.messagePagingQuery
 import io.github.trevarj.motd.diagnostics.FileDiagnosticLogger
 import io.github.trevarj.motd.irc.client.HistoryAvailability
 import io.github.trevarj.motd.service.ConnectionManager
@@ -33,6 +37,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.file.Files
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -68,6 +74,7 @@ class HistoryBenchProvider : ContentProvider() {
                     "setup" -> setup(seams, args)
                     "anchors" -> anchors(app, seams, args)
                     "measure" -> measure(app, seams, args)
+                    "sqlite" -> sqlite(app, args)
                     else -> error("Unknown history benchmark operation")
                 }
             }
@@ -290,6 +297,60 @@ class HistoryBenchProvider : ContentProvider() {
             .put("clockElapsedMs", elapsed)
             .put("clockUtcMs", utc)
             .put("rooms", JSONArray(rooms.map(RoomProof::json)))
+    }
+
+    private suspend fun sqlite(
+        app: MotdApplication,
+        args: Bundle,
+    ): JSONObject {
+        requireBalanced(args)
+        check(Process.myPid() == args.getInt("pid")) { "Startup process exited before the SQLite comparison" }
+        val channels = fixtureChannels(args)
+        val burst = args.getInt("burst").also { require(it == if (channels == 12) 40 else 120) }
+        val rooms = exactSnapshot(app, fixtureChild(args))
+        check(rooms.size == channels && rooms.all { it.rows.size == minOf(burst, 50) + 1 }) {
+            "The SQLite comparison requires a complete history fixture"
+        }
+
+        val dao = app.database.messageDao()
+        val refresh =
+            PagingSource.LoadParams.Refresh<Int>(
+                key = null,
+                loadSize = MESSAGE_PAGING_CONFIG.initialLoadSize,
+                placeholdersEnabled = MESSAGE_PAGING_CONFIG.enablePlaceholders,
+            )
+        val pagingSamples = JSONArray()
+        for (room in rooms) {
+            val source = dao.pagingSource(messagePagingQuery(room.id, MessageVisibilitySpec()))
+            try {
+                val start = SystemClock.elapsedRealtimeNanos()
+                val result = source.load(refresh)
+                val elapsed = SystemClock.elapsedRealtimeNanos() - start
+                val page =
+                    when (result) {
+                        is PagingSource.LoadResult.Page -> result
+                        is PagingSource.LoadResult.Error -> throw result.throwable
+                        is PagingSource.LoadResult.Invalid -> error("Room ${room.channel} invalidated its measured refresh")
+                    }
+                val loadedIds = page.data.mapTo(mutableSetOf()) { it.id }
+                check(room.rows.all { it.id in loadedIds }) { "Paging did not load the verified fixture rows for room ${room.channel}" }
+                pagingSamples.put(elapsed / 1_000)
+            } finally {
+                source.invalidate()
+            }
+        }
+
+        val workDir = Files.createTempDirectory(app.cacheDir.toPath(), "sqlite-compare-").toFile()
+        return try {
+            val snapshot = File(workDir, "history.sqlite")
+            app.database.openHelper.writableDatabase
+                .execSQL("VACUUM INTO ?", arrayOf(snapshot.absolutePath))
+            compareHistorySqlite(snapshot, workDir)
+                .put("pagingRefreshSamplesUs", pagingSamples)
+                .put("pagingInitialLoadSize", refresh.loadSize)
+        } finally {
+            check(workDir.deleteRecursively()) { "Could not remove the SQLite fixture copies" }
+        }
     }
 
     private data class Progress(
