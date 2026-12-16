@@ -3,6 +3,7 @@ package io.github.trevarj.motd.service
 import io.github.trevarj.motd.data.db.BufferDao
 import io.github.trevarj.motd.data.db.MessageDao
 import io.github.trevarj.motd.data.db.MotdDatabase
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,6 +34,26 @@ class ReadMarkerRepository
             bufferDao
                 .storedReadMarkers(networkId)
                 .map { BufferReadMarker(it.bufferId, it.target, it.timestamp, it.eventId) }
+
+        internal suspend fun awaitReadMarkerFloors(
+            pending: MutableMap<Long, Long>,
+            ownsConnection: () -> Boolean,
+        ) {
+            while (pending.isNotEmpty() && ownsConnection()) {
+                val ids = pending.keys.take(900)
+                val remainingAfterChunk = pending.size - ids.size
+                bufferDao.observeReadMarkerProgress(ids).first { rows ->
+                    if (!ownsConnection()) return@first true
+                    for (row in rows) {
+                        val floor = pending[row.bufferId] ?: continue
+                        if ((row.readMarkerTime ?: continue) >= floor && (row.localReadAnchorTime ?: continue) >= floor) {
+                            pending.remove(row.bufferId)
+                        }
+                    }
+                    pending.size == remainingAfterChunk
+                }
+            }
+        }
     }
 
 interface ReadMarkerSnapshotter {

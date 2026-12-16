@@ -813,6 +813,14 @@ interface BufferDao {
     )
     suspend fun storedReadMarkers(networkId: Long): List<BufferReadMarkerRow>
 
+    @Query(
+        """SELECT requested.id AS bufferId, canonical.readMarkerTime, canonical.localReadAnchorTime
+           FROM buffers requested
+           JOIN buffers canonical ON canonical.id = COALESCE(requested.redirectToRoomId, requested.id)
+           WHERE requested.id IN (:bufferIds)""",
+    )
+    fun observeReadMarkerProgress(bufferIds: List<Long>): Flow<List<ReadMarkerProgressRow>>
+
     @Insert
     suspend fun insert(b: BufferEntity): Long
 
@@ -1575,6 +1583,12 @@ data class NetworkBufferToolRow(
     val displayName: String,
     val type: BufferType,
     val muted: Boolean,
+)
+
+data class ReadMarkerProgressRow(
+    val bufferId: Long,
+    val readMarkerTime: Long?,
+    val localReadAnchorTime: Long?,
 )
 
 data class BufferReadMarkerRow(

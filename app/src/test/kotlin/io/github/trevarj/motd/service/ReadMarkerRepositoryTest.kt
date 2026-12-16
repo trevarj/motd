@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.service
 
+import androidx.room.withTransaction
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
@@ -7,16 +8,19 @@ import io.github.trevarj.motd.data.db.buffer
 import io.github.trevarj.motd.data.db.inMemoryDb
 import io.github.trevarj.motd.data.db.message
 import io.github.trevarj.motd.data.db.network
-import io.github.trevarj.motd.irc.event.IrcEvent
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ReadMarkerRepositoryTest {
     private lateinit var db: MotdDatabase
@@ -26,7 +30,7 @@ class ReadMarkerRepositoryTest {
     @Before
     fun setUp() =
         runTest {
-            db = inMemoryDb()
+            db = inMemoryDb(directCommit = true)
             repository = ReadMarkerRepository(db)
             networkId = db.networkDao().insert(network())
         }
@@ -136,43 +140,66 @@ class ReadMarkerRepositoryTest {
         }
 
     @Test
-    fun `sync requests set durable markers and fetch unset markers`() {
-        val requests =
-            readMarkerSyncRequests(
-                listOf(
-                    BufferReadMarker(1, "#motd", 123),
-                    BufferReadMarker(2, "alice", null),
-                ),
-            )
+    fun `settlement waits for both durable fields to advance independently for each room`() =
+        runTest {
+            val dao = db.bufferDao()
+            val one = dao.insert(buffer(networkId, "#one"))
+            val two = dao.insert(buffer(networkId, "#two"))
+            val settlement = async { repository.awaitReadMarkerFloors(mutableMapOf(one to 100L, two to 200L)) { true } }
+            runCurrent()
 
-        assertEquals(
-            listOf(
-                ReadMarkerSyncRequest(1, "#motd", 123),
-                ReadMarkerSyncRequest(2, "alice", null),
-            ),
-            requests,
-        )
-    }
+            dao.advanceReadMarker(one, 110)
+            dao.advanceLocalReadAnchor(two, 200, 0)
+            runCurrent()
+            assertFalse(settlement.isCompleted)
+
+            dao.advanceLocalReadAnchor(one, 100, 0)
+            dao.advanceReadMarker(two, 199)
+            runCurrent()
+            assertFalse(settlement.isCompleted)
+
+            dao.advanceReadMarker(two, 200)
+            settlement.await()
+        }
 
     @Test
-    fun `marker waiter subscribes before request and selects matching target`() =
+    fun `a redirected request follows its canonical marker and anchor during settlement`() =
         runTest {
-            val events = MutableSharedFlow<IrcEvent>()
-            var requested = false
+            val dao = db.bufferDao()
+            val requested = buffer(networkId, "former", BufferType.QUERY)
+            val former = dao.insert(requested)
+            val winner = dao.insert(buffer(networkId, "current", BufferType.QUERY, readMarkerTime = 99))
+            val settlement = async { repository.awaitReadMarkerFloors(mutableMapOf(former to 100L)) { true } }
+            runCurrent()
 
-            val response =
-                awaitReadMarkerResponse(
-                    events = events,
-                    target = "#motd",
-                    normalize = String::lowercase,
-                    timeoutMs = 1_000,
-                ) {
-                    requested = true
-                    events.emit(IrcEvent.ReadMarker("#other", 50))
-                    events.emit(IrcEvent.ReadMarker("#motd", 100))
+            dao.update(requested.copy(id = former, redirectToRoomId = winner))
+            dao.advanceReadMarker(winner, 100)
+            runCurrent()
+            assertFalse(settlement.isCompleted)
+
+            dao.advanceLocalReadAnchor(winner, 101, 0)
+            settlement.await()
+        }
+
+    @Test
+    fun `settlement beyond SQLite bind limits still waits for the last room`() =
+        runTest {
+            val dao = db.bufferDao()
+            val floors = mutableMapOf<Long, Long>()
+            db.withTransaction {
+                repeat(1_000) {
+                    val id = dao.insert(buffer(networkId, "#room$it", readMarkerTime = 100))
+                    floors[id] = 100L
                 }
+            }
+            val last = dao.insert(buffer(networkId, "#last", readMarkerTime = 100))
+            floors[last] = 101L
+            val settlement = async { repository.awaitReadMarkerFloors(floors) { true } }
+            runCurrent()
+            assertFalse(settlement.isCompleted)
 
-            assertEquals(true, requested)
-            assertEquals(IrcEvent.ReadMarker("#motd", 100), response)
+            dao.advanceReadMarker(last, 101)
+            dao.advanceLocalReadAnchor(last, 101, 0)
+            settlement.await()
         }
 }

@@ -99,7 +99,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -2587,8 +2586,8 @@ class ConnectionManagerImpl
                 val initialReadMarkers =
                     async {
                         val negotiated = awaitReadMarkerCapabilityDecision(client)
-                        if (negotiated && isCurrent()) {
-                            reconcileReadMarkersForConnection(row, client, isCurrent)
+                        if (negotiated && ownsConnection()) {
+                            reconcileReadMarkersForConnection(row, client, ownsConnection)
                         }
                         negotiated
                     }
@@ -2598,7 +2597,7 @@ class ConnectionManagerImpl
                 launch {
                     if (!initialReadMarkers.await()) {
                         awaitReadMarkerCapabilityAvailable(client)
-                        if (isCurrent()) reconcileReadMarkersForConnection(row, client, isCurrent)
+                        if (ownsConnection()) reconcileReadMarkersForConnection(row, client, ownsConnection)
                     }
                 }
                 launch {
@@ -2837,41 +2836,19 @@ class ConnectionManagerImpl
             isCurrent: () -> Boolean,
         ) {
             if (row.role == NetworkRole.BOUNCER_ROOT || !client.hasReadMarkerCap()) return
-            val requests = readMarkerSyncRequests(readMarkerRepository.storedForNetwork(row.id))
-            coroutineScope {
-                requests
-                    .map { request ->
-                        async {
-                            if (!isCurrent()) return@async
-                            val response =
-                                try {
-                                    awaitReadMarkerResponse(
-                                        events = client.broadcastEvents,
-                                        target = request.target,
-                                        normalize = client.isupport::normalize,
-                                        timeoutMs = READ_MARKER_RESPONSE_TIMEOUT_MS,
-                                    ) {
-                                        request.timestamp?.let { client.markRead(request.target, it) }
-                                            ?: client.fetchReadMarker(request.target)
-                                    }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    null
-                                } ?: return@async
-                            val timestamp = response.timestamp ?: return@async
-                            // ConnectionActor's long-lived collector persists the same event through
-                            // EventProcessor. Wait until that durable max-only write is visible before
-                            // allowing CHATHISTORY to populate unread-count queries.
-                            bufferDao.observe(request.bufferId).first { buffer ->
-                                buffer?.let {
-                                    it.readMarkerTime?.let { marker -> marker >= timestamp } == true &&
-                                        it.localReadAnchorTime?.let { anchor -> anchor >= timestamp } == true
-                                } == true
-                            }
-                        }
-                    }.awaitAll()
-            }
+            val floors =
+                collectReadMarkerFloors(
+                    markers = readMarkerRepository.storedForNetwork(row.id),
+                    events = client.broadcastEvents,
+                    caseMapping = { client.isupport.identityRules.caseMapping },
+                    ownsConnection = isCurrent,
+                    timeoutMs = READ_MARKER_RESPONSE_TIMEOUT_MS,
+                    markRead = client::markRead,
+                    fetchReadMarker = client::fetchReadMarker,
+                )
+            // ConnectionActor persists the same events through EventProcessor. Wait until both
+            // durable high-water marks are visible before releasing the marker settlement barrier.
+            readMarkerRepository.awaitReadMarkerFloors(floors, isCurrent)
         }
 
         /**
@@ -4605,35 +4582,6 @@ internal fun terminalCatchUpCanVouchForConnection(result: HistoryResyncState.Fai
             result is HistoryResyncState.Incomplete &&
                 !result.awaitsTargetClassification && !result.retryRecommended
         )
-
-/** Wire requests needed to converge local markers with a read-marker-capable server. */
-internal fun readMarkerSyncRequests(markers: List<BufferReadMarker>): List<ReadMarkerSyncRequest> = markers.map { ReadMarkerSyncRequest(it.bufferId, it.target, it.timestamp) }
-
-internal data class ReadMarkerSyncRequest(
-    val bufferId: Long,
-    val target: String,
-    val timestamp: Long?,
-)
-
-/** Subscribe before sending so even an immediate MARKREAD response cannot be missed. */
-internal suspend fun awaitReadMarkerResponse(
-    events: Flow<IrcEvent>,
-    target: String,
-    normalize: (String) -> String,
-    timeoutMs: Long,
-    request: suspend () -> Unit,
-): IrcEvent.ReadMarker? =
-    coroutineScope {
-        val expected = normalize(target)
-        val response =
-            async(start = CoroutineStart.UNDISPATCHED) {
-                withTimeoutOrNull(timeoutMs) {
-                    events.filterIsInstance<IrcEvent.ReadMarker>().first { normalize(it.target) == expected }
-                }
-            }
-        request()
-        response.await()
-    }
 
 /**
  * Pure wanted-set computation for [ConnectionManagerImpl.reconcile], extracted for
