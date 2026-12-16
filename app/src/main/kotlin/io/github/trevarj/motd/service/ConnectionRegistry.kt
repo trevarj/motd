@@ -7,12 +7,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -32,7 +32,6 @@ internal data class ConnectionRegistrySnapshot(
     val pendingEchoCount: Int = 0,
     val fingerprintCount: Int = 0,
     val terminalFingerprintCount: Int = 0,
-    val callbackCount: Int = 0,
 )
 
 /** Single command-loop owner for connection actors and their lifecycle-adjacent jobs. */
@@ -52,34 +51,45 @@ internal class ConnectionRegistry(
             val result: CompletableDeferred<Unit>,
         ) : Command
 
-        data class Stop(
-            val result: CompletableDeferred<List<Job>>,
-        ) : Command
+        sealed class ActorChange : Command {
+            val result = CompletableDeferred<Unit>()
+            private var cleanupJobs: MutableList<Job>? = null
+
+            fun retire(job: Job) {
+                job.cancel()
+                if (job.isCompleted) return
+                val jobs = cleanupJobs ?: mutableListOf<Job>().also { cleanupJobs = it }
+                jobs += job
+            }
+
+            suspend fun awaitCleanup() {
+                result.await()
+                cleanupJobs?.joinAll()
+            }
+        }
+
+        class Stop : ActorChange()
 
         data class Reconcile(
             val rows: List<Pair<NetworkEntity, String>>,
             val wantedIds: Set<Long>,
             val awaitingCertTrust: Set<Long>,
-            val result: CompletableDeferred<Unit>,
-        ) : Command
+        ) : ActorChange()
 
         data class Connect(
             val row: NetworkEntity,
             val fingerprint: String,
-            val result: CompletableDeferred<Unit>,
-        ) : Command
+        ) : ActorChange()
 
         data class EnsureScoped(
             val row: NetworkEntity,
             val fingerprint: String,
             val awaitingCertTrust: Set<Long>,
-            val result: CompletableDeferred<Unit>,
-        ) : Command
+        ) : ActorChange()
 
         data class Disconnect(
             val networkId: Long,
-            val result: CompletableDeferred<Unit>,
-        ) : Command
+        ) : ActorChange()
 
         data class ActorState(
             val networkId: Long,
@@ -221,15 +231,7 @@ internal class ConnectionRegistry(
 
             is Command.AttachObservers -> command.result.complete(Unit)
 
-            is Command.Stop -> command.result.complete(emptyList())
-
-            is Command.Reconcile -> command.result.complete(Unit)
-
-            is Command.Connect -> command.result.complete(Unit)
-
-            is Command.EnsureScoped -> command.result.complete(Unit)
-
-            is Command.Disconnect -> command.result.complete(Unit)
+            is Command.ActorChange -> command.result.complete(Unit)
 
             is Command.ActorState -> command.result.complete(Unit)
 
@@ -256,28 +258,26 @@ internal class ConnectionRegistry(
 
     suspend fun attachObservers(jobs: List<Job>) = request<Unit> { Command.AttachObservers(jobs, it) }
 
-    suspend fun stop() {
-        request<List<Job>> { Command.Stop(it) }.forEach { it.cancelAndJoin() }
-    }
+    suspend fun stop() = request(Command.Stop())
 
     suspend fun reconcile(
         rows: List<Pair<NetworkEntity, String>>,
         wantedIds: Set<Long>,
         awaitingCertTrust: Set<Long>,
-    ) = request<Unit> { Command.Reconcile(rows, wantedIds, awaitingCertTrust, it) }
+    ) = request(Command.Reconcile(rows, wantedIds, awaitingCertTrust))
 
     suspend fun connect(
         row: NetworkEntity,
         fingerprint: String,
-    ) = request<Unit> { Command.Connect(row, fingerprint, it) }
+    ) = request(Command.Connect(row, fingerprint))
 
     suspend fun ensureScoped(
         row: NetworkEntity,
         fingerprint: String,
         awaitingCertTrust: Set<Long>,
-    ) = request<Unit> { Command.EnsureScoped(row, fingerprint, awaitingCertTrust, it) }
+    ) = request(Command.EnsureScoped(row, fingerprint, awaitingCertTrust))
 
-    suspend fun disconnect(networkId: Long) = request<Unit> { Command.Disconnect(networkId, it) }
+    suspend fun disconnect(networkId: Long) = request(Command.Disconnect(networkId))
 
     suspend fun actorState(
         networkId: Long,
@@ -369,17 +369,17 @@ internal class ConnectionRegistry(
                 started = false
                 initialReconcileComplete = true
                 probeReadyPending.set(false)
-                val cleanupJobs = observerJobs.toList() + pendingEchoJobs.values.map { it.second }
-                cleanupJobs.forEach(Job::cancel)
+                observerJobs.forEach(command::retire)
                 observerJobs.clear()
+                pendingEchoJobs.values.forEach { command.retire(it.second) }
                 pendingEchoJobs.clear()
                 // Generations MUST be invalidated before any stopAndJoin(): an actor's readyJob
                 // releases the history gate from a NonCancellable finally, which is a suspending
                 // round-trip back through THIS command loop. Invalidating first makes that release
-                // see a dead generation and short-circuit, so the loop never joins a child that is
-                // waiting on the loop. Reorder these two lines and shutdown deadlocks.
+                // see a dead generation and short-circuit. External callbacks may still request
+                // registry work during cancellation, so only the caller joins the retired jobs.
                 generations.invalidateAll()
-                callbackJobs.values.map { it.job }.forEach { it.cancelAndJoin() }
+                callbackJobs.values.forEach { command.retire(it.job) }
                 callbackJobs.clear()
                 actors.values.map { it.actor }.forEach { it.stopAndJoin() }
                 actors.clear()
@@ -387,7 +387,7 @@ internal class ConnectionRegistry(
                 terminalFingerprints.clear()
                 historyCatchUpGenerations.clear()
                 publish()
-                command.result.complete(cleanupJobs)
+                command.result.complete(Unit)
             }
 
             is Command.Reconcile -> {
@@ -397,11 +397,11 @@ internal class ConnectionRegistry(
                 }
                 val rowsById = command.rows.associate { it.first.id to it }
                 for (id in actors.keys.toList()) {
-                    if (id !in command.wantedIds) removeActor(id, clearTerminal = true)
+                    if (id !in command.wantedIds) removeActor(command, id, clearTerminal = true)
                 }
                 command.wantedIds.forEach { id ->
                     val (row, fingerprint) = rowsById[id] ?: return@forEach
-                    ensureActor(row, fingerprint, command.awaitingCertTrust)
+                    ensureActor(command, row, fingerprint, command.awaitingCertTrust)
                 }
                 initialReconcileComplete = true
                 publish()
@@ -417,20 +417,20 @@ internal class ConnectionRegistry(
                 // retry storm, but an explicit user action must be able to retry unchanged
                 // settings after a transient provider failure.
                 terminalFingerprints.remove(command.row.id)
-                removeActor(command.row.id, clearTerminal = false)
-                ensureActor(command.row, command.fingerprint, emptySet())
+                removeActor(command, command.row.id, clearTerminal = false)
+                ensureActor(command, command.row, command.fingerprint, emptySet())
                 publish()
                 command.result.complete(Unit)
             }
 
             is Command.EnsureScoped -> {
-                ensureActor(command.row, command.fingerprint, command.awaitingCertTrust)
+                ensureActor(command, command.row, command.fingerprint, command.awaitingCertTrust)
                 publish()
                 command.result.complete(Unit)
             }
 
             is Command.Disconnect -> {
-                removeActor(command.networkId, clearTerminal = false)
+                removeActor(command, command.networkId, clearTerminal = false)
                 publish()
                 command.result.complete(Unit)
             }
@@ -496,8 +496,6 @@ internal class ConnectionRegistry(
                             if (generations.isCurrent(command.networkId, command.generation)) {
                                 command.block()
                                 command.result.complete(true)
-                            } else {
-                                command.result.complete(false)
                             }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -511,20 +509,18 @@ internal class ConnectionRegistry(
                                     "error" to error::class.simpleName,
                                 )
                             }
-                            command.result.complete(false)
-                        } finally {
-                            command.result.complete(false)
-                            commands.trySend(Command.CallbackFinished(token))
                         }
                     }
                 callbackJobs[token] = CallbackJob(command.networkId, command.generation, job)
-                publish()
+                job.invokeOnCompletion {
+                    command.result.complete(false)
+                    commands.trySend(Command.CallbackFinished(token))
+                }
                 job.start()
             }
 
             is Command.CallbackFinished -> {
                 callbackJobs.remove(command.token)
-                publish()
             }
 
             // The two wake sources stay distinguishable inside the actor: connectivity may only
@@ -582,6 +578,7 @@ internal class ConnectionRegistry(
     }
 
     private suspend fun ensureActor(
+        command: Command.ActorChange,
         row: NetworkEntity,
         fingerprint: String,
         awaitingCertTrust: Set<Long>,
@@ -600,9 +597,10 @@ internal class ConnectionRegistry(
             return
         }
 
-        // Invalidate before stopAndJoin -- see the ordering note in Command.Stop.
-        generations.invalidate(row.id)
-        existing?.actor?.stopAndJoin()
+        if (existing != null) {
+            invalidateActor(command, row.id)
+            existing.actor.stopAndJoin()
+        }
         val generation = generations.begin(row.id)
         val actor = actorFactory(row, generation)
         val owned = OwnedActor(actor, fingerprint, generation, actor.connection)
@@ -611,16 +609,25 @@ internal class ConnectionRegistry(
         owned.isAlive = actor.isAlive
     }
 
-    private suspend fun removeActor(
+    private fun invalidateActor(
+        command: Command.ActorChange,
         networkId: Long,
-        clearTerminal: Boolean,
     ) {
         // Invalidate before stopAndJoin -- see the ordering note in Command.Stop.
         generations.invalidate(networkId)
-        callbackJobs.filterValues { it.networkId == networkId }.toList().forEach { (token, callback) ->
-            callback.job.cancelAndJoin()
-            callbackJobs.remove(token)
+        callbackJobs.values.removeAll { callback ->
+            if (callback.networkId != networkId) return@removeAll false
+            command.retire(callback.job)
+            true
         }
+    }
+
+    private suspend fun removeActor(
+        command: Command.ActorChange,
+        networkId: Long,
+        clearTerminal: Boolean,
+    ) {
+        invalidateActor(command, networkId)
         actors.remove(networkId)?.actor?.stopAndJoin()
         // State belongs to the actor generation. Keeping its last Connecting/Failed value after
         // the actor is removed leaves an orphan in connectionStates forever: the drawer can show
@@ -649,7 +656,6 @@ internal class ConnectionRegistry(
                 pendingEchoCount = pendingEchoJobs.size,
                 fingerprintCount = actors.size,
                 terminalFingerprintCount = terminalFingerprints.size,
-                callbackCount = callbackJobs.size,
             )
         _connectionActivity.value =
             ConnectionActivitySnapshot(
@@ -659,6 +665,11 @@ internal class ConnectionRegistry(
                 historyCatchUpPending = historyCatchUpGenerations.keys.toSet(),
             )
         _states.value = immutableStates
+    }
+
+    private suspend fun request(command: Command.ActorChange) {
+        commands.send(command)
+        command.awaitCleanup()
     }
 
     private suspend fun <T> request(command: (CompletableDeferred<T>) -> Command): T {

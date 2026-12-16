@@ -6,14 +6,18 @@ import io.github.trevarj.motd.diagnostics.RecordingDiagnostics
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.ui.chat.entryHistoryReady
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -313,6 +317,126 @@ class ConnectionRegistryTest {
         }
 
     @Test
+    fun awaitedCallbacksKeepDeliveryOrder_withoutPublishingLifecycleSnapshots() =
+        runTest {
+            val registry = ConnectionRegistry(backgroundScope, { _, _ -> FakeActor() }, { false })
+            registry.beginStart()
+            registry.reconcile(listOf(network() to "fp"), setOf(1), emptySet())
+            val initial = registry.snapshot.value
+            val generation = initial.actors.getValue(1).generation
+            val snapshots = mutableListOf<ConnectionRegistrySnapshot>()
+            backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                registry.snapshot.collect { snapshots += it }
+            }
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val delivered = mutableListOf<Int>()
+            val events =
+                async {
+                    assertTrue(
+                        registry.runIfCurrent(1, generation) {
+                            entered.complete(Unit)
+                            release.await()
+                            delivered += 1
+                        },
+                    )
+                    assertTrue(registry.runIfCurrent(1, generation) { delivered += 2 })
+                }
+
+            entered.await()
+            runCurrent()
+            assertTrue(delivered.isEmpty())
+            assertEquals(listOf(initial), snapshots)
+
+            release.complete(Unit)
+            events.await()
+            runCurrent()
+            assertEquals(listOf(1, 2), delivered)
+            assertEquals(listOf(initial), snapshots)
+
+            registry.actorState(1, generation, "fp", IrcClientState.Connecting)
+            runCurrent()
+            assertEquals(listOf(initial, initial.copy(states = mapOf(1L to IrcClientState.Connecting))), snapshots)
+        }
+
+    @Test
+    fun disconnectBeforeCallbackStarts_releasesWaiterWithoutRunningCallback() =
+        runTest {
+            val registry = ConnectionRegistry(backgroundScope, { _, _ -> FakeActor() }, { false })
+            registry.beginStart()
+            registry.reconcile(listOf(network() to "fp"), setOf(1), emptySet())
+            val generation =
+                registry.snapshot.value.actors
+                    .getValue(1)
+                    .generation
+            var entered = false
+            val callback =
+                async(start = CoroutineStart.UNDISPATCHED) {
+                    registry.runIfCurrent(1, generation) { entered = true }
+                }
+
+            withTimeout(WEDGE_TIMEOUT_MS) {
+                registry.disconnect(1)
+                assertFalse(callback.await())
+            }
+            assertFalse(entered)
+        }
+
+    private suspend fun assertCallbackRetired(
+        registry: ConnectionRegistry,
+        generation: Long,
+        retire: suspend () -> Unit,
+    ) = coroutineScope {
+        val entered = CompletableDeferred<Unit>()
+        var cleanedUp = false
+        val callback =
+            async {
+                registry.runIfCurrent(1, generation) {
+                    try {
+                        entered.complete(Unit)
+                        awaitCancellation()
+                    } finally {
+                        withContext(NonCancellable) {
+                            withTimeout(WEDGE_TIMEOUT_MS) {
+                                registry.actorState(1, generation, "fp", IrcClientState.Connecting)
+                                cleanedUp = true
+                            }
+                        }
+                    }
+                }
+            }
+
+        entered.await()
+        withTimeout(WEDGE_TIMEOUT_MS) { retire() }
+        assertTrue(cleanedUp)
+        assertFalse(callback.await())
+        assertFalse(registry.runIfCurrent(1, generation) {})
+    }
+
+    @Test
+    fun fingerprintReplacement_awaitsCallbackCleanupWithoutBlockingRegistryRequests() =
+        runTest {
+            val registry = ConnectionRegistry(backgroundScope, { _, _ -> FakeActor() }, { false })
+            val row = network()
+            registry.beginStart()
+            registry.reconcile(listOf(row to "fp"), setOf(1), emptySet())
+            val generation =
+                registry.snapshot.value.actors
+                    .getValue(1)
+                    .generation
+            val ready = IrcClientState.Ready("me", emptySet(), emptyMap())
+            registry.actorState(1, generation, "fp", ready)
+
+            assertCallbackRetired(registry, generation) {
+                registry.reconcile(listOf(row.copy(host = "changed") to "second"), setOf(1), emptySet())
+            }
+
+            val replaced = registry.snapshot.value
+            assertEquals(ready, replaced.states[1])
+            assertTrue(registry.runIfCurrent(1, replaced.actors.getValue(1).generation) {})
+        }
+
+    @Test
     fun disconnectCancelsInFlightCallback_andRejectsLateCallback() =
         runTest {
             val registry =
@@ -327,19 +451,8 @@ class ConnectionRegistryTest {
                 registry.snapshot.value.actors
                     .getValue(1)
                     .generation
-            val entered = CompletableDeferred<Unit>()
-            val callback =
-                async {
-                    registry.runIfCurrent(1, generation) {
-                        entered.complete(Unit)
-                        awaitCancellation()
-                    }
-                }
-            entered.await()
 
-            registry.disconnect(1)
-            assertFalse(callback.await())
-            assertFalse(registry.runIfCurrent(1, generation) { error("late callback ran") })
+            assertCallbackRetired(registry, generation) { registry.disconnect(1) }
         }
 
     @Test
@@ -361,11 +474,9 @@ class ConnectionRegistryTest {
             assertFalse(registry.runIfCurrent(1, generation) { error("post-ready setup failed") })
             runCurrent()
 
-            assertEquals(0, registry.snapshot.value.callbackCount)
-            assertTrue(
-                registry.snapshot.value.actors
-                    .containsKey(1),
-            )
+            var delivered = false
+            assertTrue(registry.runIfCurrent(1, generation) { delivered = true })
+            assertTrue(delivered)
         }
 
     @Test
@@ -580,24 +691,13 @@ class ConnectionRegistryTest {
                     .generation
             registry.actorState(1, generation, "fp", IrcClientState.Failed("config: bad", fatal = true))
             runCurrent()
-            val entered = CompletableDeferred<Unit>()
-            val callback =
-                async {
-                    registry.runIfCurrent(1, generation) {
-                        entered.complete(Unit)
-                        awaitCancellation()
-                    }
-                }
-            entered.await()
-            assertEquals(1, registry.snapshot.value.callbackCount)
-            assertEquals(1, registry.snapshot.value.fingerprintCount)
-            assertEquals(1, registry.snapshot.value.terminalFingerprintCount)
 
-            registry.stop()
-
-            assertFalse(callback.await())
+            assertCallbackRetired(registry, generation) {
+                assertEquals(1, registry.snapshot.value.fingerprintCount)
+                assertEquals(1, registry.snapshot.value.terminalFingerprintCount)
+                registry.stop()
+            }
             assertEquals(ConnectionRegistrySnapshot(), registry.snapshot.value)
-            assertFalse(registry.runIfCurrent(1, generation) { error("callback survived shutdown") })
         }
 
     @Test
