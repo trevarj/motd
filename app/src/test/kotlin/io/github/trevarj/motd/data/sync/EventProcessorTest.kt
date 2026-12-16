@@ -8276,6 +8276,42 @@ class EventProcessorTest {
             assertNull(gap.newerEventId)
         }
 
+    @Test
+    fun fullManualAroundPageKeepsItsTiedIslandAnchorAcrossReadChunks() =
+        runTest {
+            val target = "#full-island"
+            val room = seedIslandHost(target)
+            val tiedTime = 998
+            val tied = islandRow(target, tiedTime, prefix = null)
+            val page =
+                (500 until tiedTime).map { islandRow(target, it, prefix = null) } +
+                    listOf(tied, tied.copy(text = "last primary row"))
+
+            processor.persistHistoryPage(
+                networkId,
+                ChatHistoryRequest(
+                    ChatHistoryRequest.Subcommand.AROUND,
+                    target,
+                    bound1 = ChatHistorySelectors.timestamp(750),
+                    limit = 500,
+                ),
+                ChatHistoryResponse.Messages(
+                    events = page,
+                    oldest = ChatHistoryReference(null, 500),
+                    newest = ChatHistoryReference(null, tiedTime.toLong()),
+                    endOfHistory = false,
+                    primaryMessageCount = page.size,
+                ),
+                expectedRoomId = room.id,
+            )
+
+            val gap = db.historyGapDao().forRoom(room.id).single()
+            val pageEdge = pagingList(room.id).single { it.text == "last primary row" }
+            assertEquals(tiedTime.toLong(), gap.olderServerTime)
+            assertEquals(pageEdge.id, gap.olderEventId)
+            assertEquals(pageEdge.timelineOrder, gap.olderTimelineOrder)
+        }
+
     /** Two retained rows at T=2000/2100 so a page below them forms a distinct older island. */
     private suspend fun seedIslandHost(
         target: String,
@@ -9010,6 +9046,40 @@ class EventProcessorTest {
             val newRow = db.messageDao().newestMessage(room.id)!!
             assertEquals(newRow.id, gap.newerEventId)
             assertEquals(newRow.timelineOrder, gap.newerTimelineOrder)
+        }
+
+    @Test
+    fun latestPageGapUsesPrimaryEventMergedByLaterContext() =
+        runTest {
+            val target = "#primary-redirect"
+            processor.process(networkId, islandRow(target, 100))
+            val room = checkNotNull(db.bufferDao().byName(networkId, target))
+            val primary = islandRow(target, 500)
+            val pendingId = processor.insertPending(room.id, "redirect-label", "me", primary.text, null, MessageKind.PRIVMSG)
+            val labeledContext =
+                primary.copy(
+                    ctx = primary.ctx.copy(label = "redirect-label", isHistoryContext = true),
+                    source = Prefix("me"),
+                    isSelf = true,
+                )
+
+            processor.persistHistoryPage(
+                networkId,
+                ChatHistoryRequest(ChatHistoryRequest.Subcommand.LATEST, target, limit = 50),
+                ChatHistoryResponse.Messages(
+                    events = listOf(primary, primary.copy(ctx = ctx("tied-primary", 500), text = "tied primary"), labeledContext),
+                    oldest = ChatHistoryReference(null, 500),
+                    newest = ChatHistoryReference(null, 500),
+                    endOfHistory = false,
+                    primaryMessageCount = 2,
+                ),
+                expectedRoomId = room.id,
+            )
+
+            val gap = db.historyGapDao().forRoom(room.id).single()
+            assertEquals(pendingId, gap.newerEventId)
+            val merged = checkNotNull(db.messageDao().byMsgid(room.id, "m500"))
+            assertEquals(merged.timelineOrder, gap.newerTimelineOrder)
         }
 
     @Test

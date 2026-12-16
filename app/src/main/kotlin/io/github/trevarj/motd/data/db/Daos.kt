@@ -1703,6 +1703,21 @@ interface MessageDao {
     suspend fun byCanonicalId(id: Long): MessageEntity?
 
     @Query(
+        """SELECT m.id AS requestedId, m.id AS eventId, m.msgid, m.serverTime, m.timelineOrder
+           FROM messages m
+           WHERE m.bufferId = :roomId AND m.id IN (:eventIds)
+             AND NOT EXISTS (SELECT 1 FROM event_redirects r WHERE r.losingEventId = m.id)
+           UNION ALL
+           SELECT r.losingEventId AS requestedId, m.id AS eventId, m.msgid, m.serverTime, m.timelineOrder
+           FROM event_redirects r JOIN messages m ON m.id = r.canonicalEventId
+           WHERE m.bufferId = :roomId AND r.losingEventId IN (:eventIds)""",
+    )
+    suspend fun historyPageRows(
+        roomId: RoomId,
+        eventIds: List<TimelineEventId>,
+    ): List<HistoryPageMessageRow>
+
+    @Query(
         """SELECT m.id AS messageId, m.bufferId AS bufferId, b.networkId AS networkId,
                   n.name AS networkName, m.text AS text, m.eventPayload AS eventPayload,
                   m.inviteState AS inviteState, m.serverTime AS serverTime
@@ -2249,6 +2264,14 @@ data class ActivityReaction(
     val sender: String,
     val account: String?,
     val emoji: String,
+)
+
+data class HistoryPageMessageRow(
+    val requestedId: TimelineEventId,
+    val eventId: TimelineEventId,
+    val msgid: String?,
+    val serverTime: Long,
+    val timelineOrder: Long,
 )
 
 data class MessageBoundaryRow(

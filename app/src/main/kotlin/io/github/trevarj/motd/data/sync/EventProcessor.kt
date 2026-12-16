@@ -15,6 +15,7 @@ import io.github.trevarj.motd.data.db.DccTransferState
 import io.github.trevarj.motd.data.db.EventAliasNamespace
 import io.github.trevarj.motd.data.db.HistoryCursorEntity
 import io.github.trevarj.motd.data.db.HistoryGapEntity
+import io.github.trevarj.motd.data.db.HistoryPageMessageRow
 import io.github.trevarj.motd.data.db.InviteState
 import io.github.trevarj.motd.data.db.MemberEntity
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -107,6 +108,7 @@ internal data class PersistedHistoryPage(
 internal const val COMMAND_RESPONSE_PAYLOAD_PREFIX = "command-response:v1:"
 private const val COMMAND_RESPONSE_TIMEOUT_MS = 30_000L
 private const val MAX_NICK_ALIASES = 12
+private const val HISTORY_PAGE_ROW_CHUNK_SIZE = (999 - 2) / 2
 
 /**
  * One CHATHISTORY TARGETS row already resolved to a known room: the server's newest-activity
@@ -1559,13 +1561,9 @@ class EventProcessor
             try {
                 db.withTransaction {
                     activeHistoryChatRoutes[networkId] = ArrayDeque()
-                    activeHistoryMultiplicities[networkId] =
-                        canonicalBatchMultiplicities(
-                            networkId,
-                            target,
-                            events,
-                            origin,
-                        )
+                    val keys = prepareHistoryRoutesAndKeys(networkId, target, events, origin)
+                    val finalRoomIds = mutableMapOf<RoomId, RoomId>()
+                    activeHistoryMultiplicities[networkId] = canonicalBatchMultiplicities(keys, finalRoomIds)
                     val routedRoomIds = linkedSetOf<RoomId>()
                     var privateNoticeRoomId: RoomId? = null
                     val chatRoutes = activeHistoryChatRoutes[networkId].orEmpty()
@@ -1574,13 +1572,13 @@ class EventProcessor
                         if (route.privateServerNotice) {
                             privateNoticeRoomId = route.bufferId
                         } else if (targetRoom == null || route.type == targetRoom.type) {
-                            routedRoomIds += bufferDao.canonicalId(route.bufferId) ?: route.bufferId
+                            routedRoomIds += finalRoomIds.resolveRoomId(route.bufferId)
                         }
                     }
                     val contextAmbiguous = routedRoomIds.size > 1
                     val contextRoomId =
                         routedRoomIds.singleOrNull()
-                            ?: targetRoom?.id?.let { bufferDao.canonicalId(it) ?: it }
+                            ?: targetRoom?.id?.let { finalRoomIds.resolveRoomId(it) }
                             ?: privateNoticeRoomId
                     contextRoomId?.let { roomId ->
                         bufferDao.observeById(roomId)?.let { room ->
@@ -2011,10 +2009,7 @@ class EventProcessor
                 previousNewestAnchor = previousNewestAnchor,
                 previousOldest = previousOldest,
                 previousOldestAnchor = previousOldestAnchor,
-                pageRows =
-                    pageCommit.primaryOrder
-                        .mapNotNull { messageDao.byCanonicalId(it) }
-                        .filter { it.bufferId == canonicalRoomId },
+                primaryEventIds = pageCommit.primaryOrder,
                 historyGapId = historyGapId,
             )
             bufferDao.setOldestFetchedTime(canonicalRoomId, oldest?.serverTime)
@@ -2042,7 +2037,7 @@ class EventProcessor
             previousNewestAnchor: TimelineAnchor?,
             previousOldest: ChatHistoryReference?,
             previousOldestAnchor: TimelineAnchor?,
-            pageRows: List<MessageEntity>,
+            primaryEventIds: List<TimelineEventId>,
             historyGapId: Long?,
         ) {
             val roomGaps = db.historyGapDao().forRoom(roomId)
@@ -2076,6 +2071,7 @@ class EventProcessor
             val pageOldestTime = checkNotNull(pageOldest.serverTime)
             val pageNewestTime = checkNotNull(pageNewest.serverTime)
             if (pageOldestTime > pageNewestTime) return
+            val pageRows = readHistoryPageRows(roomId, primaryEventIds)
             val pageOldestAnchor = resolvePageBoundary(pageOldest, pageRows, oldest = true)
             val pageNewestAnchor = resolvePageBoundary(pageNewest, pageRows, oldest = false)
 
@@ -2483,21 +2479,34 @@ class EventProcessor
                 ?.let { TimelineAnchor(it.serverTime, it.id, it.timelineOrder) }
         }
 
-        private fun resolvePageBoundary(
-            reference: ChatHistoryReference,
-            pageRows: List<MessageEntity>,
-            oldest: Boolean,
-        ): TimelineAnchor? {
-            val candidates =
-                pageRows.filter { row ->
-                    when {
-                        reference.msgid != null -> row.msgid == reference.msgid
-                        reference.serverTime != null -> row.serverTime == reference.serverTime
-                        else -> false
+        private suspend fun readHistoryPageRows(
+            roomId: RoomId,
+            primaryEventIds: List<TimelineEventId>,
+        ): List<HistoryPageMessageRow> {
+            if (primaryEventIds.isEmpty()) return emptyList()
+            val rowsByRequestedId =
+                buildMap {
+                    for (ids in primaryEventIds.asSequence().distinct().chunked(HISTORY_PAGE_ROW_CHUNK_SIZE)) {
+                        for (row in messageDao.historyPageRows(roomId, ids)) put(row.requestedId, row)
                     }
                 }
-            val row = if (oldest) candidates.firstOrNull() else candidates.lastOrNull()
-            return row?.let { TimelineAnchor(it.serverTime, it.id, it.timelineOrder) }
+            return primaryEventIds.mapNotNull(rowsByRequestedId::get)
+        }
+
+        private fun resolvePageBoundary(
+            reference: ChatHistoryReference,
+            pageRows: List<HistoryPageMessageRow>,
+            oldest: Boolean,
+        ): TimelineAnchor? {
+            fun matches(row: HistoryPageMessageRow): Boolean =
+                when {
+                    reference.msgid != null -> row.msgid == reference.msgid
+                    reference.serverTime != null -> row.serverTime == reference.serverTime
+                    else -> false
+                }
+
+            val row = if (oldest) pageRows.firstOrNull(::matches) else pageRows.lastOrNull(::matches)
+            return row?.let { TimelineAnchor(it.serverTime, it.eventId, it.timelineOrder) }
         }
 
         private suspend fun historyGapAnchor(
@@ -2544,7 +2553,7 @@ class EventProcessor
         }
 
         private fun ChatHistoryResponse.Messages.containsPrimaryBoundary(
-            pageRows: List<MessageEntity>,
+            pageRows: List<HistoryPageMessageRow>,
             storedMsgid: String?,
             storedAnchor: TimelineAnchor?,
         ): Boolean =
@@ -2553,7 +2562,7 @@ class EventProcessor
                     row.msgid != null && storedMsgid != null -> row.msgid == storedMsgid
 
                     // Playback may renumber timelineOrder; the canonical event identity is stable.
-                    storedAnchor != null -> row.id == storedAnchor.eventId
+                    storedAnchor != null -> row.eventId == storedAnchor.eventId
 
                     else -> false
                 }
@@ -2577,12 +2586,12 @@ class EventProcessor
                 else -> false
             }
 
-        private suspend fun canonicalBatchMultiplicities(
+        private suspend fun prepareHistoryRoutesAndKeys(
             networkId: Long,
             target: String,
             events: List<IrcEvent>,
             origin: EventOrigin,
-        ): Map<CanonicalBatchKey, CanonicalBatchMultiplicity> {
+        ): List<CanonicalBatchKey> {
             val st = stateFor(networkId)
             val chatEvents = events.filterIsInstance<IrcEvent.ChatMessage>()
             var chatRoutes =
@@ -2631,22 +2640,31 @@ class EventProcessor
                 }
             }
             val routeIterator = chatRoutes.iterator()
-            val keys =
-                events
-                    .mapNotNull { event ->
-                        historyBatchKey(
-                            networkId,
-                            event,
-                            st,
-                            if (event is IrcEvent.ChatMessage) routeIterator.next() else null,
-                        )
-                    }.map { key -> key.copy(roomId = bufferDao.canonicalId(key.roomId) ?: key.roomId) }
-            val exactCounts = keys.groupingBy { it }.eachCount()
-            val semanticCounts =
-                keys
-                    .groupingBy {
-                        CanonicalSemanticBatchKey(it.roomId, it.kind, it.normalizedActor, it.text)
-                    }.eachCount()
+            return events.mapNotNull { event ->
+                historyBatchKey(
+                    networkId,
+                    event,
+                    st,
+                    if (event is IrcEvent.ChatMessage) routeIterator.next() else null,
+                )
+            }
+        }
+
+        private suspend fun MutableMap<RoomId, RoomId>.resolveRoomId(roomId: RoomId): RoomId = getOrPut(roomId) { bufferDao.canonicalId(roomId) ?: roomId }
+
+        private suspend fun canonicalBatchMultiplicities(
+            keys: List<CanonicalBatchKey>,
+            finalRoomIds: MutableMap<RoomId, RoomId>,
+        ): Map<CanonicalBatchKey, CanonicalBatchMultiplicity> {
+            val exactCounts = mutableMapOf<CanonicalBatchKey, Int>()
+            val semanticCounts = mutableMapOf<CanonicalSemanticBatchKey, Int>()
+            for (rawKey in keys) {
+                val roomId = finalRoomIds.resolveRoomId(rawKey.roomId)
+                val key = if (roomId == rawKey.roomId) rawKey else rawKey.copy(roomId = roomId)
+                exactCounts[key] = exactCounts.getOrDefault(key, 0) + 1
+                val semanticKey = CanonicalSemanticBatchKey(roomId, key.kind, key.normalizedActor, key.text)
+                semanticCounts[semanticKey] = semanticCounts.getOrDefault(semanticKey, 0) + 1
+            }
             return exactCounts.mapValues { (key, exact) ->
                 CanonicalBatchMultiplicity(
                     semantic =
