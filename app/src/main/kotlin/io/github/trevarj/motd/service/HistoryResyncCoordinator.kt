@@ -27,6 +27,7 @@ import io.github.trevarj.motd.irc.client.IrcCommandException
 import io.github.trevarj.motd.irc.ext.ChatHistorySelectors
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -352,6 +353,41 @@ class HistoryResyncCoordinator
             val status: WorkStatus = WorkStatus.Complete,
             val retryRecommended: Boolean = false,
             val policyDeferred: Boolean = false,
+        )
+
+        private class LatestLookahead(
+            private val predecessor: Deferred<TargetOutcome>?,
+            private val isCurrent: () -> Boolean,
+        ) {
+            val wireFinished = CompletableDeferred<Boolean>()
+            val speculative: Boolean get() = predecessor != null
+
+            suspend fun checkCurrent() {
+                currentCoroutineContext().ensureActive()
+                if (!isCurrent()) throw StaleConnectionException()
+            }
+
+            suspend fun awaitPredecessor() {
+                predecessor?.await()
+                checkCurrent()
+            }
+
+            suspend fun awaitPredecessorForSharedFlight() {
+                try {
+                    predecessor?.await()
+                } catch (failure: Exception) {
+                    if (failure is CancellationException || failure is StaleConnectionException) throw failure
+                    // The driver observes the original error from A. For B's unrelated joiners,
+                    // that error only means its leader abandoned the flight before committing.
+                    throw CancellationException("Predecessor history page did not settle").apply { initCause(failure) }
+                }
+                checkCurrent()
+            }
+        }
+
+        private class PipelinedTarget(
+            val outcome: Deferred<TargetOutcome>,
+            val wireFinished: Deferred<Boolean>,
         )
 
         private data class TargetDiscovery(
@@ -1021,10 +1057,8 @@ class HistoryResyncCoordinator
             )
 
         /**
-         * A normal reconciliation owns the coarse per-network gate while it discovers targets and
-         * repairs gaps. A user action that only needs the newest msgid must not queue behind that whole
-         * pass. IrcClient still correlates labeled responses and serializes unlabeled CHATHISTORY at
-         * the wire boundary, while EventProcessor remains the sole Room writer.
+         * An urgent pending promotion queues at the wire, not behind an earlier commit. The
+         * completed response then waits its turn to persist for this room.
          */
         internal suspend fun reconcilePendingMessage(
             networkId: Long,
@@ -1053,18 +1087,26 @@ class HistoryResyncCoordinator
                 // history fetch. Because a permit is held per wire request (never for a whole discovery
                 // pass), an urgent pending promotion interleaves between a network resync's pages instead
                 // of queuing behind the entire pass — the guarantee the old bespoke bypass provided.
-                val latest =
-                    loader.fetchMessages(
-                        networkId,
-                        source,
-                        request,
-                        referenceTypes,
-                        msgidAllowed,
-                        timeoutMs = PENDING_MESSAGE_TIMEOUT_MS,
-                        allowConcurrent = ready.supportsConcurrentRequests,
-                    )
-                if (!isCurrent()) return staleConnection()
-                val inserted = ingest(networkId, bufferId, request, latest)
+                val canonicalRoomId = db.bufferDao().canonicalId(bufferId) ?: return staleConnection()
+                val (latest, inserted) =
+                    loader.fetchAndCommitLatest(
+                        canonicalRoomId,
+                        fetch = { onReply ->
+                            loader.fetchMessages(
+                                networkId,
+                                source,
+                                request,
+                                referenceTypes,
+                                msgidAllowed,
+                                timeoutMs = PENDING_MESSAGE_TIMEOUT_MS,
+                                allowConcurrent = ready.supportsConcurrentRequests,
+                                onReply = onReply,
+                            )
+                        },
+                    ) { page ->
+                        if (!isCurrent() || db.bufferDao().canonicalId(bufferId) != canonicalRoomId) throw StaleConnectionException()
+                        page to ingest(networkId, bufferId, request, page)
+                    }
                 if (
                     !latest.isTerminalPage() &&
                     !latest.hasUsableDirectionalBoundary(
@@ -1429,6 +1471,7 @@ class HistoryResyncCoordinator
                                 isCurrent = isCurrent,
                                 hasDiscoveryWatermark = previousSync != null,
                                 session = session,
+                                visibleReconnect = chromeEligible && discoveryLowerMs == null,
                             )
                         val status = discovery.status.merge(targetPass.status)
                         // Only discovery proves coverage. An unproven tie still enumerated the window;
@@ -1988,6 +2031,7 @@ class HistoryResyncCoordinator
             session: SyncStatusSession? = null,
             paceOverflow: (suspend () -> Boolean)? = null,
             automaticBackfill: Boolean = false,
+            visibleReconnect: Boolean = false,
         ): TargetPass {
             val ready =
                 when (val availability = source.availability()) {
@@ -2058,8 +2102,10 @@ class HistoryResyncCoordinator
                 ordered.forEachIndexed { index, outcome ->
                     recordOutcome(targets[index], checkNotNull(outcome) { "history target $index did not settle" })
                 }
+            } else if (visibleReconnect && paceOverflow == null && !automaticBackfill && targets.size > 1) {
+                syncVisibleTargetsWithLookahead(networkId, targets, source, isCurrent, hasDiscoveryWatermark, session, ::recordOutcome)
             } else {
-                // Unlabeled reconnect and both paced paths settle each target before the next.
+                // Paced and non-visible work settle each target before the next.
                 for (target in targets) {
                     val outcome =
                         syncOneTarget(
@@ -2077,6 +2123,87 @@ class HistoryResyncCoordinator
                 }
             }
             return TargetPass(inserted, status, retryRecommended, earliestRetryableTime, policyDeferred)
+        }
+
+        private suspend fun syncVisibleTargetsWithLookahead(
+            networkId: Long,
+            targets: List<SyncTarget>,
+            source: HistorySource,
+            isCurrent: () -> Boolean,
+            hasDiscoveryWatermark: Boolean,
+            session: SyncStatusSession?,
+            recordOutcome: (SyncTarget, TargetOutcome) -> Unit,
+        ) = coroutineScope {
+            fun canLookAhead(index: Int): Boolean {
+                val current = targets[index]
+                val next = targets.getOrNull(index + 1) ?: return false
+                return current.knownBufferId != null && next.knownBufferId != null &&
+                    current.knownBufferId != next.knownBufferId &&
+                    source.isChannelTarget(current.name) && source.isChannelTarget(next.name)
+            }
+
+            val guardedSource =
+                object : HistorySource by source {
+                    override suspend fun chathistory(req: ChatHistoryRequest): ChatHistoryResponse {
+                        if (!isCurrent()) throw StaleConnectionException()
+                        return source.chathistory(req)
+                    }
+                }
+
+            suspend fun syncTarget(
+                target: SyncTarget,
+                lookahead: LatestLookahead? = null,
+            ): TargetOutcome =
+                syncOneTarget(
+                    networkId = networkId,
+                    targetSpec = target,
+                    source = if (lookahead == null) source else guardedSource,
+                    isCurrent = isCurrent,
+                    hasDiscoveryWatermark = hasDiscoveryWatermark,
+                    session = session,
+                    allowConcurrent = false,
+                    lookahead = lookahead,
+                )
+
+            fun launchTarget(
+                target: SyncTarget,
+                predecessor: Deferred<TargetOutcome>? = null,
+            ): PipelinedTarget {
+                val lookahead = LatestLookahead(predecessor, isCurrent)
+                val outcome =
+                    async {
+                        try {
+                            syncTarget(target, lookahead)
+                        } catch (error: Exception) {
+                            // A speculative transport failure must not tear down the older commit.
+                            // Connection retirement and coroutine cancellation still abort immediately.
+                            if (error !is CancellationException && (error !is StaleConnectionException || isCurrent())) {
+                                lookahead.awaitPredecessor()
+                            }
+                            throw error
+                        } finally {
+                            lookahead.wireFinished.complete(false)
+                        }
+                    }
+                return PipelinedTarget(outcome, lookahead.wireFinished)
+            }
+
+            var queued: PipelinedTarget? = null
+            for ((index, target) in targets.withIndex()) {
+                val canLookAhead = canLookAhead(index)
+                if (queued == null && !canLookAhead) {
+                    recordOutcome(target, syncTarget(target))
+                    continue
+                }
+                val current = queued ?: launchTarget(target)
+                queued =
+                    if (canLookAhead && current.wireFinished.await()) {
+                        launchTarget(targets[index + 1], predecessor = current.outcome)
+                    } else {
+                        null
+                    }
+                recordOutcome(target, current.outcome.await())
+            }
         }
 
         /**
@@ -2097,6 +2224,7 @@ class HistoryResyncCoordinator
             // Present only for a concurrent pass; the sequential driver has no width to adapt.
             fanOut: AdaptiveFanOut? = null,
             automaticBackfill: Boolean = false,
+            lookahead: LatestLookahead? = null,
         ): TargetOutcome {
             if (!isCurrent()) throw StaleConnectionException()
             val target = targetSpec.name
@@ -2113,12 +2241,9 @@ class HistoryResyncCoordinator
             // status at all, because only the pass's open buffers were registered up front.
             session?.queue(canonicalRoomId)
             val roomCursor = db.historyCursorDao().byRoom(canonicalRoomId)
-            if (
-                hasDiscoveryWatermark &&
-                targetSpec.latestMessageTime == null &&
-                roomCursor != null
-            ) {
+            if (hasDiscoveryWatermark && targetSpec.latestMessageTime == null && roomCursor != null) {
                 // Nothing to fetch: settle now instead of leaving a spinner up until pass end.
+                lookahead?.awaitPredecessor()
                 session?.settle(canonicalRoomId, HistorySyncStatus.Idle)
                 return TargetOutcome()
             }
@@ -2131,6 +2256,7 @@ class HistoryResyncCoordinator
                 // never show: no fetch will follow, and a value left above the newest visible row keeps
                 // a permanent unread dot on a room with nothing in it. A no-op (and no invalidation)
                 // whenever the two already agree.
+                lookahead?.awaitPredecessor()
                 processor.clampAdvertisedActivity(networkId, canonicalRoomId, advertisedLatest)
                 session?.settle(canonicalRoomId, HistorySyncStatus.Idle)
                 return TargetOutcome()
@@ -2163,6 +2289,19 @@ class HistoryResyncCoordinator
                         session = session,
                         allowConcurrent = allowConcurrent,
                         paceOverflow = paceOverflow,
+                        lookahead = lookahead,
+                        hasDiscoveryWatermark = hasDiscoveryWatermark,
+                    )
+                } catch (_: LookaheadRoomGone) {
+                    checkNotNull(lookahead).awaitPredecessor()
+                    session?.settle(canonicalRoomId, HistorySyncStatus.Idle)
+                    return TargetOutcome()
+                } catch (_: LookaheadRoomChanged) {
+                    checkNotNull(lookahead).awaitPredecessor()
+                    session?.settle(canonicalRoomId, HistorySyncStatus.Idle)
+                    return TargetOutcome(
+                        status = WorkStatus.Incomplete("Conversation changed during history refresh"),
+                        retryRecommended = true,
                     )
                 } catch (_: BackfillPolicyStopped) {
                     return TargetOutcome(policyDeferred = true)
@@ -2170,6 +2309,7 @@ class HistoryResyncCoordinator
                     val messageError = refused.ircCommand == "CHATHISTORY" && refused.code == "MESSAGE_ERROR"
                     if (messageError && automaticBackfill) throw refused
                     if (!messageError && refused.code != HistoryPageLoader.INVALID_TARGET) throw refused
+                    lookahead?.awaitPredecessor()
                     if (messageError) {
                         currentCoroutineContext().ensureActive()
                         if (!isCurrent()) throw StaleConnectionException()
@@ -2191,6 +2331,7 @@ class HistoryResyncCoordinator
                     session?.settle(canonicalRoomId, HistorySyncStatus.Unavailable)
                     return TargetOutcome()
                 } catch (_: TimeoutCancellationException) {
+                    lookahead?.awaitPredecessor()
                     return timedOutTarget(networkId, canonicalRoomId, fanOut)
                 } catch (_: HistoryPageLoader.LatestFlightTimeoutException) {
                     // The same timeout, reported by a shared LATEST flight rather than by this target's own
@@ -2198,6 +2339,7 @@ class HistoryResyncCoordinator
                     // typed marker is what keeps the leader's identity from deciding what this pass sees.
                     // Without it, a Paging-led timeout arrived here as a transport failure, missed the
                     // carve-out beside it, and aborted the whole pass — the mass abort it exists to remove.
+                    lookahead?.awaitPredecessor()
                     return timedOutTarget(networkId, canonicalRoomId, fanOut)
                 }
             fanOut?.onSuccess()
@@ -2317,6 +2459,8 @@ class HistoryResyncCoordinator
             preserveUnread: Boolean = false,
             onSyncing: (() -> Unit)? = null,
             paceOverflow: (suspend () -> Boolean)? = null,
+            lookahead: LatestLookahead? = null,
+            hasDiscoveryWatermark: Boolean = false,
         ): WorkResult {
             fun needsFetch(room: BufferEntity): Boolean =
                 !room.dismissed ||
@@ -2326,12 +2470,34 @@ class HistoryResyncCoordinator
                     )
 
             val buffers = db.bufferDao()
-            var room = buffers.observeById(bufferId) ?: throw StaleConnectionException()
-            if (!needsFetch(room)) return WorkResult()
+
+            suspend fun resolveRoom(): BufferEntity = buffers.observeById(bufferId) ?: throw if (lookahead == null) StaleConnectionException() else LookaheadRoomGone()
+
+            fun isLookaheadChannel(room: BufferEntity): Boolean = room.id == bufferId && room.type == BufferType.CHANNEL && !room.dismissed
+
+            suspend fun requireLookaheadRoom(): BufferEntity =
+                resolveRoom().also {
+                    if (!isLookaheadChannel(it)) throw LookaheadRoomChanged()
+                }
+
+            var room = resolveRoom()
+            if (!needsFetch(room)) {
+                lookahead?.awaitPredecessor()
+                return WorkResult()
+            }
             if (paceOverflow?.invoke() == true) {
-                room = buffers.observeById(bufferId) ?: throw StaleConnectionException()
+                room = resolveRoom()
                 if (!needsFetch(room)) return WorkResult()
             }
+            // Confirm the stored type as well as the candidate's wire name. Queries and dismissed
+            // rooms stay sequential, including their bounded LATEST and any fallback.
+            val channelLookahead = lookahead?.takeIf { isLookaheadChannel(room) }
+            if (lookahead != null && channelLookahead == null) {
+                lookahead.awaitPredecessor()
+                room = resolveRoom()
+                if (!needsFetch(room)) return WorkResult()
+            }
+            val canonicalRoomId = room.id
             val referenceTypes = source.referenceTypes()
             val msgidAllowed = HistoryReferenceType.MSGID in referenceTypes
             val discardedBoundary =
@@ -2340,7 +2506,7 @@ class HistoryResyncCoordinator
                     room.historyDiscardedThroughTime,
                 ).takeIf { it.msgid != null || it.serverTime != null }
             val requestLimit = minOf(source.pageLimit(), RECENT_PAGE_SIZE)
-            if (paceOverflow != null && !isCurrent()) throw StaleConnectionException()
+            if ((paceOverflow != null || lookahead != null) && !isCurrent()) throw StaleConnectionException()
             // Everything above can settle this target without a round trip, so only announce Syncing
             // once a request is genuinely about to go on the wire.
             session?.syncing(bufferId)
@@ -2349,18 +2515,28 @@ class HistoryResyncCoordinator
                 discardedBoundary
                     ?.takeIf { room.type == BufferType.QUERY }
                     ?.let { floor ->
-                        fetchPageOrNullOnRejectedBoundary(
-                            networkId = networkId,
-                            target = target,
-                            subcommand = ChatHistoryRequest.Subcommand.LATEST,
-                            source = source,
-                            boundary = floor,
-                            secondBoundary = null,
-                            referenceTypes = referenceTypes,
-                            limit = requestLimit,
-                            msgidAllowed = msgidAllowed,
-                            allowConcurrent = allowConcurrent,
-                        )
+                        loader.fetchAndCommitLatest(
+                            canonicalRoomId,
+                            fetch = { onReply ->
+                                fetchPageOrNullOnRejectedBoundary(
+                                    networkId = networkId,
+                                    target = target,
+                                    subcommand = ChatHistoryRequest.Subcommand.LATEST,
+                                    source = source,
+                                    boundary = floor,
+                                    secondBoundary = null,
+                                    referenceTypes = referenceTypes,
+                                    limit = requestLimit,
+                                    msgidAllowed = msgidAllowed,
+                                    allowConcurrent = allowConcurrent,
+                                    onReply = onReply,
+                                )
+                            },
+                        ) { fetched ->
+                            if (fetched == null) return@fetchAndCommitLatest null
+                            if (!isCurrent() || resolveRoom().id != canonicalRoomId) throw StaleConnectionException()
+                            fetched to ingest(networkId, bufferId, fetched.request, fetched.response, preserveUnread = preserveUnread)
+                        }
                     }
             // The ordinary newest-page seed goes through the loader's shared LATEST flight, so a chat
             // opened onto this room while the pass is reaching it joins this exact fetch instead of
@@ -2371,23 +2547,63 @@ class HistoryResyncCoordinator
             val page: ChatHistoryResponse.Messages
             val inserted: Int
             if (boundedLatest != null) {
-                request = boundedLatest.request
-                page = boundedLatest.response
-                if (!isCurrent()) throw StaleConnectionException()
-                inserted = ingest(networkId, bufferId, request, page, preserveUnread = preserveUnread)
+                request = boundedLatest.first.request
+                page = boundedLatest.first.response
+                inserted = boundedLatest.second
             } else {
                 val latest =
-                    loader.fetchLatest(
-                        networkId = networkId,
-                        roomId = bufferId,
-                        target = target,
-                        source = source,
-                        requestLimit = requestLimit,
-                        referenceTypes = referenceTypes,
-                        timeoutMs = requestTimeoutMs,
-                        allowConcurrent = allowConcurrent,
-                        preserveUnread = preserveUnread,
-                    )
+                    try {
+                        loader.fetchLatest(
+                            networkId = networkId,
+                            roomId = canonicalRoomId,
+                            target = target,
+                            source = source,
+                            requestLimit = requestLimit,
+                            referenceTypes = referenceTypes,
+                            timeoutMs = requestTimeoutMs,
+                            allowConcurrent = allowConcurrent,
+                            preserveUnread = preserveUnread,
+                            beforePersist = {
+                                if (channelLookahead != null) {
+                                    channelLookahead.checkCurrent()
+                                    diagnostics.record("history", "latest_wire_finished") {
+                                        mapOf("network_id" to networkId, "target_fp" to diagnostics.fingerprint(source.normalizeTarget(target)))
+                                    }
+                                    channelLookahead.wireFinished.complete(true)
+                                    channelLookahead.awaitPredecessorForSharedFlight()
+                                    requireLookaheadRoom()
+                                }
+                                if (!isCurrent()) throw StaleConnectionException()
+                            },
+                            onAbandonedJoin = {
+                                if (channelLookahead != null) {
+                                    channelLookahead.wireFinished.complete(false)
+                                    channelLookahead.awaitPredecessor()
+                                    val replacementRoom = requireLookaheadRoom()
+                                    val cursor = db.historyCursorDao().byRoom(canonicalRoomId)
+                                    if (
+                                        !needsFetch(replacementRoom) || (
+                                            discoveredLatestMessageTime == null && hasDiscoveryWatermark && cursor != null
+                                        ) || (
+                                            discoveredLatestMessageTime != null &&
+                                                reachedAdvertised(cursor?.newestServerTime, discoveredLatestMessageTime)
+                                        )
+                                    ) {
+                                        throw LookaheadAlreadyCovered()
+                                    }
+                                }
+                                if (!isCurrent()) throw StaleConnectionException()
+                            },
+                            drainOnCancellation = channelLookahead?.speculative == true,
+                        )
+                    } catch (_: LookaheadAlreadyCovered) {
+                        return WorkResult()
+                    }
+                // A Paging-led success needs no callback, but its coordinator settlement still
+                // waits for the predecessor. It never opens a slot for a third target.
+                if (channelLookahead != null && !channelLookahead.wireFinished.isCompleted) {
+                    channelLookahead.awaitPredecessor()
+                }
                 request = latest.request
                 page = latest.response
                 inserted = latest.inserted
@@ -2523,6 +2739,7 @@ class HistoryResyncCoordinator
             limit: Int,
             msgidAllowed: Boolean,
             allowConcurrent: Boolean = false,
+            onReply: (() -> Unit)? = null,
         ): HistoryPageLoader.FetchedPage? =
             try {
                 loader.fetchPage(
@@ -2537,6 +2754,7 @@ class HistoryResyncCoordinator
                     msgidAllowed = msgidAllowed,
                     timeoutMs = requestTimeoutMs,
                     allowConcurrent = allowConcurrent,
+                    onReply = onReply,
                 )
             } catch (error: IrcCommandException) {
                 // Only the exact no-fallback msgid rejection degrades; every other command error (including
@@ -2764,7 +2982,14 @@ class HistoryResyncCoordinator
             override suspend fun chathistory(req: ChatHistoryRequest): ChatHistoryResponse = client.chathistory(req)
         }
 
-        private class StaleConnectionException : Exception()
+        private class StaleConnectionException : HistoryPageLoader.LatestFlightSupersededException()
+
+        private class LookaheadRoomGone : Exception()
+
+        private class LookaheadRoomChanged : Exception()
+
+        // Thrown only by a follower rechecking coverage; never completes a shared flight.
+        private class LookaheadAlreadyCovered : Exception()
 
         private fun staleConnection(): HistoryResyncState.Failed = HistoryResyncState.Failed("Connection changed; try again")
 

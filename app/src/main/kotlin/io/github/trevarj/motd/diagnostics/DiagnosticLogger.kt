@@ -286,6 +286,7 @@ class FileDiagnosticLogger
                         "network_sync_finished",
                         "batch_started",
                         "batch_finished",
+                        "latest_wire_finished",
                         "catch_up_wave_two_started",
                         "overflow_request_started",
                         "catch_up_finished",

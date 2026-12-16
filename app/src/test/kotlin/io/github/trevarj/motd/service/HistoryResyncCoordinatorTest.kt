@@ -327,7 +327,6 @@ class HistoryResyncCoordinatorTest {
         var timestampRefs: Boolean = true,
         var pageLimit: Int = 100,
         var targetClassificationReady: Boolean = true,
-        // False keeps every existing test on the strictly-sequential driver.
         var supportsConcurrent: Boolean = false,
         val channelClassifier: (String) -> Boolean = { target ->
             target.startsWith('#') || target.startsWith('&')
@@ -583,8 +582,8 @@ class HistoryResyncCoordinatorTest {
                     )
                 }
             page1Entered.await()
-            // The pass holds the loader's wire lock for its first page. The urgent promotion queues on
-            // that per-request lock, taking the very next slot ahead of the pass's remaining pages.
+            // The urgent promotion queues on the wire immediately, taking the very next slot
+            // ahead of the pass's remaining pages.
             val pending = async { coordinator.reconcilePendingMessage(networkId, bufferId, "#chan", source) }
             runCurrent()
             releasePage1.complete(Unit)
@@ -3503,7 +3502,7 @@ class HistoryResyncCoordinatorTest {
         }
 
     @Test
-    fun passWithoutLabeledResponseStaysStrictlySequential() =
+    fun passWithoutLabeledResponseKeepsOneOrderedRequestOnTheWire() =
         runTest {
             val names = listOf("#a", "#b", "#c")
             val ids = insertChannels(names)
@@ -3534,8 +3533,673 @@ class HistoryResyncCoordinatorTest {
                 coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source),
             )
             assertEquals(1, maxActive.get())
-            // Sequential order is the open-buffer (newest-first merge) order, one at a time.
+            // Wire order is the open-buffer (newest-first merge) order, one at a time.
             assertEquals(listOf("*", "#a", "#b", "#c"), source.requests.map { it.target })
+        }
+
+    private enum class LookaheadFinish { COMMIT, CANCEL, SUPERSEDE }
+
+    @Test
+    fun unlabeledLookaheadKeepsOnlyOnePageAheadAndSharesItWithPaging() = assertUnlabeledLookahead(LookaheadFinish.COMMIT)
+
+    @Test
+    fun cancellingUnlabeledLookaheadDiscardsTheFetchedButUncommittedPage() = assertUnlabeledLookahead(LookaheadFinish.CANCEL)
+
+    @Test
+    fun supersedingUnlabeledLookaheadDiscardsTheFetchedButUncommittedPage() = assertUnlabeledLookahead(LookaheadFinish.SUPERSEDE)
+
+    private fun assertUnlabeledLookahead(finish: LookaheadFinish) =
+        runTest {
+            val names = listOf("#a", "#b", "#c")
+            val ids = insertChannels(names)
+            val releaseFirstCommit = CompletableDeferred<Unit>()
+            val releaseSecondCommit = CompletableDeferred<Unit>()
+            val enteredCommit = mutableListOf<String>()
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        val target = (events.single() as IrcEvent.ChatMessage).target
+                        enteredCommit += target
+                        val index = names.indexOf(target)
+                        if (index > 0) {
+                            assertTrue(db.messageDao().byMsgid(ids[index - 1], "m-${names[index - 1]}") != null)
+                            assertNull(coordinator.syncStatuses.value[ids[index - 1]])
+                        }
+                        when (index) {
+                            0 -> releaseFirstCommit.await()
+                            1 -> releaseSecondCommit.await()
+                        }
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            val ownedJob = SupervisorJob()
+            coordinator =
+                HistoryResyncCoordinator(
+                    db,
+                    processor,
+                    syncPrefs,
+                    CoroutineScope(coroutineContext + ownedJob),
+                    loader = loader,
+                    settingsRepository = settingsRepository,
+                )
+            val source =
+                FakeSource { request ->
+                    if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                        FakeResponse(endOfHistory = true)
+                    } else {
+                        FakeResponse(listOf(message("m-${request.target}", 100, request.target)), endOfHistory = true)
+                    }
+                }
+            val current = AtomicBoolean(true)
+            val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source, isCurrent = current::get) }
+            try {
+                runCurrent()
+                assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+                assertEquals(listOf("#a"), enteredCommit)
+                ids.forEach { assertNull(db.messageDao().latestBoundary(it)) }
+
+                when (finish) {
+                    LookaheadFinish.COMMIT -> {
+                        val paging =
+                            async {
+                                loader.loadPage(networkId, ids[1], names[1], HistoryPageLoader.Direction.LATEST, source)
+                            }
+                        runCurrent()
+                        assertFalse(paging.isCompleted)
+                        assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+
+                        releaseFirstCommit.complete(Unit)
+                        runCurrent()
+                        // The third wire can now run, but its commit still waits for the second.
+                        assertEquals(listOf("*", "#a", "#b", "#c"), source.requests.map { it.target })
+                        assertEquals(listOf("#a", "#b"), enteredCommit)
+                        assertFalse(paging.isCompleted)
+                        assertNull(db.messageDao().latestBoundary(ids[1]))
+                        assertNull(db.messageDao().latestBoundary(ids[2]))
+
+                        releaseSecondCommit.complete(Unit)
+                        assertEquals(HistoryResyncState.Updated(3), pass.await())
+                        assertTrue(paging.await() is HistoryPageLoader.PageResult.Loaded)
+                        assertEquals(listOf("*", "#a", "#b", "#c"), source.requests.map { it.target })
+                        assertEquals(names, enteredCommit)
+                        ids.zip(names).forEach { (id, name) -> assertEquals(listOf("m-$name"), rows(id).map { it.msgid }) }
+                    }
+
+                    LookaheadFinish.CANCEL, LookaheadFinish.SUPERSEDE -> {
+                        if (finish == LookaheadFinish.CANCEL) {
+                            ownedJob.cancelAndJoin()
+                            pass.join()
+                            assertTrue(pass.isCancelled)
+                            assertNull(db.messageDao().latestBoundary(ids[0]))
+                        } else {
+                            current.set(false)
+                            releaseFirstCommit.complete(Unit)
+                            assertEquals(HistoryResyncState.Failed("Connection changed; try again"), pass.await())
+                        }
+                        assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+                        assertEquals(listOf("#a"), enteredCommit)
+                        assertNull(db.messageDao().latestBoundary(ids[1]))
+                        assertNull(db.messageDao().latestBoundary(ids[2]))
+                    }
+                }
+            } finally {
+                releaseFirstCommit.complete(Unit)
+                releaseSecondCommit.complete(Unit)
+                ownedJob.cancelAndJoin()
+            }
+        }
+
+    @Test
+    fun predecessorCommitFailureLetsTheSpeculativeReplyDrainBeforeReleasingTheWire() =
+        runTest {
+            val names = listOf("#a", "#b", "#c")
+            val ids = insertChannels(names)
+            val outside = insertChannels(listOf("#outside")).single()
+            val failFirst = CompletableDeferred<Unit>()
+            val releaseReply = CompletableDeferred<Unit>()
+            val drained = CompletableDeferred<Unit>()
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        if ((events.single() as IrcEvent.ChatMessage).target == "#a") {
+                            failFirst.await()
+                            throw IOException("first page could not commit")
+                        }
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val source =
+                FakeSource { request ->
+                    if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                        FakeResponse(endOfHistory = true)
+                    } else {
+                        if (request.target == "#b") {
+                            releaseReply.await()
+                            drained.complete(Unit)
+                        }
+                        FakeResponse(listOf(message("m-${request.target}", 100, request.target)), endOfHistory = true)
+                    }
+                }
+            val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source) }
+            try {
+                runCurrent()
+                assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+                failFirst.complete(Unit)
+                runCurrent()
+                assertFalse(pass.isCompleted)
+                val paging = async { loader.loadPage(networkId, outside, "#outside", HistoryPageLoader.Direction.LATEST, source) }
+                runCurrent()
+                assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+                assertFalse(drained.isCompleted)
+
+                releaseReply.complete(Unit)
+                assertEquals(HistoryResyncState.Failed("first page could not commit"), pass.await())
+                assertTrue(drained.isCompleted)
+                assertTrue(paging.await() is HistoryPageLoader.PageResult.Loaded)
+                assertEquals(listOf("*", "#a", "#b", "#outside"), source.requests.map { it.target })
+                ids.forEach { assertNull(db.messageDao().latestBoundary(it)) }
+            } finally {
+                failFirst.complete(Unit)
+                releaseReply.complete(Unit)
+            }
+        }
+
+    @Test
+    fun pagingFollowerRetriesWhenTheSpeculativePagesPredecessorFails() =
+        runTest {
+            val names = listOf("#a", "#b", "#c")
+            val ids = insertChannels(names)
+            val failFirst = CompletableDeferred<Unit>()
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        if ((events.single() as IrcEvent.ChatMessage).target == "#a") {
+                            failFirst.await()
+                            throw IOException("predecessor commit failed")
+                        }
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val source =
+                FakeSource { request ->
+                    if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                        FakeResponse(endOfHistory = true)
+                    } else {
+                        FakeResponse(listOf(message("m-${request.target}", 100, request.target)), endOfHistory = true)
+                    }
+                }
+            val pagingSource = FakeSource { FakeResponse(listOf(message("paging-b", 200, "#b")), endOfHistory = true) }
+            val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source) }
+            try {
+                runCurrent()
+                assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+                val paging = async { loader.loadPage(networkId, ids[1], "#b", HistoryPageLoader.Direction.LATEST, pagingSource) }
+                runCurrent()
+                assertTrue(pagingSource.requests.isEmpty())
+                assertFalse(paging.isCompleted)
+
+                failFirst.complete(Unit)
+                assertEquals(HistoryResyncState.Failed("predecessor commit failed"), pass.await())
+                assertTrue(paging.await() is HistoryPageLoader.PageResult.Loaded)
+                assertEquals(listOf("#b"), pagingSource.requests.map { it.target })
+                assertEquals(listOf("paging-b"), rows(ids[1]).map { it.msgid })
+                assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+            } finally {
+                failFirst.complete(Unit)
+            }
+        }
+
+    @Test
+    fun disappearingLookaheadRoomDoesNotAbandonItsPredecessorsCommit() =
+        runTest {
+            val names = listOf("#a", "#b", "#c")
+            val ids = insertChannels(names)
+            val releaseFirst = CompletableDeferred<Unit>()
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        if ((events.single() as IrcEvent.ChatMessage).target == "#a") releaseFirst.await()
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val source =
+                FakeSource { request ->
+                    if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                        FakeResponse(endOfHistory = true)
+                    } else {
+                        if (request.target == "#a") db.bufferDao().deleteBuffer(ids[1])
+                        FakeResponse(listOf(message("m-${request.target}", 100, request.target)), endOfHistory = true)
+                    }
+                }
+            val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source) }
+            try {
+                runCurrent()
+                assertEquals(listOf("*", "#a"), source.requests.map { it.target })
+                assertFalse(pass.isCompleted)
+                releaseFirst.complete(Unit)
+                assertEquals(HistoryResyncState.Updated(2), pass.await())
+                assertEquals(listOf("*", "#a", "#c"), source.requests.map { it.target })
+                assertEquals(listOf("m-#a"), rows(ids[0]).map { it.msgid })
+            } finally {
+                releaseFirst.complete(Unit)
+            }
+        }
+
+    @Test
+    fun redirectedSpeculativePageKeepsItsAdvertisementEligibleForRetry() =
+        runTest {
+            val names = listOf("#a", "#b")
+            val ids = insertChannels(names)
+            val releaseFirst = CompletableDeferred<Unit>()
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        if ((events.single() as IrcEvent.ChatMessage).target == "#a") releaseFirst.await()
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val advertised = mapOf("#a" to 900_000L, "#b" to 850_000L)
+            val source =
+                FakeSource { request ->
+                    if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                        FakeResponse(targets = advertised.toList(), endOfHistory = true)
+                    } else {
+                        FakeResponse(
+                            listOf(message("m-${request.target}", advertised.getValue(request.target), request.target)),
+                            endOfHistory = true,
+                        )
+                    }
+                }
+            val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source) }
+            try {
+                runCurrent()
+                assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+                val b = requireNotNull(db.bufferDao().rawById(ids[1]))
+                db.bufferDao().update(b.copy(redirectToRoomId = bufferId))
+                releaseFirst.complete(Unit)
+
+                val result = pass.await() as HistoryResyncState.Incomplete
+                assertTrue(result.retryRecommended)
+                assertEquals(1, result.inserted)
+                assertEquals(advertised.getValue("#b") + HistoryResyncCoordinator.TARGETS_FUZZ_MS - 1, syncPrefs.lastSuccessfulSync(networkId))
+                assertNull(db.messageDao().byMsgid(bufferId, "m-#b"))
+                assertEquals(listOf("m-#a"), rows(ids[0]).map { it.msgid })
+            } finally {
+                releaseFirst.complete(Unit)
+            }
+        }
+
+    @Test
+    fun supersededLatestLeaderCannotAbortTheCurrentPredecessor() =
+        runTest {
+            val names = listOf("#a", "#b", "#old-tail")
+            val ids = insertChannels(names)
+            val releaseOlderReply = CompletableDeferred<Unit>()
+            val releaseFirstCommit = CompletableDeferred<Unit>()
+            val oldCurrent = AtomicBoolean(true)
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        val event = events.single() as IrcEvent.ChatMessage
+                        if (event.ctx.msgid == "base-b") releaseOlderReply.await()
+                        if (event.target == "#a") releaseFirstCommit.await()
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val oldSource =
+                FakeSource { request ->
+                    if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                        FakeResponse(endOfHistory = true)
+                    } else {
+                        check(request.target == "#b")
+                        FakeResponse(listOf(message("m-old-b", 200, "#b")), endOfHistory = true)
+                    }
+                }
+            val source =
+                FakeSource { request ->
+                    if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                        FakeResponse(endOfHistory = true)
+                    } else {
+                        FakeResponse(listOf(message("m-${request.target}", 100, request.target)), endOfHistory = true)
+                    }
+                }
+            val priorReply =
+                async {
+                    loader.loadPage(
+                        networkId,
+                        ids[1],
+                        "#b",
+                        HistoryPageLoader.Direction.LATEST,
+                        FakeSource { FakeResponse(listOf(message("base-b", 100, "#b")), endOfHistory = true) },
+                        preserveUnread = true,
+                    )
+                }
+            runCurrent()
+            val oldPass =
+                async {
+                    coordinator.resyncNetwork(networkId, openTargets(ids.zip(names).drop(1)), oldSource, isCurrent = oldCurrent::get)
+                }
+            try {
+                runCurrent()
+                assertEquals(listOf("*", "#b"), oldSource.requests.map { it.target })
+                val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names).take(2)), source) }
+                runCurrent()
+                assertEquals(listOf("*", "#a"), source.requests.map { it.target })
+
+                oldCurrent.set(false)
+                releaseOlderReply.complete(Unit)
+                assertTrue(priorReply.await() is HistoryPageLoader.PageResult.Loaded)
+                assertEquals(HistoryResyncState.Failed("Connection changed; try again"), oldPass.await())
+                runCurrent()
+                assertFalse(pass.isCompleted)
+                assertEquals(listOf("*", "#a"), source.requests.map { it.target })
+                assertNull(db.messageDao().latestBoundary(ids[0]))
+
+                releaseFirstCommit.complete(Unit)
+                assertEquals(HistoryResyncState.Updated(2), pass.await())
+                assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+                assertEquals(listOf("m-#a"), rows(ids[0]).map { it.msgid })
+                assertEquals(setOf("base-b", "m-#b"), rows(ids[1]).map { it.msgid }.toSet())
+            } finally {
+                releaseOlderReply.complete(Unit)
+                releaseFirstCommit.complete(Unit)
+            }
+        }
+
+    @Test
+    fun pagingFollowerRetriesASupersededCoordinatorLatestOnItsOwnSource() =
+        runTest {
+            val releaseOldReply = CompletableDeferred<Unit>()
+            val oldCurrent = AtomicBoolean(true)
+            val loader = HistoryPageLoader(processor)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val oldSource =
+                FakeSource {
+                    releaseOldReply.await()
+                    FakeResponse(listOf(message("retired", 100)), endOfHistory = true)
+                }
+            val pagingSource = FakeSource { FakeResponse(listOf(message("replacement", 200)), endOfHistory = true) }
+            val old = async { coordinator.reconcileBuffer(networkId, bufferId, "#chan", oldSource, isCurrent = oldCurrent::get) }
+            try {
+                runCurrent()
+                assertEquals(listOf("#chan"), oldSource.requests.map { it.target })
+                val paging = async { loader.loadPage(networkId, bufferId, "#chan", HistoryPageLoader.Direction.LATEST, pagingSource) }
+                runCurrent()
+                assertTrue(pagingSource.requests.isEmpty())
+                assertFalse(paging.isCompleted)
+
+                oldCurrent.set(false)
+                releaseOldReply.complete(Unit)
+                assertEquals(HistoryResyncState.Failed("Connection changed; try again"), old.await())
+                assertTrue(paging.await() is HistoryPageLoader.PageResult.Loaded)
+                assertEquals(listOf("#chan"), pagingSource.requests.map { it.target })
+                assertEquals(listOf("replacement"), rows().map { it.msgid })
+            } finally {
+                releaseOldReply.complete(Unit)
+            }
+        }
+
+    @Test
+    fun independentPreserveUnreadLatestCannotOvertakeASpeculativePageForTheSameRoom() =
+        runTest {
+            val names = listOf("#a", "#b")
+            val ids = insertChannels(names)
+            val releaseFirst = CompletableDeferred<Unit>()
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        val event = events.single() as IrcEvent.ChatMessage
+                        if (event.target == "#a") releaseFirst.await()
+                        if (event.ctx.msgid == "new-#b") assertTrue(db.messageDao().byMsgid(ids[1], "old-#b") != null)
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val source =
+                FakeSource { request ->
+                    if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                        FakeResponse(endOfHistory = true)
+                    } else {
+                        FakeResponse(listOf(message("old-${request.target}", 100, request.target)), endOfHistory = true)
+                    }
+                }
+            val recoverySource =
+                FakeSource { request ->
+                    FakeResponse(listOf(message("new-#b", 900, request.target)), endOfHistory = true)
+                }
+            val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source) }
+            try {
+                runCurrent()
+                assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+                val recovery = async { coordinator.reconcileBuffer(networkId, ids[1], "#b", recoverySource, preserveUnread = true) }
+                runCurrent()
+                assertEquals(listOf("#b"), recoverySource.requests.map { it.target })
+                assertFalse(recovery.isCompleted)
+                assertNull(db.messageDao().byMsgid(ids[1], "new-#b"))
+
+                releaseFirst.complete(Unit)
+                assertEquals(HistoryResyncState.Updated(2), pass.await())
+                assertEquals(HistoryResyncState.Updated(1), recovery.await())
+                assertEquals(listOf("#b"), recoverySource.requests.map { it.target })
+                assertEquals(setOf("old-#b", "new-#b"), rows(ids[1]).map { it.msgid }.toSet())
+            } finally {
+                releaseFirst.complete(Unit)
+            }
+        }
+
+    @Test
+    fun urgentPromotionKeepsItsWireTurnAheadOfPagingWhileTheFirstCommitIsHeld() =
+        runTest {
+            val other = insertChannels(listOf("#other")).single()
+            val releaseFirstWire = CompletableDeferred<Unit>()
+            val releaseFirstCommit = CompletableDeferred<Unit>()
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        if ((events.single() as IrcEvent.ChatMessage).ctx.msgid == "first") releaseFirstCommit.await()
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val wire = mutableListOf<String>()
+
+            fun source(
+                msgid: String,
+                serverTime: Long,
+            ): FakeSource =
+                FakeSource { request ->
+                    wire += msgid
+                    if (msgid == "first") releaseFirstWire.await()
+                    FakeResponse(listOf(message(msgid, serverTime, request.target)), endOfHistory = true)
+                }
+
+            val first = async { loader.loadPage(networkId, bufferId, "#chan", HistoryPageLoader.Direction.LATEST, source("first", 100)) }
+            try {
+                runCurrent()
+                val urgent = async { coordinator.reconcilePendingMessage(networkId, bufferId, "#chan", source("urgent", 200)) }
+                runCurrent()
+                val paging = async { loader.loadPage(networkId, other, "#other", HistoryPageLoader.Direction.LATEST, source("paging", 300)) }
+                runCurrent()
+                assertEquals(listOf("first"), wire)
+
+                releaseFirstWire.complete(Unit)
+                runCurrent()
+                assertEquals(listOf("first", "urgent", "paging"), wire)
+                assertFalse(urgent.isCompleted)
+                assertTrue(rows().isEmpty())
+                assertTrue(paging.await() is HistoryPageLoader.PageResult.Loaded)
+                assertEquals(listOf("paging"), rows(other).map { it.msgid })
+
+                releaseFirstCommit.complete(Unit)
+                assertTrue(first.await() is HistoryPageLoader.PageResult.Loaded)
+                assertEquals(HistoryResyncState.Updated(1), urgent.await())
+                assertEquals(setOf("first", "urgent"), rows().map { it.msgid }.toSet())
+            } finally {
+                releaseFirstWire.complete(Unit)
+                releaseFirstCommit.complete(Unit)
+            }
+        }
+
+    @Test
+    fun cancellingAMiddleLatestCommitDoesNotLetTheNextReplyPassTheFirstCommit() =
+        runTest {
+            val releaseFirst = CompletableDeferred<Unit>()
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        if ((events.single() as IrcEvent.ChatMessage).ctx.msgid == "first") releaseFirst.await()
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val replies = mutableListOf<String>()
+
+            fun source(
+                msgid: String,
+                serverTime: Long,
+            ): FakeSource =
+                FakeSource {
+                    replies += msgid
+                    FakeResponse(listOf(message(msgid, serverTime)), endOfHistory = true)
+                }
+
+            val first = async { loader.loadPage(networkId, bufferId, "#chan", HistoryPageLoader.Direction.LATEST, source("first", 100)) }
+            try {
+                runCurrent()
+                val middle =
+                    async {
+                        loader.loadPage(
+                            networkId,
+                            bufferId,
+                            "#chan",
+                            HistoryPageLoader.Direction.LATEST,
+                            source("middle", 200),
+                            preserveUnread = true,
+                        )
+                    }
+                runCurrent()
+                val last = async { coordinator.reconcilePendingMessage(networkId, bufferId, "#chan", source("last", 300)) }
+                runCurrent()
+                assertEquals(listOf("first", "middle", "last"), replies)
+                middle.cancelAndJoin()
+                runCurrent()
+                assertFalse(last.isCompleted)
+                assertTrue(rows().isEmpty())
+
+                releaseFirst.complete(Unit)
+                assertTrue(first.await() is HistoryPageLoader.PageResult.Loaded)
+                assertEquals(HistoryResyncState.Updated(1), last.await())
+                assertEquals(setOf("first", "last"), rows().map { it.msgid }.toSet())
+            } finally {
+                releaseFirst.complete(Unit)
+            }
+        }
+
+    @Test
+    fun pagingLedLatestDoesNotOpenTheVisibleLookaheadSlotOrRefetch() = assertPagingLedLatest(replaceLeader = false)
+
+    @Test
+    fun abandonedPagingLeaderIsNotRefetchedAfterItsReplacementCoversTheAdvertisedRoom() = assertPagingLedLatest(replaceLeader = true)
+
+    private fun assertPagingLedLatest(replaceLeader: Boolean) =
+        runTest {
+            val names = listOf("#a", "#b", "#c")
+            val ids = insertChannels(names)
+            val releaseFirstWire = CompletableDeferred<Unit>()
+            val releaseFirstCommit = CompletableDeferred<Unit>()
+            val releasePagingCommit = CompletableDeferred<Unit>()
+            val avatars =
+                object : AvatarController by NoopAvatarController {
+                    override suspend fun ingestDickordAvatars(
+                        networkId: Long,
+                        events: List<IrcEvent>,
+                    ) {
+                        when ((events.single() as IrcEvent.ChatMessage).target) {
+                            "#a" -> releaseFirstCommit.await()
+                            "#b" -> releasePagingCommit.await()
+                        }
+                    }
+                }
+            val loader = HistoryPageLoader(processor, avatarController = avatars)
+            coordinator = HistoryResyncCoordinator(db, processor, syncPrefs, backgroundScope, loader = loader, settingsRepository = settingsRepository)
+            val source =
+                FakeSource { request ->
+                    if (request.subcommand == ChatHistoryRequest.Subcommand.TARGETS) {
+                        FakeResponse(targets = names.map { it to 100L }, endOfHistory = true)
+                    } else {
+                        if (request.target == "#a") releaseFirstWire.await()
+                        FakeResponse(listOf(message("m-${request.target}", 100, request.target)), endOfHistory = true)
+                    }
+                }
+            val pass = async { coordinator.resyncNetwork(networkId, openTargets(ids.zip(names)), source) }
+            runCurrent()
+            assertEquals(listOf("*", "#a"), source.requests.map { it.target })
+            val paging = async { loader.loadPage(networkId, ids[1], names[1], HistoryPageLoader.Direction.LATEST, source) }
+            try {
+                runCurrent()
+                assertEquals(listOf("*", "#a"), source.requests.map { it.target })
+                releaseFirstWire.complete(Unit)
+                runCurrent()
+                assertEquals(listOf("*", "#a", "#b"), source.requests.map { it.target })
+                // This is an independent write. Its flight (or its replacement) may finish
+                // before the coordinator's joiner can settle behind the first target.
+                val completed =
+                    if (replaceLeader) {
+                        paging.cancelAndJoin()
+                        runCurrent()
+                        async { loader.loadPage(networkId, ids[1], names[1], HistoryPageLoader.Direction.LATEST, source) }
+                    } else {
+                        paging
+                    }
+                releasePagingCommit.complete(Unit)
+                assertTrue(completed.await() is HistoryPageLoader.PageResult.Loaded)
+                runCurrent()
+                assertNull(db.messageDao().latestBoundary(ids[0]))
+                assertEquals(HistorySyncStatus.Syncing, coordinator.syncStatuses.value[ids[1]])
+                val beforeFirstCommit = if (replaceLeader) listOf("*", "#a", "#b", "#b") else listOf("*", "#a", "#b")
+                assertEquals(beforeFirstCommit, source.requests.map { it.target })
+
+                releaseFirstCommit.complete(Unit)
+                assertEquals(HistoryResyncState.Updated(if (replaceLeader) 2 else 3), pass.await())
+                assertEquals(beforeFirstCommit + "#c", source.requests.map { it.target })
+                ids.zip(names).forEach { (id, name) -> assertEquals(listOf("m-$name"), rows(id).map { it.msgid }) }
+            } finally {
+                releaseFirstWire.complete(Unit)
+                releaseFirstCommit.complete(Unit)
+                releasePagingCommit.complete(Unit)
+            }
         }
 
     @Test

@@ -15,16 +15,20 @@ import io.github.trevarj.motd.irc.client.IrcDisconnectedException
 import io.github.trevarj.motd.irc.ext.ChatHistorySelectors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /**
  * Sole owner of a single CHATHISTORY page fetch: it builds the directional request from a
@@ -134,6 +138,9 @@ class HistoryPageLoader
          */
         internal class LatestFlightTimeoutException : Exception("CHATHISTORY LATEST request timed out")
 
+        /** The leader's connection was superseded; an active follower may retry on its own source. */
+        internal abstract class LatestFlightSupersededException : Exception()
+
         /** A fetched, boundary-trimmed page plus the selector used and whether msgids remain usable. */
         internal data class FetchedPage(
             val response: ChatHistoryResponse.Messages,
@@ -165,6 +172,44 @@ class HistoryPageLoader
         // carries a [PageResult]. Erased to Any only because one map cannot express that.
         private val inFlight = ConcurrentHashMap<FlightKey, CompletableDeferred<Any>>()
         internal var requestTimeoutMs: Long = REQUEST_TIMEOUT_MS
+
+        private val latestCommits = mutableMapOf<RoomId, ArrayDeque<CompletableDeferred<Unit>>>()
+
+        internal suspend fun <Page, Result> fetchAndCommitLatest(
+            roomId: RoomId,
+            fetch: suspend (onReply: () -> Unit) -> Page,
+            persist: suspend (Page) -> Result,
+        ): Result {
+            var turn: CompletableDeferred<Unit>? = null
+            try {
+                val page =
+                    fetch {
+                        turn =
+                            synchronized(latestCommits) {
+                                val queue = latestCommits.getOrPut(roomId) { ArrayDeque() }
+                                CompletableDeferred<Unit>().also { ticket ->
+                                    if (queue.isEmpty()) ticket.complete(Unit)
+                                    queue.addLast(ticket)
+                                }
+                            }
+                    }
+                turn?.await()
+                currentCoroutineContext().ensureActive()
+                return persist(page)
+            } finally {
+                turn?.let { ticket ->
+                    val successor =
+                        synchronized(latestCommits) {
+                            val queue = latestCommits.getValue(roomId)
+                            val wasHead = queue.first() === ticket
+                            if (wasHead) queue.removeFirst() else queue.remove(ticket)
+                            if (queue.isEmpty()) latestCommits.remove(roomId)
+                            if (wasHead) queue.firstOrNull() else null
+                        }
+                    successor?.complete(Unit)
+                }
+            }
+        }
 
         internal suspend fun persistHistoryPageResult(
             networkId: Long,
@@ -514,6 +559,10 @@ class HistoryPageLoader
          * The timeout is classified by the caller for the same reason, through
          * [LatestFlightTimeoutException]: the flight has one outcome, and which caller happens to lead
          * it must not decide what the others see.
+         *
+         * [beforePersist] runs only for a successful wire response this caller leads, after the
+         * permit is released and before the shared flight can publish a result. [onAbandonedJoin]
+         * rechecks coverage before replacing a cancelled or superseded leader.
          */
         internal suspend fun fetchLatest(
             networkId: Long,
@@ -525,8 +574,14 @@ class HistoryPageLoader
             timeoutMs: Long,
             allowConcurrent: Boolean = false,
             preserveUnread: Boolean = false,
+            beforePersist: (suspend () -> Unit)? = null,
+            onAbandonedJoin: (suspend () -> Unit)? = null,
+            drainOnCancellation: Boolean = false,
         ): LatestPage =
-            coalesced(FlightKey(networkId, roomId, Direction.LATEST, gapId = null, preserveUnread = preserveUnread)) {
+            coalesced(
+                FlightKey(networkId, roomId, Direction.LATEST, gapId = null, preserveUnread = preserveUnread),
+                onAbandonedJoin = onAbandonedJoin,
+            ) {
                 val allowMsgid = HistoryReferenceType.MSGID in referenceTypes
                 val request =
                     ChatHistoryRequest(
@@ -534,32 +589,39 @@ class HistoryPageLoader
                         target,
                         limit = requestLimit,
                     )
-                val result =
-                    try {
-                        fetchMessages(
+                fetchAndCommitLatest(
+                    roomId,
+                    fetch = { onReply ->
+                        try {
+                            fetchMessages(
+                                networkId,
+                                source,
+                                request,
+                                referenceTypes,
+                                allowMsgid,
+                                timeoutMs,
+                                retryableTimeout = false,
+                                allowConcurrent = allowConcurrent,
+                                drainOnCancellation = drainOnCancellation,
+                                onReply = onReply,
+                            )
+                        } catch (_: TimeoutCancellationException) {
+                            // Shared with every joiner as one typed, non-cancellation outcome.
+                            throw LatestFlightTimeoutException()
+                        }
+                    },
+                ) { result ->
+                    beforePersist?.invoke()
+                    val persisted =
+                        persistHistoryPageResult(
                             networkId,
-                            source,
                             request,
-                            referenceTypes,
-                            allowMsgid,
-                            timeoutMs,
-                            retryableTimeout = false,
-                            allowConcurrent = allowConcurrent,
+                            result,
+                            expectedRoomId = roomId,
+                            preserveUnread = preserveUnread,
                         )
-                    } catch (_: TimeoutCancellationException) {
-                        // Shared with every joiner as one typed, non-cancellation outcome; see
-                        // [LatestFlightTimeoutException].
-                        throw LatestFlightTimeoutException()
-                    }
-                val persisted =
-                    persistHistoryPageResult(
-                        networkId,
-                        request,
-                        result,
-                        expectedRoomId = roomId,
-                        preserveUnread = preserveUnread,
-                    )
-                LatestPage(request, result, persisted.inserted, referenceTypes)
+                    LatestPage(request, result, persisted.inserted, referenceTypes)
+                }
             }
 
         /**
@@ -753,6 +815,7 @@ class HistoryPageLoader
             timeoutMs: Long,
             retryableTimeout: Boolean = false,
             allowConcurrent: Boolean = false,
+            onReply: (() -> Unit)? = null,
         ): FetchedPage? {
             val selector = selectorOf(boundary, referenceTypes, msgidAllowed) ?: return null
             val secondSelector = secondBoundary?.let { selectorOf(it, referenceTypes, msgidAllowed = false)?.value }
@@ -766,31 +829,30 @@ class HistoryPageLoader
                     limit = limit.coerceAtLeast(1),
                 )
             return onWireLock(networkId, wireWidth(allowConcurrent), timeoutMs, retryableTimeout) {
-                try {
-                    FetchedPage(
-                        runRequest(source, request).withAdvertisedBoundaries(referenceTypes, msgidAllowed),
-                        request,
-                        selector,
-                        msgidAllowed,
-                    )
-                } catch (error: IrcCommandException) {
-                    if (selector.type != HistoryReferenceType.MSGID || error.code != INVALID_MSGREFTYPE) {
-                        throw error
+                val page =
+                    try {
+                        FetchedPage(
+                            runRequest(source, request).withAdvertisedBoundaries(referenceTypes, msgidAllowed),
+                            request,
+                            selector,
+                            msgidAllowed,
+                        )
+                    } catch (error: IrcCommandException) {
+                        if (selector.type != HistoryReferenceType.MSGID || error.code != INVALID_MSGREFTYPE) {
+                            throw error
+                        }
+                        // Preserve the server's own error if the boundary has no fallback.
+                        val timestamp = selectorOf(boundary, referenceTypes, msgidAllowed = false) ?: throw error
+                        val fallbackRequest = request.copy(bound1 = timestamp.value)
+                        FetchedPage(
+                            runRequest(source, fallbackRequest).withAdvertisedBoundaries(referenceTypes, false),
+                            fallbackRequest,
+                            timestamp,
+                            false,
+                        )
                     }
-                    // The pre-checks proved a msgid selector was advertised, yet the server rejected it
-                    // at runtime and no timestamp fallback exists for this boundary. Surface the
-                    // server's own error rather than a misleading "no selector" failure.
-                    val timestamp =
-                        selectorOf(boundary, referenceTypes, msgidAllowed = false)
-                            ?: throw error
-                    val fallbackRequest = request.copy(bound1 = timestamp.value)
-                    FetchedPage(
-                        runRequest(source, fallbackRequest).withAdvertisedBoundaries(referenceTypes, false),
-                        fallbackRequest,
-                        timestamp,
-                        false,
-                    )
-                }
+                onReply?.invoke()
+                page
             }
         }
 
@@ -808,9 +870,13 @@ class HistoryPageLoader
             timeoutMs: Long,
             retryableTimeout: Boolean = false,
             allowConcurrent: Boolean = false,
+            drainOnCancellation: Boolean = false,
+            onReply: (() -> Unit)? = null,
         ): ChatHistoryResponse.Messages =
-            onWireLock(networkId, wireWidth(allowConcurrent), timeoutMs, retryableTimeout) {
-                runRequest(source, request).withAdvertisedBoundaries(referenceTypes, msgidAllowed)
+            onWireLock(networkId, wireWidth(allowConcurrent), timeoutMs, retryableTimeout, drainOnCancellation) {
+                val page = runRequest(source, request).withAdvertisedBoundaries(referenceTypes, msgidAllowed)
+                onReply?.invoke()
+                page
             }
 
         /** Run one CHATHISTORY TARGETS discovery request on the per-network wire lock. */
@@ -844,6 +910,7 @@ class HistoryPageLoader
         @Suppress("UNCHECKED_CAST")
         private suspend fun <T : Any> coalesced(
             key: FlightKey,
+            onAbandonedJoin: (suspend () -> Unit)? = null,
             block: suspend () -> T,
         ): T {
             while (true) {
@@ -851,14 +918,16 @@ class HistoryPageLoader
                 if (existing != null) {
                     try {
                         return existing.await() as T
-                    } catch (cancelled: CancellationException) {
-                        // Distinguish "the leader was cancelled" from "this follower was cancelled":
-                        // only a still-active follower may retry.
+                    } catch (error: Exception) {
+                        if (error !is CancellationException && error !is LatestFlightSupersededException) throw error
+                        // A cancelled or superseded leader does not prevent an active follower
+                        // from retrying. Cancellation of this follower still wins.
                         currentCoroutineContext().ensureActive()
-                        // Let the cancelled leader finish unwinding (it removes the failed flight in
+                        // Let the old leader finish unwinding (it removes the failed flight in
                         // its finally) before re-inspecting the map, so the retry cannot busy-spin on
                         // the same dead deferred.
                         yield()
+                        onAbandonedJoin?.invoke()
                         continue
                     }
                 }
@@ -891,6 +960,7 @@ class HistoryPageLoader
             wireWidth: Int,
             timeoutMs: Long,
             retryableTimeout: Boolean,
+            drainOnCancellation: Boolean = false,
             block: suspend () -> T,
         ): T {
             // withTimeout crosses a coroutine boundary, so coroutine stacktrace recovery would hand back
@@ -901,11 +971,25 @@ class HistoryPageLoader
                 networkGates.compute(networkId) { _, existing ->
                     if (existing?.width == wireWidth) existing else WireGate(wireWidth, Semaphore(wireWidth))
                 }!!
+            val deadline = if (drainOnCancellation) TimeSource.Monotonic.markNow() + timeoutMs.milliseconds else null
             var raised: Throwable? = null
             return try {
                 withTimeout(timeoutMs) {
                     try {
-                        gate.semaphore.withPermit { block() }
+                        gate.semaphore.withPermit {
+                            if (deadline == null) {
+                                block()
+                            } else {
+                                val caller = currentCoroutineContext()
+                                // A predecessor may fail after a speculative unlabeled command was
+                                // sent. Keep its permit/correlator through the reply (or the original
+                                // timeout); abandoning it early lets the next command take its batch.
+                                withContext(NonCancellable) {
+                                    caller.ensureActive()
+                                    withTimeout(-deadline.elapsedNow()) { block() }
+                                }
+                            }
+                        }
                     } catch (error: Throwable) {
                         raised = error
                         throw error
