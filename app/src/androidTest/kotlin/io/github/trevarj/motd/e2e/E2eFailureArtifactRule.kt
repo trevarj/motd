@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.e2e
 
+import android.os.Looper
+import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.platform.io.PlatformTestStorageRegistry
@@ -9,14 +11,19 @@ import io.github.trevarj.motd.MotdApplication
 import io.github.trevarj.motd.di.RequiredE2eEntryPoint
 import io.github.trevarj.motd.diagnostics.DiagnosticLogger
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** Writes allowlisted structural diagnostics before closing the activity scenario. */
 class E2eFailureArtifactRule(
     private val holder: ScenarioHolder,
     private val milestones: E2eMilestoneRecorder,
 ) : TestWatcher() {
+    private val threadSampler = Executors.newSingleThreadScheduledExecutor()
     private var failure: Throwable? = null
     private var description: Description? = null
 
@@ -25,6 +32,24 @@ class E2eFailureArtifactRule(
         // This is the launcher-visible post-start boundary. It contains only the fixed test id;
         // AGP collects it through AndroidX test storage without relying on app data directories.
         writeOutput("required-e2e/started.jsonl", "{\"test\":\"${safeName()}\"}\n", append = true)
+        val path = "${artifactPrefix()}/thread-snapshots.jsonl"
+        val runner = Thread.currentThread()
+        val main = Looper.getMainLooper().thread
+        val startedAt = SystemClock.elapsedRealtime()
+        threadSampler.scheduleWithFixedDelay(
+            {
+                val snapshot =
+                    JSONObject()
+                        .put("elapsedMs", SystemClock.elapsedRealtime() - startedAt)
+                        .put("milestone", milestones.latest()?.let(::JSONObject))
+                        .put("instrumentation", threadSnapshot(runner))
+                        .put("main", threadSnapshot(main))
+                writeOutput(path, "$snapshot\n", append = true)
+            },
+            30,
+            60,
+            TimeUnit.SECONDS,
+        )
         // Arm the app's own decision journal for the whole journey. It is opt-in and off by
         // default, records classification/ids/counts only, and is exported below on failure —
         // control-flow defects like the history-paging demand race are otherwise observable as a row
@@ -40,13 +65,27 @@ class E2eFailureArtifactRule(
         capture()
     }
 
+    override fun succeeded(description: Description) {
+        milestones.record("test_body_completed")
+    }
+
     override fun finished(description: Description) {
         try {
             if (failure != null) capture()
         } finally {
-            holder.close()
+            try {
+                milestones.record("scenario_closing")
+                holder.close()
+            } finally {
+                threadSampler.shutdown()
+            }
         }
     }
+
+    private fun threadSnapshot(thread: Thread): JSONObject =
+        JSONObject()
+            .put("state", thread.state.name)
+            .put("frames", JSONArray(thread.stackTrace.take(32).map { "${it.className}.${it.methodName}:${it.lineNumber}" }))
 
     /**
      * Directory the running journey's structural artifacts live in, so a journey-owned diagnostic

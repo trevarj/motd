@@ -180,6 +180,7 @@ class RequiredHeadlessE2eTest {
             .around(compose)
 
     private fun launchBootstrapped(requiredCaps: Set<String> = emptySet()): Pair<E2eBootstrap, BootstrappedNetwork> {
+        milestones.record("bootstrap_start")
         val bootstrap = E2eBootstrap.fromApplication(InstrumentationRegistry.getInstrumentation().targetContext)
         val network = runBlocking { bootstrap.connectedSojuNetwork() }
         val probe = ConnectionProbe(bootstrap.seams.connections(), milestones)
@@ -187,7 +188,9 @@ class RequiredHeadlessE2eTest {
             probe.awaitReady(network.rootId, emptySet())
             probe.awaitReady(network.childId, requiredCaps)
         }
+        milestones.record("activity_launch_start")
         scenario.launch()
+        milestones.record("activity_launch_complete")
         return bootstrap to network
     }
 
@@ -1967,7 +1970,9 @@ class RequiredHeadlessE2eTest {
         assertTrue(rtlLabel != originalLabel)
         val fab = hasTestTag("chatlist_new_conversation")
         try {
+            milestones.record("app_language_change_start")
             locales.applicationLocales = rtl
+            milestones.record("app_language_wait_for_rtl")
             val localizedFab = fab and hasContentDescription(rtlLabel)
             compose.waitUntilExactlyOneExists(localizedFab, timeoutMillis = 15_000)
             compose.onNode(localizedFab).assertIsDisplayed()
@@ -1975,7 +1980,9 @@ class RequiredHeadlessE2eTest {
             compose.onNodeWithTag("new_conversation_input", useUnmergedTree = true).assertIsDisplayed()
             dismissNewConversationSheet()
         } finally {
+            milestones.record("app_language_restore_start")
             locales.applicationLocales = original
+            milestones.record("app_language_wait_for_original")
         }
         compose.waitUntilExactlyOneExists(fab and hasContentDescription(originalLabel), timeoutMillis = 15_000)
         milestones.record("app_language_changed_and_restored")

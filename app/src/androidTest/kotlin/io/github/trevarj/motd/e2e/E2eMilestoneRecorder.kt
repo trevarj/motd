@@ -14,5 +14,7 @@ class E2eMilestoneRecorder {
         entries += "{\"event\":\"$event\",\"detail\":\"${detail.replace(Regex("[^a-zA-Z0-9_=,.-]"), "_")}\"}"
     }
 
+    internal fun latest(): String? = entries.lastOrNull()
+
     fun render(): String = entries.joinToString(separator = "\n", postfix = if (entries.isEmpty()) "" else "\n")
 }
