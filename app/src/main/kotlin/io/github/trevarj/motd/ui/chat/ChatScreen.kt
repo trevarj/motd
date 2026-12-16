@@ -3825,7 +3825,13 @@ internal fun ChatContent(
             reason: String,
         ) {
             onViewportRefreshAnchor(if (presentationLease != null) ViewportRefreshAnchor.Newest else null)
-            autoFollow.requestFollow()
+            if (suppressNextAutoFollow && initialPositionSettled && payloadAllowed) {
+                val count = items.itemCount
+                autoFollow.reset(count, atBottom = true, newestEffectiveId = newestEffectiveMessageId(count, items::peek, visibilityPolicy))
+                suppressNextAutoFollow = false
+            } else {
+                autoFollow.requestFollow()
+            }
             receiveSoundParked = false
             val settlingAdoption = presentationLease != null && !initialPositionSettled
             if (!settlingAdoption && !listState.isScrollInProgress &&
@@ -3895,6 +3901,7 @@ internal fun ChatContent(
         // prepend does not emit here, so it cannot be mistaken for the user leaving the bottom.
         LaunchedEffect(listState, initialPositionSettled, presentationLease) {
             if (!initialPositionSettled) return@LaunchedEffect
+            var readerScrolling = false
             snapshotFlow { listState.isScrollInProgress to (programmaticScrolls > 0) }
                 .distinctUntilChanged()
                 .collect { (scrolling, programmatic) ->
@@ -3908,7 +3915,10 @@ internal fun ChatContent(
                         onViewportRefreshAnchor(null)
                     }
                     val before = autoFollow.following
-                    autoFollow.onScrollStateChanged(scrolling, programmatic, atBottom)
+                    if (!programmatic && (readerScrolling || scrolling)) {
+                        autoFollow.onScrollStateChanged(scrolling, programmatic = false, atBottom)
+                    }
+                    readerScrolling = !programmatic && scrolling
                     if (!programmatic && (scrolling || atBottom)) receiveSoundParked = scrolling
                     AutoFollowTrace.record("scroll_intent", traceBufferId, traceSessionId) {
                         "scrolling=$scrolling programmatic=$programmatic at_bottom=$atBottom " +
@@ -4006,14 +4016,28 @@ internal fun ChatContent(
 
         LaunchedEffect(items, initialPositionSettled, visibilityPolicy, payloadAllowed) {
             if (!initialPositionSettled) return@LaunchedEffect
+            var previousCount = -1
+            var previousNewestId: Long? = null
+            var pinPending = false
             snapshotFlow {
-                items.itemCount to newestEffectiveMessageId(items.itemCount, items::peek, visibilityPolicy)
-            }.distinctUntilChanged()
-                .collect { (newCount, newestEffectiveId) ->
+                val count = items.itemCount
+                val viewport =
+                    when {
+                        userScrolling || explicitJumpPending || latestHasPendingJump() -> NewestPinViewport.READER_OWNED
+                        programmaticScrolls > 0 -> NewestPinViewport.PROGRAMMATIC_SCROLL
+                        else -> NewestPinViewport.READY
+                    }
+                Triple(count, newestEffectiveMessageId(count, items::peek, visibilityPolicy), viewport)
+            }.collect { (newCount, newestEffectiveId, viewport) ->
+                if (viewport == NewestPinViewport.READER_OWNED || !autoFollow.following) pinPending = false
+                if (newCount != previousCount || newestEffectiveId != previousNewestId) {
+                    previousCount = newCount
+                    previousNewestId = newestEffectiveId
                     val oldCount = autoFollow.presentedItemCount
                     val followingBefore = autoFollow.following
                     if (suppressNextAutoFollow || (temporaryFoolMotion && !payloadAllowed)) {
                         autoFollow.reset(newCount, atBottom, newestEffectiveId)
+                        pinPending = false
                         liveEntryIds = emptySet()
                         suppressNextAutoFollow = temporaryFoolMotion && !payloadAllowed
                         AutoFollowTrace.record("paging_initial", traceBufferId, traceSessionId) {
@@ -4023,8 +4047,13 @@ internal fun ChatContent(
                         }
                     } else {
                         val change = autoFollow.onTimelineChangedWithEntry(newCount, newestEffectiveId)
-                        val newest = if (newCount > 0) items.peek(0) else null
+                        if (change.shouldFollow && newestEffectiveId != lastLivePresentation.immediatelyPinnedHeadId &&
+                            viewport != NewestPinViewport.READER_OWNED
+                        ) {
+                            pinPending = true
+                        }
                         AutoFollowTrace.record("follow_decision", traceBufferId, traceSessionId) {
+                            val newest = if (newCount > 0) items.peek(0) else null
                             "old_count=$oldCount new_count=$newCount at_bottom=$atBottom " +
                                 "following_before=$followingBefore following_after=${autoFollow.following} " +
                                 "follow=${change.shouldFollow} live_entry=${change.liveEntryId ?: -1} " +
@@ -4033,14 +4062,13 @@ internal fun ChatContent(
                                 "refresh=${loadStateName(items.loadState.refresh)} " +
                                 "append=${loadStateName(items.loadState.append)}"
                         }
-                        if (change.shouldFollow && newestEffectiveId != lastLivePresentation.immediatelyPinnedHeadId && liveViewportAvailable()) {
-                            // Apply the new index-zero anchor to the same remeasure that presents the
-                            // Paging update. A suspending scroll can expose the old anchor for one frame.
-                            autoFollow.requestFollow()
-                            listState.requestScrollToItem(0)
-                        }
                     }
                 }
+                if (pinPending && viewport == NewestPinViewport.READY) {
+                    pinPending = false
+                    listState.requestScrollToItem(0)
+                }
+            }
         }
 
         if (reportReceiveSoundViewport != null && buffer != null) {
@@ -6448,6 +6476,8 @@ private class NewestRefreshMeasurement(
 
     override fun hashCode() = 31 * System.identityHashCode(snapshot) + olderNeighbor
 }
+
+private enum class NewestPinViewport { READER_OWNED, PROGRAMMATIC_SCROLL, READY }
 
 @Composable
 private fun ReportNewestRefreshViewport(

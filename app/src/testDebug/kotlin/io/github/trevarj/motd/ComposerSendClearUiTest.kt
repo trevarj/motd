@@ -522,6 +522,8 @@ class ComposerSendClearUiTest {
         collapseTitleBar: () -> Boolean = { true },
         onAudioToggle: (AudioPlaybackRequest) -> Unit = {},
         initialTarget: () -> ChatPositionTarget? = { null },
+        jumpTarget: () -> ChatPositionTarget? = { null },
+        onJumpHandled: (Long) -> Unit = {},
         hasPendingJump: () -> Boolean = { false },
         entryState: () -> EntryPositionState = { EntryPositionState.Settled },
         unreadEntrySnapshot: UnreadEntrySnapshot? = null,
@@ -647,6 +649,8 @@ class ComposerSendClearUiTest {
                             onDismissForward = { forwardingOwner?.dismissForward() },
                             onDraftChanged = onDraftChanged,
                             initialTarget = initialTarget(),
+                            jumpTarget = jumpTarget(),
+                            onJumpHandled = onJumpHandled,
                             hasPendingJump = hasPendingJump,
                             entryState = entryState(),
                             unreadEntrySnapshot = unreadEntrySnapshot,
@@ -5331,6 +5335,81 @@ class ComposerSendClearUiTest {
         compose.onNodeWithTag("chat_composer_send").performClick()
         compose.onNodeWithText(history.first().text).assertIsDisplayed()
         compose.runOnIdle { assertEquals(listOf(true), submissions) }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun jumpToNewestAfterDeepJumpFollowsFirstPagingRefresh() {
+        val history = headerHistory()
+        val previousNewest = history.first()
+        val olderIndex = 40
+        val older = history[olderIndex]
+        val destination =
+            ChatPositionTarget(
+                index = olderIndex,
+                expectedEventId = older.id,
+                expectedMsgid = older.msgid,
+                serverTime = older.serverTime,
+                highlightMsgid = older.msgid,
+                requestToken = 1,
+            )
+
+        fun generation(rows: List<MessageEntity>): PagingData<MessageEntity> =
+            PagingData.from(
+                rows,
+                sourceLoadStates =
+                    LoadStates(
+                        refresh = LoadState.NotLoading(endOfPaginationReached = false),
+                        prepend = LoadState.NotLoading(endOfPaginationReached = true),
+                        append = LoadState.NotLoading(endOfPaginationReached = true),
+                    ),
+            )
+
+        val pages = MutableStateFlow(generation(history))
+        var jump by mutableStateOf<ChatPositionTarget?>(null)
+        setContent(
+            draft = { ComposerDraftState(hydrated = true) },
+            pages = pages,
+            collapseTitleBar = { false },
+            jumpTarget = { jump },
+            hasPendingJump = { jump != null },
+            onJumpHandled = {
+                assertEquals(destination.requestToken, it)
+                jump = null
+            },
+            onSubmit = { _, _ -> },
+        )
+
+        val previousHead = compose.onNodeWithTag(timelineMessageTag(previousNewest.msgid, previousNewest.id), useUnmergedTree = true)
+        val olderRow = compose.onNodeWithTag(timelineMessageTag(older.msgid, older.id), useUnmergedTree = true)
+        val fab = compose.onNodeWithTag("chat_scroll_to_bottom_fab")
+        previousHead.assertIsDisplayed()
+        compose.runOnIdle { jump = destination }
+        olderRow.assertIsDisplayed()
+        previousHead.assertDoesNotExist()
+        compose.runOnIdle { assertNull(jump) }
+
+        fab.assertIsDisplayed().performClick()
+        previousHead.assertIsDisplayed()
+        fab.assertDoesNotExist()
+
+        // Keep the deep jump and FAB animation on the original generation. The first refresh
+        // after returning to live moves the previous head's stable key away from index zero.
+        val arrivals =
+            (104L downTo 101L).map { id ->
+                previousNewest.copy(
+                    id = id,
+                    msgid = "arrival-$id",
+                    dedupKey = "arrival-$id",
+                    text = "New message $id",
+                    serverTime = id * 1_000,
+                    timelineOrder = id,
+                )
+            }
+        compose.runOnIdle { pages.value = generation(arrivals + history) }
+        val newest = arrivals.first()
+        compose.onNodeWithTag(timelineMessageTag(newest.msgid, newest.id), useUnmergedTree = true).assertIsDisplayed()
+        fab.assertDoesNotExist()
     }
 
     @Test

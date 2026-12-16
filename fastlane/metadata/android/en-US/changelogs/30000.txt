@@ -3,3 +3,4 @@
 - Catch up on recent history sooner and load older gaps on demand.
 - Fix registration on some ZNC servers, speed up Soju uploads and reduce background lag probes.
 - Upload a diagnostic log to your chosen file host from About.
+- Show pending sends during startup.
