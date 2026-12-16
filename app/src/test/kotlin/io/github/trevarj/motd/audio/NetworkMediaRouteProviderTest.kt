@@ -92,7 +92,7 @@ class NetworkMediaRouteProviderTest {
         }
 
     @Test
-    fun `bouncer child filehost auth uses the same selected-network identity as IRC`() {
+    fun `bouncer child filehost auth appends the selected network to the parent user`() {
         val header = network().basicAuthorizationHeader(childNetworkSelector = "libera")
 
         assertEquals("trev/libera:password", decodeBasic(header))
@@ -107,7 +107,8 @@ class NetworkMediaRouteProviderTest {
                     network().copy(
                         role = NetworkRole.BOUNCER_CHILD,
                         parentId = parent,
-                        bouncerNetId = "libera",
+                        bouncerNetId = "42",
+                        bouncerNetworkName = "libera",
                         trustedFileHost = "child-files.example",
                     ),
                 )
@@ -115,7 +116,7 @@ class NetworkMediaRouteProviderTest {
             requireNotNull(provider.routeForNetwork(child)).use { route ->
                 assertEquals(parent, route.endpoint.id)
                 assertEquals("child-files.example", route.trustedFileHost)
-                assertEquals("trev/libera:password", decodeBasic(route.authorizationHeader))
+                assertEquals("trev/42:password", decodeBasic(route.authorizationHeader))
             }
         }
 

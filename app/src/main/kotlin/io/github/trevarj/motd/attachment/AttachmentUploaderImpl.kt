@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.trevarj.motd.audio.MediaRouteResolver
-import io.github.trevarj.motd.audio.NetworkMediaRoute
 import io.github.trevarj.motd.irc.event.IrcClientState
 import io.github.trevarj.motd.service.ConnectionManager
 import kotlinx.coroutines.CoroutineScope
@@ -332,7 +331,6 @@ class AttachmentUploaderImpl
                         is SojuFileHostEndpoint.OffHost -> throw OffHostUploadException(sojuOffHostMessage(advertised), networkId)
                         SojuFileHostEndpoint.Unavailable -> throw UploadException("This IRC network is not advertising a Soju file host.")
                     }
-                val acceptPost = probeAcceptPost(route, endpoint)
                 val connection =
                     route.open(endpoint, authenticated = true).apply {
                         requestMethod = "POST"
@@ -351,6 +349,15 @@ class AttachmentUploaderImpl
                     val code = connection.responseCode
                     val location = connection.getHeaderField("Location")
                     if (code != HttpURLConnection.HTTP_CREATED || location.isNullOrBlank()) {
+                        // Accept-Post may be split across header lines and is advisory only.
+                        val acceptPost =
+                            connection.headerFields.entries
+                                .asSequence()
+                                .filter { (key, _) -> key?.equals("Accept-Post", ignoreCase = true) == true }
+                                .flatMap { it.value.orEmpty() }
+                                .filter(String::isNotBlank)
+                                .joinToString(",")
+                                .takeIf(String::isNotBlank)
                         throw UploadException(
                             sojuUploadFailureMessage(code, readBodySnippet(connection), acceptPost, source.mimeType()),
                         )
@@ -359,39 +366,6 @@ class AttachmentUploaderImpl
                 }
             }
         }
-
-        /**
-         * Best-effort OPTIONS probe for the server's advertised Accept-Post types. The filehost spec
-         * makes Accept-Post advisory (soju itself never sends it), and enforcing it client-side
-         * rejected uploads real servers accept — the POST response is the only authority. The
-         * advertised list is kept solely to explain a later POST failure.
-         */
-        private fun probeAcceptPost(
-            route: NetworkMediaRoute,
-            endpoint: String,
-        ): String? =
-            runCatching {
-                val connection =
-                    route.open(endpoint, authenticated = true).apply {
-                        requestMethod = "OPTIONS"
-                        connectTimeout = CONNECT_TIMEOUT_MS
-                        readTimeout = READ_TIMEOUT_MS
-                        setRequestProperty("Accept", "*/*")
-                        setRequestProperty("User-Agent", USER_AGENT)
-                    }
-                try {
-                    connection.responseCode
-                    // Accept-Post may legally be split across several header lines; merge them all.
-                    connection.headerFields.entries
-                        .filter { (key, _) -> key?.equals("Accept-Post", ignoreCase = true) == true }
-                        .flatMap { it.value.orEmpty() }
-                        .filter(String::isNotBlank)
-                        .joinToString(",")
-                        .takeIf(String::isNotBlank)
-                } finally {
-                    connection.disconnect()
-                }
-            }.getOrNull()
 
         private suspend fun uploadMultipart(
             source: AttachmentSource,

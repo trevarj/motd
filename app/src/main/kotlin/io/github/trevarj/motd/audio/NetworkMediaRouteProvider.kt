@@ -57,7 +57,7 @@ data class NetworkMediaRoute(
             connection.hostnameVerifier = HostnameVerifier { _, _ -> true }
         }
         if (authenticated) {
-            // FILEHOST OPTIONS/POST carry Basic auth. Never forward it through an HTTP redirect.
+            // FILEHOST POST carries Basic auth. Never forward it through an HTTP redirect.
             connection.instanceFollowRedirects = false
             authorizationHeader?.let { connection.setRequestProperty("Authorization", it) }
         }
