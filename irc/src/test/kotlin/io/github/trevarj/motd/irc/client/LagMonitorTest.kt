@@ -1,7 +1,9 @@
 package io.github.trevarj.motd.irc.client
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -17,8 +19,8 @@ class LagMonitorTest {
     private fun TestScope.monitor(
         sent: MutableList<String> = mutableListOf(),
         registered: () -> Boolean = { true },
-        clock: () -> Long = { 0L },
-        intervalMs: Long = 30_000L,
+        clock: () -> Long = { testScheduler.currentTime },
+        foreground: StateFlow<Boolean>? = null,
     ): Pair<LagMonitor, MutableStateFlow<Long?>> {
         val sink = MutableStateFlow<Long?>(null)
         return LagMonitor(
@@ -26,7 +28,7 @@ class LagMonitorTest {
             sendPing = { payload -> sent += payload },
             isRegistered = registered,
             sink = sink,
-            intervalMs = intervalMs,
+            foreground = foreground,
             nowMs = clock,
         ) to sink
     }
@@ -51,6 +53,119 @@ class LagMonitorTest {
             assertTrue(monitor.onPong(listOf("motd-lag-1")))
             assertEquals(250L, monitor.lag.value)
 
+            monitor.stop()
+        }
+
+    @Test
+    fun `initial background and repeated transitions keep deadlines anchored to the last tick`() =
+        runTest {
+            val foreground = MutableStateFlow(false)
+            val sent = mutableListOf<String>()
+            val (monitor, _) = monitor(sent = sent, foreground = foreground)
+            monitor.start()
+
+            advanceTimeBy(60_000)
+            assertTrue(sent.isEmpty())
+            runCurrent()
+            assertEquals(listOf("motd-lag-1"), sent)
+
+            advanceTimeBy(125)
+            foreground.value = true
+            runCurrent()
+            assertTrue(monitor.onPong(listOf("motd-lag-1")))
+            assertEquals(125L, monitor.lag.value)
+
+            advanceTimeBy(9_875)
+            foreground.value = false
+            advanceTimeBy(10_000)
+            foreground.value = true
+            advanceTimeBy(9_999)
+            foreground.value = false
+            advanceTimeBy(30_001)
+            assertEquals(listOf("motd-lag-1"), sent)
+            runCurrent()
+            assertEquals(listOf("motd-lag-1", "motd-lag-2"), sent)
+            monitor.stop()
+        }
+
+    @Test
+    fun `overdue resume sends one probe then waits a full foreground interval`() =
+        runTest {
+            val foreground = MutableStateFlow(false)
+            val sent = mutableListOf<String>()
+            val (monitor, _) = monitor(sent = sent, foreground = foreground)
+            monitor.start()
+            advanceTimeBy(45_000)
+            foreground.value = true
+            runCurrent()
+            assertEquals(listOf("motd-lag-1"), sent)
+
+            repeat(3) {
+                foreground.value = false
+                runCurrent()
+                foreground.value = true
+                runCurrent()
+            }
+            advanceTimeBy(30_000)
+            assertEquals(listOf("motd-lag-1"), sent)
+            runCurrent()
+            assertEquals(listOf("motd-lag-1", "motd-lag-2"), sent)
+            monitor.stop()
+        }
+
+    @Test
+    fun `visibility changes preserve a suspended write and its original tick`() =
+        runTest {
+            val foreground = MutableStateFlow(true)
+            val release = CompletableDeferred<Unit>()
+            val sent = mutableListOf<String>()
+            val monitor =
+                LagMonitor(
+                    scope = backgroundScope,
+                    sendPing = {
+                        release.await()
+                        sent += it
+                    },
+                    isRegistered = { true },
+                    sink = MutableStateFlow(null),
+                    foreground = foreground,
+                    nowMs = { testScheduler.currentTime },
+                )
+            monitor.start()
+            advanceTimeBy(40_000)
+            foreground.value = false
+            runCurrent()
+            release.complete(Unit)
+            runCurrent()
+            assertEquals(listOf("motd-lag-1"), sent)
+            advanceTimeBy(50_000)
+            assertEquals(listOf("motd-lag-1"), sent)
+            runCurrent()
+            assertEquals(listOf("motd-lag-1", "motd-lag-2"), sent)
+            monitor.stop()
+        }
+
+    @Test
+    fun `stop retires pending probes and restart observes current visibility only once`() =
+        runTest {
+            val foreground = MutableStateFlow(true)
+            val sent = mutableListOf<String>()
+            val (monitor, _) = monitor(sent = sent, foreground = foreground)
+            monitor.start()
+            advanceTimeBy(30_000)
+            runCurrent()
+            monitor.stop()
+            foreground.value = false
+            advanceTimeBy(60_000)
+            runCurrent()
+            assertFalse(monitor.onPong(listOf("motd-lag-1")))
+            assertEquals(listOf("motd-lag-1"), sent)
+
+            monitor.start()
+            advanceTimeBy(60_000)
+            assertEquals(listOf("motd-lag-1"), sent)
+            runCurrent()
+            assertEquals(listOf("motd-lag-1", "motd-lag-2"), sent)
             monitor.stop()
         }
 

@@ -287,6 +287,7 @@ class IrcClient(
     private val listProgressDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val holdForAccountRegistration: Boolean = false,
     private val stsPolicySession: StsPolicySession? = null,
+    private val foreground: StateFlow<Boolean>? = null,
 ) {
     private val _state = MutableStateFlow<IrcClientState>(IrcClientState.Disconnected)
     val state: StateFlow<IrcClientState> = _state.asStateFlow()
@@ -633,6 +634,7 @@ class IrcClient(
                 sendPing = { payload -> runCatching { sendSerialized(t, "PING $payload") } },
                 isRegistered = { registered },
                 sink = _lag,
+                foreground = foreground,
             )
         lagMonitor = lm
         lm.start()

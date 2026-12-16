@@ -1076,7 +1076,8 @@ class ConnectionManagerImpl
         // per network, or a job pinned to a long-dead client outranks every later candidate.
         private val catchUpJobs = java.util.concurrent.ConcurrentHashMap<Long, CatchUpJob>()
 
-        @Volatile private var appForeground = false
+        private val foregroundFlow = MutableStateFlow(false)
+        private val appForeground: Boolean get() = foregroundFlow.value
 
         @Volatile private var deviceIdle = false
         private val pushSuspendedIds =
@@ -1262,10 +1263,10 @@ class ConnectionManagerImpl
          * new DM/channel target when the post-notification reconnect requests CHATHISTORY.
          */
         internal suspend fun onAppForegrounded() {
+            foregroundFlow.value = true
             actorIntentLock.withLock {
                 if (scheduledPauses.getBoolean("all", false)) setScheduledPause("all", false)
             }
-            appForeground = true
             backgroundRetention.cancel()
             pushSuspendedIds.clear()
             startAll()
@@ -1437,7 +1438,7 @@ class ConnectionManagerImpl
 
         /** Process background: retain embedded REALITY through a short app switch, even in Doze. */
         internal fun onAppBackgrounded() {
-            appForeground = false
+            foregroundFlow.value = false
             scope.launch {
                 val all = networkDao.observeVisible().first()
                 beginEmbeddedRealityBackgroundRetention(all)
@@ -2444,6 +2445,7 @@ class ConnectionManagerImpl
                     clientVersion = "motd ${BuildConfig.VERSION_NAME}",
                     holdForAccountRegistration = holdForAccountRegistration,
                     stsPolicySession = stsStore.session(upgrade.state),
+                    foreground = foregroundFlow,
                 ),
                 proxyResolution.release,
             )

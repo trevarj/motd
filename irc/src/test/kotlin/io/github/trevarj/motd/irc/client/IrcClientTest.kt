@@ -15,6 +15,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -3838,10 +3840,10 @@ class IrcClientTest {
         }
 
     @Test
-    fun `watchdog timeout disconnects`() =
+    fun `background lag probes do not replace the watchdog or delay its timeout`() =
         runTest {
             val ft = FakeTransport()
-            val client = registered(ft)
+            val client = registered(ft, foreground = MutableStateFlow(false))
             val critical =
                 clientScope().async {
                     buildList { for (event in client.criticalEvents) add(event) }
@@ -3852,9 +3854,11 @@ class IrcClientTest {
             // full 90s of silence triggers the PING, then +30s with no inbound -> disconnect.
             advanceTimeBy(90_001) // reset window (observed the registration inbound) restarts here
             runCurrent()
+            assertEquals(listOf("PING motd-lag-1"), ft.sent.filter { it.startsWith("PING ") })
             advanceTimeBy(90_001) // a full silent window -> PING
             runCurrent()
-            assertTrue("watchdog PING sent", ft.sent.any { it.startsWith("PING motd-") })
+            val watchdogPing = Regex("PING motd-\\d+")
+            assertEquals(1, ft.sent.count(watchdogPing::matches))
             advanceTimeBy(30_001)
             runCurrent()
             assertEquals(IrcClientState.Disconnected, client.state.value)
@@ -3865,15 +3869,22 @@ class IrcClientTest {
         }
 
     @Test
-    fun `immediate liveness probe response preserves Ready connection`() =
+    fun `immediate liveness probe response preserves Ready connection on resume`() =
         runTest {
             val ft = FakeTransport()
-            val client = registered(ft)
+            val foreground = MutableStateFlow(false)
+            val client = registered(ft, foreground = foreground)
+            ft.feed("PING :keepalive")
+            runCurrent()
+            assertEquals("PONG keepalive", ft.sent.last())
+
+            foreground.value = true
             val probe = clientScope().async { client.probeLiveness(5_000) }
             runCurrent()
 
-            assertTrue(ft.sent.last().startsWith("PING motd-"))
-            ft.feed(":srv PONG motd-foreground")
+            val ping = ft.sent.single { it.startsWith("PING ") }
+            assertTrue(ping.matches(Regex("PING motd-\\d+")))
+            ft.feed(":srv PONG ${ping.substringAfter("PING ")}")
             runCurrent()
             advanceTimeBy(5_001)
             runCurrent()
@@ -3881,13 +3892,19 @@ class IrcClientTest {
             assertTrue(probe.await())
             assertTrue(client.state.value is IrcClientState.Ready)
             assertFalse(ft.closed)
+
+            advanceTimeBy(25_000)
+            runCurrent()
+            assertEquals(listOf(ping, "PING motd-lag-1"), ft.sent.filter { it.startsWith("PING ") })
         }
 
     @Test
-    fun `immediate liveness probe timeout disconnects for actor recovery`() =
+    fun `immediate liveness probe timeout on resume disconnects for actor recovery`() =
         runTest {
             val ft = FakeTransport()
-            val client = registered(ft)
+            val foreground = MutableStateFlow(false)
+            val client = registered(ft, foreground = foreground)
+            foreground.value = true
             val probe = clientScope().async { client.probeLiveness(5_000) }
             runCurrent()
 
@@ -4502,6 +4519,7 @@ class IrcClientTest {
         observerBufferCapacity: Int = 4096,
         clientVersion: String = "motd",
         factory: TransportFactory = ft.factory(),
+        foreground: StateFlow<Boolean>? = null,
     ): IrcClient {
         val client =
             IrcClient(
@@ -4511,6 +4529,7 @@ class IrcClientTest {
                 observerBufferCapacity,
                 clientVersion = clientVersion,
                 listProgressDispatcher = StandardTestDispatcher(testScheduler),
+                foreground = foreground,
             )
         client.start()
         runCurrent()
