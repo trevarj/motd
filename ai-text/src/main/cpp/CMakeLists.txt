@@ -18,6 +18,9 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 add_compile_options(-ffunction-sections -fdata-sections)
 add_link_options("LINKER:--gc-sections" "LINKER:--build-id=none" "LINKER:--exclude-libs,ALL" "LINKER:--no-undefined")
 get_filename_component(MOTD_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../.." ABSOLUTE)
+add_compile_options(
+    "-ffile-prefix-map=${MOTD_ROOT}=."
+    "-ffile-prefix-map=${CMAKE_CURRENT_BINARY_DIR}=/motd-text")
 file(STRINGS "${MOTD_ROOT}/third_party/ai/source.lock" MOTD_LOCK)
 function(ai_source_pin name output)
     set(matches "")

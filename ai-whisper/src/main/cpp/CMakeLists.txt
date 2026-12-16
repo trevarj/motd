@@ -56,6 +56,9 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
 endif()
 
 get_filename_component(MOTD_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../.." ABSOLUTE)
+add_compile_options(
+    "-ffile-prefix-map=${MOTD_ROOT}=."
+    "-ffile-prefix-map=${CMAKE_CURRENT_BINARY_DIR}=/motd-whisper")
 set(WHISPER_PINNED_SOURCE "${MOTD_ROOT}/third_party/whisper.cpp/source")
 if(NOT EXISTS "${WHISPER_PINNED_SOURCE}/include/whisper.h")
     message(FATAL_ERROR "Pinned whisper.cpp source is missing: ${WHISPER_PINNED_SOURCE}")
