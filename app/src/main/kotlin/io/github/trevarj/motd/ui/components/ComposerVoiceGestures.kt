@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -11,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -87,8 +90,8 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.data.prefs.ComposerStyle
-import io.github.trevarj.motd.ui.chat.VoiceRecordingTrace
 import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
+import io.github.trevarj.motd.ui.chat.rememberVoiceLevelTrace
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.bestOnColor
 import io.github.trevarj.motd.ui.theme.ensureContrast
@@ -403,6 +406,7 @@ internal fun VoiceHoldSurface(
     motionEnabled: Boolean,
     surface: Color,
     ink: Color,
+    discard: CaptureDiscard?,
     onCancel: () -> Unit,
     onStop: () -> Unit,
     onSwitch: (() -> Unit)?,
@@ -460,7 +464,7 @@ internal fun VoiceHoldSurface(
                 },
         contentAlignment = Alignment.TopEnd,
     ) {
-        if (recording != null) VoiceLiveEdge(recording, g, ink, error)
+        if (recording != null) VoiceLiveEdge(recording, g, ink, error, discard)
         VoiceTarget(
             hold,
             VoiceGestureTarget.CANCEL,
@@ -471,6 +475,7 @@ internal fun VoiceHoldSurface(
                     val progress = hold.reveal.value
                     g.padOffset(g.discardAt(progress), if (g.raisedDiscard) g.liftAt(progress) else 0)
                 }.testTag("composer_voice_discard"),
+            motionEnabled = motionEnabled,
             onClick = if (handsFree) onCancel else null,
         ) { tint, _ ->
             Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(ComposerGlyphSize), tint = tint)
@@ -495,6 +500,7 @@ internal fun VoiceHoldSurface(
                 other,
                 accent,
                 Modifier.offset { g.padOffset(g.diagonal, g.liftAt(hold.reveal.value)) }.testTag("composer_voice_switch"),
+                motionEnabled = motionEnabled,
                 onClick = if (locked) onSwitch else null,
             ) { tint, fill ->
                 ComposerMicGlyph(mode.opposite, null, tint, badgeBackground = fill.compositeOver(surface))
@@ -518,6 +524,7 @@ internal fun VoiceHoldSurface(
                         contentDescription = grip
                     }
                 }.voiceAction(if (locked) onStop else null, stopPresses)
+                .captureFeedback(motionEnabled, stopPresses)
                 .composerActionFace(
                     g.style,
                     when {
@@ -552,6 +559,7 @@ private fun VoiceLiveEdge(
     geometry: VoiceGestureGeometry,
     ink: Color,
     error: Color,
+    discard: CaptureDiscard?,
 ) {
     val gap = geometry.discardAt(1f)
     val inset = geometry.inset
@@ -577,17 +585,18 @@ private fun VoiceLiveEdge(
         maxLines = 1,
         autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 16.sp),
     )
-    VoiceRecordingTrace(
-        amplitudes = recording.amplitudes,
-        ink = error,
-        modifier =
-            Modifier
-                .layout { measurable, constraints ->
-                    val edge = measurable.measure(Constraints.fixed(width, 14.dp.roundToPx()))
-                    layout(constraints.maxWidth, constraints.maxHeight) {
-                        edge.placeRelative(constraints.maxWidth - gap, constraints.maxHeight - edge.height)
-                    }
-                }.testTag("composer_voice_edge"),
+    val trace = rememberVoiceLevelTrace(recording.amplitudes)
+    val paint: DrawScope.() -> Unit = remember(trace, error) { { with(trace) { draw(error) } } }
+    Spacer(
+        Modifier
+            .layout { measurable, constraints ->
+                val edge = measurable.measure(Constraints.fixed(width, 14.dp.roundToPx()))
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    edge.placeRelative(constraints.maxWidth - gap, constraints.maxHeight - edge.height)
+                }
+            }.testTag("composer_voice_edge")
+            .discardSource(discard) { CaptureInk(it, Offset.Zero, paint) }
+            .drawBehind(paint),
     )
 }
 
@@ -604,6 +613,37 @@ private fun Modifier.voiceAction(
 ): Modifier = if (onClick == null) this else clickable(presses, indication = null, role = Role.Button, onClick = onClick)
 
 @Composable
+private fun Modifier.captureFeedback(
+    motionEnabled: Boolean,
+    presses: MutableInteractionSource?,
+    hold: VoiceHold? = null,
+    armed: Boolean = false,
+): Modifier {
+    if (hold == null && (presses == null || !motionEnabled)) return this
+    val scale =
+        if (motionEnabled) {
+            val pressed = presses?.collectIsPressedAsState()?.value == true
+            animateFloatAsState(
+                targetValue =
+                    when {
+                        pressed -> 0.88f
+                        armed -> 1.08f
+                        else -> 1f
+                    },
+                animationSpec = MotdMotion.microFadeIn,
+                label = "capture_press",
+            )
+        } else {
+            null
+        }
+    return graphicsLayer {
+        alpha = hold?.reveal?.value ?: 1f
+        scaleX = scale?.value ?: 1f
+        scaleY = scaleX
+    }
+}
+
+@Composable
 private fun VoiceTarget(
     hold: VoiceHold,
     target: VoiceGestureTarget,
@@ -611,7 +651,7 @@ private fun VoiceTarget(
     ink: Color,
     modifier: Modifier,
     locked: Boolean = false,
-    motionEnabled: Boolean = false,
+    motionEnabled: Boolean,
     onClick: (() -> Unit)? = null,
     content: @Composable (Color, Color) -> Unit,
 ) {
@@ -637,7 +677,7 @@ private fun VoiceTarget(
                 contentDescription = description
                 selected = armed || locked
             }.voiceAction(onClick, presses)
-            .graphicsLayer { alpha = hold.reveal.value }
+            .captureFeedback(motionEnabled, presses, hold, armed)
             .then(if (locked) Modifier.consumeCaptureTouches().lockGlow(ink, motionEnabled) else Modifier)
             .composerActionFace(g.style, fill)
             .then(if (presses != null) Modifier.circularActionIndication(presses, ink) else Modifier),

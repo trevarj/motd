@@ -1,6 +1,5 @@
 package io.github.trevarj.motd.ui.chat
 
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,9 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -25,11 +22,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 
 @Composable
-internal fun VoiceRecordingTrace(
-    amplitudes: Flow<Int>,
-    ink: Color,
-    modifier: Modifier = Modifier,
-) {
+internal fun rememberVoiceLevelTrace(amplitudes: Flow<Int>): VoiceLevelTrace {
     val trace = remember(amplitudes) { VoiceLevelTrace() }
     LaunchedEffect(amplitudes) {
         val motionScale = coroutineContext[MotionDurationScale]
@@ -49,7 +42,7 @@ internal fun VoiceRecordingTrace(
             }
         }
     }
-    Spacer(modifier.drawBehind { with(trace) { draw(ink) } })
+    return trace
 }
 
 internal class VoiceLevelTrace {

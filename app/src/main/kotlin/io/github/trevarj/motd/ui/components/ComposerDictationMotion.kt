@@ -2,12 +2,12 @@ package io.github.trevarj.motd.ui.components
 
 import android.graphics.LinearGradient
 import android.graphics.Matrix
+import android.graphics.Path
+import android.graphics.PathMeasure
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
@@ -24,9 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -181,9 +181,9 @@ internal fun DictationRim(
     val position =
         if (motionEnabled) {
             rememberInfiniteTransition(label = "dictation_rim").animateFloat(
-                initialValue = 0.08f,
-                targetValue = 0.92f,
-                animationSpec = infiniteRepeatable(tween(MotdMotion.StandardDurationMs * 17, easing = EaseInOutSine), RepeatMode.Reverse),
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(MotdMotion.StandardDurationMs * 16, easing = LinearEasing)),
                 label = "dictation_light",
             )
         } else {
@@ -194,32 +194,53 @@ internal fun DictationRim(
             .fillMaxSize()
             .graphicsLayer()
             .drawWithCache {
-                val corner = CornerRadius(radius.toPx().coerceAtMost(size.minDimension / 2f))
-                // The surface clips the outer half of this stroke, leaving 1.75 dp of light.
-                val stroke = Stroke(3.5.dp.toPx())
-                val depth = minOf(size.height * 0.35f, 20.dp.toPx())
-                val clear = accent.copy(alpha = 0f)
-                if (position == null) {
-                    val edge = Brush.verticalGradient(listOf(clear, accent), startY = size.height - depth)
-                    onDrawBehind { drawRoundRect(edge, cornerRadius = corner, style = stroke) }
+                val inset = 1.5.dp.toPx().coerceAtMost(size.minDimension / 2f)
+                val origin = Offset(inset, inset)
+                val rimSize = Size(size.width - 2f * inset, size.height - 2f * inset)
+                val curve = (radius.toPx().coerceAtMost(size.minDimension / 2f) - inset).coerceAtLeast(0f)
+                val corner = CornerRadius(curve)
+                val outline = accent.copy(alpha = if (position == null) 0.65f else 0.42f)
+                val hairline = Stroke(1.25.dp.toPx())
+                if (position == null || rimSize.minDimension <= 0f) {
+                    onDrawBehind {
+                        drawRoundRect(outline, origin, rimSize, corner, style = hairline)
+                    }
                 } else {
-                    val crest = lerp(accent, bestOnColor(background), 0.72f)
+                    val path =
+                        Path().apply {
+                            val direction = if (layoutDirection == LayoutDirection.Ltr) Path.Direction.CW else Path.Direction.CCW
+                            addRoundRect(inset, inset, size.width - inset, size.height - inset, curve, curve, direction)
+                        }
+                    val perimeter = PathMeasure(path, true)
+                    val length = perimeter.length
+                    val point = FloatArray(2)
+                    val tangent = FloatArray(2)
+                    val crest = lerp(accent, bestOnColor(background), 0.78f)
                     val gradient =
                         RadialGradient(
                             0f,
                             0f,
                             1f,
-                            intArrayOf(crest.toArgb(), accent.toArgb(), clear.toArgb()),
-                            floatArrayOf(0f, 0.4f, 1f),
+                            intArrayOf(crest.toArgb(), accent.toArgb(), accent.copy(alpha = 0f).toArgb()),
+                            floatArrayOf(0f, 0.35f, 1f),
                             Shader.TileMode.CLAMP,
                         )
                     val matrix = Matrix()
                     val edge = ShaderBrush(gradient)
+                    val reach = minOf(rimSize.width * 0.26f, 78.dp.toPx())
+                    val depth = 14.dp.toPx()
+                    val glow = Stroke(5.dp.toPx())
+                    val glint = Stroke(2.5.dp.toPx())
                     onDrawBehind {
-                        matrix.setScale(size.width * 0.32f, depth)
-                        matrix.postTranslate(size.width * position.value, size.height)
-                        gradient.setLocalMatrix(matrix)
-                        drawRoundRect(edge, cornerRadius = corner, style = stroke)
+                        drawRoundRect(outline, origin, rimSize, corner, style = hairline)
+                        if (perimeter.getPosTan(length * position.value, point, tangent)) {
+                            matrix.setSinCos(tangent[1], tangent[0])
+                            matrix.preScale(reach, depth)
+                            matrix.postTranslate(point[0], point[1])
+                            gradient.setLocalMatrix(matrix)
+                            drawRoundRect(edge, origin, rimSize, corner, alpha = 0.44f, style = glow)
+                            drawRoundRect(edge, origin, rimSize, corner, style = glint)
+                        }
                     }
                 }
             },

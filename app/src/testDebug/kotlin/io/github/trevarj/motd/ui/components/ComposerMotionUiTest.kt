@@ -42,7 +42,10 @@ import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
+import io.github.trevarj.motd.ui.chat.insertDictation
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -263,6 +266,178 @@ class ComposerMotionUiTest {
         compose.onNodeWithTag("composer_dictation_stop").performTouchInput { click() }
         compose.mainClock.advanceTimeBy(64)
         lock.assertDoesNotExist()
+    }
+
+    private var cancellations = 0
+
+    private fun mountSpokenPreview() {
+        val original = "mine          old"
+        draft = TextFieldValue(original, TextRange(original.length, original.length - 3))
+        var listening by mutableStateOf(false)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Composer(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        onSend = { sent += draft.text },
+                        enabled = true,
+                        dictation =
+                            ComposerDictationActions(
+                                onStart = {
+                                    listening = true
+                                    true
+                                },
+                                onStop = { error("Discard must not finalize speech") },
+                                onCancel = {
+                                    cancellations++
+                                    listening = false
+                                },
+                                listening = listening,
+                                finishing = false,
+                                provisionalText = "words",
+                                preview = if (listening) draft.insertDictation("new words") else null,
+                            ),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+    }
+
+    private fun startDictating() {
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("chat_composer_voice").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("composer_dictation_preview").assertTextEquals("mine          new words")
+        compose.mainClock.autoAdvance = false
+    }
+
+    @Test
+    fun lockedDiscardBreaksUpOnlySpokenInkAndRestoresTheDraftImmediately() {
+        mountSpokenPreview()
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val original = draft
+        val before = field.captureToImage().asAndroidBitmap()
+        val left = field.fetchSemanticsNode().boundsInRoot.left
+        startDictating()
+        val preview = compose.onNodeWithTag("composer_dictation_preview")
+        val layouts = mutableListOf<TextLayoutResult>()
+        preview.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+        val typedEnd = (preview.fetchSemanticsNode().boundsInRoot.left - left + layouts.single().getBoundingBox(3).right).toInt()
+        val trash = compose.onNodeWithTag("composer_voice_discard")
+        val bounds = trash.fetchSemanticsNode().boundsInRoot
+        val resting = trash.captureToImage().asAndroidBitmap()
+        trash.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(180)
+        assertFalse(resting.sameAs(trash.captureToImage().asAndroidBitmap()))
+        assertEquals(bounds, trash.fetchSemanticsNode().boundsInRoot)
+        trash.performTouchInput { up() }
+        compose.runOnIdle {
+            assertEquals(1, cancellations)
+            assertEquals(original, draft)
+            assertTrue(sent.isEmpty())
+        }
+        compose.mainClock.advanceTimeBy(96)
+        preview.assertDoesNotExist()
+        field.assertTextEquals(original.text)
+        val breaking = field.captureToImage().asAndroidBitmap()
+        assertFalse(before.sameAs(breaking))
+        for (y in 0 until before.height) {
+            for (x in 0 until typedEnd) assertEquals(before.getPixel(x, y), breaking.getPixel(x, y))
+        }
+        compose.mainClock.advanceTimeBy(96)
+        assertFalse(breaking.sameAs(field.captureToImage().asAndroidBitmap()))
+        compose.mainClock.advanceTimeBy(320)
+        assertTrue(before.sameAs(field.captureToImage().asAndroidBitmap()))
+    }
+
+    @Test
+    fun lockedDiscardBreaksUpTheLiveEdgeWithoutStagingVoice() {
+        val peaks = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+        var recording by mutableStateOf<VoiceRecordingUi?>(null)
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Composer(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        onSend = { sent += draft.text },
+                        enabled = true,
+                        voiceEnabled = true,
+                        voiceRecording = recording,
+                        onVoiceAccessibilityStart = { recording = VoiceRecordingUi(1200L, locked = true, amplitudes = peaks) },
+                        onVoiceHoldStop = { error("Discard must not stage voice") },
+                        onVoiceHoldCancel = {
+                            cancellations++
+                            recording = null
+                        },
+                        placeholder = "",
+                    )
+                }
+            }
+        }
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val before = field.captureToImage().asAndroidBitmap()
+        compose.onNodeWithTag("chat_composer_voice").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("composer_voice_lock").assertIsSelected()
+        val trash = compose.onNodeWithTag("composer_voice_discard")
+        val bounds = trash.fetchSemanticsNode().boundsInRoot
+        val resting = trash.captureToImage().asAndroidBitmap()
+        compose.mainClock.autoAdvance = false
+        trash.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(160)
+        assertEquals(bounds, trash.fetchSemanticsNode().boundsInRoot)
+        assertFalse(resting.sameAs(trash.captureToImage().asAndroidBitmap()))
+        compose.runOnIdle { assertTrue(peaks.tryEmit(32767)) }
+        compose.mainClock.advanceTimeBy(32)
+        trash.performTouchInput { up() }
+        compose.runOnIdle {
+            assertEquals(1, cancellations)
+            assertEquals(null, recording)
+            assertTrue(sent.isEmpty())
+        }
+        compose.mainClock.advanceTimeBy(96)
+        compose.onNodeWithTag("voice_recording_panel").assertDoesNotExist()
+        val breaking = field.captureToImage().asAndroidBitmap()
+        assertFalse(before.sameAs(breaking))
+        compose.mainClock.advanceTimeBy(400)
+        assertTrue(before.sameAs(field.captureToImage().asAndroidBitmap()))
+    }
+
+    @Test
+    fun reducedMotionDropsDiscardInkImmediately() {
+        scale.scaleFactor = 0f
+        mountSpokenPreview()
+        val original = draft
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val trash = compose.onNodeWithTag("composer_voice_discard")
+        startDictating()
+        trash.performTouchInput { click() }
+        compose.runOnIdle { assertEquals(1, cancellations) }
+        compose.mainClock.advanceTimeBy(96)
+        compose.onNodeWithTag("composer_dictation_preview").assertDoesNotExist()
+        field.assertTextEquals(original.text)
+        val restored = field.captureToImage().asAndroidBitmap()
+        compose.mainClock.advanceTimeBy(400)
+        assertTrue(restored.sameAs(field.captureToImage().asAndroidBitmap()))
+        compose.runOnIdle {
+            assertEquals(original, draft)
+            scale.scaleFactor = 1f
+        }
+        compose.mainClock.advanceTimeByFrame()
+        startDictating()
+        trash.performTouchInput { click() }
+        compose.runOnIdle { assertEquals(2, cancellations) }
+        compose.mainClock.advanceTimeBy(96)
+        assertFalse(restored.sameAs(field.captureToImage().asAndroidBitmap()))
+        compose.runOnIdle { scale.scaleFactor = 0f }
+        compose.mainClock.advanceTimeBy(48)
+        assertTrue(restored.sameAs(field.captureToImage().asAndroidBitmap()))
+        compose.runOnIdle {
+            assertEquals(original, draft)
+            assertEquals(2, cancellations)
+        }
     }
 
     @Test
