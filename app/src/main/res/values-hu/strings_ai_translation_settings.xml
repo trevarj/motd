@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Első fordítás: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Ismételt fordítások: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Nem sikerült befejezni a teljesítménytesztet ennél a fordítási iránynál.</string>
-    <string name="composer_dictation_more_tools">További eszközök a piszkozat szerkesztéséhez</string>
-    <string name="composer_dictation_dismiss_tools">Piszkozat szerkesztőeszközeinek elrejtése</string>
+    <string name="chat_composer_ai_tools">MI-eszközök</string>
 </resources>

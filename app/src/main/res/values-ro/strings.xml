@@ -1631,7 +1631,6 @@
     <string name="chat_format_color_help">Alege culorile textului și ale fundalului pentru textul selectat sau pentru textul nou.</string>
     <string name="chat_format_clear_help">Elimină stilurile și culorile din textul selectat sau resetează formatarea pentru textul nou.</string>
     <string name="chat_composer_attachment_help">Deschide opțiunile pentru atașamente ca să alegi un fișier sau să încarci text.</string>
-    <string name="chat_composer_ai_help">Deschide instrumentele de text cu IA pentru ciorna curentă.</string>
     <string name="chat_composer_expand_help">Mărește spațiul de editare a ciornei cu instrumentele de formatare.</string>
     <string name="chat_composer_collapse_help">Revino la câmpul de text mai mic fără să modifici ciorna.</string>
     <string name="chat_format_markdown_help">Convertește sintaxa Markdown din corpul mesajului în formatare IRC, de ex. **aldin**.</string>

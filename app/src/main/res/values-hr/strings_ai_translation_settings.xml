@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Prvi prijevod: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Ponovljeni prijevodi: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Test učinkovitosti za ovaj smjer nije bilo moguće dovršiti.</string>
-    <string name="composer_dictation_more_tools">Više alata za skicu</string>
-    <string name="composer_dictation_dismiss_tools">Sakrij alate za skicu</string>
+    <string name="chat_composer_ai_tools">AI alati</string>
 </resources>

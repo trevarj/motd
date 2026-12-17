@@ -1599,7 +1599,6 @@
     <string name="chat_format_color_help">Szöveg- és háttérszín kiválasztása a kijelölt vagy ezután beírt szöveghez.</string>
     <string name="chat_format_clear_help">A kijelölt szöveg stílusainak és színeinek törlése, vagy az ezután beírt szöveg formázásának alaphelyzetbe állítása.</string>
     <string name="chat_composer_attachment_help">Nyisd meg a mellékletbeállításokat fájl kiválasztásához vagy szöveg feltöltéséhez.</string>
-    <string name="chat_composer_ai_help">Nyisd meg az aktuális piszkozathoz használható MI-szövegeszközöket.</string>
     <string name="chat_composer_expand_help">Növeld a szerkesztési területet, hogy több helyed legyen a piszkozat formázására.</string>
     <string name="chat_composer_collapse_help">Térj vissza a kisebb beviteli mezőhöz a piszkozat módosítása nélkül.</string>
     <string name="chat_format_markdown_help">Az üzenet Markdown-formázásának átalakítása IRC-formázássá, pl. **félkövér**.</string>

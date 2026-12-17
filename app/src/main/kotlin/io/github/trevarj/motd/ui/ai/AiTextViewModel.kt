@@ -31,7 +31,6 @@ import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.repo.MessageRepository
 import io.github.trevarj.motd.irc.format.plainIrcText
-import io.github.trevarj.motd.ui.chat.DictationDraftTool
 import io.github.trevarj.motd.ui.chat.aiProsePrefix
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -45,7 +44,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.io.IOException
 import javax.inject.Inject
 
 data class AiComposerDraftSnapshot(
@@ -207,16 +205,6 @@ class AiTextViewModel
                 if (translationState.value.enabled) translationState.value.available(forDraft) else editingAvailable.value,
             )
 
-        fun rememberDraftTool(tool: String) {
-            viewModelScope.launch {
-                try {
-                    translation.rememberDraftTool(tool)
-                } catch (_: IOException) {
-                    Unit
-                }
-            }
-        }
-
         private fun replace(
             next: AiTextSource?,
             initialOperation: TextOperation? = null,
@@ -367,15 +355,6 @@ class AiTextViewModel
             val selectedToken = ++token
             val previous = request
             val forDraft = selected is AiTextSource.Composer
-            if (forDraft) {
-                val tool =
-                    when (action.operation) {
-                        TextOperation.CORRECT -> DictationDraftTool.Fix
-                        TextOperation.TRANSLATE -> DictationDraftTool.Translate
-                        else -> DictationDraftTool.Rewrite
-                    }
-                rememberDraftTool(tool.name)
-            }
             val translating = action.operation == TextOperation.TRANSLATE
             val policyVersion = translation.version.value
             val dedicated = translating && translationState.value.enabled

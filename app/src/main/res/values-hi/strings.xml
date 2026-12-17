@@ -1598,7 +1598,6 @@
     <string name="chat_format_color_help">चुने हुए या अब टाइप किए जाने वाले टेक्स्ट और उसकी बैकग्राउंड के रंग चुनें।</string>
     <string name="chat_format_clear_help">चुने हुए टेक्स्ट से स्टाइल और रंग हटाएँ या अब टाइप किए जाने वाले टेक्स्ट की फ़ॉर्मैटिंग रीसेट करें।</string>
     <string name="chat_composer_attachment_help">फ़ाइल चुनने या टेक्स्ट अपलोड करने के लिए अटैचमेंट के विकल्प खोलें।</string>
-    <string name="chat_composer_ai_help">मौजूदा ड्राफ़्ट के लिए AI टेक्स्ट टूल खोलें।</string>
     <string name="chat_composer_expand_help">फ़ॉर्मैटिंग टूल की मदद से ड्राफ़्ट में बदलाव करने के लिए जगह बढ़ाएँ।</string>
     <string name="chat_composer_collapse_help">ड्राफ़्ट में बदलाव किए बिना छोटे टेक्स्ट बॉक्स पर लौटें।</string>
     <string name="chat_format_markdown_help">मैसेज के टेक्स्ट में Markdown को IRC फ़ॉर्मैटिंग में बदलें, जैसे **बोल्ड**।</string>

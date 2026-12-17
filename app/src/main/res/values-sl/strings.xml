@@ -1664,7 +1664,6 @@
     <string name="chat_format_color_help">Izberite barvi besedila in ozadja za izbrano ali novo besedilo.</string>
     <string name="chat_format_clear_help">Odstrani sloge in barve iz izbranega besedila ali ponastavi oblikovanje novega besedila.</string>
     <string name="chat_composer_attachment_help">Odprite možnosti prilog, da izberete datoteko ali naložite besedilo.</string>
-    <string name="chat_composer_ai_help">Odpri besedilna orodja umetne inteligence za trenutni osnutek.</string>
     <string name="chat_composer_expand_help">Povečaj prostor za urejanje osnutka z orodji za oblikovanje.</string>
     <string name="chat_composer_collapse_help">Vrni se v manjše vnosno polje, ne da bi spremenili osnutek.</string>
     <string name="chat_format_markdown_help">Pretvori Markdown v besedilu sporočila v oblikovanje IRC, npr. **krepko**.</string>

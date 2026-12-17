@@ -1631,7 +1631,6 @@
     <string name="chat_format_color_help">Escolher as cores do texto e do fundo para o texto selecionado ou para o que for digitado a seguir.</string>
     <string name="chat_format_clear_help">Remover estilos e cores do texto selecionado ou voltar à formatação padrão para o que for digitado a seguir.</string>
     <string name="chat_composer_attachment_help">Abrir as opções de anexo para escolher um ficheiro ou enviar texto.</string>
-    <string name="chat_composer_ai_help">Abrir as ferramentas de texto com IA para o rascunho atual.</string>
     <string name="chat_composer_expand_help">Ampliar a área de edição do rascunho com ferramentas de formatação.</string>
     <string name="chat_composer_collapse_help">Voltar ao campo de texto menor sem alterar o rascunho.</string>
     <string name="chat_format_markdown_help">Converter o Markdown no corpo da mensagem em formatação IRC, por exemplo, **negrito**.</string>

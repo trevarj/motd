@@ -1599,7 +1599,6 @@
     <string name="chat_format_color_help">منتخب یا آئندہ ٹائپ کیے جانے والے متن اور اس کے پس منظر کے رنگ چنیں۔</string>
     <string name="chat_format_clear_help">منتخب متن کے انداز اور رنگ ہٹائیں یا آئندہ ٹائپ کیے جانے والے متن کی فارمیٹنگ ری سیٹ کریں۔</string>
     <string name="chat_composer_attachment_help">فائل چننے یا متن اپ لوڈ کرنے کے لیے منسلکہ کے اختیارات کھولیں۔</string>
-    <string name="chat_composer_ai_help">موجودہ مسودے کے لیے AI ٹیکسٹ ٹولز کھولیں۔</string>
     <string name="chat_composer_expand_help">فارمیٹنگ ٹولز کے ساتھ مسودے میں ترمیم کے لیے مزید جگہ بنائیں۔</string>
     <string name="chat_composer_collapse_help">مسودہ بدلے بغیر لکھنے کے چھوٹے خانے پر واپس جائیں۔</string>
     <string name="chat_format_markdown_help">پیغام کے متن میں Markdown کو IRC فارمیٹنگ میں بدلیں، مثلاً **bold**۔</string>

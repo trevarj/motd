@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Unang pagsasalin: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Mga kasunod: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Hindi natapos ang pagsubok sa bilis para sa direksiyong ito.</string>
-    <string name="composer_dictation_more_tools">Iba pang tool ng draft</string>
-    <string name="composer_dictation_dismiss_tools">Isara ang mga tool ng draft</string>
+    <string name="chat_composer_ai_tools">Mga tool ng AI</string>
 </resources>

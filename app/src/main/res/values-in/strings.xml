@@ -1565,7 +1565,6 @@
     <string name="chat_format_color_help">Pilih warna teks dan latar untuk teks yang dipilih atau yang akan diketik.</string>
     <string name="chat_format_clear_help">Hapus gaya dan warna dari teks yang dipilih, atau reset format teks yang akan diketik.</string>
     <string name="chat_composer_attachment_help">Buka opsi lampiran untuk memilih file atau mengunggah teks.</string>
-    <string name="chat_composer_ai_help">Buka alat bantu teks AI untuk draf saat ini.</string>
     <string name="chat_composer_expand_help">Perluas ruang untuk mengedit draf dengan alat pemformatan.</string>
     <string name="chat_composer_collapse_help">Kembali ke kolom input yang lebih kecil tanpa mengubah draf.</string>
     <string name="chat_format_markdown_help">Ubah Markdown dalam isi pesan ke format IRC, misalnya **tebal**.</string>

@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">การแปลครั้งแรก: %1$d มิลลิวินาที</string>
     <string name="ai_translation_settings_benchmark_warm">การแปลซ้ำ: p50 %1$d มิลลิวินาที · p95 %2$d มิลลิวินาที</string>
     <string name="ai_translation_settings_error_benchmark">ทดสอบประสิทธิภาพสำหรับทิศทางการแปลนี้ไม่สำเร็จ</string>
-    <string name="composer_dictation_more_tools">แสดงเครื่องมือฉบับร่างเพิ่มเติม</string>
-    <string name="composer_dictation_dismiss_tools">ปิดเครื่องมือฉบับร่าง</string>
+    <string name="chat_composer_ai_tools">เครื่องมือ AI</string>
 </resources>

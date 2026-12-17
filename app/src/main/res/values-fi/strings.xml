@@ -1598,7 +1598,6 @@
     <string name="chat_format_color_help">Valitse tekstin ja taustan värit valitulle tekstille tai seuraavaksi kirjoitettavalle tekstille.</string>
     <string name="chat_format_clear_help">Poista valitun tekstin muotoilu ja värit tai palauta kirjoitettavan tekstin oletukset.</string>
     <string name="chat_composer_attachment_help">Avaa liitevalinnat ja valitse tiedosto tai lataa tekstiä.</string>
-    <string name="chat_composer_ai_help">Avaa tekoälyn tekstityökalut nykyiselle luonnokselle.</string>
     <string name="chat_composer_expand_help">Tee luonnoksen muokkaamiseen lisää tilaa ja näytä muotoilutyökalut.</string>
     <string name="chat_composer_collapse_help">Palaa pienempään viestikenttään muuttamatta luonnosta.</string>
     <string name="chat_format_markdown_help">Muunna viestin Markdown-muotoilu IRC-muotoiluksi, esimerkiksi **lihavoitu**.</string>

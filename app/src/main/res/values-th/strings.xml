@@ -1565,7 +1565,6 @@
     <string name="chat_format_color_help">เลือกสีข้อความและพื้นหลังสำหรับข้อความที่เลือกหรือข้อความที่จะพิมพ์ต่อ</string>
     <string name="chat_format_clear_help">ล้างรูปแบบและสีในข้อความที่เลือก หรือคืนค่าเริ่มต้นสำหรับข้อความที่จะพิมพ์ต่อ</string>
     <string name="chat_composer_attachment_help">เปิดตัวเลือกไฟล์แนบเพื่อเลือกไฟล์หรืออัปโหลดข้อความ</string>
-    <string name="chat_composer_ai_help">เปิดเครื่องมือข้อความ AI สำหรับข้อความร่างปัจจุบัน</string>
     <string name="chat_composer_expand_help">เพิ่มพื้นที่ให้แก้ไขร่างด้วยเครื่องมือจัดรูปแบบ</string>
     <string name="chat_composer_collapse_help">กลับไปใช้ช่องเขียนขนาดเล็กโดยไม่เปลี่ยนข้อความร่าง</string>
     <string name="chat_format_markdown_help">แปลง Markdown ในเนื้อหาข้อความ เช่น **ตัวหนา** ให้เป็นรูปแบบ IRC</string>

@@ -1598,7 +1598,6 @@
     <string name="chat_format_color_help">Kies tekst- en achtergrondkleuren voor geselecteerde tekst of tekst die je hierna typt.</string>
     <string name="chat_format_clear_help">Verwijder opmaak en kleuren uit de geselecteerde tekst of herstel de standaardopmaak voor tekst die je hierna typt.</string>
     <string name="chat_composer_attachment_help">Open de bijlageopties om een bestand te kiezen of tekst te uploaden.</string>
-    <string name="chat_composer_ai_help">Open de AI-teksthulpmiddelen voor het huidige concept.</string>
     <string name="chat_composer_expand_help">Maak meer ruimte om het concept met de opmaakhulpmiddelen te bewerken.</string>
     <string name="chat_composer_collapse_help">Ga terug naar het kleinere invoerveld zonder het concept te wijzigen.</string>
     <string name="chat_format_markdown_help">Zet Markdown in de berichttekst om naar IRC-opmaak, bijvoorbeeld **vet**.</string>

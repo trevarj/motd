@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Ensimmäinen käännös: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Seuraavat käännökset: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Tämän käännössuunnan suorituskykytestiä ei voitu suorittaa loppuun.</string>
-    <string name="composer_dictation_more_tools">Lisää luonnoksen työkaluja</string>
-    <string name="composer_dictation_dismiss_tools">Sulje luonnoksen työkalut</string>
+    <string name="chat_composer_ai_tools">Tekoälytyökalut</string>
 </resources>

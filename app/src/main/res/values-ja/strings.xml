@@ -1565,7 +1565,6 @@
     <string name="chat_format_color_help">選んだ文字や、これから入力する文字の文字色と背景色を選びます。</string>
     <string name="chat_format_clear_help">選んだ文字の書式と色を解除するか、これから入力する文字の書式をリセットします。</string>
     <string name="chat_composer_attachment_help">添付オプションを開いて、ファイルを選ぶかテキストをアップロードします。</string>
-    <string name="chat_composer_ai_help">現在の下書きに使う AI 文章ツールを開きます。</string>
     <string name="chat_composer_expand_help">入力欄を広げ、書式ツールで下書きを編集しやすくします。</string>
     <string name="chat_composer_collapse_help">下書きを変えずに小さい入力欄に戻ります。</string>
     <string name="chat_format_markdown_help">メッセージ本文の Markdown（例: **太字**）を IRC の書式に変換します。</string>

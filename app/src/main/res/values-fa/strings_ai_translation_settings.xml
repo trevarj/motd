@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">اولین ترجمه: %1$d میلی‌ثانیه</string>
     <string name="ai_translation_settings_benchmark_warm">ترجمهٔ مجدد: p50 ‏%1$d میلی‌ثانیه · p95 ‏%2$d میلی‌ثانیه</string>
     <string name="ai_translation_settings_error_benchmark">آزمون عملکرد برای این جهت کامل نشد.</string>
-    <string name="composer_dictation_more_tools">ابزارهای بیشتر پیش‌نویس</string>
-    <string name="composer_dictation_dismiss_tools">بستن ابزارهای پیش‌نویس</string>
+    <string name="chat_composer_ai_tools">ابزارهای هوش مصنوعی</string>
 </resources>

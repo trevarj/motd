@@ -1631,7 +1631,6 @@
     <string name="chat_format_color_help">Scegli i colori del testo e dello sfondo per il testo selezionato o per quello che digiterai.</string>
     <string name="chat_format_clear_help">Rimuovi stili e colori dal testo selezionato o reimposta la formattazione del testo che digiterai.</string>
     <string name="chat_composer_attachment_help">Apri le opzioni degli allegati per scegliere un file o caricare del testo.</string>
-    <string name="chat_composer_ai_help">Apri gli strumenti di scrittura con IA per la bozza attuale.</string>
     <string name="chat_composer_expand_help">Amplia l’area di scrittura per modificare la bozza con gli strumenti di formattazione.</string>
     <string name="chat_composer_collapse_help">Torna al campo di scrittura più piccolo senza modificare la bozza.</string>
     <string name="chat_format_markdown_help">Converti il Markdown nel corpo del messaggio in formattazione IRC, ad es. **grassetto**.</string>

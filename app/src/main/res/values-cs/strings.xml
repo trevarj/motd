@@ -1664,7 +1664,6 @@
     <string name="chat_format_color_help">Vyberte barvu textu a pozadí pro vybraný text nebo další psaní.</string>
     <string name="chat_format_clear_help">Odstraňte styly a barvy z vybraného textu nebo obnovte výchozí formátování pro další psaní.</string>
     <string name="chat_composer_attachment_help">Otevřete nabídku příloh a vyberte soubor nebo nahrajte text.</string>
-    <string name="chat_composer_ai_help">Otevřete nástroje AI pro úpravu aktuálního konceptu.</string>
     <string name="chat_composer_expand_help">Otevřete větší editor s nástroji pro formátování konceptu.</string>
     <string name="chat_composer_collapse_help">Vraťte se k menšímu poli beze změny konceptu.</string>
     <string name="chat_format_markdown_help">Převeďte Markdown v těle zprávy na formátování IRC, např. **tučně**.</string>

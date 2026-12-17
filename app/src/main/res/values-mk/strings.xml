@@ -1599,7 +1599,6 @@
     <string name="chat_format_color_help">Избери бои за текстот и заднината за избраниот текст или за текстот што допрва ќе го внесеш.</string>
     <string name="chat_format_clear_help">Отстрани ги стиловите и боите од избраниот текст или врати го стандардниот формат за новиот текст.</string>
     <string name="chat_composer_attachment_help">Отвори ги опциите за прилози за да избереш датотека или да прикачиш текст.</string>
-    <string name="chat_composer_ai_help">Отвори ги алатките за текст со вештачка интелигенција за тековниот нацрт.</string>
     <string name="chat_composer_expand_help">Прошири го полето за да имаш повеќе простор за уредување и форматирање на нацртот.</string>
     <string name="chat_composer_collapse_help">Врати се на помалото поле за пишување без да го менуваш нацртот.</string>
     <string name="chat_format_markdown_help">Претвори го Markdown во IRC форматирање во текстот на пораката, на пр. **задебелено**.</string>

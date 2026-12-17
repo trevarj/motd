@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Первый перевод: %1$d мс</string>
     <string name="ai_translation_settings_benchmark_warm">Повторные переводы: p50 %1$d мс · p95 %2$d мс</string>
     <string name="ai_translation_settings_error_benchmark">Не удалось завершить тест производительности для этого направления перевода.</string>
-    <string name="composer_dictation_more_tools">Другие инструменты для редактирования черновика</string>
-    <string name="composer_dictation_dismiss_tools">Скрыть инструменты для редактирования черновика</string>
+    <string name="chat_composer_ai_tools">Инструменты ИИ</string>
 </resources>

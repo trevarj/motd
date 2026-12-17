@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">첫 번역: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">반복: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">이 번역 방향의 벤치마크를 완료하지 못했습니다.</string>
-    <string name="composer_dictation_more_tools">초안 도구 더 보기</string>
-    <string name="composer_dictation_dismiss_tools">초안 도구 닫기</string>
+    <string name="chat_composer_ai_tools">AI 도구</string>
 </resources>

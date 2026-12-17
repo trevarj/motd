@@ -1664,7 +1664,6 @@
     <string name="chat_format_color_help">Wybierz kolory tekstu i tła dla zaznaczonego lub nowo wpisywanego tekstu.</string>
     <string name="chat_format_clear_help">Usuń style i kolory z zaznaczonego tekstu lub przywróć domyślne formatowanie nowo wpisywanego tekstu.</string>
     <string name="chat_composer_attachment_help">Otwórz opcje załączników, aby wybrać plik lub przesłać tekst.</string>
-    <string name="chat_composer_ai_help">Otwórz narzędzia AI do edycji bieżącej wersji roboczej.</string>
     <string name="chat_composer_expand_help">Powiększ pole edycji wersji roboczej z narzędziami formatowania.</string>
     <string name="chat_composer_collapse_help">Wróć do mniejszego pola tekstowego bez zmieniania wersji roboczej.</string>
     <string name="chat_format_markdown_help">Zamień składnię Markdown w treści wiadomości na formatowanie IRC, np. **bold**.</string>

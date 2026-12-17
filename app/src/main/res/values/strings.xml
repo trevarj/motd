@@ -941,7 +941,7 @@
     <string name="chat_format_color_help">Choose text and background colors for selected text or new typing.</string>
     <string name="chat_format_clear_help">Remove styles and colors from selected text, or reset new typing.</string>
     <string name="chat_composer_attachment_help">Open attachment options to choose a file or upload text.</string>
-    <string name="chat_composer_ai_help">Open AI text tools for the current draft.</string>
+    <string name="chat_composer_ai_tools">AI Tools</string>
     <string name="chat_composer_expand_help">Make more room to edit the draft with formatting tools.</string>
     <string name="chat_composer_collapse_help">Return to the smaller input without changing the draft.</string>
     <string name="chat_format_markdown_help">Convert Markdown in the message body to IRC formatting, e.g. **bold**.</string>

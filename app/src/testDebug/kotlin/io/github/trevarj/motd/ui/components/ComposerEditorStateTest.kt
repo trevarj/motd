@@ -220,17 +220,15 @@ class ComposerEditorStateTest {
         val showEmoji = mutableStateOf(true)
         val showFormatting = mutableStateOf(true)
         val ircFormatting = mutableStateOf(false)
-        val aiEnabled = mutableStateOf(false)
-        var aiOpens = 0
+        val draft = mutableStateOf(TextFieldValue("x", TextRange(1)))
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 Composer(
-                    value = TextFieldValue("x", TextRange(1)),
+                    value = draft.value,
                     onValueChange = {},
                     onSend = {},
                     enabled = true,
                     sendEnabled = false,
-                    onAi = if (aiEnabled.value) ({ aiOpens++ }) else null,
                     showEmojiTool = showEmoji.value,
                     showFormattingTools = showFormatting.value,
                     onUploadDraft = {},
@@ -275,40 +273,27 @@ class ComposerEditorStateTest {
         compose.onNodeWithTag("chat_composer_tools").performClick()
         compose.onNodeWithTag("chat_composer_emoji").assertExists()
         compose.onNodeWithTag("chat_format_bold").assertDoesNotExist()
-        compose.onNodeWithTag("chat_composer_format_expand").performClick()
+        compose.onNodeWithTag("chat_composer_format_expand").assertDoesNotExist()
+        compose.runOnIdle { draft.value = TextFieldValue("x\n".repeat(8)) }
+        compose.onNodeWithTag("chat_composer_format_expand").performScrollTo().performClick()
         compose.onNodeWithTag("chat_format_bold").assertExists()
 
         compose.onNodeWithTag("chat_composer_tools").performClick()
         compose.runOnIdle {
             showEmoji.value = false
             ircFormatting.value = false
-            aiEnabled.value = true
         }
         compose.waitForIdle()
         compose.onNodeWithTag("chat_composer_send").assertIsNotEnabled()
-        compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()
-        compose.onNodeWithContentDescription("AI Editing").assertDoesNotExist()
-        compose.onNodeWithTag("chat_composer_tools").performClick().assertIsSelected()
-        compose
-            .onNodeWithTag("chat_composer_toolbar_ai")
-            .assertIsDisplayed()
-            .assertIsEnabled()
-            .performClick()
-        compose.runOnIdle { assertEquals(1, aiOpens) }
-        compose.runOnIdle { aiEnabled.value = false }
-        compose.waitForIdle()
-        compose.onNodeWithContentDescription("AI Editing").assertDoesNotExist()
         compose.onNodeWithTag("chat_composer_tools").assertDoesNotExist()
         compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()
     }
 
     @Test
     @Config(qualifiers = "w320dp-h640dp")
-    fun narrowInputUsesFullWidthAndKeepsTrayAiAndExpandAccessibleWhileSendIsDisabled() {
+    fun narrowInputUsesFullWidthAndKeepsAttachmentAndExpandAccessibleWhileSendIsDisabled() {
         val draft = mutableStateOf(TextFieldValue("draft", TextRange(5)))
-        val aiEnabled = mutableStateOf(true)
         val formatting = mutableStateOf(true)
-        var aiOpens = 0
         var attachments = 0
         var minimumTarget = 0f
         compose.setContent {
@@ -321,7 +306,6 @@ class ComposerEditorStateTest {
                         onSend = {},
                         enabled = true,
                         sendEnabled = false,
-                        onAi = if (aiEnabled.value) ({ aiOpens++ }) else null,
                         onAttachment = { attachments++ },
                         showEmojiTool = false,
                         showFormattingTools = true,
@@ -335,8 +319,7 @@ class ComposerEditorStateTest {
         val expand = compose.onNodeWithTag("chat_composer_format_expand")
         val tools = compose.onNodeWithTag("chat_composer_tools")
         val send = compose.onNodeWithTag("chat_composer_send")
-        val ai = compose.onNodeWithContentDescription("AI Editing")
-        val inToolbar = hasAnyAncestor(hasTestTag("chat_composer_format_toolbar"))
+        val bold = compose.onNodeWithTag("chat_format_bold")
 
         fun assertEditorWidth(trailing: SemanticsNodeInteraction) {
             val target = trailing.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -347,35 +330,29 @@ class ComposerEditorStateTest {
             assertEquals("The editor reaches the next input-row action", target.left, bounds.right, 0.5f)
         }
 
-        fun openAiFromToolbar() {
-            val target =
-                ai
-                    .assert(hasTestTag("chat_composer_toolbar_ai") and inToolbar)
-                    .performScrollTo()
-                    .assertIsDisplayed()
-                    .assertIsEnabled()
-            val bounds = target.fetchSemanticsNode().boundsInRoot
-            assertTrue(bounds.width >= minimumTarget - 0.5f)
-            assertTrue(bounds.height >= minimumTarget - 0.5f)
-            target.performClick()
-        }
-
         send.assertIsNotEnabled()
-        expand.assertIsEnabled().assert(hasAnyAncestor(hasTestTag("chat_composer_input_row")))
-        assertEditorWidth(expand)
-        val collapsedHeight = field.fetchSemanticsNode().boundsInRoot.height
+        expand.assertDoesNotExist()
+        assertEditorWidth(send)
         field.performTextInput(" typed")
         compose.runOnIdle { assertEquals("draft typed", draft.value.text) }
 
-        ai.assertDoesNotExist()
+        bold.assertDoesNotExist()
         tools.performClick().assertIsSelected()
-        openAiFromToolbar()
-        tools.performClick().assertIsNotSelected()
-        ai.assertDoesNotExist()
-        expand.performClick().assertIsSelected()
+        bold.performScrollTo().assertIsDisplayed().assertIsEnabled()
+        expand.assertDoesNotExist()
+        field.performTextInput("\nmore".repeat(7))
+        val collapsedHeight = field.fetchSemanticsNode().boundsInRoot.height
+        expand
+            .performScrollTo()
+            .assert(hasAnyAncestor(hasTestTag("chat_composer_format_toolbar")))
+            .assertIsEnabled()
+            .performClick()
+            .assertIsSelected()
         assertTrue(field.fetchSemanticsNode().boundsInRoot.height > collapsedHeight)
-        assertEditorWidth(expand)
+        assertEditorWidth(send)
         expand.performClick().assertIsNotSelected()
+        tools.performClick().assertIsNotSelected()
+        bold.assertDoesNotExist()
         compose.runOnIdle { formatting.value = false }
 
         val attachment = compose.onNodeWithTag("chat_composer_attachment")
@@ -388,19 +365,20 @@ class ComposerEditorStateTest {
         toolbar.assertIsDisplayed()
         compose.onNodeWithTag("chat_composer_emoji").assertDoesNotExist()
         assertEditorWidth(send)
-        openAiFromToolbar()
-        attachment
-            .assertIsDisplayed()
-            .assertIsEnabled()
-            .assert(hasAnyAncestor(hasTestTag("chat_composer_format_toolbar")))
-            .performClick()
+        val attachmentBounds =
+            attachment
+                .assertIsDisplayed()
+                .assertIsEnabled()
+                .assert(hasAnyAncestor(hasTestTag("chat_composer_format_toolbar")))
+                .fetchSemanticsNode()
+                .boundsInRoot
+        assertTrue(attachmentBounds.width >= minimumTarget - 0.5f)
+        assertTrue(attachmentBounds.height >= minimumTarget - 0.5f)
+        attachment.performClick()
         compose.runOnIdle {
-            assertEquals(2, aiOpens)
             assertEquals(1, attachments)
             assertEquals(typedDraft, draft.value)
-            aiEnabled.value = false
         }
-        ai.assertDoesNotExist()
         tools.assertIsSelected()
         attachment.assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithTag("chat_composer_send").assertIsNotEnabled()
@@ -428,7 +406,6 @@ class ComposerEditorStateTest {
                         onSend = {},
                         enabled = true,
                         onAttachment = { attachments++ },
-                        onAi = {},
                         ircFormattingEnabled = true,
                     )
                 }
@@ -460,23 +437,22 @@ class ComposerEditorStateTest {
             assertEquals(1, attachments)
             draft.value = TextFieldValue("hello", TextRange(5))
         }
-        assertActionBand("chat_composer_format_expand")
-        compose.runOnIdle {
-            draft.value = TextFieldValue("first\nsecond\nthird", TextRange(18))
-        }
-        assertActionBand("chat_composer_format_expand")
-        compose.onNodeWithTag("chat_composer_format_expand").performClick()
-        assertActionBand("chat_composer_format_expand")
+        assertActionBand()
+        compose.runOnIdle { draft.value = TextFieldValue("line\n".repeat(8)) }
+        assertActionBand()
+        compose.onNodeWithTag("chat_composer_tools").performClick()
+        compose.onNodeWithTag("chat_composer_format_expand").performScrollTo().performClick()
+        assertActionBand()
     }
 
     @Test
     @Config(qualifiers = "w320dp-h640dp")
     fun defaultAndNicknameToolsSingleRowScrollInsideExpandedPillWithoutRestartingInputMethod() {
-        val draft = mutableStateOf(TextFieldValue("hello world", TextRange(0, 5)))
+        val text = "hello world\n".repeat(8)
+        val draft = mutableStateOf(TextFieldValue(text, TextRange(0, 5)))
         val style = mutableStateOf(ComposerStyle.COMFORTABLE)
         var inputSessions = 0
         var attachments = 0
-        var aiOpens = 0
         var uploads = 0
         var pixelsPerDp = 0f
         compose.setContent {
@@ -504,7 +480,6 @@ class ComposerEditorStateTest {
                             currentNick = "alex",
                             ircFormattingEnabled = true,
                             onAttachment = { attachments++ },
-                            onAi = { aiOpens++ },
                             onUploadDraft = { uploads++ },
                         )
                     }
@@ -517,20 +492,20 @@ class ComposerEditorStateTest {
             listOf(
                 "chat_composer_emoji",
                 "chat_composer_attachment",
-                "chat_composer_toolbar_ai",
                 "chat_format_bold",
                 "chat_format_italic",
                 "chat_format_underline",
                 "chat_format_monospace",
                 "chat_format_color",
                 "chat_format_clear",
+                "chat_composer_format_expand",
                 "chat_format_markdown",
                 "chat_composer_upload_draft",
             )
         for (selectedStyle in listOf(ComposerStyle.COMFORTABLE, ComposerStyle.COMPACT)) {
             compose.runOnIdle {
                 style.value = selectedStyle
-                draft.value = TextFieldValue("hello world", TextRange(0, 5))
+                draft.value = TextFieldValue(text, TextRange(0, 5))
             }
             field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
             field.performSemanticsAction(SemanticsActions.SetSelection) { it(0, 5, false) }
@@ -552,10 +527,8 @@ class ComposerEditorStateTest {
             assertTrue("All styles expose native horizontal scrolling", toolbar.config.contains(SemanticsActions.ScrollBy))
             assertTrue(toolbar.boundsInRoot.top >= pill.top && toolbar.boundsInRoot.bottom <= pill.bottom)
             compose.onNodeWithTag("chat_composer_overflow").assertDoesNotExist()
-            val rowTags =
-                if (selectedStyle == ComposerStyle.COMPACT) toolbarTags + "chat_composer_format_expand" else toolbarTags
             var actionTop: Float? = null
-            for (tag in rowTags) {
+            for (tag in toolbarTags) {
                 compose.onAllNodesWithTag(tag).assertCountEquals(1)
                 val target =
                     compose
@@ -569,17 +542,14 @@ class ComposerEditorStateTest {
                 actionTop?.let { assertEquals("All toolbar actions share one y band", it, target.top, 0.5f) }
                 actionTop = target.top
             }
-            val rowBounds = rowTags.map { compose.onNodeWithTag(it).getUnclippedBoundsInRoot() }
-            assertTrue("Attachment sits between emoji and AI Editing", rowBounds[0].right <= rowBounds[1].left && rowBounds[1].right <= rowBounds[2].left)
-            assertTrue("AI Editing precedes formatting", rowBounds[2].right <= rowBounds[3].left)
+            val rowBounds = toolbarTags.map { compose.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+            assertTrue("Attachment sits between emoji and formatting", rowBounds[0].right <= rowBounds[1].left && rowBounds[1].right <= rowBounds[2].left)
             rowBounds.forEachIndexed { index, target ->
                 rowBounds.drop(index + 1).forEach {
                     assertTrue("Toolbar targets must remain disjoint", target.right <= it.left || it.right <= target.left)
                 }
             }
-            val inputTags =
-                listOf("chat_composer_tools", "chat_composer_send") +
-                    if (selectedStyle == ComposerStyle.COMFORTABLE) listOf("chat_composer_format_expand") else emptyList()
+            val inputTags = listOf("chat_composer_tools", "chat_composer_send")
             val inputBounds =
                 inputTags.map { tag ->
                     val target =
@@ -601,7 +571,7 @@ class ComposerEditorStateTest {
                 field.assertIsFocused()
                 assertEquals(TextRange(0, 5), field.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
                 compose.runOnIdle {
-                    assertEquals("hello world", draft.value.text)
+                    assertEquals(text, draft.value.text)
                     assertEquals(sessionsBeforeOpening, inputSessions)
                 }
             }
@@ -609,19 +579,15 @@ class ComposerEditorStateTest {
             compose.onNodeWithTag("chat_format_bold").performScrollTo().performClick()
             compose.runOnIdle {
                 val parsed = parseIrcFormatting(draft.value.text)
-                assertEquals("hello world", parsed.visibleText)
+                assertEquals(text, parsed.visibleText)
                 assertTrue(parsed.runs.any { it.start == 0 && it.end == 5 && it.state.enabled(IrcTextStyle.BOLD) })
                 assertTrue(parsed.runs.none { it.end > 5 && it.state.enabled(IrcTextStyle.BOLD) })
             }
             compose
-                .onNodeWithContentDescription("AI Editing")
-                .assert(hasTestTag("chat_composer_toolbar_ai"))
+                .onNodeWithTag("chat_composer_format_expand")
                 .performScrollTo()
                 .performClick()
-            if (selectedStyle == ComposerStyle.COMPACT) {
-                compose.onNodeWithTag("chat_composer_format_expand").performScrollTo()
-            }
-            compose.onNodeWithTag("chat_composer_format_expand").performClick().assertIsSelected()
+                .assertIsSelected()
             compose.onNodeWithTag("chat_composer_format_expand").performClick().assertIsNotSelected()
             tools.performClick().assertIsNotSelected()
             compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()
@@ -653,7 +619,6 @@ class ComposerEditorStateTest {
         }
         compose.runOnIdle {
             assertEquals(2, attachments)
-            assertEquals(2, aiOpens)
             assertEquals(2, uploads)
             style.value = ComposerStyle.LARGE
         }
@@ -692,7 +657,6 @@ class ComposerEditorStateTest {
                                 enabled = true,
                                 composerStyle = style.value,
                                 currentNick = "a-long-self-nickname",
-                                onAi = {},
                                 onAttachment = {},
                                 onUploadDraft = {},
                                 ircFormattingEnabled = true,
@@ -716,11 +680,7 @@ class ComposerEditorStateTest {
             assertTrue("$label contains the current editor", fieldBounds.top >= pillBounds.top && fieldBounds.bottom <= pillBounds.bottom)
             val targetTags =
                 when (style.value) {
-                    ComposerStyle.COMFORTABLE -> {
-                        listOf("chat_composer_tools", "chat_composer_format_expand", "chat_composer_send")
-                    }
-
-                    ComposerStyle.COMPACT -> {
+                    ComposerStyle.COMFORTABLE, ComposerStyle.COMPACT -> {
                         listOf("chat_composer_tools", "chat_composer_send")
                     }
 
@@ -1017,7 +977,8 @@ class ComposerEditorStateTest {
             field.assertTextEquals("hello")
             compose.runOnIdle { assertEquals(TextRange(1, 4), draft.value.selection) }
         }
-        for (text in listOf("", "/msg peer hello", "one\ntwo\nthree")) {
+        val overflow = "one\ntwo\nthree\nfour\nfive\nsix\nseven"
+        for (text in listOf("", "/msg peer hello", "one\ntwo\nthree", overflow)) {
             compose.runOnIdle { draft.value = TextFieldValue(text, TextRange(text.length)) }
             field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text)))
             compose.onNodeWithTag("chat_composer_self_nick", useUnmergedTree = true).assertIsDisplayed()
@@ -1025,13 +986,13 @@ class ComposerEditorStateTest {
             compose.runOnIdle { assertEquals(text, draft.value.text) }
         }
         compose.onNodeWithTag("chat_composer_tools").performClick()
-        compose.onNodeWithTag("chat_composer_format_expand").performClick()
+        compose.onNodeWithTag("chat_composer_format_expand").performScrollTo().performClick()
         compose.onNodeWithTag("chat_composer_self_nick", useUnmergedTree = true).assertIsDisplayed()
-        field.assertTextEquals("one\ntwo\nthree")
+        field.assertTextEquals(overflow)
         for (missingNick in listOf<String?>(null, "", "  ")) {
             compose.runOnIdle { nick.value = missingNick }
             compose.onNodeWithTag("chat_composer_self_nick", useUnmergedTree = true).assertDoesNotExist()
-            field.assertTextEquals("one\ntwo\nthree")
+            field.assertTextEquals(overflow)
         }
     }
 
@@ -1068,7 +1029,7 @@ class ComposerEditorStateTest {
 
     @Test
     fun compactAndExpandedToolsShareStateAndDismissOnSend() {
-        val draft = mutableStateOf(TextFieldValue("hello", TextRange(5)))
+        val draft = mutableStateOf(TextFieldValue("hello\n".repeat(8), TextRange(5)))
         var sends = 0
         compose.setContent {
             MotdTheme(dynamicColor = false) {
@@ -1082,20 +1043,17 @@ class ComposerEditorStateTest {
             }
         }
 
-        compose.onNodeWithTag("chat_composer_tools").performClick()
-        compose.onNodeWithTag("chat_composer_format_expand").performClick()
-        compose.onNodeWithTag("chat_composer_format_expand").performClick()
+        val tools = compose.onNodeWithTag("chat_composer_tools")
+        val expand = compose.onNodeWithTag("chat_composer_format_expand")
+        tools.performClick()
+        expand.performScrollTo().performClick()
+        expand.performClick()
         compose.onNodeWithTag("chat_composer_format_toolbar").assertIsDisplayed()
-
-        compose.onNodeWithTag("chat_composer_format_expand").performClick()
-        compose.onNodeWithTag("chat_composer_tools").performClick()
+        expand.performScrollTo().performClick()
+        tools.performClick()
         compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()
-
-        compose.onNodeWithTag("chat_composer_format_expand").performClick()
-        compose.onNodeWithTag("chat_composer_format_expand").performClick()
-        compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()
-
-        compose.onNodeWithTag("chat_composer_tools").performClick()
+        tools.performClick()
+        expand.performScrollTo().assertIsNotSelected().performClick()
         compose.onNodeWithTag("chat_composer_send").performClick()
         compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()
         compose.runOnIdle { assertEquals(1, sends) }

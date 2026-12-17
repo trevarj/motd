@@ -174,8 +174,10 @@ Flights track picker/keyboard-driven composer movement and hand off at the measu
 Accepted sends clear the composer once saved to chat. Their bubbles settle while a spinner
 shows pending delivery, then show confirmation or failure with Retry and Delete.
 
-Floating keeps its paperclip available while typing, alongside a separate Expand
-action; uploading the draft itself remains a distinct toolbar action.
+Open **+** for grouped composer tools. **AI Tools** opens the available draft
+actions there. The Large composer keeps its tools visible. **Expand** appears
+only when the draft no longer fits in the collapsed input. Uploading the draft
+as text is separate from attaching a file.
 Quoted-message accent rails follow the rendered sender and preview height,
 including multiline replies and larger fonts.
 
@@ -335,11 +337,11 @@ button. **Stop dictation** puts the result in your editable draft; **Cancel
 dictation** keeps the original draft. Dictation does not send a message or retain
 a voice recording.
 
-With AI tools enabled, a nonblank draft shows the last-used tool above the
-composer. Use its arrow to pick another enabled tool: **Fix**, **Rewrite**, or
-**Translate**. You can also find **AI Tools** in the **+** menu. Turn off **Show
-Tools After Dictation** in Translation to hide the floating button immediately
-after dictation. Rewrite includes Formal, Business, Silly, and your saved styles.
+For a nonblank draft, tap the **AI Tools** icon in the composer tools to see
+the available **Fix**, **Rewrite**, and **Translate** actions. **Show Tools After
+Dictation** opens those actions in the same tray after dictation. Turning it
+off keeps the actions available through the normal composer tools. Rewrite
+includes Formal, Business, Silly, and your saved styles.
 Custom styles and the AI Editing model's language defaults survive disabling or
 deleting that model.
 

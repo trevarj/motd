@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.BusinessCenter
@@ -380,7 +381,7 @@ private fun TextTools(
     AiTextToolRow(Icons.Outlined.Spellcheck, stringResource(R.string.ai_text_correct), stringResource(R.string.ai_text_correct_summary), "ai_text_correct") {
         onGenerate(AiTextAction(TextOperation.CORRECT))
     }
-    AiTextToolRow(Icons.Outlined.Style, stringResource(R.string.ai_text_rewrite), null, "ai_text_rewrite") { onPage(TextPage.REWRITE) }
+    AiTextToolRow(Icons.Filled.AutoFixHigh, stringResource(R.string.ai_text_rewrite), null, "ai_text_rewrite") { onPage(TextPage.REWRITE) }
     if (translationAvailable) {
         AiTextToolRow(Icons.Outlined.Translate, stringResource(R.string.ai_text_translate), null, "ai_text_translate_menu") { onPage(TextPage.TRANSLATE) }
     }

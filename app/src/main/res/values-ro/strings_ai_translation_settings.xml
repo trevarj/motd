@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Prima traducere: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Traduceri ulterioare: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Nu s-a putut finaliza testul de performanță pentru această direcție de traducere.</string>
-    <string name="composer_dictation_more_tools">Mai multe instrumente pentru schițe</string>
-    <string name="composer_dictation_dismiss_tools">Închide instrumentele pentru schițe</string>
+    <string name="chat_composer_ai_tools">Instrumente AI</string>
 </resources>

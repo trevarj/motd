@@ -1598,7 +1598,6 @@
     <string name="chat_format_color_help">Piliin ang mga kulay ng text at background para sa napiling text o susunod na ita-type.</string>
     <string name="chat_format_clear_help">Alisin ang mga estilo at kulay sa napiling text, o i-reset ang formatting ng susunod na ita-type.</string>
     <string name="chat_composer_attachment_help">Buksan ang mga opsyon ng kalakip para pumili ng file o mag-upload ng text.</string>
-    <string name="chat_composer_ai_help">Buksan ang mga tool sa text ng AI para sa kasalukuyang draft.</string>
     <string name="chat_composer_expand_help">Palakihin ang espasyo para ma-edit ang draft gamit ang mga tool sa formatting.</string>
     <string name="chat_composer_collapse_help">Bumalik sa mas maliit na input nang hindi binabago ang draft.</string>
     <string name="chat_format_markdown_help">I-convert sa IRC formatting ang Markdown sa katawan ng mensahe, hal. **makapal**.</string>

@@ -1598,7 +1598,6 @@
     <string name="chat_format_color_help">Velg tekst- og bakgrunnsfarger for merket tekst eller tekst du skriver videre.</string>
     <string name="chat_format_clear_help">Fjern formatering og farger fra merket tekst, eller tilbakestill formateringen for tekst du skriver videre.</string>
     <string name="chat_composer_attachment_help">Åpne vedleggsmenyen for å velge en fil eller laste opp tekst.</string>
-    <string name="chat_composer_ai_help">Åpne KI-verktøy for teksten i utkastet.</string>
     <string name="chat_composer_expand_help">Få mer plass til å redigere utkastet med formateringsverktøyene.</string>
     <string name="chat_composer_collapse_help">Gå tilbake til det mindre skrivefeltet uten å endre utkastet.</string>
     <string name="chat_format_markdown_help">Konverter Markdown i meldingsteksten til IRC-formatering, f.eks. **fet skrift**.</string>

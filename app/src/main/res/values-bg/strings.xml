@@ -1599,7 +1599,6 @@
     <string name="chat_format_color_help">Изберете цвят на текста и фона за избрания текст или за текста, който ще въведете.</string>
     <string name="chat_format_clear_help">Премахнете стиловете и цветовете от избрания текст или възстановете стандартното форматиране за текста, който ще въведете.</string>
     <string name="chat_composer_attachment_help">Отворете опциите за прикачване, за да изберете файл или да качите текст.</string>
-    <string name="chat_composer_ai_help">Отворете инструментите с изкуствен интелект за редактиране на текущата чернова.</string>
     <string name="chat_composer_expand_help">Освободете повече място за редактиране на черновата с инструментите за форматиране.</string>
     <string name="chat_composer_collapse_help">Върнете се към по-малкото поле за въвеждане, без да променяте черновата.</string>
     <string name="chat_format_markdown_help">Преобразувайте Markdown в текста на съобщението във форматиране на IRC, напр. **удебелен текст**.</string>

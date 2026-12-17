@@ -1598,7 +1598,6 @@
     <string name="chat_format_color_help">Text- und Hintergrundfarbe für markierten oder neu eingegebenen Text wählen.</string>
     <string name="chat_format_clear_help">Formatierungen und Farben im markierten Text entfernen oder für die weitere Eingabe zurücksetzen.</string>
     <string name="chat_composer_attachment_help">Öffne die Anhangoptionen, um eine Datei auszuwählen oder Text hochzuladen.</string>
-    <string name="chat_composer_ai_help">Öffne die KI-Textwerkzeuge für den aktuellen Entwurf.</string>
     <string name="chat_composer_expand_help">Vergrößere das Eingabefeld, um den Entwurf mit den Formatierungswerkzeugen zu bearbeiten.</string>
     <string name="chat_composer_collapse_help">Kehre zum kleineren Eingabefeld zurück, ohne den Entwurf zu ändern.</string>
     <string name="chat_format_markdown_help">Markdown im Nachrichtentext in IRC-Formatierung umwandeln, z. B. **fett**.</string>

@@ -22,7 +22,6 @@ data class TranslationSettings(
     val drafts: TranslationDirection? = null,
     val installed: Set<TranslationDirection> = emptySet(),
     val showToolsAfterDictation: Boolean = true,
-    val lastDraftTool: String? = null,
 ) {
     fun direction(forDraft: Boolean): TranslationDirection? = if (forDraft) drafts else incoming
 

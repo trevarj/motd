@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">প্রথম অনুবাদ: %1$d মি.সে.</string>
     <string name="ai_translation_settings_benchmark_warm">পরের অনুবাদ: p50 %1$d মি.সে. · p95 %2$d মি.সে.</string>
     <string name="ai_translation_settings_error_benchmark">অনুবাদের এই দিকের কর্মক্ষমতা পরীক্ষা সম্পূর্ণ করা যায়নি।</string>
-    <string name="composer_dictation_more_tools">খসড়ার আরও টুল</string>
-    <string name="composer_dictation_dismiss_tools">খসড়ার টুল বন্ধ করুন</string>
+    <string name="chat_composer_ai_tools">এআই টুল</string>
 </resources>

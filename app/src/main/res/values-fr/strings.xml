@@ -1631,7 +1631,6 @@
     <string name="chat_format_color_help">Choisir les couleurs du texte et du fond pour la sélection ou la suite de la saisie.</string>
     <string name="chat_format_clear_help">Supprimer les styles et les couleurs du texte sélectionné ou réinitialiser la mise en forme pour la suite de la saisie.</string>
     <string name="chat_composer_attachment_help">Ouvrir les options de pièces jointes pour choisir un fichier ou mettre du texte en ligne.</string>
-    <string name="chat_composer_ai_help">Ouvrir les outils de rédaction par IA pour le brouillon actuel.</string>
     <string name="chat_composer_expand_help">Agrandir la zone de saisie pour modifier le brouillon avec les outils de mise en forme.</string>
     <string name="chat_composer_collapse_help">Revenir à la zone de saisie réduite sans modifier le brouillon.</string>
     <string name="chat_format_markdown_help">Convertir le Markdown du corps du message en mise en forme IRC, par exemple **gras**.</string>

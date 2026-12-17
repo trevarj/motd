@@ -1632,7 +1632,6 @@
     <string name="chat_format_color_help">בחירת צבעי טקסט ורקע לטקסט שנבחר או להמשך ההקלדה.</string>
     <string name="chat_format_clear_help">הסרת סגנונות וצבעים מהטקסט שנבחר, או איפוס העיצוב להמשך ההקלדה.</string>
     <string name="chat_composer_attachment_help">פתיחת אפשרויות הצירוף כדי לבחור קובץ או להעלות טקסט.</string>
-    <string name="chat_composer_ai_help">פתיחת כלי הטקסט של הבינה המלאכותית לטיוטה הנוכחית.</string>
     <string name="chat_composer_expand_help">הרחבת אזור העריכה של הטיוטה כדי להשתמש בכלי העיצוב.</string>
     <string name="chat_composer_collapse_help">חזרה לשדה הקלט הקטן בלי לשנות את הטיוטה.</string>
     <string name="chat_format_markdown_help">המרת Markdown בגוף ההודעה לעיצוב IRC, למשל **מודגש**.</string>

@@ -179,7 +179,6 @@ import io.github.trevarj.motd.ui.chat.ChatViewModelTest
 import io.github.trevarj.motd.ui.chat.ComposerDraftState
 import io.github.trevarj.motd.ui.chat.ComposerDraftStore
 import io.github.trevarj.motd.ui.chat.ConversationLayoutState
-import io.github.trevarj.motd.ui.chat.DictationDraftToolSettings
 import io.github.trevarj.motd.ui.chat.EntryPositionState
 import io.github.trevarj.motd.ui.chat.ExternalTranslationRequest
 import io.github.trevarj.motd.ui.chat.MessageForwardError
@@ -197,6 +196,7 @@ import io.github.trevarj.motd.ui.chat.pickEmojiVariant
 import io.github.trevarj.motd.ui.chat.swipeEmojiBody
 import io.github.trevarj.motd.ui.chat.tapEmojiCategory
 import io.github.trevarj.motd.ui.chat.timelineMessageTag
+import io.github.trevarj.motd.ui.components.ComposerAiTools
 import io.github.trevarj.motd.ui.components.ReactionChip
 import io.github.trevarj.motd.ui.nav.ChatKeyboardAction
 import io.github.trevarj.motd.ui.nav.ChatKeyboardNavigate
@@ -631,20 +631,7 @@ class ComposerSendClearUiTest {
                             onAudioToggle = onAudioToggle,
                             composerDraft = ownerDraft ?: draft().copy(replyTo = replyTo()),
                             aiTextState = aiState(),
-                            draftToolSettings =
-                                if (aiEnabled()) {
-                                    DictationDraftToolSettings(
-                                        translationEnabled = false,
-                                        editingEnabled = true,
-                                        showAfterDictation = true,
-                                        lastUsed = null,
-                                        onToolUsed = {},
-                                        onOpenTool = { onAi() },
-                                        onOpenMenu = onAi,
-                                    )
-                                } else {
-                                    null
-                                },
+                            composerAiTools = if (aiEnabled()) ComposerAiTools(fix = onAi) else null,
                             onTranslateMessage = onTranslateMessage,
                             onBeginExternalTranslation = chatViewModel?.let { it::beginExternalTranslation } ?: onBeginExternalTranslation,
                             onCompleteExternalTranslation = chatViewModel?.let { it::completeExternalTranslation } ?: onCompleteExternalTranslation,
@@ -2738,16 +2725,17 @@ class ComposerSendClearUiTest {
                 },
             )
 
-            fun openAiTools() {
-                val tools = compose.onNodeWithTag("chat_composer_tools")
-                if (!tools.fetchSemanticsNode().config[SemanticsProperties.Selected]) tools.performClick()
-                compose
-                    .onNodeWithTag("chat_composer_toolbar_ai")
-                    .performScrollTo()
-                    .assertIsDisplayed()
-                    .performClick()
+            val plus = compose.onNodeWithTag("chat_composer_tools")
+            val aiTools = compose.onNodeWithTag("chat_composer_toolbar_ai")
+            val fix = compose.onNodeWithTag("chat_composer_ai_fix")
+
+            fun openFix() {
+                aiTools.assertIsDisplayed().performClick()
+                fix.assertIsDisplayed().performClick()
             }
-            openAiTools()
+
+            plus.performClick()
+            openFix()
             compose.onNodeWithTag("ai_text_correct").performClick()
             compose.onNodeWithTag("ai_text_result").assertTextEquals("I have a report.")
             compose.runOnIdle {
@@ -2763,7 +2751,7 @@ class ComposerSendClearUiTest {
             }
             compose.onNodeWithTag("ai_text_close").performClick()
             compose.onNodeWithTag("chat_composer_field").assertTextEquals("I has a report.")
-            openAiTools()
+            openFix()
             compose.onNodeWithTag("ai_text_correct").performClick()
             compose.runOnIdle {
                 val result = ai as AiTextUiState.Result
@@ -2790,14 +2778,14 @@ class ComposerSendClearUiTest {
             }
             compose.onNodeWithTag("chat_composer_field").performTextInput(" More")
             compose.runOnIdle { assertEquals("I have a report. More", draft.text) }
-            openAiTools()
+            openFix()
             compose.runOnIdle { ai = AiTextUiState.Running(2, (ai as AiTextUiState.Choosing).source, AiTextAction(TextOperation.CORRECT)) }
             compose.onNodeWithTag("ai_text_apply").assertDoesNotExist()
             compose.runOnIdle {
                 enabled = false
                 ai = AiTextUiState.Closed
             }
-            compose.onNodeWithTag("chat_composer_toolbar_ai").assertDoesNotExist()
+            aiTools.assertDoesNotExist()
             compose.runOnIdle { connection = IrcClientState.Ready("me", emptySet(), emptyMap()) }
             compose.onNodeWithTag("chat_composer_send").performClick()
             compose.runOnIdle {

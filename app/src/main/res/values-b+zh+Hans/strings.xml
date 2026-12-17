@@ -1565,7 +1565,6 @@
     <string name="chat_format_color_help">为选中的文字或接下来输入的文字选择文字颜色和背景颜色。</string>
     <string name="chat_format_clear_help">清除选中文字的样式和颜色，或重置接下来输入的文字格式。</string>
     <string name="chat_composer_attachment_help">打开附件选项以选择文件或上传文本。</string>
-    <string name="chat_composer_ai_help">打开 AI 文本工具，处理当前草稿。</string>
     <string name="chat_composer_expand_help">扩大编辑区，以便使用格式工具编辑草稿。</string>
     <string name="chat_composer_collapse_help">缩小输入框，保留草稿不变。</string>
     <string name="chat_format_markdown_help">将消息正文中的 Markdown 转为 IRC 格式，例如 **bold**。</string>

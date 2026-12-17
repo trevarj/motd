@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Dịch lần đầu: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Dịch lặp lại: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Không hoàn tất được phép đo hiệu năng cho chiều dịch này.</string>
-    <string name="composer_dictation_more_tools">Hiện thêm công cụ bản nháp</string>
-    <string name="composer_dictation_dismiss_tools">Đóng công cụ bản nháp</string>
+    <string name="chat_composer_ai_tools">Công cụ AI</string>
 </resources>

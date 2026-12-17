@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">पहला अनुवाद: %1$d मि॰से॰</string>
     <string name="ai_translation_settings_benchmark_warm">बाद के अनुवाद: p50 %1$d मि॰से॰ · p95 %2$d मि॰से॰</string>
     <string name="ai_translation_settings_error_benchmark">अनुवाद की इस दिशा का प्रदर्शन परीक्षण पूरा नहीं हो सका।</string>
-    <string name="composer_dictation_more_tools">ड्राफ़्ट के और टूल</string>
-    <string name="composer_dictation_dismiss_tools">ड्राफ़्ट टूल बंद करें</string>
+    <string name="chat_composer_ai_tools">एआई टूल</string>
 </resources>

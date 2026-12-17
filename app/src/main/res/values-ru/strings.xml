@@ -1665,7 +1665,6 @@
     <string name="chat_format_color_help">Выбрать цвет текста и фона для выделенного или вводимого текста.</string>
     <string name="chat_format_clear_help">Убрать стили и цвета выделенного текста или сбросить форматирование вводимого текста.</string>
     <string name="chat_composer_attachment_help">Открыть меню вложений, чтобы выбрать файл или загрузить текст.</string>
-    <string name="chat_composer_ai_help">Открыть инструменты ИИ для работы с текстом текущего черновика.</string>
     <string name="chat_composer_expand_help">Расширить поле ввода, чтобы удобнее редактировать черновик с помощью инструментов форматирования.</string>
     <string name="chat_composer_collapse_help">Свернуть поле ввода, не меняя черновик.</string>
     <string name="chat_format_markdown_help">Преобразовать разметку Markdown в тексте сообщения в форматирование IRC, например **полужирный текст**.</string>

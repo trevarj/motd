@@ -52,7 +52,6 @@ private val ENABLED = booleanPreferencesKey("enabled")
 private val INCOMING = stringPreferencesKey("incoming")
 private val DRAFTS = stringPreferencesKey("drafts")
 private val SHOW_TOOLS = booleanPreferencesKey("show_draft_tools")
-private val LAST_TOOL = stringPreferencesKey("last_draft_tool")
 private const val STAGING = "pending-"
 private const val WARM_REPEATS = 20
 
@@ -112,7 +111,6 @@ class TranslationRepository internal constructor(
                     drafts = installed.firstOrNull { it.id == prefs[DRAFTS] },
                     installed = installed,
                     showToolsAfterDictation = prefs[SHOW_TOOLS] ?: true,
-                    lastDraftTool = prefs[LAST_TOOL],
                 ),
             )
         }
@@ -139,8 +137,6 @@ class TranslationRepository internal constructor(
 
     suspend fun setShowToolsAfterDictation(show: Boolean) = editSettings { it.copy(showToolsAfterDictation = show) }
 
-    internal suspend fun rememberDraftTool(tool: String) = editSettings { it.copy(lastDraftTool = tool) }
-
     private suspend fun editSettings(transform: (TranslationSettings) -> TranslationSettings) {
         initialized.await()
         edits.withLock {
@@ -151,7 +147,6 @@ class TranslationRepository internal constructor(
                 prefs.setOrRemove(INCOMING, next.incoming?.id)
                 prefs.setOrRemove(DRAFTS, next.drafts?.id)
                 prefs[SHOW_TOOLS] = next.showToolsAfterDictation
-                prefs.setOrRemove(LAST_TOOL, next.lastDraftTool)
             }
             publish(next)
         }

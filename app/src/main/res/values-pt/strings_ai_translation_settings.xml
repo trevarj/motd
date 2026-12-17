@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Primeira tradução: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Traduções seguintes: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Não foi possível concluir o teste de desempenho para esta direção de tradução.</string>
-    <string name="composer_dictation_more_tools">Mais ferramentas de rascunho</string>
-    <string name="composer_dictation_dismiss_tools">Fechar ferramentas de rascunho</string>
+    <string name="chat_composer_ai_tools">Ferramentas de IA</string>
 </resources>

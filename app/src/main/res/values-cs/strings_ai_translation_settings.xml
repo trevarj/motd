@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">První překlad: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Opakované překlady: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Test výkonu pro tento směr překladu se nepodařilo dokončit.</string>
-    <string name="composer_dictation_more_tools">Další nástroje pro úpravu konceptu</string>
-    <string name="composer_dictation_dismiss_tools">Skrýt nástroje pro úpravu konceptu</string>
+    <string name="chat_composer_ai_tools">Nástroje AI</string>
 </resources>

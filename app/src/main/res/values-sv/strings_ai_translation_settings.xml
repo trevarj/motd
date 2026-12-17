@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Första översättningen: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Efterföljande översättningar: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Det gick inte att slutföra prestandatestet för den här översättningsriktningen.</string>
-    <string name="composer_dictation_more_tools">Fler verktyg för utkast</string>
-    <string name="composer_dictation_dismiss_tools">Stäng verktygen för utkast</string>
+    <string name="chat_composer_ai_tools">AI-verktyg</string>
 </resources>

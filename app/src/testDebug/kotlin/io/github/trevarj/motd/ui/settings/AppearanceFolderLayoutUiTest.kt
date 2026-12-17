@@ -1260,6 +1260,8 @@ class AppearanceFolderLayoutUiTest {
             .performClick()
             .assertIsSelected()
         field.assertTextEquals("hello")
+        compose.onNodeWithTag("chat_composer_format_expand").assertDoesNotExist()
+        field.performTextReplacement("hello" + "\nmore".repeat(7))
         compose
             .onNodeWithTag("chat_composer_format_expand")
             .performScrollTo()
@@ -1267,6 +1269,8 @@ class AppearanceFolderLayoutUiTest {
             .assertIsSelected()
         compose.onNodeWithTag("settings_composer_style_sheet").assertIsDisplayed()
         compose.onNodeWithTag("chat_composer_format_expand").performClick().assertIsNotSelected()
+        field.performTextReplacement("hello")
+        field.performSemanticsAction(SemanticsActions.SetSelection) { it(0, 5, false) }
         compose.onNodeWithTag("chat_format_markdown").performScrollTo().assertIsEnabled()
         tools.performClick()
         compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()

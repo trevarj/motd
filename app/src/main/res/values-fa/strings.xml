@@ -1599,7 +1599,6 @@
     <string name="chat_format_color_help">رنگ متن و پس‌زمینه را برای متن انتخاب‌شده یا متن جدید تعیین کنید.</string>
     <string name="chat_format_clear_help">سبک و رنگ متن انتخاب‌شده را پاک کنید یا قالب متن جدید را به پیش‌فرض برگردانید.</string>
     <string name="chat_composer_attachment_help">برای انتخاب فایل یا بارگذاری متن، گزینه‌های پیوست را باز کنید.</string>
-    <string name="chat_composer_ai_help">ابزارهای متن هوش مصنوعی را برای پیش‌نویس فعلی باز کنید.</string>
     <string name="chat_composer_expand_help">برای ویرایش پیش‌نویس با ابزارهای قالب‌بندی فضای بیشتری باز کنید.</string>
     <string name="chat_composer_collapse_help">بدون تغییر پیش‌نویس به نوار ورودی کوچک‌تر برگردید.</string>
     <string name="chat_format_markdown_help">Markdown در متن پیام را به قالب IRC تبدیل کنید؛ مثلاً **پررنگ**.</string>

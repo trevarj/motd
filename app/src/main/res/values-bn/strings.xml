@@ -1598,7 +1598,6 @@
     <string name="chat_format_color_help">নির্বাচিত লেখা বা নতুন করে যা লিখবেন, তার জন্য লেখার ও পটভূমির রং বেছে নিন।</string>
     <string name="chat_format_clear_help">নির্বাচিত লেখার স্টাইল ও রং সরান, অথবা নতুন লেখার ফরম্যাট ডিফল্টে ফেরান।</string>
     <string name="chat_composer_attachment_help">ফাইল বেছে নিতে বা টেক্সট আপলোড করতে সংযুক্তির বিকল্পগুলো খুলুন।</string>
-    <string name="chat_composer_ai_help">বর্তমান খসড়ার জন্য এআই লেখার টুল খুলুন।</string>
     <string name="chat_composer_expand_help">ফরম্যাটিং টুল দিয়ে খসড়া সম্পাদনার জন্য লেখার ঘর বড় করুন।</string>
     <string name="chat_composer_collapse_help">খসড়া না বদলে ছোট লেখার ঘরে ফিরে যান।</string>
     <string name="chat_format_markdown_help">মেসেজের লেখায় থাকা Markdown, যেমন **bold**, IRC ফরম্যাটে রূপান্তর করুন।</string>

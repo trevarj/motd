@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">الترجمة الأولى: %1$d مللي ثانية</string>
     <string name="ai_translation_settings_benchmark_warm">الترجمات اللاحقة: p50 ‏%1$d مللي ثانية · p95 ‏%2$d مللي ثانية</string>
     <string name="ai_translation_settings_error_benchmark">تعذّر إكمال اختبار الأداء لهذا الاتجاه.</string>
-    <string name="composer_dictation_more_tools">المزيد من أدوات المسودة</string>
-    <string name="composer_dictation_dismiss_tools">إغلاق أدوات المسودة</string>
+    <string name="chat_composer_ai_tools">أدوات الذكاء الاصطناعي</string>
 </resources>

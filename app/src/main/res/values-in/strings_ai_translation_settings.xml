@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Terjemahan pertama: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Terjemahan berikutnya: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Uji kinerja untuk arah terjemahan ini tidak dapat diselesaikan.</string>
-    <string name="composer_dictation_more_tools">Alat draf lainnya</string>
-    <string name="composer_dictation_dismiss_tools">Tutup alat draf</string>
+    <string name="chat_composer_ai_tools">Alat AI</string>
 </resources>

@@ -1565,7 +1565,6 @@
     <string name="chat_format_color_help">선택한 텍스트나 새로 입력하는 텍스트의 글자색과 배경색을 선택합니다.</string>
     <string name="chat_format_clear_help">선택한 텍스트에서 서식과 색상을 지우거나 새로 입력할 텍스트의 서식을 초기화합니다.</string>
     <string name="chat_composer_attachment_help">파일을 선택하거나 텍스트를 업로드할 수 있는 첨부 옵션을 엽니다.</string>
-    <string name="chat_composer_ai_help">현재 초안에 사용할 AI 텍스트 도구를 엽니다.</string>
     <string name="chat_composer_expand_help">서식 도구로 초안을 편집할 수 있도록 공간을 넓힙니다.</string>
     <string name="chat_composer_collapse_help">초안을 변경하지 않고 작은 입력창으로 돌아갑니다.</string>
     <string name="chat_format_markdown_help">메시지 본문에 있는 **굵게** 등의 Markdown을 IRC 서식으로 변환합니다.</string>

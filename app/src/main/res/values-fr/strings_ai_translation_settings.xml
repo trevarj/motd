@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Première traduction : %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Traductions suivantes : p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Impossible de terminer le test de performance pour ce sens de traduction.</string>
-    <string name="composer_dictation_more_tools">Plus d’outils de brouillon</string>
-    <string name="composer_dictation_dismiss_tools">Fermer les outils de brouillon</string>
+    <string name="chat_composer_ai_tools">Outils d’IA</string>
 </resources>

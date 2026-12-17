@@ -5,14 +5,16 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,13 +42,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
@@ -58,6 +63,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.bouncer.BOUNCER_SERV_NICK
@@ -74,13 +80,18 @@ import io.github.trevarj.motd.service.validServiceText
 import io.github.trevarj.motd.ui.theme.UiIcon
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
+import kotlin.math.roundToInt
 import io.github.trevarj.motd.ui.components.EmojiText as Text
+
+private val servicePageShape = RoundedCornerShape(16.dp)
+private val guidedViewportHeight = 352.dp
 
 /** Same-window overlay: opening a menu never unmounts the native editor or takes IME focus. */
 internal class ServiceTray {
     var expanded by mutableStateOf(false)
         private set
     private var restoreEditor: (() -> Unit)? = null
+    private var gridCenterX by mutableIntStateOf(0)
 
     fun dismiss(restore: Boolean = true) {
         expanded = false
@@ -101,14 +112,19 @@ internal class ServiceTray {
                     expanded = true
                 }
             },
-            modifier = Modifier.size(48.dp).testTag("chat_services_grid"),
+            modifier =
+                Modifier
+                    .size(48.dp)
+                    .onGloballyPositioned { grid ->
+                        gridCenterX = (grid.positionInRoot().x + grid.size.width / 2f).roundToInt()
+                    }.testTag("chat_services_grid"),
             shape = CircleShape,
-            color = if (expanded) colors.primaryContainer else colors.surfaceContainerHigh,
-            border = BorderStroke(1.dp, if (expanded) colors.primary else colors.outlineVariant),
+            color = if (expanded) colors.surfaceContainerHighest else colors.surfaceContainerHigh,
+            border = BorderStroke(1.dp, colors.outlineVariant),
             shadowElevation = 2.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                UiIcon(Icons.Outlined.Apps, stringResource(R.string.services_shortcut), tint = colors.primary)
+                UiIcon(Icons.Outlined.Apps, stringResource(R.string.services_shortcut), tint = if (expanded) colors.primary else colors.onSurfaceVariant)
             }
         }
     }
@@ -132,36 +148,47 @@ internal class ServiceTray {
             }
         }
         val title = stringResource(R.string.services_title, menu.name)
-        val color = MaterialTheme.colorScheme.surfaceContainerLow
+        val colors = MaterialTheme.colorScheme
+        val border = BorderStroke(1.dp, colors.outlineVariant)
+        var bridgeOriginX by remember { mutableIntStateOf(0) }
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
             Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { dismiss() })
             Column(Modifier.padding(horizontal = 10.dp).widthIn(max = 332.dp).fillMaxWidth()) {
+                // The bridge is measured first, then the guided card takes up to its fixed cap.
+                // Neither the step's content nor the overlay participates in measuring the composer.
                 Surface(
-                    modifier = Modifier.weight(1f, fill = false).testTag("chat_services_menu").semantics { paneTitle = title },
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .then(if (menu is ServiceMenu.Guided) Modifier.height(guidedViewportHeight) else Modifier)
+                            .testTag("chat_services_menu")
+                            .semantics { paneTitle = title },
                     shape = RoundedCornerShape(22.dp),
-                    color = color,
+                    color = colors.surfaceContainerLow,
                     shadowElevation = 6.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    border = border,
                 ) {
                     when (menu) {
                         is ServiceMenu.Soju -> {
-                            Column(Modifier.verticalScroll(rememberScrollState()).padding(10.dp)) {
+                            Column(Modifier.padding(start = 10.dp, top = 4.dp, end = 10.dp)) {
                                 ServiceHeader(title, { dismiss() })
-                                HorizontalDivider()
-                                Surface(
-                                    onClick = {
-                                        dismiss()
-                                        openControlCenter(menu.networkId)
-                                    },
-                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("chat_services_bouncer"),
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                    shape = RoundedCornerShape(14.dp),
-                                ) {
-                                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        UiIcon(Icons.Outlined.Dns, null)
-                                        Column(Modifier.weight(1f)) {
-                                            Text(BOUNCER_SERV_NICK, fontWeight = FontWeight.SemiBold)
-                                            Text(stringResource(R.string.services_soju), style = MaterialTheme.typography.bodyMedium)
+                                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 10.dp)) {
+                                    Surface(
+                                        onClick = {
+                                            dismiss()
+                                            openControlCenter(menu.networkId)
+                                        },
+                                        modifier = Modifier.fillMaxWidth().testTag("chat_services_bouncer"),
+                                        color = colors.surfaceContainer,
+                                        shape = servicePageShape,
+                                        border = border,
+                                    ) {
+                                        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            UiIcon(Icons.Outlined.Dns, null)
+                                            Column(Modifier.weight(1f)) {
+                                                Text(BOUNCER_SERV_NICK, fontWeight = FontWeight.SemiBold)
+                                                Text(stringResource(R.string.services_soju), style = MaterialTheme.typography.bodyMedium)
+                                            }
                                         }
                                     }
                                 }
@@ -173,15 +200,20 @@ internal class ServiceTray {
                         }
                     }
                 }
-                Canvas(Modifier.padding(start = 16.dp).size(24.dp, 12.dp)) {
-                    val pointer =
-                        Path().apply {
-                            moveTo(0f, -1.dp.toPx())
-                            lineTo(size.width / 2, size.height)
-                            lineTo(size.width, -1.dp.toPx())
-                            close()
-                        }
-                    drawPath(pointer, color)
+                Box(
+                    Modifier.fillMaxWidth().onGloballyPositioned { bridgeOriginX = it.positionInRoot().x.roundToInt() },
+                    contentAlignment = AbsoluteAlignment.CenterLeft,
+                ) {
+                    Surface(
+                        modifier =
+                            Modifier
+                                .absoluteOffset { IntOffset(gridCenterX - bridgeOriginX - 12.dp.roundToPx(), 0) }
+                                .size(24.dp, 8.dp)
+                                .testTag("chat_services_bridge"),
+                        color = colors.surfaceContainerLow,
+                        shape = RoundedCornerShape(4.dp),
+                        border = border,
+                    ) {}
                 }
             }
         }
@@ -289,9 +321,9 @@ private fun GuidedServices(
             service == IrcService.CHANNEL -> stringResource(R.string.services_channel_actions)
             else -> service.nick
         }
-    key(guide.step, service) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 10.dp).padding(top = 4.dp, bottom = 10.dp)) {
-            ServiceHeader(heading, dismiss, if (guide.step == Step.PICK || guide.step == Step.WAIT) null else guide::home)
+    Column(Modifier.padding(start = 10.dp, top = 4.dp, end = 10.dp, bottom = 10.dp)) {
+        ServiceHeader(heading, dismiss, if (guide.step == Step.PICK || guide.step == Step.WAIT) null else guide::home)
+        ServicePage(guide.step, service, Modifier.weight(1f, fill = false)) {
             if (guide.step == Step.PICK && menu.directMessage == null) {
                 Row(Modifier.fillMaxWidth()) {
                     for (candidate in IrcService.entries) {
@@ -416,8 +448,8 @@ private fun GuidedServices(
                 Step.REVIEW -> {
                     Surface(
                         onClick = { guide.step = Step.CHANNELS },
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = servicePageShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -477,6 +509,29 @@ private fun GuidedServices(
                     ReviewActions(stringResource(R.string.action_delete), "delete", { guide.step = Step.ANSWER }) { send(task) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ServicePage(
+    step: Step,
+    service: IrcService,
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = servicePageShape,
+        color = colors.surfaceContainer,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        key(step, service) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(6.dp),
+                content = content,
+            )
         }
     }
 }

@@ -26,7 +26,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.content.consume
 import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -74,36 +73,20 @@ import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.FormatClear
-import androidx.compose.material.icons.filled.FormatColorText
-import androidx.compose.material.icons.filled.FormatItalic
-import androidx.compose.material.icons.filled.FormatUnderlined
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Mood
-import androidx.compose.material.icons.outlined.RecordVoiceOver
-import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -114,6 +97,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -145,7 +129,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -163,7 +146,6 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -517,7 +499,6 @@ fun Composer(
     showFormattingTools: Boolean = true,
     onAttachment: (() -> Unit)? = null,
     onImageContent: ((Uri, String) -> Boolean)? = null,
-    onAi: (() -> Unit)? = null,
     onUploadDraft: (() -> Unit)? = onAttachment,
     voiceEnabled: Boolean = false,
     voiceRecording: VoiceRecordingUi? = null,
@@ -551,6 +532,8 @@ fun Composer(
     onCallInvite: (() -> Unit)? = null,
     dictation: ComposerDictationActions? = null,
     voiceInputMode: VoiceInputMode = VoiceInputMode.MESSAGE,
+    aiTools: ComposerAiTools? = null,
+    offerAiTools: Any? = null,
     leadingAction: (@Composable (restoreEditor: () -> Unit) -> Unit)? = null,
 ) {
     val gestures = remember { VoiceGestureHost() }
@@ -735,8 +718,10 @@ fun Composer(
 
     var emojiPickerSession by remember { mutableStateOf<EmojiPickerSession?>(null) }
     var toolsOpen by remember { mutableStateOf(false) }
+    var aiOpen by remember { mutableStateOf(false) }
+    var consumedOffer by remember { mutableStateOf<Any?>(null, referentialEqualityPolicy()) }
     var emojiSearchOpen by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember(ircFormattingEnabled) { mutableStateOf(false) }
     var colorSheetVisible by remember { mutableStateOf(false) }
     var restoreFocusAfterColor by remember { mutableStateOf(false) }
     var colorSelection by remember { mutableStateOf(TextRange.Zero) }
@@ -744,30 +729,41 @@ fun Composer(
     var selectedBackground by remember { mutableStateOf<IrcColor?>(null) }
     val plainEditorText = plainIrcText(editorValue.text)
     val hasDraftText = plainEditorText.isNotEmpty()
-    val relocatedTools = composerStyle != ComposerStyle.COMFORTABLE
-    val attachmentInToolbar = onAttachment != null && (relocatedTools || hasDraftText)
+    val hasText = plainEditorText.isNotBlank()
+    val floatingPill = composerStyle != ComposerStyle.LARGE
+    val attachmentInToolbar = onAttachment != null && (composerStyle != ComposerStyle.COMFORTABLE || hasDraftText)
     val formattingToolsVisible = ircFormattingEnabled && (showFormattingTools || expanded)
-    val expandAvailable = ircFormattingEnabled && (hasDraftText || expanded)
-    val toolbarHasActions =
-        onCallInvite != null || showEmojiTool || formattingToolsVisible || ircFormattingEnabled && onUploadDraft != null ||
-            attachmentInToolbar || onAi != null || relocatedTools && expandAvailable
-    val showToolsButton =
-        when (composerStyle) {
-            ComposerStyle.COMFORTABLE -> {
-                onCallInvite != null || attachmentInToolbar || onAi != null ||
-                    composerToolsAvailable(showEmojiTool, showFormattingTools, ircFormattingEnabled)
-            }
-
-            ComposerStyle.LARGE -> {
-                false
-            }
-
-            ComposerStyle.COMPACT -> {
-                toolbarHasActions
-            }
+    var collapsedOverflow by remember { mutableStateOf(false) }
+    val expandAvailable = ircFormattingEnabled && (expanded || hasDraftText && collapsedOverflow)
+    val availableAi = aiTools?.takeIf { it.hasActions && enabled && !frozen && hasText }
+    val aiPage = aiOpen && availableAi != null
+    if (aiOpen && !aiPage) SideEffect { aiOpen = false }
+    if (offerAiTools != null && offerAiTools !== consumedOffer) {
+        // Consume once, even if a dialog or a capability change temporarily removes the offer.
+        // The authoritative dictation install above runs before this effect, without a new IME.
+        SideEffect {
+            consumedOffer = offerAiTools
+            if (enabled && canEditDraft() && aiTools?.hasActions == true && textFieldState.text.isNotBlank()) aiOpen = true
         }
-    val transientToolsVisible = toolsOpen || ircFormattingEnabled && expanded
-    val toolsSurfaceVisible = toolbarHasActions && (composerStyle == ComposerStyle.LARGE || transientToolsVisible)
+    }
+    val toolbarHasActions =
+        onCallInvite != null || attachmentInToolbar || expandAvailable || availableAi != null ||
+            composerToolsAvailable(showEmojiTool, showFormattingTools || expanded, ircFormattingEnabled) ||
+            composerStyle != ComposerStyle.COMFORTABLE && ircFormattingEnabled && onUploadDraft != null
+    val showToolsButton = floatingPill && toolbarHasActions
+    val transientToolsVisible = toolsOpen || expanded || aiPage
+    val toolsSurfaceVisible = toolbarHasActions && (!floatingPill || transientToolsVisible)
+
+    fun closeTools() {
+        toolsOpen = false
+        aiOpen = false
+        expanded = false
+    }
+
+    fun backToTools() {
+        aiOpen = false
+        toolsOpen = floatingPill
+    }
     // Toolbar touches can hide platform selection handles before their click callback runs. Retain
     // the latest field-owned visible range so formatting still targets the user's selection.
     var toolbarSelection by remember { mutableStateOf(editorValue.selection) }
@@ -784,6 +780,7 @@ fun Composer(
             rememberUpdatedState(if (toolsSurfaceVisible) 1f else 0f)
         }
     val trayExposed by remember(toolsFraction) { derivedStateOf { toolsFraction.value > 0f } }
+    val traySettled by remember(toolsFraction) { derivedStateOf { toolsFraction.value == 1f } }
     LaunchedEffect(showToolsButton) {
         if (!showToolsButton) toolsOpen = false
     }
@@ -793,7 +790,7 @@ fun Composer(
             ComposerStyle.LARGE -> 12.dp
             ComposerStyle.COMPACT -> 2.dp
         }
-    val floatingPill = composerStyle != ComposerStyle.LARGE
+    val verticalInset = if (composerStyle == ComposerStyle.COMPACT) 4.dp else 6.dp
     val receivedBubbleColor = LocalComfortableBubbleColors.current.received
     val composerFill =
         composerContainerColor(
@@ -829,11 +826,11 @@ fun Composer(
             false
         }
     val dictationDock = dock?.takeIf { it.mode == VoiceInputMode.DICTATION }
+    val pillRadius = LocalInputCornerStyle.current.cornerRadius(if (floatingPill) 28.dp else 16.dp, roundedRadius = 28.dp)
 
     @Composable
     fun BoxScope.ComposerPill() {
-        val radius = LocalInputCornerStyle.current.cornerRadius(if (floatingPill) 28.dp else 16.dp, roundedRadius = 28.dp)
-        val shape = RoundedCornerShape(radius)
+        val shape = RoundedCornerShape(pillRadius)
         Spacer(
             Modifier
                 .matchParentSize()
@@ -1203,9 +1200,12 @@ fun Composer(
                 dismissEmojiPicker()
             }
 
+            aiPage -> {
+                backToTools()
+            }
+
             transientToolsVisible -> {
-                toolsOpen = false
-                expanded = false
+                closeTools()
             }
         }
     }
@@ -1232,15 +1232,15 @@ fun Composer(
         }
         IconButton(
             onClick = {
-                if (!canEditDraft()) return@IconButton
+                if (!enabled || !canEditDraft()) return@IconButton
                 if (transientToolsVisible) {
-                    toolsOpen = false
-                    expanded = false
+                    closeTools()
                 } else {
                     if (emojiPickerSession?.phase == EmojiPickerPhase.OPEN) dismissEmojiPicker()
                     toolsOpen = true
                 }
             },
+            enabled = enabled && !frozen,
             modifier =
                 slot
                     .testTag("chat_composer_tools")
@@ -1262,7 +1262,6 @@ fun Composer(
         }
     }
 
-    val hasText = plainEditorText.isNotBlank()
     val canSend = enabled && sendEnabled && hasText
     val sendPrimary = canSend || onSchedule != null || if (dictation == null) !voiceEnabled else hasText
     val mode =
@@ -1373,8 +1372,7 @@ fun Composer(
                             {
                                 if (canEditDraft()) {
                                     dismissEmojiPicker()
-                                    toolsOpen = false
-                                    expanded = false
+                                    closeTools()
                                     openSchedule()
                                 }
                             }
@@ -1382,8 +1380,7 @@ fun Composer(
                     onClick = {
                         if (canEditDraft() && canSend) {
                             dismissEmojiPicker()
-                            toolsOpen = false
-                            expanded = false
+                            closeTools()
                             caretTrail?.clear()
                             onSend()
                         }
@@ -1671,7 +1668,8 @@ fun Composer(
             )
         }
         if (showLeadingAction && leadingAction != null) {
-            Box(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 6.dp)) {
+            val bottomInset = if (floatingPill) verticalInset + primaryVerticalInset else verticalInset
+            Box(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = bottomInset).size(ComposerActionSize)) {
                 val restoreFocus = inputFocused
                 leadingAction {
                     if (restoreFocus && !inputFocused && canEditDraft()) {
@@ -1684,7 +1682,8 @@ fun Composer(
         Surface(
             modifier =
                 Modifier
-                    .then(if (showLeadingAction) Modifier.padding(start = 56.dp) else Modifier)
+                    // Suppress the grid's hit target, not its footprint, during panels and capture.
+                    .then(if (leadingAction != null) Modifier.padding(start = 56.dp) else Modifier)
                     .fillMaxWidth()
                     .then(if (dock?.mode == VoiceInputMode.MESSAGE) Modifier.clearAndSetSemantics { }.drawWithContent { } else Modifier)
                     .then(if (floatingPill || dictating) Modifier else Modifier.effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill)),
@@ -1708,7 +1707,7 @@ fun Composer(
                 Box(
                     Modifier.then(
                         if (floatingPill) {
-                            Modifier.padding(horizontal = 8.dp, vertical = if (composerStyle == ComposerStyle.COMPACT) 4.dp else 6.dp)
+                            Modifier.padding(horizontal = 8.dp, vertical = verticalInset)
                         } else {
                             Modifier
                         },
@@ -1720,11 +1719,19 @@ fun Composer(
                             // Reserve the shoulder above, never between the native editor and IME.
                             Spacer(Modifier.height(DictationRise))
                         } else if (toolbarHasActions && (toolsSurfaceVisible || trayExposed)) {
+                            // The pill is a painted sibling, so a partially scrolled cluster must
+                            // also respect its upper corners, including when motion is disabled.
+                            val railClip =
+                                if (floatingPill) {
+                                    Modifier.clip(RoundedCornerShape(topStart = pillRadius, topEnd = pillRadius))
+                                } else {
+                                    Modifier
+                                }
                             ComposerToolsToolbar(
-                                active = toolsSurfaceVisible,
+                                active = toolsSurfaceVisible && traySettled && enabled && !frozen,
                                 modifier =
                                     if (unfoldTools) {
-                                        Modifier.clipToBounds().layout { measurable, constraints ->
+                                        railClip.layout { measurable, constraints ->
                                             val row = measurable.measure(constraints)
                                             val height = (row.height * toolsFraction.value).roundToInt()
                                             layout(row.width, height) {
@@ -1735,15 +1742,14 @@ fun Composer(
                                             }
                                         }
                                     } else {
-                                        Modifier
+                                        railClip
                                     },
                                 value = editorValue.copy(selection = toolbarSelection),
                                 document = editorDocument,
                                 showEmoji = showEmojiTool,
                                 showFormatting = formattingToolsVisible,
                                 onEmoji = {
-                                    toolsOpen = false
-                                    expanded = false
+                                    closeTools()
                                     openEmojiPicker()
                                 },
                                 onToggle = { currentDocument, selection, style ->
@@ -1769,7 +1775,6 @@ fun Composer(
                                         }
                                     },
                                 onAttachment = attachmentAction.takeIf { attachmentInToolbar },
-                                onAi = onAi?.let { ai -> { if (canEditDraft()) ai() } },
                                 onCallInvite =
                                     onCallInvite?.let { invite ->
                                         {
@@ -1781,9 +1786,20 @@ fun Composer(
                                             }
                                         }
                                     },
-                                onToggleExpanded = if (relocatedTools) toggleExpandedAction else null,
+                                onToggleExpanded = toggleExpandedAction,
                                 expanded = expanded,
+                                aiTools = availableAi,
+                                showAi = aiPage,
+                                onShowAi = { if (canEditDraft()) aiOpen = true },
+                                onBack = ::backToTools,
+                                onAiAction = { action ->
+                                    if (aiOpen && latestComposerEnabled && canEditDraft() && textFieldState.text.isNotBlank()) {
+                                        aiOpen = false
+                                        action()
+                                    }
+                                },
                                 contentColor = composerInk,
+                                accent = toolAccent,
                             )
                         }
 
@@ -1791,25 +1807,35 @@ fun Composer(
                             modifier =
                                 Modifier
                                     .testTag("chat_composer_input_row")
-                                    .then(if (floatingPill) Modifier else Modifier.padding(horizontal = 8.dp, vertical = 6.dp)),
+                                    .then(if (floatingPill) Modifier else Modifier.padding(horizontal = 8.dp, vertical = verticalInset)),
                             horizontalArrangement = Arrangement.spacedBy(if (composerStyle == ComposerStyle.COMPACT) 4.dp else 8.dp),
                             verticalAlignment = Alignment.Bottom,
                         ) {
                             BoxWithConstraints(Modifier.weight(1f)) {
-                                val nicknameMaxWidth = minOf(92.dp, maxWidth * 0.30f)
+                                // Reserve the secondary mic by capability, not the first keystroke.
+                                // A service grid and long nickname must still leave a usable caret line.
+                                val nicknameMaxWidth =
+                                    if (selfNick != null) {
+                                        val trailing = primaryInset + ComposerActionSize + if (dictation == null) 0.dp else ComposerActionSize
+                                        val leading = if (showToolsButton) primaryInset + ComposerActionSize else 0.dp
+                                        minOf(92.dp, maxWidth * 0.30f, maxWidth - leading - trailing - 14.dp - 64.dp)
+                                    } else {
+                                        0.dp
+                                    }
+                                val showNick = nicknameMaxWidth > 0.dp
                                 if (!floatingPill && !dictating) ComposerPill()
                                 Row(
                                     modifier = Modifier.fillMaxWidth().onPlaced { gestures.editor = it }.testTag("chat_composer_input_area"),
                                     verticalAlignment = Alignment.Top,
                                 ) {
-                                    if (floatingPill && showToolsButton) {
+                                    if (showToolsButton) {
                                         Box(
                                             Modifier
                                                 .align(Alignment.Bottom)
                                                 .padding(start = primaryInset, top = primaryVerticalInset, bottom = primaryVerticalInset),
                                         ) { ToolsButton() }
                                     }
-                                    if (selfNick != null) {
+                                    if (showNick && selfNick != null) {
                                         Box(
                                             Modifier.padding(start = 8.dp).layout { measurable, constraints ->
                                                 val nick = measurable.measure(constraints)
@@ -1853,8 +1879,17 @@ fun Composer(
                                     Box(
                                         Modifier
                                             .weight(1f)
-                                            .onSizeChanged { editorViewportHeightPx = it.height }
-                                            .then(if (discard != null) Modifier.onPlaced { discard.field = it } else Modifier)
+                                            .layout { measurable, constraints ->
+                                                val field = measurable.measure(constraints)
+                                                editorViewportHeightPx = field.height
+                                                layout(field.width, field.height) {
+                                                    field.placeRelative(0, 0)
+                                                    // Only sample the native styled/wrapped line and height limits
+                                                    // after laying out a collapsed field. Using the expanded range
+                                                    // for even one frame removes Expand and clamps the rail offset.
+                                                    if (!expanded) collapsedOverflow = editorScrollState.maxValue in 1 until Int.MAX_VALUE
+                                                }
+                                            }.then(if (discard != null) Modifier.onPlaced { discard.field = it } else Modifier)
                                             .then(
                                                 if (onFieldPositioned != null) Modifier.onGloballyPositioned { onFieldPositioned(it.boundsInWindow()) } else Modifier,
                                             ),
@@ -1896,7 +1931,7 @@ fun Composer(
                                                 when (composerStyle) {
                                                     ComposerStyle.COMFORTABLE -> if (showToolsButton) 4.dp else 16.dp
                                                     ComposerStyle.LARGE -> 12.dp
-                                                    ComposerStyle.COMPACT -> if (selfNick != null) 0.dp else 8.dp
+                                                    ComposerStyle.COMPACT -> if (showNick) 0.dp else 8.dp
                                                 },
                                             contentEndPadding =
                                                 when (composerStyle) {
@@ -1953,27 +1988,6 @@ fun Composer(
                                             actionBand.onSizeChanged { gestures.accessoryWidth = it.width }
                                         }
                                     Row(accessories) {
-                                        if (!dictating && !relocatedTools && toggleExpandedAction != null) {
-                                            IconButton(
-                                                onClick = toggleExpandedAction,
-                                                modifier =
-                                                    Modifier
-                                                        .size(48.dp)
-                                                        .testTag("chat_composer_format_expand")
-                                                        .semantics { selected = expanded },
-                                            ) {
-                                                Icon(
-                                                    if (expanded) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                                                    contentDescription = stringResource(if (expanded) R.string.chat_composer_collapse_editor else R.string.chat_composer_expand_editor),
-                                                    tint =
-                                                        if (expanded) {
-                                                            toolAccent
-                                                        } else {
-                                                            composerInk
-                                                        },
-                                                )
-                                            }
-                                        }
                                         if (!dictating && !attachmentInToolbar && attachmentAction != null) {
                                             IconButton(
                                                 onClick = attachmentAction,
@@ -2078,252 +2092,6 @@ fun Composer(
                 colorSheetVisible = false
             },
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ComposerToolsToolbar(
-    active: Boolean,
-    modifier: Modifier,
-    value: TextFieldValue,
-    document: IrcEditorDocument,
-    showEmoji: Boolean,
-    showFormatting: Boolean,
-    onEmoji: () -> Unit,
-    onToggle: (IrcEditorDocument, TextRange, IrcTextStyle) -> Unit,
-    onColor: (IrcEditorDocument, TextRange) -> Unit,
-    onClear: (IrcEditorDocument, TextRange) -> Unit,
-    onMarkdown: (IrcEditorDocument, TextRange) -> Unit,
-    onUploadDraft: (() -> Unit)?,
-    onAttachment: (() -> Unit)?,
-    onAi: (() -> Unit)?,
-    onCallInvite: (() -> Unit)?,
-    onToggleExpanded: (() -> Unit)?,
-    expanded: Boolean,
-    contentColor: Color,
-) {
-    val allowed = messageFormattingRange(value.text)
-    val allowedEnd = allowed?.last?.plus(1)
-    val selection =
-        value.selection.takeIf {
-            allowed != null && allowedEnd != null &&
-                if (it.collapsed) it.start in allowed.first..allowedEnd else it.min >= allowed.first && it.max <= allowedEnd
-        }
-    val currentDocument = rememberUpdatedState(document)
-    val currentSelection = rememberUpdatedState(selection)
-    val haptics = LocalHapticFeedback.current
-    Row(
-        modifier =
-            modifier
-                .then(if (active) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-                .testTag("chat_composer_format_toolbar"),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        fun selected(style: IrcTextStyle): Boolean = selection?.let { document.isStyleSelected(it.start, it.end, style) } == true
-
-        @Composable
-        fun ToolButton(
-            label: String,
-            description: String,
-            icon: androidx.compose.ui.graphics.vector.ImageVector,
-            tag: String,
-            enabled: Boolean = true,
-            isSelected: Boolean = false,
-            onClick: () -> Unit,
-        ) {
-            TooltipBox(
-                positionProvider =
-                    androidx.compose.material3.TooltipDefaults
-                        .rememberTooltipPositionProvider(androidx.compose.material3.TooltipAnchorPosition.Above),
-                tooltip = {
-                    PlainTooltip(modifier = Modifier.testTag("${tag}_tooltip")) {
-                        Text(stringResource(R.string.chat_composer_tooltip, label, description))
-                    }
-                },
-                state = rememberTooltipState(),
-            ) {
-                IconButton(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onClick()
-                    },
-                    enabled = active && enabled,
-                    modifier =
-                        Modifier
-                            .size(48.dp)
-                            .testTag(tag)
-                            .semantics { selected = isSelected },
-                    colors =
-                        IconButtonDefaults.iconButtonColors(
-                            containerColor =
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    Color.Transparent
-                                },
-                            contentColor =
-                                if (isSelected) MaterialTheme.colorScheme.onPrimary else contentColor,
-                            disabledContentColor = contentColor.copy(alpha = 0.38f),
-                        ),
-                ) {
-                    Icon(icon, contentDescription = label)
-                }
-            }
-        }
-
-        @Composable
-        fun FormatButton(
-            style: IrcTextStyle?,
-            label: String,
-            description: String,
-            icon: androidx.compose.ui.graphics.vector.ImageVector,
-            tag: String,
-            onClick: () -> Unit,
-        ) {
-            ToolButton(
-                label = label,
-                description = description,
-                icon = icon,
-                tag = tag,
-                enabled = selection != null,
-                isSelected = style?.let(::selected) == true,
-                onClick = onClick,
-            )
-        }
-
-        onCallInvite?.let { invite ->
-            ToolButton(
-                label = stringResource(R.string.call_invite_action),
-                description = stringResource(R.string.call_invite_tooltip),
-                icon = Icons.Outlined.RecordVoiceOver,
-                tag = "chat_composer_call_invite",
-                onClick = invite,
-            )
-        }
-
-        if (showEmoji) {
-            ToolButton(
-                label = stringResource(R.string.chat_composer_emoji),
-                description = stringResource(R.string.chat_composer_emoji_help),
-                icon = Icons.Outlined.Mood,
-                tag = "chat_composer_emoji",
-                onClick = onEmoji,
-            )
-        }
-        onAttachment?.let { attach ->
-            ToolButton(
-                label = stringResource(R.string.chat_composer_attachment),
-                description = stringResource(R.string.chat_composer_attachment_help),
-                icon = Icons.Outlined.AttachFile,
-                tag = "chat_composer_attachment",
-                onClick = attach,
-            )
-        }
-        onAi?.let { ai ->
-            ToolButton(
-                label = stringResource(R.string.ai_text_tools),
-                description = stringResource(R.string.chat_composer_ai_help),
-                icon = Icons.Outlined.Style,
-                tag = "chat_composer_toolbar_ai",
-                onClick = ai,
-            )
-        }
-        if (showFormatting) {
-            FormatButton(
-                IrcTextStyle.BOLD,
-                stringResource(R.string.chat_format_bold),
-                stringResource(R.string.chat_format_bold_help),
-                Icons.Filled.FormatBold,
-                "chat_format_bold",
-            ) {
-                currentSelection.value?.let { onToggle(currentDocument.value, it, IrcTextStyle.BOLD) }
-            }
-            FormatButton(
-                IrcTextStyle.ITALIC,
-                stringResource(R.string.chat_format_italic),
-                stringResource(R.string.chat_format_italic_help),
-                Icons.Filled.FormatItalic,
-                "chat_format_italic",
-            ) {
-                currentSelection.value?.let { onToggle(currentDocument.value, it, IrcTextStyle.ITALIC) }
-            }
-            FormatButton(
-                IrcTextStyle.UNDERLINE,
-                stringResource(R.string.chat_format_underline),
-                stringResource(R.string.chat_format_underline_help),
-                Icons.Filled.FormatUnderlined,
-                "chat_format_underline",
-            ) {
-                currentSelection.value?.let { onToggle(currentDocument.value, it, IrcTextStyle.UNDERLINE) }
-            }
-            FormatButton(
-                IrcTextStyle.MONOSPACE,
-                stringResource(R.string.chat_format_monospace),
-                stringResource(R.string.chat_format_monospace_help),
-                Icons.Filled.Code,
-                "chat_format_monospace",
-            ) {
-                currentSelection.value?.let { onToggle(currentDocument.value, it, IrcTextStyle.MONOSPACE) }
-            }
-            FormatButton(
-                null,
-                stringResource(R.string.chat_format_color),
-                stringResource(R.string.chat_format_color_help),
-                Icons.Filled.FormatColorText,
-                "chat_format_color",
-            ) {
-                currentSelection.value?.let { onColor(currentDocument.value, it) }
-            }
-            FormatButton(
-                null,
-                stringResource(R.string.chat_format_clear),
-                stringResource(R.string.chat_format_clear_help),
-                Icons.Filled.FormatClear,
-                "chat_format_clear",
-            ) {
-                currentSelection.value?.let { onClear(currentDocument.value, it) }
-            }
-        }
-        onToggleExpanded?.let { toggle ->
-            ToolButton(
-                label = stringResource(if (expanded) R.string.chat_composer_collapse_editor else R.string.chat_composer_expand_editor),
-                description =
-                    stringResource(
-                        if (expanded) R.string.chat_composer_collapse_help else R.string.chat_composer_expand_help,
-                    ),
-                icon = if (expanded) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                tag = "chat_composer_format_expand",
-                isSelected = expanded,
-                onClick = toggle,
-            )
-        }
-        if (showFormatting) {
-            ToolButton(
-                label = stringResource(R.string.chat_format_markdown),
-                description = stringResource(R.string.chat_format_markdown_help),
-                icon = Icons.AutoMirrored.Filled.TextSnippet,
-                tag = "chat_format_markdown",
-                enabled = allowed != null,
-                onClick = {
-                    if (allowed != null && allowedEnd != null) {
-                        onMarkdown(currentDocument.value, TextRange(allowed.first, allowedEnd))
-                    }
-                },
-            )
-        }
-        onUploadDraft?.let { upload ->
-            ToolButton(
-                label = stringResource(R.string.chat_composer_upload_draft),
-                description = stringResource(R.string.chat_composer_upload_draft_help),
-                icon = Icons.Filled.UploadFile,
-                tag = "chat_composer_upload_draft",
-                onClick = upload,
-            )
-        }
     }
 }
 

@@ -306,6 +306,7 @@ import io.github.trevarj.motd.ui.components.AvatarEditorSheet
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ChannelNotificationSheet
 import io.github.trevarj.motd.ui.components.Composer
+import io.github.trevarj.motd.ui.components.ComposerAiTools
 import io.github.trevarj.motd.ui.components.ComposerReply
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.components.HistorySyncSpinner
@@ -633,7 +634,7 @@ internal fun ChatScreen(
     val draftTranslationAvailable by aiTextViewModel.draftTranslationAvailable.collectAsStateWithLifecycle()
     val aiTextEnabled by aiTextViewModel.editingAvailable.collectAsStateWithLifecycle()
 
-    fun openAiComposer(operation: TextOperation? = null) {
+    fun openAiComposer(operation: TextOperation) {
         val snapshot = viewModel.beginAiDraftTransform()
         if (snapshot != null) aiTextViewModel.openComposer(snapshot, operation) else aiTextViewModel.showDraftUnavailable()
     }
@@ -1059,24 +1060,17 @@ internal fun ChatScreen(
         scheduledComposer = scheduledComposer,
         snackbarHostState = snackbarHostState,
         aiTextState = aiTextState,
-        draftToolSettings =
-            DictationDraftToolSettings(
-                translationEnabled = draftTranslationAvailable,
-                editingEnabled = aiTextEnabled,
-                showAfterDictation = translationSettings.showToolsAfterDictation,
-                lastUsed = DictationDraftTool.entries.firstOrNull { it.name == translationSettings.lastDraftTool },
-                onToolUsed = { aiTextViewModel.rememberDraftTool(it.name) },
-                onOpenTool = { tool ->
-                    openAiComposer(
-                        when (tool) {
-                            DictationDraftTool.Translate -> TextOperation.TRANSLATE
-                            DictationDraftTool.Fix -> TextOperation.CORRECT
-                            DictationDraftTool.Rewrite -> TextOperation.FORMAL
-                        },
-                    )
-                },
-                onOpenMenu = { openAiComposer() },
-            ),
+        composerAiTools =
+            if (draftTranslationAvailable || aiTextEnabled) {
+                ComposerAiTools(
+                    translate = if (draftTranslationAvailable) ({ openAiComposer(TextOperation.TRANSLATE) }) else null,
+                    fix = if (aiTextEnabled) ({ openAiComposer(TextOperation.CORRECT) }) else null,
+                    rewrite = if (aiTextEnabled) ({ openAiComposer(TextOperation.FORMAL) }) else null,
+                )
+            } else {
+                null
+            },
+        showToolsAfterDictation = translationSettings.showToolsAfterDictation,
         onTranslateMessage =
             if (translationAvailable) {
                 { message -> aiTextViewModel.openStoredMessage(message.bufferId, message.id) }
@@ -1707,7 +1701,8 @@ internal fun ChatContent(
     onSeparatePhotoAlbum: (ChatUiEvent.PhotoAlbumRejected) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     aiTextState: AiTextUiState = AiTextUiState.Closed,
-    draftToolSettings: DictationDraftToolSettings? = null,
+    composerAiTools: ComposerAiTools? = null,
+    showToolsAfterDictation: Boolean = false,
     // Exclusively the picker's existing On-device AI selection, gated by its caller.
     onTranslateMessage: ((MessageEntity) -> Unit)? = null,
     externalTranslations: Map<Long, InlineTranslation> = emptyMap(),
@@ -5269,36 +5264,22 @@ internal fun ChatContent(
                                                 ?.let { UploadedImageDraftCard(it) }
                                         }
                                     }
-                                    val isDictatedDraft = dictationProjection?.isDictatedDraft == true
-                                    val canUseDraftTools =
-                                        composerToolsEligible && composerEnabled && !captureActive &&
-                                            draftToolSettings?.hasTools == true && plainIrcText(composerText.text).isNotBlank()
-                                    var draftToolsDismissed by remember(traceBufferId, composerReply?.id, composerText.text) { mutableStateOf(false) }
-                                    if (canUseDraftTools && !composerOverlayOpen && !draftToolsDismissed && draftToolSettings != null &&
-                                        (!isDictatedDraft || draftToolSettings.showAfterDictation)
-                                    ) {
-                                        draftToolSettings.primary()?.let { primary ->
-                                            key(traceBufferId, composerReply?.id) {
-                                                DictationDraftTools(
-                                                    primary = primary,
-                                                    settings = draftToolSettings,
-                                                    dismissOnSelect = isDictatedDraft,
-                                                    onDismiss = { draftToolsDismissed = true },
-                                                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                                                )
-                                            }
+                                    val aiTools =
+                                        composerAiTools?.takeIf {
+                                            composerToolsEligible && composerEnabled && composerDraft.hydrated && !captureActive &&
+                                                !isServerBuffer && plainIrcText(composerText.text).isNotBlank()
                                         }
-                                    }
                                     Composer(
                                         value = composerText,
+                                        aiTools = aiTools,
+                                        offerAiTools = dictationProjection?.toolsOffer?.takeIf { showToolsAfterDictation && aiTools != null },
                                         leadingAction =
-                                            if (services != null && (services.menu as? ServiceMenu.Guided)?.directMessage != null && controlsAvailable && !captureActive) {
-                                                { restore -> services.tray.Grid(restore) }
+                                            if (services != null && (services.menu as? ServiceMenu.Guided)?.directMessage != null) {
+                                                { restore -> if (controlsAvailable && !captureActive) services.tray.Grid(restore) }
                                             } else {
                                                 null
                                             },
                                         dictation = dictationProjection?.actions,
-                                        onAi = draftToolSettings?.onOpenMenu.takeIf { canUseDraftTools },
                                         onValueChange = valueChange@{
                                             if (captureActive) return@valueChange
                                             val previousText = composerText.text

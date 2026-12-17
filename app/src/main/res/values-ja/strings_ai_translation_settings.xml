@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">初回の翻訳: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">繰り返し: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">この翻訳方向のベンチマークを完了できませんでした。</string>
-    <string name="composer_dictation_more_tools">その他の下書きツールを表示</string>
-    <string name="composer_dictation_dismiss_tools">下書きツールを閉じる</string>
+    <string name="chat_composer_ai_tools">AIツール</string>
 </resources>

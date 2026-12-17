@@ -1565,7 +1565,6 @@
     <string name="chat_format_color_help">Chọn màu chữ và màu nền cho văn bản đã chọn hoặc văn bản sắp nhập.</string>
     <string name="chat_format_clear_help">Bỏ kiểu chữ và màu của văn bản đã chọn hoặc đặt lại định dạng cho văn bản sắp nhập.</string>
     <string name="chat_composer_attachment_help">Mở tùy chọn đính kèm để chọn tệp hoặc tải văn bản lên.</string>
-    <string name="chat_composer_ai_help">Mở công cụ văn bản AI cho bản nháp hiện tại.</string>
     <string name="chat_composer_expand_help">Mở rộng vùng soạn thảo để chỉnh sửa bản nháp bằng các công cụ định dạng.</string>
     <string name="chat_composer_collapse_help">Quay lại ô nhập nhỏ hơn mà không đổi bản nháp.</string>
     <string name="chat_format_markdown_help">Chuyển Markdown trong nội dung tin nhắn sang định dạng IRC, ví dụ: **in đậm**.</string>

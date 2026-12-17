@@ -45,7 +45,7 @@ internal class ChatDictationUi(
 internal class DictationProjection(
     val actions: ComposerDictationActions?,
     val active: Boolean,
-    val isDictatedDraft: Boolean,
+    val toolsOffer: Any?,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -66,7 +66,7 @@ internal fun rememberDictationProjection(
     var anchor by remember(bufferId, replyToId) { mutableStateOf<TextFieldValue?>(null) }
     var awaitingPermission by remember(bufferId, replyToId) { mutableStateOf(false) }
     var grantedPermission by remember(bufferId, replyToId) { mutableStateOf(false) }
-    var dictatedText by remember(bufferId, replyToId) { mutableStateOf<String?>(null) }
+    var dictatedDraft by remember(bufferId, replyToId) { mutableStateOf<Pair<String, Any>?>(null) }
     val latestDictation by rememberUpdatedState(dictation)
     val available by dictation.available.collectAsStateWithLifecycle()
     val state by dictation.state.collectAsStateWithLifecycle()
@@ -104,7 +104,7 @@ internal fun rememberDictationProjection(
         onDispose { latestDictation.cancel() }
     }
     LaunchedEffect(value.text) {
-        if (dictatedText != value.text) dictatedText = null
+        if (dictatedDraft?.first != value.text) dictatedDraft = null
     }
     LaunchedEffect(modelAvailable, value.text, anchor?.text) {
         if (anchor != null && (!modelAvailable || anchor?.text != value.text)) cancel()
@@ -125,7 +125,7 @@ internal fun rememberDictationProjection(
                 dictation.consumeResult()
                 if (base != null && base.text == value.text && modelAvailable && foreground && displayedState.text.isNotBlank()) {
                     val committed = base.insertDictation(displayedState.text)
-                    dictatedText = committed.text
+                    dictatedDraft = committed.text to Any()
                     onCommit(committed)
                 }
             }
@@ -197,7 +197,7 @@ internal fun rememberDictationProjection(
                     },
             )
         }
-    return DictationProjection(actions, active, dictatedText == value.text)
+    return DictationProjection(actions, active, dictatedDraft?.takeIf { it.first == value.text }?.second)
 }
 
 internal fun TextFieldValue.insertDictation(spokenText: String): TextFieldValue {

@@ -1731,7 +1731,6 @@
     <string name="chat_format_color_help">اختر لوني النص والخلفية للنص المحدد أو للنص الذي ستكتبه.</string>
     <string name="chat_format_clear_help">أزل التنسيقات والألوان من النص المحدد، أو أعد ضبط تنسيق النص الذي ستكتبه.</string>
     <string name="chat_composer_attachment_help">افتح خيارات المرفقات لاختيار ملف أو رفع نص.</string>
-    <string name="chat_composer_ai_help">افتح أدوات الذكاء الاصطناعي للنص في المسودة الحالية.</string>
     <string name="chat_composer_expand_help">وسّع مساحة الكتابة لتحرير المسودة باستخدام أدوات التنسيق.</string>
     <string name="chat_composer_collapse_help">عُد إلى حقل الكتابة الأصغر من دون تغيير المسودة.</string>
     <string name="chat_format_markdown_help">حوّل صياغة Markdown في متن الرسالة إلى تنسيق IRC، مثل **bold**.</string>

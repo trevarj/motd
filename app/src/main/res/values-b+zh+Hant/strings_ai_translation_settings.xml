@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">首次翻譯：%1$d 毫秒</string>
     <string name="ai_translation_settings_benchmark_warm">重複翻譯：p50 %1$d 毫秒 · p95 %2$d 毫秒</string>
     <string name="ai_translation_settings_error_benchmark">無法完成這個翻譯方向的效能測試。</string>
-    <string name="composer_dictation_more_tools">顯示更多草稿工具</string>
-    <string name="composer_dictation_dismiss_tools">關閉草稿工具</string>
+    <string name="chat_composer_ai_tools">AI 工具</string>
 </resources>

@@ -55,6 +55,5 @@
     <string name="ai_translation_settings_benchmark_cold">Πρώτη μετάφραση: %1$d ms</string>
     <string name="ai_translation_settings_benchmark_warm">Επόμενες μεταφράσεις: p50 %1$d ms · p95 %2$d ms</string>
     <string name="ai_translation_settings_error_benchmark">Δεν ήταν δυνατή η ολοκλήρωση της δοκιμής επιδόσεων για αυτήν την κατεύθυνση μετάφρασης.</string>
-    <string name="composer_dictation_more_tools">Περισσότερα εργαλεία για πρόχειρα</string>
-    <string name="composer_dictation_dismiss_tools">Κλείσιμο εργαλείων για πρόχειρα</string>
+    <string name="chat_composer_ai_tools">Εργαλεία τεχνητής νοημοσύνης</string>
 </resources>

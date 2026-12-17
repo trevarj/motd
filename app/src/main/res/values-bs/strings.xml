@@ -1631,7 +1631,6 @@
     <string name="chat_format_color_help">Odaberite boje teksta i pozadine za odabrani tekst ili tekst koji slijedi.</string>
     <string name="chat_format_clear_help">Uklonite stilove i boje iz odabranog teksta ili vratite zadano oblikovanje za tekst koji slijedi.</string>
     <string name="chat_composer_attachment_help">Otvorite opcije priloga da odaberete datoteku ili otpremite tekst.</string>
-    <string name="chat_composer_ai_help">Otvorite AI alate za tekst trenutne skice.</string>
     <string name="chat_composer_expand_help">Proširite prostor za uređivanje skice alatima za oblikovanje.</string>
     <string name="chat_composer_collapse_help">Vratite se na manje polje za unos bez mijenjanja skice.</string>
     <string name="chat_format_markdown_help">Pretvorite Markdown u tijelu poruke u IRC oblikovanje, npr. **podebljano**.</string>

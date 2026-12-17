@@ -3,17 +3,24 @@ package io.github.trevarj.motd.ui.chat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -21,9 +28,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.irc.client.IrcService
 import io.github.trevarj.motd.irc.client.ServiceNetwork
@@ -34,12 +48,15 @@ import io.github.trevarj.motd.service.ServiceResult
 import io.github.trevarj.motd.service.ServiceTask
 import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ServiceGridTest {
@@ -96,6 +113,109 @@ class ServiceGridTest {
         compose.runOnIdle { recording.value = VoiceRecordingUi(elapsedMs = 100L, locked = true) }
         compose.onAllNodesWithTag("chat_services_grid").assertCountEquals(0)
         compose.onAllNodesWithTag("chat_services_menu").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "en-w640dp-h320dp-land")
+    fun shortRtlServiceCardKeepsItsViewportAcrossImeReviewAndResult() {
+        val tray = ServiceTray()
+        val draft = mutableStateOf(TextFieldValue("A separate draft"))
+        val tasks = mutableListOf<ServiceTask>()
+        val registration = CompletableDeferred<ServiceResult>()
+        val menu =
+            ServiceMenu.Guided(2L, "Test network", ServiceNetwork.OFTC, IrcService.CHANNEL, "river", listOf("#Lantern"), Any()) {
+                tasks += it
+                when (it) {
+                    is ServiceTask.Status -> ServiceResult.NotRegistered
+                    is ServiceTask.Register -> registration.await()
+                    else -> error("Unexpected service task: $it")
+                }
+            }
+        compose.setContent {
+            MotdTheme(dynamicColor = false, nickColorsEnabled = true) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Column(Modifier.widthIn(max = 320.dp).fillMaxSize().imePadding()) {
+                        Box(Modifier.weight(1f)) { tray.Overlay(menu, { error("Not a bouncer") }) }
+                        Composer(
+                            value = draft.value,
+                            onValueChange = { draft.value = it },
+                            onSend = { error("A service action must not submit the draft") },
+                            enabled = true,
+                            leadingAction = { restore -> tray.Grid(restore) },
+                        )
+                    }
+                }
+            }
+        }
+
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val card = compose.onNodeWithTag("chat_services_menu")
+        val close = compose.onNodeWithTag("chat_services_close")
+        val grid = compose.onNodeWithTag("chat_services_grid")
+
+        fun bodyAction(tag: String) = compose.onNodeWithTag("chat_services_$tag").performScrollTo().assertIsDisplayed()
+
+        field.performClick()
+        field.performSemanticsAction(SemanticsActions.SetSelection) { it(3, 3, false) }
+        val originalField = field.getUnclippedBoundsInRoot()
+        grid.performClick()
+        assertSame(field.fetchSemanticsNode().root, card.fetchSemanticsNode().root)
+        assertEquals(originalField, field.getUnclippedBoundsInRoot())
+        field.assertIsFocused()
+        val fullCard = card.getUnclippedBoundsInRoot()
+        val bridge = compose.onNodeWithTag("chat_services_bridge").fetchSemanticsNode().boundsInRoot
+        val gridBounds = grid.fetchSemanticsNode().boundsInRoot
+        assertEquals(gridBounds.center.x, bridge.center.x, 1f)
+        assertTrue(card.fetchSemanticsNode().boundsInRoot.bottom <= bridge.top && bridge.bottom <= gridBounds.top)
+
+        val view = (field.fetchSemanticsNode().root as ViewRootForTest).view
+        val imeHeight = with(compose.density) { 125.dp.roundToPx() }
+        compose.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(
+                view,
+                WindowInsetsCompat
+                    .Builder()
+                    .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, imeHeight))
+                    .setVisible(WindowInsetsCompat.Type.ime(), true)
+                    .build(),
+            )
+        }
+
+        val shortCard = card.getUnclippedBoundsInRoot()
+        val shortField = field.getUnclippedBoundsInRoot()
+        val pinnedClose = close.assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(shortCard.bottom - shortCard.top < fullCard.bottom - fullCard.top)
+        assertTrue(shortField.bottom < originalField.bottom)
+        bodyAction("channel").performClick()
+        bodyAction("choose_#Lantern").performClick()
+        bodyAction("review").performClick()
+
+        val description = compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("chat_services_menu")))
+        description.performScrollTo().assertIsDisplayed().performTextInput("A public help channel")
+        assertEquals(pinnedClose, close.assertIsDisplayed().getUnclippedBoundsInRoot())
+        bodyAction("description").performClick()
+        assertEquals(shortCard, card.getUnclippedBoundsInRoot())
+        compose.runOnIdle {
+            assertEquals("#Lantern", (tasks.single() as ServiceTask.Status).channel)
+        }
+
+        bodyAction("register").performClick()
+        assertEquals(shortCard, card.getUnclippedBoundsInRoot())
+        compose.runOnIdle { registration.complete(ServiceResult.Registered(listOf("Founder: river"))) }
+        compose.onNodeWithText("Founder: river").performScrollTo().assertIsDisplayed()
+        assertEquals(shortCard, card.getUnclippedBoundsInRoot())
+        assertEquals(pinnedClose, close.assertIsDisplayed().getUnclippedBoundsInRoot())
+        compose.runOnIdle {
+            val submitted = tasks.drop(1).single() as ServiceTask.Register
+            assertEquals("#Lantern", submitted.channel)
+            assertEquals("A public help channel", submitted.description)
+        }
+
+        close.performClick()
+        card.assertDoesNotExist()
+        assertEquals(shortField, field.getUnclippedBoundsInRoot())
+        field.assertIsFocused().assertTextEquals("A separate draft")
+        assertEquals(TextRange(3), field.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
     }
 
     @Test

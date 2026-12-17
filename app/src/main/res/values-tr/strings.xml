@@ -1599,7 +1599,6 @@
     <string name="chat_format_color_help">Seçili metnin veya bundan sonra yazılacak metnin yazı ve arka plan renklerini seçin.</string>
     <string name="chat_format_clear_help">Seçili metnin biçim ve renklerini kaldırın veya yeni yazılacak metnin biçimini sıfırlayın.</string>
     <string name="chat_composer_attachment_help">Dosya seçmek veya metin yüklemek için ek seçeneklerini açın.</string>
-    <string name="chat_composer_ai_help">Geçerli taslak için yapay zekâ metin araçlarını açın.</string>
     <string name="chat_composer_expand_help">Taslağı biçimlendirme araçlarıyla düzenlemek için daha fazla alan açın.</string>
     <string name="chat_composer_collapse_help">Taslağı değiştirmeden daha küçük mesaj alanına dönün.</string>
     <string name="chat_format_markdown_help">Mesajdaki Markdown’ı IRC biçimlendirmesine dönüştürün (ör. **kalın**).</string>

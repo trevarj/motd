@@ -173,6 +173,40 @@ class ComposerMotionUiTest {
         compose.runOnIdle { assertEquals(selection, draft) }
     }
 
+    @Test
+    fun partiallyUnfoldedAndRetiringToolsCannotRunTheirActions() {
+        var invites = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Composer(
+                        value = TextFieldValue("draft"),
+                        onValueChange = {},
+                        onSend = {},
+                        enabled = true,
+                        onCallInvite = { invites++ },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        val toggle = compose.onNodeWithTag("chat_composer_tools")
+        val invite = compose.onNodeWithTag("chat_composer_call_invite", useUnmergedTree = true)
+        toggle.performClick()
+        compose.mainClock.advanceTimeBy(112)
+        invite.assertIsNotEnabled().performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(160)
+        toggle.performClick()
+        compose.mainClock.advanceTimeBy(48)
+        invite.assertIsNotEnabled().performTouchInput { click() }
+        compose.runOnIdle { assertEquals(0, invites) }
+        toggle.performClick()
+        compose.mainClock.advanceTimeBy(240)
+        invite.performTouchInput { click() }
+        compose.runOnIdle { assertEquals(1, invites) }
+    }
+
     private fun mountDictation() {
         var finishing by mutableStateOf(false)
         compose.setContent {
