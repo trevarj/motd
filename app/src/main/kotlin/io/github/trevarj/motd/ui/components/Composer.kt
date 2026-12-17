@@ -76,7 +76,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.FormatBold
@@ -92,6 +91,7 @@ import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Mood
 import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -1945,8 +1945,7 @@ fun Composer(
                                     }
 
                                     val actionBand = Modifier.align(Alignment.Bottom).padding(vertical = primaryVerticalInset)
-                                    // Chat can withdraw e.g. AI tools during capture. Keep the
-                                    // exact native wrapping width, not just its start padding.
+                                    // Keep the native wrapping width while inline accessories are hidden during dictation.
                                     val accessories =
                                         if (dictating) {
                                             actionBand.width(with(editorDensity) { gestures.accessoryWidth.toDp() })
@@ -1954,20 +1953,6 @@ fun Composer(
                                             actionBand.onSizeChanged { gestures.accessoryWidth = it.width }
                                         }
                                     Row(accessories) {
-                                        if (!dictating && !relocatedTools && onAi != null) {
-                                            IconButton(
-                                                onClick = { if (canEditDraft()) onAi() },
-                                                modifier = Modifier.size(48.dp).testTag("chat_composer_ai"),
-                                            ) {
-                                                Icon(
-                                                    Icons.Filled.AutoFixHigh,
-                                                    contentDescription = stringResource(R.string.ai_text_tools),
-                                                    tint = composerInk,
-                                                    modifier = Modifier.padding(start = 12.dp).size(20.dp),
-                                                )
-                                            }
-                                        }
-
                                         if (!dictating && !relocatedTools && toggleExpandedAction != null) {
                                             IconButton(
                                                 onClick = toggleExpandedAction,
@@ -2242,7 +2227,7 @@ private fun ComposerToolsToolbar(
             ToolButton(
                 label = stringResource(R.string.ai_text_tools),
                 description = stringResource(R.string.chat_composer_ai_help),
-                icon = Icons.Filled.AutoFixHigh,
+                icon = Icons.Outlined.Style,
                 tag = "chat_composer_toolbar_ai",
                 onClick = ai,
             )

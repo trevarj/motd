@@ -1969,6 +1969,17 @@ class ComposerUiTest {
             }
         }
         val field = compose.onNodeWithTag("chat_composer_field")
+        val ai = compose.onNodeWithContentDescription("AI Editing")
+
+        fun openAiFromToolbar() {
+            ai
+                .assert(hasTestTag("chat_composer_toolbar_ai") and hasAnyAncestor(hasTestTag("chat_composer_format_toolbar")))
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assertIsEnabled()
+                .performClick()
+        }
+
         compose.onNodeWithTag("chat_composer_send").assertIsNotEnabled().performTouchInput { click() }
         compose.runOnIdle { assertEquals(0, sends) }
         compose.onNodeWithTag("chat_composer_attachment").assertDoesNotExist()
@@ -1987,7 +1998,7 @@ class ComposerUiTest {
             compose.onAllNodesWithTag(tag).assertCountEquals(1)
             compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
-        compose.onNodeWithTag("chat_composer_toolbar_ai").performScrollTo().performClick()
+        openAiFromToolbar()
         compose
             .onNodeWithTag("chat_composer_format_expand")
             .performScrollTo()
@@ -2005,6 +2016,7 @@ class ComposerUiTest {
         }
         compose.runOnIdle { checkNotNull(dispatcher).onBackPressed() }
         compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()
+        ai.assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(0, backs)
             style.value = ComposerStyle.LARGE
@@ -2018,8 +2030,10 @@ class ComposerUiTest {
         for (tag in listOf("chat_composer_attachment", "chat_composer_toolbar_ai", "chat_composer_format_expand")) {
             compose.onAllNodesWithTag(tag).assertCountEquals(1)
         }
+        openAiFromToolbar()
         compose.onNodeWithTag("chat_composer_attachment").performScrollTo().performClick()
         compose.runOnIdle {
+            assertEquals(2, aiOpens)
             assertEquals(2, attachments)
             checkNotNull(dispatcher).onBackPressed()
         }

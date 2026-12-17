@@ -40,14 +40,12 @@ internal class ChatDictationUi(
     val consumeResult: () -> Unit,
     val lastVoiceInputMode: VoiceInputMode = VoiceInputMode.MESSAGE,
     val onSwitchToVoiceRecording: (() -> Unit)? = null,
-    val draftTools: DictationDraftToolSettings? = null,
 )
 
 internal class DictationProjection(
     val actions: ComposerDictationActions?,
     val active: Boolean,
-    val showDraftTools: Boolean,
-    val dismissDraftTools: () -> Unit,
+    val isDictatedDraft: Boolean,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -59,7 +57,6 @@ internal fun rememberDictationProjection(
     eligible: Boolean,
     snackbar: SnackbarHostState,
     replyToId: Long? = null,
-    offerDraftTools: Boolean = false,
     onSwitchToVoiceRecording: (() -> Unit)? = null,
     onCommit: (TextFieldValue) -> Unit,
 ): DictationProjection {
@@ -69,21 +66,15 @@ internal fun rememberDictationProjection(
     var anchor by remember(bufferId, replyToId) { mutableStateOf<TextFieldValue?>(null) }
     var awaitingPermission by remember(bufferId, replyToId) { mutableStateOf(false) }
     var grantedPermission by remember(bufferId, replyToId) { mutableStateOf(false) }
-    var offeredDraft by remember(bufferId, replyToId) { mutableStateOf<String?>(null) }
+    var dictatedText by remember(bufferId, replyToId) { mutableStateOf<String?>(null) }
     val latestDictation by rememberUpdatedState(dictation)
     val available by dictation.available.collectAsStateWithLifecycle()
     val state by dictation.state.collectAsStateWithLifecycle()
     val modelAvailable = eligible && available
     val foreground = dictation.foreground
     val displayedState = state
-    val toolsEligible = modelAvailable && foreground && offerDraftTools
-
-    fun dismissDraftTools() {
-        offeredDraft = null
-    }
 
     fun cancel() {
-        dismissDraftTools()
         anchor = null
         awaitingPermission = false
         grantedPermission = false
@@ -112,8 +103,8 @@ internal fun rememberDictationProjection(
     DisposableEffect(bufferId, replyToId) {
         onDispose { latestDictation.cancel() }
     }
-    LaunchedEffect(toolsEligible, value.text) {
-        if (!toolsEligible || offeredDraft != value.text) dismissDraftTools()
+    LaunchedEffect(value.text) {
+        if (dictatedText != value.text) dictatedText = null
     }
     LaunchedEffect(modelAvailable, value.text, anchor?.text) {
         if (anchor != null && (!modelAvailable || anchor?.text != value.text)) cancel()
@@ -134,8 +125,8 @@ internal fun rememberDictationProjection(
                 dictation.consumeResult()
                 if (base != null && base.text == value.text && modelAvailable && foreground && displayedState.text.isNotBlank()) {
                     val committed = base.insertDictation(displayedState.text)
+                    dictatedText = committed.text
                     onCommit(committed)
-                    if (toolsEligible) offeredDraft = committed.text
                 }
             }
 
@@ -174,7 +165,6 @@ internal fun rememberDictationProjection(
             ComposerDictationActions(
                 onStart = {
                     if (modelAvailable && foreground && dictation.state.value == DictationState.Idle && !awaitingPermission && !grantedPermission) {
-                        dismissDraftTools()
                         anchor = value.copy(composition = null)
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                             startSession()
@@ -207,7 +197,7 @@ internal fun rememberDictationProjection(
                     },
             )
         }
-    return DictationProjection(actions, active, toolsEligible && !active && offeredDraft == value.text, ::dismissDraftTools)
+    return DictationProjection(actions, active, dictatedText == value.text)
 }
 
 internal fun TextFieldValue.insertDictation(spokenText: String): TextFieldValue {

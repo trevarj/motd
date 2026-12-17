@@ -333,12 +333,13 @@ grows a shoulder around the capture controls while the
 draft and keyboard stay in place. The trash control replaces the attachment
 button. **Stop dictation** puts the result in your editable draft; **Cancel
 dictation** keeps the original draft. Dictation does not send a message or retain
-a voice recording. After dictation, the floating draft tool offers the last
-action you used. Its overflow lists the other enabled tools. Turn off **Show
-Tools After Dictation** in Translation if you prefer the regular composer.
+a voice recording.
 
-For a nonblank draft, tap the wand in the composer, then choose **Fix**, **Rewrite**,
-or **Translate**. Rewrite includes Formal, Business, Silly, and your saved styles.
+With AI tools enabled, a nonblank draft shows the last-used tool above the
+composer. Use its arrow to pick another enabled tool: **Fix**, **Rewrite**, or
+**Translate**. You can also find **AI Tools** in the **+** menu. Turn off **Show
+Tools After Dictation** in Translation to hide the floating button immediately
+after dictation. Rewrite includes Formal, Business, Silly, and your saved styles.
 Custom styles and the AI Editing model's language defaults survive disabling or
 deleting that model.
 

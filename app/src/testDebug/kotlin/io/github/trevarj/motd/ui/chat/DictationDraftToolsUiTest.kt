@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -13,10 +14,12 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -72,6 +75,41 @@ class DictationDraftToolsUiTest {
     private val sent = mutableListOf<String>()
 
     @Test
+    fun handwrittenDraftUsesTheSameSplitPillWithoutDictationOrAWand() {
+        speechAvailable.value = false
+        offerEnabled = false
+        translationEnabled = false
+        lastTool = DictationDraftTool.Translate
+        draft = draft.copy(text = "")
+        showChat()
+        primary.assertDoesNotExist()
+        field.performClick().performTextInput("A written draft")
+        showImeInsets()
+        primary.assertTextEquals("Fix").assertHeightIsAtLeast(48.dp)
+        overflow.assertIsDisplayed().assertWidthIsAtLeast(48.dp)
+        assertTrue(primary.getUnclippedBoundsInRoot().bottom <= field.getUnclippedBoundsInRoot().top)
+        wand.assertDoesNotExist()
+        compose.onAllNodesWithTag("dictation_tools_primary").assertCountEquals(1)
+
+        overflow.performClick()
+        field.assertIsFocused()
+        alternate(DictationDraftTool.Translate).assertDoesNotExist()
+        alternate(DictationDraftTool.Rewrite).performClick()
+        primary.assertTextEquals("Rewrite").performClick()
+        field.assertTextEquals("A written draft").assertIsFocused()
+        compose.runOnIdle {
+            assertEquals(List(2) { DictationDraftTool.Rewrite to "A written draft" }, opened)
+            assertTrue(sent.isEmpty())
+            editingEnabled = false
+        }
+        primary.assertDoesNotExist()
+        compose.runOnIdle { editingEnabled = true }
+        primary.assertTextEquals("Rewrite")
+        field.performTextReplacement(" ")
+        primary.assertDoesNotExist()
+    }
+
+    @Test
     fun acceptedDictationOffersOneSplitPillAndRunsOnlyTheTappedTool() {
         showChat()
         field.performClick()
@@ -116,13 +154,13 @@ class DictationDraftToolsUiTest {
     }
 
     @Test
-    fun offersExpireAcrossDraftAndContextChangesAndExcludeUnavailableTools() {
+    fun dictationOfferCanBeDismissedAndRespectsTheSettingAndAvailableTools() {
         editingEnabled = false
         lastTool = DictationDraftTool.Rewrite
         showChat()
         startDictation()
         finishDictation(" ")
-        primary.assertDoesNotExist()
+        primary.assertTextEquals("Translate")
         field.assertTextEquals("Before")
 
         startDictation()
@@ -141,14 +179,14 @@ class DictationDraftToolsUiTest {
         startDictation()
         primary.assertDoesNotExist()
         compose.onNodeWithTag("composer_voice_discard").performClick()
-        primary.assertDoesNotExist()
+        primary.assertTextEquals("Translate")
         field.assertTextEquals("Before first second")
 
         startDictation()
         finishDictation("third")
         primary.assertIsDisplayed()
         field.performTextInput(" edited")
-        primary.assertDoesNotExist()
+        primary.assertTextEquals("Translate")
 
         startDictation()
         finishDictation("fourth")
@@ -168,7 +206,7 @@ class DictationDraftToolsUiTest {
                 )
             draft = draft.copy(replyTo = reply, revision = draft.revision + 1)
         }
-        primary.assertDoesNotExist()
+        primary.assertTextEquals("Translate")
 
         startDictation()
         finishDictation("fifth")
@@ -177,7 +215,7 @@ class DictationDraftToolsUiTest {
             room = room.copy(id = 2, name = "#elsewhere", displayName = "#elsewhere")
             draft = draft.copy(replyTo = null, revision = draft.revision + 1)
         }
-        primary.assertDoesNotExist()
+        primary.assertTextEquals("Translate")
 
         startDictation()
         finishDictation("last")
@@ -192,6 +230,8 @@ class DictationDraftToolsUiTest {
         startDictation()
         finishDictation("not offered")
         primary.assertDoesNotExist()
+        field.performTextInput(" edited")
+        primary.assertTextEquals("Translate")
 
         compose.runOnIdle {
             translationEnabled = false
@@ -199,7 +239,7 @@ class DictationDraftToolsUiTest {
             offerEnabled = true
             lastTool = DictationDraftTool.Translate
         }
-        primary.assertDoesNotExist()
+        primary.assertTextEquals("Fix")
         startDictation()
         finishDictation("editing only")
         primary.assertTextEquals("Fix")
@@ -232,7 +272,16 @@ class DictationDraftToolsUiTest {
                     loadPreview = { _, _ -> null },
                     composerDraft = draft,
                     onDraftChanged = { draft = draft.copy(text = it, revision = draft.revision + 1) },
-                    aiTextEnabled = editingEnabled,
+                    draftToolSettings =
+                        DictationDraftToolSettings(
+                            translationEnabled = translationEnabled,
+                            editingEnabled = editingEnabled,
+                            showAfterDictation = offerEnabled,
+                            lastUsed = lastTool,
+                            onToolUsed = { lastTool = it },
+                            onOpenTool = { opened += it to draft.text },
+                            onOpenMenu = {},
+                        ),
                     dictation =
                         ChatDictationUi(
                             available = speechAvailable,
@@ -243,14 +292,6 @@ class DictationDraftToolsUiTest {
                             cancel = { dictationState.value = DictationState.Idle },
                             consumeResult = { dictationState.value = DictationState.Idle },
                             lastVoiceInputMode = VoiceInputMode.DICTATION,
-                            draftTools =
-                                DictationDraftToolSettings(
-                                    translationEnabled = translationEnabled,
-                                    showAfterDictation = offerEnabled,
-                                    lastUsed = lastTool,
-                                    onToolUsed = { lastTool = it },
-                                    onOpenTool = { opened += it to draft.text },
-                                ),
                         ),
                     entryState = EntryPositionState.Settled,
                     viewportReadEnabled = false,

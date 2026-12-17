@@ -55,28 +55,23 @@ internal enum class DictationDraftTool(
 }
 
 internal class DictationDraftToolSettings(
-    val translationEnabled: Boolean,
+    private val translationEnabled: Boolean,
+    private val editingEnabled: Boolean,
     val showAfterDictation: Boolean,
-    val lastUsed: DictationDraftTool?,
+    private val lastUsed: DictationDraftTool?,
     val onToolUsed: (DictationDraftTool) -> Unit,
     val onOpenTool: (DictationDraftTool) -> Unit,
+    val onOpenMenu: () -> Unit,
 ) {
-    fun isAvailable(
-        tool: DictationDraftTool,
-        textToolsEnabled: Boolean,
-    ): Boolean =
+    val hasTools: Boolean get() = translationEnabled || editingEnabled
+
+    fun isAvailable(tool: DictationDraftTool): Boolean =
         when (tool) {
             DictationDraftTool.Translate -> translationEnabled
-            DictationDraftTool.Fix, DictationDraftTool.Rewrite -> textToolsEnabled
+            DictationDraftTool.Fix, DictationDraftTool.Rewrite -> editingEnabled
         }
 
-    fun primary(textToolsEnabled: Boolean): DictationDraftTool? =
-        if (showAfterDictation) {
-            lastUsed?.takeIf { isAvailable(it, textToolsEnabled) }
-                ?: DictationDraftTool.entries.firstOrNull { isAvailable(it, textToolsEnabled) }
-        } else {
-            null
-        }
+    fun primary(): DictationDraftTool? = lastUsed?.takeIf(::isAvailable) ?: DictationDraftTool.entries.firstOrNull(::isAvailable)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -84,14 +79,15 @@ internal class DictationDraftToolSettings(
 internal fun DictationDraftTools(
     primary: DictationDraftTool,
     settings: DictationDraftToolSettings,
-    textToolsEnabled: Boolean,
+    dismissOnSelect: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     fun select(tool: DictationDraftTool) {
-        onDismiss()
+        expanded = false
+        if (dismissOnSelect) onDismiss()
         settings.onToolUsed(tool)
         settings.onOpenTool(tool)
     }
@@ -144,7 +140,7 @@ internal fun DictationDraftTools(
         ) {
             var hasAlternate = false
             for (tool in DictationDraftTool.entries) {
-                if (tool == primary || !settings.isAvailable(tool, textToolsEnabled)) continue
+                if (tool == primary || !settings.isAvailable(tool)) continue
                 hasAlternate = true
                 DropdownMenuItem(
                     text = { Text(stringResource(tool.label)) },

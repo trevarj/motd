@@ -1028,22 +1028,6 @@ internal fun ChatScreen(
                 cancel = dictationViewModel::cancel,
                 consumeResult = dictationViewModel::consumeResult,
                 lastVoiceInputMode = voiceInputMode,
-                draftTools =
-                    DictationDraftToolSettings(
-                        translationEnabled = draftTranslationAvailable,
-                        showAfterDictation = translationSettings.showToolsAfterDictation,
-                        lastUsed = DictationDraftTool.entries.firstOrNull { it.name == translationSettings.lastDraftTool },
-                        onToolUsed = { aiTextViewModel.rememberDraftTool(it.name) },
-                        onOpenTool = { tool ->
-                            openAiComposer(
-                                when (tool) {
-                                    DictationDraftTool.Translate -> TextOperation.TRANSLATE
-                                    DictationDraftTool.Fix -> TextOperation.CORRECT
-                                    DictationDraftTool.Rewrite -> TextOperation.FORMAL
-                                },
-                            )
-                        },
-                    ),
                 onSwitchToVoiceRecording = {
                     voiceSwitchScope.launch {
                         dictationViewModel.awaitCaptureRelease()
@@ -1075,7 +1059,24 @@ internal fun ChatScreen(
         scheduledComposer = scheduledComposer,
         snackbarHostState = snackbarHostState,
         aiTextState = aiTextState,
-        aiTextEnabled = aiTextEnabled,
+        draftToolSettings =
+            DictationDraftToolSettings(
+                translationEnabled = draftTranslationAvailable,
+                editingEnabled = aiTextEnabled,
+                showAfterDictation = translationSettings.showToolsAfterDictation,
+                lastUsed = DictationDraftTool.entries.firstOrNull { it.name == translationSettings.lastDraftTool },
+                onToolUsed = { aiTextViewModel.rememberDraftTool(it.name) },
+                onOpenTool = { tool ->
+                    openAiComposer(
+                        when (tool) {
+                            DictationDraftTool.Translate -> TextOperation.TRANSLATE
+                            DictationDraftTool.Fix -> TextOperation.CORRECT
+                            DictationDraftTool.Rewrite -> TextOperation.FORMAL
+                        },
+                    )
+                },
+                onOpenMenu = { openAiComposer() },
+            ),
         onTranslateMessage =
             if (translationAvailable) {
                 { message -> aiTextViewModel.openStoredMessage(message.bufferId, message.id) }
@@ -1096,7 +1097,6 @@ internal fun ChatScreen(
         onForwardIncludeSenderChanged = viewModel::setForwardIncludeSender,
         onConfirmForward = viewModel::confirmForward,
         onDismissForward = viewModel::dismissForward,
-        onAiComposer = { openAiComposer() },
         onDraftChanged = viewModel::saveDraft,
         directShareReview = directShareReview,
         stageDirectShareForSend = viewModel::stageDirectShareForSend,
@@ -1707,8 +1707,7 @@ internal fun ChatContent(
     onSeparatePhotoAlbum: (ChatUiEvent.PhotoAlbumRejected) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     aiTextState: AiTextUiState = AiTextUiState.Closed,
-    aiTextEnabled: Boolean = false,
-    onAiComposer: () -> Unit = {},
+    draftToolSettings: DictationDraftToolSettings? = null,
     // Exclusively the picker's existing On-device AI selection, gated by its caller.
     onTranslateMessage: ((MessageEntity) -> Unit)? = null,
     externalTranslations: Map<Long, InlineTranslation> = emptyMap(),
@@ -5109,9 +5108,9 @@ internal fun ChatContent(
                                             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                                 ) composerHost@{
                                     val services = chatServices(state)
-                                    val controlsAvailable =
-                                        ordinaryChat && !composerOverlayOpen && !callInviteOpen &&
-                                            voiceState.staged == null && !voiceState.sending && temporaryShare == null
+                                    val composerToolsEligible =
+                                        ordinaryChat && !callInviteOpen && voiceState.staged == null && !voiceState.sending && temporaryShare == null
+                                    val controlsAvailable = composerToolsEligible && !composerOverlayOpen
                                     if (isServerBuffer && services != null) {
                                         Box(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 8.dp)) {
                                             if (controlsAvailable) services.tray.Grid() else Spacer(Modifier.size(48.dp))
@@ -5158,8 +5157,6 @@ internal fun ChatContent(
                                             showAutocomplete = true
                                         }
                                     }
-                                    val draftToolSettings = dictation?.draftTools
-                                    val primaryDraftTool = draftToolSettings?.primary(aiTextEnabled).takeIf { controlsAvailable }
                                     val dictationProjection =
                                         if (dictation != null && temporaryShare == null) {
                                             val conversation = buffer?.type == BufferType.CHANNEL || buffer?.type == BufferType.QUERY
@@ -5172,7 +5169,6 @@ internal fun ChatContent(
                                                         conversation,
                                                 snackbar = snackbarHostState,
                                                 replyToId = composerReply?.id,
-                                                offerDraftTools = primaryDraftTool != null,
                                                 onSwitchToVoiceRecording = dictation.onSwitchToVoiceRecording.takeIf { voiceEnabled },
                                                 onCommit = {
                                                     composerText = it
@@ -5273,15 +5269,25 @@ internal fun ChatContent(
                                                 ?.let { UploadedImageDraftCard(it) }
                                         }
                                     }
-                                    val showDraftTools = dictationProjection?.showDraftTools == true
-                                    if (showDraftTools && primaryDraftTool != null && draftToolSettings != null && dictationProjection != null) {
-                                        DictationDraftTools(
-                                            primary = primaryDraftTool,
-                                            settings = draftToolSettings,
-                                            textToolsEnabled = aiTextEnabled,
-                                            onDismiss = dictationProjection.dismissDraftTools,
-                                            modifier = Modifier.align(Alignment.CenterHorizontally),
-                                        )
+                                    val isDictatedDraft = dictationProjection?.isDictatedDraft == true
+                                    val canUseDraftTools =
+                                        composerToolsEligible && composerEnabled && !captureActive &&
+                                            draftToolSettings?.hasTools == true && plainIrcText(composerText.text).isNotBlank()
+                                    var draftToolsDismissed by remember(traceBufferId, composerReply?.id, composerText.text) { mutableStateOf(false) }
+                                    if (canUseDraftTools && !composerOverlayOpen && !draftToolsDismissed && draftToolSettings != null &&
+                                        (!isDictatedDraft || draftToolSettings.showAfterDictation)
+                                    ) {
+                                        draftToolSettings.primary()?.let { primary ->
+                                            key(traceBufferId, composerReply?.id) {
+                                                DictationDraftTools(
+                                                    primary = primary,
+                                                    settings = draftToolSettings,
+                                                    dismissOnSelect = isDictatedDraft,
+                                                    onDismiss = { draftToolsDismissed = true },
+                                                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                                                )
+                                            }
+                                        }
                                     }
                                     Composer(
                                         value = composerText,
@@ -5292,17 +5298,12 @@ internal fun ChatContent(
                                                 null
                                             },
                                         dictation = dictationProjection?.actions,
-                                        onAi =
-                                            onAiComposer.takeIf {
-                                                (aiTextEnabled || draftToolSettings?.translationEnabled == true) && !captureActive &&
-                                                    !showDraftTools && plainIrcText(composerText.text).isNotBlank()
-                                            },
+                                        onAi = draftToolSettings?.onOpenMenu.takeIf { canUseDraftTools },
                                         onValueChange = valueChange@{
                                             if (captureActive) return@valueChange
                                             val previousText = composerText.text
                                             composerText = it
                                             if (it.text != previousText) {
-                                                dictationProjection?.dismissDraftTools?.invoke()
                                                 onDraftChanged(it.text)
                                                 if (it.text.isNotBlank()) {
                                                     onTyping(true)
@@ -5315,7 +5316,6 @@ internal fun ChatContent(
                                             if (captureActive) return@send
                                             val text = composerText.text
                                             if (plainIrcText(text).isNotBlank() && !isEbooksSearchOnly(text)) {
-                                                dictationProjection?.dismissDraftTools?.invoke()
                                                 if (isLongDraft(text) && !isPhotoAlbumDraft(text)) {
                                                     AutoFollowTrace.record("long_draft_prompt_open", traceBufferId, traceSessionId)
                                                     longDraftPrompt = true
@@ -5420,14 +5420,8 @@ internal fun ChatContent(
                                                 (composerText.text.isBlank() || dictationProjection?.actions != null),
                                         voiceInputMode = dictation?.lastVoiceInputMode ?: VoiceInputMode.MESSAGE,
                                         voiceRecording = voiceState.recording,
-                                        onVoiceHoldStart = {
-                                            dictationProjection?.dismissDraftTools?.invoke()
-                                            onVoiceHoldStart()
-                                        },
-                                        onVoiceAccessibilityStart = {
-                                            dictationProjection?.dismissDraftTools?.invoke()
-                                            onVoiceAccessibilityStart()
-                                        },
+                                        onVoiceHoldStart = onVoiceHoldStart,
+                                        onVoiceAccessibilityStart = onVoiceAccessibilityStart,
                                         onVoiceHoldStop = onVoiceHoldStop,
                                         onVoiceHoldCancel = onVoiceHoldCancel,
                                         onVoiceLock = onVoiceLock,
@@ -5436,7 +5430,6 @@ internal fun ChatContent(
                                         completionSource = remember(traceBufferId, memberNicks, recentSpeakers, nickNormalizer, isChannelBuffer) { Any() },
                                         onAutocompletePick = {
                                             if (!captureActive) {
-                                                if (it.text != composerText.text) dictationProjection?.dismissDraftTools?.invoke()
                                                 composerText = it
                                                 onDraftChanged(it.text)
                                             }
