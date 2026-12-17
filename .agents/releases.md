@@ -56,8 +56,14 @@ as source provenance. It builds and signs the FOSS APK and publishes:
 - `SHA256SUMS`.
 
 Publication checks the tagged SHA's latest `Required CI / gate`; it does not
-repeat tests, formatting or lint. It runs the same [signed build helper](../tools/build-signed-release.sh)
-as CI but with production signing credentials, never the disposable `--ci-key`.
+repeat tests, formatting or lint. It checks out the tag with its submodules on
+a fresh runner and requires the tag and `HEAD` to match the event SHA. It runs
+the [signed build helper](../tools/build-signed-release.sh) with `--clean` and
+production signing credentials, never the disposable `--ci-key`. This mode uses
+temporary Gradle home and project cache directories, disables Gradle build and
+configuration caches, and does not restore Gradle state. It leaves shared caches
+alone. Before upload, the workflow rejects an APK whose embedded Git revision
+is missing or does not match the verified checkout.
 For native artifact, signature and signing-block diagnostics, see
 [signed release packaging](testing.md#signed-release-packaging).
 
@@ -86,6 +92,13 @@ fdroiddata entry cannot be a plain copy.
 
 - Inspect the failed job before changing code or secrets; distinguish runner,
   signing, Gradle, and packaging failures.
+- For an F-Droid reproducibility failure, compare the recipe's full `commit:`,
+  the peeled upstream tag (`git rev-parse "$TAG^{commit}"`), and the published
+  APK's `META-INF/version-control-info.textproto` (`unzip -p`). Do not attribute
+  DEX or profile differences to caches before comparing the same source commit.
+  For an authorized local clean build, use a fresh checkout of the exact
+  candidate with recursive submodules and the helper's `--clean` mode in the
+  pinned Nix shell; do not delete shared caches.
 - A retry runs against the same tagged commit. A source fix on `main` is not in
   that tag.
 - Do not force-move a tag or delete a published release without explicit

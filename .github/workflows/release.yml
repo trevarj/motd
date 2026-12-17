@@ -34,15 +34,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.ref }}
           submodules: recursive
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with: { cache-read-only: true }
-      - name: Validate release version
+      - name: Validate release checkout and version
         shell: bash
         run: |
           set -euo pipefail
+          tag_commit="$(git rev-parse --verify "${GITHUB_REF}^{commit}")"
+          head_commit="$(git rev-parse --verify HEAD)"
+          [[ "$tag_commit" == "$GITHUB_SHA" && "$head_commit" == "$GITHUB_SHA" ]] || {
+            echo "$GITHUB_REF resolves to $tag_commit, HEAD is $head_commit; expected event commit $GITHUB_SHA" >&2
+            exit 1
+          }
           version_name="$(sed -n 's/^motdVersionName=//p' gradle.properties)"
           version_code="$(sed -n 's/^motdVersionCode=//p' gradle.properties)"
           [[ "$GITHUB_REF_NAME" == "v$version_name" ]] || {
@@ -54,7 +57,10 @@ jobs:
             exit 1
           }
           printf 'MOTD_VERSION_NAME=%s\nMOTD_VERSION_CODE=%s\nMOTD_SOURCE_COMMIT=%s\n' \
-            "$version_name" "$version_code" "$GITHUB_SHA" >> "$GITHUB_ENV"
+            "$version_name" "$version_code" "$head_commit" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - uses: ./.github/actions/setup-native-toolchain
       - name: Decode keystore
         env:
@@ -68,7 +74,7 @@ jobs:
           MOTD_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           MOTD_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           MOTD_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./tools/build-signed-release.sh
+        run: ./tools/build-signed-release.sh --clean
       - name: Remove signing keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/keystore.jks"
@@ -98,6 +104,20 @@ jobs:
             printf '\n\n'
             cat release-assets/release-compliance.md
           } > release-assets/release-notes.md
+      - name: Verify release APK revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="release-assets/motd-${GITHUB_REF_NAME}-foss.apk"
+          if ! revision="$(unzip -p "$apk" META-INF/version-control-info.textproto |
+            sed -n 's/^[[:space:]]*revision: "\([^"]*\)"[[:space:]]*$/\1/p')"; then
+            echo "Could not read Git revision metadata from $apk" >&2
+            exit 1
+          fi
+          [[ "$revision" == "$MOTD_SOURCE_COMMIT" ]] || {
+            echo "$apk has Git revision '${revision:-missing}'; expected $MOTD_SOURCE_COMMIT" >&2
+            exit 1
+          }
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           body_path: release-assets/release-notes.md
