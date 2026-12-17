@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
@@ -76,6 +77,41 @@ class TranslationSettingsScreenUiTest {
         compose.onNodeWithTag("ai_translation_pack_es-en").assertExists()
         compose.onNodeWithTag("ai_translation_enabled_row").assertIsOff()
         compose.runOnIdle { assertEquals(listOf(TranslationSettingsAction.Install(listOf(toSpanish, toEnglish))), actions) }
+    }
+
+    @Test
+    fun findingDifferentLanguagesNeverPreselectsOrDownloadsDirections() {
+        val toPortuguese = TranslationDirection("en", "pt")
+        val toRussian = TranslationDirection("en", "ru")
+        val fromRussian = TranslationDirection("ru", "en")
+        val available = packs + listOf(toPortuguese, toRussian, fromRussian).map { TranslationPack(it, 37_000_000L, "2.1") }
+        val actions = mutableListOf<TranslationSettingsAction>()
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                TranslationSettingsContent(TranslationSettingsUiState(), available, supported = true, onBack = {}, onAction = { actions += it })
+            }
+        }
+        compose.onNodeWithText("No Languages Installed").assertExists()
+        compose.onNodeWithTag("ai_translation_add_languages").performScrollTo().performClick()
+        val search = compose.onNodeWithTag("ai_translation_pack_search")
+        val review = compose.onNodeWithTag("ai_translation_review_download")
+        search.performTextReplacement("Русский")
+        compose.onNodeWithTag("ai_translation_choice_en-pt").assertDoesNotExist()
+        compose.onNodeWithTag("ai_translation_choice_ru-en").assertIsOff()
+        val russian = compose.onNodeWithTag("ai_translation_choice_en-ru")
+        russian.assertIsOff()
+        review.assertIsNotEnabled()
+        russian.performScrollTo().performClick()
+
+        search.performTextReplacement("pt")
+        russian.assertDoesNotExist()
+        val portuguese = compose.onNodeWithTag("ai_translation_choice_en-pt")
+        portuguese.assertIsOff()
+        portuguese.performScrollTo().performClick()
+        review.performClick()
+        compose.runOnIdle { assertTrue(actions.isEmpty()) }
+        compose.onNodeWithTag("ai_translation_confirm_download").performClick()
+        compose.runOnIdle { assertEquals(listOf(TranslationSettingsAction.Install(listOf(toPortuguese, toRussian))), actions) }
     }
 
     @Test

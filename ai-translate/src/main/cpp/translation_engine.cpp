@@ -20,7 +20,7 @@ namespace {
 constexpr std::uintmax_t mib = 1024 * 1024;
 constexpr leanmt::Model::Config modelConfig{
     .encoder_layers = 6,
-    .decoder_layers = 4,
+    .decoder_layers = 0, // Firefox packs include both two- and four-layer decoders.
     .feed_forward_depth = 2,
     .num_heads = 8,
     .threads = 2,

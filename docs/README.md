@@ -342,8 +342,13 @@ or **Translate**. Rewrite includes Formal, Business, Silly, and your saved style
 Custom styles and the AI Editing model's language defaults survive disabling or
 deleting that model.
 
-Under **Local AI → Translation**, download the Firefox language directions you
-need, then enable Translation separately. Set independent directions for **Incoming
+Under **Local AI → Translation → Add Languages**, search for the Firefox language
+directions you need and review their download size. No packs are bundled, selected,
+or downloaded automatically. English works in both directions with Arabic, Bengali,
+Chinese (Simplified and Traditional), French, Hindi, Indonesian, Japanese,
+Portuguese, Russian, Spanish, and Urdu.
+
+Enable Translation separately and set independent directions for **Incoming
 Messages** and **Drafts**, or turn either off. Picking a different direction in
 chat does not change your defaults. With Firefox packs off, the enabled AI Editing
 model can still translate. **Benchmarks** measures first and repeat translations

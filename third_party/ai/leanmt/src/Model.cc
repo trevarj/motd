@@ -84,6 +84,7 @@ Model::Model(const Config &config, const Package<View> &package)
                    config.num_heads, config.feed_forward_depth, package.model),
       shortlist_generator_(make_shortlist_generator(
           package.shortlist, src_vocabulary_, target_vocabulary())) {
+  config_.decoder_layers = transformer_.decoder().depth();
   if (config.threads > 0) {
     qmm::set_num_threads(config.threads);
   }
@@ -101,6 +102,7 @@ Model::Model(const Config &config, const Package<std::string> &package)
                    config.num_heads, config.feed_forward_depth, view_.model),
       shortlist_generator_(make_shortlist_generator(
           view_.shortlist, src_vocabulary_, target_vocabulary())) {
+  config_.decoder_layers = transformer_.decoder().depth();
   if (config.threads > 0) {
     qmm::set_num_threads(config.threads);
   }

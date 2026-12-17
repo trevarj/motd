@@ -22,6 +22,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -61,6 +62,7 @@ import io.github.trevarj.motd.ui.settings.SettingsValueRow
 import io.github.trevarj.motd.ui.settings.SingleChoiceSheet
 import io.github.trevarj.motd.ui.settings.SwitchRow
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
+import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import java.text.Collator
 import java.util.Locale
@@ -414,7 +416,20 @@ private fun AddTranslationLanguages(
     onReview: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
     val locale = LocalLocale.current.platformLocale
+    val filter = query.trim()
+    val matching =
+        remember(groups, locale, filter) {
+            if (filter.isEmpty()) {
+                groups
+            } else {
+                groups.filter { group ->
+                    val (source, target) = group.first().direction
+                    matchesLanguage(source, locale, filter) || matchesLanguage(target, locale, filter)
+                }
+            }
+        }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -425,11 +440,20 @@ private fun AddTranslationLanguages(
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.ai_translation_settings_add_languages), style = MaterialTheme.typography.headlineSmall)
             TranslationNote(stringResource(R.string.ai_translation_settings_choose_directions))
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                colors = readableOutlinedTextFieldColors(),
+                label = { Text(stringResource(R.string.ai_search_languages)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("ai_translation_pack_search"),
+            )
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+                Modifier.weight(1f, fill = false).verticalScroll(key(filter) { rememberScrollState() }).padding(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                groups.forEach { group ->
+                if (matching.isEmpty()) TranslationNote(stringResource(R.string.ai_no_languages))
+                matching.forEach { group ->
                     val languages = group.first().direction
                     SettingsGroup(title = stringResource(R.string.ai_translation_settings_language_pair, languageName(languages.source, locale), languageName(languages.target, locale))) {
                         group.forEachIndexed { index, pack ->
@@ -683,6 +707,18 @@ private fun languageName(
     tag: String,
     locale: Locale,
 ): String = Locale.forLanguageTag(tag).getDisplayName(locale).ifBlank { tag }
+
+private fun matchesLanguage(
+    tag: String,
+    locale: Locale,
+    filter: String,
+): Boolean {
+    val language = Locale.forLanguageTag(tag)
+    return tag.equals(filter, ignoreCase = true) ||
+        language.getDisplayName(locale).contains(filter, ignoreCase = true) ||
+        language.getDisplayName(Locale.ENGLISH).contains(filter, ignoreCase = true) ||
+        language.getDisplayName(language).contains(filter, ignoreCase = true)
+}
 
 private fun groupPacks(
     packs: List<TranslationPack>,

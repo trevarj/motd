@@ -20,6 +20,7 @@ internal class PinnedTranslationPack(
     val directoryName: String get() = "${pack.direction.id}-${pack.version}"
 }
 
+// Firefox Remote Settings main/translations-models: non-alpha Android release packs.
 internal val pinnedTranslationPacks =
     listOf(
         PinnedTranslationPack(
@@ -43,6 +44,30 @@ internal val pinnedTranslationPacks =
                     "2dc6ab68-1f3e-4149-9c7c-d3dc1e6f70c3.spm",
                     860_035L,
                     "51b4ee3f828d10015464523d0b4f5a6c086b0b2a9bde716a581001cf6c260366",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("bn", "en"),
+            "1.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "884d5a04-b0ff-4dc0-ba3d-efc1c57d1765.bin",
+                    4_793_596L,
+                    "aea901a6bd8722962551c0349b8570af684444028b62bbff465be9931e6e9800",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "6c82adc9-494b-4224-89c5-ef33c10ea569.bin",
+                    17_141_051L,
+                    "14c1d9e92918e8d04cb0ed351ae386c3b5d5c62a6dc601d9515f4c7e6c2a3a56",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "06c324a2-85e3-40ac-a03c-77cdb486a19c.spm",
+                    981_300L,
+                    "8a6a4de992ccd47bae4227ec6420866374137d6cc88ed6e8b2f16b36322a9d37",
                 ),
             ),
         ),
@@ -71,6 +96,30 @@ internal val pinnedTranslationPacks =
             ),
         ),
         PinnedTranslationPack(
+            TranslationDirection("en", "bn"),
+            "1.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "e9b2433f-8399-4384-a6e6-6fd503486072.bin",
+                    3_207_488L,
+                    "74ad4234a0a9cf57b21d99b34fefc14f7c731d7e76da7940eb0155c13a234b5e",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "9a2075cf-632f-4ecb-80ab-3d35a0e400d3.bin",
+                    17_141_051L,
+                    "b63c8d5f8fdc1fcb8bbb2d20c751faab94af67ee1822427665119c93a11f6596",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "63327f5f-9489-4757-a90a-a0f2b43f78e1.spm",
+                    981_226L,
+                    "8895bebb290adc2a5ef46710d81be13d341883a8c6c233e0c060f968df0deef4",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
             TranslationDirection("en", "es"),
             "2.1",
             listOf(
@@ -91,6 +140,78 @@ internal val pinnedTranslationPacks =
                     "170634fd-511a-4a28-b723-0a1025c67feb.spm",
                     816_054L,
                     "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("en", "fr"),
+            "2.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "293d1823-ff05-48c9-837b-cff8fd33f197.bin",
+                    4_372_936L,
+                    "2585ed98d3af0bc949865aedeb390493d591f56870814376e73e4144c41ed059",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "e0d7f3ee-163a-4b0a-8e44-8b208b39477d.bin",
+                    31_561_787L,
+                    "6322e296d4fecfe395a8d5723da4ec37ecbe6d7613bb1dfcf4b28e2a47498b68",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "c7c1bcf3-71f6-425a-a6ed-403bd9a0a759.spm",
+                    814_404L,
+                    "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("en", "hi"),
+            "1.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "e69b3f71-49b1-4e61-83f5-2abf46666476.bin",
+                    3_504_820L,
+                    "b473f6fe41cdb7c1dbeeb714fc50314feab77b0af2b2da6f7830ee14492dd847",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "32ad63e2-0283-4c87-8fa8-d843c322c87b.bin",
+                    17_141_051L,
+                    "18682fa6aa1c1b2f78a6fcbcb354755094d623e65436ef7821720c5213e11a49",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "5d4cb145-1f61-4913-973f-d7643c06b917.spm",
+                    925_360L,
+                    "8017cbf812bae400794c424699b89de90db06ac7a4ca67a420013a9f68b270c1",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("en", "id"),
+            "1.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "a9610c56-2593-4513-b4ac-954276327788.bin",
+                    3_515_428L,
+                    "d37f72bcab6e7bc52fd223350f95521b5810bb2486a97275f86077988fced3f4",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "0d494914-73de-49af-804a-a4bd443f0554.bin",
+                    17_141_051L,
+                    "f81f13eef703a4e0650ffc3138a0f4bab7b6c8bfd173ef1b7bda68d16b8bc7e8",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "6c49d51b-167b-4bdc-aab8-2abe32105529.spm",
+                    773_211L,
+                    "61bc7db24d3b6de638a02a280580a273fe0c942ecbe8a8204b2f81978211db22",
                 ),
             ),
         ),
@@ -125,6 +246,138 @@ internal val pinnedTranslationPacks =
             ),
         ),
         PinnedTranslationPack(
+            TranslationDirection("en", "pt"),
+            "2.1",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "c4192576-e76a-4edc-9346-1f90af10f6ae.bin",
+                    3_970_340L,
+                    "ccb4c31c9e1899d77a200e71a86958e6ef6c8649627d0bbf3f873b57d9f236bd",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "357d1004-e004-4f93-bbb5-b6b90641e9b4.bin",
+                    31_561_787L,
+                    "07892fd2544ee79dcb643615d8f2debb9793fae16842e87c328e27a3dd26a770",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "e5688e52-a5c1-458b-9dbb-459fdcec0b7d.spm",
+                    816_726L,
+                    "d9f46182823d5bbc84201252b2dfcac28f63e561f0ec827ed858f241864c9def",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("en", "ru"),
+            "2.1",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "e88cc45c-0e0b-45d3-a957-8d1ba3a9b5aa.bin",
+                    2_774_540L,
+                    "4d91839726b960e70b6d05c53d0cffd16262832b1c0e1ea99d66f412dcc6a239",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "db6b48bb-b563-4ea1-bbf4-b033fa9cc482.bin",
+                    31_561_787L,
+                    "184cb5cda528eeefc0f75f5d0035d787b71d74af135e3c5608d01ae02ecfb920",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "568807dd-9620-4c4d-a0b5-d651d64c0ab0.spm",
+                    904_455L,
+                    "56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("en", "ur"),
+            "2.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "20260824134610--2e99b5c4-0265-4e75-bc86-10611e9638e4--16ad2691-87c9-4f25-af54-10f6b9177a3c.bin",
+                    3_067_772L,
+                    "64fb95c1f2c782cc76227b5d3a09e08cb30fea7b14a27aad69b929ad25f24401",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "20260824134606--396ed26c-84a7-470d-92d3-88c3bcd03788--887c2b23-bac9-49e1-8904-ddfd223aee5f.bin",
+                    31_561_787L,
+                    "0c29a5776a42ccb68f7969f41e64c0cd7a16ff00a5bfed0ed2809039febc202e",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "20260824134608--9800133e-bfe1-42b7-95ad-b1f0cc530aab--d059795e-dfed-4528-af77-637e840e9a67.spm",
+                    842_549L,
+                    "24be4dacbcb080e4dba5cd025fbb90113de346dcb49930520f49fed484ac2d1f",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("en", "zh-Hans"),
+            "2.2",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "da8fccc0-31df-4665-9703-96d36606e019.bin",
+                    6_506_248L,
+                    "4a5e5827788060f1d718a8132b69440929387514a045796e9b77f935db68c055",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "a7ff7d5e-e67e-406c-a34b-a7edea35b10e.bin",
+                    43_849_787L,
+                    "4e5accc141373565ddc8fa1565bceaa8d0c3482a82cab8131c719ebcc6c2157c",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "ea98c52c-58dc-45d5-af23-38f2b029d020.spm",
+                    806_952L,
+                    "bd9b65504acc6d9726dd281f7defc2adb7c2c22d0688fe2f84697de25197c8c5",
+                ),
+                TranslationAsset(
+                    "target-vocab.spm",
+                    "bddbda68-d4d2-4317-a0a1-119caa47525e.spm",
+                    772_004L,
+                    "aded6993c36e440284d11cec3f6b8aef9c0e43188a772d80be342a713adf223d",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("en", "zh-Hant"),
+            "2.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "20260522194159--13a8d548-8d6a-46f6-ab8d-ea19098b7fe8--6cf4bdcb-dbe5-4e2d-af40-a02b440fdcc9.bin",
+                    4_057_188L,
+                    "d891404d1436a7334df12539fe30a26f9e9f2b80bd42fdb8b5f8849e8a1e942b",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "20260522194155--76d2a34e-7ef2-4829-ac1a-a1319b852dc5--72be7771-db83-4218-bec5-44f021cbf00b.bin",
+                    43_849_787L,
+                    "559ab90d723a58c1f1e2ab7cc12137bc667af5ba3e325e3eb30b5cdc930db520",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "20260522194144--b93467f8-2c0b-43f4-a662-19cae5c7f899--ae44a945-6ed0-44d2-88ac-d4b9c25f6c3a.spm",
+                    803_694L,
+                    "2266df70492162a249ab1c0154f929bd6098b246544c666c1a0d5a24dde7d2ea",
+                ),
+                TranslationAsset(
+                    "target-vocab.spm",
+                    "20260522194157--52f509a0-ac8b-48bf-ba9f-0c61a064a00a--85418cc0-208e-440b-ac6f-c56d242ca430.spm",
+                    751_671L,
+                    "22b91a4436d70b91ab8777c677252ab5fae2bc284d71f977df5206c110e3444c",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
             TranslationDirection("es", "en"),
             "2.0",
             listOf(
@@ -149,6 +402,78 @@ internal val pinnedTranslationPacks =
             ),
         ),
         PinnedTranslationPack(
+            TranslationDirection("fr", "en"),
+            "2.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "c4d99496-81bf-480f-b0bb-3aebacdcbe8e.bin",
+                    4_824_120L,
+                    "87c6752ea908f5f0347c10ac0cf7d80d9c2f4f20c81c90168f3e8230b56d4440",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "8ef78b1c-df6c-49fc-8cae-cf8c0c2a6630.bin",
+                    31_561_787L,
+                    "15f997bc0d13808b0b0fbd0786e684a3c8a52adcd8071844b76123fdacbf2b90",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "11ecb9da-60dd-4b39-aa12-27883099294b.spm",
+                    814_404L,
+                    "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("hi", "en"),
+            "1.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "d5c8cc93-ccd8-4fc5-9739-1085b6ab25cd.bin",
+                    4_605_984L,
+                    "e789be33dfdb639e98f5cf9eb01aa945ec3c882f68f3c8860389cf846f0112d8",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "fe8b6e35-403a-493d-996a-4842e86cf9b7.bin",
+                    17_141_051L,
+                    "c82fd6ed3794b79fb9dde0718a22324502a408a9eca73497b5d0a4b8024ec6de",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "ab2371ea-810c-4dcb-bedf-35fb9e07696a.spm",
+                    925_436L,
+                    "9cbc02094ac2ebd75211b3bb6789a9d6fa112ce3c08e897f1645f18b21fbab00",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("id", "en"),
+            "1.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "b1ef3f20-d635-454f-8936-9d9d9dc52a95.bin",
+                    4_050_348L,
+                    "7a543087d4e9c1fe2f6b6f735b5e31aeadab80235e734c0388278722042ee3a2",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "411195b7-3320-4390-87b8-47efed847e45.bin",
+                    17_141_051L,
+                    "eeed3d8c2c78ec7011b31b2419e1d2dfdf2a7cc0ee0dbb1fcd164c934cb5d328",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "a166d34f-91f1-46aa-bd74-3f0698cade5d.spm",
+                    772_941L,
+                    "a2dd1462abd17cccbbf3fefc562131f06b293f8ff6a5efad73ebb0176810d835",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
             TranslationDirection("ja", "en"),
             "2.1",
             listOf(
@@ -169,6 +494,132 @@ internal val pinnedTranslationPacks =
                     "6f4898e3-ebaa-4a79-a1af-93a4f65b96fa.spm",
                     1_443_222L,
                     "5cb217758bae05877bb3f0c2f612e4e7c1e4cb03c10db11f4a47098d7ae62919",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("pt", "en"),
+            "2.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "3a6531f9-2ab9-4164-852e-29d5242ceeaa.bin",
+                    4_634_492L,
+                    "2685d8b6530be92a4db4cc61f15a097eb114552be15cb6c1699e9d2d99d24470",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "6a2cb71f-cf08-431a-a4a2-22e450750408.bin",
+                    31_561_787L,
+                    "7b854f1ec5a485dd33efd7c1bc01dd7d5a57f566957c5e47722af333f0ce9157",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "9f79e7dc-18ca-4ee7-ad79-2935e46b7d9a.spm",
+                    816_726L,
+                    "d9f46182823d5bbc84201252b2dfcac28f63e561f0ec827ed858f241864c9def",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("ru", "en"),
+            "2.1",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "20260901210100--fd808a7b-0081-427d-83a5-7043bdd97a87--215ca362-0436-495d-b89d-542187b696cb.bin",
+                    4_397_908L,
+                    "c944e753f298bbdf6506388de7257fb48cbd12c83e2807e2c284fc323771895b",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "20260901210056--9781ee2a-d15e-4fe8-893d-687193373fff--37b65106-c6cd-4ed2-a28e-3acd72725429.bin",
+                    31_561_787L,
+                    "aa0efa194b3dbd2da129ba0b8db8ef139126cb0914e57072f62061294746f1e2",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "20260901210058--222363ca-4a98-48a9-9162-65acdffc2572--ba370dc8-709d-42cd-b68c-83b912bd3e38.spm",
+                    952_371L,
+                    "de8af5f87e231ee4016cec4bb482e6b584cb1ca34dcb624fc7b8398f25bb35df",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("ur", "en"),
+            "2.1",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "20260831143630--7c19cc5a-014a-49e5-930a-7aeeef0267ec--ce6bd093-a844-4185-9ed9-ebc886ea5317.bin",
+                    3_518_528L,
+                    "afe891a57dc54974e322fc30feda41f32b5d7d2697a03bfc649dac5e079ae81e",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "20260831143636--c80e0e9e-11b8-490e-ac35-885ebd75bf48--44e5d656-3384-4e3e-9705-25c3a93e1e8d.bin",
+                    31_561_787L,
+                    "4915518d1699fb72c390603605d3ead9fb87a8c2f70092089a27df22a7c540d0",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "20260831143637--71d7ac59-e756-455f-aaa7-e09b5843a52f--612d91b1-c6fa-4dd1-a4e4-a38aa338e874.spm",
+                    843_115L,
+                    "48304e0f0e30cd69a0d50f0fc61ba6ac2d75f86bab70d7ee59f7af14099e2e28",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("zh-Hans", "en"),
+            "2.1",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "ae5f53d2-59ec-4aad-944d-999e50d6a65c.bin",
+                    9_219_192L,
+                    "8524dd4c93ffd7f0ae7be32f77a7c14fea7cdbbebe34ea6ad0ec368d5ddd8b13",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "715efbde-c974-4696-981a-83c0c5f82ad5.bin",
+                    43_977_787L,
+                    "5cd149601802fc8a18124a1c1306144dbbedc058630c4ddb2d53aa76fa9c7c06",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "17ff5d42-6d4c-42f8-ad3c-b8042b5bafa7.spm",
+                    1_359_697L,
+                    "dff594318ab7d8b7b60b844ab98ebe6b932ae8045fab15235404c787715965b3",
+                ),
+            ),
+        ),
+        PinnedTranslationPack(
+            TranslationDirection("zh-Hant", "en"),
+            "2.0",
+            listOf(
+                TranslationAsset(
+                    "lex.bin",
+                    "20260522194215--6c386193-432a-422f-be5f-3cad0977e52b--a52e4a54-5f80-43ce-b873-1bc792ec1483.bin",
+                    6_385_944L,
+                    "aa7daf6cfc85c0cd2c10e2944d66f6da55497c9c6408789f3adfded4074c2fb1",
+                ),
+                TranslationAsset(
+                    "model.bin",
+                    "20260522194230--6ca6db97-6bce-4110-981f-350e15965675--8323efd2-43e9-4886-9f60-35870d1744ea.bin",
+                    43_849_787L,
+                    "0aee91790894458f5d367551f6edcd4c9cb97852c34f221bcbf9f4701ebcf0cd",
+                ),
+                TranslationAsset(
+                    "vocab.spm",
+                    "20260522194213--ad6a9ed2-06ed-4c72-b6ba-aa4492bd582f--72fab356-41da-4bd6-a22c-aa5456ba3ea1.spm",
+                    769_669L,
+                    "5cc6a76611dbf86219f109141533606b15ecb34eee83673bb86b2c16b14734db",
+                ),
+                TranslationAsset(
+                    "target-vocab.spm",
+                    "20260522194217--5e1d7df1-80a8-4142-ae9d-0ff51b8c2fbc--5e39a274-9805-4d87-a950-39b3d95aac93.spm",
+                    812_572L,
+                    "7bf002db37c10d3b114cc5588d7fdcb16c57d0fd1e2c34354c22cc9f0b6c3c29",
                 ),
             ),
         ),

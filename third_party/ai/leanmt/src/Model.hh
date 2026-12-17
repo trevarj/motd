@@ -44,7 +44,7 @@ class Model {
   struct Config {
     // NOLINTBEGIN
     size_t encoder_layers = 6;
-    size_t decoder_layers = 2;
+    size_t decoder_layers = 2;  // 0 selects a supported depth from the model.
     size_t feed_forward_depth = 2;
     size_t num_heads = 8;
     // Intra-op GEMM thread budget forwarded to qmm::set_num_threads() when

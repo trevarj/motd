@@ -8,6 +8,38 @@ import org.junit.Test
 
 class TranslationTextTest {
     @Test
+    fun everyShippingSourceHasItsOwnThreeBenchmarkLengths() {
+        val sources = pinnedTranslationPacks.map { it.pack.direction.source }.toSet()
+        val samplesBySource = sources.associateWith { source -> TranslationSampleLength.entries.map { translationSample(source, it) } }
+        for ((source, samples) in samplesBySource) {
+            val (short, medium, long) = samples
+            assertTrue(
+                "$source benchmark samples must grow by length",
+                short.isNotBlank() && short.length < medium.length && medium.length < long.length,
+            )
+        }
+        for (length in TranslationSampleLength.entries) {
+            val samples = samplesBySource.values.map { it[length.ordinal] }
+            assertEquals("$length benchmark samples must not fall back to another source", sources.size, samples.toSet().size)
+        }
+    }
+
+    @Test
+    fun chineseSentencesSplitWithoutSpacesAndKeepIrcTargets() =
+        runTest {
+            val sentences =
+                listOf(
+                    Triple("zh-Hans", "测试过了。", "可以发吗？"),
+                    Triple("zh-Hant", "測試過了。", "可以發嗎？"),
+                )
+            for ((source, first, second) in sentences) {
+                val translations = mapOf(first to "The test passed.", second to "Can I send it?")
+                val translated = translateProse("$first$second\r\n@ana #testing", source) { translations.getValue(it) }
+                assertEquals("The test passed.Can I send it?\r\n@ana #testing", translated)
+            }
+        }
+
+    @Test
     fun longMessagesKeepEverySentenceAndPreserveLinksAndIrcTargets() =
         runTest {
             val source = "Keep two files. Do not send them.\n\nAsk @ana in #testing: https://example.org/a.b `--dry-run`"

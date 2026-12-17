@@ -332,6 +332,7 @@ val aiTranslationTargets: List<AiTranslationTarget> =
         "th" to "Thai",
         "tr" to "Turkish",
         "uk" to "Ukrainian",
+        "ur" to "Urdu",
         "vi" to "Vietnamese",
     ).map { (code, name) -> AiTranslationTarget(code, name) }
 

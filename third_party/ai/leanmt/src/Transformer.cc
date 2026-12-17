@@ -1,4 +1,4 @@
-// Modified for MOTD: cooperative cancellation between encoder layers.
+// Modified for MOTD: cooperative cancellation and verified Firefox pack depth selection.
 #include "Transformer.hh"
 
 #include "Execution.hh"
@@ -14,6 +14,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -74,6 +75,31 @@ void reconcile_stack_depth(const std::vector<io::Item> &items,
         std::to_string(config_layers) +
         " — refusing to run a depth-mismatched stack");
   }
+}
+
+size_t resolve_decoder_depth(const std::vector<io::Item>& items,
+                             size_t config_layers) {
+  if (config_layers != 0) {
+    reconcile_stack_depth(items, "decoder", config_layers);
+    return config_layers;
+  }
+
+  // Firefox release packs use contiguous two- or four-layer decoders.
+  // Inspect the already-loaded tensor inventory before binding parameters.
+  constexpr std::string_view prefix = "decoder_l";
+  unsigned layers = 0;
+  for (const io::Item& item : items) {
+    std::string_view name = item.name;
+    if (!name.starts_with(prefix)) continue;
+    name.remove_prefix(prefix.size());
+    if (name.size() < 3 || name[0] < '1' || name[0] > '4' || name[1] != '_') {
+      throw std::runtime_error("Unsupported decoder tensor name: " + item.name);
+    }
+    layers |= 1U << (name[0] - '1');
+  }
+  if (layers == 0b0011) return 2;
+  if (layers == 0b1111) return 4;
+  throw std::runtime_error("Expected two or four contiguous decoder layers");
 }
 
 }  // namespace
@@ -185,13 +211,11 @@ Transformer::Transformer(size_t encoder_layers, size_t decoder_layers,
                          View model)
     : items_(io::load_items(model.data, model.size)),
       encoder_(encoder_layers, num_heads, feed_forward_depth),  //
-      decoder_(decoder_layers, num_heads, feed_forward_depth,
-               decoder_embedding_) {
-  // Reconcile the model file's layer inventory against the requested
-  // architecture before any weights load — a depth-mismatched stack would
-  // otherwise translate into garbage and exit 0 (NEU-134, NEU-56).
+      decoder_(resolve_decoder_depth(items_, decoder_layers), num_heads,
+               feed_forward_depth, decoder_embedding_) {
+  // Reconcile depth before binding weights: a mismatched stack otherwise
+  // produces incorrect output (NEU-134, NEU-56).
   reconcile_stack_depth(items_, "encoder", encoder_layers);
-  reconcile_stack_depth(items_, "decoder", decoder_layers);
   load_parameters();
   prepare_biases();
 }

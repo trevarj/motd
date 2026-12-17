@@ -28,6 +28,7 @@ class Decoder {
  public:
   Decoder(size_t layers, size_t num_heads, size_t feed_forward_depth,
           const Tensor &embedding);
+  size_t depth() const { return decoder_.size(); }
 
   void register_parameters(const std::string &prefix, ParameterMap &parameters);
   void prepare_biases();

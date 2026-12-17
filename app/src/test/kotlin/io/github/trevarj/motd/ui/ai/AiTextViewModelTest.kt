@@ -260,6 +260,7 @@ class AiTextViewModelTest {
         for (region in listOf("TW", "HK", "MO")) assertEquals("zh-Hant", defaultTranslationTarget(java.util.Locale("zh", region)).code)
         assertEquals("zh-Hans", defaultTranslationTarget(java.util.Locale.forLanguageTag("zh-Hans-CN")).code)
         assertEquals("fr", defaultTranslationTarget(java.util.Locale.CANADA_FRENCH).code)
+        assertEquals("ur", defaultTranslationTarget(java.util.Locale.forLanguageTag("ur-PK")).code)
         assertEquals("en", defaultTranslationTarget(java.util.Locale("cy")).code)
     }
 
