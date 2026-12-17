@@ -235,6 +235,26 @@ class PaletteImportUiTest {
         assertFalse(provider.openedOnMain)
     }
 
+    @Test fun markedWallpaperIsOwnedForPreviewButOrdinaryAndMalformedFilesAreNot() {
+        val design =
+            WallpaperDesignDocument(
+                "Doodle test",
+                WallpaperPattern(seed = 6, icons = listOf(WallpaperPatternIcon("builtin:four-point-spark"))),
+            )
+        val plainName = source(encodeWallpaperDesign(design), "shared.json")
+        val invalid = source("""{"format":"motd-wallpaper","version":1}""".encodeToByteArray(), "broken.json")
+        val unmarked = source("""{"name":"ordinary file"}""".encodeToByteArray(), "ordinary.json")
+        val designWithOrdinaryPayload = source("""{"name":"ordinary file"}""".encodeToByteArray(), "wrong.motd-wallpaper.json")
+        runBlocking {
+            assertEquals(IncomingWallpaper(design), classifyIncomingContent(context, send(plainName)))
+            assertEquals(IncomingWallpaper(design), classifyIncomingContent(context, view(plainName)))
+            val error = IncomingContent.Error(context.getString(R.string.wallpaper_file_invalid))
+            assertEquals(error, classifyIncomingContent(context, send(invalid)))
+            assertEquals(error, classifyIncomingContent(context, send(designWithOrdinaryPayload)))
+            assertEquals(IncomingContent.Share(PendingShare.File(unmarked, "application/json")), classifyIncomingContent(context, send(unmarked)))
+        }
+    }
+
     @Test fun genericJsonSendRemainsAnAttachment_butUnmarkedViewShowsAnError() {
         mount()
         val generic = source("{\"name\":\"ordinary JSON\"}".toByteArray(), "ordinary.json")

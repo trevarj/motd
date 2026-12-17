@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Nét vẽ phòng chat</string>
+    <string name="settings_wallpaper_motd_margin_notes">Nét vẽ trong vở</string>
+    <string name="settings_wallpaper_arcade_dusk">Nét vẽ game thùng</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">שרבוטי צ׳אט</string>
+    <string name="settings_wallpaper_motd_margin_notes">שרבוטי מחברת</string>
+    <string name="settings_wallpaper_arcade_dusk">שרבוטי ארקייד</string>
+</resources>

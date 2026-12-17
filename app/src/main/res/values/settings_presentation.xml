@@ -216,5 +216,5 @@
     <string name="settings_search_keywords_voice_message_button">microphone record audio <xliff:g id="technical_term_1">%1$s</xliff:g></string>
     <string name="settings_search_keywords_voice_noise_reduction">audio</string>
     <string name="settings_search_keywords_voice_quality"><xliff:g id="technical_term_1">%1$s</xliff:g> <xliff:g id="technical_term_2">%2$s</xliff:g> bitrate</string>
-    <string name="settings_search_keywords_wallpaper">background image drawing outline tint color wheel wallpaper workshop pattern icon <xliff:g id="technical_term_1">%1$s</xliff:g></string>
+    <string name="settings_search_keywords_wallpaper">background image drawing outline tint color wheel wallpaper workshop pattern icon freestyle line thickness stroke <xliff:g id="technical_term_1">%1$s</xliff:g></string>
 </resources>

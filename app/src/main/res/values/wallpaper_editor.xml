@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Undo</string>
+    <string name="wallpaper_editor_save_copy">Save Copy</string>
+    <string name="wallpaper_editor_update_shared">Update Shared Design</string>
+    <string name="wallpaper_editor_apply_copy">Applying saves a separate copy. Update the shared design to change all linked chats.</string>
+    <string name="wallpaper_editor_leads">Leads</string>
+    <string name="wallpaper_editor_fillers">Fillers</string>
+    <string name="wallpaper_editor_filler_density">Filler Density</string>
+    <string name="wallpaper_editor_lead_density_hint">Without fillers, higher density places the lead motifs closer together.</string>
+    <string name="wallpaper_editor_airy">Airy</string>
+    <string name="wallpaper_editor_balanced">Balanced</string>
+    <string name="wallpaper_editor_dense">Dense</string>
+    <string name="wallpaper_editor_rotation_only">Rotation Only</string>
+    <string name="wallpaper_editor_freestyle">Freestyle</string>
+    <string name="wallpaper_editor_line_thickness">Line Thickness</string>
+    <string name="wallpaper_editor_scale_hint">Enter a whole percentage from %1$d to %2$d.</string>
+    <string name="wallpaper_editor_gradient">Gradient</string>
+    <string name="wallpaper_editor_gradient_stop">Color Stop %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Add Stop</string>
+    <string name="wallpaper_editor_gradient_remove">Remove color stop %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Stop Position</string>
+    <string name="wallpaper_editor_gradient_angle">Gradient Angle</string>
+    <string name="wallpaper_editor_gradient_reverse">Reverse</string>
+    <string name="wallpaper_editor_gradient_shuffle">Shuffle Colors</string>
+    <string name="wallpaper_editor_blend">Blend with Background</string>
+    <string name="wallpaper_editor_intensity_hint">Intensity changes only the motifs, not the background or texture.</string>
+</resources>

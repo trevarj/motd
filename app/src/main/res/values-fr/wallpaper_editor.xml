@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Annuler</string>
+    <string name="wallpaper_editor_save_copy">Enregistrer une copie</string>
+    <string name="wallpaper_editor_update_shared">Mettre à jour la création partagée</string>
+    <string name="wallpaper_editor_apply_copy">Lorsque vous appliquez cette création, une copie distincte est enregistrée. Mettez à jour la création partagée pour modifier le fond d’écran de toutes les conversations liées.</string>
+    <string name="wallpaper_editor_leads">Motifs principaux</string>
+    <string name="wallpaper_editor_fillers">Motifs de remplissage</string>
+    <string name="wallpaper_editor_filler_density">Densité du remplissage</string>
+    <string name="wallpaper_editor_lead_density_hint">Sans motifs de remplissage, augmenter la densité rapproche les motifs principaux.</string>
+    <string name="wallpaper_editor_airy">Aéré</string>
+    <string name="wallpaper_editor_balanced">Équilibré</string>
+    <string name="wallpaper_editor_dense">Dense</string>
+    <string name="wallpaper_editor_rotation_only">Rotation uniquement</string>
+    <string name="wallpaper_editor_freestyle">Disposition libre</string>
+    <string name="wallpaper_editor_line_thickness">Épaisseur du trait</string>
+    <string name="wallpaper_editor_scale_hint">Saisissez un pourcentage entier compris entre %1$d et %2$d.</string>
+    <string name="wallpaper_editor_gradient">Dégradé</string>
+    <string name="wallpaper_editor_gradient_stop">Point de couleur %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Ajouter un point</string>
+    <string name="wallpaper_editor_gradient_remove">Supprimer le point de couleur %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Position du point</string>
+    <string name="wallpaper_editor_gradient_angle">Angle du dégradé</string>
+    <string name="wallpaper_editor_gradient_reverse">Inverser</string>
+    <string name="wallpaper_editor_gradient_shuffle">Mélanger les couleurs</string>
+    <string name="wallpaper_editor_blend">Fondre dans l’arrière-plan</string>
+    <string name="wallpaper_editor_intensity_hint">L’intensité agit uniquement sur les motifs, pas sur l’arrière-plan ni sur la texture.</string>
+</resources>

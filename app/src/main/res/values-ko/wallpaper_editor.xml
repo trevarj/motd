@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">실행 취소</string>
+    <string name="wallpaper_editor_save_copy">사본 저장</string>
+    <string name="wallpaper_editor_update_shared">공유 디자인 업데이트</string>
+    <string name="wallpaper_editor_apply_copy">적용하면 별도의 사본이 저장됩니다. 연결된 모든 채팅의 배경화면을 변경하려면 공유 디자인을 업데이트하세요.</string>
+    <string name="wallpaper_editor_leads">주요 무늬</string>
+    <string name="wallpaper_editor_fillers">채움 무늬</string>
+    <string name="wallpaper_editor_filler_density">채움 무늬 밀도</string>
+    <string name="wallpaper_editor_lead_density_hint">채움 무늬가 없을 때 밀도를 높이면 주요 무늬 사이의 간격이 좁아집니다.</string>
+    <string name="wallpaper_editor_airy">여유롭게</string>
+    <string name="wallpaper_editor_balanced">균형 있게</string>
+    <string name="wallpaper_editor_dense">촘촘하게</string>
+    <string name="wallpaper_editor_rotation_only">회전만</string>
+    <string name="wallpaper_editor_freestyle">자유 배치</string>
+    <string name="wallpaper_editor_line_thickness">선 두께</string>
+    <string name="wallpaper_editor_scale_hint">백분율을 %1$d~%2$d 사이의 정수로 입력하세요.</string>
+    <string name="wallpaper_editor_gradient">그라데이션</string>
+    <string name="wallpaper_editor_gradient_stop">색상 중지점 %1$d</string>
+    <string name="wallpaper_editor_gradient_add">중지점 추가</string>
+    <string name="wallpaper_editor_gradient_remove">색상 중지점 %1$d 삭제</string>
+    <string name="wallpaper_editor_gradient_position">중지점 위치</string>
+    <string name="wallpaper_editor_gradient_angle">그라데이션 각도</string>
+    <string name="wallpaper_editor_gradient_reverse">방향 반전</string>
+    <string name="wallpaper_editor_gradient_shuffle">색상 섞기</string>
+    <string name="wallpaper_editor_blend">배경과 혼합</string>
+    <string name="wallpaper_editor_intensity_hint">강도를 조절하면 무늬만 바뀌고 배경이나 질감은 바뀌지 않습니다.</string>
+</resources>

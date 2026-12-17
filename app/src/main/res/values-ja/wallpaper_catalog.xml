@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">レトロアーケード</string>
+    <string name="wallpaper_workshop_category_household">日用品</string>
+    <string name="wallpaper_workshop_category_geometry">幾何学模様</string>
+    <string name="wallpaper_workshop_category_accents">小さなアクセント</string>
+    <string name="wallpaper_workshop_category_selected">選択済み</string>
+    <string name="wallpaper_workshop_no_imports">インポートしたアイコンはまだありません。</string>
+</resources>

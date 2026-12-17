@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Importar diseño</string>
+    <string name="wallpaper_file_export">Exportar diseño</string>
+    <string name="wallpaper_file_share">Compartir diseño</string>
+    <string name="wallpaper_file_invalid">Elige un diseño de fondo de pantalla válido para MOTD (hasta 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">No se pudo acceder al archivo del fondo de pantalla.</string>
+</resources>

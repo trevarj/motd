@@ -257,7 +257,7 @@ enum class ChatWallpaperPreset {
     CYBERPUNK_CANAL,
 }
 
-/** Retired patterns and unrecognized names use the default MOTD recipe. */
+/** Retired patterns and unrecognized names without a reference retain MOTD Classic. */
 internal fun chatWallpaperPresetFromStored(saved: String?): ChatWallpaperPreset =
     when (saved) {
         "NONE" -> ChatWallpaperPreset.NONE
@@ -345,9 +345,17 @@ data class WallpaperSelection(
     val scenicFollowSystem: Boolean = true,
     // Static scenic artwork remains available when rare authored events are disabled.
     val scenicAnimationEnabled: Boolean = true,
+    // A PATTERN record without a reference predates the Workshop and owns its ink and intensity.
     val patternRef: WallpaperPatternRef? = null,
 ) {
     fun normalized() = copy(intensity = intensity.coerceIn(0, 100), outlineColor = outlineColor?.or(0xff000000.toInt()))
+
+    internal fun withDefaultPattern() =
+        copy(
+            patternRef = WallpaperStarters.factoryRef.takeIf { preset == ChatWallpaperPreset.PATTERN },
+            outlineColor = null,
+            intensity = if (localImageName == null) DEFAULT_WALLPAPER_INTENSITY else intensity,
+        )
 }
 
 @Serializable
@@ -402,7 +410,7 @@ enum class ComposerCaretTrailStyle {
 @Serializable
 data class AppearanceConfig(
     val theme: ColorThemePreset = ColorThemePreset.SYSTEM,
-    val wallpaper: WallpaperSelection = WallpaperSelection(),
+    val wallpaper: WallpaperSelection = WallpaperStarters.factorySelection,
     val uiFontScalePercent: Int = DEFAULT_FONT_SCALE_PERCENT,
     val conversationFontScalePercent: Int = DEFAULT_FONT_SCALE_PERCENT,
     val trueBlack: Boolean = false,

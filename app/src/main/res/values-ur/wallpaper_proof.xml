@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">پیش منظر</string>
+    <string name="wallpaper_proof_repeat">تکرار</string>
+    <string name="wallpaper_proof_compare">نسخوں کا موازنہ کریں</string>
+    <string name="wallpaper_proof_saved">محفوظ شدہ نسخہ</string>
+    <string name="wallpaper_proof_fit">۳ × ۳ ٹائلیں پوری دکھائیں</string>
+    <string name="wallpaper_proof_phone">اصل سائز</string>
+    <string name="wallpaper_proof_offset">ٹائلوں کے کونے دکھائیں</string>
+    <string name="wallpaper_proof_guides">ٹائلوں کے کنارے دکھائیں</string>
+    <string name="wallpaper_proof_repeat_hint">صرف نقوش دہرائے جاتے ہیں۔ ٹائلوں کے کونے دکھائیں تاکہ دیکھ سکیں کہ وہ کیسے ملتے ہیں۔</string>
+    <string name="wallpaper_proof_pending">پیش منظر اپ ڈیٹ ہو رہا ہے…</string>
+    <string name="wallpaper_proof_backing">کچھ جگہوں پر متن پڑھنے کے لیے رنگوں میں کافی تضاد نہیں ہے۔ ان جگہوں پر گفتگو میں پیغامات کا پس منظر غیر شفاف ہوتا ہے اور وال پیپر کے رنگ نہیں بدلتے۔</string>
+    <string name="wallpaper_proof_counts">لگائے گئے نقوش کی تعداد</string>
+    <string name="wallpaper_proof_counts_hint">ہر ٹائل کی الگ گنتی ہوتی ہے۔ جوڑ کے پار نظر آنے والی نقلیں شمار نہیں ہوتیں۔</string>
+    <string name="wallpaper_proof_placements">مرکزی نقوش: %1$d · درمیانے سائز کی نقلیں: %2$d · خلا پُر کرنے والے نقوش: %3$d</string>
+    <string name="wallpaper_proof_import_hint">محفوظ یا لاگو کرنے سے پہلے اس ڈیزائن کا جائزہ لیں۔ واپس جانے پر درآمد منسوخ ہو جائے گی۔</string>
+    <string name="wallpaper_proof_replace_photo_title">مشترکہ وال پیپر کی تصویر بدلیں؟</string>
+    <string name="wallpaper_proof_replace_photo_message">یہ ڈیزائن لاگو کرنے سے وال پیپر کی تصویر کی نجی نقل حذف ہو جائے گی۔ آپ کی اصل تصویر اور الگ وال پیپر والی گفتگوؤں پر کوئی اثر نہیں پڑے گا۔</string>
+    <string name="wallpaper_proof_saved_not_applied">محفوظ ہو گیا، لاگو نہیں ہوا</string>
+    <string name="wallpaper_proof_retry_apply">دوبارہ لاگو کرنے کی کوشش کریں</string>
+    <string name="wallpaper_proof_linked_chats">منسلک گفتگوئیں</string>
+    <string name="wallpaper_proof_show_chats">تمام منسلک گفتگوئیں دکھائیں</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">ان میں بحال کی گئی %d گفتگو شامل ہے جو دوبارہ رابطے کی منتظر ہے۔</item>
+        <item quantity="other">ان میں بحال کی گئی %d گفتگوئیں شامل ہیں جو دوبارہ رابطے کی منتظر ہیں۔</item>
+    </plurals>
+</resources>

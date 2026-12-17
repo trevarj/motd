@@ -3300,7 +3300,7 @@
     <string name="chatlist_invitation_failed_hint">تعذّر الانضمام. يمكنك إعادة المحاولة أو تجاهل هذه الدعوة.</string>
     <string name="bouncer_network_preset">إعداد مسبق للشبكة</string>
     <string name="channel_list_joining">جارٍ الانضمام</string>
-    <string name="settings_wallpaper_motd">motd</string>
+    <string name="settings_wallpaper_motd">motd الكلاسيكي</string>
     <string name="settings_wallpaper_deep_space">الفضاء السحيق</string>
     <string name="settings_wallpaper_retro_gaming">ألعاب كلاسيكية</string>
     <string name="settings_wallpaper_radio_club">نادي الراديو</string>
@@ -3962,7 +3962,7 @@
     <string name="wallpaper_workshop_new">تصميم جديد</string>
     <string name="wallpaper_workshop_untitled">خلفية بلا عنوان</string>
     <string name="wallpaper_workshop_copy">نسخة من %1$s</string>
-    <string name="wallpaper_workshop_add_to_start">أضف أيقونات للبدء</string>
+    <string name="wallpaper_workshop_add_to_start">أضف زخارف للبدء</string>
     <string name="wallpaper_workshop_designs">تصاميمك</string>
     <string name="wallpaper_workshop_no_designs">ستظهر التصاميم المحفوظة هنا.</string>
     <string name="wallpaper_workshop_starters">قوالب للبدء</string>
@@ -3972,10 +3972,10 @@
     <string name="wallpaper_workshop_apply_global">تطبيق على كل المحادثات</string>
     <string name="wallpaper_workshop_preview">معاينة</string>
     <string name="wallpaper_workshop_name">اسم التصميم</string>
-    <string name="wallpaper_workshop_icons">الأيقونات</string>
+    <string name="wallpaper_workshop_icons">الزخارف</string>
     <string name="wallpaper_workshop_pattern">النمط</string>
     <string name="wallpaper_workshop_color">اللون</string>
-    <string name="wallpaper_workshop_add_icons">إضافة أيقونات</string>
+    <string name="wallpaper_workshop_add_icons">إضافة زخارف</string>
     <string name="wallpaper_workshop_search">البحث عن أيقونات</string>
     <string name="wallpaper_workshop_all">الكل</string>
     <string name="wallpaper_workshop_category_motd">motd</string>
@@ -4021,7 +4021,7 @@
     <string name="wallpaper_workshop_fixed">ثابت</string>
     <string name="wallpaper_workshop_variation">التنوّع</string>
     <string name="wallpaper_workshop_frequency">التكرار</string>
-    <string name="wallpaper_workshop_shuffle">خلط</string>
+    <string name="wallpaper_workshop_shuffle">إعادة ترتيب النمط عشوائيًا</string>
     <string name="wallpaper_workshop_shuffle_description">خلط مواضع الأيقونات</string>
     <string name="wallpaper_workshop_background">الخلفية</string>
     <string name="wallpaper_workshop_texture">الملمس</string>
@@ -4034,7 +4034,7 @@
     <string name="wallpaper_workshop_default_ink">لون الحبر التلقائي</string>
     <string name="wallpaper_workshop_icon_ink">لون حبر %1$s</string>
     <string name="wallpaper_workshop_theme">المظهر</string>
-    <string name="wallpaper_workshop_custom">مخصّص</string>
+    <string name="wallpaper_workshop_custom">لون موحّد</string>
     <string name="wallpaper_workshop_use_design_ink">استخدام لون حبر التصميم</string>
     <string name="wallpaper_workshop_black">أسود</string>
     <string name="wallpaper_workshop_white">أبيض</string>
@@ -4063,7 +4063,7 @@
     <string name="wallpaper_workshop_invalid">أدخِل اسمًا صالحًا واختر أيقونة متاحة واحدة على الأقل.</string>
     <string name="wallpaper_workshop_library_invalid">تعذّرت قراءة مكتبة الخلفيات. استعد نسخة احتياطية صالحة من الإعدادات لاستردادها.</string>
     <string name="wallpaper_workshop_too_large">لا توجد مساحة كافية في مكتبة الخلفيات لإجراء هذا التغيير.</string>
-    <string name="wallpaper_workshop_conflict">تغيّر هذا التصميم أو حُذف أثناء تعديله. أنشئ نسخة من المسودة للاحتفاظ بعملك كتصميم جديد.</string>
+    <string name="wallpaper_workshop_conflict">تغيّر هذا التصميم أو حُذف أثناء تعديله. احفظ نسخة للاحتفاظ بتغييراتك.</string>
     <string name="wallpaper_workshop_target_unavailable">لم تعد هذه المحادثة متاحة.</string>
     <string name="wallpaper_workshop_saved_not_applied">تم الحفظ دون التطبيق. يمكنك إعادة محاولة التطبيق.</string>
     <string name="wallpaper_workshop_svg_unreadable">تعذّرت قراءة ملف SVG المحدّد.</string>

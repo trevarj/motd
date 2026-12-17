@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,7 +65,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -117,13 +115,11 @@ import io.github.trevarj.motd.data.prefs.TimeFormat
 import io.github.trevarj.motd.data.prefs.TypingIndicatorPlacement
 import io.github.trevarj.motd.data.prefs.UiCornerStyle
 import io.github.trevarj.motd.data.prefs.UiIconSet
-import io.github.trevarj.motd.data.prefs.WallpaperRenderSpec
 import io.github.trevarj.motd.data.prefs.WallpaperSelection
 import io.github.trevarj.motd.data.prefs.customPalette
 import io.github.trevarj.motd.data.prefs.normalizePaletteSelection
 import io.github.trevarj.motd.data.prefs.paletteSelection
 import io.github.trevarj.motd.data.prefs.resolveWallpaper
-import io.github.trevarj.motd.ui.chat.ChatWallpaperBackground
 import io.github.trevarj.motd.ui.chat.ChatWallpaperPicker
 import io.github.trevarj.motd.ui.chatlist.FolderLayoutPreview
 import io.github.trevarj.motd.ui.components.ChatLayoutPreview
@@ -134,7 +130,6 @@ import io.github.trevarj.motd.ui.components.densityLabel
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.ConversationTypography
 import io.github.trevarj.motd.ui.theme.MotdMotion
-import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.TimestampConfig
@@ -1411,9 +1406,32 @@ internal fun AppearanceChatLayoutPreview(
     chatShadowsEnabled: Boolean,
     tagPrefix: String,
     modifier: Modifier = Modifier,
-    wallpaper: WallpaperRenderSpec = resolveWallpaper(appearance),
+) {
+    AppearanceChatPreviewTheme(settings, appearance, customFontFile, density, messageSpacing, bubbleCorners, chatShadowsEnabled) {
+        ChatLayoutPreview(
+            density = density,
+            messageSpacing = messageSpacing,
+            bubbleCorners = bubbleCorners,
+            wallpaper = resolveWallpaper(appearance),
+            conversationFontScalePercent = appearance.conversationFontScalePercent,
+            chatShadowsEnabled = chatShadowsEnabled,
+            tagPrefix = tagPrefix,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+internal fun AppearanceChatPreviewTheme(
+    settings: Settings,
+    appearance: AppearanceConfig,
+    customFontFile: File?,
+    density: LayoutDensity = settings.layoutDensity,
+    messageSpacing: MessageSpacing = appearance.messageSpacing,
+    bubbleCorners: BubbleCornerStyle = appearance.bubbleCornerStyle,
+    chatShadowsEnabled: Boolean = appearance.chatShadowsEnabled,
     previewPaletteMode: PaletteMode? = null,
-    wallpaperOnly: Boolean = false,
+    content: @Composable () -> Unit,
 ) {
     val configuredPalette = appearance.paletteSelection
     val selection = previewPaletteMode?.let { configuredPalette.copy(mode = it) } ?: configuredPalette
@@ -1459,30 +1477,8 @@ internal fun AppearanceChatLayoutPreview(
         sentBubbleColor = appearance.sentBubbleColor,
         receivedBubbleColor = appearance.receivedBubbleColor,
         syncSystemBars = false,
-    ) {
-        if (wallpaperOnly) {
-            Box(
-                modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 180.dp)
-                    .clip(MotdShapes.card)
-                    .background(MaterialTheme.colorScheme.background),
-            ) {
-                ChatWallpaperBackground(wallpaper, Modifier.matchParentSize())
-            }
-        } else {
-            ChatLayoutPreview(
-                density = density,
-                messageSpacing = messageSpacing,
-                bubbleCorners = bubbleCorners,
-                wallpaper = wallpaper,
-                conversationFontScalePercent = appearance.conversationFontScalePercent,
-                chatShadowsEnabled = chatShadowsEnabled,
-                tagPrefix = tagPrefix,
-                modifier = modifier,
-            )
-        }
-    }
+        content = content,
+    )
 }
 
 @Composable

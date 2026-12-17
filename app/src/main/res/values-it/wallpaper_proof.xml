@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Anteprima</string>
+    <string name="wallpaper_proof_repeat">Ripetizione</string>
+    <string name="wallpaper_proof_compare">Confronta versioni</string>
+    <string name="wallpaper_proof_saved">Versione salvata</string>
+    <string name="wallpaper_proof_fit">Adatta griglia 3 × 3</string>
+    <string name="wallpaper_proof_phone">Dimensioni reali</string>
+    <string name="wallpaper_proof_offset">Mostra angoli dei riquadri</string>
+    <string name="wallpaper_proof_guides">Mostra bordi dei riquadri</string>
+    <string name="wallpaper_proof_repeat_hint">Si ripetono solo i motivi. Mostra gli angoli dei riquadri per vedere come combaciano.</string>
+    <string name="wallpaper_proof_pending">Aggiornamento dell’anteprima…</string>
+    <string name="wallpaper_proof_backing">In alcune zone il contrasto è troppo basso per leggere il testo. In questi punti la chat mostra i messaggi su uno sfondo opaco senza alterare i colori dello sfondo della chat.</string>
+    <string name="wallpaper_proof_counts">Numero di motivi posizionati</string>
+    <string name="wallpaper_proof_counts_hint">Conteggio per riquadro, escluse le copie a cavallo delle giunzioni.</string>
+    <string name="wallpaper_proof_placements">Motivi principali: %1$d · Copie medie: %2$d · Motivi di riempimento: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Controlla il progetto prima di salvarlo o applicarlo. Tocca Indietro per annullare l’importazione.</string>
+    <string name="wallpaper_proof_replace_photo_title">Sostituire la foto dello sfondo globale?</string>
+    <string name="wallpaper_proof_replace_photo_message">Se applichi questo progetto, la copia privata della foto usata come sfondo verrà eliminata. La foto originale e le chat con uno sfondo proprio non subiranno modifiche.</string>
+    <string name="wallpaper_proof_saved_not_applied">Salvato, ma non applicato</string>
+    <string name="wallpaper_proof_retry_apply">Riprova ad applicare</string>
+    <string name="wallpaper_proof_linked_chats">Chat collegate</string>
+    <string name="wallpaper_proof_show_chats">Mostra tutte le chat collegate</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Include %d chat ripristinata in attesa di riconnessione.</item>
+        <item quantity="many">Include %d chat ripristinate in attesa di riconnessione.</item>
+        <item quantity="other">Include %d chat ripristinate in attesa di riconnessione.</item>
+    </plurals>
+</resources>

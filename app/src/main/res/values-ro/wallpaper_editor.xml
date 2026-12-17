@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Anulează</string>
+    <string name="wallpaper_editor_save_copy">Salvează o copie</string>
+    <string name="wallpaper_editor_update_shared">Actualizează designul comun</string>
+    <string name="wallpaper_editor_apply_copy">La aplicare se salvează o copie separată. Pentru a schimba fundalul în toate conversațiile asociate, actualizează designul comun.</string>
+    <string name="wallpaper_editor_leads">Motive principale</string>
+    <string name="wallpaper_editor_fillers">Motive de umplere</string>
+    <string name="wallpaper_editor_filler_density">Densitatea motivelor de umplere</string>
+    <string name="wallpaper_editor_lead_density_hint">Dacă nu există motive de umplere, o densitate mai mare apropie motivele principale.</string>
+    <string name="wallpaper_editor_airy">Aerisit</string>
+    <string name="wallpaper_editor_balanced">Echilibrat</string>
+    <string name="wallpaper_editor_dense">Dens</string>
+    <string name="wallpaper_editor_rotation_only">Doar rotire</string>
+    <string name="wallpaper_editor_freestyle">Aranjare liberă</string>
+    <string name="wallpaper_editor_line_thickness">Grosimea liniei</string>
+    <string name="wallpaper_editor_scale_hint">Introdu procentul ca număr întreg între %1$d și %2$d.</string>
+    <string name="wallpaper_editor_gradient">Degradeu</string>
+    <string name="wallpaper_editor_gradient_stop">Punct de culoare %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Adaugă un punct</string>
+    <string name="wallpaper_editor_gradient_remove">Elimină punctul de culoare %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Poziția punctului</string>
+    <string name="wallpaper_editor_gradient_angle">Unghiul degradeului</string>
+    <string name="wallpaper_editor_gradient_reverse">Inversează sensul</string>
+    <string name="wallpaper_editor_gradient_shuffle">Amestecă culorile</string>
+    <string name="wallpaper_editor_blend">Îmbină cu fundalul</string>
+    <string name="wallpaper_editor_intensity_hint">Intensitatea modifică doar motivele, nu și fundalul sau textura.</string>
+</resources>

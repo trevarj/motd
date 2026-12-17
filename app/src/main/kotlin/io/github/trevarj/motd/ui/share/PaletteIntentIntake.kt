@@ -54,11 +54,18 @@ import androidx.navigation.toRoute
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.db.DirectShareRoomRow
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.data.prefs.MAX_WALLPAPER_DESIGN_BYTES
+import io.github.trevarj.motd.data.prefs.PALETTE_MAX_BYTES
 import io.github.trevarj.motd.data.prefs.PaletteException
+import io.github.trevarj.motd.data.prefs.WALLPAPER_DESIGN_EXTENSION
+import io.github.trevarj.motd.data.prefs.WALLPAPER_DESIGN_FORMAT
+import io.github.trevarj.motd.data.prefs.WallpaperDesignDocument
 import io.github.trevarj.motd.data.prefs.decodePaletteTree
+import io.github.trevarj.motd.data.prefs.decodeWallpaperDesign
 import io.github.trevarj.motd.data.prefs.encodePalette
 import io.github.trevarj.motd.data.prefs.parsePaletteJson
 import io.github.trevarj.motd.data.prefs.readPaletteBytes
+import io.github.trevarj.motd.data.prefs.readWallpaperDesignBytes
 import io.github.trevarj.motd.irc.format.plainIrcText
 import io.github.trevarj.motd.parseJoinInvitePayload
 import io.github.trevarj.motd.ui.components.Composer
@@ -66,6 +73,7 @@ import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.JoinInviteRoute
 import io.github.trevarj.motd.ui.nav.PalettePreviewRoute
 import io.github.trevarj.motd.ui.nav.SharePickerRoute
+import io.github.trevarj.motd.ui.nav.WallpaperWorkshopRoute
 import io.github.trevarj.motd.ui.nav.completeShareNavigation
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import kotlinx.coroutines.CancellationException
@@ -101,6 +109,21 @@ sealed interface IncomingContent {
     ) : IncomingContent
 }
 
+internal data class IncomingWallpaper(
+    val document: WallpaperDesignDocument,
+) : IncomingContent
+
+private enum class SharedDesign(
+    val suffix: String,
+    val mime: String,
+) {
+    PALETTE(".motd-palette.json", "application/vnd.motd.palette+json"),
+    WALLPAPER(WALLPAPER_DESIGN_EXTENSION, "application/vnd.motd.wallpaper+json"),
+}
+
+private fun designNamed(name: String): SharedDesign? = SharedDesign.entries.firstOrNull { name.endsWith(it.suffix, ignoreCase = true) }
+
+internal const val WALLPAPER_INTAKE_FINISHED = "wallpaper_intake_finished"
 private const val MAX_SHARED_FILES = 16
 
 private fun Context.readSharedFiles(intent: Intent): IncomingContent {
@@ -190,15 +213,15 @@ internal suspend fun classifyIncomingContent(
             if (failure != null) return@withContext IncomingContent.Error(context.getString(failure), R.string.share_batch_error_title)
         }
         val mime = intent.type?.substringBefore(';')?.lowercase()
-        val vendor = mime == "application/vnd.motd.palette+json"
         val json = mime == "application/json" || mime == "text/json" || mime?.endsWith("+json") == true
-        var hinted = vendor || uri.lastPathSegment.orEmpty().endsWith(".motd-palette.json", ignoreCase = true)
-        if (!hinted && uri.scheme == "content") {
+        var hinted = SharedDesign.entries.firstOrNull { it.mime == mime } ?: designNamed(uri.lastPathSegment.orEmpty())
+        val contentUri = uri.isSharedContentUri()
+        if (hinted == null && contentUri) {
             try {
                 context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                     if (cursor.moveToFirst()) {
                         val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        if (column >= 0) hinted = cursor.getString(column).orEmpty().endsWith(".motd-palette.json", ignoreCase = true)
+                        if (column >= 0) hinted = designNamed(cursor.getString(column).orEmpty())
                     }
                 }
             } catch (error: CancellationException) {
@@ -207,27 +230,52 @@ internal suspend fun classifyIncomingContent(
             }
         }
         val fallback = share?.let(IncomingContent::Share)
-        if (!hinted && !json) return@withContext fallback
-        var marked = false
+        if (hinted == null && !json) return@withContext fallback
+
+        fun wallpaperError(
+            @StringRes res: Int,
+        ) = IncomingContent.Error(context.getString(res))
+
+        if (hinted == SharedDesign.WALLPAPER && !contentUri) return@withContext wallpaperError(R.string.wallpaper_file_unavailable)
+        val probeWallpaper = contentUri && hinted != SharedDesign.PALETTE
+        var marked = hinted
         try {
             val bytes =
-                context.contentResolver.openInputStream(uri)?.use { readPaletteBytes(it) }
-                    ?: return@withContext if (hinted || view) IncomingContent.Error("Could not read palette") else fallback
+                context.contentResolver.openInputStream(uri)?.use {
+                    if (probeWallpaper) readWallpaperDesignBytes(it) else readPaletteBytes(it)
+                } ?: return@withContext when {
+                    hinted == SharedDesign.WALLPAPER -> wallpaperError(R.string.wallpaper_file_unavailable)
+                    hinted == SharedDesign.PALETTE || view -> IncomingContent.Error("Could not read palette")
+                    else -> fallback
+                }
             ensureActive()
-            val tree = parsePaletteJson(bytes)
-            val marker = (tree as? JsonObject)?.get("format") as? JsonPrimitive
-            marked = marker?.isString == true && marker.content == "motd-palette"
-            if (!marked && !hinted) return@withContext if (view) IncomingContent.Error("Not a MOTD palette") else fallback
+            if (hinted == SharedDesign.WALLPAPER) return@withContext IncomingWallpaper(decodeWallpaperDesign(bytes))
+            val tree = parsePaletteJson(bytes, if (probeWallpaper) MAX_WALLPAPER_DESIGN_BYTES else PALETTE_MAX_BYTES)
+            val marker = ((tree as? JsonObject)?.get("format") as? JsonPrimitive)?.takeIf { it.isString }?.content
+            if (probeWallpaper && marker == WALLPAPER_DESIGN_FORMAT) {
+                marked = SharedDesign.WALLPAPER
+                return@withContext IncomingWallpaper(decodeWallpaperDesign(bytes))
+            }
+            if ((marker != "motd-palette" && hinted == null) || bytes.size > PALETTE_MAX_BYTES) {
+                return@withContext if (view) IncomingContent.Error("Not a MOTD palette") else fallback
+            }
+            marked = SharedDesign.PALETTE
             IncomingContent.Palette(encodePalette(decodePaletteTree(tree)).decodeToString())
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            if (hinted || marked || view) {
-                IncomingContent.Error(
-                    if (error is PaletteException) error.message ?: "Invalid palette" else "Could not read palette",
-                )
-            } else {
-                fallback
+            when {
+                marked == SharedDesign.WALLPAPER -> {
+                    wallpaperError(R.string.wallpaper_file_invalid)
+                }
+
+                marked == SharedDesign.PALETTE || view -> {
+                    IncomingContent.Error(if (error is PaletteException) error.message ?: "Invalid palette" else "Could not read palette")
+                }
+
+                else -> {
+                    fallback
+                }
             }
         }
     }
@@ -428,6 +476,19 @@ internal fun incomingContentNavigation(
                     navController.popBackStack()
                 }
                 navController.navigate(PalettePreviewRoute(content.json))
+            }
+
+            is IncomingWallpaper -> {
+                val current = navController.currentBackStackEntry
+                if (current != null && current.destination.hasRoute<WallpaperWorkshopRoute>()) {
+                    val previousToken = current.toRoute<WallpaperWorkshopRoute>().deliveryToken
+                    if (previousToken == next.token) return@LaunchedEffect
+                    if (previousToken != null && current.savedStateHandle.get<Boolean>(WALLPAPER_INTAKE_FINISHED) != true) {
+                        navController.popBackStack()
+                    }
+                }
+                navController.navigate(WallpaperWorkshopRoute(deliveryToken = next.token))
+                return@LaunchedEffect
             }
 
             is IncomingContent.Invite -> {

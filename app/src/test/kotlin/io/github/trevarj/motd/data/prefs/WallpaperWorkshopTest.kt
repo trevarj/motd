@@ -1,10 +1,12 @@
 package io.github.trevarj.motd.data.prefs
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Path
 import android.net.Uri
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
@@ -55,14 +57,56 @@ class WallpaperWorkshopTest {
             WallpaperSvg.decode(bytes)
         }
         val starters = WallpaperStarters.entries
-        assertEquals("motd", starters.first().id)
+        assertEquals(starters.size, starters.map { it.id }.toSet().size)
         for (starter in starters) {
             validateWallpaperPattern(starter.pattern, emptySet())
             assertTrue(starter.pattern.icons.size in 8..MAX_WALLPAPER_ICONS)
             assertTrue(starter.pattern.icons.all { it.assetId in ids })
-            assertTrue("${starter.id} must use Auto size and rotation", starter.pattern.icons.all { it.scale == null && it.rotation == null })
-            assertEquals(if (starter.id == "motd") 0x4D4F5444 else starter.id.hashCode(), starter.pattern.seed)
         }
+    }
+
+    @Test fun untouchedSelectionFollowsFactoryButWrittenPatternWithNoReferenceStaysClassic() {
+        val stored = mutablePreferencesOf()
+        val factory = WallpaperPatternRef(WallpaperPatternRefKind.STARTER, "backchannel")
+        val initial = AppearanceConfig()
+        assertEquals(factory, initial.wallpaper.patternRef)
+        assertEquals(initial.wallpaper, stored.storedWallpaper())
+        stored[stringPreferencesKey("theme_preset_v1")] = "DARK"
+        stored[WALLPAPER_LIBRARY] = "{}"
+        assertEquals(initial.wallpaper, stored.storedWallpaper())
+        val backchannel = requireNotNull(resolveWallpaper(initial).pattern)
+        assertEquals(WallpaperPatternLayout.FREESTYLE, backchannel.layout)
+        assertEquals(WallpaperFreestyleTemplate.BACKCHANNEL_V1, backchannel.freestyleTemplate)
+        assertEquals(35, backchannel.intensity)
+        assertEquals(100, backchannel.strokeWeight)
+        assertNull(backchannel.ink)
+        assertNull(backchannel.background)
+        assertNull(backchannel.gradient)
+
+        val previous = WallpaperPatternRef(WallpaperPatternRefKind.STARTER, "motd-margin-notes")
+        stored.writeWallpaper(WallpaperSelection(patternRef = previous))
+        val marginNotes = requireNotNull(resolveWallpaper(initial.copy(wallpaper = stored.storedWallpaper())).pattern)
+        assertEquals(marginNotes, resolveWallpaper(initial, WallpaperChatChoice(WallpaperChatChoiceKind.PATTERN, previous)).pattern)
+        assertEquals(WallpaperPatternLayout.SCATTERED, marginNotes.layout)
+        assertEquals(30, marginNotes.intensity)
+        assertNull(marginNotes.ink)
+        assertNull(marginNotes.background)
+        assertNull(marginNotes.gradient)
+
+        stored.writeWallpaper(WallpaperSelection(ChatWallpaperPreset.PATTERN))
+        val legacy = initial.copy(wallpaper = stored.storedWallpaper())
+        assertNull(legacy.wallpaper.patternRef)
+        val classic = requireNotNull(resolveWallpaper(legacy).pattern)
+        assertEquals(requireNotNull(WallpaperStarters.find("motd")).pattern, classic)
+        assertEquals(0x4D4F5444, classic.seed)
+        assertEquals(50, classic.intensity)
+        assertNotEquals(marginNotes, classic)
+
+        stored.writeWallpaper(initial.wallpaper)
+        assertEquals(factory, stored.storedWallpaper().patternRef)
+        stored[stringPreferencesKey("wallpaper_pattern_ref_v1")] = "{broken"
+        stored[intPreferencesKey("wallpaper_intensity_v1")] = 0
+        assertEquals(backchannel, resolveWallpaper(initial.copy(wallpaper = stored.storedWallpaper())).pattern)
     }
 
     @Test fun collisionOutlineKeepsMirroredInkAndClipsToViewport() {
@@ -115,8 +159,6 @@ class WallpaperWorkshopTest {
         val modern = library.copy(designs = listOf(authored))
         val encoded = encodeWallpaperLibrary(modern)
         assertEquals(modern, decodeWallpaperLibrary(encoded))
-        assertTrue(runCatching { decodeWallpaperLibrary(encoded.replace("\"size\":400", "\"size\":401")) }.isFailure)
-        assertTrue(runCatching { decodeWallpaperLibrary(encoded.replace("\"scale\":400", "\"scale\":401")) }.isFailure)
         assertTrue(runCatching { decodeWallpaperLibrary(encoded.replace("\"filler\":true", "\"filler\":\"true\"")) }.isFailure)
         assertTrue(runCatching { decodeWallpaperLibrary(encoded.replace("\"LINEN\"", "\"unsupported\"")) }.isFailure)
     }
@@ -217,11 +259,11 @@ class WallpaperWorkshopTest {
             assertEquals(current, prefs.config.first())
             store.deleteDesign(edited) { deleted -> if (chat?.pattern == deleted) chat = null }
             val fallback = prefs.config.first()
-            assertNull(fallback.wallpaper.patternRef)
+            assertEquals(WallpaperStarters.factoryRef, fallback.wallpaper.patternRef)
             assertNull(chat)
-            assertEquals(motd, resolveWallpaper(fallback).pattern)
+            assertEquals(WallpaperStarters.factory.pattern, resolveWallpaper(fallback).pattern)
             assertEquals(resolveWallpaper(fallback), resolveWallpaper(fallback, WallpaperChatChoice(WallpaperChatChoiceKind.PATTERN, ref)))
-            assertEquals(motd, resolveWallpaper(fallback.copy(wallpaper = fallback.wallpaper.copy(patternRef = ref, intensity = 0))).pattern)
+            assertEquals(resolveWallpaper(fallback), resolveWallpaper(fallback.copy(wallpaper = fallback.wallpaper.copy(patternRef = ref, intensity = 0))))
             assertFalse(
                 fallback.wallpaperLibrary
                     ?.designs
@@ -229,6 +271,62 @@ class WallpaperWorkshopTest {
                     .any { it.id == ref.id },
             )
             assertNotEquals(original.pattern, resolveWallpaper(fallback).pattern)
+        }
+
+    @Test fun globalApplyRequiresTheCurrentPhotoAndDeletionRepairsOnlyItsFallback() =
+        runTest {
+            val original = context.appearanceDataStore.data.first()
+            val source = File.createTempFile("photo", ".png", context.cacheDir)
+            val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+            try {
+                context.appearanceDataStore.edit { it.clear() }
+                source.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+                val design = SavedWallpaperDesign(UUID.randomUUID().toString(), "Personal", WallpaperStarters.classic.pattern)
+                store.saveDesign(design, null, emptyList(), applyGlobally = true)
+                val oldPhoto = store.importWallpaper(Uri.fromFile(source))
+                val photo = store.importWallpaper(Uri.fromFile(source)).copy(intensity = 79)
+                prefs.setWallpaper(photo)
+                val name = requireNotNull(photo.localImageName)
+
+                val copy = design.copy(id = UUID.randomUUID().toString(), name = "Another")
+                val stale =
+                    runCatching {
+                        store.saveDesign(copy, null, emptyList(), applyGlobally = true, confirmedPhoto = oldPhoto.localImageName)
+                    }.exceptionOrNull()
+                assertEquals(name, (stale as WallpaperPhotoChangedException).photo)
+                assertEquals(
+                    listOf(design),
+                    prefs.config
+                        .first()
+                        .wallpaperLibrary
+                        ?.designs,
+                )
+                val unconfirmed = runCatching { store.applyGlobal(WallpaperStarters.factoryRef) }.exceptionOrNull()
+                assertTrue(unconfirmed is WallpaperPhotoChangedException)
+                assertEquals(photo, prefs.config.first().wallpaper)
+
+                store.deleteDesign(design) {}
+                val repaired = resolveWallpaper(prefs.config.first())
+                assertEquals(photo.copy(patternRef = WallpaperStarters.factoryRef), repaired.selection)
+                assertEquals(WallpaperStarters.factory.pattern, repaired.pattern)
+                assertTrue(CustomWallpaperStore.resolve(context, name)?.isFile == true)
+                store.applyGlobal(WallpaperStarters.factoryRef, confirmedPhoto = name)
+                assertNull(CustomWallpaperStore.resolve(context, name))
+                assertNull(
+                    prefs.config
+                        .first()
+                        .wallpaper.localImageName,
+                )
+            } finally {
+                bitmap.recycle()
+                source.delete()
+                CustomWallpaperStore(context).delete(
+                    prefs.config
+                        .first()
+                        .wallpaper.localImageName,
+                )
+                context.appearanceDataStore.updateData { original.toMutablePreferences() }
+            }
         }
 
     private suspend fun importSvg(

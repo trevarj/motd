@@ -3014,7 +3014,7 @@
     <string name="chatlist_invitation_failed_hint">无法加入。你可以重试或忽略此邀请。</string>
     <string name="bouncer_network_preset">网络预设</string>
     <string name="channel_list_joining">正在加入</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">经典 MOTD</string>
     <string name="settings_wallpaper_deep_space">深空</string>
     <string name="settings_wallpaper_retro_gaming">复古游戏</string>
     <string name="settings_wallpaper_radio_club">无线电俱乐部</string>
@@ -3602,7 +3602,7 @@
     <string name="wallpaper_workshop_new">新建设计</string>
     <string name="wallpaper_workshop_untitled">未命名壁纸</string>
     <string name="wallpaper_workshop_copy">%1$s的副本</string>
-    <string name="wallpaper_workshop_add_to_start">添加图标以开始设计</string>
+    <string name="wallpaper_workshop_add_to_start">添加图形以开始设计</string>
     <string name="wallpaper_workshop_designs">你的设计</string>
     <string name="wallpaper_workshop_no_designs">保存的设计将显示在这里。</string>
     <string name="wallpaper_workshop_starters">入门模板</string>
@@ -3612,10 +3612,10 @@
     <string name="wallpaper_workshop_apply_global">应用到所有聊天</string>
     <string name="wallpaper_workshop_preview">预览</string>
     <string name="wallpaper_workshop_name">设计名称</string>
-    <string name="wallpaper_workshop_icons">图标</string>
+    <string name="wallpaper_workshop_icons">图形</string>
     <string name="wallpaper_workshop_pattern">图案</string>
     <string name="wallpaper_workshop_color">颜色</string>
-    <string name="wallpaper_workshop_add_icons">添加图标</string>
+    <string name="wallpaper_workshop_add_icons">添加图形</string>
     <string name="wallpaper_workshop_search">搜索图标</string>
     <string name="wallpaper_workshop_all">全部</string>
     <string name="wallpaper_workshop_category_motd">MOTD</string>
@@ -3656,7 +3656,7 @@
     <string name="wallpaper_workshop_fixed">固定</string>
     <string name="wallpaper_workshop_variation">变化幅度</string>
     <string name="wallpaper_workshop_frequency">频率</string>
-    <string name="wallpaper_workshop_shuffle">随机排列</string>
+    <string name="wallpaper_workshop_shuffle">随机重排图案</string>
     <string name="wallpaper_workshop_shuffle_description">随机调整图标位置</string>
     <string name="wallpaper_workshop_background">背景</string>
     <string name="wallpaper_workshop_texture">纹理</string>
@@ -3669,7 +3669,7 @@
     <string name="wallpaper_workshop_default_ink">默认图标颜色</string>
     <string name="wallpaper_workshop_icon_ink">%1$s的颜色</string>
     <string name="wallpaper_workshop_theme">主题</string>
-    <string name="wallpaper_workshop_custom">自定义</string>
+    <string name="wallpaper_workshop_custom">纯色</string>
     <string name="wallpaper_workshop_use_design_ink">使用设计的图标颜色</string>
     <string name="wallpaper_workshop_black">黑色</string>
     <string name="wallpaper_workshop_white">白色</string>
@@ -3693,7 +3693,7 @@
     <string name="wallpaper_workshop_invalid">请输入有效的名称，并至少选择一个可用的图标。</string>
     <string name="wallpaper_workshop_library_invalid">无法读取壁纸库。请还原有效的配置备份以恢复壁纸库。</string>
     <string name="wallpaper_workshop_too_large">壁纸库空间不足，无法保存此更改。</string>
-    <string name="wallpaper_workshop_conflict">此设计在你编辑期间已被修改或删除。请复制草稿，将其保存为新设计。</string>
+    <string name="wallpaper_workshop_conflict">你编辑时，此设计已被修改或删除。请保存副本以保留你的更改。</string>
     <string name="wallpaper_workshop_target_unavailable">此聊天已不可用。</string>
     <string name="wallpaper_workshop_saved_not_applied">已保存，但未应用。你可以重试。</string>
     <string name="wallpaper_workshop_svg_unreadable">无法读取所选的 SVG 文件。</string>

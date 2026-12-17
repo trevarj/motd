@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">デザインを読み込む</string>
+    <string name="wallpaper_file_export">デザインを書き出す</string>
+    <string name="wallpaper_file_share">デザインを共有</string>
+    <string name="wallpaper_file_invalid">有効な MOTD 壁紙デザイン（512 KiB 以下）を選択してください。</string>
+    <string name="wallpaper_file_unavailable">壁紙ファイルにアクセスできませんでした。</string>
+</resources>

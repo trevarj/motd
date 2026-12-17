@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Отмяна</string>
+    <string name="wallpaper_editor_save_copy">Запазване на копие</string>
+    <string name="wallpaper_editor_update_shared">Обновяване на споделения дизайн</string>
+    <string name="wallpaper_editor_apply_copy">При прилагане се запазва отделно копие. За да промените тапета във всички свързани разговори, обновете споделения дизайн.</string>
+    <string name="wallpaper_editor_leads">Основни мотиви</string>
+    <string name="wallpaper_editor_fillers">Допълващи мотиви</string>
+    <string name="wallpaper_editor_filler_density">Плътност на допълващите мотиви</string>
+    <string name="wallpaper_editor_lead_density_hint">Когато няма допълващи мотиви, по-високата плътност сближава основните мотиви.</string>
+    <string name="wallpaper_editor_airy">Разредено</string>
+    <string name="wallpaper_editor_balanced">Балансирано</string>
+    <string name="wallpaper_editor_dense">Плътно</string>
+    <string name="wallpaper_editor_rotation_only">Само завъртане</string>
+    <string name="wallpaper_editor_freestyle">Свободна подредба</string>
+    <string name="wallpaper_editor_line_thickness">Дебелина на линиите</string>
+    <string name="wallpaper_editor_scale_hint">Въведете процент като цяло число от %1$d до %2$d.</string>
+    <string name="wallpaper_editor_gradient">Градиент</string>
+    <string name="wallpaper_editor_gradient_stop">Цветова точка %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Добавяне на точка</string>
+    <string name="wallpaper_editor_gradient_remove">Премахване на цветова точка %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Позиция на точката</string>
+    <string name="wallpaper_editor_gradient_angle">Ъгъл на градиента</string>
+    <string name="wallpaper_editor_gradient_reverse">Обръщане на посоката</string>
+    <string name="wallpaper_editor_gradient_shuffle">Разбъркване на цветовете</string>
+    <string name="wallpaper_editor_blend">Смесване с фона</string>
+    <string name="wallpaper_editor_intensity_hint">Интензитетът променя само мотивите, а не фона или текстурата.</string>
+</resources>

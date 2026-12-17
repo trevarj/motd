@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">미리보기</string>
+    <string name="wallpaper_proof_repeat">반복</string>
+    <string name="wallpaper_proof_compare">버전 비교</string>
+    <string name="wallpaper_proof_saved">저장된 버전</string>
+    <string name="wallpaper_proof_fit">3 × 3에 맞추기</string>
+    <string name="wallpaper_proof_phone">실제 크기</string>
+    <string name="wallpaper_proof_offset">타일 모서리 표시</string>
+    <string name="wallpaper_proof_guides">타일 경계선 표시</string>
+    <string name="wallpaper_proof_repeat_hint">무늬만 반복됩니다. 타일 모서리를 표시해 서로 어떻게 맞닿는지 확인하세요.</string>
+    <string name="wallpaper_proof_pending">미리보기 업데이트 중…</string>
+    <string name="wallpaper_proof_backing">일부 영역은 대비가 낮아 글자를 읽기 어렵습니다. 채팅에서는 이 영역의 메시지 배경을 불투명하게 표시하며 배경화면 색상은 그대로 유지합니다.</string>
+    <string name="wallpaper_proof_counts">배치 수</string>
+    <string name="wallpaper_proof_counts_hint">타일 하나당 개수입니다. 이음새 너머에 표시되는 사본은 제외합니다.</string>
+    <string name="wallpaper_proof_placements">주요 무늬: %1$d · 중간 크기 사본: %2$d · 채움 무늬: %3$d</string>
+    <string name="wallpaper_proof_import_hint">저장하거나 적용하기 전에 이 디자인을 검토하세요. 뒤로 가면 가져오기가 취소됩니다.</string>
+    <string name="wallpaper_proof_replace_photo_title">전체 배경화면 사진을 바꿀까요?</string>
+    <string name="wallpaper_proof_replace_photo_message">이 디자인을 적용하면 배경화면 사진의 비공개 사본이 삭제됩니다. 원본 사진이나 별도의 배경화면을 사용하는 채팅에는 영향을 주지 않습니다.</string>
+    <string name="wallpaper_proof_saved_not_applied">저장됨, 적용 안 됨</string>
+    <string name="wallpaper_proof_retry_apply">다시 적용</string>
+    <string name="wallpaper_proof_linked_chats">연결된 채팅</string>
+    <string name="wallpaper_proof_show_chats">연결된 모든 채팅 보기</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="other">복원 후 다시 연결되기를 기다리는 채팅 %d개가 포함되어 있습니다.</item>
+    </plurals>
+</resources>

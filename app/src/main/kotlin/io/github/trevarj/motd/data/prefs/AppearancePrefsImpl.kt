@@ -250,6 +250,13 @@ private fun Preferences.storedWallpaperRef(): WallpaperPatternRef? {
 }
 
 internal fun Preferences.storedWallpaper(): WallpaperSelection {
+    if (
+        WALLPAPER !in this && WALLPAPER_PATTERN_REF !in this && WALLPAPER_INTENSITY !in this &&
+        WALLPAPER_OUTLINE_COLOR !in this && WALLPAPER_IMAGE !in this &&
+        WALLPAPER_SCENIC_FOLLOW_SYSTEM !in this && WALLPAPER_SCENIC_ANIMATION !in this
+    ) {
+        return WallpaperStarters.factorySelection
+    }
     val preset = chatWallpaperPresetFromStored(this[WALLPAPER])
     return WallpaperSelection(
         preset = preset,

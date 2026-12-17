@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Gribouillis de discussion</string>
+    <string name="settings_wallpaper_motd_margin_notes">Gribouillis de cahier</string>
+    <string name="settings_wallpaper_arcade_dusk">Gribouillis d’arcade</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Врати</string>
+    <string name="wallpaper_editor_save_copy">Зачувај копија</string>
+    <string name="wallpaper_editor_update_shared">Ажурирај го споделениот дизајн</string>
+    <string name="wallpaper_editor_apply_copy">При примената се зачувува посебна копија. За да ја смениш тапетата во сите поврзани разговори, ажурирај го споделениот дизајн.</string>
+    <string name="wallpaper_editor_leads">Главни мотиви</string>
+    <string name="wallpaper_editor_fillers">Дополнителни мотиви</string>
+    <string name="wallpaper_editor_filler_density">Густина на дополнителните мотиви</string>
+    <string name="wallpaper_editor_lead_density_hint">Кога нема дополнителни мотиви, поголемата густина го намалува растојанието меѓу главните мотиви.</string>
+    <string name="wallpaper_editor_airy">Ретко</string>
+    <string name="wallpaper_editor_balanced">Урамнотежено</string>
+    <string name="wallpaper_editor_dense">Густо</string>
+    <string name="wallpaper_editor_rotation_only">Само вртење</string>
+    <string name="wallpaper_editor_freestyle">Слободен распоред</string>
+    <string name="wallpaper_editor_line_thickness">Дебелина на линијата</string>
+    <string name="wallpaper_editor_scale_hint">Внеси процент како цел број од %1$d до %2$d.</string>
+    <string name="wallpaper_editor_gradient">Градиент</string>
+    <string name="wallpaper_editor_gradient_stop">Точка на боја %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Додај точка</string>
+    <string name="wallpaper_editor_gradient_remove">Отстрани ја точката на боја %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Положба на точката</string>
+    <string name="wallpaper_editor_gradient_angle">Агол на градиентот</string>
+    <string name="wallpaper_editor_gradient_reverse">Смени ја насоката</string>
+    <string name="wallpaper_editor_gradient_shuffle">Измешај ги боите</string>
+    <string name="wallpaper_editor_blend">Спој со заднината</string>
+    <string name="wallpaper_editor_intensity_hint">Интензитетот ги менува само мотивите, а не заднината или текстурата.</string>
+</resources>

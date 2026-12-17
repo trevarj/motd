@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Voorbeeld</string>
+    <string name="wallpaper_proof_repeat">Herhaling</string>
+    <string name="wallpaper_proof_compare">Versies vergelijken</string>
+    <string name="wallpaper_proof_saved">Opgeslagen versie</string>
+    <string name="wallpaper_proof_fit">3 × 3 passend maken</string>
+    <string name="wallpaper_proof_phone">Ware grootte</string>
+    <string name="wallpaper_proof_offset">Tegelhoeken tonen</string>
+    <string name="wallpaper_proof_guides">Tegelranden tonen</string>
+    <string name="wallpaper_proof_repeat_hint">Alleen de motieven worden herhaald. Toon de hoeken van de tegels om te zien hoe ze op elkaar aansluiten.</string>
+    <string name="wallpaper_proof_pending">Voorbeeld wordt bijgewerkt…</string>
+    <string name="wallpaper_proof_backing">Op sommige plekken is er te weinig contrast om de tekst te lezen. Daar krijgen chatberichten een ondoorzichtige achtergrond en blijven de kleuren van je achtergrond ongewijzigd.</string>
+    <string name="wallpaper_proof_counts">Aantal geplaatste motieven</string>
+    <string name="wallpaper_proof_counts_hint">Aantallen per tegel, zonder de kopieën die over de naden vallen.</string>
+    <string name="wallpaper_proof_placements">Hoofdmotieven: %1$d · Middelgrote kopieën: %2$d · Vulmotieven: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Controleer dit ontwerp voordat je het opslaat of toepast. Met Terug annuleer je de import.</string>
+    <string name="wallpaper_proof_replace_photo_title">Algemene achtergrondfoto vervangen?</string>
+    <string name="wallpaper_proof_replace_photo_message">Als je dit ontwerp toepast, wordt de privékopie van je achtergrondfoto verwijderd. De originele foto en chats met een eigen achtergrond blijven ongewijzigd.</string>
+    <string name="wallpaper_proof_saved_not_applied">Opgeslagen, maar niet toegepast</string>
+    <string name="wallpaper_proof_retry_apply">Opnieuw toepassen</string>
+    <string name="wallpaper_proof_linked_chats">Gekoppelde chats</string>
+    <string name="wallpaper_proof_show_chats">Alle gekoppelde chats tonen</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Inclusief %d herstelde chat die wacht tot er weer verbinding is.</item>
+        <item quantity="other">Inclusief %d herstelde chats die wachten tot er weer verbinding is.</item>
+    </plurals>
+</resources>

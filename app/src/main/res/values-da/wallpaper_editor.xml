@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Fortryd</string>
+    <string name="wallpaper_editor_save_copy">Gem en kopi</string>
+    <string name="wallpaper_editor_update_shared">Opdater det fælles design</string>
+    <string name="wallpaper_editor_apply_copy">Når du anvender designet, gemmes en separat kopi. Opdater det fælles design for at ændre baggrunden i alle tilknyttede chats.</string>
+    <string name="wallpaper_editor_leads">Hovedmotiver</string>
+    <string name="wallpaper_editor_fillers">Fyldmotiver</string>
+    <string name="wallpaper_editor_filler_density">Fyldmotivernes tæthed</string>
+    <string name="wallpaper_editor_lead_density_hint">Uden fyldmotiver placeres hovedmotiverne tættere på hinanden, når du øger tætheden.</string>
+    <string name="wallpaper_editor_airy">Luftig</string>
+    <string name="wallpaper_editor_balanced">Afbalanceret</string>
+    <string name="wallpaper_editor_dense">Tæt</string>
+    <string name="wallpaper_editor_rotation_only">Kun rotation</string>
+    <string name="wallpaper_editor_freestyle">Fri placering</string>
+    <string name="wallpaper_editor_line_thickness">Stregtykkelse</string>
+    <string name="wallpaper_editor_scale_hint">Angiv procenten som et heltal fra %1$d til %2$d.</string>
+    <string name="wallpaper_editor_gradient">Farveforløb</string>
+    <string name="wallpaper_editor_gradient_stop">Farvestop %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Tilføj stop</string>
+    <string name="wallpaper_editor_gradient_remove">Fjern farvestop %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Stoppets placering</string>
+    <string name="wallpaper_editor_gradient_angle">Farveforløbets vinkel</string>
+    <string name="wallpaper_editor_gradient_reverse">Vend om</string>
+    <string name="wallpaper_editor_gradient_shuffle">Bland farverne</string>
+    <string name="wallpaper_editor_blend">Bland med baggrunden</string>
+    <string name="wallpaper_editor_intensity_hint">Intensiteten påvirker kun motiverne, ikke baggrunden eller teksturen.</string>
+</resources>

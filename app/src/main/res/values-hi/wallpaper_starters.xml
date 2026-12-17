@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">चैट के डूडल</string>
+    <string name="settings_wallpaper_motd_margin_notes">नोटबुक के डूडल</string>
+    <string name="settings_wallpaper_arcade_dusk">आर्केड गेम के डूडल</string>
+</resources>

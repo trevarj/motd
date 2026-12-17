@@ -610,11 +610,17 @@ flowchart TD
   not restart it. Confirmation still freshly validates the source, destination and connection.
 - Wallpaper Workshop keeps the design-name field mounted when the keyboard
   switches the editor to its compact layout, so typing retains focus.
+  Proof compares unsaved and saved artwork without writing preferences.
+  Undo keeps bounded recipe snapshots and referenced SVGs in its private staging area.
+  A standalone design file has one recipe and its required SVGs, never chat or photo data.
+  Incoming design bytes are validated off the main thread; only the delivery token enters
+  navigation. Explicit Save or Apply is required to persist a design.
 - Chat wallpaper fills the outer Scaffold's unpadded viewport, so header collapse
   and reexpansion cannot translate pattern tiles or resize a cropped image.
   Workshop layouts repeat at 512dp with seeded toroidal placement and a bounded
-  vector, geometry and ARGB tile cache. Matching ready tiles paint immediately;
-  background and intensity do not invalidate rasterized geometry or pigments.
+  vector, geometry and tile cache. Matching ready tiles paint immediately.
+  Backdrop gradients span the wallpaper viewport once, independent of the repeated ink.
+  Gradient stops, angle and intensity do not invalidate placement.
   Global selection and authored library share one DataStore transaction; canonical
   chat overrides and deferred portable identities are independent from placement in Room 53.
   Only validated outlines enter the renderer. Low pattern contrast uses the existing

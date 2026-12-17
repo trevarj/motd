@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Coretan obrolan</string>
+    <string name="settings_wallpaper_motd_margin_notes">Coretan buku catatan</string>
+    <string name="settings_wallpaper_arcade_dusk">Coretan gim arkade</string>
+</resources>

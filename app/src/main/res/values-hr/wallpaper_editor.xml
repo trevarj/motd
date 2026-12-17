@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Poništi</string>
+    <string name="wallpaper_editor_save_copy">Spremi kopiju</string>
+    <string name="wallpaper_editor_update_shared">Ažuriraj zajednički dizajn</string>
+    <string name="wallpaper_editor_apply_copy">Primjenom se sprema zasebna kopija. Da biste promijenili pozadinu u svim povezanim razgovorima, ažurirajte zajednički dizajn.</string>
+    <string name="wallpaper_editor_leads">Glavni motivi</string>
+    <string name="wallpaper_editor_fillers">Dopunski motivi</string>
+    <string name="wallpaper_editor_filler_density">Gustoća dopunskih motiva</string>
+    <string name="wallpaper_editor_lead_density_hint">Ako nema dopunskih motiva, veća gustoća smanjuje razmak između glavnih motiva.</string>
+    <string name="wallpaper_editor_airy">Prozračno</string>
+    <string name="wallpaper_editor_balanced">Uravnoteženo</string>
+    <string name="wallpaper_editor_dense">Gusto</string>
+    <string name="wallpaper_editor_rotation_only">Samo zakretanje</string>
+    <string name="wallpaper_editor_freestyle">Slobodan raspored</string>
+    <string name="wallpaper_editor_line_thickness">Debljina crte</string>
+    <string name="wallpaper_editor_scale_hint">Unesite postotak kao cijeli broj od %1$d do %2$d.</string>
+    <string name="wallpaper_editor_gradient">Gradijent</string>
+    <string name="wallpaper_editor_gradient_stop">Točka boje %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Dodaj točku</string>
+    <string name="wallpaper_editor_gradient_remove">Ukloni točku boje %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Položaj točke</string>
+    <string name="wallpaper_editor_gradient_angle">Kut gradijenta</string>
+    <string name="wallpaper_editor_gradient_reverse">Obrni smjer</string>
+    <string name="wallpaper_editor_gradient_shuffle">Izmiješaj boje</string>
+    <string name="wallpaper_editor_blend">Stopi s pozadinom</string>
+    <string name="wallpaper_editor_intensity_hint">Intenzitet utječe samo na motive, a ne na pozadinu ili teksturu.</string>
+</resources>

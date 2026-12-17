@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Deshacer</string>
+    <string name="wallpaper_editor_save_copy">Guardar una copia</string>
+    <string name="wallpaper_editor_update_shared">Actualizar el diseño compartido</string>
+    <string name="wallpaper_editor_apply_copy">Al aplicar el diseño, se guarda una copia independiente. Actualiza el diseño compartido para cambiar el fondo de todos los chats vinculados.</string>
+    <string name="wallpaper_editor_leads">Motivos principales</string>
+    <string name="wallpaper_editor_fillers">Motivos de relleno</string>
+    <string name="wallpaper_editor_filler_density">Densidad del relleno</string>
+    <string name="wallpaper_editor_lead_density_hint">Si no hay motivos de relleno, al aumentar la densidad se acercan los motivos principales.</string>
+    <string name="wallpaper_editor_airy">Espaciado</string>
+    <string name="wallpaper_editor_balanced">Equilibrado</string>
+    <string name="wallpaper_editor_dense">Denso</string>
+    <string name="wallpaper_editor_rotation_only">Solo rotación</string>
+    <string name="wallpaper_editor_freestyle">Distribución libre</string>
+    <string name="wallpaper_editor_line_thickness">Grosor del trazo</string>
+    <string name="wallpaper_editor_scale_hint">Introduce el porcentaje como un número entero entre %1$d y %2$d.</string>
+    <string name="wallpaper_editor_gradient">Degradado</string>
+    <string name="wallpaper_editor_gradient_stop">Punto de color %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Agregar punto</string>
+    <string name="wallpaper_editor_gradient_remove">Eliminar el punto de color %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Posición del punto</string>
+    <string name="wallpaper_editor_gradient_angle">Ángulo del degradado</string>
+    <string name="wallpaper_editor_gradient_reverse">Invertir</string>
+    <string name="wallpaper_editor_gradient_shuffle">Mezclar colores al azar</string>
+    <string name="wallpaper_editor_blend">Combinar con el fondo</string>
+    <string name="wallpaper_editor_intensity_hint">La intensidad solo afecta a los motivos, no al fondo ni a la textura.</string>
+</resources>

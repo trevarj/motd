@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Nhập thiết kế</string>
+    <string name="wallpaper_file_export">Xuất thiết kế</string>
+    <string name="wallpaper_file_share">Chia sẻ thiết kế</string>
+    <string name="wallpaper_file_invalid">Chọn một thiết kế hình nền MOTD hợp lệ (tối đa 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">Không thể truy cập tệp hình nền.</string>
+</resources>

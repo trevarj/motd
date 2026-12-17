@@ -3071,7 +3071,7 @@
     <string name="chatlist_invitation_failed_hint">Hindi nakasali. Puwede mong subukan muli o balewalain ang imbitasyon.</string>
     <string name="bouncer_network_preset">Preset ng network</string>
     <string name="channel_list_joining">Sumasali</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">Klasikong MOTD</string>
     <string name="settings_wallpaper_deep_space">Kalawakan</string>
     <string name="settings_wallpaper_retro_gaming">Mga Lumang Video Game</string>
     <string name="settings_wallpaper_radio_club">Samahan ng Radyo</string>
@@ -3674,7 +3674,7 @@
     <string name="wallpaper_workshop_new">Bagong disenyo</string>
     <string name="wallpaper_workshop_untitled">Wallpaper na walang pamagat</string>
     <string name="wallpaper_workshop_copy">Kopya ng %1$s</string>
-    <string name="wallpaper_workshop_add_to_start">Magdagdag ng mga icon para magsimula</string>
+    <string name="wallpaper_workshop_add_to_start">Magdagdag ng mga motif para magsimula</string>
     <string name="wallpaper_workshop_designs">Mga disenyo mo</string>
     <string name="wallpaper_workshop_no_designs">Lalabas dito ang mga naka-save na disenyo.</string>
     <string name="wallpaper_workshop_starters">Mga panimulang disenyo</string>
@@ -3684,10 +3684,10 @@
     <string name="wallpaper_workshop_apply_global">Ilapat sa lahat ng chat</string>
     <string name="wallpaper_workshop_preview">Preview</string>
     <string name="wallpaper_workshop_name">Pangalan ng disenyo</string>
-    <string name="wallpaper_workshop_icons">Mga icon</string>
+    <string name="wallpaper_workshop_icons">Mga motif</string>
     <string name="wallpaper_workshop_pattern">Pattern</string>
     <string name="wallpaper_workshop_color">Kulay</string>
-    <string name="wallpaper_workshop_add_icons">Magdagdag ng mga icon</string>
+    <string name="wallpaper_workshop_add_icons">Magdagdag ng mga motif</string>
     <string name="wallpaper_workshop_search">Maghanap ng mga icon</string>
     <string name="wallpaper_workshop_all">Lahat</string>
     <string name="wallpaper_workshop_category_motd">MOTD</string>
@@ -3729,7 +3729,7 @@
     <string name="wallpaper_workshop_fixed">Pare-pareho</string>
     <string name="wallpaper_workshop_variation">Iba-iba</string>
     <string name="wallpaper_workshop_frequency">Dalas</string>
-    <string name="wallpaper_workshop_shuffle">Paghalu-haluin</string>
+    <string name="wallpaper_workshop_shuffle">I-shuffle ang pattern</string>
     <string name="wallpaper_workshop_shuffle_description">Paghalu-haluin ang mga posisyon ng icon</string>
     <string name="wallpaper_workshop_background">Background</string>
     <string name="wallpaper_workshop_texture">Tekstura</string>
@@ -3742,7 +3742,7 @@
     <string name="wallpaper_workshop_default_ink">Default na tinta</string>
     <string name="wallpaper_workshop_icon_ink">Tinta ng %1$s</string>
     <string name="wallpaper_workshop_theme">Tema</string>
-    <string name="wallpaper_workshop_custom">Custom</string>
+    <string name="wallpaper_workshop_custom">Iisang kulay</string>
     <string name="wallpaper_workshop_use_design_ink">Gamitin ang tinta ng disenyo</string>
     <string name="wallpaper_workshop_black">Itim</string>
     <string name="wallpaper_workshop_white">Puti</string>
@@ -3767,7 +3767,7 @@
     <string name="wallpaper_workshop_invalid">Maglagay ng wastong pangalan at pumili ng kahit isang available na icon.</string>
     <string name="wallpaper_workshop_library_invalid">Hindi mabasa ang koleksyon ng wallpaper. Mag-restore ng wastong backup ng configuration para maibalik ito.</string>
     <string name="wallpaper_workshop_too_large">Walang sapat na espasyo sa koleksyon ng wallpaper para sa pagbabagong ito.</string>
-    <string name="wallpaper_workshop_conflict">Nagbago o na-delete ang disenyo habang ine-edit mo ito. Gumawa ng kopya ng draft para mapanatili ang gawa mo bilang bagong disenyo.</string>
+    <string name="wallpaper_workshop_conflict">Nagbago o na-delete ang disenyong ito habang ine-edit mo ito. Mag-save ng kopya para hindi mawala ang mga pagbabago mo.</string>
     <string name="wallpaper_workshop_target_unavailable">Hindi na available ang pag-uusap na ito.</string>
     <string name="wallpaper_workshop_saved_not_applied">Na-save pero hindi nailapat. Puwede mong subukang ilapat ulit.</string>
     <string name="wallpaper_workshop_svg_unreadable">Hindi mabasa ang napiling SVG file.</string>

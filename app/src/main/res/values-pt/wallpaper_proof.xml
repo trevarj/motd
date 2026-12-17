@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Pré-visualização</string>
+    <string name="wallpaper_proof_repeat">Repetição</string>
+    <string name="wallpaper_proof_compare">Comparar versões</string>
+    <string name="wallpaper_proof_saved">Versão guardada</string>
+    <string name="wallpaper_proof_fit">Ajustar grelha 3 × 3</string>
+    <string name="wallpaper_proof_phone">Tamanho real</string>
+    <string name="wallpaper_proof_offset">Mostrar cantos dos blocos</string>
+    <string name="wallpaper_proof_guides">Mostrar bordas dos blocos</string>
+    <string name="wallpaper_proof_repeat_hint">Apenas os motivos se repetem. Mostre os cantos dos blocos para ver como encaixam.</string>
+    <string name="wallpaper_proof_pending">A atualizar a prévia…</string>
+    <string name="wallpaper_proof_backing">Em algumas zonas, o contraste é insuficiente para ler o texto. Nessas zonas, as mensagens aparecem sobre um fundo opaco, sem alterar as cores do papel de parede.</string>
+    <string name="wallpaper_proof_counts">Número de motivos colocados</string>
+    <string name="wallpaper_proof_counts_hint">Contagem por bloco, sem incluir as cópias que atravessam as junções.</string>
+    <string name="wallpaper_proof_placements">Motivos principais: %1$d · Cópias médias: %2$d · Motivos de preenchimento: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Verifique o desenho antes de o guardar ou aplicar. Toque em Voltar para cancelar a importação.</string>
+    <string name="wallpaper_proof_replace_photo_title">Substituir a foto do papel de parede global?</string>
+    <string name="wallpaper_proof_replace_photo_message">Ao aplicar este desenho, a cópia privada da foto usada como papel de parede será removida. A foto original e as conversas com papel de parede próprio não serão afetadas.</string>
+    <string name="wallpaper_proof_saved_not_applied">Guardado, mas não aplicado</string>
+    <string name="wallpaper_proof_retry_apply">Tentar aplicar novamente</string>
+    <string name="wallpaper_proof_linked_chats">Conversas associadas</string>
+    <string name="wallpaper_proof_show_chats">Mostrar todas as conversas associadas</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Inclui %d conversa restaurada a aguardar a reposição da ligação.</item>
+        <item quantity="many">Inclui %d de conversas restauradas a aguardar a reposição da ligação.</item>
+        <item quantity="other">Inclui %d conversas restauradas a aguardar a reposição da ligação.</item>
+    </plurals>
+</resources>

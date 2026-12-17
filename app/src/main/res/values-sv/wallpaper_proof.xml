@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Förhandsgranskning</string>
+    <string name="wallpaper_proof_repeat">Upprepning</string>
+    <string name="wallpaper_proof_compare">Jämför versioner</string>
+    <string name="wallpaper_proof_saved">Sparad version</string>
+    <string name="wallpaper_proof_fit">Anpassa 3 × 3</string>
+    <string name="wallpaper_proof_phone">Verklig storlek</string>
+    <string name="wallpaper_proof_offset">Visa rutornas hörn</string>
+    <string name="wallpaper_proof_guides">Visa rutornas kanter</string>
+    <string name="wallpaper_proof_repeat_hint">Bara motiven upprepas. Visa rutornas hörn för att se hur de möts.</string>
+    <string name="wallpaper_proof_pending">Uppdaterar förhandsgranskningen…</string>
+    <string name="wallpaper_proof_backing">På vissa ställen är kontrasten för låg för att läsa texten. Där visas chattmeddelandena mot en ogenomskinlig bakgrund så att bakgrundsbildens färger inte ändras.</string>
+    <string name="wallpaper_proof_counts">Antal placerade motiv</string>
+    <string name="wallpaper_proof_counts_hint">Antal per ruta, utan kopior som sträcker sig över skarvarna.</string>
+    <string name="wallpaper_proof_placements">Huvudmotiv: %1$d · Mellanstora kopior: %2$d · Utfyllnadsmotiv: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Granska designen innan du sparar eller använder den. Tryck på Tillbaka för att avbryta importen.</string>
+    <string name="wallpaper_proof_replace_photo_title">Ersätta det gemensamma bakgrundsfotot?</string>
+    <string name="wallpaper_proof_replace_photo_message">När du använder den här designen tas den privata kopian av ditt bakgrundsfoto bort. Originalfotot och chattar med egen bakgrund påverkas inte.</string>
+    <string name="wallpaper_proof_saved_not_applied">Sparad, men inte tillämpad</string>
+    <string name="wallpaper_proof_retry_apply">Försök tillämpa igen</string>
+    <string name="wallpaper_proof_linked_chats">Länkade chattar</string>
+    <string name="wallpaper_proof_show_chats">Visa alla länkade chattar</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Här ingår %d återställd chatt som väntar på att ansluta igen.</item>
+        <item quantity="other">Här ingår %d återställda chattar som väntar på att ansluta igen.</item>
+    </plurals>
+</resources>

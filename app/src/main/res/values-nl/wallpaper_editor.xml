@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Ongedaan maken</string>
+    <string name="wallpaper_editor_save_copy">Kopie opslaan</string>
+    <string name="wallpaper_editor_update_shared">Gedeeld ontwerp bijwerken</string>
+    <string name="wallpaper_editor_apply_copy">Bij het toepassen wordt een aparte kopie opgeslagen. Werk het gedeelde ontwerp bij om de achtergrond in alle gekoppelde chats te wijzigen.</string>
+    <string name="wallpaper_editor_leads">Hoofdmotieven</string>
+    <string name="wallpaper_editor_fillers">Vulmotieven</string>
+    <string name="wallpaper_editor_filler_density">Dichtheid van vulmotieven</string>
+    <string name="wallpaper_editor_lead_density_hint">Zonder vulmotieven komen de hoofdmotieven dichter bij elkaar te staan als je de dichtheid verhoogt.</string>
+    <string name="wallpaper_editor_airy">Ruim</string>
+    <string name="wallpaper_editor_balanced">Evenwichtig</string>
+    <string name="wallpaper_editor_dense">Dicht</string>
+    <string name="wallpaper_editor_rotation_only">Alleen rotatie</string>
+    <string name="wallpaper_editor_freestyle">Vrije indeling</string>
+    <string name="wallpaper_editor_line_thickness">Lijndikte</string>
+    <string name="wallpaper_editor_scale_hint">Voer het percentage in als een geheel getal van %1$d tot en met %2$d.</string>
+    <string name="wallpaper_editor_gradient">Kleurverloop</string>
+    <string name="wallpaper_editor_gradient_stop">Kleurstop %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Stop toevoegen</string>
+    <string name="wallpaper_editor_gradient_remove">Kleurstop %1$d verwijderen</string>
+    <string name="wallpaper_editor_gradient_position">Positie van de stop</string>
+    <string name="wallpaper_editor_gradient_angle">Hoek van het kleurverloop</string>
+    <string name="wallpaper_editor_gradient_reverse">Omkeren</string>
+    <string name="wallpaper_editor_gradient_shuffle">Kleuren husselen</string>
+    <string name="wallpaper_editor_blend">Mengen met achtergrond</string>
+    <string name="wallpaper_editor_intensity_hint">De intensiteit heeft alleen invloed op de motieven, niet op de achtergrond of de textuur.</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Náhled</string>
+    <string name="wallpaper_proof_repeat">Opakování</string>
+    <string name="wallpaper_proof_compare">Porovnat verze</string>
+    <string name="wallpaper_proof_saved">Uložená verze</string>
+    <string name="wallpaper_proof_fit">Zobrazit celé 3 × 3</string>
+    <string name="wallpaper_proof_phone">Skutečná velikost</string>
+    <string name="wallpaper_proof_offset">Zobrazit rohy dlaždic</string>
+    <string name="wallpaper_proof_guides">Zobrazit okraje dlaždic</string>
+    <string name="wallpaper_proof_repeat_hint">Opakují se jen motivy. Zobrazte rohy dlaždic a zkontrolujte, jak na sebe navazují.</string>
+    <string name="wallpaper_proof_pending">Aktualizuje se náhled…</string>
+    <string name="wallpaper_proof_backing">Na některých místech není dostatečný kontrast pro čtení textu. Zprávy v chatu tam mají neprůhledné pozadí a barvy tapety se nemění.</string>
+    <string name="wallpaper_proof_counts">Počty umístěných motivů</string>
+    <string name="wallpaper_proof_counts_hint">Počty na jednu dlaždici bez kopií přesahujících přes spoje.</string>
+    <string name="wallpaper_proof_placements">Hlavní motivy: %1$d · Středně velké kopie: %2$d · Doplňkové motivy: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Před uložením nebo použitím si návrh prohlédněte. Tlačítkem Zpět import zrušíte.</string>
+    <string name="wallpaper_proof_replace_photo_title">Nahradit fotku společné tapety?</string>
+    <string name="wallpaper_proof_replace_photo_message">Použitím tohoto návrhu se smaže soukromá kopie fotky použité jako tapeta. Původní fotka ani chaty s vlastní tapetou se nezmění.</string>
+    <string name="wallpaper_proof_saved_not_applied">Uloženo, ale nepoužito</string>
+    <string name="wallpaper_proof_retry_apply">Zkusit použít znovu</string>
+    <string name="wallpaper_proof_linked_chats">Propojené chaty</string>
+    <string name="wallpaper_proof_show_chats">Zobrazit všechny propojené chaty</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Patří sem i %d obnovený chat, který čeká na opětovné připojení.</item>
+        <item quantity="few">Patří sem i %d obnovené chaty, které čekají na opětovné připojení.</item>
+        <item quantity="many">Patří sem i %d obnoveného chatu čekajícího na opětovné připojení.</item>
+        <item quantity="other">Patří sem i %d obnovených chatů, které čekají na opětovné připojení.</item>
+    </plurals>
+</resources>

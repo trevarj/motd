@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Geri al</string>
+    <string name="wallpaper_editor_save_copy">Kopyasını kaydet</string>
+    <string name="wallpaper_editor_update_shared">Ortak tasarımı güncelle</string>
+    <string name="wallpaper_editor_apply_copy">Tasarımı uyguladığınızda ayrı bir kopyası kaydedilir. Bağlı tüm sohbetlerin arka planını değiştirmek için ortak tasarımı güncelleyin.</string>
+    <string name="wallpaper_editor_leads">Ana motifler</string>
+    <string name="wallpaper_editor_fillers">Dolgu motifleri</string>
+    <string name="wallpaper_editor_filler_density">Dolgu motiflerinin sıklığı</string>
+    <string name="wallpaper_editor_lead_density_hint">Dolgu motifi yoksa sıklığı artırdığınızda ana motifler birbirine yaklaşır.</string>
+    <string name="wallpaper_editor_airy">Seyrek</string>
+    <string name="wallpaper_editor_balanced">Dengeli</string>
+    <string name="wallpaper_editor_dense">Sık</string>
+    <string name="wallpaper_editor_rotation_only">Yalnızca döndürme</string>
+    <string name="wallpaper_editor_freestyle">Serbest yerleşim</string>
+    <string name="wallpaper_editor_line_thickness">Çizgi kalınlığı</string>
+    <string name="wallpaper_editor_scale_hint">Yüzde değerini %1$d ile %2$d arasında bir tam sayı olarak girin.</string>
+    <string name="wallpaper_editor_gradient">Renk geçişi</string>
+    <string name="wallpaper_editor_gradient_stop">%1$d. renk durağı</string>
+    <string name="wallpaper_editor_gradient_add">Durak ekle</string>
+    <string name="wallpaper_editor_gradient_remove">%1$d. renk durağını kaldır</string>
+    <string name="wallpaper_editor_gradient_position">Durağın konumu</string>
+    <string name="wallpaper_editor_gradient_angle">Renk geçişinin açısı</string>
+    <string name="wallpaper_editor_gradient_reverse">Tersine çevir</string>
+    <string name="wallpaper_editor_gradient_shuffle">Renkleri karıştır</string>
+    <string name="wallpaper_editor_blend">Arka planla harmanla</string>
+    <string name="wallpaper_editor_intensity_hint">Yoğunluk yalnızca motifleri etkiler, arka planı veya dokuyu değiştirmez.</string>
+</resources>

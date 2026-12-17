@@ -3072,7 +3072,7 @@
     <string name="chatlist_invitation_failed_hint">پیوستن ممکن نشد. می‌توانید دوباره تلاش کنید یا این دعوت را نادیده بگیرید.</string>
     <string name="bouncer_network_preset">شبکهٔ ازپیش‌تنظیم‌شده</string>
     <string name="channel_list_joining">در حال پیوستن</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">MOTD کلاسیک</string>
     <string name="settings_wallpaper_deep_space">اعماق فضا</string>
     <string name="settings_wallpaper_retro_gaming">بازی‌های قدیمی</string>
     <string name="settings_wallpaper_radio_club">باشگاه رادیو</string>
@@ -3674,7 +3674,7 @@
     <string name="wallpaper_workshop_new">طرح جدید</string>
     <string name="wallpaper_workshop_untitled">تصویر پس‌زمینهٔ بی‌نام</string>
     <string name="wallpaper_workshop_copy">نسخهٔ کپی %1$s</string>
-    <string name="wallpaper_workshop_add_to_start">برای شروع، نماد اضافه کنید</string>
+    <string name="wallpaper_workshop_add_to_start">برای شروع، نقش اضافه کنید</string>
     <string name="wallpaper_workshop_designs">طرح‌های شما</string>
     <string name="wallpaper_workshop_no_designs">طرح‌های ذخیره‌شده اینجا نمایش داده می‌شوند.</string>
     <string name="wallpaper_workshop_starters">طرح‌های آماده</string>
@@ -3684,10 +3684,10 @@
     <string name="wallpaper_workshop_apply_global">اعمال برای همهٔ گفتگوها</string>
     <string name="wallpaper_workshop_preview">پیش‌نمایش</string>
     <string name="wallpaper_workshop_name">نام طرح</string>
-    <string name="wallpaper_workshop_icons">نمادها</string>
+    <string name="wallpaper_workshop_icons">نقش‌ها</string>
     <string name="wallpaper_workshop_pattern">الگو</string>
     <string name="wallpaper_workshop_color">رنگ</string>
-    <string name="wallpaper_workshop_add_icons">افزودن نمادها</string>
+    <string name="wallpaper_workshop_add_icons">افزودن نقش‌ها</string>
     <string name="wallpaper_workshop_search">جستجوی نمادها</string>
     <string name="wallpaper_workshop_all">همه</string>
     <string name="wallpaper_workshop_category_motd">MOTD</string>
@@ -3729,7 +3729,7 @@
     <string name="wallpaper_workshop_fixed">ثابت</string>
     <string name="wallpaper_workshop_variation">تنوع</string>
     <string name="wallpaper_workshop_frequency">بسامد</string>
-    <string name="wallpaper_workshop_shuffle">درهم‌ریزی</string>
+    <string name="wallpaper_workshop_shuffle">چیدمان تصادفی الگو</string>
     <string name="wallpaper_workshop_shuffle_description">درهم‌ریزی جای نمادها</string>
     <string name="wallpaper_workshop_background">پس‌زمینه</string>
     <string name="wallpaper_workshop_texture">بافت</string>
@@ -3742,7 +3742,7 @@
     <string name="wallpaper_workshop_default_ink">رنگ پیش‌فرض نمادها</string>
     <string name="wallpaper_workshop_icon_ink">رنگ نماد %1$s</string>
     <string name="wallpaper_workshop_theme">پوسته</string>
-    <string name="wallpaper_workshop_custom">سفارشی</string>
+    <string name="wallpaper_workshop_custom">تک‌رنگ</string>
     <string name="wallpaper_workshop_use_design_ink">استفاده از رنگ نمادهای طرح</string>
     <string name="wallpaper_workshop_black">سیاه</string>
     <string name="wallpaper_workshop_white">سفید</string>
@@ -3767,7 +3767,7 @@
     <string name="wallpaper_workshop_invalid">نام معتبری وارد کنید و دست‌کم یک نماد موجود انتخاب کنید.</string>
     <string name="wallpaper_workshop_library_invalid">مجموعهٔ طرح‌های پس‌زمینه خوانده نشد. برای بازیابی، نسخهٔ پشتیبان معتبر پیکربندی را بازگردانید.</string>
     <string name="wallpaper_workshop_too_large">در مجموعهٔ طرح‌های پس‌زمینه فضای کافی برای این تغییر نیست.</string>
-    <string name="wallpaper_workshop_conflict">این طرح هنگام ویرایش شما تغییر کرده یا حذف شده است. پیش‌نویس را کپی کنید تا کارتان به‌عنوان طرحی جدید حفظ شود.</string>
+    <string name="wallpaper_workshop_conflict">در حین ویرایش، این طرح تغییر کرده یا حذف شده است. برای حفظ تغییراتتان، یک نسخهٔ کپی ذخیره کنید.</string>
     <string name="wallpaper_workshop_target_unavailable">این گفتگو دیگر در دسترس نیست.</string>
     <string name="wallpaper_workshop_saved_not_applied">ذخیره شد، اما اعمال نشد. می‌توانید دوباره برای اعمال آن تلاش کنید.</string>
     <string name="wallpaper_workshop_svg_unreadable">فایل SVG انتخاب‌شده خوانده نشد.</string>

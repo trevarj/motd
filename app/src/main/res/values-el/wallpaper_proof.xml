@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Προεπισκόπηση</string>
+    <string name="wallpaper_proof_repeat">Επανάληψη</string>
+    <string name="wallpaper_proof_compare">Σύγκριση εκδόσεων</string>
+    <string name="wallpaper_proof_saved">Αποθηκευμένη έκδοση</string>
+    <string name="wallpaper_proof_fit">Προσαρμογή 3 × 3</string>
+    <string name="wallpaper_proof_phone">Πραγματικό μέγεθος</string>
+    <string name="wallpaper_proof_offset">Εμφάνιση γωνιών πλακιδίων</string>
+    <string name="wallpaper_proof_guides">Εμφάνιση ορίων πλακιδίων</string>
+    <string name="wallpaper_proof_repeat_hint">Επαναλαμβάνονται μόνο τα μοτίβα. Εμφανίστε τις γωνίες των πλακιδίων για να δείτε πώς ενώνονται.</string>
+    <string name="wallpaper_proof_pending">Ενημέρωση προεπισκόπησης…</string>
+    <string name="wallpaper_proof_backing">Σε ορισμένα σημεία η αντίθεση δεν αρκεί για να διαβάζεται το κείμενο. Εκεί η συνομιλία χρησιμοποιεί αδιαφανές φόντο για τα μηνύματα χωρίς να αλλάζει τα χρώματα της ταπετσαρίας σας.</string>
+    <string name="wallpaper_proof_counts">Πλήθος τοποθετήσεων</string>
+    <string name="wallpaper_proof_counts_hint">Αριθμοί ανά πλακίδιο, χωρίς τα αντίγραφα που εμφανίζονται πέρα από τις ενώσεις.</string>
+    <string name="wallpaper_proof_placements">Κύρια μοτίβα: %1$d · Μεσαία αντίγραφα: %2$d · Συμπληρωματικά μοτίβα: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Ελέγξτε το σχέδιο πριν το αποθηκεύσετε ή το εφαρμόσετε. Η επιστροφή ακυρώνει την εισαγωγή.</string>
+    <string name="wallpaper_proof_replace_photo_title">Αντικατάσταση φωτογραφίας κοινής ταπετσαρίας;</string>
+    <string name="wallpaper_proof_replace_photo_message">Αν εφαρμόσετε αυτό το σχέδιο, θα διαγραφεί το ιδιωτικό αντίγραφο της φωτογραφίας της ταπετσαρίας σας. Η αρχική φωτογραφία και οι συνομιλίες με δική τους ταπετσαρία δεν θα επηρεαστούν.</string>
+    <string name="wallpaper_proof_saved_not_applied">Αποθηκεύτηκε αλλά δεν εφαρμόστηκε</string>
+    <string name="wallpaper_proof_retry_apply">Νέα προσπάθεια εφαρμογής</string>
+    <string name="wallpaper_proof_linked_chats">Συνδεδεμένες συνομιλίες</string>
+    <string name="wallpaper_proof_show_chats">Εμφάνιση όλων των συνδεδεμένων συνομιλιών</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Περιλαμβάνεται %d συνομιλία που αποκαταστάθηκε και αναμένει επανασύνδεση.</item>
+        <item quantity="other">Περιλαμβάνονται %d συνομιλίες που αποκαταστάθηκαν και αναμένουν επανασύνδεση.</item>
+    </plurals>
+</resources>

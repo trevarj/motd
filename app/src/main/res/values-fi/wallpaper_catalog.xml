@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Retropelihalli</string>
+    <string name="wallpaper_workshop_category_household">Koti</string>
+    <string name="wallpaper_workshop_category_geometry">Geometria</string>
+    <string name="wallpaper_workshop_category_accents">Pienet yksityiskohdat</string>
+    <string name="wallpaper_workshop_category_selected">Valitut</string>
+    <string name="wallpaper_workshop_no_imports">Kuvakkeita ei ole vielä tuotu.</string>
+</resources>

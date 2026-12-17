@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Εισαγωγή σχεδίου</string>
+    <string name="wallpaper_file_export">Εξαγωγή σχεδίου</string>
+    <string name="wallpaper_file_share">Κοινοποίηση σχεδίου</string>
+    <string name="wallpaper_file_invalid">Επιλέξτε ένα έγκυρο σχέδιο ταπετσαρίας MOTD (έως 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">Δεν ήταν δυνατή η πρόσβαση στο αρχείο ταπετσαρίας.</string>
+</resources>

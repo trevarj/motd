@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">استيراد تصميم</string>
+    <string name="wallpaper_file_export">تصدير التصميم</string>
+    <string name="wallpaper_file_share">مشاركة التصميم</string>
+    <string name="wallpaper_file_invalid">اختر تصميم خلفية صالحًا لتطبيق MOTD بحجم لا يتجاوز 512 KiB.</string>
+    <string name="wallpaper_file_unavailable">تعذّر الوصول إلى ملف الخلفية.</string>
+</resources>

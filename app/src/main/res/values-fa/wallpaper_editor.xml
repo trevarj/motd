@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">واگرد</string>
+    <string name="wallpaper_editor_save_copy">ذخیرهٔ نسخهٔ کپی</string>
+    <string name="wallpaper_editor_update_shared">به‌روزرسانی طرح مشترک</string>
+    <string name="wallpaper_editor_apply_copy">با اعمال تغییرات، نسخه‌ای جداگانه ذخیره می‌شود. برای تغییر پس‌زمینهٔ همهٔ گفتگوهای مرتبط، طرح مشترک را به‌روز کنید.</string>
+    <string name="wallpaper_editor_leads">نقش‌های اصلی</string>
+    <string name="wallpaper_editor_fillers">نقش‌های پرکننده</string>
+    <string name="wallpaper_editor_filler_density">تراکم نقش‌های پرکننده</string>
+    <string name="wallpaper_editor_lead_density_hint">اگر نقش پرکننده‌ای نباشد، با افزایش تراکم، نقش‌های اصلی به هم نزدیک‌تر می‌شوند.</string>
+    <string name="wallpaper_editor_airy">خلوت</string>
+    <string name="wallpaper_editor_balanced">متعادل</string>
+    <string name="wallpaper_editor_dense">متراکم</string>
+    <string name="wallpaper_editor_rotation_only">فقط چرخش</string>
+    <string name="wallpaper_editor_freestyle">چیدمان آزاد</string>
+    <string name="wallpaper_editor_line_thickness">ضخامت خطوط</string>
+    <string name="wallpaper_editor_scale_hint">درصد را به‌صورت عدد صحیح از %1$d تا %2$d وارد کنید.</string>
+    <string name="wallpaper_editor_gradient">گرادیان</string>
+    <string name="wallpaper_editor_gradient_stop">نقطهٔ رنگ %1$d</string>
+    <string name="wallpaper_editor_gradient_add">افزودن نقطه</string>
+    <string name="wallpaper_editor_gradient_remove">حذف نقطهٔ رنگ %1$d</string>
+    <string name="wallpaper_editor_gradient_position">موقعیت نقطه</string>
+    <string name="wallpaper_editor_gradient_angle">زاویهٔ گرادیان</string>
+    <string name="wallpaper_editor_gradient_reverse">معکوس کردن</string>
+    <string name="wallpaper_editor_gradient_shuffle">درهم‌ریزی رنگ‌ها</string>
+    <string name="wallpaper_editor_blend">ترکیب با پس‌زمینه</string>
+    <string name="wallpaper_editor_intensity_hint">تغییر شدت فقط روی نقش‌ها تأثیر می‌گذارد، نه روی پس‌زمینه یا بافت.</string>
+</resources>

@@ -165,6 +165,22 @@ internal object WallpaperSvg {
         }
 }
 
+/** Freestyle's pen is calibrated to the first authored stroke, not the output pixel density. */
+internal fun WallpaperGlyph.withStrokeWeight(
+    percent: Int,
+    freestyleBinDp: Int? = null,
+): WallpaperGlyph {
+    require(percent in MIN_WALLPAPER_STROKE_WEIGHT..MAX_WALLPAPER_STROKE_WEIGHT)
+    val correction =
+        if (freestyleBinDp == null) {
+            1.0
+        } else {
+            val pen = (0.98 + 0.014 * freestyleBinDp) * maxOf(width, height) * 0.83
+            (pen / (freestyleBinDp * baseStrokeWidth)).coerceAtMost(1.0)
+        }
+    return restroke(percent, correction)
+}
+
 /** Validated stroke outlines in original viewBox units, with the origin normalized to (0, 0). */
 internal class WallpaperGlyph private constructor(
     val width: Float,
@@ -172,18 +188,49 @@ internal class WallpaperGlyph private constructor(
     /** Conservative radius of clipped stroke ink about the viewport center, in viewBox units. */
     val inkRadius: Double,
     private val content: SvgDrawing,
-    collisionOutlineAllowed: Boolean,
+    private val strokes: List<SvgDrawing.Stroke>,
+    private val outlines: List<Path>,
+    private val collisionOutlineAllowed: Boolean,
+    private val source: WallpaperGlyph? = null,
 ) {
+    internal val baseStrokeWidth: Double get() = strokes.first().style.strokeWidth
+
     private val collisionOutline: Path? by lazy(LazyThreadSafetyMode.NONE) {
-        if (!collisionOutlineAllowed) {
-            null
-        } else {
-            val viewport = Path().apply { addRect(0f, 0f, width, height, Path.Direction.CW) }
-            val outline = Path()
-            outline.takeIf {
-                content.unionOutline(outline) && outline.op(viewport, Path.Op.INTERSECT) && !outline.isEmpty
+        if (!collisionOutlineAllowed) return@lazy null
+        val outline = Path()
+        // Each stroke is filled independently; adding contours could cancel mirrored ink.
+        for (stroke in outlines) {
+            if (outline.isEmpty) {
+                outline.set(stroke)
+            } else if (!outline.op(stroke, Path.Op.UNION)) {
+                return@lazy null
             }
         }
+        val viewport = Path().apply { addRect(0f, 0f, width, height, Path.Direction.CW) }
+        outline.takeIf { outline.op(viewport, Path.Op.INTERSECT) && !outline.isEmpty }
+    }
+
+    internal fun restroke(
+        percent: Int,
+        correction: Double,
+    ): WallpaperGlyph {
+        val original = source ?: this
+        if (percent == 100 && correction == 1.0) return original
+        val geometry = SvgGeometry(width, height)
+        // The entire group tree and validated local paths are shared. Only the expanded
+        // outlines vary; serialize reads of their source paths across the tile workers.
+        val weighted =
+            synchronized(strokes) {
+                List(strokes.size) { index ->
+                    val stroke = strokes[index]
+                    val corrected = stroke.style.strokeWidth * correction
+                    // Quantize the Freestyle pen before applying the slider. Imported SVGs
+                    // can use units so small that rounding would erase a stroke entirely.
+                    val nib = if (correction < 1.0 && corrected >= 0.0625) (corrected * 8).roundToInt() / 8.0 else corrected
+                    geometry.outline(stroke, (nib * percent / 100).toFloat())
+                }
+            }
+        return WallpaperGlyph(width, height, geometry.inkRadius, content, strokes, weighted, collisionOutlineAllowed, original)
     }
 
     // Android Path can memoize native bounds; a cached glyph may be drawn by both tile workers.
@@ -198,7 +245,7 @@ internal class WallpaperGlyph private constructor(
             if (!canvas.clipRect(0f, 0f, width, height)) return
             paint.style = Paint.Style.FILL
             paint.isAntiAlias = true
-            content.draw(canvas, ink, paint)
+            content.draw(canvas, ink, paint, outlines)
         } finally {
             canvas.restoreToCount(save)
         }
@@ -229,6 +276,8 @@ internal class WallpaperGlyph private constructor(
                     decoder.height,
                     decoder.inkRadius,
                     content,
+                    decoder.strokes,
+                    decoder.outlines,
                     collisionOutlineAllowed = decoder.segmentCount <= MAX_COLLISION_SEGMENTS,
                 )
             } catch (error: XmlPullParserException) {
@@ -248,28 +297,24 @@ private sealed interface SvgDrawing {
         canvas: Canvas,
         ink: Int,
         paint: Paint,
+        outlines: List<Path>,
     )
 
-    fun unionOutline(destination: Path): Boolean
-
     class Stroke(
-        private val outline: Path,
+        private val index: Int,
+        val path: Path,
+        val transform: Matrix,
+        val style: SvgStyle,
         private val alpha: Int,
     ) : SvgDrawing {
         override fun draw(
             canvas: Canvas,
             ink: Int,
             paint: Paint,
+            outlines: List<Path>,
         ) {
             paint.color = (ink and 0x00FFFFFF) or ((((ink ushr 24) * alpha + 127) / 255) shl 24)
-            canvas.drawPath(outline, paint)
-        }
-
-        override fun unionOutline(destination: Path): Boolean {
-            // Each stroke is filled independently; adding contours could cancel mirrored ink.
-            if (!destination.isEmpty) return destination.op(outline, Path.Op.UNION)
-            destination.set(outline)
-            return true
+            canvas.drawPath(outlines[index], paint)
         }
     }
 
@@ -281,16 +326,12 @@ private sealed interface SvgDrawing {
             canvas: Canvas,
             ink: Int,
             paint: Paint,
+            outlines: List<Path>,
         ) {
             // SVG opacity composites a group once, including where its child strokes overlap.
             val layer = if (alpha < 255) canvas.saveLayerAlpha(null, alpha) else -1
-            for (node in nodes) node.draw(canvas, ink, paint)
+            for (node in nodes) node.draw(canvas, ink, paint, outlines)
             if (layer >= 0) canvas.restoreToCount(layer)
-        }
-
-        override fun unionOutline(destination: Path): Boolean {
-            for (node in nodes) if (!node.unionOutline(destination)) return false
-            return true
         }
     }
 }
@@ -302,20 +343,17 @@ private class SvgDecoder(
         private set
     var height = 0f
         private set
-    var inkRadius = 0.0
-        private set
+    private lateinit var geometry: SvgGeometry
+    val inkRadius: Double get() = geometry.inkRadius
+    val strokes = ArrayList<SvgDrawing.Stroke>()
+    val outlines = ArrayList<Path>()
     private var namespace = ""
     private var shapeCount = 0
     var segmentCount = 0
         private set
     private var hasVisibleStroke = false
-    private val bounds = RectF()
     private val matrixValues = FloatArray(9)
     private val viewport = Path()
-    private val scratch = Path()
-    private val diagonal = Matrix().apply { setRotate(45f) }
-    private val diagonalBounds = RectF()
-    private val strokePaint = Paint().apply { style = Paint.Style.STROKE }
 
     fun read(): SvgDrawing {
         while (parser.nextToken() != XmlPullParser.START_TAG) {
@@ -336,6 +374,7 @@ private class SvgDecoder(
         width = viewBox?.get(2) ?: declaredWidth ?: fail()
         height = viewBox?.get(3) ?: declaredHeight ?: fail()
         svgRequire(width >= 1 && height >= 1)
+        geometry = SvgGeometry(width, height)
         viewport.addRect(0f, 0f, width, height, Path.Direction.CW)
         val normalize = Matrix().apply { setTranslate(-x, -y) }
         val root = readElement(attributes, SvgStyle(), normalize, 1f, true)
@@ -557,23 +596,62 @@ private class SvgDecoder(
         opacity: Float,
     ): SvgDrawing? {
         if (path.isEmpty) return null
-        checkTransformedBounds(path, matrix, scratch, checkLocal = true)
+        geometry.checkSource(path, matrix)
         if (!isLine && fillVisible && style.fillAlpha > 0 && style.fillOpacity > 0) fail(WallpaperSvgError.NOT_OUTLINE)
         val alpha = (style.strokeAlpha * style.strokeOpacity * opacity * 255).roundToInt()
-        if (style.strokeWidth <= 0 || alpha == 0 || parentOpacity == 0f) return null
-        strokePaint.strokeWidth = style.strokeWidth
-        strokePaint.strokeCap = style.lineCap
-        strokePaint.strokeJoin = style.lineJoin
-        strokePaint.strokeMiter = style.miterLimit
+        val width = style.strokeWidth.toFloat()
+        if (width <= 0 || alpha == 0 || parentOpacity == 0f) return null
+        val stroke = SvgDrawing.Stroke(strokes.size, path, matrix, style, alpha)
+        val outline = geometry.outline(stroke, width)
+        if (outline.isEmpty) return null
+        if (!hasVisibleStroke) hasVisibleStroke = geometry.intersects(outline, viewport)
+        strokes.add(stroke)
+        outlines.add(outline)
+        return stroke
+    }
+}
+
+/** Expand in local coordinates, then transform and measure the ink in the normalized viewport. */
+private class SvgGeometry(
+    private val width: Float,
+    private val height: Float,
+) {
+    var inkRadius = 0.0
+        private set
+    private val bounds = RectF()
+    private val scratch = Path()
+    private val diagonal = Matrix().apply { setRotate(45f) }
+    private val diagonalBounds = RectF()
+    private val strokePaint = Paint().apply { style = Paint.Style.STROKE }
+
+    fun checkSource(
+        path: Path,
+        matrix: Matrix,
+    ) = checkTransformedBounds(path, matrix, scratch, checkLocal = true)
+
+    fun intersects(
+        outline: Path,
+        viewport: Path,
+    ): Boolean {
+        svgRequire(scratch.op(outline, viewport, Path.Op.INTERSECT))
+        return !scratch.isEmpty
+    }
+
+    fun outline(
+        stroke: SvgDrawing.Stroke,
+        strokeWidth: Float,
+    ): Path {
+        strokePaint.strokeWidth = strokeWidth
+        strokePaint.strokeCap = stroke.style.lineCap
+        strokePaint.strokeJoin = stroke.style.lineJoin
+        strokePaint.strokeMiter = stroke.style.miterLimit
         val outline = Path()
-        if (!strokePaint.getFillPath(path, outline) || outline.isEmpty) return null
-        checkTransformedBounds(outline, matrix, outline)
-        includeInInkRadius(outline)
-        if (!hasVisibleStroke) {
-            svgRequire(scratch.op(outline, viewport, Path.Op.INTERSECT))
-            hasVisibleStroke = !scratch.isEmpty
+        if (!strokePaint.getFillPath(stroke.path, outline)) outline.reset()
+        if (!outline.isEmpty) {
+            checkTransformedBounds(outline, stroke.transform, outline)
+            includeInInkRadius(outline)
         }
-        return SvgDrawing.Stroke(outline, alpha)
+        return outline
     }
 
     @Suppress("DEPRECATION") // computeBounds(RectF, Boolean) is available at minSdk.
@@ -630,7 +708,7 @@ private data class SvgStyle(
     val fillOpacity: Float = 1f,
     val strokeAlpha: Float = 0f,
     val strokeOpacity: Float = 1f,
-    val strokeWidth: Float = 1f,
+    val strokeWidth: Double = 1.0,
     val lineCap: Paint.Cap = Paint.Cap.BUTT,
     val lineJoin: Paint.Join = Paint.Join.MITER,
     val miterLimit: Float = 4f,
@@ -642,7 +720,7 @@ private data class SvgStyle(
             fillOpacity = property("fill-opacity")?.let(::opacity) ?: fillOpacity,
             strokeAlpha = property("stroke")?.let(::pigmentAlpha) ?: strokeAlpha,
             strokeOpacity = property("stroke-opacity")?.let(::opacity) ?: strokeOpacity,
-            strokeWidth = property("stroke-width")?.let { length(it).also { width -> svgRequire(width >= 0) } } ?: strokeWidth,
+            strokeWidth = property("stroke-width")?.let { preciseLength(it).also { width -> svgRequire(width >= 0) } } ?: strokeWidth,
             lineCap =
                 when (property("stroke-linecap")) {
                     null -> lineCap
@@ -898,7 +976,7 @@ private class NumberList(
         }
         val token = NUMBER.matchAt(source, offset) ?: fail()
         offset = token.range.last + 1
-        return numericCoordinate(token.value)
+        return numericCoordinate(token.value).toFloat()
     }
 
     fun all(
@@ -924,15 +1002,17 @@ private class NumberList(
 
 private fun coordinate(value: String): Float = coordinateToken(value.trim(Char::svgSpace))
 
-private fun coordinateToken(token: String): Float {
+private fun coordinateToken(token: String): Float = preciseCoordinateToken(token).toFloat()
+
+private fun preciseCoordinateToken(token: String): Double {
     svgRequire(NUMBER.matches(token))
     return numericCoordinate(token)
 }
 
-private fun numericCoordinate(token: String): Float {
+private fun numericCoordinate(token: String): Double {
     val number = token.toDoubleOrNull() ?: fail()
     svgRequire(abs(number) <= MAX_COORDINATE)
-    return number.toFloat()
+    return number
 }
 
 private fun checkedCoordinate(value: Float): Float {
@@ -947,7 +1027,9 @@ private fun checkCoordinates(rect: RectF) {
     checkedCoordinate(rect.bottom)
 }
 
-private fun length(value: String): Float = coordinateToken(value.trim(Char::svgSpace).removeSuffix("px"))
+private fun length(value: String): Float = preciseLength(value).toFloat()
+
+private fun preciseLength(value: String): Double = preciseCoordinateToken(value.trim(Char::svgSpace).removeSuffix("px"))
 
 private fun opacity(value: String): Float {
     val token = value.trim(Char::svgSpace)

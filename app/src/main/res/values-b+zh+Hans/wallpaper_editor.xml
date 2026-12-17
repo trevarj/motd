@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">撤销</string>
+    <string name="wallpaper_editor_save_copy">保存副本</string>
+    <string name="wallpaper_editor_update_shared">更新共享设计</string>
+    <string name="wallpaper_editor_apply_copy">应用时会单独保存一份副本。要更改所有关联聊天的壁纸，请更新共享设计。</string>
+    <string name="wallpaper_editor_leads">主要图形</string>
+    <string name="wallpaper_editor_fillers">填充图形</string>
+    <string name="wallpaper_editor_filler_density">填充图形密度</string>
+    <string name="wallpaper_editor_lead_density_hint">没有填充图形时，提高密度会缩小主要图形之间的间距。</string>
+    <string name="wallpaper_editor_airy">疏朗</string>
+    <string name="wallpaper_editor_balanced">均衡</string>
+    <string name="wallpaper_editor_dense">密集</string>
+    <string name="wallpaper_editor_rotation_only">仅旋转</string>
+    <string name="wallpaper_editor_freestyle">自由布局</string>
+    <string name="wallpaper_editor_line_thickness">线条粗细</string>
+    <string name="wallpaper_editor_scale_hint">请输入 %1$d 到 %2$d 之间的整数作为百分比。</string>
+    <string name="wallpaper_editor_gradient">渐变</string>
+    <string name="wallpaper_editor_gradient_stop">色标 %1$d</string>
+    <string name="wallpaper_editor_gradient_add">添加色标</string>
+    <string name="wallpaper_editor_gradient_remove">移除色标 %1$d</string>
+    <string name="wallpaper_editor_gradient_position">色标位置</string>
+    <string name="wallpaper_editor_gradient_angle">渐变角度</string>
+    <string name="wallpaper_editor_gradient_reverse">反转</string>
+    <string name="wallpaper_editor_gradient_shuffle">随机重排颜色</string>
+    <string name="wallpaper_editor_blend">与背景混合</string>
+    <string name="wallpaper_editor_intensity_hint">调整强度只会影响图形，不会改变背景或纹理。</string>
+</resources>

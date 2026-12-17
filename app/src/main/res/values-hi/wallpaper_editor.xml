@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">बदलाव वापस लें</string>
+    <string name="wallpaper_editor_save_copy">कॉपी सेव करें</string>
+    <string name="wallpaper_editor_update_shared">साझा डिज़ाइन अपडेट करें</string>
+    <string name="wallpaper_editor_apply_copy">लागू करने पर एक अलग कॉपी सेव होती है। इससे जुड़ी सभी चैट का वॉलपेपर बदलने के लिए साझा डिज़ाइन अपडेट करें।</string>
+    <string name="wallpaper_editor_leads">मुख्य आकृतियाँ</string>
+    <string name="wallpaper_editor_fillers">खाली जगह भरने वाली आकृतियाँ</string>
+    <string name="wallpaper_editor_filler_density">खाली जगह भरने वाली आकृतियों का घनत्व</string>
+    <string name="wallpaper_editor_lead_density_hint">अगर खाली जगह भरने वाली आकृतियाँ नहीं हैं, तो घनत्व बढ़ाने पर मुख्य आकृतियाँ एक-दूसरे के करीब आ जाती हैं।</string>
+    <string name="wallpaper_editor_airy">खुला-खुला</string>
+    <string name="wallpaper_editor_balanced">संतुलित</string>
+    <string name="wallpaper_editor_dense">घना</string>
+    <string name="wallpaper_editor_rotation_only">सिर्फ़ घुमाव</string>
+    <string name="wallpaper_editor_freestyle">मुक्त लेआउट</string>
+    <string name="wallpaper_editor_line_thickness">रेखा की मोटाई</string>
+    <string name="wallpaper_editor_scale_hint">प्रतिशत के लिए %1$d से %2$d तक की कोई पूर्ण संख्या डालें।</string>
+    <string name="wallpaper_editor_gradient">ग्रेडिएंट</string>
+    <string name="wallpaper_editor_gradient_stop">रंग का स्टॉप %1$d</string>
+    <string name="wallpaper_editor_gradient_add">स्टॉप जोड़ें</string>
+    <string name="wallpaper_editor_gradient_remove">रंग का स्टॉप %1$d हटाएँ</string>
+    <string name="wallpaper_editor_gradient_position">स्टॉप की जगह</string>
+    <string name="wallpaper_editor_gradient_angle">ग्रेडिएंट का कोण</string>
+    <string name="wallpaper_editor_gradient_reverse">क्रम उलटें</string>
+    <string name="wallpaper_editor_gradient_shuffle">रंगों में फेरबदल करें</string>
+    <string name="wallpaper_editor_blend">बैकग्राउंड में मिलाएँ</string>
+    <string name="wallpaper_editor_intensity_hint">तीव्रता बदलने से सिर्फ़ आकृतियों पर असर पड़ता है, बैकग्राउंड या बनावट पर नहीं।</string>
+</resources>

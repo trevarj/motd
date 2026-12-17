@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">레트로 오락실</string>
+    <string name="wallpaper_workshop_category_household">생활용품</string>
+    <string name="wallpaper_workshop_category_geometry">기하학 무늬</string>
+    <string name="wallpaper_workshop_category_accents">작은 장식</string>
+    <string name="wallpaper_workshop_category_selected">선택한 항목</string>
+    <string name="wallpaper_workshop_no_imports">아직 가져온 아이콘이 없습니다.</string>
+</resources>

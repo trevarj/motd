@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">ตัวอย่าง</string>
+    <string name="wallpaper_proof_repeat">แสดงซ้ำ</string>
+    <string name="wallpaper_proof_compare">เปรียบเทียบเวอร์ชัน</string>
+    <string name="wallpaper_proof_saved">เวอร์ชันที่บันทึกไว้</string>
+    <string name="wallpaper_proof_fit">แสดง 3 × 3 ให้พอดี</string>
+    <string name="wallpaper_proof_phone">ขนาดจริง</string>
+    <string name="wallpaper_proof_offset">แสดงมุมของแผ่นลาย</string>
+    <string name="wallpaper_proof_guides">แสดงขอบของแผ่นลาย</string>
+    <string name="wallpaper_proof_repeat_hint">เฉพาะลายเท่านั้นที่แสดงซ้ำ แสดงมุมของแผ่นลายเพื่อดูว่ามุมต่าง ๆ ต่อกันอย่างไร</string>
+    <string name="wallpaper_proof_pending">กำลังอัปเดตตัวอย่าง…</string>
+    <string name="wallpaper_proof_backing">บางบริเวณมีคอนทราสต์ต่ำเกินกว่าจะอ่านข้อความได้ชัด แชทจึงใช้พื้นหลังข้อความแบบทึบในบริเวณนั้นโดยไม่เปลี่ยนสีวอลเปเปอร์ของคุณ</string>
+    <string name="wallpaper_proof_counts">จำนวนลายที่วาง</string>
+    <string name="wallpaper_proof_counts_hint">จำนวนต่อหนึ่งแผ่น ไม่นับสำเนาที่แสดงข้ามรอยต่อ</string>
+    <string name="wallpaper_proof_placements">ลายหลัก: %1$d · สำเนาขนาดกลาง: %2$d · ลายเสริม: %3$d</string>
+    <string name="wallpaper_proof_import_hint">ตรวจดูดีไซน์นี้ก่อนบันทึกหรือนำไปใช้ หากย้อนกลับ ระบบจะยกเลิกการนำเข้า</string>
+    <string name="wallpaper_proof_replace_photo_title">เปลี่ยนรูปวอลเปเปอร์เริ่มต้นไหม?</string>
+    <string name="wallpaper_proof_replace_photo_message">เมื่อนำดีไซน์นี้ไปใช้ ระบบจะลบสำเนาส่วนตัวของรูปวอลเปเปอร์ โดยไม่กระทบรูปต้นฉบับหรือแชทที่ตั้งวอลเปเปอร์ไว้ต่างหาก</string>
+    <string name="wallpaper_proof_saved_not_applied">บันทึกแล้ว แต่ยังไม่ได้ใช้</string>
+    <string name="wallpaper_proof_retry_apply">ลองนำไปใช้อีกครั้ง</string>
+    <string name="wallpaper_proof_linked_chats">แชทที่เชื่อมโยง</string>
+    <string name="wallpaper_proof_show_chats">แสดงแชทที่เชื่อมโยงทั้งหมด</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="other">รวมแชทที่กู้คืนมาแล้วและกำลังรอเชื่อมต่ออีกครั้ง %d แชท</item>
+    </plurals>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Retró játékterem</string>
+    <string name="wallpaper_workshop_category_household">Háztartás</string>
+    <string name="wallpaper_workshop_category_geometry">Geometria</string>
+    <string name="wallpaper_workshop_category_accents">Apró díszek</string>
+    <string name="wallpaper_workshop_category_selected">Kijelöltek</string>
+    <string name="wallpaper_workshop_no_imports">Még nincsenek importált ikonok.</string>
+</resources>

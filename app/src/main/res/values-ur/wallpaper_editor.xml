@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">واپس لیں</string>
+    <string name="wallpaper_editor_save_copy">نقل محفوظ کریں</string>
+    <string name="wallpaper_editor_update_shared">مشترکہ ڈیزائن اپ ڈیٹ کریں</string>
+    <string name="wallpaper_editor_apply_copy">لاگو کرنے پر ایک الگ نقل محفوظ ہو جاتی ہے۔ منسلک تمام گفتگوؤں کا وال پیپر بدلنے کے لیے مشترکہ ڈیزائن اپ ڈیٹ کریں۔</string>
+    <string name="wallpaper_editor_leads">مرکزی نقوش</string>
+    <string name="wallpaper_editor_fillers">خلا پُر کرنے والے نقوش</string>
+    <string name="wallpaper_editor_filler_density">خلا پُر کرنے والے نقوش کی کثافت</string>
+    <string name="wallpaper_editor_lead_density_hint">اگر خلا پُر کرنے والے نقوش نہ ہوں تو کثافت بڑھانے سے مرکزی نقوش ایک دوسرے کے قریب آ جاتے ہیں۔</string>
+    <string name="wallpaper_editor_airy">کشادہ</string>
+    <string name="wallpaper_editor_balanced">متوازن</string>
+    <string name="wallpaper_editor_dense">گھنا</string>
+    <string name="wallpaper_editor_rotation_only">صرف گھماؤ</string>
+    <string name="wallpaper_editor_freestyle">آزاد ترتیب</string>
+    <string name="wallpaper_editor_line_thickness">لکیر کی موٹائی</string>
+    <string name="wallpaper_editor_scale_hint">فیصد کے لیے %1$d سے %2$d تک کوئی صحیح عدد درج کریں۔</string>
+    <string name="wallpaper_editor_gradient">گریڈیئنٹ</string>
+    <string name="wallpaper_editor_gradient_stop">رنگ کا نقطہ %1$d</string>
+    <string name="wallpaper_editor_gradient_add">نقطہ شامل کریں</string>
+    <string name="wallpaper_editor_gradient_remove">رنگ کا نقطہ %1$d ہٹائیں</string>
+    <string name="wallpaper_editor_gradient_position">نقطے کی جگہ</string>
+    <string name="wallpaper_editor_gradient_angle">گریڈیئنٹ کا زاویہ</string>
+    <string name="wallpaper_editor_gradient_reverse">ترتیب الٹیں</string>
+    <string name="wallpaper_editor_gradient_shuffle">رنگوں کی ترتیب بدلیں</string>
+    <string name="wallpaper_editor_blend">پس منظر میں ملائیں</string>
+    <string name="wallpaper_editor_intensity_hint">شدت بدلنے سے صرف نقوش بدلتے ہیں، پس منظر یا بناوٹ نہیں۔</string>
+</resources>

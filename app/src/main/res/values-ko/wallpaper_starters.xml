@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">채팅 낙서</string>
+    <string name="settings_wallpaper_motd_margin_notes">공책 낙서</string>
+    <string name="settings_wallpaper_arcade_dusk">오락실 낙서</string>
+</resources>

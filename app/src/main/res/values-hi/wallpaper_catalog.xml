@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">रेट्रो आर्केड</string>
+    <string name="wallpaper_workshop_category_household">घरेलू सामान</string>
+    <string name="wallpaper_workshop_category_geometry">ज्यामिति</string>
+    <string name="wallpaper_workshop_category_accents">छोटी सजावट</string>
+    <string name="wallpaper_workshop_category_selected">चुने गए</string>
+    <string name="wallpaper_workshop_no_imports">अभी तक कोई आइकन इंपोर्ट नहीं किया गया है।</string>
+</resources>

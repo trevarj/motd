@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Előnézet</string>
+    <string name="wallpaper_proof_repeat">Ismétlődés</string>
+    <string name="wallpaper_proof_compare">Verziók összehasonlítása</string>
+    <string name="wallpaper_proof_saved">Mentett verzió</string>
+    <string name="wallpaper_proof_fit">3 × 3 csempe méretre igazítása</string>
+    <string name="wallpaper_proof_phone">Tényleges méret</string>
+    <string name="wallpaper_proof_offset">Csempesarkok mutatása</string>
+    <string name="wallpaper_proof_guides">Csempeszélek mutatása</string>
+    <string name="wallpaper_proof_repeat_hint">Csak a motívumok ismétlődnek. Jelenítsd meg a csempék sarkait, hogy lásd, hogyan illeszkednek egymáshoz.</string>
+    <string name="wallpaper_proof_pending">Előnézet frissítése…</string>
+    <string name="wallpaper_proof_backing">Néhány helyen túl kicsi a kontraszt a szöveg olvasásához. Itt az üzenetek átlátszatlan hátteret kapnak, a háttérképed színei pedig változatlanok maradnak.</string>
+    <string name="wallpaper_proof_counts">Elhelyezett motívumok száma</string>
+    <string name="wallpaper_proof_counts_hint">Csempénkénti darabszám az illesztéseken átnyúló másolatok nélkül.</string>
+    <string name="wallpaper_proof_placements">Főmotívumok: %1$d · Közepes méretű másolatok: %2$d · Kitöltőmotívumok: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Mentés vagy alkalmazás előtt nézd át a tervet. A Vissza gombbal megszakíthatod az importálást.</string>
+    <string name="wallpaper_proof_replace_photo_title">Lecseréled az általános háttérfotót?</string>
+    <string name="wallpaper_proof_replace_photo_message">A terv alkalmazásakor törlődik a háttérképként használt fotó privát másolata. Az eredeti fotó és a saját háttérképet használó beszélgetések változatlanok maradnak.</string>
+    <string name="wallpaper_proof_saved_not_applied">Mentve, de nincs alkalmazva</string>
+    <string name="wallpaper_proof_retry_apply">Alkalmazás újra</string>
+    <string name="wallpaper_proof_linked_chats">Kapcsolódó beszélgetések</string>
+    <string name="wallpaper_proof_show_chats">Az összes kapcsolódó beszélgetés megjelenítése</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Ebből %d visszaállított beszélgetés vár újracsatlakozásra.</item>
+        <item quantity="other">Ebből %d visszaállított beszélgetés vár újracsatlakozásra.</item>
+    </plurals>
+</resources>

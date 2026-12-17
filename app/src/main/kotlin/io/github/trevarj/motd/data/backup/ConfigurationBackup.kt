@@ -25,7 +25,6 @@ import io.github.trevarj.motd.data.prefs.ChatSoundPrefs
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
 import io.github.trevarj.motd.data.prefs.ContentPreviewPrefs
-import io.github.trevarj.motd.data.prefs.DEFAULT_WALLPAPER_INTENSITY
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
 import io.github.trevarj.motd.data.prefs.FoolPreferences
 import io.github.trevarj.motd.data.prefs.InstalledPalette
@@ -482,7 +481,7 @@ class ConfigurationBackupRepositoryImpl
             val selected = appearance.wallpaper.copy(localImageName = null)
             val wallpaper =
                 if (selected.patternRef != null && (selected.preset != ChatWallpaperPreset.PATTERN || !selected.patternRef.isValidIn(library))) {
-                    selected.copy(patternRef = null, intensity = DEFAULT_WALLPAPER_INTENSITY, outlineColor = null)
+                    selected.withDefaultPattern()
                 } else {
                     selected
                 }
@@ -870,9 +869,11 @@ class ConfigurationBackupRepositoryImpl
             require((library == null) == (assignments == null))
             if (library != null) encodeWallpaperLibrary(library)
             payload.settings.appearance?.wallpaper?.let { wallpaper ->
+                // The raw tree requires a library for explicit refs. Older archives with no
+                // wallpaper field at all inherit the built-in factory selection during decode.
                 require(
                     wallpaper.patternRef == null ||
-                        (library != null && wallpaper.preset == ChatWallpaperPreset.PATTERN && wallpaper.patternRef.isValidIn(library)),
+                        (wallpaper.preset == ChatWallpaperPreset.PATTERN && wallpaper.patternRef.isValidIn(library)),
                 ) { "Backup contains an invalid global wallpaper reference." }
             }
             require(assignments.orEmpty().size <= MAX_CHAT_WALLPAPER_ASSIGNMENTS) { "Too many chat wallpaper assignments in backup." }

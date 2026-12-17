@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">復原</string>
+    <string name="wallpaper_editor_save_copy">儲存副本</string>
+    <string name="wallpaper_editor_update_shared">更新共用設計</string>
+    <string name="wallpaper_editor_apply_copy">套用時會另外儲存一份副本。如要變更所有關聯聊天室的桌布，請更新共用設計。</string>
+    <string name="wallpaper_editor_leads">主要圖形</string>
+    <string name="wallpaper_editor_fillers">填充圖形</string>
+    <string name="wallpaper_editor_filler_density">填充圖形密度</string>
+    <string name="wallpaper_editor_lead_density_hint">沒有填充圖形時，提高密度會縮小主要圖形之間的間距。</string>
+    <string name="wallpaper_editor_airy">寬鬆</string>
+    <string name="wallpaper_editor_balanced">均衡</string>
+    <string name="wallpaper_editor_dense">密集</string>
+    <string name="wallpaper_editor_rotation_only">僅旋轉</string>
+    <string name="wallpaper_editor_freestyle">自由排列</string>
+    <string name="wallpaper_editor_line_thickness">線條粗細</string>
+    <string name="wallpaper_editor_scale_hint">請輸入 %1$d 到 %2$d 之間的整數作為百分比。</string>
+    <string name="wallpaper_editor_gradient">漸層</string>
+    <string name="wallpaper_editor_gradient_stop">色標 %1$d</string>
+    <string name="wallpaper_editor_gradient_add">新增色標</string>
+    <string name="wallpaper_editor_gradient_remove">移除色標 %1$d</string>
+    <string name="wallpaper_editor_gradient_position">色標位置</string>
+    <string name="wallpaper_editor_gradient_angle">漸層角度</string>
+    <string name="wallpaper_editor_gradient_reverse">反轉</string>
+    <string name="wallpaper_editor_gradient_shuffle">隨機重排顏色</string>
+    <string name="wallpaper_editor_blend">與背景混合</string>
+    <string name="wallpaper_editor_intensity_hint">調整強度只會影響圖形，不會變更背景或紋理。</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Визуализация</string>
+    <string name="wallpaper_proof_repeat">Повторение</string>
+    <string name="wallpaper_proof_compare">Сравняване на версиите</string>
+    <string name="wallpaper_proof_saved">Запазена версия</string>
+    <string name="wallpaper_proof_fit">Побиране на 3 × 3</string>
+    <string name="wallpaper_proof_phone">Реален размер</string>
+    <string name="wallpaper_proof_offset">Покажи ъглите на плочките</string>
+    <string name="wallpaper_proof_guides">Покажи ръбовете на плочките</string>
+    <string name="wallpaper_proof_repeat_hint">Повтарят се само мотивите. Покажете ъглите на плочките, за да видите как се събират.</string>
+    <string name="wallpaper_proof_pending">Визуализацията се обновява…</string>
+    <string name="wallpaper_proof_backing">На места контрастът е твърде нисък за четене. В тези участъци чатът показва съобщенията на плътен фон, без да променя цветовете на тапета.</string>
+    <string name="wallpaper_proof_counts">Брой разположени мотиви</string>
+    <string name="wallpaper_proof_counts_hint">Брой в една плочка, без копията от другата страна на сглобките.</string>
+    <string name="wallpaper_proof_placements">Основни мотиви: %1$d · Средни копия: %2$d · Допълващи мотиви: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Прегледайте дизайна, преди да го запазите или приложите. С „Назад“ отменяте импортирането.</string>
+    <string name="wallpaper_proof_replace_photo_title">Да се замени ли снимката за глобалния тапет?</string>
+    <string name="wallpaper_proof_replace_photo_message">При прилагане на този дизайн се премахва личното копие на снимката за тапета. Оригиналната снимка и разговорите със собствен тапет няма да се променят.</string>
+    <string name="wallpaper_proof_saved_not_applied">Запазено, но не е приложено</string>
+    <string name="wallpaper_proof_retry_apply">Нов опит за прилагане</string>
+    <string name="wallpaper_proof_linked_chats">Свързани разговори</string>
+    <string name="wallpaper_proof_show_chats">Показване на всички свързани разговори</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Включен е %d възстановен разговор, който чака повторно свързване.</item>
+        <item quantity="other">Включени са %d възстановени разговора, които чакат повторно свързване.</item>
+    </plurals>
+</resources>

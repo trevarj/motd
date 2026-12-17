@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">تراجع</string>
+    <string name="wallpaper_editor_save_copy">حفظ نسخة</string>
+    <string name="wallpaper_editor_update_shared">تحديث التصميم المشترك</string>
+    <string name="wallpaper_editor_apply_copy">عند التطبيق، تُحفظ نسخة منفصلة. حدّث التصميم المشترك لتغيير الخلفية في كل المحادثات المرتبطة به.</string>
+    <string name="wallpaper_editor_leads">زخارف رئيسية</string>
+    <string name="wallpaper_editor_fillers">زخارف لملء الفراغات</string>
+    <string name="wallpaper_editor_filler_density">كثافة زخارف ملء الفراغات</string>
+    <string name="wallpaper_editor_lead_density_hint">في غياب زخارف ملء الفراغات، تؤدي زيادة الكثافة إلى تقارب الزخارف الرئيسية.</string>
+    <string name="wallpaper_editor_airy">متباعد</string>
+    <string name="wallpaper_editor_balanced">متوازن</string>
+    <string name="wallpaper_editor_dense">كثيف</string>
+    <string name="wallpaper_editor_rotation_only">التدوير فقط</string>
+    <string name="wallpaper_editor_freestyle">توزيع حر</string>
+    <string name="wallpaper_editor_line_thickness">سُمك الخطوط</string>
+    <string name="wallpaper_editor_scale_hint">أدخِل النسبة المئوية كعدد صحيح من %1$d إلى %2$d.</string>
+    <string name="wallpaper_editor_gradient">تدرّج لوني</string>
+    <string name="wallpaper_editor_gradient_stop">نقطة اللون %1$d</string>
+    <string name="wallpaper_editor_gradient_add">إضافة نقطة لون</string>
+    <string name="wallpaper_editor_gradient_remove">إزالة نقطة اللون %1$d</string>
+    <string name="wallpaper_editor_gradient_position">موضع نقطة اللون</string>
+    <string name="wallpaper_editor_gradient_angle">زاوية التدرّج</string>
+    <string name="wallpaper_editor_gradient_reverse">عكس التدرّج</string>
+    <string name="wallpaper_editor_gradient_shuffle">خلط الألوان</string>
+    <string name="wallpaper_editor_blend">دمج مع الخلفية</string>
+    <string name="wallpaper_editor_intensity_hint">تؤثر الشدة في الزخارف فقط، ولا تغيّر الخلفية أو الملمس.</string>
+</resources>

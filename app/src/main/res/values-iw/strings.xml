@@ -3129,7 +3129,7 @@
     <string name="chatlist_invitation_failed_hint">לא ניתן היה להצטרף. אפשר לנסות שוב או להתעלם מההזמנה.</string>
     <string name="bouncer_network_preset">רשת מוגדרת מראש</string>
     <string name="channel_list_joining">מתבצעת הצטרפות</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">MOTD קלאסי</string>
     <string name="settings_wallpaper_deep_space">מעמקי החלל</string>
     <string name="settings_wallpaper_retro_gaming">משחקי רטרו</string>
     <string name="settings_wallpaper_radio_club">מועדון רדיו</string>
@@ -3746,7 +3746,7 @@
     <string name="wallpaper_workshop_new">עיצוב חדש</string>
     <string name="wallpaper_workshop_untitled">טפט ללא שם</string>
     <string name="wallpaper_workshop_copy">עותק של %1$s</string>
-    <string name="wallpaper_workshop_add_to_start">כדי להתחיל, יש להוסיף סמלים</string>
+    <string name="wallpaper_workshop_add_to_start">כדי להתחיל, יש להוסיף עיטורים</string>
     <string name="wallpaper_workshop_designs">העיצובים שלך</string>
     <string name="wallpaper_workshop_no_designs">עיצובים שיישמרו יופיעו כאן.</string>
     <string name="wallpaper_workshop_starters">תבניות להתחלה</string>
@@ -3756,10 +3756,10 @@
     <string name="wallpaper_workshop_apply_global">החלה על כל השיחות</string>
     <string name="wallpaper_workshop_preview">תצוגה מקדימה</string>
     <string name="wallpaper_workshop_name">שם העיצוב</string>
-    <string name="wallpaper_workshop_icons">סמלים</string>
+    <string name="wallpaper_workshop_icons">עיטורים</string>
     <string name="wallpaper_workshop_pattern">דוגמה חוזרת</string>
     <string name="wallpaper_workshop_color">צבע</string>
-    <string name="wallpaper_workshop_add_icons">הוספת סמלים</string>
+    <string name="wallpaper_workshop_add_icons">הוספת עיטורים</string>
     <string name="wallpaper_workshop_search">חיפוש סמלים</string>
     <string name="wallpaper_workshop_all">הכול</string>
     <string name="wallpaper_workshop_category_motd">MOTD</string>
@@ -3802,7 +3802,7 @@
     <string name="wallpaper_workshop_fixed">קבוע</string>
     <string name="wallpaper_workshop_variation">גיוון</string>
     <string name="wallpaper_workshop_frequency">תדירות</string>
-    <string name="wallpaper_workshop_shuffle">ערבוב</string>
+    <string name="wallpaper_workshop_shuffle">סידור אקראי של העיטורים</string>
     <string name="wallpaper_workshop_shuffle_description">ערבוב מיקומי הסמלים</string>
     <string name="wallpaper_workshop_background">רקע</string>
     <string name="wallpaper_workshop_texture">מרקם</string>
@@ -3815,7 +3815,7 @@
     <string name="wallpaper_workshop_default_ink">צבע קו כברירת מחדל</string>
     <string name="wallpaper_workshop_icon_ink">צבע הקו של %1$s</string>
     <string name="wallpaper_workshop_theme">ערכת עיצוב</string>
-    <string name="wallpaper_workshop_custom">מותאם אישית</string>
+    <string name="wallpaper_workshop_custom">צבע אחיד</string>
     <string name="wallpaper_workshop_use_design_ink">שימוש בצבע הקו של העיצוב</string>
     <string name="wallpaper_workshop_black">שחור</string>
     <string name="wallpaper_workshop_white">לבן</string>
@@ -3841,7 +3841,7 @@
     <string name="wallpaper_workshop_invalid">יש להזין שם תקין ולבחור לפחות סמל זמין אחד.</string>
     <string name="wallpaper_workshop_library_invalid">לא ניתן היה לקרוא את ספריית הטפטים. אפשר לשחזר אותה מגיבוי תצורה תקין.</string>
     <string name="wallpaper_workshop_too_large">אין מספיק מקום בספריית הטפטים לשינוי הזה.</string>
-    <string name="wallpaper_workshop_conflict">העיצוב השתנה או נמחק בזמן העריכה. אפשר לשכפל את הטיוטה כדי לשמור את העבודה כעיצוב חדש.</string>
+    <string name="wallpaper_workshop_conflict">העיצוב הזה השתנה או נמחק בזמן העריכה. כדי לא לאבד את השינויים, יש לשמור עותק.</string>
     <string name="wallpaper_workshop_target_unavailable">השיחה הזו אינה זמינה עוד.</string>
     <string name="wallpaper_workshop_saved_not_applied">העיצוב נשמר אך לא הוחל. אפשר לנסות להחיל אותו שוב.</string>
     <string name="wallpaper_workshop_svg_unreadable">לא ניתן היה לקרוא את קובץ ה־SVG שנבחר.</string>

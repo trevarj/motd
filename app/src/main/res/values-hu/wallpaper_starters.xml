@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Csevegős firkák</string>
+    <string name="settings_wallpaper_motd_margin_notes">Füzetbeli firkák</string>
+    <string name="settings_wallpaper_arcade_dusk">Játéktermi firkák</string>
+</resources>

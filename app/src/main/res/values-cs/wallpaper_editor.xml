@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Zpět</string>
+    <string name="wallpaper_editor_save_copy">Uložit kopii</string>
+    <string name="wallpaper_editor_update_shared">Aktualizovat sdílený návrh</string>
+    <string name="wallpaper_editor_apply_copy">Při použití se uloží samostatná kopie. Chcete-li změnit tapetu ve všech propojených chatech, aktualizujte sdílený návrh.</string>
+    <string name="wallpaper_editor_leads">Hlavní motivy</string>
+    <string name="wallpaper_editor_fillers">Doplňkové motivy</string>
+    <string name="wallpaper_editor_filler_density">Hustota doplňkových motivů</string>
+    <string name="wallpaper_editor_lead_density_hint">Bez doplňkových motivů se při vyšší hustotě hlavní motivy umístí blíž k sobě.</string>
+    <string name="wallpaper_editor_airy">Vzdušné</string>
+    <string name="wallpaper_editor_balanced">Vyvážené</string>
+    <string name="wallpaper_editor_dense">Husté</string>
+    <string name="wallpaper_editor_rotation_only">Pouze otočení</string>
+    <string name="wallpaper_editor_freestyle">Volné rozložení</string>
+    <string name="wallpaper_editor_line_thickness">Tloušťka čáry</string>
+    <string name="wallpaper_editor_scale_hint">Zadejte procenta jako celé číslo od %1$d do %2$d.</string>
+    <string name="wallpaper_editor_gradient">Barevný přechod</string>
+    <string name="wallpaper_editor_gradient_stop">Barevný bod %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Přidat bod</string>
+    <string name="wallpaper_editor_gradient_remove">Odebrat barevný bod %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Poloha bodu</string>
+    <string name="wallpaper_editor_gradient_angle">Úhel přechodu</string>
+    <string name="wallpaper_editor_gradient_reverse">Obrátit</string>
+    <string name="wallpaper_editor_gradient_shuffle">Promíchat barvy</string>
+    <string name="wallpaper_editor_blend">Prolnout s pozadím</string>
+    <string name="wallpaper_editor_intensity_hint">Intenzita ovlivňuje jen motivy, ne pozadí ani texturu.</string>
+</resources>

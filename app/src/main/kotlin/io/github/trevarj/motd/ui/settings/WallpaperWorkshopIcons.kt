@@ -1,8 +1,10 @@
 package io.github.trevarj.motd.ui.settings
 
+import android.content.res.Resources
 import android.graphics.Paint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,14 +23,19 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -49,7 +56,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -66,17 +75,89 @@ import io.github.trevarj.motd.data.prefs.MAX_WALLPAPER_ICONS
 import io.github.trevarj.motd.data.prefs.MAX_WALLPAPER_SCALE
 import io.github.trevarj.motd.data.prefs.MIN_WALLPAPER_SCALE
 import io.github.trevarj.motd.data.prefs.WallpaperCatalogCategory
+import io.github.trevarj.motd.data.prefs.WallpaperCatalogEntry
 import io.github.trevarj.motd.data.prefs.WallpaperGlyph
 import io.github.trevarj.motd.data.prefs.WallpaperPatternIcon
 import io.github.trevarj.motd.ui.chat.loadWallpaperGlyph
 import io.github.trevarj.motd.ui.chat.wallpaperColorHex
 import java.io.IOException
+import java.text.Collator
+import java.util.Locale
+import kotlin.math.sqrt
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
 private val svgMimeTypes = arrayOf("image/svg+xml", "application/xml", "text/xml", "application/octet-stream")
+private val catalogSeparators = Regex("""[\p{P}\p{Z}\s]+""")
+
+private fun String.catalogKey(): String = settingsSearchKey(Locale.ROOT).replace(catalogSeparators, " ").trim()
+
+/** Search normalized display metadata only, never provider paths, SVG markup or import hashes. */
+internal class WorkshopIconLibrary(
+    bundled: List<WallpaperCatalogEntry>,
+    imports: List<ImportedWallpaperIcon>,
+    resources: Resources,
+) {
+    class Item(
+        val id: String,
+        val name: String,
+        val imported: ImportedWallpaperIcon?,
+        keywords: String,
+    ) {
+        val searchKey = "$name $keywords".catalogKey()
+    }
+
+    val labels = WallpaperCatalogCategory.entries.associateWith { resources.getString(categoryLabel(it)) }
+
+    private val categories =
+        WallpaperCatalogCategory.entries
+            .filterNot { it == WallpaperCatalogCategory.SELECTED || it == WallpaperCatalogCategory.IMPORTS }
+            .sortedWith(compareBy(Collator.getInstance(resources.configuration.locales[0] ?: Locale.ROOT)) { labels.getValue(it) })
+
+    val filters = listOf(WallpaperCatalogCategory.SELECTED, WallpaperCatalogCategory.IMPORTS) + categories
+
+    private val sections =
+        buildMap<WallpaperCatalogCategory, List<Item>> {
+            val groups = bundled.groupBy { it.category }
+            for (category in categories) {
+                val group = groups[category] ?: continue
+                val keywords = "${category.label} ${labels.getValue(category)}"
+                put(
+                    category,
+                    group.map { entry ->
+                        Item(entry.id, entry.name, null, "$keywords ${entry.id} ${entry.aliases.joinToString(" ")}")
+                    },
+                )
+            }
+            if (imports.isNotEmpty()) {
+                val category = WallpaperCatalogCategory.IMPORTS
+                val keywords = "${category.label} ${labels.getValue(category)}"
+                put(category, imports.map { Item(it.id, it.name, it, keywords) })
+            }
+        }
+
+    fun search(picker: WallpaperWorkshopIconPicker): Map<WallpaperCatalogCategory, List<Item>> {
+        val category = picker.category
+        val selected = category == WallpaperCatalogCategory.SELECTED
+        val query = picker.query.catalogKey()
+        if (query.isEmpty() && !selected) {
+            return if (category == null) sections else sections.filterKeys { it == category }
+        }
+        val terms = if (query.isEmpty()) emptyList() else query.split(' ')
+        return buildMap {
+            for ((section, items) in sections) {
+                if (category != null && !selected && category != section) continue
+                val matches =
+                    items.filter { item ->
+                        (!selected || item.id in picker.selectedIds) && terms.all { it in item.searchKey }
+                    }
+                if (matches.isNotEmpty()) put(section, matches)
+            }
+        }
+    }
+}
 
 @Composable
 internal fun workshopIconName(
@@ -98,18 +179,13 @@ internal fun WorkshopIconPicker(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) viewModel.importSvg(uri)
         }
-    val catalog =
-        remember(state.entries, picker.query, picker.category) {
-            state.entries.filter { (picker.category == null || it.category == picker.category) && it.matches(picker.query) }
+    val resources = LocalResources.current
+    val library =
+        remember(state.entries, state.imports, resources, LocalConfiguration.current.locales) {
+            WorkshopIconLibrary(state.entries, state.imports, resources)
         }
-    val imports =
-        remember(state.imports, picker.query, picker.category) {
-            if (picker.category == null || picker.category == WallpaperCatalogCategory.IMPORTS) {
-                state.imports.filter { it.name.contains(picker.query.trim(), ignoreCase = true) }
-            } else {
-                emptyList()
-            }
-        }
+    val selection = picker.selectedIds.takeIf { picker.category == WallpaperCatalogCategory.SELECTED }
+    val sections = remember(library, picker.category, picker.query, selection) { library.search(picker) }
     val full = picker.selectedIds.size >= MAX_WALLPAPER_ICONS
     ModalBottomSheet(
         onDismissRequest = viewModel::cancelPicker,
@@ -117,14 +193,16 @@ internal fun WorkshopIconPicker(
         modifier = Modifier.testTag("wallpaper_icon_picker"),
     ) {
         val grid = rememberLazyGridState()
+        val categoryScroll = rememberScrollState()
+        val activeFilter = remember { BringIntoViewRequester() }
+        LaunchedEffect(picker.category) { activeFilter.bringIntoView() }
         LaunchedEffect(picker.category, picker.query) {
-            // Keep the search controls reachable and restart the filtered results at their first item.
-            if (grid.firstVisibleItemIndex > 0) grid.scrollToItem(0)
+            if (grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 0) grid.scrollToItem(0)
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(96.dp),
             state = grid,
-            modifier = Modifier.weight(1f, fill = false).testTag("wallpaper_icon_grid"),
+            modifier = Modifier.weight(1f).testTag("wallpaper_icon_grid"),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -136,6 +214,13 @@ internal fun WorkshopIconPicker(
                         value = picker.query,
                         onValueChange = viewModel::setPickerQuery,
                         label = { Text(stringResource(R.string.wallpaper_workshop_search)) },
+                        trailingIcon = {
+                            if (picker.query.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.setPickerQuery("") }, modifier = Modifier.testTag("wallpaper_icon_search_clear")) {
+                                    Icon(Icons.Filled.Close, stringResource(R.string.search_clear))
+                                }
+                            }
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("wallpaper_icon_search"),
                     )
@@ -143,17 +228,24 @@ internal fun WorkshopIconPicker(
                         Modifier
                             .fillMaxWidth()
                             .testTag("wallpaper_icon_categories")
-                            .horizontalScroll(rememberScrollState())
+                            .horizontalScroll(categoryScroll)
                             .selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        WorkshopChoiceChip(picker.category == null, stringResource(R.string.wallpaper_workshop_all), Modifier.testTag("wallpaper_category_all")) {
-                            viewModel.setPickerCategory(null)
-                        }
-                        for (category in WallpaperCatalogCategory.entries) {
-                            WorkshopChoiceChip(picker.category == category, categoryLabel(category), Modifier.testTag("wallpaper_category_${category.name.lowercase()}")) {
-                                viewModel.setPickerCategory(category)
-                            }
+                        WorkshopChoiceChip(
+                            picker.category == null,
+                            stringResource(R.string.wallpaper_workshop_all),
+                            Modifier.testTag("wallpaper_category_all"),
+                        ) { viewModel.setPickerCategory(null) }
+                        for (category in library.filters) {
+                            val selected = picker.category == category
+                            WorkshopChoiceChip(
+                                selected,
+                                library.labels.getValue(category),
+                                Modifier
+                                    .testTag("wallpaper_category_${category.name.lowercase()}")
+                                    .then(if (selected) Modifier.bringIntoViewRequester(activeFilter) else Modifier),
+                            ) { viewModel.setPickerCategory(category) }
                         }
                     }
                     OutlinedButton(
@@ -172,14 +264,32 @@ internal fun WorkshopIconPicker(
                     }
                 }
             }
-            items(catalog, key = { it.id }) { entry ->
-                WorkshopIconCell(entry.id, entry.name, null, entry.id in picker.selectedIds, !full, viewModel::togglePickerIcon)
+            for ((category, icons) in sections) {
+                item("section_${category.name}", span = { GridItemSpan(maxLineSpan) }) {
+                    WorkshopHeading(library.labels.getValue(category))
+                }
+                items(icons, key = { it.id }) { icon ->
+                    WorkshopIconCell(
+                        icon.id,
+                        icon.name,
+                        icon.imported,
+                        icon.id in picker.selectedIds,
+                        !full,
+                        viewModel::togglePickerIcon,
+                    )
+                }
             }
-            items(imports, key = { it.id }) { imported ->
-                WorkshopIconCell(imported.id, imported.name, imported, imported.id in picker.selectedIds, !full, viewModel::togglePickerIcon)
-            }
-            if (catalog.isEmpty() && imports.isEmpty()) {
-                item("empty", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.wallpaper_workshop_no_icons)) }
+            if (sections.isEmpty()) {
+                item("empty", span = { GridItemSpan(maxLineSpan) }) {
+                    val message =
+                        when {
+                            picker.query.isNotBlank() -> R.string.wallpaper_workshop_no_icons
+                            picker.category == WallpaperCatalogCategory.IMPORTS -> R.string.wallpaper_workshop_no_imports
+                            picker.category == WallpaperCatalogCategory.SELECTED -> R.string.wallpaper_workshop_add_to_start
+                            else -> R.string.wallpaper_workshop_no_icons
+                        }
+                    Text(stringResource(message), Modifier.testTag("wallpaper_icon_empty").semantics { liveRegion = LiveRegionMode.Polite })
+                }
             }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -203,20 +313,23 @@ internal fun WorkshopIconPicker(
     }
 }
 
-@Composable
-private fun categoryLabel(category: WallpaperCatalogCategory): String =
-    stringResource(
-        when (category) {
-            WallpaperCatalogCategory.MOTD -> R.string.wallpaper_workshop_category_motd
-            WallpaperCatalogCategory.TECH -> R.string.wallpaper_workshop_category_tech
-            WallpaperCatalogCategory.COMPUTER_GEAR -> R.string.wallpaper_workshop_category_computer
-            WallpaperCatalogCategory.EMOJI_MEMES -> R.string.wallpaper_workshop_category_emoji
-            WallpaperCatalogCategory.GAMING -> R.string.wallpaper_workshop_category_gaming
-            WallpaperCatalogCategory.SPACE_RADIO -> R.string.wallpaper_workshop_category_space
-            WallpaperCatalogCategory.DOODLES -> R.string.wallpaper_workshop_category_doodles
-            WallpaperCatalogCategory.IMPORTS -> R.string.wallpaper_workshop_category_imports
-        },
-    )
+@StringRes
+private fun categoryLabel(category: WallpaperCatalogCategory): Int =
+    when (category) {
+        WallpaperCatalogCategory.MOTD -> R.string.wallpaper_workshop_category_motd
+        WallpaperCatalogCategory.TECH -> R.string.wallpaper_workshop_category_tech
+        WallpaperCatalogCategory.COMPUTER_GEAR -> R.string.wallpaper_workshop_category_computer
+        WallpaperCatalogCategory.EMOJI_MEMES -> R.string.wallpaper_workshop_category_emoji
+        WallpaperCatalogCategory.GAMING -> R.string.wallpaper_workshop_category_gaming
+        WallpaperCatalogCategory.SPACE_RADIO -> R.string.wallpaper_workshop_category_space
+        WallpaperCatalogCategory.DOODLES -> R.string.wallpaper_workshop_category_doodles
+        WallpaperCatalogCategory.ARCADE -> R.string.wallpaper_workshop_category_arcade
+        WallpaperCatalogCategory.HOUSEHOLD -> R.string.wallpaper_workshop_category_household
+        WallpaperCatalogCategory.GEOMETRY -> R.string.wallpaper_workshop_category_geometry
+        WallpaperCatalogCategory.ACCENTS -> R.string.wallpaper_workshop_category_accents
+        WallpaperCatalogCategory.IMPORTS -> R.string.wallpaper_workshop_category_imports
+        WallpaperCatalogCategory.SELECTED -> R.string.wallpaper_workshop_category_selected
+    }
 
 @Composable
 private fun WorkshopIconCell(
@@ -232,10 +345,19 @@ private fun WorkshopIconCell(
             .fillMaxWidth()
             .toggleable(selected, enabled = selected || canAdd, role = Role.Checkbox) { toggle(id) }
             .testTag("wallpaper_icon_${id.replace(':', '_')}"),
+        colors =
+            if (selected) {
+                CardDefaults.outlinedCardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            } else {
+                CardDefaults.outlinedCardColors()
+            },
     ) {
         Box(Modifier.fillMaxWidth().padding(8.dp)) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                WorkshopGlyph(id, imported, Modifier.size(36.dp), null)
+                WorkshopGlyph(id, imported, Modifier.size(44.dp), if (selected) MaterialTheme.colorScheme.onSecondaryContainer.toArgb() else null, scale = 1f)
                 Text(name, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
             }
             if (selected) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.align(Alignment.TopEnd).size(16.dp))
@@ -271,7 +393,8 @@ internal fun WorkshopIconDetails(
                 state.imports,
                 Modifier.size(80.dp).align(Alignment.CenterHorizontally),
                 icon.ink ?: state.draft?.pattern?.ink,
-                scale = (scale ?: 100).toFloat() / MAX_WALLPAPER_SCALE,
+                // Keep this thumbnail legible at the low end; Proof shows the actual chat scale.
+                scale = 0.4f + 0.6f * sqrt((scale ?: 100).toFloat() / MAX_WALLPAPER_SCALE),
                 rotation = rotation ?: 0,
             )
             WorkshopHeading(stringResource(R.string.wallpaper_workshop_icon_role))
@@ -291,7 +414,7 @@ internal fun WorkshopIconDetails(
                 enabled = enabled,
             ) { value -> viewModel.updateIcon(id) { it.copy(scale = value) } }
             if (scale != null) {
-                WorkshopSlider(R.string.wallpaper_workshop_size, scale, MIN_WALLPAPER_SCALE..MAX_WALLPAPER_SCALE, "wallpaper_icon_size", enabled) { value ->
+                WorkshopSlider(R.string.wallpaper_workshop_size, scale, MIN_WALLPAPER_SCALE..MAX_WALLPAPER_SCALE, "wallpaper_icon_size", enabled, viewModel) { value ->
                     viewModel.updateIcon(id) { it.copy(scale = value) }
                 }
             }
@@ -303,11 +426,11 @@ internal fun WorkshopIconDetails(
                 enabled = enabled,
             ) { value -> viewModel.updateIcon(id) { it.copy(rotation = value) } }
             if (rotation != null) {
-                WorkshopSlider(R.string.wallpaper_workshop_rotation, rotation, -180..180, "wallpaper_icon_rotation", enabled, degrees = true) { value ->
+                WorkshopSlider(R.string.wallpaper_workshop_rotation, rotation, -180..180, "wallpaper_icon_rotation", enabled, viewModel, degrees = true) { value ->
                     viewModel.updateIcon(id) { it.copy(rotation = value) }
                 }
             }
-            WorkshopSlider(R.string.wallpaper_workshop_frequency, icon.weight, 1..5, "wallpaper_icon_frequency", enabled, step = 1, percent = false) { value ->
+            WorkshopSlider(R.string.wallpaper_workshop_frequency, icon.weight, 1..5, "wallpaper_icon_frequency", enabled, viewModel, step = 1, percent = false) { value ->
                 viewModel.updateIcon(id) { it.copy(weight = value) }
             }
             SettingsNavigationRow(

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Retro atari salonu</string>
+    <string name="wallpaper_workshop_category_household">Ev eşyaları</string>
+    <string name="wallpaper_workshop_category_geometry">Geometri</string>
+    <string name="wallpaper_workshop_category_accents">Küçük süsler</string>
+    <string name="wallpaper_workshop_category_selected">Seçilenler</string>
+    <string name="wallpaper_workshop_no_imports">Henüz simge içe aktarılmadı.</string>
+</resources>

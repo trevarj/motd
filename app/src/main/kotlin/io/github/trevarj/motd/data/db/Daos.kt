@@ -56,6 +56,12 @@ data class DirectShareRoomRow(
     val network: String,
 )
 
+data class WallpaperUseRow(
+    val encoded: String,
+    val displayName: String?,
+    val networkName: String?,
+)
+
 internal const val LOCAL_MESSAGE_SEARCH_LIMIT = 200
 
 private const val SEARCH_PROJECTION =
@@ -866,10 +872,12 @@ interface BufferDao {
     suspend fun chatWallpaperRooms(): List<RoomEntity>
 
     @Query(
-        "SELECT wallpaperOverrideEncoded FROM buffers WHERE " + CHAT_WALLPAPER_ROWS +
-            " UNION ALL SELECT `key` FROM app_state WHERE `key` GLOB :pendingPattern",
+        "SELECT b.wallpaperOverrideEncoded AS encoded, b.displayName, n.name AS networkName " +
+            "FROM buffers b JOIN networks n ON n.id = b.networkId WHERE " + CHAT_WALLPAPER_ROWS +
+            " UNION ALL SELECT `key`, NULL, NULL FROM app_state WHERE `key` GLOB :pendingPattern" +
+            " ORDER BY networkName, displayName",
     )
-    fun observeChatWallpaperEntries(pendingPattern: String): Flow<List<String>>
+    fun observeChatWallpaperEntries(pendingPattern: String): Flow<List<WallpaperUseRow>>
 
     /** Write only to a canonical channel/query, including through a stale route ID. */
     @Query(

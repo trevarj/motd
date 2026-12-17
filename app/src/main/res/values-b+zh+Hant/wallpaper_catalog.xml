@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">復古街機</string>
+    <string name="wallpaper_workshop_category_household">居家用品</string>
+    <string name="wallpaper_workshop_category_geometry">幾何圖形</string>
+    <string name="wallpaper_workshop_category_accents">小點綴</string>
+    <string name="wallpaper_workshop_category_selected">已選取</string>
+    <string name="wallpaper_workshop_no_imports">尚未匯入任何圖示。</string>
+</resources>

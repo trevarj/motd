@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Жврљотине из ћаскања</string>
+    <string name="settings_wallpaper_motd_margin_notes">Жврљотине из свеске</string>
+    <string name="settings_wallpaper_arcade_dusk">Жврљотине из играонице</string>
+</resources>

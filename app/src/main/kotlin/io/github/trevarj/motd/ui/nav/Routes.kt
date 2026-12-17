@@ -234,6 +234,7 @@ enum class NetworkSettingsTarget {
 
 @Serializable data class WallpaperWorkshopRoute(
     val bufferId: Long? = null,
+    val deliveryToken: Long? = null,
 )
 
 @Serializable data object PaletteHubRoute

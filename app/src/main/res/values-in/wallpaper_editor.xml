@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Urungkan</string>
+    <string name="wallpaper_editor_save_copy">Simpan salinan</string>
+    <string name="wallpaper_editor_update_shared">Perbarui desain bersama</string>
+    <string name="wallpaper_editor_apply_copy">Saat diterapkan, desain disimpan sebagai salinan terpisah. Perbarui desain bersama untuk mengubah wallpaper di semua chat yang terhubung.</string>
+    <string name="wallpaper_editor_leads">Motif utama</string>
+    <string name="wallpaper_editor_fillers">Motif pengisi</string>
+    <string name="wallpaper_editor_filler_density">Kepadatan motif pengisi</string>
+    <string name="wallpaper_editor_lead_density_hint">Tanpa motif pengisi, makin tinggi kepadatan, makin rapat jarak antarmotif utama.</string>
+    <string name="wallpaper_editor_airy">Renggang</string>
+    <string name="wallpaper_editor_balanced">Seimbang</string>
+    <string name="wallpaper_editor_dense">Padat</string>
+    <string name="wallpaper_editor_rotation_only">Hanya rotasi</string>
+    <string name="wallpaper_editor_freestyle">Tata letak bebas</string>
+    <string name="wallpaper_editor_line_thickness">Ketebalan garis</string>
+    <string name="wallpaper_editor_scale_hint">Masukkan persentase berupa bilangan bulat dari %1$d hingga %2$d.</string>
+    <string name="wallpaper_editor_gradient">Gradien</string>
+    <string name="wallpaper_editor_gradient_stop">Titik warna %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Tambahkan titik</string>
+    <string name="wallpaper_editor_gradient_remove">Hapus titik warna %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Posisi titik</string>
+    <string name="wallpaper_editor_gradient_angle">Sudut gradien</string>
+    <string name="wallpaper_editor_gradient_reverse">Balik urutan</string>
+    <string name="wallpaper_editor_gradient_shuffle">Acak warna</string>
+    <string name="wallpaper_editor_blend">Padukan dengan latar belakang</string>
+    <string name="wallpaper_editor_intensity_hint">Intensitas hanya memengaruhi motif, bukan latar belakang atau tekstur.</string>
+</resources>

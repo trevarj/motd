@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Žvrljotine iz ćaskanja</string>
+    <string name="settings_wallpaper_motd_margin_notes">Žvrljotine iz sveske</string>
+    <string name="settings_wallpaper_arcade_dusk">Žvrljotine iz igraonice</string>
+</resources>

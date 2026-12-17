@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Späť</string>
+    <string name="wallpaper_editor_save_copy">Uložiť kópiu</string>
+    <string name="wallpaper_editor_update_shared">Aktualizovať zdieľaný návrh</string>
+    <string name="wallpaper_editor_apply_copy">Pri použití sa uloží samostatná kópia. Ak chcete zmeniť tapetu vo všetkých prepojených chatoch, aktualizujte zdieľaný návrh.</string>
+    <string name="wallpaper_editor_leads">Hlavné motívy</string>
+    <string name="wallpaper_editor_fillers">Doplnkové motívy</string>
+    <string name="wallpaper_editor_filler_density">Hustota doplnkových motívov</string>
+    <string name="wallpaper_editor_lead_density_hint">Ak chýbajú doplnkové motívy, pri vyššej hustote sú hlavné motívy bližšie pri sebe.</string>
+    <string name="wallpaper_editor_airy">Vzdušné</string>
+    <string name="wallpaper_editor_balanced">Vyvážené</string>
+    <string name="wallpaper_editor_dense">Husté</string>
+    <string name="wallpaper_editor_rotation_only">Iba otočenie</string>
+    <string name="wallpaper_editor_freestyle">Voľné rozloženie</string>
+    <string name="wallpaper_editor_line_thickness">Hrúbka čiary</string>
+    <string name="wallpaper_editor_scale_hint">Zadajte percentuálnu hodnotu ako celé číslo od %1$d do %2$d.</string>
+    <string name="wallpaper_editor_gradient">Farebný prechod</string>
+    <string name="wallpaper_editor_gradient_stop">Farebný bod %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Pridať bod</string>
+    <string name="wallpaper_editor_gradient_remove">Odstrániť farebný bod %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Poloha bodu</string>
+    <string name="wallpaper_editor_gradient_angle">Uhol prechodu</string>
+    <string name="wallpaper_editor_gradient_reverse">Obrátiť smer</string>
+    <string name="wallpaper_editor_gradient_shuffle">Premiešať farby</string>
+    <string name="wallpaper_editor_blend">Zmiešať s pozadím</string>
+    <string name="wallpaper_editor_intensity_hint">Intenzita ovplyvňuje iba motívy, nie pozadie ani textúru.</string>
+</resources>

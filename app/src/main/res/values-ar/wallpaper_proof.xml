@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">معاينة</string>
+    <string name="wallpaper_proof_repeat">التكرار</string>
+    <string name="wallpaper_proof_compare">مقارنة النسخ</string>
+    <string name="wallpaper_proof_saved">النسخة المحفوظة</string>
+    <string name="wallpaper_proof_fit">ملاءمة 3 × 3</string>
+    <string name="wallpaper_proof_phone">الحجم الفعلي</string>
+    <string name="wallpaper_proof_offset">إظهار زوايا البلاطات</string>
+    <string name="wallpaper_proof_guides">إظهار حواف البلاطات</string>
+    <string name="wallpaper_proof_repeat_hint">تتكرر الزخارف فقط. أظهر زوايا البلاطات لترى كيف تلتقي.</string>
+    <string name="wallpaper_proof_pending">جارٍ تحديث المعاينة…</string>
+    <string name="wallpaper_proof_backing">التباين في بعض المواضع لا يكفي لقراءة النص. تستخدم المحادثة خلفيات معتمة للرسائل في هذه المواضع من دون تغيير ألوان خلفيتك.</string>
+    <string name="wallpaper_proof_counts">عدد الزخارف الموزّعة</string>
+    <string name="wallpaper_proof_counts_hint">الأعداد لكل بلاطة، من دون احتساب النسخ المكرّرة عبر الفواصل.</string>
+    <string name="wallpaper_proof_placements">الزخارف الرئيسية: %1$d · النسخ المتوسطة: %2$d · زخارف ملء الفراغات: %3$d</string>
+    <string name="wallpaper_proof_import_hint">راجع هذا التصميم قبل حفظه أو تطبيقه. يؤدي الرجوع إلى إلغاء الاستيراد.</string>
+    <string name="wallpaper_proof_replace_photo_title">هل تريد استبدال صورة الخلفية العامة؟</string>
+    <string name="wallpaper_proof_replace_photo_message">سيؤدي تطبيق هذا التصميم إلى إزالة النسخة الخاصة من صورة الخلفية. لن تتأثر صورتك الأصلية أو المحادثات التي لها خلفية خاصة بها.</string>
+    <string name="wallpaper_proof_saved_not_applied">تم الحفظ دون التطبيق</string>
+    <string name="wallpaper_proof_retry_apply">إعادة محاولة التطبيق</string>
+    <string name="wallpaper_proof_linked_chats">المحادثات المرتبطة</string>
+    <string name="wallpaper_proof_show_chats">عرض كل المحادثات المرتبطة</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="zero">عدد المحادثات المستعادة التي تنتظر إعادة الاتصال: %d.</item>
+        <item quantity="one">تشمل محادثة مستعادة واحدة (%d) تنتظر إعادة الاتصال.</item>
+        <item quantity="two">تشمل محادثتين مستعادتين (%d) تنتظران إعادة الاتصال.</item>
+        <item quantity="few">تشمل %d محادثات مستعادة تنتظر إعادة الاتصال.</item>
+        <item quantity="many">تشمل %d محادثة مستعادة تنتظر إعادة الاتصال.</item>
+        <item quantity="other">تشمل %d محادثة مستعادة تنتظر إعادة الاتصال.</item>
+    </plurals>
+</resources>

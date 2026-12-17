@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Ontwerp importeren</string>
+    <string name="wallpaper_file_export">Ontwerp exporteren</string>
+    <string name="wallpaper_file_share">Ontwerp delen</string>
+    <string name="wallpaper_file_invalid">Kies een geldig MOTD-achtergrondontwerp (maximaal 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">Kan het achtergrondbestand niet openen.</string>
+</resources>

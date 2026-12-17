@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Previzualizare</string>
+    <string name="wallpaper_proof_repeat">Repetare</string>
+    <string name="wallpaper_proof_compare">Compară versiunile</string>
+    <string name="wallpaper_proof_saved">Versiunea salvată</string>
+    <string name="wallpaper_proof_fit">Încadrează 3 × 3</string>
+    <string name="wallpaper_proof_phone">Mărime reală</string>
+    <string name="wallpaper_proof_offset">Arată colțurile dalelor</string>
+    <string name="wallpaper_proof_guides">Arată marginile dalelor</string>
+    <string name="wallpaper_proof_repeat_hint">Doar motivele se repetă. Arată colțurile dalelor ca să vezi cum se îmbină.</string>
+    <string name="wallpaper_proof_pending">Se actualizează previzualizarea…</string>
+    <string name="wallpaper_proof_backing">În unele zone, contrastul este prea slab pentru a citi textul. Acolo, mesajele apar pe un fundal opac, iar culorile imaginii de fundal rămân neschimbate.</string>
+    <string name="wallpaper_proof_counts">Numărul de motive plasate</string>
+    <string name="wallpaper_proof_counts_hint">Număr pe fiecare dală, fără copiile de dincolo de îmbinări.</string>
+    <string name="wallpaper_proof_placements">Motive principale: %1$d · Copii de dimensiune medie: %2$d · Motive de umplere: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Verifică acest design înainte de a-l salva sau aplica. Butonul Înapoi anulează importul.</string>
+    <string name="wallpaper_proof_replace_photo_title">Înlocuiești fotografia de fundal globală?</string>
+    <string name="wallpaper_proof_replace_photo_message">Aplicarea acestui design elimină copia privată a fotografiei de fundal. Fotografia originală și conversațiile cu fundal propriu nu sunt afectate.</string>
+    <string name="wallpaper_proof_saved_not_applied">Salvat, dar neaplicat</string>
+    <string name="wallpaper_proof_retry_apply">Încearcă din nou să aplici</string>
+    <string name="wallpaper_proof_linked_chats">Conversații asociate</string>
+    <string name="wallpaper_proof_show_chats">Afișează toate conversațiile asociate</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Include %d conversație restaurată în așteptarea reconectării.</item>
+        <item quantity="few">Include %d conversații restaurate în așteptarea reconectării.</item>
+        <item quantity="other">Include %d de conversații restaurate în așteptarea reconectării.</item>
+    </plurals>
+</resources>

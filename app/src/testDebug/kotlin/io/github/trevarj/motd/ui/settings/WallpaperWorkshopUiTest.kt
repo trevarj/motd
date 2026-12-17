@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.ui.settings
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -15,10 +16,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.graphics.Insets
+import androidx.core.graphics.createBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.datastore.preferences.core.Preferences
@@ -45,10 +48,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
+import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -86,7 +92,8 @@ class WallpaperWorkshopUiTest {
                 options: ActivityOptionsCompat?,
             ) {
                 assertEquals(ActivityResultContracts.OpenDocument::class.java, contract.javaClass)
-                assertTrue("image/svg+xml" in (input as Array<*>))
+                val mime = if (state.picker == null) "application/json" else "image/svg+xml"
+                assertTrue(mime in (input as Array<*>))
                 pickerRequest = requestCode
             }
         }
@@ -136,8 +143,7 @@ class WallpaperWorkshopUiTest {
             db.close()
         }
 
-    @Test fun draftPreviewCancelSaveApplyAndConversationInheritance() {
-        openWorkshop()
+    private fun mountWorkshop() {
         compose.setContent {
             MotdTheme(dynamicColor = false, syncSystemBars = false) {
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides pickerOwner) {
@@ -152,6 +158,11 @@ class WallpaperWorkshopUiTest {
                 }
             }
         }
+    }
+
+    @Test fun draftPreviewCancelSaveApplyAndConversationInheritance() {
+        openWorkshop()
+        mountWorkshop()
         awaitWorkshop()
         assertEquals(1.6f, context.resources.configuration.fontScale, 0f)
         val initial = current()
@@ -168,11 +179,13 @@ class WallpaperWorkshopUiTest {
         assertEquals(WallpaperWorkshopPreviewMode.CHAT, state.previewMode)
         assertEquals(WallpaperWorkshopPreviewTheme.LIGHT, state.previewTheme)
         val lightPixels = reveal("wallpaper_preview_sample_incoming").pixels()
+        node("wallpaper_preview_backing").assertDoesNotExist()
         assertTrue("The light preview paints the fixed background", lightPixels.count { it == WHITE } >= 100)
         assertTrue("Light mode retains the configured 0% message backing", lightPixels.count { it == BUBBLE_COLOR } < 100)
         click("wallpaper_preview_dark")
         assertEquals(WallpaperWorkshopPreviewTheme.DARK, state.previewTheme)
         val darkPixels = reveal("wallpaper_preview_sample_incoming").pixels()
+        node("wallpaper_preview_backing").assertExists()
         assertTrue("The wallpaper stays white behind the backed message", darkPixels.count { it == WHITE } >= 100)
         assertTrue("Unreadable dark-theme ink gets an opaque message backing", darkPixels.count { it == BUBBLE_COLOR } >= 100)
         click("settings_back")
@@ -209,12 +222,17 @@ class WallpaperWorkshopUiTest {
                 .toSet(),
         )
         assertTrue(source.delete())
+        click("wallpaper_tab_icons")
+        click("wallpaper_remove_${imported.id.replace(':', '_')}")
+        assertFalse(requireNotNull(state.draft).pattern.icons.any { it.assetId == imported.id })
+        click("wallpaper_tab_color")
         val metadata = handle.keys().associateWith { handle.get<Any?>(it) }
         assertTrue(metadata.values.none { it.toString().contains("<svg") })
         compose.runOnIdle { openWorkshop(SavedStateHandle(metadata)) }
         awaitWorkshop()
         awaitState { it?.imports?.contains(imported) == true }
         reveal("wallpaper_editor_name").assertTextContains(DESIGN_NAME)
+        click("wallpaper_editor_undo")
         assertEquals(draft, state.draft)
         assertEquals(WallpaperWorkshopTab.COLOR, state.tab)
         reveal("wallpaper_texture_stars").assertIsSelected()
@@ -271,6 +289,275 @@ class WallpaperWorkshopUiTest {
     }
 
     @Test
+    @Config(fontScale = 1.1f)
+    fun importedDesignPreviewsBeforeCommitAndExactScaleCanBeUndone() {
+        val document =
+            WallpaperDesignDocument(
+                "Ruby sparks",
+                WallpaperPattern(
+                    seed = 90837,
+                    size = 175,
+                    strokeWeight = 85,
+                    density = 25,
+                    background = WHITE,
+                    ink = 0xffc51010.toInt(),
+                    intensity = 100,
+                    icons = listOf(WallpaperPatternIcon(SPARK)),
+                ),
+            )
+        val encoded = encodeWallpaperDesign(document)
+        val uri = Uri.parse("content://workshop.test/sparks$WALLPAPER_DESIGN_EXTENSION")
+        val initial = current()
+        openWorkshop()
+        mountWorkshop()
+        awaitWorkshop()
+
+        fun importDesign(): Long {
+            shadowOf(context.contentResolver).registerInputStream(uri, ByteArrayInputStream(encoded))
+            click("wallpaper_workshop_import", "wallpaper_workshop_hub")
+            val start = System.nanoTime()
+            compose.runOnIdle {
+                picker.dispatchResult(requireNotNull(pickerRequest), uri)
+                pickerRequest = null
+            }
+            awaitState { it?.importPreview == true && !it.busy }
+            return start
+        }
+
+        val start = importDesign()
+        val frame = readyArtwork()
+        val firstPreviewMs = (System.nanoTime() - start) / 1_000_000
+        assertTrue("The requested red motifs must be painted", frame.any { (it shr 16 and 255) > 160 && (it shr 8 and 255) < 60 && (it and 255) < 60 })
+        assertEquals(document.pattern, state.draft?.pattern)
+        assertEquals(initial.wallpaperLibrary, current().wallpaperLibrary)
+        assertNull(choice(roomId))
+        click("settings_back")
+        awaitState { it?.page == WallpaperWorkshopPage.HUB }
+        assertNull(state.draft)
+        assertEquals(initial.wallpaperLibrary, current().wallpaperLibrary)
+        assertEquals(global, current().wallpaper)
+
+        importDesign()
+        click("wallpaper_import_edit")
+        click("wallpaper_editor_wallpaper")
+        click("wallpaper_tab_pattern")
+        val before = readyArtwork("wallpaper_editor")
+        click("wallpaper_size_exact")
+        reveal("wallpaper_size_value").performTextReplacement("801")
+        node("wallpaper_size_apply").assertIsNotEnabled()
+        assertEquals(document.pattern, state.draft?.pattern)
+        reveal("wallpaper_size_value").performTextReplacement("800")
+        val apply = reveal("wallpaper_size_apply")
+        val edit = System.nanoTime()
+        apply.performClick()
+        val enlarged = readyArtwork("wallpaper_editor")
+        val editMs = (System.nanoTime() - edit) / 1_000_000
+        println("Workshop native capture (Robolectric): import to proof ${firstPreviewMs}ms; completed size edit to hero ${editMs}ms")
+        assertEquals(800, state.draft?.pattern?.size)
+        assertFalse("The hero must not show the previous placement", before.contentEquals(enlarged))
+        click("wallpaper_editor_undo")
+        assertEquals(document.pattern, state.draft?.pattern)
+        assertArrayEquals(before, readyArtwork("wallpaper_editor"))
+        setProgress("wallpaper_size", 10f)
+        assertEquals(10, state.draft?.pattern?.size)
+        click("wallpaper_editor_undo")
+        click("wallpaper_editor_save")
+        awaitState { it?.draft?.baseline != null && !it.busy }
+        assertEquals(
+            document.pattern,
+            current()
+                .wallpaperLibrary
+                ?.designs
+                ?.single()
+                ?.pattern,
+        )
+        assertNull(choice(roomId))
+        assertEquals(global, current().wallpaper)
+    }
+
+    @Test
+    @Config(fontScale = 1.1f)
+    fun freestyleLineThicknessChangesVisibleInkAndUndoesOneGestureAtATime() {
+        openWorkshop()
+        mountWorkshop()
+        awaitWorkshop()
+        click("wallpaper_starter_backchannel", "wallpaper_workshop_hub")
+        click("wallpaper_detail_edit")
+        click("wallpaper_editor_wallpaper")
+        click("wallpaper_tab_pattern")
+        val original = requireNotNull(state.draft).pattern
+        assertEquals(WallpaperFreestyleTemplate.BACKCHANNEL_V1, original.freestyleTemplate)
+        reveal("wallpaper_layout_freestyle").assertIsSelected().performClick()
+        assertEquals(original, state.draft?.pattern)
+
+        val tag = "wallpaper_stroke_weight"
+        val slider = reveal(tag)
+        slider.assertContentDescriptionEquals("Line Thickness").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "100%"))
+        setProgress(tag, 50f)
+        val thin = original.copy(strokeWeight = 50)
+        assertEquals(thin, state.draft?.pattern)
+        val thinPixels = readyArtwork("wallpaper_editor")
+        setProgress(tag, 55f)
+        val increment = original.copy(strokeWeight = 55)
+        assertEquals(increment, state.draft?.pattern)
+        setProgress(tag, 300f)
+        val thick = original.copy(strokeWeight = 300)
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "300%"))
+        assertEquals(thick, state.draft?.pattern)
+        val thickPixels = readyArtwork("wallpaper_editor")
+        assertFalse("Line thickness must change the live wallpaper", thinPixels.contentEquals(thickPixels))
+
+        slider.performScrollTo().performTouchInput { swipe(start = centerRight, end = centerLeft) }
+        val dragged = requireNotNull(state.draft).pattern
+        assertTrue("Dragging left should make the strokes thin", dragged.strokeWeight in 50..65)
+        assertEquals(original.copy(strokeWeight = dragged.strokeWeight), dragged)
+        click("wallpaper_editor_undo")
+        assertEquals(thick, state.draft?.pattern)
+        assertArrayEquals(thickPixels, readyArtwork("wallpaper_editor"))
+        click("wallpaper_editor_undo")
+        assertEquals(increment, state.draft?.pattern)
+
+        click("wallpaper_layout_waves")
+        assertEquals(increment.copy(layout = WallpaperPatternLayout.WAVES, freestyleTemplate = null), state.draft?.pattern)
+        click("wallpaper_layout_freestyle")
+        node("wallpaper_layout_freestyle").assertIsSelected()
+        assertEquals(increment.copy(freestyleTemplate = null), state.draft?.pattern)
+    }
+
+    @Test
+    @Config(fontScale = 1.1f)
+    fun sharedGradientProofKeepsPhaseAndApplyOnlyChangesThisRoom() {
+        val gradient = WallpaperGradient(listOf(WallpaperGradientStop(0, 0xff112244.toInt()), WallpaperGradientStop(100, 0xffffcc66.toInt())), angle = 45)
+        val pattern = WallpaperPattern(seed = 7399, icons = listOf(WallpaperPatternIcon(SPARK)), gradient = gradient, intensity = 0)
+        val saved = SavedWallpaperDesign(UUID.randomUUID().toString(), "Sunset", pattern)
+        val ref = WallpaperPatternRef(WallpaperPatternRefKind.SAVED, saved.id)
+        val otherChoice = WallpaperChatChoice(WallpaperChatChoiceKind.PATTERN, ref)
+        runBlocking {
+            store.saveDesign(saved, null, emptyList(), applyGlobally = true)
+            assertTrue(buffers.setWallpaperOverride(otherRoomId, otherChoice))
+            db.bufferDao().setLayoutDensityOverride(roomId, LayoutDensity.TWO_LINE)
+            db.bufferDao().setMessageBackgroundOpacityOverride(roomId, 100)
+            db.bufferDao().setTwoLineMessageBordersOverride(roomId, false)
+        }
+        openWorkshop()
+        mountWorkshop()
+        awaitWorkshop()
+        click("wallpaper_saved_${saved.id}", "wallpaper_workshop_hub")
+        awaitState { it?.chatUses == 1 }
+        compose.onNodeWithText(context.getString(R.string.wallpaper_workshop_used_globally)).assertExists()
+        compose.onNodeWithText("Alice", substring = true).assertExists()
+        click("wallpaper_detail_edit")
+        click("wallpaper_tab_color")
+        click("wallpaper_gradient_add")
+        assertEquals(
+            3,
+            state.draft
+                ?.pattern
+                ?.gradient
+                ?.stops
+                ?.size,
+        )
+        click("wallpaper_editor_undo")
+        assertEquals(pattern, state.draft?.pattern)
+        click("wallpaper_gradient_reverse")
+        click("wallpaper_ink_blend")
+        val draft = requireNotNull(state.draft).pattern
+        assertEquals(
+            gradient.stops.last().color,
+            draft.gradient
+                ?.stops
+                ?.first()
+                ?.color,
+        )
+        assertTrue(draft.adaptiveInk)
+        click("wallpaper_editor_preview")
+        click("wallpaper_preview_light")
+        val unbordered = reveal("wallpaper_preview_sample_incoming").pixels()
+        runBlocking { db.bufferDao().setTwoLineMessageBordersOverride(roomId, true) }
+        awaitState { it?.room?.twoLineMessageBordersOverride == true }
+        assertFalse("Two-line proof must honor this room’s borders", unbordered.contentEquals(reveal("wallpaper_preview_sample_incoming").pixels()))
+        click("wallpaper_preview_repeat")
+        node("wallpaper_preview_fit").assertIsSelected()
+        node("wallpaper_preview_offset").assertIsSelected()
+        val guided = readyArtwork()
+        click("wallpaper_preview_guides")
+        node("wallpaper_preview_seams").assertDoesNotExist()
+        val draftPixels = readyArtwork()
+        assertFalse(guided.contentEquals(draftPixels))
+        click("wallpaper_preview_saved")
+        assertFalse("Saved and reversed gradients must differ", draftPixels.contentEquals(readyArtwork()))
+        click("wallpaper_preview_draft")
+        assertArrayEquals(draftPixels, readyArtwork())
+        // With ink hidden, neither the origin nor the repeat scale may transform the gradient.
+        click("wallpaper_preview_offset")
+        click("wallpaper_preview_phone")
+        assertArrayEquals(draftPixels, readyArtwork())
+        assertEquals(saved, current().wallpaperLibrary?.designs?.single())
+        assertNull(choice(roomId))
+        click("settings_back")
+        assertEquals(draft, state.draft?.pattern)
+        click("wallpaper_editor_apply")
+        awaitClosed()
+        val copy = requireNotNull(choice(roomId)?.pattern)
+        assertNotEquals(ref, copy)
+        val library = requireNotNull(current().wallpaperLibrary)
+        assertEquals(saved, library.designs.single { it.id == ref.id })
+        assertEquals(draft, library.designs.single { it.id == copy.id }.pattern)
+        assertEquals(ref, current().wallpaper.patternRef)
+        assertEquals(otherChoice, choice(otherRoomId))
+        assertEquals(pattern, effective(otherRoomId).pattern)
+    }
+
+    @Test fun resetRequiresPhotoConfirmationAndPreservesChatOverrides() {
+        val image = File(documents, "sky.png")
+        val bitmap = createBitmap(8, 8)
+        try {
+            image.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally {
+            bitmap.recycle()
+        }
+        val none = WallpaperChatChoice(WallpaperChatChoiceKind.NONE)
+        val photo =
+            runBlocking {
+                assertTrue(buffers.setWallpaperOverride(otherRoomId, none))
+                store.importWallpaper(Uri.fromFile(image))
+            }
+        val privateCopy = requireNotNull(CustomWallpaperStore.resolve(context, photo.localImageName))
+        try {
+            openWorkshop(SavedStateHandle())
+            mountWorkshop()
+            awaitWorkshop(null)
+            click("wallpaper_workshop_reset", "wallpaper_workshop_hub")
+            assertEquals(WallpaperStarters.factoryRef, state.detailChoice?.pattern)
+            click("wallpaper_detail_apply")
+            click("wallpaper_cancel_replace_photo")
+            assertEquals(photo, current().wallpaper)
+            assertTrue(privateCopy.exists())
+            click("wallpaper_detail_apply")
+            click("wallpaper_confirm_replace_photo")
+            awaitClosed()
+            assertFalse(privateCopy.exists())
+            assertTrue(image.exists())
+            assertEquals(WallpaperStarters.factoryRef, current().wallpaper.patternRef)
+            assertEquals(WallpaperStarters.factory.pattern, effective(roomId).pattern)
+            assertEquals(none, choice(otherRoomId))
+            compose.runOnIdle { openWorkshop(SavedStateHandle()) }
+            awaitWorkshop(null)
+            node("wallpaper_workshop_reset").assertDoesNotExist()
+            compose
+                .onNode(
+                    hasText(context.getString(WallpaperStarters.factory.label)) and hasAnyAncestor(hasTestTag("wallpaper_workshop_current")),
+                    useUnmergedTree = true,
+                ).assertExists()
+            reveal("wallpaper_starter_backchannel", "wallpaper_workshop_hub").assertIsSelected()
+            reveal("wallpaper_starter_motd-margin-notes", "wallpaper_workshop_hub").assertIsNotSelected()
+            reveal("wallpaper_starter_motd", "wallpaper_workshop_hub").assertIsNotSelected()
+        } finally {
+            privateCopy.delete()
+        }
+    }
+
+    @Test
     @Config(sdk = [35], fontScale = 1.1f)
     fun designNameKeepsFocusWhenKeyboardMakesEditorCompact() {
         openWorkshop()
@@ -322,8 +609,8 @@ class WallpaperWorkshopUiTest {
         editor = WallpaperWorkshopViewModel(handle, context, prefs, settings, store, buffers, fonts)
     }
 
-    private fun awaitWorkshop() {
-        awaitState { it != null && it.loaded && it.room?.id == roomId }
+    private fun awaitWorkshop(target: Long? = roomId) {
+        awaitState { it != null && it.loaded && it.roomId == target && it.room?.id == target }
         node("wallpaper_workshop").assertIsDisplayed()
     }
 
@@ -369,7 +656,7 @@ class WallpaperWorkshopUiTest {
         click("wallpaper_icon_rotation_fixed")
         click("wallpaper_icon_done")
         click("wallpaper_tab_pattern")
-        node("wallpaper_density").assertIsDisplayed()
+        reveal("wallpaper_density").assertIsDisplayed()
         setProgress("wallpaper_density", 15f)
         assertEquals(15, requireNotNull(state.draft).pattern.density)
         setProgress("wallpaper_density", 95f)
@@ -440,6 +727,15 @@ class WallpaperWorkshopUiTest {
         value: Float,
     ) {
         reveal(tag).performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(value)) }
+    }
+
+    private fun readyArtwork(prefix: String = "wallpaper_preview"): IntArray {
+        val artwork = node("${prefix}_artwork")
+        if (prefix == "wallpaper_preview" || !artwork.isDisplayed()) artwork.performScrollTo()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("${prefix}_pending", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        }
+        return artwork.assertIsDisplayed().pixels()
     }
 
     private fun SemanticsNodeInteraction.pixels(): IntArray {

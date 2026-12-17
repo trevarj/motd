@@ -14,6 +14,11 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.concurrent.TimeUnit
 
+internal const val MAX_WORKSHOP_UNDO_STEPS = 12
+
+// Each undo recipe plus the original, live draft and picker can have disjoint icon sets.
+internal const val MAX_WORKSHOP_STAGED_ICONS = (MAX_WORKSHOP_UNDO_STEPS + 3) * MAX_WALLPAPER_ICONS
+
 /** Process state contains only the session ID and the labels of its referenced digests. */
 internal class WallpaperWorkshopStage(
     context: Context,
@@ -33,13 +38,13 @@ internal class WallpaperWorkshopStage(
         names: Map<String, String>,
     ): Map<String, ImportedWallpaperIcon> =
         buildMap {
-            if (names.size > 2 * MAX_WALLPAPER_ICONS) return@buildMap
+            if (names.isEmpty() || names.size > MAX_WORKSHOP_STAGED_ICONS) return@buildMap
+            val buffer = ByteArray(SVG_BYTE_LIMIT + 1)
             for ((id, name) in names) {
                 if (!STAGED_ID.matches(id) || !isWallpaperName(name)) continue
                 val icon =
                     runCatching {
                         val file = iconFile(directory(session), id)
-                        val buffer = ByteArray(SVG_BYTE_LIMIT + 1)
                         val size =
                             file.inputStream().use { input ->
                                 var count = 0
@@ -68,6 +73,7 @@ internal class WallpaperWorkshopStage(
         icons: List<ImportedWallpaperIcon>,
         keepIds: Set<String>,
     ) {
+        require(keepIds.size <= MAX_WORKSHOP_STAGED_ICONS)
         try {
             val directory = directory(session)
             if (!directory.mkdirs() && !directory.isDirectory) throw IOException("Cannot open wallpaper staging directory")

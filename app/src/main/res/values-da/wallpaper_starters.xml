@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Kruseduller fra chatten</string>
+    <string name="settings_wallpaper_motd_margin_notes">Kruseduller i notesbogen</string>
+    <string name="settings_wallpaper_arcade_dusk">Kruseduller fra spillehallen</string>
+</resources>

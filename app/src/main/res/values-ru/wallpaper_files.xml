@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Импортировать дизайн</string>
+    <string name="wallpaper_file_export">Экспортировать дизайн</string>
+    <string name="wallpaper_file_share">Поделиться дизайном</string>
+    <string name="wallpaper_file_invalid">Выберите корректный дизайн обоев MOTD (до 512 КиБ).</string>
+    <string name="wallpaper_file_unavailable">Не удалось получить доступ к файлу обоев.</string>
+</resources>

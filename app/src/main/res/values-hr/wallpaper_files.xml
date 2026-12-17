@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Uvezi dizajn</string>
+    <string name="wallpaper_file_export">Izvezi dizajn</string>
+    <string name="wallpaper_file_share">Podijeli dizajn</string>
+    <string name="wallpaper_file_invalid">Odaberite valjani dizajn pozadine za MOTD (do 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">Nije moguće pristupiti datoteci pozadine.</string>
+</resources>

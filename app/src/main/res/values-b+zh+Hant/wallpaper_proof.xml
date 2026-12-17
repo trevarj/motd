@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">預覽</string>
+    <string name="wallpaper_proof_repeat">重複排列</string>
+    <string name="wallpaper_proof_compare">比較版本</string>
+    <string name="wallpaper_proof_saved">已儲存的版本</string>
+    <string name="wallpaper_proof_fit">完整顯示 3 × 3</string>
+    <string name="wallpaper_proof_phone">實際大小</string>
+    <string name="wallpaper_proof_offset">顯示圖塊四角</string>
+    <string name="wallpaper_proof_guides">顯示圖塊邊緣</string>
+    <string name="wallpaper_proof_repeat_hint">只有塗鴉會重複排列。顯示圖塊的四個角，看看是否對齊。</string>
+    <string name="wallpaper_proof_pending">正在更新預覽…</string>
+    <string name="wallpaper_proof_backing">部分區域的對比太低，文字不易辨識。聊天室會在這些區域使用不透明的訊息背景，桌布顏色則維持不變。</string>
+    <string name="wallpaper_proof_counts">圖形放置數量</string>
+    <string name="wallpaper_proof_counts_hint">以每個重複單元為準，不計入跨接縫顯示的副本。</string>
+    <string name="wallpaper_proof_placements">主要圖形：%1$d · 中等大小的副本：%2$d · 填充圖形：%3$d</string>
+    <string name="wallpaper_proof_import_hint">儲存或套用前，請先檢查這個設計。返回會取消匯入。</string>
+    <string name="wallpaper_proof_replace_photo_title">要更換全域桌布照片嗎？</string>
+    <string name="wallpaper_proof_replace_photo_message">套用這個設計會移除桌布照片的私人副本。原始照片和個別設定桌布的聊天室不受影響。</string>
+    <string name="wallpaper_proof_saved_not_applied">已儲存，未套用</string>
+    <string name="wallpaper_proof_retry_apply">重新嘗試套用</string>
+    <string name="wallpaper_proof_linked_chats">關聯的聊天室</string>
+    <string name="wallpaper_proof_show_chats">顯示所有關聯的聊天室</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="other">其中有 %d 個已還原的聊天室正在等候重新連線。</item>
+    </plurals>
+</resources>

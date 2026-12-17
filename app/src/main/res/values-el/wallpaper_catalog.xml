@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Ρετρό ηλεκτρονικά παιχνίδια</string>
+    <string name="wallpaper_workshop_category_household">Οικιακά είδη</string>
+    <string name="wallpaper_workshop_category_geometry">Γεωμετρία</string>
+    <string name="wallpaper_workshop_category_accents">Μικρές πινελιές</string>
+    <string name="wallpaper_workshop_category_selected">Επιλεγμένα</string>
+    <string name="wallpaper_workshop_no_imports">Δεν έχουν εισαχθεί εικονίδια ακόμα.</string>
+</resources>

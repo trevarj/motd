@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Gry retro na automatach</string>
+    <string name="wallpaper_workshop_category_household">Dom</string>
+    <string name="wallpaper_workshop_category_geometry">Geometria</string>
+    <string name="wallpaper_workshop_category_accents">Drobne ozdoby</string>
+    <string name="wallpaper_workshop_category_selected">Wybrane</string>
+    <string name="wallpaper_workshop_no_imports">Nie zaimportowano jeszcze żadnych ikon.</string>
+</resources>

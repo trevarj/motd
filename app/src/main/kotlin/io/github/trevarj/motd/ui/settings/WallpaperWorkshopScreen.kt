@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,12 +60,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
-import io.github.trevarj.motd.data.prefs.PaletteMode
 import io.github.trevarj.motd.data.prefs.WallpaperChatChoice
 import io.github.trevarj.motd.data.prefs.WallpaperChatChoiceKind
 import io.github.trevarj.motd.data.prefs.WallpaperPatternRef
@@ -77,7 +76,6 @@ import io.github.trevarj.motd.ui.chat.WALLPAPER_THUMBNAIL_TILE_PERIOD_DP
 import io.github.trevarj.motd.ui.chat.WallpaperPreview
 import io.github.trevarj.motd.ui.chat.wallpaperLabel
 import io.github.trevarj.motd.ui.chat.wallpaperPatternLabel
-import java.io.File
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
@@ -87,12 +85,13 @@ internal fun WallpaperWorkshopScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val files = rememberWallpaperFileActions(state) { viewModel.importDesign(it) }
     val back: () -> Unit = { if (viewModel.back()) onBack() }
     BackHandler(onBack = back)
     LaunchedEffect(state.applied) { if (state.applied) onBack() }
     val pages = rememberSaveableStateHolder()
     SettingsScaffold(
-        title = stringResource(R.string.wallpaper_workshop_title),
+        title = stringResource(if (state.page == WallpaperWorkshopPage.PREVIEW) R.string.wallpaper_proof_title else R.string.wallpaper_workshop_title),
         onBack = back,
         modifier = Modifier.testTag("wallpaper_workshop"),
         scroll = false,
@@ -102,7 +101,7 @@ internal fun WallpaperWorkshopScreen(
         if (!state.loaded) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
-            if (state.busy) {
+            if (state.busy || files.busy) {
                 val writing = stringResource(R.string.wallpaper_workshop_writing)
                 LinearProgressIndicator(Modifier.fillMaxWidth().semantics { stateDescription = writing })
             }
@@ -112,12 +111,12 @@ internal fun WallpaperWorkshopScreen(
                 when (state.page) {
                     WallpaperWorkshopPage.HUB -> {
                         pages.SaveableStateProvider("hub") {
-                            WorkshopHub(state, viewModel, columns = if (wide) 3 else 2)
+                            WorkshopHub(state, viewModel, files, columns = if (wide) 3 else 2)
                         }
                     }
 
                     WallpaperWorkshopPage.DETAIL -> {
-                        WorkshopDetail(state, viewModel)
+                        WorkshopDetail(state, viewModel, files)
                     }
 
                     WallpaperWorkshopPage.EDITOR -> {
@@ -144,6 +143,7 @@ internal fun WallpaperWorkshopScreen(
 private fun WorkshopHub(
     state: WallpaperWorkshopUiState,
     viewModel: WallpaperWorkshopViewModel,
+    files: WallpaperFileActions,
     columns: Int,
 ) {
     val appearance = state.appearance
@@ -154,13 +154,12 @@ private fun WorkshopHub(
     val spec = resolveWallpaper(appearance, choice)
     val current = spec.selection
     val isChat = state.roomId != null
+    val busy = state.busy || files.busy
     val appliedRef =
         if (isChat) {
             choice?.pattern
         } else if (current.preset == ChatWallpaperPreset.PATTERN && current.localImageName == null) {
-            current.patternRef ?: WallpaperPatternRef(WallpaperPatternRefKind.STARTER, "motd").takeIf {
-                spec.pattern == WallpaperStarters.find(it.id)?.pattern
-            }
+            current.patternRef ?: WallpaperStarters.classicRef.takeIf { spec.pattern == WallpaperStarters.classic.pattern }
         } else {
             null
         }
@@ -168,6 +167,7 @@ private fun WorkshopHub(
         when {
             current.localImageName != null -> stringResource(R.string.settings_wallpaper_custom)
             current.patternRef != null -> wallpaperPatternLabel(current.patternRef, appearance) ?: wallpaperLabel(current.preset)
+            current.preset == ChatWallpaperPreset.PATTERN -> stringResource(WallpaperStarters.classic.label)
             else -> wallpaperLabel(current.preset)
         }
     val missing =
@@ -185,11 +185,18 @@ private fun WorkshopHub(
             if (isChat) Text(stringResource(R.string.wallpaper_workshop_conversation))
             if (isChat && state.room == null) WorkshopWarning(R.string.wallpaper_workshop_target_unavailable)
             Spacer(Modifier.height(6.dp))
-            SettingsGroup(title = stringResource(R.string.wallpaper_workshop_current)) {
+            SettingsGroup(Modifier.testTag("wallpaper_workshop_current"), title = stringResource(R.string.wallpaper_workshop_current)) {
                 SettingsValueRow(
                     title = name,
                     value = stringResource(if (isChat && choice == null) R.string.wallpaper_workshop_inherit_global else R.string.wallpaper_workshop_applied),
                 )
+            }
+            if (!isChat && appliedRef != WallpaperStarters.factoryRef) {
+                TextButton(
+                    onClick = { viewModel.detail(WallpaperChatChoice(WallpaperChatChoiceKind.PATTERN, WallpaperStarters.factoryRef)) },
+                    enabled = !busy && appearance.wallpaperLibraryReadError == null,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("wallpaper_workshop_reset"),
+                ) { Text(stringResource(R.string.gesture_editor_reset)) }
             }
             if (missing) WorkshopWarning(R.string.wallpaper_workshop_missing_design)
             if (appearance.wallpaperLibraryReadError != null) WorkshopWarning(R.string.wallpaper_workshop_library_invalid)
@@ -201,7 +208,7 @@ private fun WorkshopHub(
                         RadioRow(
                             label = stringResource(R.string.wallpaper_workshop_inherit),
                             selected = choice == null,
-                            enabled = !state.busy,
+                            enabled = !busy,
                             onClick = { viewModel.detail(null) },
                             modifier = Modifier.testTag("wallpaper_choice_inherit"),
                             subtitle = stringResource(R.string.wallpaper_workshop_inherit_global),
@@ -209,7 +216,7 @@ private fun WorkshopHub(
                         RadioRow(
                             label = stringResource(R.string.settings_wallpaper_none),
                             selected = choice == none,
-                            enabled = !state.busy,
+                            enabled = !busy,
                             onClick = { viewModel.detail(none) },
                             modifier = Modifier.testTag("wallpaper_choice_none"),
                         )
@@ -220,7 +227,7 @@ private fun WorkshopHub(
         item("new") {
             OutlinedCard(
                 onClick = viewModel::newDesign,
-                enabled = !state.busy,
+                enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp).testTag("wallpaper_workshop_new"),
             ) {
                 Column(Modifier.padding(16.dp)) {
@@ -229,7 +236,16 @@ private fun WorkshopHub(
                 }
             }
         }
-        item("designs") { WorkshopHeading(stringResource(R.string.wallpaper_workshop_designs)) }
+        item("designs") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                WorkshopHeading(stringResource(R.string.wallpaper_workshop_designs))
+                OutlinedButton(
+                    onClick = { files.importDesign() },
+                    enabled = !busy && appearance.wallpaperLibraryReadError == null,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("wallpaper_workshop_import"),
+                ) { Text(stringResource(R.string.wallpaper_file_import)) }
+            }
+        }
         if (library?.designs.isNullOrEmpty() && appearance.wallpaperLibraryReadError == null) {
             item("no-designs") { Text(stringResource(R.string.wallpaper_workshop_no_designs)) }
         }
@@ -237,7 +253,7 @@ private fun WorkshopHub(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 group.forEach { design ->
                     val ref = WallpaperPatternRef(WallpaperPatternRefKind.SAVED, design.id)
-                    WorkshopDesignCard(design.name, ref, state, appliedRef == ref, viewModel, Modifier.weight(1f))
+                    WorkshopDesignCard(design.name, ref, state, appliedRef == ref, viewModel, files, Modifier.weight(1f))
                 }
                 repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -247,7 +263,7 @@ private fun WorkshopHub(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 group.forEach { starter ->
                     val ref = WallpaperPatternRef(WallpaperPatternRefKind.STARTER, starter.id)
-                    WorkshopDesignCard(stringResource(starter.label), ref, state, appliedRef == ref, viewModel, Modifier.weight(1f))
+                    WorkshopDesignCard(stringResource(starter.label), ref, state, appliedRef == ref, viewModel, files, Modifier.weight(1f))
                 }
                 repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -262,6 +278,7 @@ private fun WorkshopDesignCard(
     state: WallpaperWorkshopUiState,
     applied: Boolean,
     viewModel: WallpaperWorkshopViewModel,
+    files: WallpaperFileActions,
     modifier: Modifier,
 ) {
     val choice = remember(ref) { WallpaperChatChoice(WallpaperChatChoiceKind.PATTERN, ref) }
@@ -273,7 +290,7 @@ private fun WorkshopDesignCard(
         Column(
             Modifier
                 .fillMaxWidth()
-                .selectable(applied, enabled = !state.busy, role = Role.RadioButton, onClick = { viewModel.detail(choice) })
+                .selectable(applied, enabled = !state.busy && !files.busy, role = Role.RadioButton, onClick = { viewModel.detail(choice) })
                 .testTag("wallpaper_${group}_${ref.id}"),
         ) {
             WallpaperPreview(
@@ -286,7 +303,11 @@ private fun WorkshopDesignCard(
             if (applied) Text(appliedLabel, Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.labelMedium)
         }
         Box(Modifier.align(Alignment.End)) {
-            IconButton(onClick = { menu = true }, enabled = !state.busy) {
+            IconButton(
+                onClick = { menu = true },
+                enabled = !state.busy && !files.busy,
+                modifier = Modifier.testTag("wallpaper_${group}_${ref.id}_options"),
+            ) {
                 Icon(Icons.Filled.MoreVert, stringResource(R.string.wallpaper_workshop_options, name))
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -295,6 +316,24 @@ private fun WorkshopDesignCard(
                     viewModel.duplicate(ref)
                 })
                 if (ref.kind == WallpaperPatternRefKind.SAVED) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.wallpaper_file_export)) },
+                        modifier = Modifier.testTag("wallpaper_saved_export"),
+                        enabled = !files.busy && !state.busy,
+                        onClick = {
+                            menu = false
+                            files.exportDesign(ref)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.wallpaper_file_share)) },
+                        modifier = Modifier.testTag("wallpaper_saved_share"),
+                        enabled = !files.busy && !state.busy,
+                        onClick = {
+                            menu = false
+                            files.shareDesign(ref)
+                        },
+                    )
                     DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, onClick = {
                         menu = false
                         viewModel.requestDelete(ref)
@@ -309,6 +348,7 @@ private fun WorkshopDesignCard(
 private fun WorkshopDetail(
     state: WallpaperWorkshopUiState,
     viewModel: WallpaperWorkshopViewModel,
+    files: WallpaperFileActions,
 ) {
     val ref = state.detailChoice?.pattern
     val name =
@@ -338,90 +378,30 @@ private fun WorkshopDetail(
             }
             WorkshopApply(state, "wallpaper_detail_apply", viewModel::apply)
         }
-        WorkshopConversationPreview(state, viewModel.customFontFile, Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-private fun WorkshopExpandedPreview(
-    state: WallpaperWorkshopUiState,
-    viewModel: WallpaperWorkshopViewModel,
-) {
-    BoxWithConstraints {
-        val artworkHeight = (maxHeight - 180.dp).coerceAtLeast(220.dp)
-        WorkshopPreviewControls(state, viewModel, artworkHeight)
-    }
-}
-
-@Composable
-private fun WorkshopPreviewControls(
-    state: WallpaperWorkshopUiState,
-    viewModel: WallpaperWorkshopViewModel,
-    artworkHeight: Dp,
-) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        WorkshopHeading(stringResource(R.string.wallpaper_workshop_preview_mode))
-        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((mode, label) in listOf(
-                WallpaperWorkshopPreviewMode.CHAT to R.string.wallpaper_workshop_preview_chat,
-                WallpaperWorkshopPreviewMode.WALLPAPER to R.string.wallpaper_workshop_preview_wallpaper,
-            )) {
-                WorkshopChoiceChip(state.previewMode == mode, stringResource(label), Modifier.testTag("wallpaper_preview_${mode.name.lowercase()}")) {
-                    viewModel.setPreviewMode(mode)
-                }
+        if (ref != null && name != null) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = { files.exportDesign(ref) },
+                    enabled = !files.busy && !state.busy,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("wallpaper_detail_export"),
+                ) { Text(stringResource(R.string.wallpaper_file_export)) }
+                TextButton(
+                    onClick = { files.shareDesign(ref) },
+                    enabled = !files.busy && !state.busy,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("wallpaper_detail_share"),
+                ) { Text(stringResource(R.string.wallpaper_file_share)) }
             }
         }
-        WorkshopHeading(stringResource(R.string.wallpaper_workshop_preview_theme))
-        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((theme, label) in listOf(
-                WallpaperWorkshopPreviewTheme.CURRENT to R.string.wallpaper_workshop_preview_current,
-                WallpaperWorkshopPreviewTheme.LIGHT to R.string.wallpaper_workshop_preview_light,
-                WallpaperWorkshopPreviewTheme.DARK to R.string.wallpaper_workshop_preview_dark,
-            )) {
-                WorkshopChoiceChip(state.previewTheme == theme, stringResource(label), Modifier.testTag("wallpaper_preview_${theme.name.lowercase()}")) {
-                    viewModel.setPreviewTheme(theme)
-                }
-            }
-        }
-        val preview =
-            Modifier.fillMaxWidth().then(
-                if (state.previewMode == WallpaperWorkshopPreviewMode.WALLPAPER) Modifier.height(artworkHeight) else Modifier,
-            )
-        WorkshopConversationPreview(state, viewModel.customFontFile, preview, expanded = true)
+        WorkshopProofSample(
+            state = state,
+            font = viewModel.customFontFile,
+            spec = state.renderSpec,
+            mode = WallpaperWorkshopPreviewMode.CHAT,
+            tagPrefix = "wallpaper_detail",
+            modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large),
+        )
+        WorkshopUsage(state)
     }
-}
-
-@Composable
-private fun WorkshopConversationPreview(
-    state: WallpaperWorkshopUiState,
-    font: File?,
-    modifier: Modifier,
-    expanded: Boolean = false,
-) {
-    val appearance = state.previewAppearance
-    val settings = state.previewSettings
-    AppearanceChatLayoutPreview(
-        settings = settings,
-        appearance = appearance,
-        customFontFile = font,
-        density = settings.layoutDensity,
-        messageSpacing = appearance.messageSpacing,
-        bubbleCorners = appearance.bubbleCornerStyle,
-        chatShadowsEnabled = appearance.chatShadowsEnabled,
-        tagPrefix = if (expanded) "wallpaper_preview_sample" else "wallpaper_detail_sample",
-        modifier = modifier,
-        wallpaper = state.renderSpec,
-        previewPaletteMode =
-            when (state.previewTheme) {
-                WallpaperWorkshopPreviewTheme.CURRENT -> null
-                WallpaperWorkshopPreviewTheme.LIGHT -> PaletteMode.LIGHT
-                WallpaperWorkshopPreviewTheme.DARK -> PaletteMode.DARK
-            }.takeIf { expanded },
-        wallpaperOnly = expanded && state.previewMode == WallpaperWorkshopPreviewMode.WALLPAPER,
-    )
 }
 
 @Composable
@@ -448,7 +428,38 @@ internal fun WorkshopApply(
 @Composable
 internal fun WorkshopUsage(state: WallpaperWorkshopUiState) {
     if (state.usedByGlobal) Text(stringResource(R.string.wallpaper_workshop_used_globally))
-    if (state.chatUses > 0) Text(pluralStringResource(R.plurals.wallpaper_workshop_chat_uses, state.chatUses, state.chatUses))
+    if (state.chatUses == 0) return
+    Text(pluralStringResource(R.plurals.wallpaper_workshop_chat_uses, state.chatUses, state.chatUses))
+    if (state.pendingChatUses > 0) {
+        Text(
+            pluralStringResource(R.plurals.wallpaper_proof_pending_chats, state.pendingChatUses, state.pendingChatUses),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    val names = state.chatUseNames
+    for (index in 0 until minOf(3, names.size)) {
+        Text(names[index], style = MaterialTheme.typography.bodySmall)
+    }
+    if (names.size > 3) {
+        var showAll by remember { mutableStateOf(false) }
+        TextButton(onClick = { showAll = true }, modifier = Modifier.testTag("wallpaper_usage_all")) {
+            Text(stringResource(R.string.wallpaper_proof_show_chats))
+        }
+        if (showAll) {
+            AlertDialog(
+                onDismissRequest = { showAll = false },
+                title = { Text(stringResource(R.string.wallpaper_proof_linked_chats)) },
+                text = {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(names) { Text(it) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAll = false }) { Text(stringResource(R.string.wallpaper_workshop_done)) }
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -487,7 +498,7 @@ internal fun WorkshopWarning(
 }
 
 @Composable
-private fun workshopTarget(state: WallpaperWorkshopUiState): String =
+internal fun workshopTarget(state: WallpaperWorkshopUiState): String =
     if (state.roomId == null) {
         stringResource(R.string.wallpaper_workshop_global)
     } else {
@@ -513,18 +524,52 @@ private fun WorkshopDialogs(
             )
         }
 
+        state.replacePhotoConfirm -> {
+            AlertDialog(
+                onDismissRequest = viewModel::cancelReplacePhoto,
+                title = { Text(stringResource(R.string.wallpaper_proof_replace_photo_title)) },
+                text = { Text(stringResource(R.string.wallpaper_proof_replace_photo_message)) },
+                dismissButton = {
+                    TextButton(onClick = viewModel::cancelReplacePhoto, modifier = Modifier.testTag("wallpaper_cancel_replace_photo")) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = viewModel::confirmReplacePhoto, enabled = !state.busy, modifier = Modifier.testTag("wallpaper_confirm_replace_photo")) {
+                        Text(stringResource(R.string.backup_import_replace))
+                    }
+                },
+            )
+        }
+
         state.deleteConfirm != null -> {
             AlertDialog(
                 onDismissRequest = viewModel::cancelDelete,
                 title = { Text(stringResource(R.string.wallpaper_workshop_delete_title, state.deleteConfirm.name)) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.wallpaper_workshop_delete_message))
                         WorkshopUsage(state)
                     }
                 },
                 dismissButton = { TextButton(onClick = viewModel::cancelDelete) { Text(stringResource(R.string.action_cancel)) } },
                 confirmButton = { Button(onClick = viewModel::confirmDelete) { Text(stringResource(R.string.action_delete)) } },
+            )
+        }
+
+        state.error == WallpaperWorkshopError.SAVED_NOT_APPLIED -> {
+            AlertDialog(
+                onDismissRequest = viewModel::dismissError,
+                title = { Text(stringResource(R.string.wallpaper_proof_saved_not_applied)) },
+                text = { Text(stringResource(R.string.wallpaper_workshop_saved_not_applied)) },
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissError) { Text(stringResource(R.string.action_dismiss)) }
+                },
+                confirmButton = {
+                    Button(onClick = viewModel::apply, enabled = state.canApply, modifier = Modifier.testTag("wallpaper_retry_apply")) {
+                        Text(stringResource(R.string.wallpaper_proof_retry_apply))
+                    }
+                },
             )
         }
 

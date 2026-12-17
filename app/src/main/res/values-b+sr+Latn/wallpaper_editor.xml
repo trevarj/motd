@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Opozovi</string>
+    <string name="wallpaper_editor_save_copy">Sačuvaj kopiju</string>
+    <string name="wallpaper_editor_update_shared">Ažuriraj zajednički dizajn</string>
+    <string name="wallpaper_editor_apply_copy">Primenom se čuva zasebna kopija. Da biste promenili pozadinu u svim povezanim razgovorima, ažurirajte zajednički dizajn.</string>
+    <string name="wallpaper_editor_leads">Glavni motivi</string>
+    <string name="wallpaper_editor_fillers">Dopunski motivi</string>
+    <string name="wallpaper_editor_filler_density">Gustina dopunskih motiva</string>
+    <string name="wallpaper_editor_lead_density_hint">Ako nema dopunskih motiva, veća gustina smanjuje razmak između glavnih motiva.</string>
+    <string name="wallpaper_editor_airy">Prozračno</string>
+    <string name="wallpaper_editor_balanced">Uravnoteženo</string>
+    <string name="wallpaper_editor_dense">Gusto</string>
+    <string name="wallpaper_editor_rotation_only">Samo rotacija</string>
+    <string name="wallpaper_editor_freestyle">Slobodan raspored</string>
+    <string name="wallpaper_editor_line_thickness">Debljina linije</string>
+    <string name="wallpaper_editor_scale_hint">Unesite procenat kao ceo broj od %1$d do %2$d.</string>
+    <string name="wallpaper_editor_gradient">Gradijent</string>
+    <string name="wallpaper_editor_gradient_stop">Tačka boje %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Dodaj tačku</string>
+    <string name="wallpaper_editor_gradient_remove">Ukloni tačku boje %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Položaj tačke</string>
+    <string name="wallpaper_editor_gradient_angle">Ugao gradijenta</string>
+    <string name="wallpaper_editor_gradient_reverse">Obrni smer</string>
+    <string name="wallpaper_editor_gradient_shuffle">Promešaj boje</string>
+    <string name="wallpaper_editor_blend">Stopi sa pozadinom</string>
+    <string name="wallpaper_editor_intensity_hint">Intenzitet utiče samo na motive, a ne na pozadinu ili teksturu.</string>
+</resources>

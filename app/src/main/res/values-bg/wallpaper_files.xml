@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Импортиране на дизайн</string>
+    <string name="wallpaper_file_export">Експортиране на дизайна</string>
+    <string name="wallpaper_file_share">Споделяне на дизайна</string>
+    <string name="wallpaper_file_invalid">Изберете валиден дизайн за фон на MOTD (до 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">Няма достъп до файла с фона.</string>
+</resources>

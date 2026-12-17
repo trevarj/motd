@@ -3,10 +3,9 @@ package io.github.trevarj.motd.ui.chat
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
@@ -14,6 +13,8 @@ import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
 import io.github.trevarj.motd.data.prefs.ImportedWallpaperIcon
 import io.github.trevarj.motd.data.prefs.WallpaperCatalog
+import io.github.trevarj.motd.data.prefs.WallpaperGradient
+import io.github.trevarj.motd.data.prefs.WallpaperGradientStop
 import io.github.trevarj.motd.data.prefs.WallpaperPattern
 import io.github.trevarj.motd.data.prefs.WallpaperPatternIcon
 import io.github.trevarj.motd.data.prefs.WallpaperPatternLayout
@@ -34,7 +35,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 import java.security.MessageDigest
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -87,8 +87,7 @@ class WallpaperPatternTileTest {
                     val dx = 11f
                     val dy = 23f
                     val actualCanvas = Canvas(tiled)
-                    actualCanvas.translate(-dx, -dy)
-                    actualCanvas.drawRect(0f, 0f, side + dx, side + dy, wallpaperPatternPaint(tile, period, 100))
+                    actualCanvas.drawRect(0f, 0f, side.toFloat(), side.toFloat(), wallpaperPatternPaint(tile, period, 100, Offset(-dx, -dy)))
                     // Rasterize the vectors directly on the tile's pixel grid, then filter the
                     // whole periodic quilt once. Re-rasterizing vector edges at fractional device
                     // coordinates is not equivalent to filtering an already antialiased texture.
@@ -170,6 +169,231 @@ class WallpaperPatternTileTest {
             }
         }
 
+    @Test fun rotationOnlyTurnsAsymmetricLeadsAndFillersWithoutReflections() =
+        runBlocking {
+            val lead = WallpaperPatternIcon(imports[0].id, rotation = 13, ink = magenta)
+            val filler = WallpaperPatternIcon(imports[1].id, rotation = -21, ink = green, filler = true)
+            val pattern = WallpaperPattern(layout = WallpaperPatternLayout.ROTATION_ONLY, seed = 73, density = 100, icons = listOf(lead, filler))
+            val tile = renderFixture(pattern)
+            val pixels = tile.pixels()
+            val n = tile.width
+            val counts = wallpaperPackingReport(context, wallpaperPatternTileKey(pattern, Color.White, n.toFloat()), imports)
+            for (placed in listOf(counts[0].anchors, counts[0].medium, counts[1].fillers)) {
+                assertTrue("Expected complete four-member orbits: $placed", placed > 0 && placed % 4 == 0)
+            }
+
+            // Compare each pigment separately so a correct lead cannot hide broken filler orbits.
+            for (leadInk in listOf(true, false)) {
+                fun ink(pixel: Int) = if ((AndroidColor.red(pixel) > AndroidColor.green(pixel)) == leadInk) AndroidColor.alpha(pixel) else 0
+
+                var total = 0L
+                var turned = 0L
+                var reflected = 0L
+                for (y in 0 until n) {
+                    for (x in 0 until n) {
+                        val original = ink(pixels[y * n + x])
+                        total += original
+                        turned += abs(original - ink(pixels[x * n + n - 1 - y]))
+                        reflected += abs(original - ink(pixels[y * n + n - 1 - x]))
+                    }
+                }
+                assertTrue("Quarter-turn mismatch: $turned of $total", turned < total / 12)
+                assertTrue("Rotation Only mirrored asymmetric artwork: $reflected of $total", reflected > total / 2)
+            }
+        }
+
+    @Test fun rotatedGlyphsKeepTheirHandedness() =
+        runBlocking {
+            // Unequal arms distinguish a rotated L from a reflected one in all four orientations.
+            val elbow = outline("M3 12V20H21")
+            val icon = WallpaperPatternIcon(elbow.id, scale = 32, rotation = 0)
+            val pattern = WallpaperPattern(layout = WallpaperPatternLayout.ROTATION_ONLY, seed = 59, density = 0, icons = listOf(icon))
+            val key = wallpaperPatternTileKey(pattern, Color.White, 512f)
+            val pixels = requireNotNull(renderWallpaperPatternTile(context, key, listOf(elbow))).pixels()
+            val n = key.edge
+            val directions = intArrayOf(1, -n, -1, n)
+
+            fun ink(i: Int) = AndroidColor.alpha(pixels[i]) > 127
+
+            // The long arm reaches 14px; only the short arm reaches 6px at a right angle.
+            for (d in directions.indices) {
+                val along = directions[d] * 14
+                val across = directions[(d + 1) % 4] * 6
+                var correct = 0
+                var mirrored = 0
+                for (y in 14 until n - 14) {
+                    for (x in 14 until n - 14) {
+                        val i = y * n + x
+                        if (!ink(i) || !ink(i + along)) continue
+                        if (ink(i + across)) correct++
+                        if (ink(i - across)) mirrored++
+                    }
+                }
+                assertTrue("Missing turn $d of the upright glyph", correct > 0)
+                assertEquals("Backwards elbow at turn $d", 0, mirrored)
+            }
+        }
+
+    @Test fun extremeScalesPackWithoutOverpaintingAtFractionalHighDensity() =
+        runBlocking {
+            val icons = listOf(WallpaperPatternIcon(imports[0].id), WallpaperPatternIcon(imports[1].id, filler = true))
+            val ink = Color(0x80FFFFFF)
+            for (layout in listOf(WallpaperPatternLayout.ROTATION_ONLY, WallpaperPatternLayout.FREESTYLE)) {
+                val recipe = WallpaperPattern(layout = layout, seed = 73, density = 100, icons = icons)
+                val period = wallpaperPatternPeriodDp(recipe) * 3.141f
+                val regular = wallpaperPackingReport(context, wallpaperPatternTileKey(recipe.copy(size = 25), ink, period), imports)
+                for (scale in listOf(10, 800)) {
+                    val key = wallpaperPatternTileKey(recipe.copy(size = scale), ink, period)
+                    val tile = requireNotNull(renderWallpaperPatternTile(context, key, imports))
+                    val counts = wallpaperPackingReport(context, key, imports)
+                    assertTrue("$layout $scale% lost visible artwork", tile.pixels().maxOf(AndroidColor::alpha) in 1..128)
+                    assertTrue("$layout $scale% left no room for accents", counts[1].fillers > 0)
+                    if (scale == 10) {
+                        assertTrue("A micro pattern should close gaps between leads", counts[0].anchors > regular[0].anchors)
+                        assertTrue("Closer spacing must not defeat the small scale", counts[0].maxRadius < regular[0].maxRadius)
+                    } else {
+                        assertTrue("Dense accents must leave room for large silhouettes", counts[0].maxRadius > 3 * regular[0].maxRadius)
+                    }
+                }
+            }
+        }
+
+    @Test fun backchannelKeepsItsHandPlacedDetailsAndFourWayJoinWhenRepainted() =
+        runBlocking {
+            val original = checkNotNull(WallpaperStarters.find("backchannel")).pattern
+            val period = wallpaperPatternPeriodDp(original)
+            assertEquals(896f, period, 0f)
+            assertEquals(512f, wallpaperPatternPeriodDp(WallpaperStarters.classic.pattern), 0f)
+            val colored =
+                original.copy(
+                    intensity = 65,
+                    texture = WallpaperTexture.GRAIN,
+                    background = dark.toArgb(),
+                    icons =
+                        original.icons.map {
+                            when (it.assetId) {
+                                "builtin:graffiti-daisy" -> it.copy(ink = AndroidColor.RED)
+                                "builtin:home-key" -> it.copy(ink = AndroidColor.GREEN)
+                                "builtin:gamepad" -> it.copy(ink = AndroidColor.BLUE)
+                                else -> it
+                            }
+                        },
+                )
+            val neutral = wallpaperPatternTileKey(colored, Color.White, period)
+            val heavy = wallpaperPatternTileKey(colored.copy(strokeWeight = 300), Color.White, period)
+            assertEquals(wallpaperPatternTileKey(original, Color.White, period).geometry, heavy.geometry)
+            val counts = wallpaperPackingReport(context, heavy, emptyList())
+            assertEquals(917, counts.sumOf { it.anchors + it.medium + it.fillers })
+            assertTrue(counts.all { it.anchors + it.medium + it.fillers > 0 })
+
+            fun Bitmap.hasColor(
+                color: Int,
+                x: Int,
+                y: Int,
+            ): Boolean {
+                for (row in maxOf(0, y - 17)..minOf(height - 1, y + 17)) {
+                    for (col in maxOf(0, x - 17)..minOf(width - 1, x + 17)) {
+                        val pixel = getPixel(col, row)
+                        if (AndroidColor.alpha(pixel) > 32 && (pixel or AndroidColor.BLACK) == color) return true
+                    }
+                }
+                return false
+            }
+
+            val normal = checkNotNull(renderWallpaperPatternTile(context, neutral, emptyList()))
+            val thicker = checkNotNull(renderWallpaperPatternTile(context, heavy, emptyList()))
+            for (tile in listOf(normal, thicker)) {
+                assertTrue("Missing key beneath the logo", tile.hasColor(AndroidColor.GREEN, 239, 282))
+                assertTrue("Missing gamepad beside the skull", tile.hasColor(AndroidColor.BLUE, 360, 400))
+                for (x in listOf(0, tile.width)) {
+                    for (y in listOf(0, tile.height)) {
+                        assertTrue("Missing part of the daisy at $x,$y", tile.hasColor(AndroidColor.RED, x, y))
+                    }
+                }
+            }
+            assertTrue(thicker.pixels().sumOf(AndroidColor::alpha) > normal.pixels().sumOf(AndroidColor::alpha))
+            val gamepad = colored.icons.indexOfFirst { it.assetId == "builtin:gamepad" }
+            val changed = colored.copy(icons = colored.icons.mapIndexed { i, icon -> if (i == gamepad) icon.copy(scale = 10) else icon })
+            val edited = wallpaperPackingReport(context, wallpaperPatternTileKey(changed, Color.White, period), emptyList())
+            assertTrue("A fixed 10% gamepad must replace the authored copies", edited[gamepad].maxRadius in 0.1..8.0)
+        }
+
+    @Test fun freestyleScattersBothRolesAndHonorsFixedSizeAndRotation() =
+        runBlocking {
+            val vectors = Array(imports.size) { loadWallpaperGlyph(context, imports[it].id, imports[it]) }
+            val lead = WallpaperPatternIcon(imports[0].id)
+            val filler = WallpaperPatternIcon(imports[1].id, rotation = -18, scale = 90, filler = true)
+            val recipe = WallpaperPattern(layout = WallpaperPatternLayout.FREESTYLE, seed = 73, density = 100, rotation = 7, variation = 80, icons = listOf(lead, filler))
+
+            suspend fun scatter(pattern: WallpaperPattern) = freestyleLayout(context, pattern.placementGeometry(), WallpaperPens(vectors)).stamps
+
+            val dense = scatter(recipe)
+            val sparse = scatter(recipe.copy(density = 0))
+            assertTrue("Zero density should remove accents, not the subjects", sparse.isNotEmpty() && sparse.all { it.icon == 0 })
+            assertTrue("Auto needs both large subjects and smaller echoes", sparse.maxOf { it.side } > 2 * sparse.minOf { it.side })
+            assertTrue(sparse.any { it.rotation < 7f } && sparse.any { it.rotation > 7f })
+            assertTrue(
+                sparse.indices.all { i ->
+                    val a = sparse[i]
+                    val b = dense[i]
+                    a.x == b.x && a.y == b.y && a.side == b.side && a.rotation == b.rotation
+                },
+            )
+            assertTrue("Auto must respect zero variation", scatter(recipe.copy(variation = 0)).all { it.rotation == if (it.icon == 0) 7f else -11f })
+            val accents = dense.filter { it.icon == 1 }
+            assertTrue(accents.isNotEmpty() && accents.all { it.rotation == -11f && it.side == accents.first().side })
+            val rerolled = scatter(recipe.copy(seed = -73))
+            assertTrue(rerolled.first().x != dense.first().x && rerolled.first().y != dense.first().y)
+
+            // This mix has one subject per role. Even a repeat across a seam must not crowd its neighbor.
+            val period = wallpaperPatternPeriodDp(recipe)
+            for (i in dense.indices) {
+                val a = dense[i]
+                for (j in 0 until i) {
+                    val b = dense[j]
+                    if (a.icon != b.icon) continue
+                    val dx = abs(a.x - b.x).let { minOf(it, period - it) }
+                    val dy = abs(a.y - b.y).let { minOf(it, period - it) }
+                    val side = maxOf(a.side, b.side)
+                    assertTrue("Close repeat across a joint or inside the tile", dx * dx + dy * dy >= side * side)
+                }
+            }
+        }
+
+    @Test fun strokeWeightChangesLegacyInkWithoutRepackingOrRescalingTheGlyph() =
+        runBlocking {
+            val line = outline("M3 12H21")
+            val recipe =
+                WallpaperPattern(
+                    layout = WallpaperPatternLayout.ROWS,
+                    seed = 117,
+                    variation = 0,
+                    density = 0,
+                    icons = listOf(WallpaperPatternIcon(line.id, scale = 100)),
+                )
+            val stats = WallpaperRenderStats()
+
+            suspend fun paint(weight: Int): IntArray {
+                val key = wallpaperPatternTileKey(recipe.copy(strokeWeight = weight), Color.White, 512f)
+                val tile = blank(key.edge, key.edge)
+                drawWallpaperPatternPeriod(context, key, listOf(line), Canvas(tile), key.edge.toFloat(), stats)
+                return tile.pixels().also { tile.recycle() }
+            }
+
+            val thin = paint(50)
+            val normal = paint(100)
+            val thick = paint(300)
+            assertTrue("Stroke edits must reuse the placement", stats.layoutHits >= 2)
+            assertTrue(thin.sumOf(AndroidColor::alpha) < normal.sumOf(AndroidColor::alpha))
+            assertTrue(normal.sumOf(AndroidColor::alpha) < thick.sumOf(AndroidColor::alpha))
+
+            // A thicker rounded cap extends beyond the original endpoints. Normalizing the
+            // variant's radius instead would shrink the entire drawing back to its old width.
+            fun width(pixels: IntArray): Int = (0 until 70).count { AndroidColor.alpha(pixels[36 * 512 + it]) > 127 }
+
+            assertTrue(width(thin) < width(normal) && width(normal) < width(thick))
+        }
+
     @Test fun densityAddsFillersWithoutMovingOrShrinkingLeads() =
         runBlocking {
             val lead = WallpaperPatternIcon(imports[0].id, scale = 175, rotation = 0, ink = magenta)
@@ -199,6 +423,19 @@ class WallpaperPatternTileTest {
             val automaticDense = renderFixture(automaticLead.copy(density = 100)).pixels()
             assertTrue("Larger gaps should fit medium copies of Auto leads", automaticDense.count { it.isLeadInk() } > automaticSparse.count { it.isLeadInk() })
             assertTrue("Gap filling must preserve the original Auto leads", automaticSparse.indices.all { automaticSparse[it] == 0 || automaticSparse[it] == automaticDense[it] })
+
+            suspend fun counts(density: Int) = wallpaperPackingReport(context, wallpaperPatternTileKey(automaticLead.copy(density = density), Color.White, 512f), imports)
+
+            val sparseCounts = counts(0)
+            val denseCounts = counts(100)
+            // Scattered has an anchor on the four-way join: its four rendered pieces count once.
+            assertEquals(12 * 12, sparseCounts[0].anchors)
+            assertEquals(sparseCounts[0].anchors, denseCounts[0].anchors)
+            assertEquals(0, sparseCounts[0].medium)
+            assertTrue(denseCounts[0].medium > 0)
+            assertEquals(0, denseCounts[0].fillers)
+            assertTrue(denseCounts[1].fillers > 0)
+            assertEquals(0, denseCounts[1].anchors + denseCounts[1].medium)
         }
 
     @Test fun automaticFillersUseOpenSpaceWithoutOverpainting() =
@@ -216,7 +453,7 @@ class WallpaperPatternTileTest {
             val mixed = listOf(WallpaperPatternIcon(imports[0].id), filler)
             for (layout in WallpaperPatternLayout.entries.filterNot { it == WallpaperPatternLayout.RINGS }) {
                 val dense = recipe.copy(layout = layout, size = 175, density = 100, icons = mixed)
-                for (edge in listOf(512f, 1536f)) {
+                for (edge in listOf(wallpaperPatternPeriodDp(dense), 1536f)) {
                     val key = wallpaperPatternTileKey(dense, Color(0x80FFFFFF), edge)
                     val tile = requireNotNull(renderWallpaperPatternTile(context, key, imports))
                     assertEquals("Overlapping stamps or wrapped copies in $layout at $edge px", 128, tile.pixels().maxOf(AndroidColor::alpha))
@@ -257,7 +494,7 @@ class WallpaperPatternTileTest {
             assertFalse("Automatic rotation must vary the asymmetric glyph", upright.sameAs(renderFixture(auto)))
         }
 
-    @Test fun fourHundredPercentMakesIndividualMotifsLargerThanTheOldMaximum() =
+    @Test fun scaleExtremesChangeTheLengthOfIndividualStrokes() =
         runBlocking {
             val stroke = outline("M3 12H21")
             val icon = WallpaperPatternIcon(stroke.id, rotation = 0)
@@ -280,13 +517,22 @@ class WallpaperPatternTileTest {
 
             for (filler in listOf(false, true)) {
                 val fixed = icon.copy(filler = filler)
-                val previous = longestStroke(recipe.copy(icons = listOf(fixed.copy(scale = 250))))
-                val larger = longestStroke(recipe.copy(icons = listOf(fixed.copy(scale = 400))))
+
+                suspend fun atScale(scale: Int) = longestStroke(recipe.copy(icons = listOf(fixed.copy(scale = scale))))
+
+                val tiny = atScale(10)
+                assertTrue("10% fixed scale must remain visible and smaller than 25% (filler=$filler)", tiny > 0 && tiny < atScale(25))
+                val previous = atScale(250)
+                val larger = atScale(400)
                 assertTrue("400% fixed scale must make larger motifs (filler=$filler): $previous → $larger", larger > previous * 1.15)
+                assertTrue("800% fixed scale must exceed 400% (filler=$filler)", atScale(800) > larger * 1.15)
             }
+            val tiny = longestStroke(recipe.copy(size = 10))
+            assertTrue("10% overall scale must remain visible and smaller than 25%", tiny > 0 && tiny < longestStroke(recipe.copy(size = 25)))
             val previous = longestStroke(recipe.copy(size = 250))
             val larger = longestStroke(recipe.copy(size = 400))
             assertTrue("400% overall scale must make larger motifs: $previous → $larger", larger > previous * 1.15)
+            assertTrue("800% overall scale must exceed 400%", longestStroke(recipe.copy(size = 800)) > larger * 1.15)
         }
 
     @Test fun paintUsesExactFixedColorsAndDoesNotBakeIntensityOrBackground() =
@@ -296,6 +542,9 @@ class WallpaperPatternTileTest {
             val key = wallpaperPatternTileKey(recipe, Color.White, period)
             val textured = recipe.copy(intensity = 73, background = AndroidColor.WHITE, texture = WallpaperTexture.SPECKS)
             assertEquals(key, wallpaperPatternTileKey(textured, Color.Black, period))
+            val gradient = WallpaperGradient(stops = listOf(WallpaperGradientStop(0, magenta), WallpaperGradientStop(100, green)), angle = -35)
+            val blended = recipe.copy(background = null, gradient = gradient, ink = null, adaptiveInk = true)
+            assertEquals(key.geometry, wallpaperPatternTileKey(blended, Color.White, period).geometry)
             val recolored = wallpaperPatternTileKey(recipe.copy(icons = recipe.icons.map { it.copy(ink = AndroidColor.RED) }), Color.Black, period)
             assertEquals(key.geometry, recolored.geometry)
             assertFalse(key == recolored)
@@ -314,7 +563,6 @@ class WallpaperPatternTileTest {
                 val expected = if (ink == AndroidColor.TRANSPARENT) base else blend(ink, base, paint.alpha)
                 assertTrue("Fixed background/pigment or uniform intensity changed", rgbDelta(expected, image.getPixel(point % key.edge, point / key.edge)) <= 3)
             }
-            proofDirectory()?.let { image.saveTo(File(it, "ink-intensity.png")) }
             image.recycle()
         }
 
@@ -369,63 +617,22 @@ class WallpaperPatternTileTest {
             }
             iconBitmap.recycle()
 
-            val directory = proofDirectory()
-            val period = 512f
-            val proofSize = (period * 3).toInt()
-            val cardWidth = 360
-            val cardHeight = 640
-            val captionHeight = 28
-            val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 18f }
             for (darkTheme in listOf(false, true)) {
-                val name = if (darkTheme) "dark" else "light"
                 val scheme = motdThemeScheme(darkTheme)
-                val back =
-                    gradientColors(
-                        scheme.background,
-                        scheme.primary,
-                        scheme.secondary,
-                        scheme.tertiary,
-                        listOf(scheme.onBackground, scheme.onSurface, scheme.onSurfaceVariant),
-                    ).map(Color::toArgb).toIntArray()
-                val sheet = directory?.let { blank(cardWidth * 3, (cardHeight + captionHeight) * 3, scheme.background.toArgb()) }
-                val sheetCanvas = sheet?.let(::Canvas)
-                labelPaint.color = scheme.onBackground.toArgb()
-                for ((index, starter) in WallpaperStarters.entries.withIndex()) {
+                for (starter in WallpaperStarters.entries) {
                     val ref = WallpaperPatternRef(WallpaperPatternRefKind.STARTER, starter.id)
                     val spec = resolveWallpaper(AppearanceConfig(wallpaper = WallpaperSelection(ChatWallpaperPreset.PATTERN, patternRef = ref)))
                     assertEquals(starter.pattern, spec.pattern)
-                    val key = wallpaperPatternTileKey(starter.pattern, scheme.onSurfaceVariant, period)
+                    val key = wallpaperPatternTileKey(starter.pattern, scheme.onSurfaceVariant, wallpaperPatternPeriodDp(starter.pattern))
                     val bitmap = requireNotNull(renderWallpaperPatternTile(context, key, spec.imports))
                     val pixels = bitmap.pixels()
                     val covered = pixels.count { AndroidColor.alpha(it) > 31 }
                     assertTrue("${starter.id} lacked visible strokes", covered > pixels.size / 150)
                     if (starter.id == "motd") {
                         val inkCoverage = pixels.sumOf { AndroidColor.alpha(it).toLong() } / (255.0 * pixels.size)
-                        assertTrue("MOTD's default tile must use at least 20.5% ink: $inkCoverage", inkCoverage >= 0.205)
+                        assertTrue("MOTD Classic must use at least 20.5% ink: $inkCoverage", inkCoverage >= 0.205)
                     }
                     assertTrue("${starter.id} covered the entire backdrop", pixels.count { it == AndroidColor.TRANSPARENT } > pixels.size / 2)
-                    val ink = wallpaperPatternPaint(bitmap, period, starter.pattern.intensity)
-                    if (sheetCanvas != null) {
-                        val left = (index % 3 * cardWidth).toFloat()
-                        val top = (index / 3 * (cardHeight + captionHeight)).toFloat()
-                        sheetCanvas.drawText(context.getString(starter.label), left + 8f, top + 21f, labelPaint)
-                        val save = sheetCanvas.save()
-                        sheetCanvas.translate(left, top + captionHeight)
-                        drawProof(sheetCanvas, cardWidth, cardHeight, back, ink, 0f, 0f)
-                        sheetCanvas.restoreToCount(save)
-                    }
-                    if (directory != null) {
-                        val proof = blank(proofSize, proofSize)
-                        drawProof(Canvas(proof), proofSize, proofSize, back, ink, 0f, 0f)
-                        proof.saveTo(File(directory, "${starter.id}-$name.png"))
-                        drawProof(Canvas(proof), proofSize, proofSize, back, ink, 77f, 119f)
-                        proof.saveTo(File(directory, "${starter.id}-$name-offset.png"))
-                        proof.recycle()
-                    }
-                }
-                if (directory != null && sheet != null) {
-                    sheet.saveTo(File(directory, "starters-phone-$name.png"))
-                    sheet.recycle()
                 }
             }
         }
@@ -442,36 +649,6 @@ class WallpaperPatternTileTest {
     ): Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { if (argb != AndroidColor.TRANSPARENT) eraseColor(argb) }
 
     private fun Bitmap.pixels(): IntArray = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
-
-    private fun proofDirectory(): File? =
-        System.getenv("MOTD_WORKSHOP_PROOF_DIR")?.takeIf(String::isNotBlank)?.let(::File)?.also {
-            check(it.isDirectory || it.mkdirs())
-        }
-
-    private fun Bitmap.saveTo(file: File) {
-        file.outputStream().use { check(compress(Bitmap.CompressFormat.PNG, 100, it)) }
-    }
-
-    private fun drawProof(
-        canvas: Canvas,
-        width: Int,
-        height: Int,
-        gradient: IntArray,
-        ink: Paint,
-        offsetX: Float,
-        offsetY: Float,
-    ) {
-        val backdrop =
-            Paint().apply {
-                shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), gradient, null, Shader.TileMode.CLAMP)
-            }
-        val save = canvas.save()
-        canvas.clipRect(0, 0, width, height)
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), backdrop)
-        canvas.translate(-offsetX, -offsetY)
-        canvas.drawRect(0f, 0f, width + offsetX, height + offsetY, ink)
-        canvas.restoreToCount(save)
-    }
 
     private fun rgbDelta(
         first: Int,

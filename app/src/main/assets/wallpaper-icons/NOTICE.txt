@@ -8,6 +8,11 @@ The games and distro products referenced in search terms do not endorse MOTD.
 The graffiti-*.svg doodles and captions are original MOTD vector paths authored
 with GPT-6.2-Astra. Lettering uses pen strokes, not a font; see licenses/GPL-3.0.txt.
 
+The Retro Arcade, Household, Geometry and Tiny Accents collections are original
+MOTD outlines authored directly as SVG paths and shapes with GPT-6.3-Astra.
+They depict generic subjects, not game sprites or product marks. The manifest
+identifies each drawing; see licenses/GPL-3.0.txt.
+
 The /motd wordmark (motd-wordmark.svg) uses the five Roboto Bold 700 glyphs,
 copyright 2011 The Roboto Project Authors, from the v3.015 release:
 https://github.com/googlefonts/roboto-3-classic/releases/tag/v3.015

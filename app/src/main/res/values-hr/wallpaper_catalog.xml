@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Retro arkadne igre</string>
+    <string name="wallpaper_workshop_category_household">Kućanstvo</string>
+    <string name="wallpaper_workshop_category_geometry">Geometrija</string>
+    <string name="wallpaper_workshop_category_accents">Sitni ukrasi</string>
+    <string name="wallpaper_workshop_category_selected">Odabrane</string>
+    <string name="wallpaper_workshop_no_imports">Još nema uvezenih ikona.</string>
+</resources>

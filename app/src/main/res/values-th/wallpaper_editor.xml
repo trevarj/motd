@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">เลิกทำ</string>
+    <string name="wallpaper_editor_save_copy">บันทึกสำเนา</string>
+    <string name="wallpaper_editor_update_shared">อัปเดตดีไซน์ที่ใช้ร่วมกัน</string>
+    <string name="wallpaper_editor_apply_copy">เมื่อนำไปใช้ ระบบจะบันทึกสำเนาแยกไว้ หากต้องการเปลี่ยนวอลเปเปอร์ในทุกแชทที่เชื่อมโยงกัน ให้อัปเดตดีไซน์ที่ใช้ร่วมกัน</string>
+    <string name="wallpaper_editor_leads">ลายหลัก</string>
+    <string name="wallpaper_editor_fillers">ลายเสริม</string>
+    <string name="wallpaper_editor_filler_density">ความหนาแน่นของลายเสริม</string>
+    <string name="wallpaper_editor_lead_density_hint">หากไม่มีลายเสริม การเพิ่มความหนาแน่นจะทำให้ลายหลักอยู่ใกล้กันมากขึ้น</string>
+    <string name="wallpaper_editor_airy">โปร่ง</string>
+    <string name="wallpaper_editor_balanced">สมดุล</string>
+    <string name="wallpaper_editor_dense">แน่น</string>
+    <string name="wallpaper_editor_rotation_only">หมุนเท่านั้น</string>
+    <string name="wallpaper_editor_freestyle">จัดวางแบบอิสระ</string>
+    <string name="wallpaper_editor_line_thickness">ความหนาของเส้น</string>
+    <string name="wallpaper_editor_scale_hint">ป้อนเปอร์เซ็นต์เป็นจำนวนเต็มตั้งแต่ %1$d ถึง %2$d</string>
+    <string name="wallpaper_editor_gradient">ไล่ระดับสี</string>
+    <string name="wallpaper_editor_gradient_stop">จุดสี %1$d</string>
+    <string name="wallpaper_editor_gradient_add">เพิ่มจุดสี</string>
+    <string name="wallpaper_editor_gradient_remove">นำจุดสี %1$d ออก</string>
+    <string name="wallpaper_editor_gradient_position">ตำแหน่งจุดสี</string>
+    <string name="wallpaper_editor_gradient_angle">มุมไล่ระดับสี</string>
+    <string name="wallpaper_editor_gradient_reverse">กลับทิศทาง</string>
+    <string name="wallpaper_editor_gradient_shuffle">สุ่มลำดับสี</string>
+    <string name="wallpaper_editor_blend">กลมกลืนกับพื้นหลัง</string>
+    <string name="wallpaper_editor_intensity_hint">การปรับความเด่นมีผลเฉพาะกับลาย ไม่กระทบพื้นหลังหรือพื้นผิว</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">পূর্বাবস্থায় ফেরান</string>
+    <string name="wallpaper_editor_save_copy">কপি সেভ করুন</string>
+    <string name="wallpaper_editor_update_shared">শেয়ার করা ডিজাইন আপডেট করুন</string>
+    <string name="wallpaper_editor_apply_copy">প্রয়োগ করলে আলাদা একটি কপি সেভ হয়। এই ডিজাইনের সঙ্গে যুক্ত সব চ্যাটের ওয়ালপেপার বদলাতে শেয়ার করা ডিজাইনটি আপডেট করুন।</string>
+    <string name="wallpaper_editor_leads">প্রধান নকশা</string>
+    <string name="wallpaper_editor_fillers">ফাঁক পূরণের নকশা</string>
+    <string name="wallpaper_editor_filler_density">ফাঁক পূরণের নকশার ঘনত্ব</string>
+    <string name="wallpaper_editor_lead_density_hint">ফাঁক পূরণের নকশা না থাকলে ঘনত্ব বাড়ালে প্রধান নকশাগুলো আরও কাছাকাছি আসে।</string>
+    <string name="wallpaper_editor_airy">ফাঁকা ফাঁকা</string>
+    <string name="wallpaper_editor_balanced">ভারসাম্যপূর্ণ</string>
+    <string name="wallpaper_editor_dense">ঘন</string>
+    <string name="wallpaper_editor_rotation_only">শুধু ঘূর্ণন</string>
+    <string name="wallpaper_editor_freestyle">মুক্ত বিন্যাস</string>
+    <string name="wallpaper_editor_line_thickness">রেখার পুরুত্ব</string>
+    <string name="wallpaper_editor_scale_hint">শতকরা হার হিসেবে %1$d থেকে %2$d পর্যন্ত একটি পূর্ণসংখ্যা লিখুন।</string>
+    <string name="wallpaper_editor_gradient">গ্রেডিয়েন্ট</string>
+    <string name="wallpaper_editor_gradient_stop">রঙের স্টপ %1$d</string>
+    <string name="wallpaper_editor_gradient_add">স্টপ যোগ করুন</string>
+    <string name="wallpaper_editor_gradient_remove">রঙের স্টপ %1$d সরান</string>
+    <string name="wallpaper_editor_gradient_position">স্টপের অবস্থান</string>
+    <string name="wallpaper_editor_gradient_angle">গ্রেডিয়েন্টের কোণ</string>
+    <string name="wallpaper_editor_gradient_reverse">উল্টে দিন</string>
+    <string name="wallpaper_editor_gradient_shuffle">রংগুলো এলোমেলো করুন</string>
+    <string name="wallpaper_editor_blend">পটভূমির সঙ্গে মিশিয়ে দিন</string>
+    <string name="wallpaper_editor_intensity_hint">তীব্রতা বদলালে শুধু নকশাগুলো বদলায়, পটভূমি বা টেক্সচার বদলায় না।</string>
+</resources>

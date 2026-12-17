@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">ביטול הפעולה</string>
+    <string name="wallpaper_editor_save_copy">שמירת עותק</string>
+    <string name="wallpaper_editor_update_shared">עדכון העיצוב המשותף</string>
+    <string name="wallpaper_editor_apply_copy">כשמחילים את העיצוב, נשמר עותק נפרד. כדי לשנות את הטפט בכל השיחות המקושרות, יש לעדכן את העיצוב המשותף.</string>
+    <string name="wallpaper_editor_leads">עיטורים ראשיים</string>
+    <string name="wallpaper_editor_fillers">עיטורי מילוי</string>
+    <string name="wallpaper_editor_filler_density">צפיפות עיטורי המילוי</string>
+    <string name="wallpaper_editor_lead_density_hint">ללא עיטורי מילוי, הגדלת הצפיפות מקרבת את העיטורים הראשיים זה לזה.</string>
+    <string name="wallpaper_editor_airy">מרווח</string>
+    <string name="wallpaper_editor_balanced">מאוזן</string>
+    <string name="wallpaper_editor_dense">צפוף</string>
+    <string name="wallpaper_editor_rotation_only">סיבוב בלבד</string>
+    <string name="wallpaper_editor_freestyle">פריסה חופשית</string>
+    <string name="wallpaper_editor_line_thickness">עובי הקו</string>
+    <string name="wallpaper_editor_scale_hint">יש להזין את האחוז כמספר שלם בין %1$d ל־%2$d.</string>
+    <string name="wallpaper_editor_gradient">מעבר צבעים</string>
+    <string name="wallpaper_editor_gradient_stop">נקודת צבע %1$d</string>
+    <string name="wallpaper_editor_gradient_add">הוספת נקודה</string>
+    <string name="wallpaper_editor_gradient_remove">הסרת נקודת צבע %1$d</string>
+    <string name="wallpaper_editor_gradient_position">מיקום הנקודה</string>
+    <string name="wallpaper_editor_gradient_angle">זווית מעבר הצבעים</string>
+    <string name="wallpaper_editor_gradient_reverse">היפוך הכיוון</string>
+    <string name="wallpaper_editor_gradient_shuffle">ערבוב הצבעים</string>
+    <string name="wallpaper_editor_blend">מיזוג עם הרקע</string>
+    <string name="wallpaper_editor_intensity_hint">העוצמה משפיעה רק על העיטורים, ולא על הרקע או על המרקם.</string>
+</resources>

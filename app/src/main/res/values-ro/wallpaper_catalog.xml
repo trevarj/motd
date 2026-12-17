@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Jocuri arcade retro</string>
+    <string name="wallpaper_workshop_category_household">Gospodărie</string>
+    <string name="wallpaper_workshop_category_geometry">Geometrie</string>
+    <string name="wallpaper_workshop_category_accents">Mici ornamente</string>
+    <string name="wallpaper_workshop_category_selected">Selectate</string>
+    <string name="wallpaper_workshop_no_imports">Nu s-au importat încă pictograme.</string>
+</resources>

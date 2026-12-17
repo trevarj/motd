@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Importovať návrh</string>
+    <string name="wallpaper_file_export">Exportovať návrh</string>
+    <string name="wallpaper_file_share">Zdieľať návrh</string>
+    <string name="wallpaper_file_invalid">Vyberte platný návrh tapety MOTD (do 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">Nepodarilo sa získať prístup k súboru tapety.</string>
+</resources>

@@ -1,36 +1,43 @@
 # IRC wallpaper system
 
 Appearance → Wallpaper → Wallpaper Workshop creates editable, seamless outline patterns.
-Start with MOTD or one of eight themed recipes, or make a new design from bundled motifs and
-local SVGs. In **Icons**, open a motif and choose **Lead** or **Filler**. Leads set the
-main composition; fillers occupy the gaps between them. **Pattern → Density** adds fillers
-without shrinking the leads. Without fillers, it adjusts lead spacing instead.
-The MOTD starter uses hand-drawn graffiti lettering and doodles with small pen marks
-between the larger subjects. It starts at maximum density; lower it to open up the pattern.
-Overall and fixed per-icon size range from 25% to 400%. Above 250%, the pattern
-allows larger motifs and opens lead spacing when the overall size or all lead sizes
-are high. **Auto** varies size and rotation per placement using the design's seed.
-Choose **Fixed** to set a motif's own size or angle.
-Saved Rings designs now render as Scattered.
-In **Color → Texture**, choose None, Specks, Comic paper, Grain, Linen, Scanline, or Stars.
-Texture layers under the icons, works with theme or custom colors, and saves with the design.
-Wallpaper intensity still changes only the icons.
-Save updates every chat already linked to the design; Duplicate creates an independent copy.
-Apply makes the design the global default or assigns it to a single conversation.
-From a channel or DM, open Wallpaper in the overflow menu. Inherit follows the global choice;
-None disables wallpaper only for that conversation.
-The Chat wallpaper picker shows thumbnails for scenic options and the active local photo.
+**Chat Doodles** is the default: irregular clusters of doodles in a wide range of sizes,
+with soft theme ink. **Notebook Doodles** and **MOTD Classic** retain their earlier recipes.
+**Arcade Doodles** pairs larger gaming doodles with a navy-to-amber gradient.
+
+- **Motifs:** Browse the bundled library by category, search its names and keywords, or import
+  your own SVG. Choose **Lead** for the main subjects and **Filler** for the gaps between them.
+- **Pattern:** Choose Airy, Balanced, or Dense. Density adds fillers without shrinking the leads
+  when fillers are present; without them it changes lead spacing. Overall and fixed motif size
+  range from 10% to 800%. A motif in **Auto** varies size and rotation; **Fixed** sets its size
+  or angle. **Rotation Only** repeats by turning, not mirroring, the motifs. Kaleidoscope still
+  mirrors them. **Freestyle** mixes large drawings, smaller objects, and little accents without
+  arranging them in rows. **Line Thickness** ranges from 50% to 300% without moving
+  or resizing the motifs. Saved Rings designs render as Scattered.
+- **Color:** Use the theme backdrop, a solid color, or a gradient with two to four stops.
+  Change stop positions and angle, reverse the gradient, or shuffle colors without moving
+  the motifs. Choose theme ink, fixed ink, or **Blend with Background**. An explicit motif
+  color takes precedence. Texture sits below the motifs; intensity changes only motif ink.
+- **Preview:** Compare against the original or saved design at the same scale. Preview
+  with chat bubbles, without messages, or as a repeat with tile edges marked. Try Light and Dark
+  before applying, including any readable backing the chat needs.
+- **Save and Apply:** Undo draft changes, save an independent copy, or explicitly update a
+  linked design. Apply globally or to one conversation. From a channel or DM, open **Wallpaper**
+  in the overflow menu. **Inherit** follows the global choice; **None** disables wallpaper
+  only for that conversation.
 
 The offline catalog and its licenses live in `app/src/main/assets/wallpaper-icons/`.
 Picked SVGs must be self-contained UTF-8 outlines of at most 16,384 bytes. Solid fills,
 scripts, external references and unsupported SVG features are rejected. The app owns
-validated SVG bytes rather than provider URLs. Configuration backups carry saved designs,
-their referenced SVGs and explicit chat choices identified by network and chat identity.
+validated SVG bytes rather than provider URLs. Share or export a `.motd-wallpaper.json`
+file to transfer one editable design and its referenced SVGs. Import opens a preview and
+does not apply the design. These files contain no chat assignments, photos, or other
+settings. Configuration backups also carry explicit chat choices by network and chat identity.
 
-The pattern repeats every 512dp in chat and full previews, every 256dp in Starter
-cards so the icons are easier to recognize, and every 128dp in other artwork cards.
-Theme backgrounds use the guarded MOTD gradient (black in AMOLED);
-custom backgrounds remain exact opaque sRGB. Pattern intensity changes only motif ink.
+Freestyle repeats every 896dp in chat and full previews; other layouts repeat every 512dp.
+Starter and artwork cards use smaller repeats.
+Theme backgrounds use the guarded MOTD gradient (black in AMOLED). Custom gradients
+span the viewport rather than repeating with the tile. Solid backgrounds preserve opaque sRGB.
 Packing uses circles that enclose each SVG's visible strokes, with clearance across
 both seams and at corners. Leads keep their layout anchors. The widest gaps can
 fit medium copies of Auto-sized leads; Auto fillers fit to the remaining space
@@ -40,8 +47,26 @@ Finally, a wrapped stroke mask lets fillers grow into the space between outlines
 Auto fillers may try a radius up to 25% larger than their initial target, subject
 to the same maximum radius and clearance. Vector outlines are checked for overlap
 independently of the tile's output resolution.
-Fixed sizes are never enlarged past their setting. Changing density may move fillers,
-but the main lead composition stays anchored.
+Fixed sizes are never enlarged past their setting. Freestyle places large drawings first,
+then fits smaller motifs and accents around them. Chat Doodles preserves its exact
+arrangement when you change color, intensity, or line thickness. Editing the layout
+or motif choices rebuilds the arrangement from the selected settings.
+
+## Workshop proofs
+
+Render native phone crops, 3×3 repeats, offset joins, and editable recipes without
+changing a bundled design:
+
+```sh
+nix develop -c bash tools/wallpapers/proof-workshop.sh
+nix develop -c bash tools/wallpapers/proof-workshop.sh arcade-dusk
+nix develop -c bash tools/wallpapers/proof-workshop.sh --stroke-study
+```
+
+Open `build/wallpaper-previews/workshop/index.html` for the gallery. Use `--all` for
+all bundled starters, or pass starter IDs and `.motd-wallpaper.json` paths to choose
+the proofs. Inspect the joins in the repeated ink separately from the non-repeating
+gradient. Check that lettering still reads at phone size.
 
 Historical PNG studies and source atlases are separate from the app's pattern renderer.
 The legacy generator writes finished studies to `build/wallpaper-previews/legacy-finals/`

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">প্রিভিউ</string>
+    <string name="wallpaper_proof_repeat">পুনরাবৃত্তি</string>
+    <string name="wallpaper_proof_compare">সংস্করণ তুলনা করুন</string>
+    <string name="wallpaper_proof_saved">সেভ করা সংস্করণ</string>
+    <string name="wallpaper_proof_fit">৩ × ৩ টাইল একসঙ্গে দেখান</string>
+    <string name="wallpaper_proof_phone">আসল মাপ</string>
+    <string name="wallpaper_proof_offset">টাইলের কোণ দেখান</string>
+    <string name="wallpaper_proof_guides">টাইলের প্রান্ত দেখান</string>
+    <string name="wallpaper_proof_repeat_hint">শুধু নকশাগুলোর পুনরাবৃত্তি হয়। টাইলের কোণগুলো দেখান, যাতে বুঝতে পারেন সেগুলো কীভাবে মিলে যায়।</string>
+    <string name="wallpaper_proof_pending">প্রিভিউ আপডেট হচ্ছে…</string>
+    <string name="wallpaper_proof_backing">কিছু জায়গায় লেখা পড়ার জন্য যথেষ্ট কনট্রাস্ট নেই। সেখানে চ্যাটে মেসেজের পেছনে অস্বচ্ছ পটভূমি ব্যবহার করা হয়। আপনার ওয়ালপেপারের রং বদলায় না।</string>
+    <string name="wallpaper_proof_counts">বসানো নকশার সংখ্যা</string>
+    <string name="wallpaper_proof_counts_hint">প্রতি টাইলের হিসাব। জোড়ার ওপারে থাকা কপিগুলো গোনা হয় না।</string>
+    <string name="wallpaper_proof_placements">প্রধান নকশা: %1$d · মাঝারি কপি: %2$d · ফাঁক পূরণের নকশা: %3$d</string>
+    <string name="wallpaper_proof_import_hint">সেভ বা প্রয়োগ করার আগে এই ডিজাইনটি দেখে নিন। ফিরে গেলে ইম্পোর্ট বাতিল হবে।</string>
+    <string name="wallpaper_proof_replace_photo_title">ডিফল্ট ওয়ালপেপারের ছবি বদলাবেন?</string>
+    <string name="wallpaper_proof_replace_photo_message">এই ডিজাইন প্রয়োগ করলে ওয়ালপেপারের ছবির ব্যক্তিগত কপিটি মুছে যাবে। আপনার আসল ছবি এবং নিজস্ব ওয়ালপেপার আছে এমন চ্যাটগুলো অপরিবর্তিত থাকবে।</string>
+    <string name="wallpaper_proof_saved_not_applied">সেভ হয়েছে, প্রয়োগ করা হয়নি</string>
+    <string name="wallpaper_proof_retry_apply">আবার প্রয়োগ করে দেখুন</string>
+    <string name="wallpaper_proof_linked_chats">যুক্ত চ্যাট</string>
+    <string name="wallpaper_proof_show_chats">সব যুক্ত চ্যাট দেখান</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">এর মধ্যে ফিরিয়ে আনা %dটি চ্যাট আবার সংযুক্ত হওয়ার অপেক্ষায় আছে।</item>
+        <item quantity="other">এর মধ্যে ফিরিয়ে আনা %dটি চ্যাট আবার সংযুক্ত হওয়ার অপেক্ষায় আছে।</item>
+    </plurals>
+</resources>

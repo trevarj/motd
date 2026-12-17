@@ -3014,7 +3014,7 @@
     <string name="chatlist_invitation_failed_hint">채널에 입장하지 못했습니다. 다시 시도하거나 이 초대를 무시할 수 있습니다.</string>
     <string name="bouncer_network_preset">네트워크 프리셋</string>
     <string name="channel_list_joining">입장 중</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">MOTD 클래식</string>
     <string name="settings_wallpaper_deep_space">깊은 우주</string>
     <string name="settings_wallpaper_retro_gaming">레트로 게임</string>
     <string name="settings_wallpaper_radio_club">무선 통신 동아리</string>
@@ -3602,7 +3602,7 @@
     <string name="wallpaper_workshop_new">새 디자인</string>
     <string name="wallpaper_workshop_untitled">제목 없는 배경화면</string>
     <string name="wallpaper_workshop_copy">%1$s 사본</string>
-    <string name="wallpaper_workshop_add_to_start">아이콘을 추가하여 시작하세요</string>
+    <string name="wallpaper_workshop_add_to_start">무늬를 추가하여 시작하세요</string>
     <string name="wallpaper_workshop_designs">내 디자인</string>
     <string name="wallpaper_workshop_no_designs">저장한 디자인이 여기에 표시됩니다.</string>
     <string name="wallpaper_workshop_starters">시작용 디자인</string>
@@ -3612,10 +3612,10 @@
     <string name="wallpaper_workshop_apply_global">모든 채팅에 적용</string>
     <string name="wallpaper_workshop_preview">미리보기</string>
     <string name="wallpaper_workshop_name">디자인 이름</string>
-    <string name="wallpaper_workshop_icons">아이콘</string>
+    <string name="wallpaper_workshop_icons">무늬</string>
     <string name="wallpaper_workshop_pattern">패턴</string>
     <string name="wallpaper_workshop_color">색상</string>
-    <string name="wallpaper_workshop_add_icons">아이콘 추가</string>
+    <string name="wallpaper_workshop_add_icons">무늬 추가</string>
     <string name="wallpaper_workshop_search">아이콘 검색</string>
     <string name="wallpaper_workshop_all">전체</string>
     <string name="wallpaper_workshop_category_motd">MOTD</string>
@@ -3656,7 +3656,7 @@
     <string name="wallpaper_workshop_fixed">고정</string>
     <string name="wallpaper_workshop_variation">변화량</string>
     <string name="wallpaper_workshop_frequency">빈도</string>
-    <string name="wallpaper_workshop_shuffle">섞기</string>
+    <string name="wallpaper_workshop_shuffle">패턴 섞기</string>
     <string name="wallpaper_workshop_shuffle_description">아이콘 위치를 무작위로 변경</string>
     <string name="wallpaper_workshop_background">배경</string>
     <string name="wallpaper_workshop_texture">질감</string>
@@ -3669,7 +3669,7 @@
     <string name="wallpaper_workshop_default_ink">기본 잉크색</string>
     <string name="wallpaper_workshop_icon_ink">%1$s 잉크색</string>
     <string name="wallpaper_workshop_theme">테마</string>
-    <string name="wallpaper_workshop_custom">맞춤</string>
+    <string name="wallpaper_workshop_custom">단색</string>
     <string name="wallpaper_workshop_use_design_ink">디자인 잉크색 사용</string>
     <string name="wallpaper_workshop_black">검은색</string>
     <string name="wallpaper_workshop_white">흰색</string>
@@ -3693,7 +3693,7 @@
     <string name="wallpaper_workshop_invalid">올바른 이름을 입력하고 사용 가능한 아이콘을 하나 이상 선택하세요.</string>
     <string name="wallpaper_workshop_library_invalid">배경화면 라이브러리를 읽지 못했습니다. 복구하려면 올바른 구성 백업을 복원하세요.</string>
     <string name="wallpaper_workshop_too_large">배경화면 라이브러리에 이 변경 사항을 저장할 공간이 부족합니다.</string>
-    <string name="wallpaper_workshop_conflict">편집하는 동안 이 디자인이 변경되었거나 삭제되었습니다. 편집 중인 디자인을 복제하여 새 디자인으로 저장하세요.</string>
+    <string name="wallpaper_workshop_conflict">편집하는 동안 이 디자인이 변경되었거나 삭제되었습니다. 변경 사항을 유지하려면 사본을 저장하세요.</string>
     <string name="wallpaper_workshop_target_unavailable">이 채팅을 더 이상 사용할 수 없습니다.</string>
     <string name="wallpaper_workshop_saved_not_applied">저장했지만 적용하지 못했습니다. 다시 적용할 수 있습니다.</string>
     <string name="wallpaper_workshop_svg_unreadable">선택한 SVG 파일을 읽지 못했습니다.</string>

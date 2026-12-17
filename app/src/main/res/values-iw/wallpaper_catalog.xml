@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">משחקי ארקייד רטרו</string>
+    <string name="wallpaper_workshop_category_household">כלי בית</string>
+    <string name="wallpaper_workshop_category_geometry">גאומטריה</string>
+    <string name="wallpaper_workshop_category_accents">עיטורים קטנים</string>
+    <string name="wallpaper_workshop_category_selected">נבחרו</string>
+    <string name="wallpaper_workshop_no_imports">עדיין לא יובאו סמלים.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Retro na arcade</string>
+    <string name="wallpaper_workshop_category_household">Gamit sa bahay</string>
+    <string name="wallpaper_workshop_category_geometry">Heometriya</string>
+    <string name="wallpaper_workshop_category_accents">Maliliit na palamuti</string>
+    <string name="wallpaper_workshop_category_selected">Napili</string>
+    <string name="wallpaper_workshop_no_imports">Wala pang na-import na icon.</string>
+</resources>

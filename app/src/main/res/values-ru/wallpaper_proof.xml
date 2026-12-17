@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Предпросмотр</string>
+    <string name="wallpaper_proof_repeat">Повторение</string>
+    <string name="wallpaper_proof_compare">Сравнить версии</string>
+    <string name="wallpaper_proof_saved">Сохранённая версия</string>
+    <string name="wallpaper_proof_fit">Уместить 3 × 3</string>
+    <string name="wallpaper_proof_phone">Реальный размер</string>
+    <string name="wallpaper_proof_offset">Показать углы плиток</string>
+    <string name="wallpaper_proof_guides">Показать края плиток</string>
+    <string name="wallpaper_proof_repeat_hint">Повторяются только рисунки. Покажите углы плиток, чтобы увидеть, как они стыкуются.</string>
+    <string name="wallpaper_proof_pending">Обновление предпросмотра…</string>
+    <string name="wallpaper_proof_backing">На некоторых участках контраст слишком низкий для чтения. В этих местах сообщения в чате отображаются на непрозрачном фоне, а цвета обоев остаются прежними.</string>
+    <string name="wallpaper_proof_counts">Количество мотивов</string>
+    <string name="wallpaper_proof_counts_hint">Число мотивов на одной плитке без учёта копий по другую сторону стыков.</string>
+    <string name="wallpaper_proof_placements">Основные мотивы: %1$d · Копии среднего размера: %2$d · Дополнительные мотивы: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Проверьте дизайн, прежде чем сохранять или применять его. Кнопка «Назад» отменяет импорт.</string>
+    <string name="wallpaper_proof_replace_photo_title">Заменить фото для общих обоев?</string>
+    <string name="wallpaper_proof_replace_photo_message">При применении этого дизайна будет удалена личная копия фотографии, которая используется для обоев. Исходная фотография и чаты со своими обоями останутся без изменений.</string>
+    <string name="wallpaper_proof_saved_not_applied">Сохранено, но не применено</string>
+    <string name="wallpaper_proof_retry_apply">Попробовать применить ещё раз</string>
+    <string name="wallpaper_proof_linked_chats">Связанные чаты</string>
+    <string name="wallpaper_proof_show_chats">Показать все связанные чаты</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">В том числе %d восстановленный чат, ожидающий повторного подключения.</item>
+        <item quantity="few">В том числе %d восстановленных чата, ожидающих повторного подключения.</item>
+        <item quantity="many">В том числе %d восстановленных чатов, ожидающих повторного подключения.</item>
+        <item quantity="other">В том числе %d восстановленного чата в ожидании повторного подключения.</item>
+    </plurals>
+</resources>

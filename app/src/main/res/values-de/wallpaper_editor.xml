@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Rückgängig</string>
+    <string name="wallpaper_editor_save_copy">Kopie speichern</string>
+    <string name="wallpaper_editor_update_shared">Gemeinsames Design aktualisieren</string>
+    <string name="wallpaper_editor_apply_copy">Beim Anwenden wird eine separate Kopie gespeichert. Aktualisiere das gemeinsame Design, um den Hintergrund in allen verknüpften Chats zu ändern.</string>
+    <string name="wallpaper_editor_leads">Hauptmotive</string>
+    <string name="wallpaper_editor_fillers">Füllmotive</string>
+    <string name="wallpaper_editor_filler_density">Dichte der Füllmotive</string>
+    <string name="wallpaper_editor_lead_density_hint">Ohne Füllmotive rücken die Hauptmotive bei höherer Dichte näher zusammen.</string>
+    <string name="wallpaper_editor_airy">Luftig</string>
+    <string name="wallpaper_editor_balanced">Ausgewogen</string>
+    <string name="wallpaper_editor_dense">Dicht</string>
+    <string name="wallpaper_editor_rotation_only">Nur Drehung</string>
+    <string name="wallpaper_editor_freestyle">Freie Anordnung</string>
+    <string name="wallpaper_editor_line_thickness">Strichstärke</string>
+    <string name="wallpaper_editor_scale_hint">Gib den Prozentwert als ganze Zahl von %1$d bis %2$d ein.</string>
+    <string name="wallpaper_editor_gradient">Farbverlauf</string>
+    <string name="wallpaper_editor_gradient_stop">Farbstopp %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Stopp hinzufügen</string>
+    <string name="wallpaper_editor_gradient_remove">Farbstopp %1$d entfernen</string>
+    <string name="wallpaper_editor_gradient_position">Position des Stopps</string>
+    <string name="wallpaper_editor_gradient_angle">Verlaufswinkel</string>
+    <string name="wallpaper_editor_gradient_reverse">Umkehren</string>
+    <string name="wallpaper_editor_gradient_shuffle">Farben neu mischen</string>
+    <string name="wallpaper_editor_blend">Mit Hintergrund mischen</string>
+    <string name="wallpaper_editor_intensity_hint">Die Intensität wirkt sich nur auf die Motive aus, nicht auf den Hintergrund oder die Textur.</string>
+</resources>

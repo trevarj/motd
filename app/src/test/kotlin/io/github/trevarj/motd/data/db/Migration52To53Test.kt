@@ -14,6 +14,7 @@ import io.github.trevarj.motd.data.prefs.WallpaperPatternRefKind
 import io.github.trevarj.motd.data.prefs.decodeWallpaperChatChoice
 import io.github.trevarj.motd.data.repo.PortableChatWallpaper
 import io.github.trevarj.motd.data.sync.BufferStore
+import io.github.trevarj.motd.data.sync.WallpaperUsage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -101,13 +102,13 @@ class Migration52To53Test {
                 assertTrue(store.setWallpaperOverride(channel.id, pattern))
                 val pendingPattern = deferred.copy(identityValue = "missing-pattern-account", choice = pattern)
                 store.restoreChatWallpaperAssignments(listOf(pendingPattern), replace = false, library = library)
-                assertEquals(2, store.observeWallpaperUseCount(ref).first())
+                assertEquals(WallpaperUsage(listOf("#gone · test"), pending = 1), store.observeWallpaperUsage(ref).first())
                 store.clearWallpaperReferences(ref)
-                assertEquals(0, store.observeWallpaperUseCount(ref).first())
+                assertEquals(WallpaperUsage(emptyList(), pending = 0), store.observeWallpaperUsage(ref).first())
                 assertNull(buffers.observeById(channel.id)?.wallpaperOverrideEncoded)
                 assertEquals(none, decodeWallpaperChatChoice(buffers.observeById(1)?.wallpaperOverrideEncoded))
                 assertTrue(store.setWallpaperOverride(channel.id, pattern))
-                assertEquals(1, store.observeWallpaperUseCount(ref).first())
+                assertEquals(WallpaperUsage(listOf("#gone · test"), pending = 0), store.observeWallpaperUsage(ref).first())
                 buffers.deleteBuffer(channel.id)
                 assertFalse(store.checkWallpaperAssignment(channel.id, explicit = true))
                 assertFalse(store.setWallpaperOverride(channel.id, none))

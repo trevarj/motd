@@ -2492,7 +2492,7 @@
     <string name="bouncer_network_preset">Network preset</string>
     <string name="channel_list_joining">Joining</string>
 
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">MOTD Classic</string>
     <string name="settings_wallpaper_deep_space">Deep Space</string>
     <string name="settings_wallpaper_retro_gaming">Retro Gaming</string>
     <string name="settings_wallpaper_radio_club">Radio Club</string>

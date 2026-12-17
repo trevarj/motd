@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Ретро аркадне игре</string>
+    <string name="wallpaper_workshop_category_household">Домаћинство</string>
+    <string name="wallpaper_workshop_category_geometry">Геометрија</string>
+    <string name="wallpaper_workshop_category_accents">Ситни украси</string>
+    <string name="wallpaper_workshop_category_selected">Изабране</string>
+    <string name="wallpaper_workshop_no_imports">Још нема увезених икона.</string>
+</resources>

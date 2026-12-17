@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">بازی‌های آرکید قدیمی</string>
+    <string name="wallpaper_workshop_category_household">وسایل خانه</string>
+    <string name="wallpaper_workshop_category_geometry">هندسه</string>
+    <string name="wallpaper_workshop_category_accents">تزئینات کوچک</string>
+    <string name="wallpaper_workshop_category_selected">انتخاب‌شده‌ها</string>
+    <string name="wallpaper_workshop_no_imports">هنوز نمادی وارد نشده است.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Retroarcade</string>
+    <string name="wallpaper_workshop_category_household">Huishouden</string>
+    <string name="wallpaper_workshop_category_geometry">Geometrie</string>
+    <string name="wallpaper_workshop_category_accents">Kleine accenten</string>
+    <string name="wallpaper_workshop_category_selected">Geselecteerd</string>
+    <string name="wallpaper_workshop_no_imports">Nog geen pictogrammen geïmporteerd.</string>
+</resources>

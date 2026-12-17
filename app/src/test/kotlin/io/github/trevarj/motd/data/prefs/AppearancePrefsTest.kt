@@ -161,29 +161,21 @@ class AppearancePrefsTest {
             }
         }
 
-    @Test fun defaults_areSystemAndMotdAtFifty() {
-        assertEquals(
-            AppearanceConfig(
-                ColorThemePreset.SYSTEM,
-                WallpaperSelection(ChatWallpaperPreset.PATTERN, 50),
-                100,
-                100,
-            ),
-            AppearanceConfig(),
-        )
-        // New stage-1 fields keep sane defaults when absent from the store (data-class defaults,
-        // not read through prefs.config here since the DataStore singleton is shared across the
-        // test methods in this class).
-        assertEquals(FontChoice.SYSTEM, AppearanceConfig().fontChoice)
-        assertEquals(true, AppearanceConfig().showTimestamps)
-        assertEquals(TimeFormat.AUTO, AppearanceConfig().timeFormat)
-        assertEquals(MessageSpacing.DEFAULT, AppearanceConfig().messageSpacing)
-        assertEquals(BubbleCornerStyle.ROUNDED, AppearanceConfig().bubbleCornerStyle)
-        assertEquals(false, AppearanceConfig().chatShadowsEnabled)
-        assertEquals(false, AppearanceConfig().useThemeTextColors)
-        assertEquals(LauncherIcon.MONO, AppearanceConfig().launcherIcon)
-        assertEquals(SplashScreenAnimation.EDGE_TRACE, AppearanceConfig().splashScreenAnimation)
-        assertEquals("", AppearanceConfig().customFontName)
+    @Test fun newAppearanceUsesSystemThemeAndNormalFontScales() {
+        val defaults = AppearanceConfig()
+        assertEquals(ColorThemePreset.SYSTEM, defaults.theme)
+        assertEquals(100, defaults.uiFontScalePercent)
+        assertEquals(100, defaults.conversationFontScalePercent)
+        assertEquals(FontChoice.SYSTEM, defaults.fontChoice)
+        assertEquals(true, defaults.showTimestamps)
+        assertEquals(TimeFormat.AUTO, defaults.timeFormat)
+        assertEquals(MessageSpacing.DEFAULT, defaults.messageSpacing)
+        assertEquals(BubbleCornerStyle.ROUNDED, defaults.bubbleCornerStyle)
+        assertEquals(false, defaults.chatShadowsEnabled)
+        assertEquals(false, defaults.useThemeTextColors)
+        assertEquals(LauncherIcon.MONO, defaults.launcherIcon)
+        assertEquals(SplashScreenAnimation.EDGE_TRACE, defaults.splashScreenAnimation)
+        assertEquals("", defaults.customFontName)
     }
 
     @Test fun missingLauncherChoiceDefaultsToMonoButLegacyDefaultTokenStaysTeal() =
@@ -816,6 +808,8 @@ class AppearancePrefsTest {
     }
 
     @Test fun wallpaperJsonDecodesLegacyNamesAndWritesCurrentNames() {
+        assertEquals(WallpaperStarters.factorySelection, Json.decodeFromString<AppearanceConfig>("""{}""").wallpaper)
+        assertEquals(WallpaperSelection(), Json.decodeFromString<AppearanceConfig>("""{"wallpaper":{}}""").wallpaper)
         assertEquals(
             WallpaperSelection(ChatWallpaperPreset.PATTERN, 73),
             Json.decodeFromString<WallpaperSelection>("""{"preset":"CHATTER","intensity":73}"""),

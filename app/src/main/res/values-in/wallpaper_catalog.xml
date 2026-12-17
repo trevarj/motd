@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Arkade retro</string>
+    <string name="wallpaper_workshop_category_household">Rumah tangga</string>
+    <string name="wallpaper_workshop_category_geometry">Geometri</string>
+    <string name="wallpaper_workshop_category_accents">Aksen kecil</string>
+    <string name="wallpaper_workshop_category_selected">Dipilih</string>
+    <string name="wallpaper_workshop_no_imports">Belum ada ikon yang diimpor.</string>
+</resources>

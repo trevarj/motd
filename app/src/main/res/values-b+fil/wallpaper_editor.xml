@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">I-undo</string>
+    <string name="wallpaper_editor_save_copy">Mag-save ng kopya</string>
+    <string name="wallpaper_editor_update_shared">I-update ang pinagsasaluhang disenyo</string>
+    <string name="wallpaper_editor_apply_copy">Kapag inilapat mo ang disenyo, mase-save ang hiwalay na kopya nito. I-update ang pinagsasaluhang disenyo para mabago ang wallpaper ng lahat ng naka-link na chat.</string>
+    <string name="wallpaper_editor_leads">Mga pangunahing motif</string>
+    <string name="wallpaper_editor_fillers">Mga motif na tagapuno</string>
+    <string name="wallpaper_editor_filler_density">Siksik ng mga tagapuno</string>
+    <string name="wallpaper_editor_lead_density_hint">Kung walang tagapuno, mas magkakalapit ang mga pangunahing motif kapag mas siksik ang pattern.</string>
+    <string name="wallpaper_editor_airy">Maluwag</string>
+    <string name="wallpaper_editor_balanced">Balanse</string>
+    <string name="wallpaper_editor_dense">Siksik</string>
+    <string name="wallpaper_editor_rotation_only">Pag-ikot lang</string>
+    <string name="wallpaper_editor_freestyle">Malayang ayos</string>
+    <string name="wallpaper_editor_line_thickness">Kapal ng linya</string>
+    <string name="wallpaper_editor_scale_hint">Ilagay ang porsiyento bilang buong bilang mula %1$d hanggang %2$d.</string>
+    <string name="wallpaper_editor_gradient">Gradient</string>
+    <string name="wallpaper_editor_gradient_stop">Punto ng kulay %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Magdagdag ng punto</string>
+    <string name="wallpaper_editor_gradient_remove">Alisin ang punto ng kulay %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Posisyon ng punto</string>
+    <string name="wallpaper_editor_gradient_angle">Anggulo ng gradient</string>
+    <string name="wallpaper_editor_gradient_reverse">Baligtarin</string>
+    <string name="wallpaper_editor_gradient_shuffle">I-shuffle ang mga kulay</string>
+    <string name="wallpaper_editor_blend">Ihalo sa background</string>
+    <string name="wallpaper_editor_intensity_hint">Mga motif lang ang naaapektuhan ng tindi, hindi ang background o tekstura.</string>
+</resources>

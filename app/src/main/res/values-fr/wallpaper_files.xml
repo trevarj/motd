@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Importer un modèle</string>
+    <string name="wallpaper_file_export">Exporter le modèle</string>
+    <string name="wallpaper_file_share">Partager le modèle</string>
+    <string name="wallpaper_file_invalid">Choisissez un modèle de fond d’écran MOTD valide (512 Kio maximum).</string>
+    <string name="wallpaper_file_unavailable">Impossible d’accéder au fichier du fond d’écran.</string>
+</resources>

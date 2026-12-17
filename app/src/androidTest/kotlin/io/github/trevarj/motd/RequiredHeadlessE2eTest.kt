@@ -2396,6 +2396,7 @@ class RequiredHeadlessE2eTest {
         assertEquals(WallpaperPatternLayout.WAVES, pattern.layout)
         assertEquals(80, pattern.intensity)
         assertEquals(0xFFFFFFFF.toInt(), pattern.ink)
+        assertEquals(3, requireNotNull(pattern.gradient).stops.size)
         assertTrue(pattern.icons.any { it.assetId == "builtin:four-point-spark" })
         robot.assertSavedWallpaperControls(ref.id)
 

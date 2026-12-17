@@ -1,11 +1,15 @@
 package io.github.trevarj.motd.data.prefs
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import java.util.UUID
 
@@ -19,7 +23,12 @@ data class WallpaperPatternRef(
 )
 
 @Serializable
-enum class WallpaperPatternLayout { SCATTERED, ROWS, DIAGONAL, WAVES, RINGS, KALEIDOSCOPE }
+enum class WallpaperPatternLayout { SCATTERED, ROWS, DIAGONAL, WAVES, RINGS, KALEIDOSCOPE, ROTATION_ONLY, FREESTYLE }
+
+@Serializable
+enum class WallpaperFreestyleTemplate {
+    BACKCHANNEL_V1,
+}
 
 internal val WallpaperPatternLayout.effective: WallpaperPatternLayout
     get() = if (this == WallpaperPatternLayout.RINGS) WallpaperPatternLayout.SCATTERED else this
@@ -38,6 +47,35 @@ data class WallpaperPatternIcon(
 enum class WallpaperTexture { NONE, SPECKS, COMIC_PAPER, GRAIN, LINEN, SCANLINE, STARS }
 
 @Serializable
+data class WallpaperGradientStop(
+    val position: Int,
+    val color: Int,
+)
+
+@Serializable
+data class WallpaperGradient(
+    val stops: List<WallpaperGradientStop>,
+    val angle: Int,
+)
+
+internal fun WallpaperGradient.colorAt(position: Int): Int {
+    require(position in 0..100)
+    val index = stops.indexOfFirst { it.position >= position }
+    val right = stops[index]
+    if (right.position == position) return right.color
+    val left = stops[index - 1]
+    val span = right.position - left.position
+
+    fun channel(shift: Int): Int {
+        val a = (left.color ushr shift) and 255
+        val b = (right.color ushr shift) and 255
+        return (a * (right.position - position) + b * (position - left.position) + span / 2) / span
+    }
+    return (255 shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+}
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
 data class WallpaperPattern(
     val layout: WallpaperPatternLayout = WallpaperPatternLayout.SCATTERED,
     val seed: Int,
@@ -50,6 +88,10 @@ data class WallpaperPattern(
     val ink: Int? = null,
     val icons: List<WallpaperPatternIcon>,
     val texture: WallpaperTexture = WallpaperTexture.NONE,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val gradient: WallpaperGradient? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val adaptiveInk: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val strokeWeight: Int = DEFAULT_WALLPAPER_STROKE_WEIGHT,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val freestyleTemplate: WallpaperFreestyleTemplate? = null,
 )
 
 @Serializable
@@ -102,9 +144,12 @@ internal class WallpaperLibraryException(
 internal const val MAX_WALLPAPER_DESIGNS = 64
 internal const val MAX_WALLPAPER_IMPORTS = 128
 internal const val MAX_WALLPAPER_LIBRARY_BYTES = 512 * 1024
-internal const val MAX_WALLPAPER_ICONS = 24
-internal const val MIN_WALLPAPER_SCALE = 25
-internal const val MAX_WALLPAPER_SCALE = 400
+internal const val MAX_WALLPAPER_ICONS = 96
+internal const val MIN_WALLPAPER_SCALE = 10
+internal const val MAX_WALLPAPER_SCALE = 800
+internal const val MIN_WALLPAPER_STROKE_WEIGHT = 50
+internal const val DEFAULT_WALLPAPER_STROKE_WEIGHT = 100
+internal const val MAX_WALLPAPER_STROKE_WEIGHT = 300
 internal val wallpaperJson = Json { encodeDefaults = true }
 
 internal fun isCanonicalWallpaperUuid(id: String): Boolean = id.length == 36 && runCatching { UUID.fromString(id).toString() == id }.getOrDefault(false)
@@ -123,7 +168,19 @@ internal fun validateWallpaperPattern(
 ) {
     require(pattern.size in MIN_WALLPAPER_SCALE..MAX_WALLPAPER_SCALE && pattern.density in 0..100 && pattern.intensity in 0..100)
     require(pattern.rotation in -180..180 && pattern.variation in 0..180)
+    require(pattern.strokeWeight in MIN_WALLPAPER_STROKE_WEIGHT..MAX_WALLPAPER_STROKE_WEIGHT)
+    require(pattern.freestyleTemplate == null || pattern.layout == WallpaperPatternLayout.FREESTYLE)
     require(pattern.background.isOpaqueWallpaperColor() && pattern.ink.isOpaqueWallpaperColor())
+    require(!pattern.adaptiveInk || pattern.ink == null)
+    pattern.gradient?.let { gradient ->
+        require(pattern.background == null && gradient.angle in -180..180)
+        val stops = gradient.stops
+        require(stops.size in 2..4 && stops.first().position == 0 && stops.last().position == 100)
+        for (index in stops.indices) {
+            require(stops[index].color.isOpaqueWallpaperColor())
+            if (index > 0) require(stops[index].position > stops[index - 1].position)
+        }
+    }
     require(pattern.icons.size in 1..MAX_WALLPAPER_ICONS)
     val ids = HashSet<String>(pattern.icons.size)
     for (icon in pattern.icons) {
@@ -192,9 +249,30 @@ internal fun matchesWallpaperValue(
     canonical: JsonElement,
 ): Boolean =
     when (raw) {
-        is JsonObject -> canonical is JsonObject && raw.all { (key, value) -> canonical[key]?.let { matchesWallpaperValue(value, it) } == true }
-        is JsonArray -> canonical is JsonArray && raw.size == canonical.size && raw.indices.all { matchesWallpaperValue(raw[it], canonical[it]) }
-        else -> raw == canonical
+        is JsonObject -> {
+            canonical is JsonObject &&
+                raw.all { (key, value) ->
+                    val expected = canonical[key]
+                    if (expected != null) {
+                        matchesWallpaperValue(value, expected)
+                    } else {
+                        when (key) {
+                            "gradient", "freestyleTemplate" -> value == JsonNull
+                            "adaptiveInk" -> value == JsonPrimitive(false)
+                            "strokeWeight" -> value == JsonPrimitive(DEFAULT_WALLPAPER_STROKE_WEIGHT)
+                            else -> false
+                        }
+                    }
+                }
+        }
+
+        is JsonArray -> {
+            canonical is JsonArray && raw.size == canonical.size && raw.indices.all { matchesWallpaperValue(raw[it], canonical[it]) }
+        }
+
+        else -> {
+            raw == canonical
+        }
     }
 
 internal fun WallpaperPatternRef.resolvePattern(library: WallpaperLibrary?): WallpaperPattern? =
@@ -224,10 +302,12 @@ fun resolveWallpaper(
     }
     val selection = appearance.wallpaper
     if (selection.preset != ChatWallpaperPreset.PATTERN) return WallpaperRenderSpec(selection, null)
-    val base = checkNotNull(WallpaperStarters.find("motd")).pattern
     val ref = selection.patternRef
-    if (ref == null) return WallpaperRenderSpec(selection, base.copy(intensity = selection.intensity, ink = selection.outlineColor))
-    val pattern = ref.resolvePattern(library) ?: return WallpaperRenderSpec(selection.copy(patternRef = null), base)
+    if (ref == null) {
+        val legacy = WallpaperStarters.classic.pattern.copy(intensity = selection.intensity, ink = selection.outlineColor)
+        return WallpaperRenderSpec(selection, legacy)
+    }
+    val pattern = ref.resolvePattern(library) ?: return WallpaperRenderSpec(selection.withDefaultPattern(), WallpaperStarters.factory.pattern)
     return WallpaperRenderSpec(selection, pattern, pattern.importsFrom(library))
 }
 

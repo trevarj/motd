@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Esikatselu</string>
+    <string name="wallpaper_proof_repeat">Toisto</string>
+    <string name="wallpaper_proof_compare">Vertaa versioita</string>
+    <string name="wallpaper_proof_saved">Tallennettu versio</string>
+    <string name="wallpaper_proof_fit">Sovita 3 × 3</string>
+    <string name="wallpaper_proof_phone">Todellinen koko</string>
+    <string name="wallpaper_proof_offset">Näytä laattojen kulmat</string>
+    <string name="wallpaper_proof_guides">Näytä laattojen reunat</string>
+    <string name="wallpaper_proof_repeat_hint">Vain kuviot toistuvat. Näytä laattojen kulmat, niin näet, miten ne osuvat yhteen.</string>
+    <string name="wallpaper_proof_pending">Päivitetään esikatselua…</string>
+    <string name="wallpaper_proof_backing">Joissakin kohdissa kontrasti ei riitä tekstin lukemiseen. Näissä kohdissa viestit näytetään peittävällä taustalla, eikä taustakuvan värejä muuteta.</string>
+    <string name="wallpaper_proof_counts">Sijoitettujen kuvioiden määrät</string>
+    <string name="wallpaper_proof_counts_hint">Määrät yhtä laattaa kohti ilman saumojen yli ulottuvia kopioita.</string>
+    <string name="wallpaper_proof_placements">Pääkuviot: %1$d · Keskikokoiset kopiot: %2$d · Täytekuviot: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Tarkista malli ennen tallentamista tai käyttöönottoa. Takaisin-painike peruuttaa tuonnin.</string>
+    <string name="wallpaper_proof_replace_photo_title">Korvataanko yleisenä taustakuvana oleva valokuva?</string>
+    <string name="wallpaper_proof_replace_photo_message">Kun otat tämän mallin käyttöön, taustakuvana käytetyn valokuvan yksityinen kopio poistetaan. Alkuperäinen valokuva ja keskustelut, joilla on oma taustakuva, säilyvät ennallaan.</string>
+    <string name="wallpaper_proof_saved_not_applied">Tallennettu, mutta ei otettu käyttöön</string>
+    <string name="wallpaper_proof_retry_apply">Yritä käyttöönottoa uudelleen</string>
+    <string name="wallpaper_proof_linked_chats">Liitetyt keskustelut</string>
+    <string name="wallpaper_proof_show_chats">Näytä kaikki liitetyt keskustelut</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Mukana on %d palautettu keskustelu, joka odottaa yhteyden muodostamista uudelleen.</item>
+        <item quantity="other">Mukana on %d palautettua keskustelua, jotka odottavat yhteyden muodostamista uudelleen.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,36 @@
+{
+  "format": "motd-wallpaper",
+  "version": 1,
+  "name": "Pocket Observatory",
+  "pattern": {
+    "seed": 274802,
+    "size": 63,
+    "density": 97,
+    "variation": 140,
+    "intensity": 57,
+    "texture": "STARS",
+    "gradient": {
+      "angle": 35,
+      "stops": [
+        { "position": 0, "color": -15841963 },
+        { "position": 45, "color": -15720895 },
+        { "position": 100, "color": -14344383 }
+      ]
+    },
+    "ink": -9124353,
+    "icons": [
+      { "assetId": "builtin:ringed-planet", "weight": 5, "scale": 180 },
+      { "assetId": "builtin:crescent", "ink": -2896, "weight": 2 },
+      { "assetId": "builtin:comet" },
+      { "assetId": "builtin:constellation", "ink": -7866904 },
+      { "assetId": "builtin:rocket", "weight": 2 },
+      { "assetId": "builtin:ufo", "rotation": -16, "ink": -7866904 },
+      { "assetId": "builtin:geo-rings", "ink": -10052897 },
+      { "assetId": "builtin:accent-shine", "filler": true, "ink": -2896 },
+      { "assetId": "builtin:star", "filler": true, "weight": 5 },
+      { "assetId": "builtin:orbit-doodle", "filler": true, "ink": -7866904 },
+      { "assetId": "builtin:four-point-spark", "filler": true },
+      { "assetId": "builtin:dot-cluster", "filler": true, "weight": 4 }
+    ]
+  }
+}

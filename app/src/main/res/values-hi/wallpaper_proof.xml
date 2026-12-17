@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">झलक</string>
+    <string name="wallpaper_proof_repeat">दोहराव</string>
+    <string name="wallpaper_proof_compare">वर्शन की तुलना करें</string>
+    <string name="wallpaper_proof_saved">सेव किया गया वर्शन</string>
+    <string name="wallpaper_proof_fit">3 × 3 टाइल फ़िट करें</string>
+    <string name="wallpaper_proof_phone">असली आकार</string>
+    <string name="wallpaper_proof_offset">टाइल के कोने दिखाएँ</string>
+    <string name="wallpaper_proof_guides">टाइल के किनारे दिखाएँ</string>
+    <string name="wallpaper_proof_repeat_hint">सिर्फ़ आकृतियाँ दोहराई जाती हैं। टाइल के कोने दिखाएँ और देखें कि वे कैसे मिलते हैं।</string>
+    <string name="wallpaper_proof_pending">झलक अपडेट हो रही है…</string>
+    <string name="wallpaper_proof_backing">कुछ जगहों पर टेक्स्ट पढ़ने के लिए कंट्रास्ट बहुत कम है। वहाँ चैट में मैसेज का बैकग्राउंड अपारदर्शी रखा जाता है और आपके वॉलपेपर के रंग नहीं बदलते।</string>
+    <string name="wallpaper_proof_counts">लगाई गई आकृतियों की संख्या</string>
+    <string name="wallpaper_proof_counts_hint">हर टाइल की गिनती में जोड़ के दूसरी ओर दिखने वाली कॉपियाँ शामिल नहीं हैं।</string>
+    <string name="wallpaper_proof_placements">मुख्य आकृतियाँ: %1$d · मध्यम आकार की कॉपियाँ: %2$d · खाली जगह भरने वाली आकृतियाँ: %3$d</string>
+    <string name="wallpaper_proof_import_hint">सेव या लागू करने से पहले यह डिज़ाइन देख लें। वापस जाने पर इंपोर्ट रद्द हो जाएगा।</string>
+    <string name="wallpaper_proof_replace_photo_title">डिफ़ॉल्ट वॉलपेपर की फ़ोटो बदलें?</string>
+    <string name="wallpaper_proof_replace_photo_message">यह डिज़ाइन लागू करने से आपके वॉलपेपर की फ़ोटो की निजी कॉपी हट जाएगी। आपकी मूल फ़ोटो और अपने अलग वॉलपेपर वाली चैट पर कोई असर नहीं पड़ेगा।</string>
+    <string name="wallpaper_proof_saved_not_applied">सेव हुआ, लागू नहीं हुआ</string>
+    <string name="wallpaper_proof_retry_apply">फिर से लागू करने की कोशिश करें</string>
+    <string name="wallpaper_proof_linked_chats">जुड़ी हुई चैट</string>
+    <string name="wallpaper_proof_show_chats">सभी जुड़ी हुई चैट दिखाएँ</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">इसमें रीस्टोर की गई %d चैट शामिल है जो फिर से कनेक्ट होने का इंतज़ार कर रही है।</item>
+        <item quantity="other">इसमें रीस्टोर की गई %d चैट शामिल हैं जो फिर से कनेक्ट होने का इंतज़ार कर रही हैं।</item>
+    </plurals>
+</resources>

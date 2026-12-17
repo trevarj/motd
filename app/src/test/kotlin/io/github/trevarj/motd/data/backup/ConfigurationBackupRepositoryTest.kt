@@ -80,6 +80,7 @@ import io.github.trevarj.motd.data.prefs.WallpaperPatternIcon
 import io.github.trevarj.motd.data.prefs.WallpaperPatternRef
 import io.github.trevarj.motd.data.prefs.WallpaperPatternRefKind
 import io.github.trevarj.motd.data.prefs.WallpaperSelection
+import io.github.trevarj.motd.data.prefs.WallpaperStarters
 import io.github.trevarj.motd.data.prefs.WallpaperSvg
 import io.github.trevarj.motd.data.prefs.WallpaperTexture
 import io.github.trevarj.motd.data.prefs.WallpaperWorkshopStore
@@ -87,6 +88,7 @@ import io.github.trevarj.motd.data.prefs.appearanceDataStore
 import io.github.trevarj.motd.data.prefs.canonicalPalette
 import io.github.trevarj.motd.data.prefs.decodeWallpaperChatChoice
 import io.github.trevarj.motd.data.prefs.paletteSelection
+import io.github.trevarj.motd.data.prefs.resolveWallpaper
 import io.github.trevarj.motd.data.prefs.settingsDataStore
 import io.github.trevarj.motd.data.prefs.supportsMode
 import io.github.trevarj.motd.data.prefs.validateInstalledPalettes
@@ -178,6 +180,78 @@ class ConfigurationBackupRepositoryTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun factoryAndLegacyWallpaperBackupsKeepDistinctRecipesAndRepairBrokenLocalLinks() =
+        runTest {
+            withPaletteBackupState { context ->
+                val db = inMemoryDb()
+                val prefs = AppearancePrefsImpl(context)
+                val photos = CustomWallpaperStore(context)
+                val source = File(context.cacheDir, "legacy-backup-photo.png")
+                try {
+                    val backup = repository(db)
+                    val fresh = backup.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)
+                    val previous = WallpaperSelection(patternRef = WallpaperPatternRef(WallpaperPatternRefKind.STARTER, "motd-margin-notes"))
+                    prefs.setWallpaper(previous)
+                    writeWallpaperPhoto(source)
+                    val photo = WallpaperWorkshopStore(context, prefs, photos).importWallpaper(Uri.fromFile(source))
+                    val name = requireNotNull(photo.localImageName)
+                    val withPhoto = backup.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)
+                    assertFalse(withPhoto.contains(name))
+                    val legacy = WallpaperSelection(intensity = 73, outlineColor = 0xff123abc.toInt())
+                    val oldAppearance =
+                        editBackupAppearance(fresh) { appearance ->
+                            val old = Json.parseToJsonElement("""{"preset":"CHATTER","intensity":73,"outlineColor":${legacy.outlineColor}}""")
+                            JsonObject((appearance - "wallpaperLibrary") + ("wallpaper" to old))
+                        }
+                    val old = editBackupPayload(oldAppearance) { JsonObject(it - "chatWallpaperAssignments") }
+                    backup.import(old, importMode = BackupImportMode.MERGE)
+                    val restored = prefs.config.first()
+                    assertEquals(legacy.copy(localImageName = name), restored.wallpaper)
+                    assertTrue(CustomWallpaperStore.resolve(context, name)?.isFile == true)
+                    assertEquals(WallpaperStarters.classic.pattern.copy(intensity = 73, ink = legacy.outlineColor), resolveWallpaper(restored).pattern)
+                    val reexported = backup.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)
+                    assertFalse(reexported.contains(name))
+                    backup.import(fresh, importMode = BackupImportMode.REPLACE)
+                    assertNull(CustomWallpaperStore.resolve(context, name))
+                    assertEquals(
+                        WallpaperStarters.factoryRef,
+                        prefs.config
+                            .first()
+                            .wallpaper.patternRef,
+                    )
+                    backup.import(reexported, importMode = BackupImportMode.MERGE)
+                    assertEquals(legacy, prefs.config.first().wallpaper)
+                    backup.import(withPhoto, importMode = BackupImportMode.REPLACE)
+                    assertEquals(previous, prefs.config.first().wallpaper)
+
+                    val beforeWallpaperSettings = editBackupAppearance(old) { JsonObject(it - "wallpaper") }
+                    backup.import(beforeWallpaperSettings, importMode = BackupImportMode.MERGE)
+                    assertEquals(
+                        WallpaperStarters.factoryRef,
+                        prefs.config
+                            .first()
+                            .wallpaper.patternRef,
+                    )
+
+                    context.appearanceDataStore.edit { it[stringPreferencesKey("wallpaper_pattern_ref_v1")] = "{broken" }
+                    val repaired = backup.exportToString(BackupExportMode.CREDENTIALS_EXCLUDED)
+                    prefs.setWallpaper(legacy)
+                    backup.import(repaired, importMode = BackupImportMode.REPLACE)
+                    assertEquals(WallpaperStarters.factory.pattern, resolveWallpaper(prefs.config.first()).pattern)
+                } finally {
+                    photos.delete(
+                        prefs.config
+                            .first()
+                            .wallpaper.localImageName,
+                    )
+                    source.delete()
+                    db.close()
+                }
+            }
+        }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun wallpaperWorkshopRoundTripsRemappedAndDeferredAssignments() =
         runTest {
             withPaletteBackupState { context ->
@@ -218,13 +292,7 @@ class ConfigurationBackupRepositoryTest {
                     val nickOnly = sourceStore.getOrCreate(sourceNetwork, "renamed", "Renamed", BufferType.QUERY)
                     assertTrue(sourceStore.setWallpaperOverride(nickOnly.id, none))
 
-                    val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
-                    try {
-                        bitmap.eraseColor(android.graphics.Color.MAGENTA)
-                        photoFile.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-                    } finally {
-                        bitmap.recycle()
-                    }
+                    writeWallpaperPhoto(photoFile)
                     val photo = workshop.importWallpaper(Uri.fromFile(photoFile))
                     val photoName = requireNotNull(photo.localImageName)
                     assertTrue(CustomWallpaperStore.resolve(context, photoName)?.isFile == true)
@@ -2932,6 +3000,16 @@ class ConfigurationBackupRepositoryTest {
                 ),
             sourceLink = "https://files.example/" + "p".repeat(1970),
         )
+    }
+
+    private fun writeWallpaperPhoto(file: File) {
+        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(android.graphics.Color.MAGENTA)
+            file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private fun editBackupAppearance(

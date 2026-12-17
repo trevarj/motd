@@ -209,7 +209,7 @@ class MainActivity :
                         remember(appearance.wallpaper, appearance.wallpaperLibrary, appearance.wallpaperLibraryReadError) {
                             resolveWallpaper(appearance)
                         }
-                    PreloadWallpaperPatternTile(wallpaper, MaterialTheme.colorScheme.onSurfaceVariant)
+                    PreloadWallpaperPatternTile(wallpaper)
                     val notificationIntent = notificationSource
                     MotdNavGraph(
                         appearance = appearance,

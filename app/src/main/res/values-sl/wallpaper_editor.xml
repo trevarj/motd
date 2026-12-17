@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Razveljavi</string>
+    <string name="wallpaper_editor_save_copy">Shrani kopijo</string>
+    <string name="wallpaper_editor_update_shared">Posodobi skupno zasnovo</string>
+    <string name="wallpaper_editor_apply_copy">Ob uporabi se shrani ločena kopija. Če želite spremeniti ozadje v vseh povezanih pogovorih, posodobite skupno zasnovo.</string>
+    <string name="wallpaper_editor_leads">Glavni motivi</string>
+    <string name="wallpaper_editor_fillers">Dopolnilni motivi</string>
+    <string name="wallpaper_editor_filler_density">Gostota dopolnilnih motivov</string>
+    <string name="wallpaper_editor_lead_density_hint">Če ni dopolnilnih motivov, se pri večji gostoti razmik med glavnimi motivi zmanjša.</string>
+    <string name="wallpaper_editor_airy">Zračno</string>
+    <string name="wallpaper_editor_balanced">Uravnoteženo</string>
+    <string name="wallpaper_editor_dense">Gosto</string>
+    <string name="wallpaper_editor_rotation_only">Samo zasuk</string>
+    <string name="wallpaper_editor_freestyle">Prosta razporeditev</string>
+    <string name="wallpaper_editor_line_thickness">Debelina črte</string>
+    <string name="wallpaper_editor_scale_hint">Vnesite odstotek kot celo število od %1$d do %2$d.</string>
+    <string name="wallpaper_editor_gradient">Barvni preliv</string>
+    <string name="wallpaper_editor_gradient_stop">Barvna točka %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Dodaj točko</string>
+    <string name="wallpaper_editor_gradient_remove">Odstrani barvno točko %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Položaj točke</string>
+    <string name="wallpaper_editor_gradient_angle">Kot preliva</string>
+    <string name="wallpaper_editor_gradient_reverse">Obrni smer</string>
+    <string name="wallpaper_editor_gradient_shuffle">Premešaj barve</string>
+    <string name="wallpaper_editor_blend">Zlij z ozadjem</string>
+    <string name="wallpaper_editor_intensity_hint">Jakost vpliva samo na motive, ne pa na ozadje ali teksturo.</string>
+</resources>

@@ -3072,7 +3072,7 @@
     <string name="chatlist_invitation_failed_hint">Δεν ήταν δυνατή η σύνδεση στο κανάλι. Μπορείτε να δοκιμάσετε ξανά ή να παραβλέψετε αυτή την πρόσκληση.</string>
     <string name="bouncer_network_preset">Προεπιλογή δικτύου</string>
     <string name="channel_list_joining">Σύνδεση στο κανάλι</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">Κλασικό MOTD</string>
     <string name="settings_wallpaper_deep_space">Βαθύ διάστημα</string>
     <string name="settings_wallpaper_retro_gaming">Ρετρό βιντεοπαιχνίδια</string>
     <string name="settings_wallpaper_radio_club">Ραδιοφωνική λέσχη</string>
@@ -3674,7 +3674,7 @@
     <string name="wallpaper_workshop_new">Νέο σχέδιο</string>
     <string name="wallpaper_workshop_untitled">Ταπετσαρία χωρίς τίτλο</string>
     <string name="wallpaper_workshop_copy">Αντίγραφο: %1$s</string>
-    <string name="wallpaper_workshop_add_to_start">Προσθέστε εικονίδια για να ξεκινήσετε</string>
+    <string name="wallpaper_workshop_add_to_start">Προσθέστε μοτίβα για να ξεκινήσετε</string>
     <string name="wallpaper_workshop_designs">Τα σχέδιά σας</string>
     <string name="wallpaper_workshop_no_designs">Τα αποθηκευμένα σχέδια θα εμφανίζονται εδώ.</string>
     <string name="wallpaper_workshop_starters">Σχέδια για αρχή</string>
@@ -3684,10 +3684,10 @@
     <string name="wallpaper_workshop_apply_global">Εφαρμογή σε όλες τις συνομιλίες</string>
     <string name="wallpaper_workshop_preview">Προεπισκόπηση</string>
     <string name="wallpaper_workshop_name">Όνομα σχεδίου</string>
-    <string name="wallpaper_workshop_icons">Εικονίδια</string>
+    <string name="wallpaper_workshop_icons">Μοτίβα</string>
     <string name="wallpaper_workshop_pattern">Μοτίβο</string>
     <string name="wallpaper_workshop_color">Χρώμα</string>
-    <string name="wallpaper_workshop_add_icons">Προσθήκη εικονιδίων</string>
+    <string name="wallpaper_workshop_add_icons">Προσθήκη μοτίβων</string>
     <string name="wallpaper_workshop_search">Αναζήτηση εικονιδίων</string>
     <string name="wallpaper_workshop_all">Όλα</string>
     <string name="wallpaper_workshop_category_motd">MOTD</string>
@@ -3729,7 +3729,7 @@
     <string name="wallpaper_workshop_fixed">Σταθερή τιμή</string>
     <string name="wallpaper_workshop_variation">Διακύμανση</string>
     <string name="wallpaper_workshop_frequency">Συχνότητα</string>
-    <string name="wallpaper_workshop_shuffle">Αναδιάταξη</string>
+    <string name="wallpaper_workshop_shuffle">Τυχαία αναδιάταξη μοτίβου</string>
     <string name="wallpaper_workshop_shuffle_description">Τυχαία αναδιάταξη των θέσεων των εικονιδίων</string>
     <string name="wallpaper_workshop_background">Φόντο</string>
     <string name="wallpaper_workshop_texture">Υφή</string>
@@ -3742,7 +3742,7 @@
     <string name="wallpaper_workshop_default_ink">Προεπιλεγμένο μελάνι</string>
     <string name="wallpaper_workshop_icon_ink">Μελάνι για %1$s</string>
     <string name="wallpaper_workshop_theme">Θέμα</string>
-    <string name="wallpaper_workshop_custom">Προσαρμοσμένο</string>
+    <string name="wallpaper_workshop_custom">Μονόχρωμο</string>
     <string name="wallpaper_workshop_use_design_ink">Χρήση μελανιού του σχεδίου</string>
     <string name="wallpaper_workshop_black">Μαύρο</string>
     <string name="wallpaper_workshop_white">Λευκό</string>
@@ -3767,7 +3767,7 @@
     <string name="wallpaper_workshop_invalid">Εισαγάγετε ένα έγκυρο όνομα και επιλέξτε τουλάχιστον ένα διαθέσιμο εικονίδιο.</string>
     <string name="wallpaper_workshop_library_invalid">Δεν ήταν δυνατή η ανάγνωση της βιβλιοθήκης ταπετσαριών. Για να την ανακτήσετε, επαναφέρετε ένα έγκυρο αντίγραφο ασφαλείας των ρυθμίσεων.</string>
     <string name="wallpaper_workshop_too_large">Δεν υπάρχει αρκετός χώρος στη βιβλιοθήκη ταπετσαριών για αυτή την αλλαγή.</string>
-    <string name="wallpaper_workshop_conflict">Αυτό το σχέδιο άλλαξε ή διαγράφηκε όσο το επεξεργαζόσασταν. Δημιουργήστε ένα αντίγραφο του προχείρου για να διατηρήσετε τη δουλειά σας ως νέο σχέδιο.</string>
+    <string name="wallpaper_workshop_conflict">Αυτό το σχέδιο άλλαξε ή διαγράφηκε όσο το επεξεργαζόσασταν. Αποθηκεύστε ένα αντίγραφο για να διατηρήσετε τις αλλαγές σας.</string>
     <string name="wallpaper_workshop_target_unavailable">Αυτή η συνομιλία δεν είναι πλέον διαθέσιμη.</string>
     <string name="wallpaper_workshop_saved_not_applied">Αποθηκεύτηκε, αλλά δεν εφαρμόστηκε. Μπορείτε να δοκιμάσετε ξανά.</string>
     <string name="wallpaper_workshop_svg_unreadable">Δεν ήταν δυνατή η ανάγνωση του επιλεγμένου αρχείου SVG.</string>

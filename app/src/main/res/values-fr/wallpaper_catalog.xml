@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Arcade rétro</string>
+    <string name="wallpaper_workshop_category_household">Maison</string>
+    <string name="wallpaper_workshop_category_geometry">Géométrie</string>
+    <string name="wallpaper_workshop_category_accents">Petits ornements</string>
+    <string name="wallpaper_workshop_category_selected">Sélection</string>
+    <string name="wallpaper_workshop_no_imports">Aucune icône importée pour le moment.</string>
+</resources>

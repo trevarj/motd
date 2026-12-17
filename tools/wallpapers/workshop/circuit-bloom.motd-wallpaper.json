@@ -1,0 +1,35 @@
+{
+  "format": "motd-wallpaper",
+  "version": 1,
+  "name": "Circuit Bloom",
+  "pattern": {
+    "layout": "ROTATION_ONLY",
+    "seed": 138671,
+    "size": 630,
+    "density": 74,
+    "variation": 16,
+    "intensity": 45,
+    "gradient": {
+      "angle": 127,
+      "stops": [
+        { "position": 0, "color": -13097647 },
+        { "position": 42, "color": -14278055 },
+        { "position": 66, "color": -15450255 },
+        { "position": 100, "color": -15570838 }
+      ]
+    },
+    "ink": -7274511,
+    "icons": [
+      { "assetId": "builtin:geo-crystal", "weight": 5 },
+      { "assetId": "builtin:geo-tunnel", "weight": 2 },
+      { "assetId": "builtin:geo-stairs", "ink": -347957 },
+      { "assetId": "builtin:geo-rings", "weight": 4 },
+      { "assetId": "builtin:geo-helix" },
+      { "assetId": "builtin:geo-pyramid", "ink": -209546 },
+      { "assetId": "builtin:geo-wave", "filler": true, "scale": 32 },
+      { "assetId": "builtin:diamond-pair", "filler": true, "scale": 17, "ink": -209546 },
+      { "assetId": "builtin:accent-burst", "filler": true, "scale": 22 },
+      { "assetId": "builtin:accent-pixels", "filler": true, "scale": 11, "ink": -347957 }
+    ]
+  }
+}

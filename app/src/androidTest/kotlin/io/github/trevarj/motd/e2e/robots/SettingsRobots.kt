@@ -380,6 +380,8 @@ internal class SettingsRobot(
         click("wallpaper_tab_pattern")
         scrollToAndClick("wallpaper_layout_waves")
         click("wallpaper_tab_color")
+        scrollToAndClick("wallpaper_background_gradient")
+        scrollToAndClick("wallpaper_gradient_add")
         compose
             .onNodeWithTag("wallpaper_intensity", useUnmergedTree = true)
             .performScrollTo()
@@ -391,6 +393,12 @@ internal class SettingsRobot(
         awaitTagGone("settings_wallpaper_color_dialog")
 
         click("wallpaper_editor_preview")
+        click("wallpaper_preview_repeat")
+        compose.onNodeWithTag("wallpaper_preview_repeat", useUnmergedTree = true).assertIsSelected()
+        scrollToAndClick("wallpaper_preview_guides")
+        scrollToAndClick("wallpaper_preview_original")
+        compose.onNodeWithTag("wallpaper_preview_original", useUnmergedTree = true).assertIsSelected()
+        scrollToAndClick("wallpaper_preview_draft")
         click("wallpaper_preview_chat")
         compose.onNodeWithTag("wallpaper_preview_chat", useUnmergedTree = true).assertIsSelected()
         click("settings_back")
@@ -409,6 +417,7 @@ internal class SettingsRobot(
         click("wallpaper_tab_pattern")
         compose.onNodeWithTag("wallpaper_layout_waves", useUnmergedTree = true).performScrollTo().assertIsSelected()
         click("wallpaper_tab_color")
+        compose.onNodeWithTag("wallpaper_background_gradient", useUnmergedTree = true).performScrollTo().assertIsSelected()
         compose
             .onNodeWithTag("wallpaper_intensity", useUnmergedTree = true)
             .performScrollTo()

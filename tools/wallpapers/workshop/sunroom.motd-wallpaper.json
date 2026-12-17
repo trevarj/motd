@@ -1,0 +1,38 @@
+{
+  "format": "motd-wallpaper",
+  "version": 1,
+  "name": "Sunroom",
+  "pattern": {
+    "seed": 155403,
+    "size": 125,
+    "density": 86,
+    "variation": 21,
+    "intensity": 48,
+    "texture": "LINEN",
+    "gradient": {
+      "angle": 65,
+      "stops": [
+        { "position": 0, "color": -6626605 },
+        { "position": 34, "color": -1247534 },
+        { "position": 70, "color": -7250 },
+        { "position": 100, "color": -410198 }
+      ]
+    },
+    "ink": -11190686,
+    "icons": [
+      { "assetId": "builtin:home-kettle", "weight": 4 },
+      { "assetId": "builtin:home-plant", "ink": -15633304, "weight": 5 },
+      { "assetId": "builtin:home-mug", "weight": 4 },
+      { "assetId": "builtin:home-lamp", "rotation": -7 },
+      { "assetId": "builtin:home-toaster", "weight": 2 },
+      { "assetId": "builtin:home-fan", "weight": 2 },
+      { "assetId": "builtin:home-clock" },
+      { "assetId": "builtin:graffiti-daisy", "ink": -4306067 },
+      { "assetId": "builtin:home-key", "filler": true, "rotation": -37 },
+      { "assetId": "builtin:small-heart", "filler": true, "ink": -4306067 },
+      { "assetId": "builtin:accent-shine", "filler": true, "ink": -4758998 },
+      { "assetId": "builtin:accent-loop", "filler": true, "ink": -15633304 },
+      { "assetId": "builtin:dot-cluster", "filler": true, "scale": 72 }
+    ]
+  }
+}

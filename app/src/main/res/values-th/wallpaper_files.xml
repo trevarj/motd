@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">นำเข้าดีไซน์</string>
+    <string name="wallpaper_file_export">ส่งออกดีไซน์</string>
+    <string name="wallpaper_file_share">แชร์ดีไซน์</string>
+    <string name="wallpaper_file_invalid">เลือกดีไซน์วอลเปเปอร์ MOTD ที่ถูกต้อง (ไม่เกิน 512 KiB)</string>
+    <string name="wallpaper_file_unavailable">เข้าถึงไฟล์วอลเปเปอร์ไม่ได้</string>
+</resources>

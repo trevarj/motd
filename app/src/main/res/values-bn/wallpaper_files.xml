@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">নকশা আমদানি করুন</string>
+    <string name="wallpaper_file_export">নকশা রপ্তানি করুন</string>
+    <string name="wallpaper_file_share">নকশা শেয়ার করুন</string>
+    <string name="wallpaper_file_invalid">একটি বৈধ MOTD ওয়ালপেপার নকশা বেছে নিন (সর্বোচ্চ 512 KiB)।</string>
+    <string name="wallpaper_file_unavailable">ওয়ালপেপার ফাইলটি অ্যাক্সেস করা যায়নি।</string>
+</resources>

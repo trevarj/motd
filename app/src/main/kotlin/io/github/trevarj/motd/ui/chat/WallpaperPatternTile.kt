@@ -10,12 +10,14 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.LruCache
+import android.util.SparseArray
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +25,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import io.github.trevarj.motd.data.prefs.ImportedWallpaperIcon
+import io.github.trevarj.motd.data.prefs.MAX_WALLPAPER_ICONS
+import io.github.trevarj.motd.data.prefs.MAX_WALLPAPER_STROKE_WEIGHT
 import io.github.trevarj.motd.data.prefs.WallpaperCatalog
 import io.github.trevarj.motd.data.prefs.WallpaperGlyph
 import io.github.trevarj.motd.data.prefs.WallpaperPattern
@@ -31,6 +35,7 @@ import io.github.trevarj.motd.data.prefs.WallpaperRenderSpec
 import io.github.trevarj.motd.data.prefs.WallpaperSvg
 import io.github.trevarj.motd.data.prefs.WallpaperTexture
 import io.github.trevarj.motd.data.prefs.effective
+import io.github.trevarj.motd.data.prefs.withStrokeWeight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -55,15 +60,20 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.time.TimeSource
 
 private const val PERIOD = WALLPAPER_TILE_PERIOD_DP
 private const val MAX_EDGE_PX = 1536
-private const val MAX_BITMAP_BYTES = 16 * 1024 * 1024
+
+// Keep both the inherited mask and the fixed colors of a full-resolution tile.
+private const val MAX_BITMAP_BYTES = 2 * MAX_EDGE_PX * MAX_EDGE_PX * 4
 private const val STAMP_GAP = 1.75
 private const val FILLER_GAP = 1.1
 private const val MAX_LEAD_RADIUS = 42.0
 private const val MAX_FILLER_RADIUS = 20.0
+private const val COMPACT_SCALE_LIMIT = 25
 private const val STANDARD_SCALE_LIMIT = 250
+private const val POSTER_SCALE_START = 400
 private const val MAX_VIEWPORT_SCALE_GAIN = 1.55
 private const val WRAP_SLOP = 0.001f // Allow for the float canvas transform at the seam.
 private const val FILLER_GRID = 64
@@ -78,11 +88,27 @@ private const val GROWTH_STEP = 0.5
 private const val GROWTH_FINE_STEP = 0.0625
 private const val TURN = 2 * PI
 
-/** Geometry is normalized to omit all paint-only values, including ink on individual icons. */
+internal fun wallpaperPatternPeriodDp(pattern: WallpaperPattern?): Float = if (pattern?.layout == WallpaperPatternLayout.FREESTYLE) FREESTYLE_PERIOD_DP else PERIOD
+
+/** Placement and template matching ignore all paint, including individual colors and pen weight. */
+internal fun WallpaperPattern.placementGeometry(): WallpaperPattern =
+    copy(
+        layout = layout.effective,
+        intensity = 0,
+        background = null,
+        gradient = null,
+        ink = null,
+        adaptiveInk = false,
+        texture = WallpaperTexture.NONE,
+        strokeWeight = 100,
+        icons = if (icons.none { it.ink != null }) icons else icons.map { if (it.ink == null) it else it.copy(ink = null) },
+    )
+
 internal data class WallpaperPatternTileKey(
     val geometry: WallpaperPattern,
     val edge: Int,
     val inks: List<Int>,
+    val strokeWeight: Int,
 )
 
 internal fun wallpaperPatternTileKey(
@@ -92,25 +118,25 @@ internal fun wallpaperPatternTileKey(
 ): WallpaperPatternTileKey {
     val defaultInk = pattern.ink ?: themeInk.toArgb()
     return WallpaperPatternTileKey(
-        pattern.copy(
-            layout = pattern.layout.effective,
-            intensity = 0,
-            background = null,
-            ink = null,
-            texture = WallpaperTexture.NONE,
-            icons = pattern.icons.map { if (it.ink == null) it else it.copy(ink = null) },
-        ),
+        pattern.placementGeometry(),
         periodPx.roundToInt().coerceIn(1, MAX_EDGE_PX),
         pattern.icons.map { it.ink ?: defaultInk },
+        pattern.strokeWeight,
     )
 }
+
+internal class WallpaperTilePaint(
+    val paint: Paint,
+    val current: Boolean,
+)
 
 @Composable
 internal fun rememberWallpaperPatternPaint(
     wallpaper: WallpaperRenderSpec,
     themeInk: Color,
     tilePeriodDp: Float,
-): Paint? {
+    tileOffsetPx: Offset = Offset.Zero,
+): WallpaperTilePaint? {
     val pattern = wallpaper.pattern ?: return null
     if (pattern.icons.isEmpty()) return null
     val context = LocalContext.current.applicationContext
@@ -118,45 +144,57 @@ internal fun rememberWallpaperPatternPaint(
     val key = remember(pattern, themeInk, periodPx) { wallpaperPatternTileKey(pattern, themeInk, periodPx) }
     val imports = wallpaper.imports
     if (!remember(key.geometry, imports) { key.hasAllImports(imports) }) return null
-    var previous by remember { mutableStateOf<Bitmap?>(null) }
-    val ready = tiles[key]
+    var previous by remember { mutableStateOf<Pair<WallpaperPatternTileKey, Bitmap>?>(null) }
+    // A tile still held by this composition can be current even after eviction from the shared cache.
+    val ready = previous?.takeIf { it.first == key }?.second ?: tiles[key]
     LaunchedEffect(key, imports) {
         // A cancelled load never changes the visible tile; a failed current load clears it.
         val bitmap = ready ?: renderWallpaperPatternTile(context, key, imports)
         ensureActive()
-        previous = bitmap
+        previous = bitmap?.let { key to it }
     }
-    val bitmap = ready ?: previous ?: return null
-    val shader = remember(bitmap, periodPx) { wallpaperPatternShader(bitmap, periodPx) }
-    return remember(shader, pattern.intensity) { wallpaperPatternPaint(shader, pattern.intensity) }
+    val bitmap = ready ?: previous?.second ?: return null
+    val shader = remember(bitmap, periodPx, tileOffsetPx) { wallpaperPatternShader(bitmap, periodPx, tileOffsetPx) }
+    val current = ready != null
+    return remember(shader, pattern.intensity, current) {
+        WallpaperTilePaint(wallpaperPatternPaint(shader, pattern.intensity), current)
+    }
 }
 
 @Composable
-internal fun PreloadWallpaperPatternTile(
-    wallpaper: WallpaperRenderSpec,
-    themeInk: Color,
-) {
+internal fun PreloadWallpaperPatternTile(wallpaper: WallpaperRenderSpec) {
     val pattern = wallpaper.pattern ?: return
-    if (wallpaper.selection.localImageName != null || pattern.icons.isEmpty()) return
+    if (wallpaper.selection.localImageName != null || pattern.icons.isEmpty() || pattern.intensity == 0) return
     val context = LocalContext.current.applicationContext
-    val periodPx = LocalDensity.current.density * PERIOD
-    val key = remember(pattern, themeInk, periodPx) { wallpaperPatternTileKey(pattern, themeInk, periodPx) }
-    LaunchedEffect(key, wallpaper.imports) { renderWallpaperPatternTile(context, key, wallpaper.imports) }
+    val periodPx = LocalDensity.current.density * wallpaperPatternPeriodDp(pattern)
+    val inherited = remember(pattern, periodPx) { pattern.inheritedInkLayer()?.let { wallpaperPatternTileKey(it, Color.White, periodPx) } }
+    val fixed = remember(pattern, periodPx) { pattern.fixedInkLayer()?.let { wallpaperPatternTileKey(it, Color.White, periodPx) } }
+    LaunchedEffect(inherited, fixed, wallpaper.imports) {
+        if (inherited != null) renderWallpaperPatternTile(context, inherited, wallpaper.imports)
+        if (fixed != null) renderWallpaperPatternTile(context, fixed, wallpaper.imports)
+    }
 }
 
 internal fun wallpaperPatternPaint(
     bitmap: Bitmap,
     periodPx: Float,
     intensity: Int,
-): Paint = wallpaperPatternPaint(wallpaperPatternShader(bitmap, periodPx), intensity)
+    tileOffsetPx: Offset = Offset.Zero,
+): Paint = wallpaperPatternPaint(wallpaperPatternShader(bitmap, periodPx, tileOffsetPx), intensity)
 
 private fun wallpaperPatternShader(
     bitmap: Bitmap,
     periodPx: Float,
+    tileOffsetPx: Offset,
 ): BitmapShader =
     BitmapShader(bitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT).apply {
         val scale = periodPx / bitmap.width
-        if (scale != 1f) setLocalMatrix(Matrix().apply { setScale(scale, scale) })
+        if (scale != 1f || tileOffsetPx != Offset.Zero) {
+            val matrix = Matrix()
+            matrix.setScale(scale, scale)
+            matrix.postTranslate(tileOffsetPx.x, tileOffsetPx.y)
+            setLocalMatrix(matrix)
+        }
     }
 
 private fun wallpaperPatternPaint(
@@ -170,7 +208,7 @@ private fun wallpaperPatternPaint(
 
 private val glyphs = LruCache<String, WallpaperGlyph>(256)
 private val glyphLoad = Mutex()
-private val placements = LruCache<WallpaperPattern, List<Stamp>>(8)
+private val placements = LruCache<WallpaperPattern, WallpaperPlacements>(8)
 private val placementLoad = Mutex()
 private val tiles =
     object : LruCache<WallpaperPatternTileKey, Bitmap>(MAX_BITMAP_BYTES) {
@@ -213,44 +251,214 @@ internal suspend fun loadWallpaperGlyph(
 
 private fun WallpaperPatternTileKey.hasAllImports(imports: List<ImportedWallpaperIcon>): Boolean = geometry.icons.all { icon -> !icon.assetId.startsWith("svg:") || imports.any { it.id == icon.assetId } }
 
+/** Opt-in proof counters for sequential renders. The two cache gauges are process-wide. */
+internal class WallpaperRenderStats {
+    var tileHits = 0
+    var layoutHits = 0
+    var cancellations = 0
+    var lockNanos = 0L
+    var layoutNanos = 0L
+    var refinementNanos = 0L
+    var growthNanos = 0L
+    var rasterNanos = 0L
+    val cacheBytes get() = tiles.size()
+    val cacheEvictions get() = tiles.evictionCount()
+}
+
+private inline fun <T> WallpaperRenderStats?.timed(
+    record: WallpaperRenderStats.(Long) -> Unit,
+    block: () -> T,
+): T {
+    if (this == null) return block()
+    val start = TimeSource.Monotonic.markNow()
+    try {
+        return block()
+    } finally {
+        record(start.elapsedNow().inWholeNanoseconds)
+    }
+}
+
+private inline fun <T> renderOrNull(block: () -> T): T? =
+    try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalStateException) {
+        null
+    }
+
 internal suspend fun renderWallpaperPatternTile(
     context: Context,
     key: WallpaperPatternTileKey,
     imports: List<ImportedWallpaperIcon>,
+    stats: WallpaperRenderStats? = null,
 ): Bitmap? {
     if (key.geometry.icons.isEmpty() || !key.hasAllImports(imports)) return null
-    tiles[key]?.let { return it }
+    tiles[key]?.let {
+        if (stats != null) stats.tileHits++
+        return it
+    }
     val request = synchronized(rasterRequests) { rasterRequests.getOrPut(key, ::RasterRequest).also { it.callers++ } }
+    val queued = stats?.let { TimeSource.Monotonic.markNow() }
     return try {
         request.mutex.withLock {
-            tiles[key] ?: rasterSlots.withPermit {
+            tiles[key]?.let {
+                if (stats != null) {
+                    stats.tileHits++
+                    stats.lockNanos += checkNotNull(queued).elapsedNow().inWholeNanoseconds
+                }
+                return@withLock it
+            }
+            rasterSlots.withPermit {
+                if (stats != null) stats.lockNanos += checkNotNull(queued).elapsedNow().inWholeNanoseconds
                 withContext(Dispatchers.Default) {
-                    val bitmap = createBitmap(key.edge, key.edge)
-                    var complete = false
-                    try {
-                        drawWallpaperPatternPeriod(context, key, imports, Canvas(bitmap), key.edge.toFloat())
-                        ensureActive()
-                        tiles.put(key, bitmap)
-                        complete = true
-                        bitmap
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: IllegalArgumentException) {
-                        null
-                    } catch (_: IOException) {
-                        null
-                    } catch (_: IllegalStateException) {
-                        null
-                    } finally {
-                        if (!complete) bitmap.recycle()
+                    renderOrNull {
+                        val bitmap = createBitmap(key.edge, key.edge)
+                        var complete = false
+                        try {
+                            drawWallpaperPatternPeriod(context, key, imports, Canvas(bitmap), key.edge.toFloat(), stats)
+                            ensureActive()
+                            tiles.put(key, bitmap)
+                            complete = true
+                            bitmap
+                        } finally {
+                            if (!complete) bitmap.recycle()
+                        }
                     }
                 }
             }
         }
+    } catch (cancelled: CancellationException) {
+        if (stats != null) stats.cancellations++
+        throw cancelled
     } finally {
         synchronized(rasterRequests) {
             if (--request.callers == 0) rasterRequests.remove(key)
         }
+    }
+}
+
+internal sealed interface WallpaperPlacements
+
+private class PackedPattern(
+    val stamps: List<Stamp>,
+    val anchors: Int,
+) : WallpaperPlacements
+
+/** Only the original vectors survive a render. Share a pen between packing and drawing, never between weights. */
+internal class WallpaperPens(
+    val originals: Array<WallpaperGlyph>,
+) {
+    private var variants: SparseArray<WallpaperGlyph>? = null
+
+    fun glyph(
+        icon: Int,
+        weight: Int,
+        binDp: Int? = null,
+    ): WallpaperGlyph {
+        val source = originals[icon]
+        if (weight == 100 && binDp == null) return source
+        val pens = variants ?: SparseArray<WallpaperGlyph>().also { variants = it }
+        val key = ((binDp ?: 0) * (MAX_WALLPAPER_STROKE_WEIGHT + 1) + weight) * MAX_WALLPAPER_ICONS + icon
+        return pens[key] ?: source.withStrokeWeight(weight, binDp).also { pens.put(key, it) }
+    }
+}
+
+private suspend fun loadVectors(
+    context: Context,
+    geometry: WallpaperPattern,
+    imports: List<ImportedWallpaperIcon>,
+): Array<WallpaperGlyph> =
+    Array(geometry.icons.size) { index ->
+        val assetId = geometry.icons[index].assetId
+        loadWallpaperGlyph(context, assetId, imports.firstOrNull { it.id == assetId })
+    }
+
+private suspend fun pack(
+    context: Context,
+    geometry: WallpaperPattern,
+    pens: WallpaperPens,
+    stats: WallpaperRenderStats?,
+): WallpaperPlacements {
+    placements[geometry]?.let {
+        if (stats != null) stats.layoutHits++
+        return it
+    }
+    val queued = stats?.let { TimeSource.Monotonic.markNow() }
+    return placementLoad.withLock {
+        if (stats != null) stats.lockNanos += checkNotNull(queued).elapsedNow().inWholeNanoseconds
+        placements[geometry]?.let {
+            if (stats != null) stats.layoutHits++
+            return@withLock it
+        }
+        val packed =
+            stats.timed({ layoutNanos += it }) {
+                if (geometry.layout == WallpaperPatternLayout.FREESTYLE) {
+                    freestyleLayout(context, geometry, pens)
+                } else {
+                    layout(geometry, pens.originals, stats)
+                }
+            }
+        placements.put(geometry, packed)
+        packed
+    }
+}
+
+internal class WallpaperIconPacking {
+    var anchors = 0
+    var medium = 0
+    var fillers = 0
+    var minRadius = 0.0
+    var maxRadius = 0.0
+}
+
+/** One entry per recipe icon, counting real placements, not translated seam images or paint layers. */
+internal suspend fun wallpaperPackingReport(
+    context: Context,
+    key: WallpaperPatternTileKey,
+    imports: List<ImportedWallpaperIcon>,
+): List<WallpaperIconPacking> {
+    val geometry = key.geometry
+    if (geometry.icons.isEmpty() || !key.hasAllImports(imports)) return emptyList()
+    return withContext(Dispatchers.Default) {
+        val packed =
+            placements[geometry] ?: renderOrNull {
+                pack(context, geometry, WallpaperPens(loadVectors(context, geometry, imports)), null)
+            } ?: return@withContext emptyList()
+        val counts = List(geometry.icons.size) { WallpaperIconPacking() }
+
+        fun record(
+            icon: Int,
+            radius: Double,
+            anchor: Boolean,
+        ) {
+            val count = counts[icon]
+            count.minRadius = if (count.maxRadius == 0.0) radius else min(count.minRadius, radius)
+            count.maxRadius = maxOf(count.maxRadius, radius)
+            when {
+                anchor -> count.anchors++
+                geometry.icons[icon].filler -> count.fillers++
+                else -> count.medium++
+            }
+        }
+
+        when (packed) {
+            is FreestylePattern -> {
+                for (stamp in packed.stamps) record(stamp.icon, stamp.radius.toDouble(), stamp.anchor)
+            }
+
+            is PackedPattern -> {
+                for (i in packed.stamps.indices) {
+                    val orbit = packed.stamps[i].orbit
+                    record(orbit.icon, orbit.radius, i < packed.anchors)
+                }
+            }
+        }
+        counts
     }
 }
 
@@ -261,43 +469,56 @@ internal suspend fun drawWallpaperPatternPeriod(
     imports: List<ImportedWallpaperIcon>,
     canvas: Canvas,
     periodPx: Float,
+    stats: WallpaperRenderStats? = null,
 ) {
-    val geometry = key.geometry
-    val vectors =
-        Array(geometry.icons.size) { index ->
-            val assetId = geometry.icons[index].assetId
-            loadWallpaperGlyph(context, assetId, imports.firstOrNull { it.id == assetId })
+    val pens = WallpaperPens(loadVectors(context, key.geometry, imports))
+    val packed = pack(context, key.geometry, pens, stats)
+    val period = wallpaperPatternPeriodDp(key.geometry)
+    stats.timed({ rasterNanos += it }) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val save = canvas.save()
+        try {
+            canvas.scale(periodPx / period, periodPx / period)
+            canvas.clipRect(0f, 0f, period, period)
+            when (packed) {
+                is FreestylePattern -> {
+                    drawFreestyle(canvas, paint, key, pens, packed)
+                }
+
+                is PackedPattern -> {
+                    for (index in packed.stamps.indices) {
+                        if (index % 16 == 0) coroutineContext.ensureActive()
+                        val stamp = packed.stamps[index]
+                        val icon = stamp.orbit.icon
+                        val ink = key.inks[icon]
+                        if (ink ushr 24 != 0) {
+                            drawWrappedStamp(canvas, pens.originals[icon], ink, paint, stamp, pen = pens.glyph(icon, key.strokeWeight))
+                        }
+                    }
+                }
+            }
+        } finally {
+            canvas.restoreToCount(save)
         }
-    val stamps =
-        placements[geometry] ?: placementLoad.withLock {
-            placements[geometry] ?: layout(geometry, vectors).also { placements.put(geometry, it) }
-        }
-    val inks = key.inks.toIntArray()
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    val save = canvas.save()
-    try {
-        canvas.scale(periodPx / PERIOD, periodPx / PERIOD)
-        canvas.clipRect(0f, 0f, PERIOD, PERIOD)
-        for (index in stamps.indices) {
-            if (index % 16 == 0) coroutineContext.ensureActive()
-            val stamp = stamps[index]
-            val icon = stamp.orbit.icon
-            drawWrappedStamp(canvas, vectors[icon], inks[icon], paint, stamp)
-        }
-    } finally {
-        canvas.restoreToCount(save)
     }
 }
 
-private fun wrapOffset(
-    center: Float,
+internal inline fun Canvas.drawWrapped(
+    x: Float,
+    y: Float,
     radius: Float,
-): Float =
-    when {
-        center < radius -> PERIOD
-        center + radius > PERIOD -> -PERIOD
-        else -> 0f
+    period: Float,
+    draw: Canvas.() -> Unit,
+) {
+    // An off-center import can have a conservative pen envelope spanning both edges.
+    val left = if (x + radius > period) -1 else 0
+    val right = if (x < radius) 1 else 0
+    val top = if (y + radius > period) -1 else 0
+    val bottom = if (y < radius) 1 else 0
+    for (row in top..bottom) {
+        for (column in left..right) withTranslation(x + column * period, y + row * period, draw)
     }
+}
 
 private fun drawWrappedStamp(
     canvas: Canvas,
@@ -306,32 +527,15 @@ private fun drawWrappedStamp(
     paint: Paint,
     stamp: Stamp,
     inkRadius: Double = stamp.orbit.radius,
+    pen: WallpaperGlyph = glyph,
 ) {
-    val radius = inkRadius.toFloat() + WRAP_SLOP
     val scale = (inkRadius / glyph.inkRadius).toFloat()
-    val xWrap = wrapOffset(stamp.x, radius)
-    val yWrap = wrapOffset(stamp.y, radius)
-    drawStamp(canvas, glyph, ink, paint, stamp, scale, 0f, 0f)
-    if (xWrap != 0f) drawStamp(canvas, glyph, ink, paint, stamp, scale, xWrap, 0f)
-    if (yWrap != 0f) drawStamp(canvas, glyph, ink, paint, stamp, scale, 0f, yWrap)
-    if (xWrap != 0f && yWrap != 0f) drawStamp(canvas, glyph, ink, paint, stamp, scale, xWrap, yWrap)
-}
-
-private fun drawStamp(
-    canvas: Canvas,
-    glyph: WallpaperGlyph,
-    ink: Int,
-    paint: Paint,
-    stamp: Stamp,
-    scale: Float,
-    dx: Float,
-    dy: Float,
-) {
-    canvas.withTranslation(stamp.x + dx, stamp.y + dy) {
+    val radius = if (pen === glyph) inkRadius else scale * pen.inkRadius
+    canvas.drawWrapped(stamp.x, stamp.y, radius.toFloat() + WRAP_SLOP, PERIOD) {
         rotate(stamp.rotation)
         scale(scale, if (stamp.mirror) -scale else scale)
         translate(-glyph.width / 2f, -glyph.height / 2f)
-        glyph.draw(this, ink, paint)
+        pen.draw(this, ink, paint)
     }
 }
 
@@ -412,33 +616,65 @@ private fun wrapped(value: Double): Float {
     }
 }
 
-private inline fun mirrorPositions(
-    x: Double,
-    y: Double,
-    place: (Float, Float, Int, Boolean) -> Unit,
+private enum class Symmetry(
+    val copies: Int,
 ) {
-    val center = PERIOD / 2.0
-    for (mirror in 0..1) {
-        var dx = x
-        var dy = if (mirror == 0) y else -y
-        for (quarter in 0..3) {
-            place(wrapped(center + dx), wrapped(center + dy), quarter, mirror != 0)
-            val nextX = -dy
-            dy = dx
-            dx = nextX
+    NONE(1),
+    ROTATIONS(4),
+    MIRRORED(8),
+    ;
+
+    val center = if (copies == 1) 0.0 else PERIOD / 2.0
+
+    /** Coordinates are offsets from [center], including the representative of each orbit. */
+    fun place(
+        x: Double,
+        y: Double,
+        orbit: Orbit,
+        stamps: MutableList<Stamp>,
+    ) {
+        if (this == NONE) {
+            stamps += Stamp(wrapped(x), wrapped(y), orbit.angle, false, orbit)
+            return
+        }
+        for (pass in 0 until copies / 4) {
+            val mirror = pass != 0
+            val rotation = if (mirror) -orbit.angle else orbit.angle
+            var dx = x
+            var dy = if (mirror) -y else y
+            for (quarter in 0..3) {
+                stamps += Stamp(wrapped(center + dx), wrapped(center + dy), rotation + 90f * quarter, mirror, orbit)
+                val nextX = -dy
+                dy = dx
+                dx = nextX
+            }
         }
     }
-}
 
-private fun mirrorOrbit(
-    x: Double,
-    y: Double,
-    orbit: Orbit,
-    stamps: MutableList<Stamp>,
-) {
-    mirrorPositions(x, y) { cx, cy, quarter, mirror ->
-        val rotation = if (mirror) -orbit.angle else orbit.angle
-        stamps += Stamp(cx, cy, rotation + 90f * quarter, mirror, orbit)
+    fun selfClearance(
+        x: Float,
+        y: Float,
+    ): Double {
+        val distance =
+            when (this) {
+                NONE -> {
+                    return PERIOD.toDouble()
+                }
+
+                ROTATIONS -> {
+                    // The two quarter turns are equidistant. The half turn can be
+                    // closer on the torus, notably at the middle of a seam.
+                    val quarter = toroidalDistanceSquared(x, y, PERIOD - y, x)
+                    val half = toroidalDistanceSquared(x, y, PERIOD - x, PERIOD - y)
+                    sqrt(min(quarter, half))
+                }
+
+                // Closest D4 copy across a horizontal, diagonal, or periodic edge of the wedge.
+                MIRRORED -> {
+                    minOf(2 * (y - center), PERIOD - 2 * (x - center), sqrt(2.0) * (x - y))
+                }
+            }
+        return (distance - FILLER_GAP) / 2
     }
 }
 
@@ -564,13 +800,13 @@ private class FillerMove(
 private suspend fun refineFillers(
     stamps: MutableList<Stamp>,
     firstFiller: Int,
-    stampsPerOrbit: Int,
+    symmetry: Symmetry,
     glyphs: Array<WallpaperGlyph>,
     maxFillerRadius: Double,
 ) {
     if (firstFiller == stamps.size) return
-    val symmetric = stampsPerOrbit > 1
-    val center = PERIOD / 2.0
+    val stampsPerOrbit = symmetry.copies
+    val center = symmetry.center
     val edge = REFINEMENT_EDGE
     val step = REFINEMENT_STEP
     val ink = RefinementInk()
@@ -592,13 +828,9 @@ private suspend fun refineFillers(
         val orbit = stamps[move.donor].orbit
         val oldRadius = orbit.radius
         copies.clear()
-        if (symmetric) {
-            mirrorOrbit(move.x - center, move.y - center, orbit, copies)
-        } else {
-            copies += Stamp(move.x, move.y, orbit.angle, false, orbit)
-        }
+        symmetry.place(move.x - center, move.y - center, orbit, copies)
         var fit = move.radius
-        // The representative is sufficient for ranking D4 moves; check every
+        // The representative is sufficient for ranking moves; check every
         // rendered copy before accepting to account for float coordinates at seams.
         for (i in copies.indices) {
             val copy = copies[i]
@@ -666,7 +898,14 @@ private suspend fun refineFillers(
                     if (distance <= severity) continue
                     var px = i % edge
                     var py = i / edge
-                    if (symmetric) {
+                    if (symmetry == Symmetry.ROTATIONS) {
+                        // Fold a whole quadrant by turning, never reflecting, its pixel centers.
+                        while (px < edge / 2 || py < edge / 2) {
+                            val nextX = edge - 1 - py
+                            py = px
+                            px = nextX
+                        }
+                    } else if (symmetry == Symmetry.MIRRORED) {
                         px = maxOf(px, edge - 1 - px)
                         py = maxOf(py, edge - 1 - py)
                         if (px < py) {
@@ -700,12 +939,13 @@ private suspend fun refineFillers(
                     position@ for (dx in offsets) {
                         val px = (target % edge + dx) and (edge - 1)
                         val py = (target / edge + dy) and (edge - 1)
-                        if (symmetric && (py < edge / 2 || px <= py)) continue
+                        if (symmetry != Symmetry.NONE && (py < edge / 2 || px < edge / 2)) continue
+                        if (symmetry == Symmetry.MIRRORED && px <= py) continue
                         val x = (px + 0.5f) * step
                         val y = (py + 0.5f) * step
                         val offset = step * sqrt((dx * dx + dy * dy).toDouble())
                         val minimum = maxOf(smallest, offset - step)
-                        var free = min(maxFillerRadius, fillerSelfClearance(x, y, symmetric))
+                        var free = min(maxFillerRadius, symmetry.selfClearance(x, y))
                         var next = free
                         if (next < minimum) continue
                         var blocker: Orbit? = null
@@ -877,7 +1117,7 @@ private class GrowthCollision(
         dy: Float,
     ) {
         val scale = (radius / glyph.inkRadius).toFloat()
-        // Match drawStamp's Canvas transform, including the center of a wrapped image.
+        // Match drawWrappedStamp's Canvas transform, including the center of a wrapped image.
         matrix.setTranslate(stamp.x + dx, stamp.y + dy)
         matrix.preRotate(stamp.rotation)
         matrix.preScale(scale, if (stamp.mirror) -scale else scale)
@@ -1078,39 +1318,46 @@ private suspend fun growFillers(
     }
 }
 
-// The closest D4 copy is across a horizontal, diagonal, or periodic vertical edge of the wedge.
-private fun fillerSelfClearance(
-    x: Float,
-    y: Float,
-    symmetric: Boolean,
-): Double {
-    if (!symmetric) return PERIOD.toDouble()
-    val center = PERIOD / 2.0
-    val distance = minOf(2 * (y - center), PERIOD - 2 * (x - center), sqrt(2.0) * (x - y))
-    return (distance - FILLER_GAP) / 2
-}
-
 private fun oversizeFactor(percent: Int): Double = if (percent <= STANDARD_SCALE_LIMIT) 1.0 else (percent.toDouble() / STANDARD_SCALE_LIMIT).pow(0.65)
 
 private suspend fun layout(
     pattern: WallpaperPattern,
     glyphs: Array<WallpaperGlyph>,
-): List<Stamp> {
+    stats: WallpaperRenderStats?,
+): PackedPattern {
     val random = Random(pattern.seed.toLong())
     val leadIndices = pattern.icons.indices.filterNot { pattern.icons[it].filler }
     val fillerIndices = pattern.icons.indices.filter { pattern.icons[it].filler }
     val fillers = if (fillerIndices.isEmpty()) null else WeightedIcons(pattern, fillerIndices)
     val leads = if (leadIndices.isEmpty()) null else WeightedIcons(pattern, leadIndices)
     val mode = pattern.layout.effective
-    var n = if (fillers == null) 7 + (8 * pattern.density / 100.0).roundToInt() else 12
+    val symmetry =
+        when (mode) {
+            WallpaperPatternLayout.KALEIDOSCOPE -> Symmetry.MIRRORED
+            WallpaperPatternLayout.ROTATION_ONLY -> Symmetry.ROTATIONS
+            else -> Symmetry.NONE
+        }
+    val stampsPerOrbit = symmetry.copies
+    val center = symmetry.center
+    val pairedRows = mode == WallpaperPatternLayout.DIAGONAL || symmetry != Symmetry.NONE
+
+    fun rows(count: Int) = if (pairedRows && count % 2 != 0) count + 1 else count
+
+    val baseRows = if (fillers == null) 7 + (8 * pattern.density / 100.0).roundToInt() else 12
     val spacingIcons = leadIndices.ifEmpty { fillerIndices }
     val spacingScale = maxOf(pattern.size, spacingIcons.minOfOrNull { pattern.icons[it].scale ?: 100 } ?: 100)
-    n = (n / oversizeFactor(spacingScale)).roundToInt().coerceAtLeast(4)
-    if (n % 2 != 0 && (mode == WallpaperPatternLayout.DIAGONAL || mode == WallpaperPatternLayout.KALEIDOSCOPE)) n++
+    // Beyond the original range open the grid linearly, so the largest silhouettes
+    // can span a quarter of the repeat instead of being clipped by neighboring leads.
+    val spacing = oversizeFactor(min(spacingScale, POSTER_SCALE_START)) * maxOf(1.0, spacingScale.toDouble() / POSTER_SCALE_START)
+    val nominalRows = rows((baseRows / spacing).roundToInt().coerceAtLeast(4))
+    val nominalCell = PERIOD.toDouble() / nominalRows
+    // Add up to 50% more rows for a micro print without shrinking motifs a second time.
+    // Either slider can drive it; a compensating large motif or a legacy combination cannot.
+    val largestScale = spacingIcons.maxOf { pattern.icons[it].scale ?: 100 }
+    val compactScale = maxOf(min(pattern.size, largestScale).toDouble(), pattern.size * largestScale / 100.0)
+    val extra = (COMPACT_SCALE_LIMIT - compactScale).coerceAtLeast(0.0) / 30.0
+    val n = rows((nominalRows * (1.0 + extra)).roundToInt())
     val c = PERIOD.toDouble() / n
-    val center = PERIOD / 2.0
-    val symmetric = mode == WallpaperPatternLayout.KALEIDOSCOPE
-    val stampsPerOrbit = if (symmetric) 8 else 1
     val minimumFillers = if (leads == null) n * n / 2 else 0
     // Density stops the same greedy sequence earlier; it must not change any inputs to it.
     val fillerCount = minimumFillers + ((3 * n * n - minimumFillers) * pattern.density + 50) / 100
@@ -1118,7 +1365,7 @@ private suspend fun layout(
     val leadCount =
         when {
             leads == null -> 0
-            symmetric -> n * (n + 2)
+            symmetry == Symmetry.MIRRORED -> n * (n + 2)
             else -> n * n
         }
     val stamps = ArrayList<Stamp>(leadCount + fillerTarget * stampsPerOrbit)
@@ -1154,12 +1401,21 @@ private suspend fun layout(
         val rotation = angle(random, icon, baseAngle)
         val sample = random.nextDouble()
         val radiusFactor = if (pattern.icons[icon].scale == null) 0.23 + 0.48 * sample else 0.43
-        val radius = min(MAX_LEAD_RADIUS * radiusLimits[icon], c * radiusFactor * sizes[icon]) * inkFractions[icon]
-        val orbit = Orbit(icon, rotation, radius)
-        if (symmetric) mirrorOrbit(x, y, orbit, stamps) else stamps += Stamp(wrapped(x), wrapped(y), rotation, false, orbit)
+        val radius = min(MAX_LEAD_RADIUS * radiusLimits[icon], nominalCell * radiusFactor * sizes[icon]) * inkFractions[icon]
+        symmetry.place(x, y, Orbit(icon, rotation, radius), stamps)
     }
 
-    if (leads != null && symmetric) {
+    if (leads != null && symmetry == Symmetry.ROTATIONS) {
+        // One independent motif per cell of a full quadrant. Stagger its center
+        // slightly so that turns interlock instead of forming a reflected grid.
+        for (i in 0 until n / 2) {
+            for (j in 0 until n / 2) {
+                val x = (i + 0.32 + 0.36 * random.nextDouble()) * c
+                val y = (j + 0.32 + 0.36 * random.nextDouble()) * c
+                lead(leads, x, y, 0.0)
+            }
+        }
+    } else if (leads != null && symmetry == Symmetry.MIRRORED) {
         for (i in 0 until n / 2) {
             for (j in 0..i) lead(leads, (i + 0.68) * c, (j + 0.32) * c, 0.0)
         }
@@ -1202,7 +1458,7 @@ private suspend fun layout(
         }
     }
 
-    // ponytail: at most 288 leads; visit each pair once rather than indexing the torus.
+    // At most 624 leads (24 rows, mirrored); visit each pair once rather than indexing the torus.
     for (i in stamps.indices) {
         if (i % 16 == 0) coroutineContext.ensureActive()
         val a = stamps[i]
@@ -1220,7 +1476,7 @@ private suspend fun layout(
     }
 
     // A neighbour may itself have shrunk against a third lead. Reclaim that slack
-    // without moving anchors or exceeding the requested size. D4 copies grow together.
+    // without moving anchors or exceeding the requested size. Orbit copies grow together.
     for (first in stamps.indices step stampsPerOrbit) {
         val orbit = stamps[first].orbit
         if (orbit.radius >= orbit.intendedRadius) continue
@@ -1243,15 +1499,15 @@ private suspend fun layout(
         orbit.radius = fit.coerceAtLeast(orbit.radius)
     }
 
-    if (fillers == null || fillerTarget == 0) return stamps
+    if (fillers == null || fillerTarget == 0) return PackedPattern(stamps, stamps.size)
     val firstFiller = stamps.size
     val fillerRandom = Random(pattern.seed.toLong() xor 0x46494C4CL)
     val automaticLeads = leadIndices.filter { pattern.icons[it].scale == null }
     val mediumPool = if (automaticLeads.isEmpty()) null else WeightedIcons(pattern, automaticLeads)
     val mediumRandom = mediumPool?.let { Random(pattern.seed.toLong() xor 0x4D49444CL) }
-    val mediumRadius = 0.23 * c * (pattern.size / 100.0).pow(0.65)
+    val mediumRadius = 0.23 * nominalCell * (pattern.size / 100.0).pow(0.65)
     val mediumLimit = 2 * n * n / (3 * stampsPerOrbit)
-    val gridSide = if (symmetric) FILLER_GRID / 2 else FILLER_GRID
+    val gridSide = if (symmetry == Symmetry.NONE) FILLER_GRID else FILLER_GRID / 2
     val step = PERIOD.toDouble() / FILLER_GRID
     val queue =
         PriorityQueue<FillerCandidate> { left, right ->
@@ -1290,28 +1546,28 @@ private suspend fun layout(
     var index = 0
     for (i in 0 until gridSide) {
         coroutineContext.ensureActive()
-        for (j in 0 until (if (symmetric) i + 1 else gridSide)) {
+        for (j in 0 until (if (symmetry == Symmetry.MIRRORED) i + 1 else gridSide)) {
             var x = step * (i + 0.1 + 0.8 * fillerRandom.nextDouble())
             var y = step * (j + 0.1 + 0.8 * fillerRandom.nextDouble())
-            if (symmetric && y > x) {
+            if (symmetry == Symmetry.MIRRORED && y > x) {
                 val swap = x
                 x = y
                 y = swap
             }
-            val cx = wrapped(if (symmetric) center + x else x)
-            val cy = wrapped(if (symmetric) center + y else y)
+            val cx = wrapped(center + x)
+            val cy = wrapped(center + y)
             val icon = fillers.choose(fillerRandom)
             val rotation = angle(fillerRandom, icon, fillerAngle(x))
             val automatic = pattern.icons[icon].scale == null
             val sample = fillerRandom.nextDouble()
-            val unit = c * sizes[icon]
+            val unit = nominalCell * sizes[icon]
             // Auto picks a size from the space actually available: don't spend a
             // large hole on a tiny random accent. Retain some variety in open space.
             val factor = if (automatic) 0.26 + 0.07 * sample else 0.20
             val intended = min(MAX_FILLER_RADIUS * radiusLimits[icon], unit * factor) * inkFractions[icon]
             val minimum = min(6.0, if (automatic) unit * 0.10 * inkFractions[icon] * 0.67 else intended * 0.67)
             val tie = (fillerRandom.nextInt().toLong() shl 32) + index++
-            val self = fillerSelfClearance(cx, cy, symmetric)
+            val self = symmetry.selfClearance(cx, cy)
             if (self < minimum) continue
             val radius = clearance(cx, cy, self, minimum, 0)
             if (radius >= minimum) queue.add(FillerCandidate(cx, cy, icon, rotation, intended, minimum, tie, radius, stamps.size))
@@ -1336,7 +1592,8 @@ private suspend fun layout(
             if (mediumPool != null && mediumRandom != null && mediumAdded < mediumLimit && radius >= mediumRadius * 0.8) {
                 val icon = mediumPool.choose(mediumRandom)
                 val rotation = angle(mediumRandom, icon, fillerAngle(candidate.x.toDouble()))
-                val intended = mediumRadius * (1 + 0.75 * mediumRandom.nextDouble()) * inkFractions[icon]
+                // Keep every pair's reach below half a period for the nearest-image path test.
+                val intended = min(PERIOD / 5.0, mediumRadius * (1 + 0.75 * mediumRandom.nextDouble()) * inkFractions[icon])
                 mediumAdded++
                 Orbit(icon, rotation, intended, min(intended, radius))
             } else {
@@ -1352,7 +1609,7 @@ private suspend fun layout(
                 val offset = if (direction % 2 == 0) step / 3 else -step / 3
                 val cx = wrapped(candidate.x + if (direction < 2) offset else 0.0)
                 val cy = wrapped(candidate.y + if (direction >= 2) offset else 0.0)
-                val upper = min(orbit.intendedRadius, fillerSelfClearance(cx, cy, symmetric))
+                val upper = min(orbit.intendedRadius, symmetry.selfClearance(cx, cy))
                 if (upper <= orbit.radius) continue
                 val fit = clearance(cx, cy, upper, orbit.radius, 0)
                 if (fit > orbit.radius) {
@@ -1363,15 +1620,15 @@ private suspend fun layout(
                 }
             }
         }
-        if (symmetric) {
-            mirrorOrbit(x - center, y - center, orbit, stamps)
-        } else {
-            stamps += Stamp(x, y, orbit.angle, false, orbit)
-        }
+        symmetry.place(x - center, y - center, orbit, stamps)
         added++
     }
     val maxFillerRadius = MAX_FILLER_RADIUS * fillerIndices.maxOf { radiusLimits[it] }
-    refineFillers(stamps, firstFiller, stampsPerOrbit, glyphs, maxFillerRadius)
-    growFillers(pattern, stamps, firstFiller, stampsPerOrbit, glyphs, MAX_FILLER_RADIUS * oversizeFactor(pattern.size))
-    return stamps
+    stats.timed({ refinementNanos += it }) {
+        refineFillers(stamps, firstFiller, symmetry, glyphs, maxFillerRadius)
+    }
+    stats.timed({ growthNanos += it }) {
+        growFillers(pattern, stamps, firstFiller, stampsPerOrbit, glyphs, MAX_FILLER_RADIUS * oversizeFactor(pattern.size))
+    }
+    return PackedPattern(stamps, firstFiller)
 }

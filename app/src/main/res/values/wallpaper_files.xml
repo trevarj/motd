@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Import design</string>
+    <string name="wallpaper_file_export">Export design</string>
+    <string name="wallpaper_file_share">Share design</string>
+    <string name="wallpaper_file_invalid">Choose a valid MOTD wallpaper design (up to 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">Could not access the wallpaper file.</string>
+</resources>

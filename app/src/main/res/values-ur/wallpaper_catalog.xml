@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">ریٹرو آرکیڈ</string>
+    <string name="wallpaper_workshop_category_household">گھریلو اشیا</string>
+    <string name="wallpaper_workshop_category_geometry">جیومیٹری</string>
+    <string name="wallpaper_workshop_category_accents">چھوٹی سجاوٹیں</string>
+    <string name="wallpaper_workshop_category_selected">منتخب</string>
+    <string name="wallpaper_workshop_no_imports">ابھی تک کوئی آئیکن درآمد نہیں کیا گیا۔</string>
+</resources>

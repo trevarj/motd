@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Importă designul</string>
+    <string name="wallpaper_file_export">Exportă designul</string>
+    <string name="wallpaper_file_share">Distribuie designul</string>
+    <string name="wallpaper_file_invalid">Alege un design valid de fundal pentru MOTD (maximum 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">Fișierul de fundal nu a putut fi accesat.</string>
+</resources>

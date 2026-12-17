@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">রেট্রো আর্কেড</string>
+    <string name="wallpaper_workshop_category_household">গৃহস্থালি</string>
+    <string name="wallpaper_workshop_category_geometry">জ্যামিতি</string>
+    <string name="wallpaper_workshop_category_accents">ছোট অলংকরণ</string>
+    <string name="wallpaper_workshop_category_selected">নির্বাচিত</string>
+    <string name="wallpaper_workshop_no_imports">এখনও কোনো আইকন আমদানি করা হয়নি।</string>
+</resources>

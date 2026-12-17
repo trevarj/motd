@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">ייבוא עיצוב</string>
+    <string name="wallpaper_file_export">ייצוא עיצוב</string>
+    <string name="wallpaper_file_share">שיתוף עיצוב</string>
+    <string name="wallpaper_file_invalid">יש לבחור עיצוב טפט תקין של MOTD (עד 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">לא ניתן לגשת לקובץ הטפט.</string>
+</resources>

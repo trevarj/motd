@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Retro arkády</string>
+    <string name="wallpaper_workshop_category_household">Domácnost</string>
+    <string name="wallpaper_workshop_category_geometry">Geometrie</string>
+    <string name="wallpaper_workshop_category_accents">Drobné ozdoby</string>
+    <string name="wallpaper_workshop_category_selected">Vybrané</string>
+    <string name="wallpaper_workshop_no_imports">Zatím nebyly importovány žádné ikony.</string>
+</resources>

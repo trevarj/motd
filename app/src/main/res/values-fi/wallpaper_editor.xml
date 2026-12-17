@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Kumoa</string>
+    <string name="wallpaper_editor_save_copy">Tallenna kopio</string>
+    <string name="wallpaper_editor_update_shared">Päivitä yhteinen malli</string>
+    <string name="wallpaper_editor_apply_copy">Kun otat mallin käyttöön, siitä tallennetaan erillinen kopio. Päivitä yhteinen malli, jos haluat vaihtaa taustakuvan kaikissa siihen liitetyissä keskusteluissa.</string>
+    <string name="wallpaper_editor_leads">Pääkuviot</string>
+    <string name="wallpaper_editor_fillers">Täytekuviot</string>
+    <string name="wallpaper_editor_filler_density">Täytekuvioiden tiheys</string>
+    <string name="wallpaper_editor_lead_density_hint">Jos täytekuvioita ei ole, tiheyden lisääminen tuo pääkuviot lähemmäs toisiaan.</string>
+    <string name="wallpaper_editor_airy">Väljä</string>
+    <string name="wallpaper_editor_balanced">Tasapainoinen</string>
+    <string name="wallpaper_editor_dense">Tiheä</string>
+    <string name="wallpaper_editor_rotation_only">Vain kierto</string>
+    <string name="wallpaper_editor_freestyle">Vapaa asettelu</string>
+    <string name="wallpaper_editor_line_thickness">Viivan paksuus</string>
+    <string name="wallpaper_editor_scale_hint">Anna prosenttiluku kokonaislukuna väliltä %1$d–%2$d.</string>
+    <string name="wallpaper_editor_gradient">Liukuväri</string>
+    <string name="wallpaper_editor_gradient_stop">Väripiste %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Lisää piste</string>
+    <string name="wallpaper_editor_gradient_remove">Poista väripiste %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Pisteen sijainti</string>
+    <string name="wallpaper_editor_gradient_angle">Liukuvärin kulma</string>
+    <string name="wallpaper_editor_gradient_reverse">Käännä suunta</string>
+    <string name="wallpaper_editor_gradient_shuffle">Sekoita värit</string>
+    <string name="wallpaper_editor_blend">Sulauta taustaan</string>
+    <string name="wallpaper_editor_intensity_hint">Voimakkuus vaikuttaa vain kuvioihin, ei taustaan tai tekstuuriin.</string>
+</resources>

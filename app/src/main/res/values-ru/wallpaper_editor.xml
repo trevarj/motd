@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Отменить</string>
+    <string name="wallpaper_editor_save_copy">Сохранить копию</string>
+    <string name="wallpaper_editor_update_shared">Обновить общий дизайн</string>
+    <string name="wallpaper_editor_apply_copy">При применении сохраняется отдельная копия. Чтобы изменить обои во всех связанных чатах, обновите общий дизайн.</string>
+    <string name="wallpaper_editor_leads">Основные мотивы</string>
+    <string name="wallpaper_editor_fillers">Дополнительные мотивы</string>
+    <string name="wallpaper_editor_filler_density">Плотность дополнительных мотивов</string>
+    <string name="wallpaper_editor_lead_density_hint">Если дополнительных мотивов нет, при увеличении плотности основные мотивы располагаются ближе друг к другу.</string>
+    <string name="wallpaper_editor_airy">Разреженно</string>
+    <string name="wallpaper_editor_balanced">Сбалансированно</string>
+    <string name="wallpaper_editor_dense">Плотно</string>
+    <string name="wallpaper_editor_rotation_only">Только поворот</string>
+    <string name="wallpaper_editor_freestyle">Свободное расположение</string>
+    <string name="wallpaper_editor_line_thickness">Толщина линий</string>
+    <string name="wallpaper_editor_scale_hint">Введите целое число процентов от %1$d до %2$d.</string>
+    <string name="wallpaper_editor_gradient">Градиент</string>
+    <string name="wallpaper_editor_gradient_stop">Цветовая точка %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Добавить точку</string>
+    <string name="wallpaper_editor_gradient_remove">Удалить цветовую точку %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Положение точки</string>
+    <string name="wallpaper_editor_gradient_angle">Угол градиента</string>
+    <string name="wallpaper_editor_gradient_reverse">Сменить направление</string>
+    <string name="wallpaper_editor_gradient_shuffle">Перемешать цвета</string>
+    <string name="wallpaper_editor_blend">Смешать с фоном</string>
+    <string name="wallpaper_editor_intensity_hint">Интенсивность влияет только на мотивы, но не на фон или текстуру.</string>
+</resources>

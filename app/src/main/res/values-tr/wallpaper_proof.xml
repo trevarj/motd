@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Önizleme</string>
+    <string name="wallpaper_proof_repeat">Tekrar</string>
+    <string name="wallpaper_proof_compare">Sürümleri karşılaştır</string>
+    <string name="wallpaper_proof_saved">Kayıtlı sürüm</string>
+    <string name="wallpaper_proof_fit">3 × 3 sığdır</string>
+    <string name="wallpaper_proof_phone">Gerçek boyut</string>
+    <string name="wallpaper_proof_offset">Karo köşelerini göster</string>
+    <string name="wallpaper_proof_guides">Karo kenarlarını göster</string>
+    <string name="wallpaper_proof_repeat_hint">Yalnızca motifler tekrarlanır. Köşelerin nasıl birleştiğini görmek için karo köşelerini gösterin.</string>
+    <string name="wallpaper_proof_pending">Önizleme güncelleniyor…</string>
+    <string name="wallpaper_proof_backing">Bazı alanlarda metni okumak için yeterli kontrast yok. Bu alanlarda sohbet mesajları opak bir arka plan üzerinde gösterilir ve duvar kâğıdınızın renkleri değişmez.</string>
+    <string name="wallpaper_proof_counts">Yerleştirilen motif sayıları</string>
+    <string name="wallpaper_proof_counts_hint">Birleşim çizgilerini aşan kopyalar hariç, her bir karo için sayılar.</string>
+    <string name="wallpaper_proof_placements">Ana motifler: %1$d · Orta boy kopyalar: %2$d · Dolgu motifleri: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Kaydetmeden veya uygulamadan önce bu tasarımı inceleyin. Geri düğmesi içe aktarmayı iptal eder.</string>
+    <string name="wallpaper_proof_replace_photo_title">Genel duvar kâğıdı fotoğrafı değiştirilsin mi?</string>
+    <string name="wallpaper_proof_replace_photo_message">Bu tasarımı uyguladığınızda duvar kâğıdı olarak kullandığınız fotoğrafın özel kopyası silinir. Fotoğrafın aslı ve kendi duvar kâğıdı olan sohbetler etkilenmez.</string>
+    <string name="wallpaper_proof_saved_not_applied">Kaydedildi ancak uygulanmadı</string>
+    <string name="wallpaper_proof_retry_apply">Uygulamayı yeniden dene</string>
+    <string name="wallpaper_proof_linked_chats">Bağlı sohbetler</string>
+    <string name="wallpaper_proof_show_chats">Tüm bağlı sohbetleri göster</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Geri yüklenen ve yeniden bağlanmayı bekleyen %d sohbet de dahildir.</item>
+        <item quantity="other">Geri yüklenen ve yeniden bağlanmayı bekleyen %d sohbet de dahildir.</item>
+    </plurals>
+</resources>

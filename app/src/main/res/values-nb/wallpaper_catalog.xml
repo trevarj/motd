@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Retroarkade</string>
+    <string name="wallpaper_workshop_category_household">Hjemmet</string>
+    <string name="wallpaper_workshop_category_geometry">Geometri</string>
+    <string name="wallpaper_workshop_category_accents">Små detaljer</string>
+    <string name="wallpaper_workshop_category_selected">Valgte</string>
+    <string name="wallpaper_workshop_no_imports">Ingen ikoner er importert ennå.</string>
+</resources>

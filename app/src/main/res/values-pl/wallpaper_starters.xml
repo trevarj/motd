@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Bazgroły z czatu</string>
+    <string name="settings_wallpaper_motd_margin_notes">Bazgroły z zeszytu</string>
+    <string name="settings_wallpaper_arcade_dusk">Bazgroły z salonu gier</string>
+</resources>

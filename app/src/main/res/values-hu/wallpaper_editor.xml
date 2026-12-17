@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Visszavonás</string>
+    <string name="wallpaper_editor_save_copy">Másolat mentése</string>
+    <string name="wallpaper_editor_update_shared">Közös terv frissítése</string>
+    <string name="wallpaper_editor_apply_copy">Alkalmazáskor külön másolat készül. Ha az összes kapcsolódó beszélgetésben módosítani szeretnéd a hátteret, frissítsd a közös tervet.</string>
+    <string name="wallpaper_editor_leads">Főmotívumok</string>
+    <string name="wallpaper_editor_fillers">Kitöltőmotívumok</string>
+    <string name="wallpaper_editor_filler_density">Kitöltőmotívumok sűrűsége</string>
+    <string name="wallpaper_editor_lead_density_hint">Kitöltőmotívumok nélkül a sűrűség növelésével a főmotívumok közelebb kerülnek egymáshoz.</string>
+    <string name="wallpaper_editor_airy">Szellős</string>
+    <string name="wallpaper_editor_balanced">Kiegyensúlyozott</string>
+    <string name="wallpaper_editor_dense">Sűrű</string>
+    <string name="wallpaper_editor_rotation_only">Csak forgatás</string>
+    <string name="wallpaper_editor_freestyle">Szabad elrendezés</string>
+    <string name="wallpaper_editor_line_thickness">Vonalvastagság</string>
+    <string name="wallpaper_editor_scale_hint">A százalékos értéket %1$d és %2$d közötti egész számként add meg.</string>
+    <string name="wallpaper_editor_gradient">Színátmenet</string>
+    <string name="wallpaper_editor_gradient_stop">%1$d. színpont</string>
+    <string name="wallpaper_editor_gradient_add">Színpont hozzáadása</string>
+    <string name="wallpaper_editor_gradient_remove">%1$d. színpont eltávolítása</string>
+    <string name="wallpaper_editor_gradient_position">Színpont helye</string>
+    <string name="wallpaper_editor_gradient_angle">Színátmenet szöge</string>
+    <string name="wallpaper_editor_gradient_reverse">Megfordítás</string>
+    <string name="wallpaper_editor_gradient_shuffle">Színek megkeverése</string>
+    <string name="wallpaper_editor_blend">Összemosás a háttérrel</string>
+    <string name="wallpaper_editor_intensity_hint">Az intenzitás csak a motívumokra hat, a háttérre és a textúrára nem.</string>
+</resources>

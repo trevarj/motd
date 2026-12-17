@@ -16,7 +16,12 @@ internal enum class WallpaperCatalogCategory(
     GAMING("Gaming"),
     SPACE_RADIO("Space & Radio"),
     DOODLES("Doodles"),
+    ARCADE("Retro Arcade"),
+    HOUSEHOLD("Household"),
+    GEOMETRY("Geometry"),
+    ACCENTS("Tiny Accents"),
     IMPORTS("Imports"),
+    SELECTED("Selected"),
 }
 
 @Serializable
@@ -28,12 +33,7 @@ internal data class WallpaperCatalogEntry(
     val svgPath: String,
     val source: String,
     val license: String,
-) {
-    fun matches(query: String): Boolean {
-        val term = query.trim()
-        return name.contains(term, ignoreCase = true) || aliases.any { it.contains(term, ignoreCase = true) }
-    }
-}
+)
 
 internal object WallpaperCatalog {
     private const val DIRECTORY = "wallpaper-icons/"
@@ -113,6 +113,16 @@ internal object WallpaperCatalog {
                 double-chevron orbit-doodle crown bandaged-skull
                 """,
             )
+            bundle(
+                WallpaperCatalogCategory.ARCADE,
+                """
+                arcade-claw arcade-racer arcade-blaster arcade-token arcade-ticket arcade-boombox
+                arcade-skate arcade-soda arcade-prize arcade-high-score arcade-dance-pad arcade-sunset
+                """,
+            )
+            bundle(WallpaperCatalogCategory.HOUSEHOLD, "home-kettle home-toaster home-mug home-fan home-lamp home-plant home-clock home-key")
+            bundle(WallpaperCatalogCategory.GEOMETRY, "geo-stairs geo-tunnel geo-grid geo-helix geo-crystal geo-wave geo-pyramid geo-rings")
+            bundle(WallpaperCatalogCategory.ACCENTS, "accent-pixels accent-zigzag accent-burst accent-note accent-speed accent-coil accent-shine accent-loop")
         }
 
     @Serializable

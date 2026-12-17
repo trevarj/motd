@@ -3014,7 +3014,7 @@
     <string name="chatlist_invitation_failed_hint">参加できませんでした。再試行するか、この招待を無視できます。</string>
     <string name="bouncer_network_preset">ネットワークのプリセット</string>
     <string name="channel_list_joining">参加中</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">MOTD クラシック</string>
     <string name="settings_wallpaper_deep_space">深宇宙</string>
     <string name="settings_wallpaper_retro_gaming">レトロゲーム</string>
     <string name="settings_wallpaper_radio_club">無線クラブ</string>
@@ -3602,7 +3602,7 @@
     <string name="wallpaper_workshop_new">新しいデザイン</string>
     <string name="wallpaper_workshop_untitled">無題の壁紙</string>
     <string name="wallpaper_workshop_copy">%1$s のコピー</string>
-    <string name="wallpaper_workshop_add_to_start">アイコンを追加して始める</string>
+    <string name="wallpaper_workshop_add_to_start">モチーフを追加して始める</string>
     <string name="wallpaper_workshop_designs">マイデザイン</string>
     <string name="wallpaper_workshop_no_designs">保存したデザインがここに表示されます。</string>
     <string name="wallpaper_workshop_starters">テンプレート</string>
@@ -3612,10 +3612,10 @@
     <string name="wallpaper_workshop_apply_global">すべてのチャットに適用</string>
     <string name="wallpaper_workshop_preview">プレビュー</string>
     <string name="wallpaper_workshop_name">デザイン名</string>
-    <string name="wallpaper_workshop_icons">アイコン</string>
+    <string name="wallpaper_workshop_icons">モチーフ</string>
     <string name="wallpaper_workshop_pattern">パターン</string>
     <string name="wallpaper_workshop_color">色</string>
-    <string name="wallpaper_workshop_add_icons">アイコンを追加</string>
+    <string name="wallpaper_workshop_add_icons">モチーフを追加</string>
     <string name="wallpaper_workshop_search">アイコンを検索</string>
     <string name="wallpaper_workshop_all">すべて</string>
     <string name="wallpaper_workshop_category_motd">MOTD</string>
@@ -3656,7 +3656,7 @@
     <string name="wallpaper_workshop_fixed">固定</string>
     <string name="wallpaper_workshop_variation">ばらつき</string>
     <string name="wallpaper_workshop_frequency">頻度</string>
-    <string name="wallpaper_workshop_shuffle">シャッフル</string>
+    <string name="wallpaper_workshop_shuffle">パターンをシャッフル</string>
     <string name="wallpaper_workshop_shuffle_description">アイコンの配置をシャッフル</string>
     <string name="wallpaper_workshop_background">背景</string>
     <string name="wallpaper_workshop_texture">質感</string>
@@ -3669,7 +3669,7 @@
     <string name="wallpaper_workshop_default_ink">既定の描画色</string>
     <string name="wallpaper_workshop_icon_ink">%1$s の描画色</string>
     <string name="wallpaper_workshop_theme">テーマ</string>
-    <string name="wallpaper_workshop_custom">カスタム</string>
+    <string name="wallpaper_workshop_custom">単色</string>
     <string name="wallpaper_workshop_use_design_ink">デザインの描画色を使う</string>
     <string name="wallpaper_workshop_black">黒</string>
     <string name="wallpaper_workshop_white">白</string>
@@ -3693,7 +3693,7 @@
     <string name="wallpaper_workshop_invalid">有効な名前を入力し、利用できるアイコンを 1 つ以上選んでください。</string>
     <string name="wallpaper_workshop_library_invalid">壁紙ライブラリを読み込めませんでした。復元するには、有効な設定バックアップをインポートしてください。</string>
     <string name="wallpaper_workshop_too_large">壁紙ライブラリにこの変更を保存する空き容量がありません。</string>
-    <string name="wallpaper_workshop_conflict">編集中にこのデザインが変更または削除されました。編集中のデザインを複製すると、新しいデザインとして保存できます。</string>
+    <string name="wallpaper_workshop_conflict">編集中にこのデザインが変更または削除されました。変更内容を残すには、コピーを保存してください。</string>
     <string name="wallpaper_workshop_target_unavailable">このチャットは利用できなくなりました。</string>
     <string name="wallpaper_workshop_saved_not_applied">保存しましたが適用できませんでした。もう一度適用できます。</string>
     <string name="wallpaper_workshop_svg_unreadable">選択した SVG ファイルを読み込めませんでした。</string>

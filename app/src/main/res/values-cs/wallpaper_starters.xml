@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Čmáranice z chatu</string>
+    <string name="settings_wallpaper_motd_margin_notes">Čmáranice ze sešitu</string>
+    <string name="settings_wallpaper_arcade_dusk">Čmáranice z arkádových her</string>
+</resources>

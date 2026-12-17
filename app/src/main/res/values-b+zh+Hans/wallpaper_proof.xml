@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">预览</string>
+    <string name="wallpaper_proof_repeat">重复平铺</string>
+    <string name="wallpaper_proof_compare">比较版本</string>
+    <string name="wallpaper_proof_saved">已保存的版本</string>
+    <string name="wallpaper_proof_fit">完整显示 3 × 3</string>
+    <string name="wallpaper_proof_phone">实际大小</string>
+    <string name="wallpaper_proof_offset">显示图块四角</string>
+    <string name="wallpaper_proof_guides">显示图块边缘</string>
+    <string name="wallpaper_proof_repeat_hint">只有涂鸦会重复平铺。显示图块的四角，看看它们能否对齐。</string>
+    <string name="wallpaper_proof_pending">正在更新预览…</string>
+    <string name="wallpaper_proof_backing">部分区域的对比度过低，文字难以辨认。聊天时，这些区域的消息会使用不透明背景，壁纸颜色保持不变。</string>
+    <string name="wallpaper_proof_counts">图形放置数量</string>
+    <string name="wallpaper_proof_counts_hint">按单个平铺单元统计，不包括跨接缝显示的副本。</string>
+    <string name="wallpaper_proof_placements">主要图形：%1$d · 中等大小的副本：%2$d · 填充图形：%3$d</string>
+    <string name="wallpaper_proof_import_hint">请在保存或应用前检查此设计。返回将取消导入。</string>
+    <string name="wallpaper_proof_replace_photo_title">要替换全局壁纸照片吗？</string>
+    <string name="wallpaper_proof_replace_photo_message">应用此设计会移除壁纸照片的私有副本。原始照片和单独设置了壁纸的聊天不受影响。</string>
+    <string name="wallpaper_proof_saved_not_applied">已保存，未应用</string>
+    <string name="wallpaper_proof_retry_apply">重试应用</string>
+    <string name="wallpaper_proof_linked_chats">关联的聊天</string>
+    <string name="wallpaper_proof_show_chats">显示所有关联的聊天</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="other">其中有 %d 个已恢复的聊天正在等待重新连接。</item>
+    </plurals>
+</resources>

@@ -35,14 +35,21 @@ import io.github.trevarj.motd.data.repo.PortableChatWallpaper
 import io.github.trevarj.motd.data.repo.isPortableChatIdentity
 import io.github.trevarj.motd.data.repo.validatePortableChatIdentity
 import io.github.trevarj.motd.service.NotificationRoomMergeListener
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
+
+internal data class WallpaperUsage(
+    val names: List<String>,
+    val pending: Int,
+)
 
 /** Atomic buffer creation shared by event persistence and user-driven buffer creation. */
 @Singleton
@@ -359,21 +366,26 @@ class BufferStore
                 .map { it?.takeIf { room -> room.acceptsWallpaperEdits() } }
                 .distinctUntilChanged()
 
-        fun observeWallpaperUseCount(ref: WallpaperPatternRef): Flow<Int> =
+        internal fun observeWallpaperUsage(ref: WallpaperPatternRef): Flow<WallpaperUsage> =
             db
                 .bufferDao()
                 .observeChatWallpaperEntries("$PENDING_CHAT_WALLPAPER_PREFIX*")
+                .distinctUntilChanged()
                 .map { entries ->
-                    entries.count { entry ->
-                        val choice =
-                            if (entry.startsWith(PENDING_CHAT_WALLPAPER_PREFIX)) {
-                                decodePendingWallpaper(entry)?.choice
-                            } else {
-                                decodeWallpaperChatChoice(entry)
+                    var pending = 0
+                    val names =
+                        buildList {
+                            for (entry in entries) {
+                                if (entry.displayName == null) {
+                                    if (decodePendingWallpaper(entry.encoded)?.choice?.pattern == ref) pending++
+                                } else if (decodeWallpaperChatChoice(entry.encoded)?.pattern == ref) {
+                                    add("${entry.displayName} · ${entry.networkName}")
+                                }
                             }
-                        choice?.pattern == ref
-                    }
+                        }
+                    WallpaperUsage(names, pending)
                 }.distinctUntilChanged()
+                .flowOn(Dispatchers.Default)
 
         private fun RoomEntity.acceptsWallpaperEdits(): Boolean = type != BufferType.SERVER && redirectToRoomId == null && pendingCloseAt == null
 

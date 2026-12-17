@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Trò chơi thùng cổ điển</string>
+    <string name="wallpaper_workshop_category_household">Đồ gia dụng</string>
+    <string name="wallpaper_workshop_category_geometry">Hình học</string>
+    <string name="wallpaper_workshop_category_accents">Họa tiết nhỏ</string>
+    <string name="wallpaper_workshop_category_selected">Đã chọn</string>
+    <string name="wallpaper_workshop_no_imports">Chưa có biểu tượng nào được nhập.</string>
+</resources>

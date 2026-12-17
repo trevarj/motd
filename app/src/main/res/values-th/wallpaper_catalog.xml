@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">เกมอาร์เคดย้อนยุค</string>
+    <string name="wallpaper_workshop_category_household">ของใช้ในบ้าน</string>
+    <string name="wallpaper_workshop_category_geometry">เรขาคณิต</string>
+    <string name="wallpaper_workshop_category_accents">ลายตกแต่งเล็ก ๆ</string>
+    <string name="wallpaper_workshop_category_selected">ที่เลือก</string>
+    <string name="wallpaper_workshop_no_imports">ยังไม่มีไอคอนที่นำเข้า</string>
+</resources>

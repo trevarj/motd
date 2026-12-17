@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Опозови</string>
+    <string name="wallpaper_editor_save_copy">Сачувај копију</string>
+    <string name="wallpaper_editor_update_shared">Ажурирај заједнички дизајн</string>
+    <string name="wallpaper_editor_apply_copy">Применом се чува засебна копија. Да бисте променили позадину у свим повезаним разговорима, ажурирајте заједнички дизајн.</string>
+    <string name="wallpaper_editor_leads">Главни мотиви</string>
+    <string name="wallpaper_editor_fillers">Допунски мотиви</string>
+    <string name="wallpaper_editor_filler_density">Густина допунских мотива</string>
+    <string name="wallpaper_editor_lead_density_hint">Ако нема допунских мотива, већа густина смањује размак између главних мотива.</string>
+    <string name="wallpaper_editor_airy">Прозрачно</string>
+    <string name="wallpaper_editor_balanced">Уравнотежено</string>
+    <string name="wallpaper_editor_dense">Густо</string>
+    <string name="wallpaper_editor_rotation_only">Само ротација</string>
+    <string name="wallpaper_editor_freestyle">Слободан распоред</string>
+    <string name="wallpaper_editor_line_thickness">Дебљина линије</string>
+    <string name="wallpaper_editor_scale_hint">Унесите проценат као цео број од %1$d до %2$d.</string>
+    <string name="wallpaper_editor_gradient">Градијент</string>
+    <string name="wallpaper_editor_gradient_stop">Тачка боје %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Додај тачку</string>
+    <string name="wallpaper_editor_gradient_remove">Уклони тачку боје %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Положај тачке</string>
+    <string name="wallpaper_editor_gradient_angle">Угао градијента</string>
+    <string name="wallpaper_editor_gradient_reverse">Обрни смер</string>
+    <string name="wallpaper_editor_gradient_shuffle">Промешај боје</string>
+    <string name="wallpaper_editor_blend">Стопи са позадином</string>
+    <string name="wallpaper_editor_intensity_hint">Интензитет утиче само на мотиве, а не на позадину или текстуру.</string>
+</resources>

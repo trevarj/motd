@@ -2,6 +2,7 @@ package io.github.trevarj.motd.data.prefs
 
 import android.content.Context
 import android.net.Uri
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -15,6 +16,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 internal class WallpaperConflictException : IllegalStateException("Wallpaper changed since it was opened")
+
+internal class WallpaperPhotoChangedException(
+    val photo: String,
+) : IllegalStateException("Wallpaper photo changed since confirmation")
 
 internal class WallpaperTargetUnavailableException : IllegalStateException("Conversation is no longer available")
 
@@ -76,6 +81,7 @@ class WallpaperWorkshopStore
             expected: SavedWallpaperDesign?,
             imports: List<ImportedWallpaperIcon>,
             applyGlobally: Boolean = false,
+            confirmedPhoto: String? = null,
             checkChatTarget: (suspend () -> Boolean)? = null,
             applyToChat: (suspend (WallpaperChatChoice) -> Boolean)? = null,
         ): WallpaperSaveResult {
@@ -89,6 +95,7 @@ class WallpaperWorkshopStore
                     store.edit { prefs ->
                         val library = prefs.wallpaperLibrarySnapshot().requireLibrary()
                         library.checkDesign(saved.id, expected)
+                        if (applyGlobally) previousImage = prefs.writeGlobalPattern(ref, confirmedPhoto)
                         val referenced = saved.pattern.icons.mapTo(HashSet(), WallpaperPatternIcon::assetId)
                         val byId = library.imports.associateByTo(LinkedHashMap(), ImportedWallpaperIcon::id)
                         for (icon in imports) {
@@ -104,11 +111,6 @@ class WallpaperWorkshopStore
                                 ).withReferencedImports()
                         prefs[WALLPAPER_LIBRARY] = encodeForWrite(target)
                         validateBuiltins(saved.pattern)
-                        if (applyGlobally) {
-                            val previous = prefs.storedWallpaper()
-                            previousImage = previous.localImageName
-                            prefs.writeWallpaper(previous.forGlobalApply(ref))
-                        }
                     }
                     previousImage?.let { customWallpaperStore.delete(it) }
                     val applied =
@@ -129,6 +131,7 @@ class WallpaperWorkshopStore
         internal suspend fun applyGlobal(
             ref: WallpaperPatternRef,
             expected: SavedWallpaperDesign? = null,
+            confirmedPhoto: String? = null,
         ) {
             mutation.withLock {
                 withContext(NonCancellable) {
@@ -136,9 +139,7 @@ class WallpaperWorkshopStore
                     store.edit { prefs ->
                         val library = prefs.wallpaperLibrarySnapshot().requireLibrary()
                         validateReference(ref, library, expected)
-                        val previous = prefs.storedWallpaper()
-                        previousImage = previous.localImageName
-                        prefs.writeWallpaper(previous.forGlobalApply(ref))
+                        previousImage = prefs.writeGlobalPattern(ref, confirmedPhoto)
                     }
                     previousImage?.let { customWallpaperStore.delete(it) }
                 }
@@ -169,16 +170,7 @@ class WallpaperWorkshopStore
                         val target = library.copy(designs = library.designs.filterNot { it.id == expected.id }).withReferencedImports()
                         prefs[WALLPAPER_LIBRARY] = encodeForWrite(target)
                         val previous = prefs.storedWallpaper()
-                        if (previous.patternRef == ref) {
-                            prefs.writeWallpaper(
-                                previous.copy(
-                                    // An explicit default keeps the photo's independent opacity unchanged.
-                                    patternRef = previous.localImageName?.let { WallpaperPatternRef(WallpaperPatternRefKind.STARTER, "motd") },
-                                    outlineColor = null,
-                                    intensity = if (previous.localImageName == null) DEFAULT_WALLPAPER_INTENSITY else previous.intensity,
-                                ),
-                            )
-                        }
+                        if (previous.patternRef == ref) prefs.writeWallpaper(previous.withDefaultPattern())
                     }
                     clearChatReferences(ref)
                 }
@@ -202,13 +194,11 @@ class WallpaperWorkshopStore
                 if (base.raw != expected.raw) throw WallpaperConflictException()
                 if (!replace || library == null) base.requireLibrary()
                 val encoded = library?.let { encodeForWrite(it) }
-                if (library != null) {
-                    selection?.patternRef?.let { ref ->
-                        require(selection.preset == ChatWallpaperPreset.PATTERN)
-                        validateReference(ref, library, expected = null)
-                    }
-                    for (design in library.designs) validateBuiltins(design.pattern)
+                selection?.patternRef?.let { ref ->
+                    require(selection.preset == ChatWallpaperPreset.PATTERN)
+                    validateReference(ref, library, expected = null)
                 }
+                library?.designs?.forEach { validateBuiltins(it.pattern) }
                 beforeCommit()
                 withContext(NonCancellable) {
                     var removedImage: String? = null
@@ -220,12 +210,7 @@ class WallpaperWorkshopStore
                                 val currentPhoto = prefs.storedWallpaper().localImageName
                                 val retainedPhoto = currentPhoto?.takeIf { library == null && CustomWallpaperStore.resolve(context, it) != null }
                                 if (retainedPhoto == null) removedImage = currentPhoto
-                                prefs.writeWallpaper(
-                                    selection.copy(
-                                        localImageName = retainedPhoto,
-                                        patternRef = selection.patternRef.takeIf { library != null },
-                                    ),
-                                )
+                                prefs.writeWallpaper(selection.copy(localImageName = retainedPhoto))
                             }
                         }
                     }
@@ -244,12 +229,12 @@ class WallpaperWorkshopStore
 
         private suspend fun validateReference(
             ref: WallpaperPatternRef,
-            library: WallpaperLibrary,
+            library: WallpaperLibrary?,
             expected: SavedWallpaperDesign?,
         ) {
             if (expected != null) {
                 require(ref.kind == WallpaperPatternRefKind.SAVED)
-                library.checkDesign(ref.id, expected)
+                requireNotNull(library).checkDesign(ref.id, expected)
             }
             validateBuiltins(ref.resolvePattern(library) ?: throw WallpaperConflictException())
         }
@@ -273,7 +258,16 @@ class WallpaperWorkshopStore
             }
         }
 
-        private fun WallpaperSelection.forGlobalApply(ref: WallpaperPatternRef) = copy(preset = ChatWallpaperPreset.PATTERN, localImageName = null, patternRef = ref)
+        private fun MutablePreferences.writeGlobalPattern(
+            ref: WallpaperPatternRef,
+            confirmedPhoto: String?,
+        ): String? {
+            val previous = storedWallpaper()
+            val photo = previous.localImageName
+            if (photo != null && photo != confirmedPhoto) throw WallpaperPhotoChangedException(photo)
+            writeWallpaper(previous.copy(preset = ChatWallpaperPreset.PATTERN, localImageName = null, patternRef = ref))
+            return photo
+        }
 
         private suspend fun encodeForWrite(library: WallpaperLibrary): String = withContext(Dispatchers.Default) { encodeWallpaperLibrary(library) }
     }

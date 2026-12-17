@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">תצוגה מקדימה</string>
+    <string name="wallpaper_proof_repeat">חזרה</string>
+    <string name="wallpaper_proof_compare">השוואת גרסאות</string>
+    <string name="wallpaper_proof_saved">גרסה שמורה</string>
+    <string name="wallpaper_proof_fit">התאמה ל־3 × 3</string>
+    <string name="wallpaper_proof_phone">גודל בפועל</string>
+    <string name="wallpaper_proof_offset">הצגת פינות האריחים</string>
+    <string name="wallpaper_proof_guides">הצגת שולי האריחים</string>
+    <string name="wallpaper_proof_repeat_hint">רק העיטורים חוזרים על עצמם. אפשר להציג את פינות האריחים כדי לראות איך הן מתחברות.</string>
+    <string name="wallpaper_proof_pending">התצוגה המקדימה מתעדכנת…</string>
+    <string name="wallpaper_proof_backing">באזורים מסוימים הניגודיות נמוכה מדי לקריאת הטקסט. באזורים האלה ההודעות בשיחה מוצגות על רקע אטום וצבעי הטפט נשארים ללא שינוי.</string>
+    <string name="wallpaper_proof_counts">מספר העיטורים שהוצבו</string>
+    <string name="wallpaper_proof_counts_hint">הספירה היא לכל אריח בנפרד, ללא העותקים שמעבר לקווי החיבור.</string>
+    <string name="wallpaper_proof_placements">עיטורים ראשיים: %1$d · עותקים בגודל בינוני: %2$d · עיטורי מילוי: %3$d</string>
+    <string name="wallpaper_proof_import_hint">יש לבדוק את העיצוב לפני שמירתו או החלתו. חזרה אחורה תבטל את הייבוא.</string>
+    <string name="wallpaper_proof_replace_photo_title">להחליף את תמונת הטפט הכללי?</string>
+    <string name="wallpaper_proof_replace_photo_message">החלת העיצוב הזה תסיר את העותק הפרטי של תמונת הטפט. התמונה המקורית והשיחות עם טפט משלהן לא יושפעו.</string>
+    <string name="wallpaper_proof_saved_not_applied">העיצוב נשמר אך לא הוחל</string>
+    <string name="wallpaper_proof_retry_apply">ניסיון חוזר להחיל את העיצוב</string>
+    <string name="wallpaper_proof_linked_chats">שיחות מקושרות</string>
+    <string name="wallpaper_proof_show_chats">הצגת כל השיחות המקושרות</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">כולל שיחה אחת ששוחזרה (%d) וממתינה לחיבור מחדש.</item>
+        <item quantity="two">כולל שתי שיחות ששוחזרו (%d) וממתינות לחיבור מחדש.</item>
+        <item quantity="other">כולל %d שיחות ששוחזרו וממתינות לחיבור מחדש.</item>
+    </plurals>
+</resources>

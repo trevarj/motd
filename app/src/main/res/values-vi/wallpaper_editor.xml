@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Hoàn tác</string>
+    <string name="wallpaper_editor_save_copy">Lưu bản sao</string>
+    <string name="wallpaper_editor_update_shared">Cập nhật thiết kế dùng chung</string>
+    <string name="wallpaper_editor_apply_copy">Khi bạn áp dụng, một bản sao riêng sẽ được lưu. Để thay đổi hình nền của tất cả cuộc trò chuyện liên kết với thiết kế này, hãy cập nhật thiết kế dùng chung.</string>
+    <string name="wallpaper_editor_leads">Hình trang trí chính</string>
+    <string name="wallpaper_editor_fillers">Hình lấp chỗ trống</string>
+    <string name="wallpaper_editor_filler_density">Mật độ hình lấp chỗ trống</string>
+    <string name="wallpaper_editor_lead_density_hint">Nếu không có hình lấp chỗ trống, việc tăng mật độ sẽ đưa các hình trang trí chính lại gần nhau hơn.</string>
+    <string name="wallpaper_editor_airy">Thưa</string>
+    <string name="wallpaper_editor_balanced">Cân đối</string>
+    <string name="wallpaper_editor_dense">Dày</string>
+    <string name="wallpaper_editor_rotation_only">Chỉ xoay</string>
+    <string name="wallpaper_editor_freestyle">Bố cục tự do</string>
+    <string name="wallpaper_editor_line_thickness">Độ dày nét vẽ</string>
+    <string name="wallpaper_editor_scale_hint">Nhập tỉ lệ phần trăm dưới dạng số nguyên từ %1$d đến %2$d.</string>
+    <string name="wallpaper_editor_gradient">Chuyển màu</string>
+    <string name="wallpaper_editor_gradient_stop">Điểm màu %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Thêm điểm màu</string>
+    <string name="wallpaper_editor_gradient_remove">Xóa điểm màu %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Vị trí điểm màu</string>
+    <string name="wallpaper_editor_gradient_angle">Góc chuyển màu</string>
+    <string name="wallpaper_editor_gradient_reverse">Đảo chiều</string>
+    <string name="wallpaper_editor_gradient_shuffle">Xáo trộn màu</string>
+    <string name="wallpaper_editor_blend">Hòa trộn với nền</string>
+    <string name="wallpaper_editor_intensity_hint">Độ đậm chỉ ảnh hưởng đến hình trang trí, không làm thay đổi nền hay vân nền.</string>
+</resources>

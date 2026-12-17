@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Pretpregled</string>
+    <string name="wallpaper_proof_repeat">Ponavljanje</string>
+    <string name="wallpaper_proof_compare">Usporedi verzije</string>
+    <string name="wallpaper_proof_saved">Spremljena verzija</string>
+    <string name="wallpaper_proof_fit">Uklopi 3 × 3</string>
+    <string name="wallpaper_proof_phone">Stvarna veličina</string>
+    <string name="wallpaper_proof_offset">Prikaži kutove pločica</string>
+    <string name="wallpaper_proof_guides">Prikaži rubove pločica</string>
+    <string name="wallpaper_proof_repeat_hint">Ponavljaju se samo motivi. Prikažite kutove pločica da biste vidjeli kako se spajaju.</string>
+    <string name="wallpaper_proof_pending">Pretpregled se ažurira…</string>
+    <string name="wallpaper_proof_backing">Na nekim mjestima kontrast nije dovoljan za čitanje teksta. Ondje se poruke prikazuju na neprozirnoj podlozi, a boje pozadine razgovora ostaju nepromijenjene.</string>
+    <string name="wallpaper_proof_counts">Broj raspoređenih motiva</string>
+    <string name="wallpaper_proof_counts_hint">Broj po pločici, bez kopija s druge strane spojeva.</string>
+    <string name="wallpaper_proof_placements">Glavni motivi: %1$d · Kopije srednje veličine: %2$d · Dopunski motivi: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Pregledajte dizajn prije nego što ga spremite ili primijenite. Odabirom opcije Natrag otkazujete uvoz.</string>
+    <string name="wallpaper_proof_replace_photo_title">Zamijeniti fotografiju za globalnu pozadinu?</string>
+    <string name="wallpaper_proof_replace_photo_message">Primjenom ovog dizajna uklanja se privatna kopija fotografije koja se upotrebljava kao pozadina. Izvorna fotografija i razgovori s vlastitom pozadinom ostaju nepromijenjeni.</string>
+    <string name="wallpaper_proof_saved_not_applied">Spremljeno, ali nije primijenjeno</string>
+    <string name="wallpaper_proof_retry_apply">Pokušaj ponovno primijeniti</string>
+    <string name="wallpaper_proof_linked_chats">Povezani razgovori</string>
+    <string name="wallpaper_proof_show_chats">Prikaži sve povezane razgovore</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Uključen je %d vraćeni razgovor koji čeka ponovno povezivanje.</item>
+        <item quantity="few">Uključena su %d vraćena razgovora koja čekaju ponovno povezivanje.</item>
+        <item quantity="other">Uključeno je %d vraćenih razgovora koji čekaju ponovno povezivanje.</item>
+    </plurals>
+</resources>

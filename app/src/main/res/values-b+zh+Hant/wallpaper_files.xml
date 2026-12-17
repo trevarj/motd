@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">匯入設計</string>
+    <string name="wallpaper_file_export">匯出設計</string>
+    <string name="wallpaper_file_share">分享設計</string>
+    <string name="wallpaper_file_invalid">請選擇有效的 MOTD 桌布設計（不超過 512 KiB）。</string>
+    <string name="wallpaper_file_unavailable">無法存取桌布檔案。</string>
+</resources>

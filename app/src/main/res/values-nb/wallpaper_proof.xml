@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Forhåndsvisning</string>
+    <string name="wallpaper_proof_repeat">Gjentakelse</string>
+    <string name="wallpaper_proof_compare">Sammenlign versjoner</string>
+    <string name="wallpaper_proof_saved">Lagret versjon</string>
+    <string name="wallpaper_proof_fit">Tilpass 3 × 3</string>
+    <string name="wallpaper_proof_phone">Faktisk størrelse</string>
+    <string name="wallpaper_proof_offset">Vis hjørnene på flisene</string>
+    <string name="wallpaper_proof_guides">Vis kantene på flisene</string>
+    <string name="wallpaper_proof_repeat_hint">Bare motivene gjentas. Vis hjørnene på flisene for å se hvordan de møtes.</string>
+    <string name="wallpaper_proof_pending">Oppdaterer forhåndsvisningen…</string>
+    <string name="wallpaper_proof_backing">Noen steder er kontrasten for lav til å lese teksten. Der vises meldingene i chatten med en ugjennomsiktig bakgrunn, slik at fargene i bakgrunnsbildet forblir uendret.</string>
+    <string name="wallpaper_proof_counts">Antall plasserte motiver</string>
+    <string name="wallpaper_proof_counts_hint">Antall per flis, uten kopier som går på tvers av skjøtene.</string>
+    <string name="wallpaper_proof_placements">Hovedmotiver: %1$d · Mellomstore kopier: %2$d · Fyllmotiver: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Se gjennom designet før du lagrer eller tar det i bruk. Trykk på Tilbake for å avbryte importen.</string>
+    <string name="wallpaper_proof_replace_photo_title">Erstatte det globale bakgrunnsbildet?</string>
+    <string name="wallpaper_proof_replace_photo_message">Når du tar i bruk dette designet, fjernes den private kopien av bakgrunnsbildet. Originalbildet og chatter med egen bakgrunn påvirkes ikke.</string>
+    <string name="wallpaper_proof_saved_not_applied">Lagret, men ikke tatt i bruk</string>
+    <string name="wallpaper_proof_retry_apply">Prøv å ta i bruk på nytt</string>
+    <string name="wallpaper_proof_linked_chats">Tilknyttede chatter</string>
+    <string name="wallpaper_proof_show_chats">Vis alle tilknyttede chatter</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">Dette inkluderer %d gjenopprettet chat som venter på å koble til igjen.</item>
+        <item quantity="other">Dette inkluderer %d gjenopprettede chatter som venter på å koble til igjen.</item>
+    </plurals>
+</resources>

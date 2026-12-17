@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_wallpaper_backchannel">Σκίτσα συνομιλίας</string>
+    <string name="settings_wallpaper_motd_margin_notes">Σκίτσα στο τετράδιο</string>
+    <string name="settings_wallpaper_arcade_dusk">Σκίτσα από παιχνίδια arcade</string>
+</resources>

@@ -352,7 +352,7 @@ internal fun WallpaperPreview(
     wallpaper: WallpaperRenderSpec,
     modifier: Modifier = Modifier,
     artworkOnly: Boolean = false,
-    tilePeriodDp: Float = if (artworkOnly) WALLPAPER_THUMBNAIL_TILE_PERIOD_DP else WALLPAPER_TILE_PERIOD_DP,
+    tilePeriodDp: Float = if (artworkOnly) WALLPAPER_THUMBNAIL_TILE_PERIOD_DP else wallpaperPatternPeriodDp(wallpaper.pattern),
 ) {
     val selection = wallpaper.selection
     val shape = RoundedCornerShape(22.dp)

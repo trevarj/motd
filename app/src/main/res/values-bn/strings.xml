@@ -3071,7 +3071,7 @@
     <string name="chatlist_invitation_failed_hint">যোগ দেওয়া যায়নি। আবার চেষ্টা করতে পারেন বা এই আমন্ত্রণ উপেক্ষা করতে পারেন।</string>
     <string name="bouncer_network_preset">নেটওয়ার্ক প্রিসেট</string>
     <string name="channel_list_joining">যোগ দেওয়া হচ্ছে</string>
-    <string name="settings_wallpaper_motd">MOTD</string>
+    <string name="settings_wallpaper_motd">ক্লাসিক MOTD</string>
     <string name="settings_wallpaper_deep_space">সুদূর মহাকাশ</string>
     <string name="settings_wallpaper_retro_gaming">পুরোনো দিনের গেমিং</string>
     <string name="settings_wallpaper_radio_club">রেডিও ক্লাব</string>
@@ -3674,7 +3674,7 @@
     <string name="wallpaper_workshop_new">নতুন ডিজাইন</string>
     <string name="wallpaper_workshop_untitled">নামহীন ওয়ালপেপার</string>
     <string name="wallpaper_workshop_copy">%1$s-এর কপি</string>
-    <string name="wallpaper_workshop_add_to_start">শুরু করতে আইকন যোগ করুন</string>
+    <string name="wallpaper_workshop_add_to_start">শুরু করতে নকশা যোগ করুন</string>
     <string name="wallpaper_workshop_designs">আপনার ডিজাইন</string>
     <string name="wallpaper_workshop_no_designs">সেভ করা ডিজাইন এখানে দেখা যাবে।</string>
     <string name="wallpaper_workshop_starters">শুরুর ডিজাইন</string>
@@ -3684,10 +3684,10 @@
     <string name="wallpaper_workshop_apply_global">সব চ্যাটে প্রয়োগ করুন</string>
     <string name="wallpaper_workshop_preview">প্রিভিউ</string>
     <string name="wallpaper_workshop_name">ডিজাইনের নাম</string>
-    <string name="wallpaper_workshop_icons">আইকন</string>
+    <string name="wallpaper_workshop_icons">নকশা</string>
     <string name="wallpaper_workshop_pattern">প্যাটার্ন</string>
     <string name="wallpaper_workshop_color">রং</string>
-    <string name="wallpaper_workshop_add_icons">আইকন যোগ করুন</string>
+    <string name="wallpaper_workshop_add_icons">নকশা যোগ করুন</string>
     <string name="wallpaper_workshop_search">আইকন খুঁজুন</string>
     <string name="wallpaper_workshop_all">সব</string>
     <string name="wallpaper_workshop_category_motd">MOTD</string>
@@ -3729,7 +3729,7 @@
     <string name="wallpaper_workshop_fixed">স্থির</string>
     <string name="wallpaper_workshop_variation">বৈচিত্র্য</string>
     <string name="wallpaper_workshop_frequency">পুনরাবৃত্তির হার</string>
-    <string name="wallpaper_workshop_shuffle">এলোমেলো করুন</string>
+    <string name="wallpaper_workshop_shuffle">প্যাটার্ন এলোমেলো করুন</string>
     <string name="wallpaper_workshop_shuffle_description">আইকনগুলোর অবস্থান এলোমেলো করুন</string>
     <string name="wallpaper_workshop_background">পটভূমি</string>
     <string name="wallpaper_workshop_texture">টেক্সচার</string>
@@ -3742,7 +3742,7 @@
     <string name="wallpaper_workshop_default_ink">ডিফল্ট কালির রং</string>
     <string name="wallpaper_workshop_icon_ink">%1$s-এর কালির রং</string>
     <string name="wallpaper_workshop_theme">থিম</string>
-    <string name="wallpaper_workshop_custom">কাস্টম</string>
+    <string name="wallpaper_workshop_custom">একরঙা</string>
     <string name="wallpaper_workshop_use_design_ink">ডিজাইনের কালির রং ব্যবহার করুন</string>
     <string name="wallpaper_workshop_black">কালো</string>
     <string name="wallpaper_workshop_white">সাদা</string>
@@ -3767,7 +3767,7 @@
     <string name="wallpaper_workshop_invalid">একটি বৈধ নাম লিখুন এবং উপলভ্য আইকন থেকে অন্তত একটি বেছে নিন।</string>
     <string name="wallpaper_workshop_library_invalid">ওয়ালপেপার লাইব্রেরি পড়া যায়নি। এটি ফিরে পেতে কনফিগারেশনের একটি বৈধ ব্যাকআপ পুনরুদ্ধার করুন।</string>
     <string name="wallpaper_workshop_too_large">এই পরিবর্তনের জন্য ওয়ালপেপার লাইব্রেরিতে যথেষ্ট জায়গা নেই।</string>
-    <string name="wallpaper_workshop_conflict">সম্পাদনার সময় এই ডিজাইনটি বদলেছে বা মুছে গেছে। আপনার কাজ নতুন ডিজাইন হিসেবে রাখতে খসড়ার একটি কপি তৈরি করুন।</string>
+    <string name="wallpaper_workshop_conflict">সম্পাদনার সময় এই ডিজাইনটি বদলেছে বা মুছে গেছে। আপনার পরিবর্তনগুলো রাখতে একটি কপি সেভ করুন।</string>
     <string name="wallpaper_workshop_target_unavailable">এই চ্যাটটি আর পাওয়া যাচ্ছে না।</string>
     <string name="wallpaper_workshop_saved_not_applied">সেভ হয়েছে, কিন্তু প্রয়োগ করা হয়নি। আবার প্রয়োগ করে দেখতে পারেন।</string>
     <string name="wallpaper_workshop_svg_unreadable">বেছে নেওয়া SVG ফাইলটি পড়া যায়নি।</string>

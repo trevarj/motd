@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Bản xem trước</string>
+    <string name="wallpaper_proof_repeat">Lặp lại</string>
+    <string name="wallpaper_proof_compare">So sánh các phiên bản</string>
+    <string name="wallpaper_proof_saved">Bản đã lưu</string>
+    <string name="wallpaper_proof_fit">Xem vừa khung 3 × 3</string>
+    <string name="wallpaper_proof_phone">Kích thước thật</string>
+    <string name="wallpaper_proof_offset">Hiện các góc ô</string>
+    <string name="wallpaper_proof_guides">Hiện các cạnh ô</string>
+    <string name="wallpaper_proof_repeat_hint">Chỉ các hình trang trí lặp lại. Hiện các góc ô để xem chúng khớp với nhau như thế nào.</string>
+    <string name="wallpaper_proof_pending">Đang cập nhật bản xem trước…</string>
+    <string name="wallpaper_proof_backing">Một số vùng có độ tương phản quá thấp để đọc văn bản. Trong các vùng này, cuộc trò chuyện dùng nền không trong suốt cho tin nhắn và giữ nguyên màu hình nền của bạn.</string>
+    <string name="wallpaper_proof_counts">Số lượng hình đã đặt</string>
+    <string name="wallpaper_proof_counts_hint">Số lượng trên mỗi ô, không tính các bản sao ở phía bên kia đường nối.</string>
+    <string name="wallpaper_proof_placements">Hình chính: %1$d · Bản sao cỡ vừa: %2$d · Hình lấp chỗ trống: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Xem lại thiết kế này trước khi lưu hoặc áp dụng. Thao tác quay lại sẽ hủy quá trình nhập.</string>
+    <string name="wallpaper_proof_replace_photo_title">Thay ảnh nền chung?</string>
+    <string name="wallpaper_proof_replace_photo_message">Khi bạn áp dụng thiết kế này, bản sao riêng tư của ảnh nền sẽ bị xóa. Ảnh gốc và các cuộc trò chuyện có hình nền riêng sẽ không bị ảnh hưởng.</string>
+    <string name="wallpaper_proof_saved_not_applied">Đã lưu, chưa áp dụng</string>
+    <string name="wallpaper_proof_retry_apply">Thử áp dụng lại</string>
+    <string name="wallpaper_proof_linked_chats">Cuộc trò chuyện được liên kết</string>
+    <string name="wallpaper_proof_show_chats">Hiện tất cả cuộc trò chuyện được liên kết</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="other">Bao gồm %d cuộc trò chuyện đã khôi phục đang chờ kết nối lại.</item>
+    </plurals>
+</resources>

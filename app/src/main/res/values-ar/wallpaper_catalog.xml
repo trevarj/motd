@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">ألعاب الأركيد الكلاسيكية</string>
+    <string name="wallpaper_workshop_category_household">أغراض منزلية</string>
+    <string name="wallpaper_workshop_category_geometry">أشكال هندسية</string>
+    <string name="wallpaper_workshop_category_accents">زخارف صغيرة</string>
+    <string name="wallpaper_workshop_category_selected">المحددة</string>
+    <string name="wallpaper_workshop_no_imports">لم تستورد أي أيقونات بعد.</string>
+</resources>

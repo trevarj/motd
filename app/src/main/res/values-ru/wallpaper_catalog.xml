@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_workshop_category_arcade">Ретроаркады</string>
+    <string name="wallpaper_workshop_category_household">Предметы быта</string>
+    <string name="wallpaper_workshop_category_geometry">Геометрия</string>
+    <string name="wallpaper_workshop_category_accents">Мелкие детали</string>
+    <string name="wallpaper_workshop_category_selected">Выбранные</string>
+    <string name="wallpaper_workshop_no_imports">Пока нет импортированных значков.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">Importer design</string>
+    <string name="wallpaper_file_export">Eksporter design</string>
+    <string name="wallpaper_file_share">Del design</string>
+    <string name="wallpaper_file_invalid">Velg et gyldig bakgrunnsdesign for MOTD (opptil 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">Fikk ikke tilgang til bakgrunnsfilen.</string>
+</resources>

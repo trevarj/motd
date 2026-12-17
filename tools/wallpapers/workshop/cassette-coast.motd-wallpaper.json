@@ -1,0 +1,37 @@
+{
+  "format": "motd-wallpaper",
+  "version": 1,
+  "name": "Cassette Coast",
+  "pattern": {
+    "layout": "WAVES",
+    "seed": 845557,
+    "size": 315,
+    "density": 90,
+    "variation": 34,
+    "intensity": 69,
+    "gradient": {
+      "angle": 103,
+      "stops": [
+        { "position": 0, "color": -1128451 },
+        { "position": 36, "color": -347957 },
+        { "position": 65, "color": -29547 },
+        { "position": 100, "color": -15519 }
+      ]
+    },
+    "adaptiveInk": true,
+    "icons": [
+      { "assetId": "builtin:arcade-boombox", "weight": 4 },
+      { "assetId": "builtin:arcade-skate", "weight": 4 },
+      { "assetId": "builtin:arcade-sunset", "ink": -5165714, "rotation": 0 },
+      { "assetId": "builtin:cassette", "weight": 5 },
+      { "assetId": "builtin:headphones", "ink": -12835205 },
+      { "assetId": "builtin:arcade-soda", "weight": 2 },
+      { "assetId": "builtin:sunglasses" },
+      { "assetId": "builtin:accent-note", "filler": true, "ink": -12835205, "weight": 5 },
+      { "assetId": "builtin:accent-speed", "filler": true, "scale": 39 },
+      { "assetId": "builtin:accent-zigzag", "filler": true },
+      { "assetId": "builtin:lightning", "filler": true, "ink": -5165714 },
+      { "assetId": "builtin:accent-shine", "filler": true, "scale": 29 }
+    ]
+  }
+}

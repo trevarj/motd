@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Angre</string>
+    <string name="wallpaper_editor_save_copy">Lagre en kopi</string>
+    <string name="wallpaper_editor_update_shared">Oppdater det delte designet</string>
+    <string name="wallpaper_editor_apply_copy">Når du tar i bruk designet, lagres en egen kopi. Oppdater det delte designet for å endre bakgrunnen i alle tilknyttede chatter.</string>
+    <string name="wallpaper_editor_leads">Hovedmotiver</string>
+    <string name="wallpaper_editor_fillers">Fyllmotiver</string>
+    <string name="wallpaper_editor_filler_density">Tetthet av fyllmotiver</string>
+    <string name="wallpaper_editor_lead_density_hint">Uten fyllmotiver plasseres hovedmotivene nærmere hverandre når du øker tettheten.</string>
+    <string name="wallpaper_editor_airy">Luftig</string>
+    <string name="wallpaper_editor_balanced">Balansert</string>
+    <string name="wallpaper_editor_dense">Tett</string>
+    <string name="wallpaper_editor_rotation_only">Bare rotasjon</string>
+    <string name="wallpaper_editor_freestyle">Fri plassering</string>
+    <string name="wallpaper_editor_line_thickness">Strektykkelse</string>
+    <string name="wallpaper_editor_scale_hint">Angi prosenten som et heltall fra %1$d til %2$d.</string>
+    <string name="wallpaper_editor_gradient">Fargeovergang</string>
+    <string name="wallpaper_editor_gradient_stop">Fargestopp %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Legg til stopp</string>
+    <string name="wallpaper_editor_gradient_remove">Fjern fargestopp %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Plassering av stoppet</string>
+    <string name="wallpaper_editor_gradient_angle">Vinkel på fargeovergangen</string>
+    <string name="wallpaper_editor_gradient_reverse">Snu</string>
+    <string name="wallpaper_editor_gradient_shuffle">Bland fargene</string>
+    <string name="wallpaper_editor_blend">Bland med bakgrunnen</string>
+    <string name="wallpaper_editor_intensity_hint">Intensiteten påvirker bare motivene, ikke bakgrunnen eller teksturen.</string>
+</resources>

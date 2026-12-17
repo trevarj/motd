@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">وارد کردن طرح</string>
+    <string name="wallpaper_file_export">خروجی گرفتن از طرح</string>
+    <string name="wallpaper_file_share">اشتراک‌گذاری طرح</string>
+    <string name="wallpaper_file_invalid">یک طرح معتبر پس‌زمینهٔ MOTD انتخاب کنید (حداکثر 512 KiB).</string>
+    <string name="wallpaper_file_unavailable">دسترسی به فایل پس‌زمینه ممکن نشد.</string>
+</resources>

@@ -11,8 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -52,21 +54,11 @@ internal fun ChatLayoutPreview(
     compactNickBrackets: CompactNickBrackets = LocalCompactNickBrackets.current,
 ) {
     val spacing = remember(density, messageSpacing, bubbleCorners) { spacingFor(density, messageSpacing, bubbleCorners) }
-    val avatars = remember { RemoteAvatarState() }
-    val sender = stringResource(R.string.settings_chat_preview_sender)
-    val self = stringResource(R.string.settings_chat_preview_self)
-    val knownNicks = remember(sender, self) { setOf(IrcIdentityRules().normalize(sender), IrcIdentityRules().normalize(self)) }
-    val backdrop = rememberMessageWallpaperBackdrop(LocalMessageBackgroundBlur.current)
     CompositionLocalProvider(
         LocalSpacing provides spacing,
         LocalCompactNickBrackets provides compactNickBrackets,
         LocalChatShadowsEnabled provides chatShadowsEnabled,
-        LocalMessageWallpaperBackdrop provides backdrop,
-        LocalRemoteAvatars provides avatars,
-        LocalAutomaticRemoteMedia provides false,
-        LocalMessageActionsEnabled provides false,
     ) {
-        val timestamps = LocalTimestampConfig.current
         Column(modifier.testTag("${tagPrefix}_configuration")) {
             Text(
                 stringResource(R.string.settings_chat_preview, densityLabel(density)),
@@ -79,67 +71,100 @@ internal fun ChatLayoutPreview(
                 shape = MotdShapes.card,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                val selection = wallpaper.selection
-                val wallpaperKind = if (selection.localImageName == null) selection.preset.name.lowercase() else "custom"
-                val intensity = if (selection.localImageName == null) wallpaper.pattern?.intensity ?: selection.intensity else selection.intensity
-                val photoLoaded = rememberWallpaperPhotoLoaded(wallpaper)
-                Box(Modifier.testTag("${tagPrefix}_wallpaper_${wallpaperKind}_$intensity")) {
-                    ChatWallpaperBackground(
-                        wallpaper,
-                        Modifier.matchParentSize().recordMessageWallpaper(backdrop, MaterialTheme.colorScheme.surfaceContainerLow),
-                        photoLoaded = photoLoaded,
-                    )
-                    CompositionLocalProvider(LocalWallpaperNeedsReadableBacking provides wallpaperNeedsReadableBacking(wallpaper, photoLoaded.value)) {
-                        ConversationTypography(conversationFontScalePercent) {
-                            Column(
-                                Modifier
-                                    .padding(vertical = 8.dp)
-                                    .testTag("${tagPrefix}_timestamps_${timestamps.show}_${timestamps.format.name.lowercase()}"),
-                            ) {
-                                Column(Modifier.testTag("${tagPrefix}_shadows_$chatShadowsEnabled")) {
-                                    MessageBubble(
-                                        sender = stringResource(R.string.settings_chat_preview_sender),
-                                        text = stringResource(R.string.settings_chat_preview_message),
-                                        timeMs = PREVIEW_MESSAGE_TIME_MILLIS,
-                                        isSelf = false,
-                                        kind = MessageKind.PRIVMSG,
-                                        showSender = true,
-                                        joinTwoLineBelow = spacing.twoLine,
-                                        knownNicks = knownNicks,
-                                        modifier = Modifier.testTag("${tagPrefix}_incoming"),
-                                    )
-                                    Spacer(Modifier.height(spacing.bubbleBurstGap))
-                                    MessageBubble(
-                                        sender = stringResource(R.string.settings_chat_preview_sender),
-                                        text = stringResource(R.string.settings_chat_preview_followup),
-                                        timeMs = PREVIEW_MESSAGE_TIME_MILLIS + 60_000,
-                                        isSelf = false,
-                                        kind = MessageKind.PRIVMSG,
-                                        showSender = false,
-                                        knownNicks = knownNicks,
-                                    )
-                                    Spacer(Modifier.height(spacing.bubbleBreakGap))
-                                    MessageBubble(
-                                        sender = stringResource(R.string.settings_chat_preview_self),
-                                        text = stringResource(R.string.settings_chat_preview_reply),
-                                        timeMs = PREVIEW_MESSAGE_TIME_MILLIS + 120_000,
-                                        isSelf = true,
-                                        kind = MessageKind.PRIVMSG,
-                                        showSender = true,
-                                        knownNicks = knownNicks,
-                                    )
-                                    Spacer(Modifier.height(spacing.bubbleBreakGap))
-                                    MessageBubble(
-                                        sender = stringResource(R.string.settings_chat_preview_sender),
-                                        text = stringResource(R.string.settings_chat_preview_action),
-                                        timeMs = PREVIEW_MESSAGE_TIME_MILLIS + 180_000,
-                                        isSelf = false,
-                                        kind = MessageKind.ACTION,
-                                        showSender = true,
-                                        knownNicks = knownNicks,
-                                    )
-                                }
-                            }
+                ChatLayoutSample(wallpaper, conversationFontScalePercent, tagPrefix)
+            }
+        }
+    }
+}
+
+/** The live message plane, without Settings chrome. The host supplies the conversation theme. */
+@Composable
+internal fun ChatLayoutSample(
+    wallpaper: WallpaperRenderSpec,
+    conversationFontScalePercent: Int,
+    tagPrefix: String,
+    modifier: Modifier = Modifier,
+    short: Boolean = false,
+    canvasColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    photoLoaded: MutableState<Boolean> = rememberWallpaperPhotoLoaded(wallpaper),
+    readableBacking: Boolean = wallpaperNeedsReadableBacking(wallpaper, photoLoaded.value),
+    onRenderPending: ((Boolean) -> Unit)? = null,
+) {
+    val spacing = LocalSpacing.current
+    val timestamps = LocalTimestampConfig.current
+    val avatars = remember { RemoteAvatarState() }
+    val sender = stringResource(R.string.settings_chat_preview_sender)
+    val self = stringResource(R.string.settings_chat_preview_self)
+    val knownNicks = remember(sender, self) { setOf(IrcIdentityRules().normalize(sender), IrcIdentityRules().normalize(self)) }
+    val backdrop = rememberMessageWallpaperBackdrop(LocalMessageBackgroundBlur.current)
+    val selection = wallpaper.selection
+    val wallpaperKind = if (selection.localImageName == null) selection.preset.name.lowercase() else "custom"
+    val intensity = if (selection.localImageName == null) wallpaper.pattern?.intensity ?: selection.intensity else selection.intensity
+    Box(modifier.testTag("${tagPrefix}_wallpaper_${wallpaperKind}_$intensity")) {
+        ChatWallpaperBackground(
+            wallpaper,
+            Modifier.matchParentSize().recordMessageWallpaper(backdrop, canvasColor),
+            photoLoaded = photoLoaded,
+            onRenderPending = onRenderPending,
+        )
+        CompositionLocalProvider(
+            LocalMessageWallpaperBackdrop provides backdrop,
+            LocalWallpaperNeedsReadableBacking provides readableBacking,
+            LocalRemoteAvatars provides avatars,
+            LocalAutomaticRemoteMedia provides false,
+            LocalMessageActionsEnabled provides false,
+        ) {
+            ConversationTypography(conversationFontScalePercent) {
+                Column(
+                    Modifier
+                        .padding(vertical = 8.dp)
+                        .testTag("${tagPrefix}_timestamps_${timestamps.show}_${timestamps.format.name.lowercase()}"),
+                ) {
+                    Column(Modifier.testTag("${tagPrefix}_shadows_${LocalChatShadowsEnabled.current}")) {
+                        MessageBubble(
+                            sender = sender,
+                            text = stringResource(R.string.settings_chat_preview_message),
+                            timeMs = PREVIEW_MESSAGE_TIME_MILLIS,
+                            isSelf = false,
+                            kind = MessageKind.PRIVMSG,
+                            showSender = true,
+                            joinTwoLineBelow = spacing.twoLine && !short,
+                            knownNicks = knownNicks,
+                            modifier = Modifier.testTag("${tagPrefix}_incoming"),
+                        )
+                        if (!short) {
+                            Spacer(Modifier.height(spacing.bubbleBurstGap))
+                            MessageBubble(
+                                sender = sender,
+                                text = stringResource(R.string.settings_chat_preview_followup),
+                                timeMs = PREVIEW_MESSAGE_TIME_MILLIS + 60_000,
+                                isSelf = false,
+                                kind = MessageKind.PRIVMSG,
+                                showSender = false,
+                                knownNicks = knownNicks,
+                            )
+                        }
+                        Spacer(Modifier.height(spacing.bubbleBreakGap))
+                        MessageBubble(
+                            sender = self,
+                            text = stringResource(R.string.settings_chat_preview_reply),
+                            timeMs = PREVIEW_MESSAGE_TIME_MILLIS + 120_000,
+                            isSelf = true,
+                            kind = MessageKind.PRIVMSG,
+                            showSender = true,
+                            knownNicks = knownNicks,
+                        )
+                        if (!short) {
+                            Spacer(Modifier.height(spacing.bubbleBreakGap))
+                            MessageBubble(
+                                sender = sender,
+                                text = stringResource(R.string.settings_chat_preview_action),
+                                timeMs = PREVIEW_MESSAGE_TIME_MILLIS + 180_000,
+                                isSelf = false,
+                                kind = MessageKind.ACTION,
+                                showSender = true,
+                                knownNicks = knownNicks,
+                            )
                         }
                     }
                 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Pratinjau</string>
+    <string name="wallpaper_proof_repeat">Pengulangan</string>
+    <string name="wallpaper_proof_compare">Bandingkan versi</string>
+    <string name="wallpaper_proof_saved">Tersimpan</string>
+    <string name="wallpaper_proof_fit">Paskan 3 × 3</string>
+    <string name="wallpaper_proof_phone">Ukuran sebenarnya</string>
+    <string name="wallpaper_proof_offset">Tampilkan sudut ubin</string>
+    <string name="wallpaper_proof_guides">Tampilkan tepi ubin</string>
+    <string name="wallpaper_proof_repeat_hint">Hanya motif yang berulang. Tampilkan sudut ubin untuk melihat bagaimana sudut-sudutnya bertemu.</string>
+    <string name="wallpaper_proof_pending">Memperbarui pratinjau…</string>
+    <string name="wallpaper_proof_backing">Di beberapa area, kontras terlalu rendah untuk membaca teks. Di sana, chat menggunakan latar belakang pesan yang tidak tembus pandang tanpa mengubah warna wallpaper Anda.</string>
+    <string name="wallpaper_proof_counts">Jumlah penempatan</string>
+    <string name="wallpaper_proof_counts_hint">Jumlah per ubin, tidak termasuk salinan di seberang sambungan.</string>
+    <string name="wallpaper_proof_placements">Motif utama: %1$d · Salinan ukuran sedang: %2$d · Motif pengisi: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Tinjau desain ini sebelum menyimpan atau menerapkannya. Menekan Kembali akan membatalkan impor.</string>
+    <string name="wallpaper_proof_replace_photo_title">Ganti foto wallpaper global?</string>
+    <string name="wallpaper_proof_replace_photo_message">Menerapkan desain ini akan menghapus salinan pribadi foto wallpaper Anda. Foto asli dan chat yang memiliki wallpaper sendiri tidak terpengaruh.</string>
+    <string name="wallpaper_proof_saved_not_applied">Tersimpan, belum diterapkan</string>
+    <string name="wallpaper_proof_retry_apply">Coba terapkan lagi</string>
+    <string name="wallpaper_proof_linked_chats">Chat yang terhubung</string>
+    <string name="wallpaper_proof_show_chats">Tampilkan semua chat yang terhubung</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="other">Termasuk %d chat yang dipulihkan dan sedang menunggu untuk terhubung kembali.</item>
+    </plurals>
+</resources>

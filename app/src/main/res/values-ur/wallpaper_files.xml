@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_file_import">ڈیزائن درآمد کریں</string>
+    <string name="wallpaper_file_export">ڈیزائن برآمد کریں</string>
+    <string name="wallpaper_file_share">ڈیزائن شیئر کریں</string>
+    <string name="wallpaper_file_invalid">درست MOTD وال پیپر ڈیزائن منتخب کریں (زیادہ سے زیادہ 512 KiB)۔</string>
+    <string name="wallpaper_file_unavailable">وال پیپر فائل تک رسائی حاصل نہیں ہو سکی۔</string>
+</resources>

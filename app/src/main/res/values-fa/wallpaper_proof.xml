@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">پیش‌نمایش</string>
+    <string name="wallpaper_proof_repeat">تکرار</string>
+    <string name="wallpaper_proof_compare">مقایسهٔ نسخه‌ها</string>
+    <string name="wallpaper_proof_saved">نسخهٔ ذخیره‌شده</string>
+    <string name="wallpaper_proof_fit">نمایش کامل ۳ × ۳</string>
+    <string name="wallpaper_proof_phone">اندازهٔ واقعی</string>
+    <string name="wallpaper_proof_offset">نمایش گوشه‌های کاشی‌ها</string>
+    <string name="wallpaper_proof_guides">نمایش لبه‌های کاشی‌ها</string>
+    <string name="wallpaper_proof_repeat_hint">فقط نقش‌ها تکرار می‌شوند. گوشه‌های کاشی‌ها را نشان دهید تا ببینید چطور به هم می‌رسند.</string>
+    <string name="wallpaper_proof_pending">در حال به‌روزرسانی پیش‌نمایش…</string>
+    <string name="wallpaper_proof_backing">در بعضی قسمت‌ها تضاد رنگی برای خواندن متن کافی نیست. در این قسمت‌ها گفتگو برای پیام‌ها از پس‌زمینهٔ مات استفاده می‌کند و رنگ‌های تصویر پس‌زمینهٔ شما را تغییر نمی‌دهد.</string>
+    <string name="wallpaper_proof_counts">تعداد نقش‌های چیده‌شده</string>
+    <string name="wallpaper_proof_counts_hint">تعداد در هر کاشی، بدون احتساب کپی‌هایی که در سمت دیگر درزها دیده می‌شوند.</string>
+    <string name="wallpaper_proof_placements">نقش‌های اصلی: %1$d · کپی‌های متوسط: %2$d · نقش‌های پرکننده: %3$d</string>
+    <string name="wallpaper_proof_import_hint">پیش از ذخیره یا اعمال، این طرح را بازبینی کنید. با بازگشت، وارد کردن طرح لغو می‌شود.</string>
+    <string name="wallpaper_proof_replace_photo_title">عکس پس‌زمینهٔ کلی جایگزین شود؟</string>
+    <string name="wallpaper_proof_replace_photo_message">با اعمال این طرح، کپی خصوصی عکس پس‌زمینه‌تان حذف می‌شود. عکس اصلی و گفتگوهایی که پس‌زمینهٔ مخصوص خود را دارند تغییری نمی‌کنند.</string>
+    <string name="wallpaper_proof_saved_not_applied">ذخیره شد، اما اعمال نشد</string>
+    <string name="wallpaper_proof_retry_apply">تلاش دوباره برای اعمال</string>
+    <string name="wallpaper_proof_linked_chats">گفتگوهای مرتبط</string>
+    <string name="wallpaper_proof_show_chats">نمایش همهٔ گفتگوهای مرتبط</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">شامل %d گفتگوی بازیابی‌شده در انتظار اتصال مجدد است.</item>
+        <item quantity="other">شامل %d گفتگوی بازیابی‌شده در انتظار اتصال مجدد است.</item>
+    </plurals>
+</resources>

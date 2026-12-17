@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">元に戻す</string>
+    <string name="wallpaper_editor_save_copy">コピーを保存</string>
+    <string name="wallpaper_editor_update_shared">共有デザインを更新</string>
+    <string name="wallpaper_editor_apply_copy">適用すると、別のコピーが保存されます。リンクされているすべてのチャットの壁紙を変更するには、共有デザインを更新してください。</string>
+    <string name="wallpaper_editor_leads">メインのモチーフ</string>
+    <string name="wallpaper_editor_fillers">埋め草のモチーフ</string>
+    <string name="wallpaper_editor_filler_density">埋め草の密度</string>
+    <string name="wallpaper_editor_lead_density_hint">埋め草がない場合は、密度を上げるとメインのモチーフの間隔が狭くなります。</string>
+    <string name="wallpaper_editor_airy">ゆったり</string>
+    <string name="wallpaper_editor_balanced">バランス重視</string>
+    <string name="wallpaper_editor_dense">密集</string>
+    <string name="wallpaper_editor_rotation_only">回転のみ</string>
+    <string name="wallpaper_editor_freestyle">自由配置</string>
+    <string name="wallpaper_editor_line_thickness">線の太さ</string>
+    <string name="wallpaper_editor_scale_hint">パーセントの値を %1$d ～ %2$d の整数で入力してください。</string>
+    <string name="wallpaper_editor_gradient">グラデーション</string>
+    <string name="wallpaper_editor_gradient_stop">カラーストップ %1$d</string>
+    <string name="wallpaper_editor_gradient_add">ストップを追加</string>
+    <string name="wallpaper_editor_gradient_remove">カラーストップ %1$d を削除</string>
+    <string name="wallpaper_editor_gradient_position">ストップの位置</string>
+    <string name="wallpaper_editor_gradient_angle">グラデーションの角度</string>
+    <string name="wallpaper_editor_gradient_reverse">反転</string>
+    <string name="wallpaper_editor_gradient_shuffle">色をシャッフル</string>
+    <string name="wallpaper_editor_blend">背景になじませる</string>
+    <string name="wallpaper_editor_intensity_hint">強さを変えても、モチーフだけが変わり、背景や質感は変わりません。</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Αναίρεση</string>
+    <string name="wallpaper_editor_save_copy">Αποθήκευση αντιγράφου</string>
+    <string name="wallpaper_editor_update_shared">Ενημέρωση κοινού σχεδίου</string>
+    <string name="wallpaper_editor_apply_copy">Με την εφαρμογή αποθηκεύεται ξεχωριστό αντίγραφο. Για να αλλάξετε την ταπετσαρία σε όλες τις συνδεδεμένες συνομιλίες, ενημερώστε το κοινό σχέδιο.</string>
+    <string name="wallpaper_editor_leads">Κύρια μοτίβα</string>
+    <string name="wallpaper_editor_fillers">Συμπληρωματικά μοτίβα</string>
+    <string name="wallpaper_editor_filler_density">Πυκνότητα συμπληρωματικών μοτίβων</string>
+    <string name="wallpaper_editor_lead_density_hint">Χωρίς συμπληρωματικά μοτίβα, η αύξηση της πυκνότητας φέρνει τα κύρια μοτίβα πιο κοντά μεταξύ τους.</string>
+    <string name="wallpaper_editor_airy">Αραιό</string>
+    <string name="wallpaper_editor_balanced">Ισορροπημένο</string>
+    <string name="wallpaper_editor_dense">Πυκνό</string>
+    <string name="wallpaper_editor_rotation_only">Μόνο περιστροφή</string>
+    <string name="wallpaper_editor_freestyle">Ελεύθερη διάταξη</string>
+    <string name="wallpaper_editor_line_thickness">Πάχος γραμμής</string>
+    <string name="wallpaper_editor_scale_hint">Εισαγάγετε το ποσοστό ως ακέραιο αριθμό από %1$d έως %2$d.</string>
+    <string name="wallpaper_editor_gradient">Διαβάθμιση</string>
+    <string name="wallpaper_editor_gradient_stop">Σημείο χρώματος %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Προσθήκη σημείου</string>
+    <string name="wallpaper_editor_gradient_remove">Αφαίρεση σημείου χρώματος %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Θέση σημείου</string>
+    <string name="wallpaper_editor_gradient_angle">Γωνία διαβάθμισης</string>
+    <string name="wallpaper_editor_gradient_reverse">Αντιστροφή</string>
+    <string name="wallpaper_editor_gradient_shuffle">Τυχαία αναδιάταξη χρωμάτων</string>
+    <string name="wallpaper_editor_blend">Ανάμειξη με το φόντο</string>
+    <string name="wallpaper_editor_intensity_hint">Η ένταση επηρεάζει μόνο τα μοτίβα, όχι το φόντο ή την υφή.</string>
+</resources>

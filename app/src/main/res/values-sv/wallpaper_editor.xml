@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_editor_undo">Ångra</string>
+    <string name="wallpaper_editor_save_copy">Spara en kopia</string>
+    <string name="wallpaper_editor_update_shared">Uppdatera den delade designen</string>
+    <string name="wallpaper_editor_apply_copy">När du använder designen sparas en separat kopia. Uppdatera den delade designen för att ändra bakgrunden i alla länkade chattar.</string>
+    <string name="wallpaper_editor_leads">Huvudmotiv</string>
+    <string name="wallpaper_editor_fillers">Utfyllnadsmotiv</string>
+    <string name="wallpaper_editor_filler_density">Utfyllnadsmotivens täthet</string>
+    <string name="wallpaper_editor_lead_density_hint">Utan utfyllnadsmotiv hamnar huvudmotiven närmare varandra när du ökar tätheten.</string>
+    <string name="wallpaper_editor_airy">Luftigt</string>
+    <string name="wallpaper_editor_balanced">Balanserat</string>
+    <string name="wallpaper_editor_dense">Tätt</string>
+    <string name="wallpaper_editor_rotation_only">Endast rotation</string>
+    <string name="wallpaper_editor_freestyle">Fri placering</string>
+    <string name="wallpaper_editor_line_thickness">Linjetjocklek</string>
+    <string name="wallpaper_editor_scale_hint">Ange procenttalet som ett heltal från %1$d till %2$d.</string>
+    <string name="wallpaper_editor_gradient">Färgövergång</string>
+    <string name="wallpaper_editor_gradient_stop">Färgstopp %1$d</string>
+    <string name="wallpaper_editor_gradient_add">Lägg till stopp</string>
+    <string name="wallpaper_editor_gradient_remove">Ta bort färgstopp %1$d</string>
+    <string name="wallpaper_editor_gradient_position">Stoppets position</string>
+    <string name="wallpaper_editor_gradient_angle">Färgövergångens vinkel</string>
+    <string name="wallpaper_editor_gradient_reverse">Vänd</string>
+    <string name="wallpaper_editor_gradient_shuffle">Blanda färgerna</string>
+    <string name="wallpaper_editor_blend">Blanda med bakgrunden</string>
+    <string name="wallpaper_editor_intensity_hint">Intensiteten påverkar bara motiven, inte bakgrunden eller texturen.</string>
+</resources>

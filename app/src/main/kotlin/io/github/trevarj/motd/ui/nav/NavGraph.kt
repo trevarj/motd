@@ -101,6 +101,7 @@ import io.github.trevarj.motd.ui.settings.SettingsSearchPage
 import io.github.trevarj.motd.ui.settings.SurfaceEffectsSettingsScreen
 import io.github.trevarj.motd.ui.settings.UploadsSettingsScreen
 import io.github.trevarj.motd.ui.settings.WallpaperWorkshopScreen
+import io.github.trevarj.motd.ui.settings.WallpaperWorkshopViewModel
 import io.github.trevarj.motd.ui.settings.addnetwork.AddNetworkScreen
 import io.github.trevarj.motd.ui.settings.addnetwork.AddNetworkViewModel
 import io.github.trevarj.motd.ui.settings.bouncer.BouncerNetworksScreen
@@ -111,11 +112,14 @@ import io.github.trevarj.motd.ui.settings.labs.GestureMenuEditorScreen
 import io.github.trevarj.motd.ui.settings.labs.LabsScreen
 import io.github.trevarj.motd.ui.settings.openLanguageSettings
 import io.github.trevarj.motd.ui.share.DirectShareTextReview
+import io.github.trevarj.motd.ui.share.IncomingWallpaper
 import io.github.trevarj.motd.ui.share.PaletteIntentIntake
 import io.github.trevarj.motd.ui.share.PendingShareStore
 import io.github.trevarj.motd.ui.share.ShareDestinations
 import io.github.trevarj.motd.ui.share.SharePickerScreen
+import io.github.trevarj.motd.ui.share.WALLPAPER_INTAKE_FINISHED
 import io.github.trevarj.motd.ui.share.incomingContentNavigation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.reflect.typeOf
 
@@ -526,7 +530,30 @@ internal fun MotdNavGraph(
             )
         }
         composable<WallpaperWorkshopRoute> { entry ->
-            WallpaperWorkshopScreen(viewModel = hiltViewModel(entry), onBack = { navController.popBackStack() })
+            val viewModel: WallpaperWorkshopViewModel = hiltViewModel(entry)
+            val deliveryToken = entry.toRoute<WallpaperWorkshopRoute>().deliveryToken
+            if (deliveryToken != null && incomingIntake != null) {
+                val pending by incomingIntake.pending.collectAsStateWithLifecycle()
+                LaunchedEffect(pending) {
+                    val delivery = pending?.takeIf { it.token == deliveryToken } ?: return@LaunchedEffect
+                    val document = (delivery.content as? IncomingWallpaper)?.document ?: return@LaunchedEffect
+                    viewModel.uiState.first { it.loaded }
+                    if (!incomingIntake.isCurrent(deliveryToken)) return@LaunchedEffect
+                    viewModel.importDesign(document) {
+                        incomingIntake.consume(deliveryToken)?.let { source ->
+                            entry.savedStateHandle[WALLPAPER_INTAKE_FINISHED] = true
+                            onIncomingConsumed(source)
+                        }
+                    }
+                }
+            }
+            WallpaperWorkshopScreen(
+                viewModel = viewModel,
+                onBack = {
+                    deliveryToken?.let { incomingIntake?.consume(it)?.let(onIncomingConsumed) }
+                    navController.popBackStack()
+                },
+            )
         }
         composable<PaletteHubRoute> {
             PaletteHubScreen(

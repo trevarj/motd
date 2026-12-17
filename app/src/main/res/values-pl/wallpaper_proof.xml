@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wallpaper_proof_title">Podgląd</string>
+    <string name="wallpaper_proof_repeat">Powtarzanie</string>
+    <string name="wallpaper_proof_compare">Porównaj wersje</string>
+    <string name="wallpaper_proof_saved">Zapisana wersja</string>
+    <string name="wallpaper_proof_fit">Dopasuj siatkę 3 × 3</string>
+    <string name="wallpaper_proof_phone">Rzeczywisty rozmiar</string>
+    <string name="wallpaper_proof_offset">Pokaż rogi kafelków</string>
+    <string name="wallpaper_proof_guides">Pokaż krawędzie kafelków</string>
+    <string name="wallpaper_proof_repeat_hint">Powtarzają się tylko motywy. Pokaż rogi kafelków, aby sprawdzić, jak do siebie pasują.</string>
+    <string name="wallpaper_proof_pending">Aktualizowanie podglądu…</string>
+    <string name="wallpaper_proof_backing">W niektórych miejscach kontrast jest zbyt niski, by odczytać tekst. Wiadomości są tam wyświetlane na nieprzezroczystym tle, a kolory tapety pozostają bez zmian.</string>
+    <string name="wallpaper_proof_counts">Liczba rozmieszczonych motywów</string>
+    <string name="wallpaper_proof_counts_hint">Liczby na jeden kafelek, bez kopii na łączeniach.</string>
+    <string name="wallpaper_proof_placements">Motywy główne: %1$d · Średnie kopie: %2$d · Motywy wypełniające: %3$d</string>
+    <string name="wallpaper_proof_import_hint">Sprawdź projekt przed zapisaniem lub zastosowaniem. Przycisk Wstecz anuluje import.</string>
+    <string name="wallpaper_proof_replace_photo_title">Zastąpić zdjęcie tapety globalnej?</string>
+    <string name="wallpaper_proof_replace_photo_message">Zastosowanie tego projektu usunie prywatną kopię zdjęcia używanego jako tapeta. Oryginalne zdjęcie i rozmowy z własną tapetą pozostaną bez zmian.</string>
+    <string name="wallpaper_proof_saved_not_applied">Zapisano, ale nie zastosowano</string>
+    <string name="wallpaper_proof_retry_apply">Spróbuj zastosować ponownie</string>
+    <string name="wallpaper_proof_linked_chats">Powiązane rozmowy</string>
+    <string name="wallpaper_proof_show_chats">Pokaż wszystkie powiązane rozmowy</string>
+    <plurals name="wallpaper_proof_pending_chats">
+        <item quantity="one">W tym %d przywrócona rozmowa oczekująca na ponowne połączenie.</item>
+        <item quantity="few">W tym %d przywrócone rozmowy oczekujące na ponowne połączenie.</item>
+        <item quantity="many">W tym %d przywróconych rozmów oczekujących na ponowne połączenie.</item>
+        <item quantity="other">W tym %d przywróconej rozmowy oczekującej na ponowne połączenie.</item>
+    </plurals>
+</resources>
