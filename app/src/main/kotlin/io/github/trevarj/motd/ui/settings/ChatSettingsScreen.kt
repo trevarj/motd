@@ -72,7 +72,6 @@ import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
-import io.github.trevarj.motd.ui.theme.uiIcon
 import io.github.trevarj.motd.ui.components.EmojiOutlinedTextField as OutlinedTextField
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
@@ -376,7 +375,7 @@ fun ChatSettingsContent(
                         SettingsDivider()
                         SettingsNavigationRow(
                             title = stringResource(R.string.settings_keyword_highlights),
-                            icon = uiIcon(Icons.Filled.FormatColorText),
+                            icon = Icons.Filled.FormatColorText,
                             summary = stringResource(R.string.settings_keyword_highlights_summary),
                             modifier = Modifier.testTag("keyword_highlight_settings"),
                             requestedTarget = target?.name,

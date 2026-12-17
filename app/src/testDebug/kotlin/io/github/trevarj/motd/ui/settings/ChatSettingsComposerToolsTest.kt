@@ -48,6 +48,7 @@ import io.github.trevarj.motd.data.prefs.MentionsPlacement
 import io.github.trevarj.motd.data.prefs.NicknameTapAction
 import io.github.trevarj.motd.data.prefs.ReplyConfig
 import io.github.trevarj.motd.data.prefs.Settings
+import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.testing.ReadAloudHarness
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -83,7 +84,7 @@ class ChatSettingsComposerToolsTest {
         val reply = mutableStateOf(ReplyConfig())
         compose.setContent {
             backDispatcher = requireNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
-            MotdTheme(dynamicColor = false) {
+            MotdTheme(dynamicColor = false, uiIconSet = UiIconSet.LUCIDE) {
                 ChatSettingsContent(
                     settings = settings.value,
                     reply = reply.value,
