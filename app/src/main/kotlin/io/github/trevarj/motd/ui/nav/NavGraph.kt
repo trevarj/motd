@@ -53,6 +53,7 @@ import io.github.trevarj.motd.ui.chat.ChatViewModel
 import io.github.trevarj.motd.ui.chat.IrcLinkDialog
 import io.github.trevarj.motd.ui.chat.IrcLinkViewModel
 import io.github.trevarj.motd.ui.chat.ScheduledMessagesScreen
+import io.github.trevarj.motd.ui.chat.provideChatServices
 import io.github.trevarj.motd.ui.chatlist.AutoGroupScreen
 import io.github.trevarj.motd.ui.chatlist.ChatListScreen
 import io.github.trevarj.motd.ui.chatlist.ChatListViewModel
@@ -953,6 +954,11 @@ private fun ChatRouteContent(
         },
     )
     CompositionLocalProvider(
+        provideChatServices(chatViewModel) { rootId ->
+            if (navController.currentBackStackEntry == entry) {
+                navController.navigate(NetworkSettingsRoute(rootId))
+            }
+        },
         LocalOpenIrcChannelLink provides { link ->
             if (navController.currentBackStackEntry == entry) {
                 ircLinkViewModel.review(link, route.bufferId)

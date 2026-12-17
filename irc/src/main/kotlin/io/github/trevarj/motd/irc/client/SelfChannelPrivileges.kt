@@ -11,8 +11,26 @@ internal class SelfChannelPrivileges {
     val modes = _modes.asStateFlow()
     private val namesDeltas = mutableMapOf<String, MutableMap<Char, Boolean>>()
 
+    @Volatile
+    var revision = 0L
+        private set
+
+    /** A correlated snapshot must never overwrite a later MODE, normal NAMES, or membership change. */
+    @Synchronized
+    fun acceptSelfSnapshot(
+        expectedRevision: Long,
+        channel: String,
+        reported: Set<Char>,
+    ): Boolean {
+        if (revision != expectedRevision || channel in namesDeltas) return false
+        revision++
+        _modes.update { it + (channel to reported) }
+        return true
+    }
+
     @Synchronized
     fun clear() {
+        revision++
         namesDeltas.clear()
         _modes.value = emptyMap()
     }
@@ -29,6 +47,7 @@ internal class SelfChannelPrivileges {
         fun joinedTarget(raw: String) = joined.any { support.normalize(it) == support.normalize(raw) }
 
         fun forget(raw: String) {
+            revision++
             val channel = support.normalize(raw)
             namesDeltas.remove(channel)
             _modes.update { it - channel }
@@ -62,6 +81,7 @@ internal class SelfChannelPrivileges {
             is IrcEvent.Names -> {
                 if (joinedTarget(event.channel)) {
                     val channel = support.normalize(event.channel)
+                    revision++
                     val member = event.members.find { isSelf(it.nick) }
                     val modes =
                         support.prefixModes.mapNotNullTo(mutableSetOf()) { (mode, glyph) ->
@@ -101,6 +121,7 @@ internal class SelfChannelPrivileges {
                         }
                     }
                     if (changes.isNotEmpty()) {
+                        revision++
                         val channel = support.normalize(event.target)
                         namesDeltas[channel]?.putAll(changes)
                         _modes.update { old ->

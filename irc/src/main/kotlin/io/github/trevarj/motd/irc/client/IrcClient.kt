@@ -358,6 +358,8 @@ class IrcClient(
     private val runtimeAdvertisedCaps = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     private val labels = LabelCorrelator()
+    private val services = ServiceExchange()
+    val serviceIdentity: StateFlow<ServiceIdentity?> = services.identity
     private val unlabeledChatHistory = UnlabeledChatHistoryCorrelator()
     private val unlabeledChatHistoryLock = Mutex()
     private val unlabeledSearch = UnlabeledSearchCorrelator()
@@ -447,6 +449,7 @@ class IrcClient(
         runJob?.cancel()
         criticalEventChannel.cancel(CancellationException("client stopped"))
         labels.failAll(CancellationException("client stopped"))
+        services.reset()
         unlabeledChatHistory.failAll(CancellationException("client stopped"))
         unlabeledSearch.failAll(CancellationException("client stopped"))
         unlabeledWhois.getAndSet(null)?.failAll(CancellationException("client stopped"))
@@ -653,6 +656,9 @@ class IrcClient(
                     } catch (_: IrcParseException) {
                         return@collect
                     }
+                if (secure && transport === t && services.observes(parsed) && services.receive(parsed, selfNick.get(), isupport.identityRules)) {
+                    return@collect
+                }
                 val isMetadataFrame =
                     when (parsed.command) {
                         "366", "730", "731", "760", "761", "766", "770", "771", "772", "774", "775",
@@ -793,6 +799,7 @@ class IrcClient(
                 }
             }
         } finally {
+            if (transport === t) services.reset()
             synchronized(accountRegistrationGuard) {
                 endAccountSession(account)
             }
@@ -2071,6 +2078,98 @@ class IrcClient(
         requestId: String,
     ) {
         joinRejections.get()?.release(channel, requestId)
+    }
+
+    /**
+     * With no-implicit-names, JOIN is not evidence that we lack operator status. Ask only
+     * for the selected channel, on demand, without replacing the application's roster.
+     */
+    suspend fun serviceOperator(
+        identity: ServiceIdentity,
+        channel: String,
+        stillCurrent: () -> Boolean,
+    ): Boolean? {
+        val t = transport ?: return null
+        val nick = selfNick.get()
+        val membership = latestSelfMembershipEvent
+        val revision = selfPrivileges.revision
+        val rules = isupport.identityRules
+        val key = rules.normalize(channel)
+
+        fun current(): Boolean =
+            transport === t && t.isSecure && serviceIdentity.value === identity && nick == selfNick.get() &&
+                state.value is IrcClientState.Ready && membership === latestSelfMembershipEvent && channel in joinedChannels.value && stillCurrent()
+        if (!current() || !rules.isChannel(channel) || channel.any { it.isWhitespace() || it.isISOControl() || it == ',' }) return null
+        val known = selfChannelModes.value[key]
+        if (known?.contains('o') == true) return true
+        if (!hasCap("labeled-response") || !hasCap("batch")) return known?.contains('o')
+        val response =
+            try {
+                sendLabeledResponse(
+                    IrcMessage(command = "NAMES", params = listOf(channel)),
+                    beforeWrite = {
+                        if (!current() || !hasCap("labeled-response") || !hasCap("batch")) throw IrcDisconnectedException("NAMES", null)
+                    },
+                )
+            } catch (_: IrcDisconnectedException) {
+                return null
+            } catch (_: IrcCommandException) {
+                return null
+            } catch (_: IrcProtocolException) {
+                return null
+            } catch (_: IrcTimeoutException) {
+                return null
+            } catch (_: IOException) {
+                return null
+            }
+        if (!current()) return null
+        val modes = response.serviceSelfModes(identity.server, nick, channel, isupport) ?: return null
+        if (!selfPrivileges.acceptSelfSnapshot(revision, key, modes)) return null
+        return 'o' in modes
+    }
+
+    /** Never queue, echo locally or retry a guided request. Check the original owner under the wire lock. */
+    suspend fun requestService(
+        identity: ServiceIdentity,
+        network: ServiceNetwork,
+        service: IrcService,
+        command: String,
+        stillCurrent: () -> Boolean,
+    ): ServiceReply? {
+        val t = transport ?: return null
+        val nick = selfNick.get()
+        val labeled = hasCap("labeled-response") && hasCap("batch")
+        if (network == ServiceNetwork.ERGO && !labeled) return null
+        if (command.isBlank() || command.any(Char::isISOControl) || command.toByteArray().size > 400) return null
+        // Ergo aliases execute inside the server. On a Soju child an alias also avoids
+        // creating a replayable outgoing PRIVMSG in the bouncer's history.
+        val alias = network == ServiceNetwork.ERGO || identity.version == "soju"
+        return try {
+            services
+                .exchange(network, service, nick, command, labeled, alias) { message, arm ->
+                    val line = message.serialize()
+                    outboundLock.withLock {
+                        if (transport !== t || !t.isSecure || state.value !is IrcClientState.Ready ||
+                            serviceIdentity.value !== identity || selfNick.get() != nick || !stillCurrent()
+                        ) {
+                            return@withLock false
+                        }
+                        if (!alias && hasCap("echo-message")) {
+                            val key = sensitiveEchoKey(service.nick, command)
+                            sensitiveEchoes.merge(key, 1, Int::plus)
+                            scope.launch {
+                                delay(SENSITIVE_ECHO_TTL_MS)
+                                decrementSensitiveEcho(key)
+                            }
+                        }
+                        arm()
+                        t.send(line)
+                        true
+                    }
+                }?.takeIf { transport === t && serviceIdentity.value === identity && stillCurrent() }
+        } catch (_: IOException) {
+            null
+        }
     }
 
     /** PRIVMSG whose own echo contains a credential. Suppression is in-memory and narrowly exact. */

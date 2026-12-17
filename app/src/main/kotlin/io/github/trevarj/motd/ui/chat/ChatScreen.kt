@@ -125,6 +125,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
@@ -289,6 +290,7 @@ import io.github.trevarj.motd.service.ChannelWatchDuration
 import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.service.NotificationMode
 import io.github.trevarj.motd.service.PresenceKey
+import io.github.trevarj.motd.service.ServiceMenu
 import io.github.trevarj.motd.service.newOutgoingLabel
 import io.github.trevarj.motd.ui.ai.AiCustomStylesSheet
 import io.github.trevarj.motd.ui.ai.AiTextSheet
@@ -458,6 +460,36 @@ internal fun dismissKeyboardBeforeNavigating(
     hideKeyboard()
     onBack()
 }
+
+private class ChatServices(
+    val menu: ServiceMenu,
+    val tray: ServiceTray,
+    val openControlCenter: (Long) -> Unit,
+)
+
+private val LocalChatServices = compositionLocalOf<ChatServices?> { null }
+
+// Keep the service binding local to this destination. ChatContent and its page lambda
+// already approach the DEX argument limit; read it in the subtrees that need it.
+@Composable
+internal fun provideChatServices(
+    viewModel: ChatViewModel,
+    openControlCenter: (Long) -> Unit,
+): ProvidedValue<*> {
+    val services by viewModel.services.collectAsStateWithLifecycle()
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow
+        .collectAsState()
+    val menu = if (LocalChatWindowActive.current && lifecycle == Lifecycle.State.RESUMED) services else null
+    val binding =
+        menu?.let {
+            val tray = remember(viewModel, (it as? ServiceMenu.Guided)?.session, it.networkId) { ServiceTray() }
+            remember(it, tray, openControlCenter) { ChatServices(it, tray, openControlCenter) }
+        }
+    return LocalChatServices provides binding
+}
+
+@Composable
+private fun chatServices(state: ChatState): ChatServices? = LocalChatServices.current?.takeIf { it.menu.networkId == state.buffer?.networkId }
 
 /** Stateful entry: wires the ViewModel, lifecycle mark-read, and navigation. */
 @Composable
@@ -4336,7 +4368,7 @@ internal fun ChatContent(
             } else {
                 false
             }
-        val keyboardBlocked = !ordinaryChat || composerOverlayOpen || callInviteOpen || dictationBlockingKeyboard
+        val keyboardBlocked = !ordinaryChat || composerOverlayOpen || callInviteOpen || dictationBlockingKeyboard || chatServices(state)?.tray?.expanded == true
         DisposableEffect(keyboardBlocked, onKeyboardBlockedChange) {
             onKeyboardBlockedChange(keyboardBlocked)
             onDispose { if (keyboardBlocked) onKeyboardBlockedChange(false) }
@@ -4781,8 +4813,10 @@ internal fun ChatContent(
                                         )
                                     }
                                 }
+                                val serviceMenu = chatServices(state)?.menu
+                                val guided = serviceMenu as? ServiceMenu.Guided
                                 val subtitleModel =
-                                    chatSubtitleModel(
+                                    serviceMenu?.subtitle() ?: chatSubtitleModel(
                                         state,
                                         ctx,
                                         dickordEnabled,
@@ -4823,7 +4857,14 @@ internal fun ChatContent(
                                             } else {
                                                 bodyStyle
                                             }
-                                        ChatHeaderIdentity(primaryTitle, secondaryTitle, compactHeader, stacked = subtitleModel != null)
+                                        if (guided?.directMessage != null) {
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                ChatHeaderIdentity(guided.directMessage.nick, null, compactHeader, Modifier.weight(1f, fill = false), stacked = true)
+                                                ServiceBadge()
+                                            }
+                                        } else {
+                                            ChatHeaderIdentity(primaryTitle, secondaryTitle, compactHeader, stacked = subtitleModel != null)
+                                        }
                                         AnimatedContent(
                                             targetState = subtitleModel,
                                             transitionSpec = {
@@ -5040,6 +5081,16 @@ internal fun ChatContent(
                                             .testTag("chat_bottom_host")
                                             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
                                 ) composerHost@{
+                                    val services = chatServices(state)
+                                    val controlsAvailable =
+                                        ordinaryChat && !composerOverlayOpen && !callInviteOpen &&
+                                            voiceState.staged == null && !voiceState.sending && temporaryShare == null
+                                    if (isServerBuffer && services != null) {
+                                        Box(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 8.dp)) {
+                                            if (controlsAvailable) services.tray.Grid() else Spacer(Modifier.size(48.dp))
+                                        }
+                                        return@composerHost
+                                    }
                                     AboveComposerTyping(
                                         summary =
                                             if (typingIndicatorPlacement == io.github.trevarj.motd.data.prefs.TypingIndicatorPlacement.ABOVE_COMPOSER &&
@@ -5193,6 +5244,12 @@ internal fun ChatContent(
                                     }
                                     Composer(
                                         value = composerText,
+                                        leadingAction =
+                                            if (services != null && (services.menu as? ServiceMenu.Guided)?.directMessage != null && controlsAvailable && !captureActive) {
+                                                { restore -> services.tray.Grid(restore) }
+                                            } else {
+                                                null
+                                            },
                                         dictation = dictationProjection?.actions,
                                         onAi = if (aiTextEnabled && !captureActive && plainIrcText(composerText.text).isNotBlank()) onAiComposer else null,
                                         onValueChange = valueChange@{
@@ -5707,6 +5764,7 @@ internal fun ChatContent(
                                     )
                                 }
 
+                                val servicesExpanded = chatServices(state)?.tray?.expanded == true
                                 // Keep the hot firstVisibleItemIndex read inside the FAB subtree. Reading it in
                                 // ChatContent made every row boundary re-run the entire Scaffold/list/composer.
                                 ViewportScrollToBottomFab(
@@ -5715,7 +5773,7 @@ internal fun ChatContent(
                                     visibilityPolicy = visibilityPolicy,
                                     countUnreadBelowViewport = countUnreadBelowViewport,
                                     nearestUnreadMentionBelow = nearestUnreadMentionBelow,
-                                    visible = shouldShowNewestFab(atBottom, autoScrolling),
+                                    visible = !servicesExpanded && shouldShowNewestFab(atBottom, autoScrolling),
                                     onJumpMention = onFocusRecentMention,
                                     onJumpNewest = {
                                         onJumpToNewest()
@@ -5724,7 +5782,7 @@ internal fun ChatContent(
                                     modifier = Modifier.align(Alignment.BottomEnd).padding(innerPadding).padding(end = 16.dp, bottom = 16.dp),
                                 )
 
-                                if (compactHeader) {
+                                if (compactHeader && !servicesExpanded) {
                                     Column(
                                         modifier =
                                             Modifier
@@ -5827,6 +5885,13 @@ internal fun ChatContent(
                                         }
                                     },
                                 )
+                                chatServices(state)?.let { services ->
+                                    services.tray.Overlay(
+                                        services.menu,
+                                        services.openControlCenter,
+                                        Modifier.padding(innerPadding).padding(top = padding.calculateTopPadding()),
+                                    )
+                                }
                             }
                         }
                     }

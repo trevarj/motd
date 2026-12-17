@@ -111,6 +111,7 @@ import io.github.trevarj.motd.service.SendAcceptance
 import io.github.trevarj.motd.service.SendRejectionReason
 import io.github.trevarj.motd.service.SingleLineDestination
 import io.github.trevarj.motd.service.TypingTracker
+import io.github.trevarj.motd.service.serviceMenu
 import io.github.trevarj.motd.ui.ai.AiComposerDraftSnapshot
 import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ReactionChip
@@ -1145,6 +1146,12 @@ class ChatViewModel
                 .observeBuffer(bufferId)
                 .distinctUntilChanged()
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        internal val services =
+            buffer
+                .flatMapLatest { room ->
+                    if (room == null) flowOf(null) else connectionManager.serviceMenu(room, networkDao)
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
         val joinedChannels: StateFlow<List<JoinedChannelRow>> =
             buffer

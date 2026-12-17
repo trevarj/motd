@@ -4510,6 +4510,163 @@ class IrcClientTest {
             assertEquals("WEBPUSH REGISTER", (error as IrcTimeoutException).label)
         }
 
+    @Test
+    fun serviceReviewAfterRejoinUsesLabeledNamesAndHonorsLaterDeop() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft, caps = "$fullLs draft/no-implicit-names")
+            val channel = "#lantern-fixture"
+            ft.feed(":srv 004 motd srv ergo-2.17.0 ai o")
+            ft.feed(":srv 005 motd CASEMAPPING=ascii CHANTYPES=# PREFIX=(qaohv)~&@%+ :are supported")
+            ft.feed(":srv 900 motd motd!~motd@127.0.0.1 river :Logged in")
+            ft.feed(":motd!~motd@127.0.0.1 JOIN $channel river :Motd")
+            runCurrent()
+            val identity = checkNotNull(client.serviceIdentity.value)
+            assertTrue(client.hasCap("draft/no-implicit-names"))
+            assertTrue(channel in client.joinedChannels.value)
+            assertNull(client.selfChannelModes.value[channel])
+
+            suspend fun respond(
+                target: String,
+                during: String? = null,
+            ): Boolean? {
+                val query = async { client.serviceOperator(identity, channel) { true } }
+                runCurrent()
+                val message = IrcMessage.parse(ft.sent.last())
+                assertEquals("NAMES", message.command)
+                assertEquals(listOf(channel), message.params)
+                val label = checkNotNull(message.tags["label"])
+                ft.feed("@label=$label :srv BATCH +1 labeled-response")
+                ft.feed("@batch=1 :srv 353 motd = $target :+someone!u@host @MOTD!~motd@127.0.0.1")
+                if (during != null) ft.feed(during)
+                ft.feed("@batch=1 :srv 366 motd $target :End of NAMES list")
+                runCurrent()
+                assertFalse(query.isCompleted)
+                ft.feed(":srv BATCH -1")
+                return query.await()
+            }
+            assertNull(respond("#another"))
+            assertNull(client.selfChannelModes.value[channel])
+            assertEquals(true, respond("#Lantern-fixture"))
+            assertEquals(setOf('o'), client.selfChannelModes.value[channel])
+            ft.feed(":srv MODE $channel -o motd")
+            runCurrent()
+            assertEquals(emptySet<Char>(), client.selfChannelModes.value[channel])
+            assertNull(respond(channel, during = ":srv MODE $channel -o MOTD"))
+            assertEquals(emptySet<Char>(), client.selfChannelModes.value[channel])
+            val before = ft.sent.size
+            ft.feed(":motd!~motd@127.0.0.1 PART $channel")
+            runCurrent()
+            assertNull(client.serviceOperator(identity, channel) { true })
+            assertEquals(before, ft.sent.size)
+        }
+
+    @Test
+    fun servicePreWelcomeSaslMustCompleteOnTheWelcomingSocket() {
+        val wire = ServiceExchange()
+
+        fun feed(line: String) =
+            wire.receive(
+                IrcMessage.parse(line),
+                "motd",
+                io.github.trevarj.motd.irc.proto
+                    .IrcIdentityRules(),
+            )
+
+        fun welcome() {
+            feed(":ergo.local 001 motd :Welcome")
+            feed(":ergo.local 004 motd ergo.local ergo-2.17.0 ai o")
+        }
+        feed(":ergo.local 900 * * river :Logged in")
+        feed(":ergo.local 903 * :Authentication successful")
+        welcome()
+        assertEquals("river", wire.identity.value?.account)
+        wire.reset()
+        feed(":other 900 * * other :Logged in")
+        feed(":other 903 * :Authentication successful")
+        welcome()
+        assertNull(wire.identity.value?.account)
+        feed(":ergo.local 900 * * river :Logged in")
+        feed(":ergo.local 903 * :Authentication successful")
+        assertNull(wire.identity.value?.account)
+        feed("@batch=replay :ChanServ!someone@example NOTICE motd :Not evidence")
+        assertEquals("ergo.local", wire.identity.value?.server)
+        feed(":ChanServ!someone@example NOTICE motd :Untrusted service")
+        assertNull(wire.identity.value)
+    }
+
+    @Test
+    fun guidedServiceRequiresFreshPrivateReplyFromExactMaskAndSocket() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft)
+            ft.feed(":srv 004 motd srv ergo-2.17.0 ai o")
+            ft.feed(":srv 900 motd motd!u@host river :Logged in")
+            runCurrent()
+            val owner = checkNotNull(client.serviceIdentity.value)
+            assertEquals("river", owner.account)
+
+            suspend fun status(live: Boolean) = client.requestService(owner, ServiceNetwork.ERGO, IrcService.CHANNEL, "INFO #Chat") { live }
+            val before = ft.sent.size
+            assertNull(status(false))
+            assertEquals(before, ft.sent.size)
+            val reply = async { status(true) }
+            runCurrent()
+            val request = IrcMessage.parse(ft.sent.last())
+            assertEquals("CHANSERV", request.command)
+            assertEquals(listOf("INFO", "#Chat"), request.params)
+            val label = checkNotNull(request.tags["label"])
+            val sender = "ChanServ!ChanServ@localhost"
+            val body = "Channel #chat is registered"
+            ft.feed("@label=$label :ChanServ!bot@localhost NOTICE motd :$body")
+            ft.feed("@label=$label :$sender NOTICE other :$body")
+            ft.feed("@label=$label :$sender PRIVMSG #Chat :$body")
+            ft.feed("@label=$label;batch=replay :$sender NOTICE motd :$body")
+            ft.feed("@label=wrong :$sender NOTICE motd :$body")
+            ft.feed("@label=$label;draft/chathistory-context :$sender NOTICE motd :$body")
+            ft.feed("@label=$label :motd!u@host PRIVMSG ChanServ :INFO #Chat")
+            ft.feed("@label=$label :srv ACK")
+            ft.feed(":other!u@host 900 motd motd!u@host other :forged")
+            runCurrent()
+            assertFalse(reply.isCompleted)
+            ft.feed("@label=$label :srv BATCH +r labeled-response")
+            ft.feed("@batch=r :$sender NOTICE motd :$body")
+            ft.feed("@batch=r :$sender NOTICE motd :Founder: river")
+            runCurrent()
+            assertFalse(reply.isCompleted)
+            ft.feed(":srv BATCH -r")
+            assertEquals(listOf(body, "Founder: river"), reply.await()?.lines)
+            ft.feed(":srv 901 motd motd!u@host :Logged out")
+            ft.feed(":srv 900 motd motd!u@host river :Logged in")
+            runCurrent()
+            val count = ft.sent.size
+            assertNull(status(true))
+            assertEquals(count, ft.sent.size)
+        }
+
+    @Test
+    fun privateServiceCommandsDoNotEnterChatAndAWriteTimeoutIsNeverRetried() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft)
+            ft.feed(":srv 004 motd srv solanum-1.0 ai o")
+            runCurrent()
+            val events = mutableListOf<IrcEvent.ChatMessage>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { client.broadcastEvents.filterIsInstance<IrcEvent.ChatMessage>().toList(events) }
+            val owner = checkNotNull(client.serviceIdentity.value)
+            val result = async { client.requestService(owner, ServiceNetwork.LIBERA, IrcService.MEMO, "SEND sol a private note") { true } }
+            runCurrent()
+            val request = IrcMessage.parse(ft.sent.last())
+            assertEquals("PRIVMSG", request.command)
+            assertEquals(listOf("MemoServ", "SEND sol a private note"), request.params)
+            ft.feed(":motd!u@host PRIVMSG MemoServ :SEND sol a private note")
+            ft.feed(":MemoServ!MemoServ@services.libera.chat NOTICE motd :The memo has been successfully sent to sol.")
+            assertEquals(listOf("The memo has been successfully sent to sol."), result.await()?.lines)
+            assertTrue(events.isEmpty())
+            assertNull(client.requestService(owner, ServiceNetwork.LIBERA, IrcService.CHANNEL, "REGISTER ##test") { true })
+            assertEquals(1, ft.sent.count { "REGISTER ##test" in it })
+        }
+
     // -- helpers --
 
     /** Registers a client through the happy path (no SASL) and returns it in Ready state. */

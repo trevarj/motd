@@ -216,6 +216,21 @@ class RequiredHeadlessE2eTest {
         assertTrue(runBlocking { bootstrap.seams.certTrust().isPinned(bootstrap.args.host, bootstrap.args.port, bootstrap.args.fingerprint) })
         compose.onAllNodesWithTag("cert_trust_dialog", useUnmergedTree = true).assertCountEquals(0)
         milestones.record("onboarding_imported", "root=${root.id} child=${child.id}")
+        val chats = ChatListRobot(compose)
+        val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+        chats.click("chatlist_selection_close")
+        val row = "drawer_network_row_${root.id}"
+        chats.awaitTag(row)
+        compose.onNodeWithTag(row, useUnmergedTree = true).performTouchInput { longClick() }
+        compose.onNodeWithText(resources.getString(R.string.drawer_server_messages)).performClick()
+        chats.click("chat_services_grid")
+        compose.onAllNodesWithTag("chat_composer_field", useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithTag("chat_services_ChanServ", useUnmergedTree = true).assertCountEquals(0)
+        chats.click("chat_services_bouncer")
+        chats.awaitTag("network_settings_bouncer_networks")
+        chats.click("settings_back")
+        chats.awaitTag("chat_services_grid")
+        chats.awaitTagGone("chat_services_menu")
     }
 
     private fun assertProfileFoolFollowsAccount(

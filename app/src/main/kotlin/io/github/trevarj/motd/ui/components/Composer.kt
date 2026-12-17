@@ -551,6 +551,7 @@ fun Composer(
     onCallInvite: (() -> Unit)? = null,
     dictation: ComposerDictationActions? = null,
     voiceInputMode: VoiceInputMode = VoiceInputMode.MESSAGE,
+    leadingAction: (@Composable (restoreEditor: () -> Unit) -> Unit)? = null,
 ) {
     val gestures = remember { VoiceGestureHost() }
     val editorDensity = LocalDensity.current
@@ -1558,6 +1559,7 @@ fun Composer(
         retainedAutocomplete = ComposerAutocompleteContent(panel, canPick)
     }
     val autocompleteOpen = !autocompleteVisibility.isIdle || autocompleteVisibility.currentState
+    val showLeadingAction = leadingAction != null && enabled && !frozen && dock == null && !keyboardOverlay && !autocompleteOpen && !hasAutocomplete
     if (!autocompleteOpen) retainedAutocomplete = null
 
     fun completionKey(event: KeyEvent): Boolean {
@@ -1653,9 +1655,21 @@ fun Composer(
                 motionEnabled = motionEnabled,
             )
         }
+        if (showLeadingAction && leadingAction != null) {
+            Box(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 6.dp)) {
+                val restoreFocus = inputFocused
+                leadingAction {
+                    if (restoreFocus && !inputFocused && canEditDraft()) {
+                        focusRequester.requestFocus()
+                        if (imeVisible) keyboard?.show()
+                    }
+                }
+            }
+        }
         Surface(
             modifier =
                 Modifier
+                    .then(if (showLeadingAction) Modifier.padding(start = 56.dp) else Modifier)
                     .fillMaxWidth()
                     .then(if (dock?.mode == VoiceInputMode.MESSAGE) Modifier.clearAndSetSemantics { }.drawWithContent { } else Modifier)
                     .then(if (floatingPill || dictating) Modifier else Modifier.effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill)),
