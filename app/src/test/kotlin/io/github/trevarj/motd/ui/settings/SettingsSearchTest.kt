@@ -247,6 +247,8 @@ class SettingsSearchTest {
             "dictation" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_DICTATION),
             "TinyASR" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_DICTATION),
             "AI Editing" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_TEXT_TOOLS),
+            "Translation" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_TRANSLATION),
+            "language packs" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_TRANSLATION),
             "local on device" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI),
             "GGUF" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI),
             "Qwen" to SettingsSearchDestination.Page(SettingsSearchPage.AI_LABS, SettingsTarget.AI_MODELS),

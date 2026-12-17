@@ -267,14 +267,14 @@ messages remain intact. Bridge refresh/discovery can rediscover a closed chat.
 
 ## Local AI
 
-In Labs → Local AI, set up Dictation, Voice Transcription and AI Editing separately.
-All are off by default. Download the recommended Whisper or Qwen model, or
+In Labs → Local AI, set up Dictation, Voice Transcription, AI Editing and Translation
+separately. All are off by default. Download the recommended Whisper or Qwen model, or
 import a compatible file, then choose **Use & Enable**. For English-only voice
 messages, choose **English Fast** (TinyASR) instead. It always transcribes in
 English; switch back to Whisper for other languages or automatic detection.
-Explicit model downloads contact Hugging Face or GitHub. Drafts, styles, and
-inference audio are processed locally, not uploaded. Opening a tool never
-downloads weights. Use Manage Models to inspect or remove installed models.
+Explicit model downloads contact Hugging Face, GitHub or Mozilla. Drafts, styles,
+translations and inference audio are processed locally, not uploaded. Opening a
+tool never downloads weights. Use Manage Models or Translation to remove installed models.
 
 Under **Dictation → Model**, choose **English Fast** (TinyASR) for lightweight
 English dictation or **Nemotron 3.5 ASR** for 32 language variants. Nemotron
@@ -328,18 +328,26 @@ With a screen reader, keyboard, or D-pad, activate the microphone to start
 hands-free. When both modes are available, screen readers also offer an action
 to start the other mode.
 
-Dictation is English-only and works offline, even if you use Whisper for voice
-messages. The composer grows a shoulder around the capture controls while the
+Dictation works offline, even if you use Whisper for voice messages. The composer
+grows a shoulder around the capture controls while the
 draft and keyboard stay in place. The trash control replaces the attachment
 button. **Stop dictation** puts the result in your editable draft; **Cancel
 dictation** keeps the original draft. Dictation does not send a message or retain
-a voice recording.
+a voice recording. After dictation, the floating draft tool offers the last
+action you used. Its overflow lists the other enabled tools. Turn off **Show
+Tools After Dictation** in Translation if you prefer the regular composer.
 
 For a nonblank draft, tap the wand in the composer, then choose **Fix**, **Rewrite**,
 or **Translate**. Rewrite includes Formal, Business, Silly, and your saved styles.
-Custom styles and language defaults survive disabling or deleting the model.
-**Read in** and **Write in** set independent defaults; choosing a language for one
-translation does not change either default or start generation.
+Custom styles and the AI Editing model's language defaults survive disabling or
+deleting that model.
+
+Under **Local AI → Translation**, download the Firefox language directions you
+need, then enable Translation separately. Set independent directions for **Incoming
+Messages** and **Drafts**, or turn either off. Picking a different direction in
+chat does not change your defaults. With Firefox packs off, the enabled AI Editing
+model can still translate. **Benchmarks** measures first and repeat translations
+with built-in samples, not your chat history.
 
 Review the original and result before applying. Apply only updates the current
 draft, never sends it, and can be undone. Editing, sending, or changing the room
@@ -349,7 +357,7 @@ facts, including times, counts, and who is assigned an action.
 
 Long-hold an actual message to translate it. In chat, Translate opens one picker
 with compatible installed translation apps, Android's text-processing chooser,
-and On-device AI when the existing local text-tools feature is available.
+and an on-device option when local translation is available.
 External translation requires neither AI Labs nor a model, including in SERVER
 buffers. Selected apps receive only that message's plain text and may send it to
 an online service. Apps labeled **Opens externally** do not return an inline result;

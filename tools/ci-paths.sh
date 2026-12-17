@@ -55,6 +55,10 @@ for path in "${paths[@]}"; do
     app/build.gradle.kts)
       runtime=true; app=true; device=true; debug_lint=true
       ;;
+    ai-translate/*|third_party/ai/leanmt/*|third_party/ai/source.lock)
+      # Source pins are checked by the Android native build for both supported ABIs.
+      runtime=true; app=true; device=true
+      ;;
     test/e2e/*)
       runtime=true; harness=true
       ;;

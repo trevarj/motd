@@ -744,11 +744,12 @@ fun Composer(
     val expandAvailable = ircFormattingEnabled && (hasDraftText || expanded)
     val toolbarHasActions =
         onCallInvite != null || showEmojiTool || formattingToolsVisible || ircFormattingEnabled && onUploadDraft != null ||
-            attachmentInToolbar || relocatedTools && (onAi != null || expandAvailable)
+            attachmentInToolbar || onAi != null || relocatedTools && expandAvailable
     val showToolsButton =
         when (composerStyle) {
             ComposerStyle.COMFORTABLE -> {
-                onCallInvite != null || attachmentInToolbar || composerToolsAvailable(showEmojiTool, showFormattingTools, ircFormattingEnabled)
+                onCallInvite != null || attachmentInToolbar || onAi != null ||
+                    composerToolsAvailable(showEmojiTool, showFormattingTools, ircFormattingEnabled)
             }
 
             ComposerStyle.LARGE -> {
@@ -1754,7 +1755,7 @@ fun Composer(
                                         }
                                     },
                                 onAttachment = attachmentAction.takeIf { attachmentInToolbar },
-                                onAi = if (relocatedTools) onAi?.let { ai -> { if (canEditDraft()) ai() } } else null,
+                                onAi = onAi?.let { ai -> { if (canEditDraft()) ai() } },
                                 onCallInvite =
                                     onCallInvite?.let { invite ->
                                         {
@@ -2225,6 +2226,15 @@ private fun ComposerToolsToolbar(
                 onClick = attach,
             )
         }
+        onAi?.let { ai ->
+            ToolButton(
+                label = stringResource(R.string.ai_text_tools),
+                description = stringResource(R.string.chat_composer_ai_help),
+                icon = Icons.Filled.AutoFixHigh,
+                tag = "chat_composer_toolbar_ai",
+                onClick = ai,
+            )
+        }
         if (showFormatting) {
             FormatButton(
                 IrcTextStyle.BOLD,
@@ -2280,15 +2290,6 @@ private fun ComposerToolsToolbar(
             ) {
                 currentSelection.value?.let { onClear(currentDocument.value, it) }
             }
-        }
-        onAi?.let { ai ->
-            ToolButton(
-                label = stringResource(R.string.ai_text_tools),
-                description = stringResource(R.string.chat_composer_ai_help),
-                icon = Icons.Filled.AutoFixHigh,
-                tag = "chat_composer_ai",
-                onClick = ai,
-            )
         }
         onToggleExpanded?.let { toggle ->
             ToolButton(

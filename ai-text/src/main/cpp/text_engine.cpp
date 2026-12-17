@@ -395,8 +395,6 @@ Result Engine::transform(const Request& request, Cancellation& cancellation) {
 #ifdef MOTD_HOST_SMOKE
         abort.stage = Cancellation::Stage::Decode;
         const int cap = state->cap;
-#elif defined(MOTD_MODEL_EVAL)
-        const int cap = 96;
 #else
         const int cap = output_limit;
 #endif

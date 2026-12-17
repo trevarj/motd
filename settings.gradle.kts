@@ -21,4 +21,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "motd"
-include(":irc", ":ai-whisper", ":ai-nemotron", ":ai-text", ":app", ":benchmark")
+include(":irc", ":ai-whisper", ":ai-nemotron", ":ai-text", ":ai-translate", ":app", ":benchmark")

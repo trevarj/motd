@@ -151,7 +151,7 @@ The external fdroiddata recipe must add `third_party/llama.cpp/source/models`
 to `rm`; this repository documentation does not apply that remote change.
 The libbox `build` step runs after scanning and source-tarball creation and
 regenerates its AAR from recursively initialized submodules and F-Droid's pinned
-Go toolchain. Gradle builds Whisper, tinyasr, Nemotron and text libraries from source,
+Go toolchain. Gradle builds Whisper, tinyasr, Nemotron, text and compact translation libraries from source,
 and the `preassemble` task asserts the exact native packaging contracts.
 
 The separate `:ai-nemotron` library statically links the vendored transcribe.cpp
@@ -166,6 +166,13 @@ against `TRANSCRIBE_SOURCE_SHA256`. From the extracted root retain `LICENSE`,
 `ggml/src/` and its `ggml-cpu/` subtree. GGML already includes upstream's
 patches; do not apply them again. CMake and release packaging check this
 source subset against `TRANSCRIBE_CPU_TREE_SHA256`.
+
+The separate `:ai-translate` library statically links the vendored Leanmt CPU
+runtime, SentencePiece, Ruy and cpuinfo into `libmotd_translate.so` for the
+same Android ABIs. The checked-in CPU sources are verified against
+`LEANMT_CPU_TREE_SHA256` in `third_party/ai/source.lock` and are built offline
+with the same pinned CMake and NDK. No additional F-Droid `srclibs`, scanner
+exclusions, model packs, or binary dependencies are needed.
 
 Before the offline build, the external recipe must provision the Rust version
 pinned as `TINYASR_RUST_VERSION` in `third_party/ai/source.lock`, including the

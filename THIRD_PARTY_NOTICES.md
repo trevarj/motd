@@ -130,6 +130,28 @@ Weights are not bundled in the app or corresponding-source archive.
 Model identity and native/toolchain pins are recorded in
 [`third_party/ai/source.lock`](third_party/ai/source.lock).
 
+## Offline compact translation
+
+`:ai-translate` statically links [Versta.Leanmt](https://github.com/FricoRico/Versta.Leanmt/tree/3d068999b6b0451244e0fcd4f22d6c45966ef5ed),
+an Android fork of slimt by Jerin Philip and George Tom with contributions
+from David Ventura. Leanmt is GPL-2.0-or-later; its upstream credits and the
+MPL-2.0 terms for inherited Bergamot/Marian portions are in
+[`third_party/ai/leanmt`](third_party/ai/leanmt). The source also contains
+SentencePiece and Ruy (Apache-2.0), cpuinfo and clog (BSD-2-Clause),
+and SentencePiece's bundled `absl`, Darts, esaxx and protobuf-lite licenses.
+The complete pinned CPU source and modifications are included in the AI
+corresponding-source archive.
+
+The optional [Mozilla Firefox Translations](https://mozilla.github.io/translations/firefox-models/)
+INT8 packs are [MPL-2.0](third_party/ai/leanmt/LICENSE.MPL-2.0) works from
+Mozilla and the Firefox Translations project. MOTD obtains the original
+model weights, vocabulary files, and lexical shortlists directly from
+Mozilla Remote Settings, checking the byte count and SHA-256 for each file.
+Packs are downloaded only on request, and are not included in the APK or
+the AI corresponding-source archive. Mozilla publishes the
+[training pipeline and model registry](https://github.com/mozilla/translations)
+separately.
+
 ## QR encoding: ZXing
 
 QR invitation generation and decoding use

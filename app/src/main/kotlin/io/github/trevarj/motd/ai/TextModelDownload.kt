@@ -132,19 +132,29 @@ private inline fun <T> gzipRead(read: () -> T): T =
 internal fun openModelDownload(
     url: String,
     cancellationSignal: CancellationSignal = CancellationSignal(),
+    mozillaAttachment: Boolean = false,
     onHop: (String) -> Unit = {},
 ): InputStream {
-    val pinnedRaw = AiEnglishFastArtifact.Pinned.parts.any { it.url == url }
+    val pinnedRaw = !mozillaAttachment && AiEnglishFastArtifact.Pinned.parts.any { it.url == url }
     var next = url
     try {
         repeat(6) { hop ->
             val uri = URI(next)
             val host = uri.host?.lowercase() ?: throw AiLabsException(AiLabsFailureKind.NETWORK)
             val trustedHost =
-                if (pinnedRaw) {
-                    host == "raw.githubusercontent.com" && next == url
-                } else {
-                    host == "huggingface.co" || host.endsWith(".huggingface.co") || host.endsWith(".hf.co")
+                when {
+                    mozillaAttachment -> {
+                        host == "firefox-settings-attachments.cdn.mozilla.net" && next == url &&
+                            uri.rawPath.startsWith("/main-workspace/translations-models/")
+                    }
+
+                    pinnedRaw -> {
+                        host == "raw.githubusercontent.com" && next == url
+                    }
+
+                    else -> {
+                        host == "huggingface.co" || host.endsWith(".huggingface.co") || host.endsWith(".hf.co")
+                    }
                 }
             if (uri.scheme != "https" || uri.rawUserInfo != null || uri.port !in listOf(-1, 443) || !trustedHost) {
                 throw AiLabsException(AiLabsFailureKind.NETWORK)
@@ -163,7 +173,7 @@ internal fun openModelDownload(
             try {
                 val status = connection.responseCode
                 if (status in listOf(301, 302, 303, 307, 308)) {
-                    if (pinnedRaw || hop == 5) throw AiLabsException(AiLabsFailureKind.NETWORK)
+                    if (mozillaAttachment || pinnedRaw || hop == 5) throw AiLabsException(AiLabsFailureKind.NETWORK)
                     val location = connection.getHeaderField("Location") ?: throw AiLabsException(AiLabsFailureKind.NETWORK)
                     next = uri.resolve(location).toString()
                     connection.disconnect()
@@ -176,10 +186,10 @@ internal fun openModelDownload(
                             ?.lowercase()
                     val acceptedMime =
                         mime == null || mime == "application/octet-stream" || mime == "binary/octet-stream" ||
-                            if (pinnedRaw) {
-                                mime == "application/gzip" || mime == "application/x-gzip"
-                            } else {
-                                mime == "application/gguf" || mime == "application/x-gguf"
+                            when {
+                                mozillaAttachment -> mime == "text/plain" && uri.rawPath.endsWith(".spm")
+                                pinnedRaw -> mime == "application/gzip" || mime == "application/x-gzip"
+                                else -> mime == "application/gguf" || mime == "application/x-gguf"
                             }
                     if (!acceptedMime) {
                         throw AiLabsException(AiLabsFailureKind.NETWORK)

@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -47,16 +48,12 @@ import io.github.trevarj.motd.ai.AiCustomStyle
 import io.github.trevarj.motd.ai.AiFeature
 import io.github.trevarj.motd.ai.AiModelFormat
 import io.github.trevarj.motd.ai.AiModelRecord
-import io.github.trevarj.motd.ai.AiTranslationTarget
 import io.github.trevarj.motd.ai.TranscriptionSettings
 import io.github.trevarj.motd.ai.WHISPER_LANGUAGE_CODES
 import io.github.trevarj.motd.ai.WhisperCatalogModel
 import io.github.trevarj.motd.ai.nemotron.nemotronLocales
 import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.ui.ai.AiCustomStylesSheet
-import io.github.trevarj.motd.ui.ai.AiTranslationTargetPicker
-import io.github.trevarj.motd.ui.ai.deviceTranslationTarget
-import io.github.trevarj.motd.ui.ai.displayName
 import io.github.trevarj.motd.ui.components.AudioTranscriptionMark
 import io.github.trevarj.motd.ui.components.ComposerMicGlyph
 import io.github.trevarj.motd.ui.nav.SettingsTarget
@@ -95,6 +92,29 @@ fun AiLabsScreen(
         return
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var openedTranslation by rememberSaveable { mutableStateOf(false) }
+    if (openedTranslation || target == SettingsTarget.AI_TRANSLATION) {
+        fun back() {
+            if (openedTranslation) {
+                viewModel.dismissStatus()
+                openedTranslation = false
+            } else {
+                onBack()
+            }
+        }
+
+        BackHandler(enabled = openedTranslation, onBack = ::back)
+        TranslationSettingsScreen(
+            onBack = ::back,
+            legacyReadTarget = state.readTranslationTarget,
+            legacyWriteTarget = state.writeTranslationTarget,
+            onLegacyTarget = viewModel::setTranslationTarget,
+            legacyStatus = state.status,
+            onDismissLegacyStatus = viewModel::dismissStatus,
+            target = target,
+        )
+        return
+    }
     AiLabsContent(
         state = state,
         onBack = onBack,
@@ -115,7 +135,10 @@ fun AiLabsScreen(
         target = target,
         onUpsertCustomStyle = viewModel::upsertCustomStyle,
         onDeleteCustomStyle = viewModel::deleteCustomStyle,
-        onTranslationTarget = viewModel::setTranslationTarget,
+        onOpenTranslation = {
+            viewModel.dismissStatus()
+            openedTranslation = true
+        },
     )
 }
 
@@ -140,7 +163,7 @@ internal fun AiLabsContent(
     target: SettingsTarget? = null,
     onUpsertCustomStyle: (AiCustomStyle) -> Unit = {},
     onDeleteCustomStyle: (String) -> Unit = {},
-    onTranslationTarget: (AiTranslationTarget, Boolean) -> Unit = { _, _ -> },
+    onOpenTranslation: () -> Unit = {},
 ) {
     var importFeature by rememberSaveable { mutableStateOf<AiFeature?>(null) }
     val picker =
@@ -240,6 +263,15 @@ internal fun AiLabsContent(
         if (current == null) {
             SettingsGroup {
                 SettingsNavigationRow(
+                    title = stringResource(R.string.ai_translation_settings_title),
+                    summary = stringResource(R.string.ai_translation_settings_summary),
+                    icon = Icons.Outlined.Translate,
+                    modifier = Modifier.testTag("ai_translation_settings"),
+                    onClick = onOpenTranslation,
+                )
+            }
+            SettingsGroup {
+                SettingsNavigationRow(
                     title = stringResource(R.string.ai_model_library),
                     summary =
                         stringResource(
@@ -275,7 +307,7 @@ internal fun AiLabsContent(
             when (current) {
                 AiFeature.DICTATION -> Unit
                 AiFeature.TRANSCRIPTION -> SavedTranscripts(state, onCacheTranscripts, onClearCaches)
-                AiFeature.TEXT_TOOLS -> EditingPreferences(state, onDismissStatus, onUpsertCustomStyle, onDeleteCustomStyle, onTranslationTarget)
+                AiFeature.TEXT_TOOLS -> EditingPreferences(state, onDismissStatus, onUpsertCustomStyle, onDeleteCustomStyle)
             }
         }
     }
@@ -416,14 +448,8 @@ private fun EditingPreferences(
     onDismissStatus: () -> Unit,
     onUpsertCustomStyle: (AiCustomStyle) -> Unit,
     onDeleteCustomStyle: (String) -> Unit,
-    onTranslationTarget: (AiTranslationTarget, Boolean) -> Unit,
 ) {
     var managingStyles by rememberSaveable { mutableStateOf(false) }
-    var pickingForDraft by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val locale = LocalLocale.current.platformLocale
-    val deviceTarget = deviceTranslationTarget()
-    val readTarget = state.readTranslationTarget ?: deviceTarget
-    val writeTarget = state.writeTranslationTarget ?: deviceTarget
     SettingsGroup(title = stringResource(R.string.ai_writing), modifier = Modifier.testTag("ai_writing")) {
         SettingsNavigationRow(
             title = stringResource(R.string.ai_text_custom_styles),
@@ -434,29 +460,6 @@ private fun EditingPreferences(
                 managingStyles = true
             },
         )
-    }
-    SettingsGroup(title = stringResource(R.string.chat_translation_label), modifier = Modifier.testTag("ai_translation")) {
-        SettingsNavigationRow(
-            title = stringResource(R.string.ai_read_in),
-            summary = stringResource(R.string.ai_read_in_summary),
-            value = readTarget.displayName(locale),
-            modifier = Modifier.testTag("ai_read_translation_target"),
-            onClick = { pickingForDraft = false },
-        )
-        SettingsDivider()
-        SettingsNavigationRow(
-            title = stringResource(R.string.ai_write_in),
-            summary = stringResource(R.string.ai_write_in_summary),
-            value = writeTarget.displayName(locale),
-            modifier = Modifier.testTag("ai_write_translation_target"),
-            onClick = { pickingForDraft = true },
-        )
-    }
-    pickingForDraft?.let { forDraft ->
-        AiTranslationTargetPicker(if (forDraft) writeTarget else readTarget, {
-            onTranslationTarget(it, forDraft)
-            pickingForDraft = null
-        }, { pickingForDraft = null })
     }
     if (managingStyles) {
         AiCustomStylesSheet(

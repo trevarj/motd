@@ -1,0 +1,14 @@
+{
+  "es-en": {"version": "2.0", "assets": [
+    ["model.esen.intgemm.alphas.bin", 31561787, "4aed7734152ae0045d1a69ae49c86cfda18f53c61f90e95e1d1de1c7c7c3b033", "d7256ea9-7731-4f15-866c-62998eef93b9.bin"],
+    ["vocab.esen.spm", 816054, "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad", "8695cc3d-7897-4c29-808b-bc983a93d1cd.spm"],
+    ["lex.50.50.esen.s2t.bin", 4636248, "e2610211d3b9577d012638fe7e7e74ed7b4b708ce96b9e792e67c282a6492daa", "a55a9cf2-8a8c-4942-a528-91e93d081746.bin"]]},
+  "en-es": {"version": "2.1", "assets": [
+    ["model.enes.intgemm.alphas.bin", 31561787, "3b1c399511c01c84c36fae5c0524df44096288efdc8236e182b5c97d7ad2244c", "a4ba0e94-16de-4058-9a44-5bbbbb3c8640.bin"],
+    ["vocab.enes.spm", 816054, "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad", "170634fd-511a-4a28-b723-0a1025c67feb.spm"],
+    ["lex.50.50.enes.s2t.bin", 4198436, "7d51237c0a07027dcd61643cfbbb0f8c48597d19907ef53d2cae9d6bec2cf25c", "1834a61e-0331-4c4a-bbc0-dda02afa8188.bin"]]},
+  "ar-en": {"version": "2.2", "assets": [
+    ["model.aren.intgemm.alphas.bin", 31561787, "7b7af0282dc5f4d8805b9a298c2fa828967e3f09ca10f1942ebeea0b2cfc12fa", "d66f948a-452f-45d4-adc1-e9cb9acb8766.bin"],
+    ["vocab.aren.spm", 860035, "51b4ee3f828d10015464523d0b4f5a6c086b0b2a9bde716a581001cf6c260366", "2dc6ab68-1f3e-4149-9c7c-d3dc1e6f70c3.spm"],
+    ["lex.50.50.aren.s2t.bin", 4627200, "4b45f14dbea40d368093a13563fc1ca48457ee70c1291c82b206f3baff210081", "856e509e-56c6-4b05-ab20-acd66650eaf0.bin"]]}
+}

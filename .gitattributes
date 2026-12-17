@@ -4,3 +4,4 @@ third_party/ai/transcribe/ggml/src/ggml-cpu/tiled/tiled-kernel.cpp whitespace=-b
 third_party/ai/transcribe/ggml/src/ggml-cpu/tiled/tiled-kernel.h whitespace=-blank-at-eof
 third_party/ai/transcribe/ggml/src/ggml-cpu/unary-ops.cpp whitespace=-blank-at-eof
 third_party/ai/transcribe/patches/ggml/*.patch whitespace=-blank-at-eol,-blank-at-eof
+third_party/ai/leanmt/** -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab

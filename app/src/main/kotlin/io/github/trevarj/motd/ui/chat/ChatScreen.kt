@@ -219,7 +219,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.filter
 import io.github.trevarj.motd.R
-import io.github.trevarj.motd.ai.AiFeature
+import io.github.trevarj.motd.ai.text.TextOperation
 import io.github.trevarj.motd.attachment.AttachmentBackend
 import io.github.trevarj.motd.attachment.UploadRecord
 import io.github.trevarj.motd.attachment.advertisedSojuFileHostUrl
@@ -628,6 +628,16 @@ internal fun ChatScreen(
     val voiceInputMode by voiceViewModel.lastInputMode.collectAsStateWithLifecycle()
     val aiTextState by aiTextViewModel.state.collectAsStateWithLifecycle()
     val aiLabsState by aiTextViewModel.labsState.collectAsStateWithLifecycle()
+    val translationSettings by aiTextViewModel.translationState.collectAsStateWithLifecycle()
+    val translationAvailable by aiTextViewModel.translationAvailable.collectAsStateWithLifecycle()
+    val draftTranslationAvailable by aiTextViewModel.draftTranslationAvailable.collectAsStateWithLifecycle()
+    val aiTextEnabled by aiTextViewModel.editingAvailable.collectAsStateWithLifecycle()
+
+    fun openAiComposer(operation: TextOperation? = null) {
+        val snapshot = viewModel.beginAiDraftTransform()
+        if (snapshot != null) aiTextViewModel.openComposer(snapshot, operation) else aiTextViewModel.showDraftUnavailable()
+    }
+
     var managingAiStyles by remember { mutableStateOf(false) }
     LaunchedEffect(aiTextState) {
         if (aiTextState !is AiTextUiState.Choosing) managingAiStyles = false
@@ -1018,6 +1028,22 @@ internal fun ChatScreen(
                 cancel = dictationViewModel::cancel,
                 consumeResult = dictationViewModel::consumeResult,
                 lastVoiceInputMode = voiceInputMode,
+                draftTools =
+                    DictationDraftToolSettings(
+                        translationEnabled = draftTranslationAvailable,
+                        showAfterDictation = translationSettings.showToolsAfterDictation,
+                        lastUsed = DictationDraftTool.entries.firstOrNull { it.name == translationSettings.lastDraftTool },
+                        onToolUsed = { aiTextViewModel.rememberDraftTool(it.name) },
+                        onOpenTool = { tool ->
+                            openAiComposer(
+                                when (tool) {
+                                    DictationDraftTool.Translate -> TextOperation.TRANSLATE
+                                    DictationDraftTool.Fix -> TextOperation.CORRECT
+                                    DictationDraftTool.Rewrite -> TextOperation.FORMAL
+                                },
+                            )
+                        },
+                    ),
                 onSwitchToVoiceRecording = {
                     voiceSwitchScope.launch {
                         dictationViewModel.awaitCaptureRelease()
@@ -1049,9 +1075,9 @@ internal fun ChatScreen(
         scheduledComposer = scheduledComposer,
         snackbarHostState = snackbarHostState,
         aiTextState = aiTextState,
-        aiTextEnabled = AiFeature.TEXT_TOOLS in aiLabsState.enabledFeatures,
+        aiTextEnabled = aiTextEnabled,
         onTranslateMessage =
-            if (AiFeature.TEXT_TOOLS in aiLabsState.enabledFeatures) {
+            if (translationAvailable) {
                 { message -> aiTextViewModel.openStoredMessage(message.bufferId, message.id) }
             } else {
                 null
@@ -1070,10 +1096,7 @@ internal fun ChatScreen(
         onForwardIncludeSenderChanged = viewModel::setForwardIncludeSender,
         onConfirmForward = viewModel::confirmForward,
         onDismissForward = viewModel::dismissForward,
-        onAiComposer = {
-            val snapshot = viewModel.beginAiDraftTransform()
-            if (snapshot != null) aiTextViewModel.openComposer(snapshot) else aiTextViewModel.showDraftUnavailable()
-        },
+        onAiComposer = { openAiComposer() },
         onDraftChanged = viewModel::saveDraft,
         directShareReview = directShareReview,
         stageDirectShareForSend = viewModel::stageDirectShareForSend,
@@ -1162,10 +1185,11 @@ internal fun ChatScreen(
             )
         }
     }
+    val aiComposerSource = aiTextState.source() is AiTextSource.Composer
     AiTextSheet(
         state = aiTextState,
         styles = aiLabsState.customStyles,
-        target = if (aiTextState.source() is AiTextSource.Composer) aiLabsState.writeTranslationTarget else aiLabsState.readTranslationTarget,
+        target = if (aiComposerSource) aiLabsState.writeTranslationTarget else aiLabsState.readTranslationTarget,
         onGenerate = aiTextViewModel::generate,
         onChange = aiTextViewModel::changeAction,
         onDismiss = {
@@ -1175,11 +1199,14 @@ internal fun ChatScreen(
         onOpenSetup = onOpenAiSetup,
         onManageStyles = { managingAiStyles = true },
         onApply =
-            if (aiTextState.source() is AiTextSource.Composer) {
+            if (aiComposerSource) {
                 { aiTextViewModel.applyComposerResult(viewModel::applyAiDraftTransform) }
             } else {
                 null
             },
+        editingAvailable = aiTextEnabled,
+        translationAvailable = if (aiComposerSource) draftTranslationAvailable else translationAvailable,
+        translationSettings = translationSettings,
     )
     if (managingAiStyles && aiTextState is AiTextUiState.Choosing) {
         AiCustomStylesSheet(
@@ -5131,6 +5158,8 @@ internal fun ChatContent(
                                             showAutocomplete = true
                                         }
                                     }
+                                    val draftToolSettings = dictation?.draftTools
+                                    val primaryDraftTool = draftToolSettings?.primary(aiTextEnabled).takeIf { controlsAvailable }
                                     val dictationProjection =
                                         if (dictation != null && temporaryShare == null) {
                                             val conversation = buffer?.type == BufferType.CHANNEL || buffer?.type == BufferType.QUERY
@@ -5142,6 +5171,8 @@ internal fun ChatContent(
                                                     ordinaryChatOrVoiceRecording && !callInviteOpen && composerEnabled && composerDraft.hydrated &&
                                                         conversation,
                                                 snackbar = snackbarHostState,
+                                                replyToId = composerReply?.id,
+                                                offerDraftTools = primaryDraftTool != null,
                                                 onSwitchToVoiceRecording = dictation.onSwitchToVoiceRecording.takeIf { voiceEnabled },
                                                 onCommit = {
                                                     composerText = it
@@ -5242,6 +5273,16 @@ internal fun ChatContent(
                                                 ?.let { UploadedImageDraftCard(it) }
                                         }
                                     }
+                                    val showDraftTools = dictationProjection?.showDraftTools == true
+                                    if (showDraftTools && primaryDraftTool != null && draftToolSettings != null && dictationProjection != null) {
+                                        DictationDraftTools(
+                                            primary = primaryDraftTool,
+                                            settings = draftToolSettings,
+                                            textToolsEnabled = aiTextEnabled,
+                                            onDismiss = dictationProjection.dismissDraftTools,
+                                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                                        )
+                                    }
                                     Composer(
                                         value = composerText,
                                         leadingAction =
@@ -5251,12 +5292,17 @@ internal fun ChatContent(
                                                 null
                                             },
                                         dictation = dictationProjection?.actions,
-                                        onAi = if (aiTextEnabled && !captureActive && plainIrcText(composerText.text).isNotBlank()) onAiComposer else null,
+                                        onAi =
+                                            onAiComposer.takeIf {
+                                                (aiTextEnabled || draftToolSettings?.translationEnabled == true) && !captureActive &&
+                                                    !showDraftTools && plainIrcText(composerText.text).isNotBlank()
+                                            },
                                         onValueChange = valueChange@{
                                             if (captureActive) return@valueChange
                                             val previousText = composerText.text
                                             composerText = it
                                             if (it.text != previousText) {
+                                                dictationProjection?.dismissDraftTools?.invoke()
                                                 onDraftChanged(it.text)
                                                 if (it.text.isNotBlank()) {
                                                     onTyping(true)
@@ -5269,6 +5315,7 @@ internal fun ChatContent(
                                             if (captureActive) return@send
                                             val text = composerText.text
                                             if (plainIrcText(text).isNotBlank() && !isEbooksSearchOnly(text)) {
+                                                dictationProjection?.dismissDraftTools?.invoke()
                                                 if (isLongDraft(text) && !isPhotoAlbumDraft(text)) {
                                                     AutoFollowTrace.record("long_draft_prompt_open", traceBufferId, traceSessionId)
                                                     longDraftPrompt = true
@@ -5373,8 +5420,14 @@ internal fun ChatContent(
                                                 (composerText.text.isBlank() || dictationProjection?.actions != null),
                                         voiceInputMode = dictation?.lastVoiceInputMode ?: VoiceInputMode.MESSAGE,
                                         voiceRecording = voiceState.recording,
-                                        onVoiceHoldStart = onVoiceHoldStart,
-                                        onVoiceAccessibilityStart = onVoiceAccessibilityStart,
+                                        onVoiceHoldStart = {
+                                            dictationProjection?.dismissDraftTools?.invoke()
+                                            onVoiceHoldStart()
+                                        },
+                                        onVoiceAccessibilityStart = {
+                                            dictationProjection?.dismissDraftTools?.invoke()
+                                            onVoiceAccessibilityStart()
+                                        },
                                         onVoiceHoldStop = onVoiceHoldStop,
                                         onVoiceHoldCancel = onVoiceHoldCancel,
                                         onVoiceLock = onVoiceLock,
@@ -5383,6 +5436,7 @@ internal fun ChatContent(
                                         completionSource = remember(traceBufferId, memberNicks, recentSpeakers, nickNormalizer, isChannelBuffer) { Any() },
                                         onAutocompletePick = {
                                             if (!captureActive) {
+                                                if (it.text != composerText.text) dictationProjection?.dismissDraftTools?.invoke()
                                                 composerText = it
                                                 onDraftChanged(it.text)
                                             }

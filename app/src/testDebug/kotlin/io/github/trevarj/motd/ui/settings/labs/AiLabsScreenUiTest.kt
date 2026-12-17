@@ -147,6 +147,8 @@ class AiLabsScreenUiTest {
             )
         var repository by mutableStateOf(createRepository())
         var library by mutableStateOf(false)
+        var translation by mutableStateOf(false)
+        var editing by mutableStateOf(true)
         compose.setContent {
             val raw by repository.state.collectAsState()
             MotdTheme {
@@ -160,6 +162,19 @@ class AiLabsScreenUiTest {
                         onCancelSetup = { error("Unexpected transcription setup") },
                         onAssignModel = { _, _, _ -> error("Unexpected transcription setup") },
                     )
+                } else if (translation) {
+                    TranslationSettingsContent(
+                        state = TranslationSettingsUiState(),
+                        packs = emptyList(),
+                        supported = false,
+                        onBack = { translation = false },
+                        onAction = {},
+                        legacyDefaults = {
+                            QwenTranslationDefaults(raw.readTranslationTarget, raw.writeTranslationTarget) { target, forDraft ->
+                                runBlocking { repository.setTranslationTarget(target, forDraft).getOrThrow() }
+                            }
+                        },
+                    )
                 } else {
                     AiLabsContent(
                         deriveAiLabsUiState(raw, null, false),
@@ -172,10 +187,10 @@ class AiLabsScreenUiTest {
                         onReviewEnglishFast = { error("Unexpected transcription setup") },
                         onLoadWhisperCatalog = { error("Not a voice chooser") },
                         onReviewWhisper = { error("Unexpected download") },
-                        target = SettingsTarget.AI_TEXT_TOOLS,
+                        target = SettingsTarget.AI_TEXT_TOOLS.takeIf { editing },
                         onUpsertCustomStyle = { runBlocking { repository.upsertCustomStyle(it).getOrThrow() } },
                         onDeleteCustomStyle = { runBlocking { repository.deleteCustomStyle(it).getOrThrow() } },
-                        onTranslationTarget = { target, forDraft -> runBlocking { repository.setTranslationTarget(target, forDraft).getOrThrow() } },
+                        onOpenTranslation = { translation = true },
                     )
                 }
             }
@@ -194,9 +209,8 @@ class AiLabsScreenUiTest {
             compose.onNodeWithTag("ai_text_tools_use_and_enable", useUnmergedTree = true).assertExists()
             compose.onNodeWithTag("ai_text_tools_model_cancel").performScrollTo().performClick()
             compose.onNode(hasTestTag("ai_manage_styles") and hasAnyAncestor(hasTestTag("ai_writing")), useUnmergedTree = true).assertExists()
-            for (tag in listOf("ai_read_translation_target", "ai_write_translation_target")) {
-                compose.onNode(hasTestTag(tag) and hasAnyAncestor(hasTestTag("ai_translation")), useUnmergedTree = true).assertExists()
-            }
+            compose.onNodeWithTag("ai_read_translation_target", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag("ai_write_translation_target", useUnmergedTree = true).assertDoesNotExist()
             compose.onNodeWithTag("ai_cache_transcripts_row").assertDoesNotExist()
             compose.onNodeWithTag("ai_text_tools_advanced", useUnmergedTree = true).assertDoesNotExist()
             compose.onNodeWithTag("ai_manage_styles", useUnmergedTree = true).performScrollTo().performClick()
@@ -223,7 +237,11 @@ class AiLabsScreenUiTest {
             compose.runOnIdle { library = true }
             compose.onNodeWithTag("ai_manage_styles", useUnmergedTree = true).assertDoesNotExist()
             compose.onNodeWithTag("ai_write_translation_target", useUnmergedTree = true).assertDoesNotExist()
-            compose.runOnIdle { library = false }
+            compose.runOnIdle {
+                library = false
+                editing = false
+            }
+            compose.onNodeWithTag("ai_translation_settings").performScrollTo().performClick()
             compose.onNodeWithTag("ai_read_translation_target", useUnmergedTree = true).performScrollTo().performClick()
             compose.onNodeWithTag("ai_language_fr").performScrollTo().performClick()
             compose.waitUntil(5_000) {
@@ -261,6 +279,10 @@ class AiLabsScreenUiTest {
                     repository.state.value.enabledFeatures
                         .isEmpty(),
                 )
+            }
+            compose.runOnIdle {
+                translation = false
+                editing = true
             }
             compose.onNodeWithTag("ai_manage_styles", useUnmergedTree = true).performScrollTo().performClick()
             compose.onNodeWithTag("ai_style_delete_$styleId").performClick()

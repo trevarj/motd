@@ -46,6 +46,9 @@ assert_paths "$signed_release" .github/scripts/CheckApkSigningBlocks.java
 assert_paths "$signed_release" .github/actions/setup-native-toolchain/action.yml
 assert_paths "$debug" app/src/debug/AndroidManifest.xml
 assert_paths "$app_build" app/build.gradle.kts
+assert_paths "$production_app" ai-translate/build.gradle.kts
+assert_paths "$production_app" third_party/ai/leanmt/src/Model.cc
+assert_paths "$production_app" third_party/ai/source.lock
 assert_paths "$production_app" app/src/release/AndroidManifest.xml app/libs/libbox.aar third_party/sing-box/source.lock
 assert_paths "$production_irc" irc/src/test/kotlin/ParserTest.kt app/src/main/kotlin/MainActivity.kt
 assert_paths "$all" .github/workflows/ci.yml

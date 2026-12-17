@@ -723,7 +723,7 @@ internal fun MotdNavGraph(
                 SearchScreen(
                     bufferId = route.bufferId,
                     onBack = { navController.popFrom(entry) },
-                    onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
+                    onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TRANSLATION)) },
                     onOpenHit = { bufferId, msgid, time, eventId ->
                         if (navController.currentBackStackEntry == entry) {
                             openRelatedConversation(ChatRoute(bufferId, msgid, time, eventId))
@@ -735,14 +735,14 @@ internal fun MotdNavGraph(
                     nav = navController,
                     entry = entry,
                     bufferId = route.bufferId,
-                    onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
+                    onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TRANSLATION)) },
                 )
             }
         }
         composable<GlobalFeedRoute> {
             GlobalFeedScreen(
                 onBack = { navController.popBackStack() },
-                onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
+                onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TRANSLATION)) },
                 // The search-hit deep-jump path: the canonical row id is identity, the time anchors.
                 onOpenMessage = { bufferId, eventId, time ->
                     openRelatedConversation(ChatRoute(bufferId, jumpToTime = time, jumpToEventId = eventId))
@@ -752,7 +752,7 @@ internal fun MotdNavGraph(
         composable<ActivityRoute> {
             ActivityScreen(
                 onBack = { navController.popBackStack() },
-                onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
+                onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TRANSLATION)) },
                 onOpenMessage = { bufferId, eventId, time ->
                     openRelatedConversation(ChatRoute(bufferId, jumpToTime = time, jumpToEventId = eventId))
                 },
@@ -1002,7 +1002,7 @@ private fun ChatRouteContent(
             onOpenAudioOrigin = { origin -> onOpenChat(ChatRoute(origin.bufferId, origin.msgid, origin.serverTime, origin.eventId)) },
             onOpenChannelList = { navController.navigate(ChannelListRoute(it)) },
             onOpenAccountSetup = { navController.navigate(AccountSetupRoute(it)) },
-            onOpenAiSetup = { navController.navigate(AiLabsRoute(SettingsTarget.AI_TEXT_TOOLS)) },
+            onOpenAiSetup = { navController.navigate(AiLabsRoute()) },
             onOpenNetworkSettings = { navController.navigate(NetworkSettingsRoute(it, NetworkSettingsTarget.TRUSTED_FILE_HOST)) },
             onOpenNetworkTools = { navController.navigate(NetworkToolsRoute(it)) },
         )

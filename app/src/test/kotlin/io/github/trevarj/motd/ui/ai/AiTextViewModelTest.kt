@@ -30,6 +30,10 @@ import io.github.trevarj.motd.ai.text.TextOperation
 import io.github.trevarj.motd.ai.text.TextTermination
 import io.github.trevarj.motd.ai.text.TextTransformRequest
 import io.github.trevarj.motd.ai.text.TextTransformResult
+import io.github.trevarj.motd.ai.translation.PinnedTranslationPack
+import io.github.trevarj.motd.ai.translation.TranslationAsset
+import io.github.trevarj.motd.ai.translation.TranslationDirection
+import io.github.trevarj.motd.ai.translation.TranslationRepository
 import io.github.trevarj.motd.ai.whisper.DictationUpdate
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
@@ -66,6 +70,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.io.InputStream
+import java.security.MessageDigest
 
 @OptIn(ExperimentalCoroutinesApi::class, androidx.paging.ExperimentalPagingApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -121,9 +126,15 @@ class AiTextViewModelTest {
 
     private companion object {
         fun metadata() = AiModelMetadata("qwen35", "Q4_K_M", maximumContextTokens = 4096, textTemplateId = "qwen35-nonthinking-v1")
+
+        val englishToSpanish = TranslationDirection("en", "es")
+        val packBytes = "test-pack".encodeToByteArray()
     }
 
-    private suspend fun TestScope.fixture(): Fixture {
+    private suspend fun TestScope.fixture(
+        download: ByteArray = packBytes,
+        infer: suspend (File, String) -> String = { _, _ -> error("no compact translation") },
+    ): Fixture {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -207,9 +218,22 @@ class AiTextViewModelTest {
                 allocateBytes = { _, _ -> },
             )
         val messages = MessageRepositoryImpl(db.bufferDao(), db.networkIdentityDao(), db, db.reactionDao(), ChatHistoryMediatorFactory { _, _, _ -> error("no paging") }, db.historyGapDao())
-        val vm = AiTextViewModel(repository, coordinator, messages)
+        val asset = TranslationAsset("model.bin", "test.bin", packBytes.size.toLong(), MessageDigest.getInstance("SHA-256").digest(packBytes).toHexString())
+        val translation =
+            TranslationRepository(
+                Store(mutablePreferencesOf()),
+                File(directory, "translation"),
+                coordinator,
+                backgroundScope,
+                supported = true,
+                io = dispatcher,
+                catalog = listOf(PinnedTranslationPack(englishToSpanish, "test", listOf(asset))),
+                open = { _, _ -> download.inputStream() },
+                infer = infer,
+            )
+        val vm = AiTextViewModel(repository, coordinator, messages, translation)
         runCurrent()
-        return Fixture(vm, repository, text, store, db, room, directory)
+        return Fixture(vm, repository, text, store, db, room, directory, translation)
     }
 
     private data class Fixture(
@@ -220,6 +244,7 @@ class AiTextViewModelTest {
         val db: MotdDatabase,
         val room: Long,
         val directory: File,
+        val translation: TranslationRepository,
     ) {
         fun dispose() {
             vm.close()
@@ -237,6 +262,60 @@ class AiTextViewModelTest {
         assertEquals("fr", defaultTranslationTarget(java.util.Locale.CANADA_FRENCH).code)
         assertEquals("en", defaultTranslationTarget(java.util.Locale("cy")).code)
     }
+
+    @Test
+    fun compactDraftTranslationDoesNotNeedEditingAndCannotApplyAfterItsDirectionChanges() =
+        runTest {
+            val f =
+                fixture(infer = { _, text ->
+                    assertEquals("We cannot go.", text)
+                    "No podemos ir."
+                })
+            try {
+                f.repository.setFeatureEnabled(AiFeature.TEXT_TOOLS, false).getOrThrow()
+                f.translation.install(englishToSpanish)
+                assertFalse(f.translation.state.value.enabled)
+                f.translation.setScope(englishToSpanish, forDraft = true)
+                f.translation.setEnabled(true)
+                runCurrent()
+                assertTrue(f.vm.draftTranslationAvailable.value)
+                assertFalse(f.vm.translationAvailable.value)
+                val draft = AiComposerDraftSnapshot(1, f.room, 7, "We cannot go.", null)
+                f.vm.openComposer(draft, TextOperation.TRANSLATE)
+                runCurrent()
+                val preview = f.vm.state.value as AiTextUiState.Result
+                assertEquals("No podemos ir.", preview.result.text)
+                assertTrue(f.text.requests.isEmpty())
+                assertTrue(f.vm.applyComposerResult { snapshot, result -> snapshot == draft && result == "No podemos ir." })
+                f.vm.openComposer(draft, TextOperation.TRANSLATE)
+                runCurrent()
+                f.translation.setScope(null, forDraft = true)
+                f.translation.setScope(englishToSpanish, forDraft = true)
+                assertFalse(f.vm.applyComposerResult { _, _ -> error("stale translation cannot apply") })
+                runCurrent()
+                assertEquals(AiTextUiState.DraftUnavailable, f.vm.state.value)
+            } finally {
+                f.dispose()
+            }
+        }
+
+    @Test
+    fun corruptPackCannotBeEnabledAndLeavesNoPartialFiles() =
+        runTest {
+            val f = fixture(download = "bad-model".encodeToByteArray())
+            try {
+                assertTrue(runCatching { f.translation.install(englishToSpanish) }.isFailure)
+                assertTrue(
+                    f.translation.state.value.installed
+                        .isEmpty(),
+                )
+                assertTrue(runCatching { f.translation.setEnabled(true) }.isFailure)
+                assertFalse(f.translation.state.value.enabled)
+                assertEquals(emptyList<File>(), File(f.directory, "translation").listFiles()?.toList())
+            } finally {
+                f.dispose()
+            }
+        }
 
     @Test
     fun cancelConfigAbaAndNewRequestExcludeLateResults() =

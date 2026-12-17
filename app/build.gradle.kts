@@ -178,6 +178,10 @@ abstract class VerifyAiNativeArtifacts : DefaultTask() {
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val translateAar: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val debugApk: RegularFileProperty
 
     @get:InputFile
@@ -189,6 +193,7 @@ abstract class VerifyAiNativeArtifacts : DefaultTask() {
         AiNativeArtifactVerifier.verifyAar(whisperAar.get().asFile, "ai-whisper debug AAR", setOf("libmotd_whisper.so"))
         AiNativeArtifactVerifier.verifyAar(nemotronAar.get().asFile, "ai-nemotron debug AAR", setOf("libmotd_nemotron.so"))
         AiNativeArtifactVerifier.verifyAar(textAar.get().asFile, "ai-text debug AAR", setOf("libmotd_text.so"))
+        AiNativeArtifactVerifier.verifyAar(translateAar.get().asFile, "ai-translate debug AAR", setOf("libmotd_translate.so"))
         AiNativeArtifactVerifier.verifyApk(debugApk.get().asFile, "app debug APK", "arm64-v8a", rejectLibbox = false)
         AiNativeArtifactVerifier.verifyApk(e2eApk.get().asFile, "app e2e APK", "x86_64", rejectLibbox = true)
     }
@@ -228,6 +233,7 @@ object AiNativeArtifactVerifier {
             listOf(
                 "lib/$abi/libmotd_nemotron.so",
                 "lib/$abi/libmotd_text.so",
+                "lib/$abi/libmotd_translate.so",
                 "lib/$abi/libmotd_whisper.so",
             ).sorted()
         val aiLibraries = entries.filter(::isAiRuntimeLibrary)
@@ -286,6 +292,10 @@ object AiNativeArtifactVerifier {
                             name.startsWith("libwhisper") ||
                             name.startsWith("libtinyasr") ||
                             name.startsWith("libtranscribe") ||
+                            name.startsWith("libleanmt") ||
+                            name.startsWith("libruy") ||
+                            name.startsWith("libcpuinfo") ||
+                            name.startsWith("libsentencepiece") ||
                             name == "libc++_shared.so"
                     )
             }
@@ -333,6 +343,7 @@ object AiNativeArtifactVerifier {
             "pb",
             "pth",
             "safetensors",
+            "spm",
             "tflite",
             "tzf",
             "weights",
@@ -529,6 +540,7 @@ tasks.register<VerifyAiNativeArtifacts>("verifyAiNativeArtifacts") {
         ":ai-whisper:bundleDebugAar",
         ":ai-nemotron:bundleDebugAar",
         ":ai-text:bundleDebugAar",
+        ":ai-translate:bundleDebugAar",
         "assembleDebug",
         "assembleE2e",
     )
@@ -539,6 +551,7 @@ tasks.register<VerifyAiNativeArtifacts>("verifyAiNativeArtifacts") {
     )
     nemotronAar.set(rootProject.layout.projectDirectory.file("ai-nemotron/build/outputs/aar/ai-nemotron-debug.aar"))
     textAar.set(rootProject.layout.projectDirectory.file("ai-text/build/outputs/aar/ai-text-debug.aar"))
+    translateAar.set(rootProject.layout.projectDirectory.file("ai-translate/build/outputs/aar/ai-translate-debug.aar"))
     debugApk.set(layout.buildDirectory.file("outputs/apk/debug/app-debug.apk"))
     e2eApk.set(layout.buildDirectory.file("outputs/apk/e2e/app-e2e.apk"))
 }
@@ -572,6 +585,7 @@ dependencies {
     implementation(project(":ai-whisper"))
     implementation(project(":ai-nemotron"))
     implementation(project(":ai-text"))
+    implementation(project(":ai-translate"))
     debugImplementation(files(libboxAar))
     releaseImplementation(files(libboxAar))
     add("e2eImplementation", files(libboxE2eAar))

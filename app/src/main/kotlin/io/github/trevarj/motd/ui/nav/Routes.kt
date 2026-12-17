@@ -73,6 +73,7 @@ enum class SettingsTarget {
     AI_DICTATION,
     AI_TRANSCRIPTION,
     AI_TEXT_TOOLS,
+    AI_TRANSLATION,
     READ_ALOUD,
     ABOUT,
     THEME,

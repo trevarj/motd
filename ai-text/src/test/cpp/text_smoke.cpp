@@ -1,6 +1,7 @@
 #include "text_engine.h"
 #ifdef MOTD_MODEL_EVAL
 #include "ai-eval.h"
+#include "translation-bench.h"
 #include <algorithm>
 #endif
 #include <cctype>
@@ -267,19 +268,27 @@ void examples(Engine& engine, bool composer_only, bool styles_only) {
 }
 int main(int argc, char** argv) {
 #ifdef MOTD_MODEL_EVAL
-    if (argc != 2 && !(argc == 3 && std::string_view(argv[2]) == "--quick")) return 2;
+    const bool benchmark = argc == 6 && std::string_view(argv[2]) == "--translation-bench";
+    if (!benchmark && argc != 2 && !(argc == 3 && std::string_view(argv[2]) == "--quick")) return 2;
     try {
         using namespace motd::eval;
         const auto start = Clock::now();
         Engine engine;
         Cancellation cancellation;
         const auto info = engine.load(argv[1], 4, cancellation);
-        report("load", start);
-        const bool hy = info.architecture == "hunyuan-dense";
-        std::cout << "model=" << info.architecture << " quantization=" << info.quantization
-                  << " template=" << info.template_id << " threads=" << info.maximum_cpu_threads
-                  << " context=4096 greedy cap=96\n";
-        evaluate(engine, hy, argc == 3);
+        if (benchmark) {
+            translation_bench(start, argv[4], argv[5], [&](const std::string& text) {
+                auto result = engine.transform({Operation::Translate, text, "", argv[3], 4}, cancellation);
+                return BenchResult{std::move(result.text), result.termination == Termination::Eog ? "complete" : "truncated"};
+            });
+        } else {
+            report("load", start);
+            const bool hy = info.architecture == "hunyuan-dense";
+            std::cout << "model=" << info.architecture << " quantization=" << info.quantization
+                      << " template=" << info.template_id << " threads=" << info.maximum_cpu_threads
+                      << " context=4096 greedy\n";
+            evaluate(engine, hy, argc == 3);
+        }
 #else
     std::string model;
     bool self_checks = false, print_examples = false, composer_examples = false, style_examples = false;

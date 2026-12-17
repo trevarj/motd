@@ -30,6 +30,7 @@ root_inputs=(
   ai-whisper
   ai-nemotron
   ai-text
+  ai-translate
   third_party/ai
   settings.gradle.kts
   build.gradle.kts
@@ -38,6 +39,7 @@ root_inputs=(
   gradle.properties
   flake.nix
   flake.lock
+  .gitattributes
   docs/fdroid.md
   THIRD_PARTY_NOTICES.md
 )
@@ -54,6 +56,9 @@ for required in WHISPER_REPOSITORY WHISPER_COMMIT WHISPER_LICENSE WHISPER_LICENS
   NEMOTRON_MODEL_REPOSITORY NEMOTRON_MODEL_REVISION NEMOTRON_MODEL_FILE NEMOTRON_MODEL_BYTES NEMOTRON_MODEL_SHA256 NEMOTRON_MODEL_LICENSE \
   NEMOTRON_CHECKPOINT NEMOTRON_CHECKPOINT_REVISION \
   ANDROID_NDK_VERSION CMAKE_VERSION LLAMA_REPOSITORY LLAMA_COMMIT LLAMA_LICENSE LLAMA_LICENSE_FILE \
+  LEANMT_REPOSITORY LEANMT_COMMIT LEANMT_LICENSE LEANMT_LICENSE_FILE LEANMT_CPU_TREE_SHA256 \
+  LEANMT_SENTENCEPIECE_REPOSITORY LEANMT_SENTENCEPIECE_COMMIT LEANMT_RUY_REPOSITORY LEANMT_RUY_COMMIT \
+  LEANMT_CPUINFO_REPOSITORY LEANMT_CPUINFO_COMMIT \
   TEXT_MODEL_REPOSITORY TEXT_MODEL_REVISION TEXT_MODEL_FILE TEXT_MODEL_BYTES TEXT_MODEL_SHA256 TEXT_MODEL_LICENSE; do
   [[ -n "${!required:-}" ]] || fail "source.lock does not define $required"
 done
@@ -63,6 +68,11 @@ done
   fail "unexpected whisper.cpp license path"
 [[ "$LLAMA_COMMIT" =~ ^[0-9a-f]{40}$ && "$LLAMA_LICENSE" == MIT ]] || fail "invalid llama.cpp pin"
 [[ "$LLAMA_LICENSE_FILE" == third_party/llama.cpp/source/LICENSE ]] || fail "unexpected llama.cpp license path"
+[[ "$LEANMT_COMMIT" =~ ^[0-9a-f]{40}$ && "$LEANMT_SENTENCEPIECE_COMMIT" =~ ^[0-9a-f]{40}$ &&
+   "$LEANMT_RUY_COMMIT" =~ ^[0-9a-f]{40}$ && "$LEANMT_CPUINFO_COMMIT" =~ ^[0-9a-f]{40}$ &&
+   "$LEANMT_CPU_TREE_SHA256" =~ ^[0-9a-f]{64}$ && "$LEANMT_LICENSE" == GPL-2.0-or-later ]] || fail "invalid Leanmt pin"
+[[ "$LEANMT_LICENSE_FILE" == third_party/ai/leanmt/LICENSE && -f "$root_dir/$LEANMT_LICENSE_FILE" ]] || \
+  fail "Leanmt license is missing"
 [[ "$TINYASR_COMMIT" =~ ^[0-9a-f]{40}$ && "$TINYASR_LICENSE" == GPL-3.0-or-later ]] || fail "invalid tinyasr pin"
 [[ "$TINYASR_SOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "invalid tinyasr source checksum"
 [[ "$TINYASR_LICENSE_FILE" == third_party/ai/tinyasr/LICENSE && -f "$root_dir/$TINYASR_LICENSE_FILE" ]] || \
@@ -129,14 +139,15 @@ copy_tracked() {
 }
 
 copy_tracked "$root_dir" "$package_dir" \
-  ai-whisper ai-nemotron ai-text third_party/ai THIRD_PARTY_NOTICES.md docs/fdroid.md \
-  settings.gradle.kts build.gradle.kts app/build.gradle.kts gradle/libs.versions.toml gradle.properties flake.nix flake.lock
+  ai-whisper ai-nemotron ai-text ai-translate third_party/ai THIRD_PARTY_NOTICES.md docs/fdroid.md \
+  settings.gradle.kts build.gradle.kts app/build.gradle.kts gradle/libs.versions.toml gradle.properties flake.nix flake.lock .gitattributes
 copy_tracked "$root_dir/third_party/whisper.cpp/source" "$package_dir/third_party/whisper.cpp/source" .
 copy_tracked "$root_dir/third_party/llama.cpp/source" "$package_dir/third_party/llama.cpp/source" .
 
 whisper_license_sha256="$(sha256sum "$root_dir/$WHISPER_LICENSE_FILE" | awk '{ print $1 }')"
 llama_license_sha256="$(sha256sum "$root_dir/$LLAMA_LICENSE_FILE" | awk '{ print $1 }')"
 tinyasr_license_sha256="$(sha256sum "$root_dir/$TINYASR_LICENSE_FILE" | awk '{ print $1 }')"
+leanmt_license_sha256="$(sha256sum "$root_dir/$LEANMT_LICENSE_FILE" | awk '{ print $1 }')"
 cat > "$package_dir/SOURCE-MANIFEST.txt" <<EOF
 release-tag=${release_tag}
 whisper-repository=${WHISPER_REPOSITORY}
@@ -167,6 +178,17 @@ llama-repository=${LLAMA_REPOSITORY}
 llama-commit=${LLAMA_COMMIT}
 llama-license=${LLAMA_LICENSE}
 llama-license-sha256=${llama_license_sha256}
+leanmt-repository=${LEANMT_REPOSITORY}
+leanmt-commit=${LEANMT_COMMIT}
+leanmt-license=${LEANMT_LICENSE}
+leanmt-license-sha256=${leanmt_license_sha256}
+leanmt-cpu-tree-sha256=${LEANMT_CPU_TREE_SHA256}
+leanmt-sentencepiece-repository=${LEANMT_SENTENCEPIECE_REPOSITORY}
+leanmt-sentencepiece-commit=${LEANMT_SENTENCEPIECE_COMMIT}
+leanmt-ruy-repository=${LEANMT_RUY_REPOSITORY}
+leanmt-ruy-commit=${LEANMT_RUY_COMMIT}
+leanmt-cpuinfo-repository=${LEANMT_CPUINFO_REPOSITORY}
+leanmt-cpuinfo-commit=${LEANMT_CPUINFO_COMMIT}
 text-model-repository=${TEXT_MODEL_REPOSITORY}
 text-model-revision=${TEXT_MODEL_REVISION}
 text-model-file=${TEXT_MODEL_FILE}
@@ -181,7 +203,7 @@ EOF
 is_model_payload() {
   local path="${1,,}"
   case "$path" in
-    *.gguf|*.ggml|*.bin|*.safetensors|*.ckpt|*.pt|*.pth|*.onnx|*.onnx.gz|*.tzf|*.tzf.gz|*.tflite|*.mlmodel|*.h5|*.hdf5|*.npy|*.npz|*.weights|*.pb|*.tensor|*.engine|*.blob|\
+    *.gguf|*.ggml|*.bin|*.spm|*.safetensors|*.ckpt|*.pt|*.pth|*.onnx|*.onnx.gz|*.tzf|*.tzf.gz|*.tflite|*.mlmodel|*.h5|*.hdf5|*.npy|*.npz|*.weights|*.pb|*.tensor|*.engine|*.blob|\
     *.mlmodelc|*.mlmodelc/*|*.mlpackage|*.mlpackage/*|\
     */models/*.zip|*/models/*.tar|*/models/*.tar.gz|*/models/*.tgz|\
     *coreml*.zip|*openvino*.zip|*openvino*.xml)
@@ -204,6 +226,11 @@ done < <(find "$package_dir" -depth \( -type f -o -type l -o -type d \) -print0)
   grep -Fqx "sha:  $TRANSCRIBE_GGML_COMMIT" ggml/UPSTREAM || fail "unexpected transcribe.cpp ggml pin"
   digest="$(find . -type f -printf '%P\0' | sort -z | xargs -0 sha256sum | sha256sum)"
   [[ "${digest%% *}" == "$TRANSCRIBE_CPU_TREE_SHA256" ]] || fail "transcribe.cpp CPU source package does not match source.lock"
+)
+(
+  cd "$package_dir/third_party/ai/leanmt"
+  digest="$(find . -type f -printf '%P\0' | sort -z | xargs -0 sha256sum | sha256sum)"
+  [[ "${digest%% *}" == "$LEANMT_CPU_TREE_SHA256" ]] || fail "Leanmt CPU source package does not match source.lock"
 )
 
 archive_name="${package_name}.tar.gz"
@@ -251,6 +278,16 @@ for required_entry in \
   "$package_name/ai-text/src/main/cpp/text_engine.cpp" \
   "$package_name/ai-text/src/main/cpp/text_jni.cpp" \
   "$package_name/ai-text/src/main/kotlin/io/github/trevarj/motd/ai/text/TextRuntime.kt" \
+  "$package_name/ai-translate/build.gradle.kts" \
+  "$package_name/ai-translate/src/main/cpp/CMakeLists.txt" \
+  "$package_name/ai-translate/src/main/cpp/translation_engine.cpp" \
+  "$package_name/ai-translate/src/main/cpp/translation_jni.cpp" \
+  "$package_name/ai-translate/src/main/kotlin/io/github/trevarj/motd/ai/translate/NativeTranslationRuntime.kt" \
+  "$package_name/third_party/ai/leanmt/LICENSE" \
+  "$package_name/third_party/ai/leanmt/LICENSE.MPL-2.0" \
+  "$package_name/third_party/ai/leanmt/third_party/sentencepiece/LICENSE" \
+  "$package_name/third_party/ai/leanmt/third_party/ruy/LICENSE" \
+  "$package_name/third_party/ai/leanmt/third_party/ruy/third_party/cpuinfo/LICENSE" \
   "$package_name/ai-whisper/src/main/kotlin/io/github/trevarj/motd/ai/whisper/WhisperRuntime.kt"; do
   grep -Fqx "$required_entry" "$work_dir/archive-entries.txt" || fail "source archive is missing $required_entry"
 done
@@ -265,7 +302,7 @@ cat >> "$notice_path" <<EOF
 
 ## Release-specific AI source provenance: ${release_tag}
 
-- Pinned Whisper, tinyasr, transcribe.cpp and llama/GGML sources: [${archive_name}](${source_url})
+- Pinned Whisper, tinyasr, transcribe.cpp, llama/GGML and Leanmt sources: [${archive_name}](${source_url})
 - AI source archive SHA-256: \`${source_sha256}\`
 
 The archive contains the enabled runtime sources and retained upstream/vendor
@@ -277,12 +314,12 @@ EOF
 
 cat >> "$compliance_path" <<EOF
 
-The optional local AI runtimes use source-built Whisper, tinyasr, transcribe.cpp and llama/GGML.
+The optional local AI runtimes use source-built Whisper, tinyasr, transcribe.cpp, llama/GGML and Leanmt.
 Their [source archive](${source_url}) (SHA-256: \`${source_sha256}\`) includes
 enabled sources and upstream licenses, wrappers and pinned build settings.
-It contains no model weights; the Qwen (Apache-2.0) and Nemotron (OpenMDW-1.1)
-artifact identities are recorded separately. Downloaded model retraining/regeneration is not part of
-this native-runtime corresponding-source claim.
+It contains no model weights; the optional Qwen (Apache-2.0), Nemotron (OpenMDW-1.1),
+and Mozilla Firefox Translations (MPL-2.0) model packs are distributed separately.
+Downloaded model retraining/regeneration is not part of this native-runtime corresponding-source claim.
 EOF
 
 checksums_tmp="$work_dir/SHA256SUMS"

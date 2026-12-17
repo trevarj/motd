@@ -1,5 +1,6 @@
 package io.github.trevarj.motd.ai
 
+import io.github.trevarj.motd.ai.translate.NativeTranslationRuntime
 import io.github.trevarj.motd.ai.whisper.DictationUpdate
 import io.github.trevarj.motd.audio.PcmCaptureSession
 import io.github.trevarj.motd.di.ApplicationScope
@@ -50,8 +51,8 @@ class AiExecutionCoordinator
 
         private data class Operation(
             val job: Job,
-            val modelId: String,
-            val capability: AiModelCapability,
+            val modelId: String?,
+            val capability: AiModelCapability?,
         )
 
         private val operations = mutableSetOf<Operation>()
@@ -61,6 +62,7 @@ class AiExecutionCoordinator
 
         @Volatile private var residentCapability: AiModelCapability? = null
         private var residentReady = false
+        private var compactTranslationResident = false
 
         fun start() {
             if (!started.compareAndSet(false, true)) return
@@ -187,6 +189,22 @@ class AiExecutionCoordinator
             }
         }
 
+        internal suspend fun <T> withCompactTranslation(
+            isAuthorized: () -> Boolean,
+            block: suspend () -> T,
+        ): T =
+            withRegisteredExecution(null, null, isAuthorized) {
+                if (!compactTranslationResident) {
+                    unloadResident()
+                    compactTranslationResident = true
+                }
+                block()
+            }
+
+        internal suspend fun releaseCompactTranslation() {
+            drain({ it.capability == null }) { trimCompactTranslation() }
+        }
+
         suspend fun cancelTextTools(unload: Boolean = false) {
             drain({ it.capability == AiModelCapability.TEXT_TOOLS }) {
                 if (unload && residentCapability == AiModelCapability.TEXT_TOOLS) unloadResident()
@@ -254,7 +272,16 @@ class AiExecutionCoordinator
             }
         }
 
+        private suspend fun trimCompactTranslation() {
+            if (!compactTranslationResident) return
+            withContext(NonCancellable + unloadDispatcher) {
+                NativeTranslationRuntime.trim()
+                compactTranslationResident = false
+            }
+        }
+
         private suspend fun unloadResident() {
+            trimCompactTranslation()
             if (residentModelId == null) return
             withContext(NonCancellable + unloadDispatcher) {
                 when (residentCapability) {
@@ -273,8 +300,8 @@ class AiExecutionCoordinator
         }
 
         private suspend fun <T> withRegisteredExecution(
-            modelId: String,
-            capability: AiModelCapability,
+            modelId: String?,
+            capability: AiModelCapability?,
             isAuthorized: () -> Boolean = { true },
             block: suspend () -> T,
         ): T =
@@ -287,8 +314,8 @@ class AiExecutionCoordinator
             }
 
         private suspend fun <T> withRegisteredOperation(
-            modelId: String,
-            capability: AiModelCapability,
+            modelId: String?,
+            capability: AiModelCapability?,
             isAuthorized: () -> Boolean,
             block: suspend () -> T,
         ): T =

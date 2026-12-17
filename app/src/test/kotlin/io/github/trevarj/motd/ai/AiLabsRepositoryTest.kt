@@ -467,6 +467,24 @@ class AiLabsRepositoryTest {
     }
 
     @Test
+    fun `translation attachments reject wrong hosts and paths before connecting`() {
+        val attemptedHosts = mutableListOf<String>()
+        val host = "firefox-settings-attachments.cdn.mozilla.net"
+        val forbidden =
+            listOf(
+                "https://$host.example.org/main-workspace/translations-models/model.bin",
+                "https://$host/main-workspace/other/model.bin",
+                "http://$host/main-workspace/translations-models/model.bin",
+                "https://huggingface.co/main-workspace/translations-models/model.bin",
+            )
+        for (url in forbidden) {
+            val result = runCatching { openModelDownload(url, mozillaAttachment = true, onHop = { attemptedHosts += it }).close() }
+            assertEquals(AiLabsFailureKind.NETWORK, result.failureKind())
+        }
+        assertTrue(attemptedHosts.isEmpty())
+    }
+
+    @Test
     fun `cancelling English Fast while opening the second gzip body removes the staged concatenation`() =
         runTest {
             val (artifact, responses) = englishFastDownload(byteArrayOf(0x54, 0x5a, 0x46, 0x01), byteArrayOf(0x02, 0x03))

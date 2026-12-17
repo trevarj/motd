@@ -95,7 +95,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.trevarj.motd.R
-import io.github.trevarj.motd.ai.AiFeature
 import io.github.trevarj.motd.data.CalendarDays
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
@@ -178,6 +177,8 @@ fun SearchScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val aiState by aiTextViewModel.state.collectAsStateWithLifecycle()
     val aiLabs by aiTextViewModel.labsState.collectAsStateWithLifecycle()
+    val translation by aiTextViewModel.translationState.collectAsStateWithLifecycle()
+    val translationAvailable by aiTextViewModel.translationAvailable.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, aiTextViewModel) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) aiTextViewModel.close() }
@@ -203,6 +204,8 @@ fun SearchScreen(
         aiTextViewModel::changeAction,
         aiTextViewModel::close,
         onOpenAiSetup,
+        translationAvailable = translationAvailable,
+        translationSettings = translation,
     )
 
     SearchContent(
@@ -238,13 +241,13 @@ fun SearchScreen(
         onOpenBufferMatch = { bufferId -> onOpenHit(bufferId, null, 0L, null) },
         onBufferMatchesExpandedChange = viewModel::setBufferMatchesExpanded,
         onTranslateLocalHit =
-            if (AiFeature.TEXT_TOOLS in aiLabs.enabledFeatures) {
+            if (translationAvailable) {
                 { hit -> aiTextViewModel.openStoredMessage(hit.message.bufferId, hit.message.id) }
             } else {
                 null
             },
         onTranslateServerHit =
-            if (AiFeature.TEXT_TOOLS in aiLabs.enabledFeatures) {
+            if (translationAvailable) {
                 { hit, generation, index ->
                     aiTextViewModel.openTransientMessage(
                         AiTextSource.TransientMessage("server-search:$generation:$index", hit.text, hit.bufferId, hit.msgid),

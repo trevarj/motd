@@ -80,7 +80,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import io.github.trevarj.motd.R
-import io.github.trevarj.motd.ai.AiFeature
 import io.github.trevarj.motd.data.db.ActivityReaction
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -133,6 +132,8 @@ fun GlobalFeedScreen(
     val showNetwork by viewModel.showNetwork.collectAsStateWithLifecycle()
     val aiState by aiTextViewModel.state.collectAsStateWithLifecycle()
     val aiLabs by aiTextViewModel.labsState.collectAsStateWithLifecycle()
+    val translation by aiTextViewModel.translationState.collectAsStateWithLifecycle()
+    val translationAvailable by aiTextViewModel.translationAvailable.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, aiTextViewModel) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) aiTextViewModel.close() }
@@ -149,6 +150,8 @@ fun GlobalFeedScreen(
         aiTextViewModel::changeAction,
         aiTextViewModel::close,
         onOpenAiSetup,
+        translationAvailable = translationAvailable,
+        translationSettings = translation,
     )
     val pageBackdrop = rememberSurfaceBackdropSource()
     SurfaceBackdropPage(pageBackdrop) {
@@ -176,7 +179,7 @@ fun GlobalFeedScreen(
                 showNetwork = showNetwork,
                 onOpenMessage = onOpenMessage,
                 onTranslateMessage =
-                    if (AiFeature.TEXT_TOOLS in aiLabs.enabledFeatures) {
+                    if (translationAvailable) {
                         { message -> aiTextViewModel.openStoredMessage(message.bufferId, message.id) }
                     } else {
                         null
@@ -202,6 +205,8 @@ fun ActivityScreen(
     val visibilitySpec by viewModel.visibilitySpec.collectAsStateWithLifecycle()
     val aiState by aiTextViewModel.state.collectAsStateWithLifecycle()
     val aiLabs by aiTextViewModel.labsState.collectAsStateWithLifecycle()
+    val translation by aiTextViewModel.translationState.collectAsStateWithLifecycle()
+    val translationAvailable by aiTextViewModel.translationAvailable.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, aiTextViewModel) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) aiTextViewModel.close() }
@@ -218,6 +223,8 @@ fun ActivityScreen(
         aiTextViewModel::changeAction,
         aiTextViewModel::close,
         onOpenAiSetup,
+        translationAvailable = translationAvailable,
+        translationSettings = translation,
     )
     ActivityFeed(
         page = page,
@@ -227,7 +234,7 @@ fun ActivityScreen(
         onBack = onBack,
         onOpenMessage = onOpenMessage,
         onTranslateMessage =
-            if (AiFeature.TEXT_TOOLS in aiLabs.enabledFeatures) {
+            if (translationAvailable) {
                 { message -> aiTextViewModel.openStoredMessage(message.bufferId, message.id) }
             } else {
                 null

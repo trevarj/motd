@@ -286,16 +286,17 @@ class ComposerEditorStateTest {
         }
         compose.waitForIdle()
         compose.onNodeWithTag("chat_composer_send").assertIsNotEnabled()
-        compose.onNodeWithTag("chat_composer_tools").assertDoesNotExist()
         compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()
+        compose.onNodeWithTag("chat_composer_tools").performClick().assertIsSelected()
         compose
-            .onNodeWithTag("chat_composer_ai")
+            .onNodeWithTag("chat_composer_toolbar_ai")
             .assertIsDisplayed()
             .assertIsEnabled()
             .performClick()
         compose.runOnIdle { assertEquals(1, aiOpens) }
         compose.runOnIdle { aiEnabled.value = false }
         compose.waitForIdle()
+        compose.onNodeWithTag("chat_composer_toolbar_ai").assertDoesNotExist()
         compose.onNodeWithTag("chat_composer_ai").assertDoesNotExist()
         compose.onNodeWithTag("chat_composer_tools").assertDoesNotExist()
         compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()

@@ -79,6 +79,8 @@ import io.github.trevarj.motd.ai.isValid
 import io.github.trevarj.motd.ai.text.TextOperation
 import io.github.trevarj.motd.ai.text.TextTermination
 import io.github.trevarj.motd.ai.text.TextTransformResult
+import io.github.trevarj.motd.ai.translation.TranslationDirection
+import io.github.trevarj.motd.ai.translation.TranslationSettings
 import io.github.trevarj.motd.ui.settings.RadioRow
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
@@ -126,15 +128,34 @@ fun AiTextSheet(
     styles: List<AiCustomStyle> = emptyList(),
     onManageStyles: (() -> Unit)? = null,
     onApply: (() -> Unit)? = null,
+    editingAvailable: Boolean = true,
+    translationAvailable: Boolean = true,
+    translationSettings: TranslationSettings = TranslationSettings(),
 ) {
     if (state == AiTextUiState.Closed) return
     val source = state.source()
     val composer = source is AiTextSource.Composer
-    var page by remember(source) { mutableStateOf(if (composer) TextPage.TOOLS else TextPage.TRANSLATE) }
+    val initialOperation = (state as? AiTextUiState.Choosing)?.initialOperation
+    var page by remember(source, initialOperation, editingAvailable) {
+        mutableStateOf(
+            when {
+                !composer || !editingAvailable || initialOperation == TextOperation.TRANSLATE -> TextPage.TRANSLATE
+                initialOperation == TextOperation.FORMAL -> TextPage.REWRITE
+                else -> TextPage.TOOLS
+            },
+        )
+    }
     var picking by remember(source) { mutableStateOf(false) }
     var oneOff by remember(source) { mutableStateOf<AiTranslationTarget?>(null) }
+    var oneOffDirection by remember(source) { mutableStateOf<TranslationDirection?>(null) }
     val effectiveTarget = oneOff ?: target ?: deviceTranslationTarget()
     val locale = LocalLocale.current.platformLocale
+    val direction =
+        if (translationSettings.enabled) {
+            oneOffDirection?.takeIf { it in translationSettings.installed } ?: translationSettings.direction(composer)
+        } else {
+            null
+        }
     val action =
         when (state) {
             is AiTextUiState.Running -> state.action
@@ -152,7 +173,7 @@ fun AiTextSheet(
         }
     val canGoBack =
         when (state) {
-            is AiTextUiState.Choosing -> composer && page != TextPage.TOOLS
+            is AiTextUiState.Choosing -> composer && editingAvailable && page != TextPage.TOOLS
             is AiTextUiState.Result -> true
             is AiTextUiState.Failed -> source != null && state.failure != AiRuntimeFailure.NO_TEXT
             else -> false
@@ -191,7 +212,7 @@ fun AiTextSheet(
                     }
                     when (page) {
                         TextPage.TOOLS -> {
-                            TextTools(styles, onGenerate) { page = it }
+                            TextTools(styles, onGenerate, translationAvailable) { page = it }
                         }
 
                         TextPage.REWRITE -> {
@@ -200,11 +221,20 @@ fun AiTextSheet(
 
                         TextPage.TRANSLATE -> {
                             Text(stringResource(if (composer) R.string.ai_text_one_off_write else R.string.ai_text_one_off_read), style = MaterialTheme.typography.bodySmall)
-                            AiTextToolRow(Icons.Outlined.Translate, effectiveTarget.displayName(locale), stringResource(R.string.ai_text_choose_language), "ai_text_target") { picking = true }
-                            Button(
-                                onClick = { onGenerate(AiTextAction(TextOperation.TRANSLATE, translationTarget = effectiveTarget)) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai_text_translate"),
-                            ) { Text(stringResource(R.string.ai_text_translate)) }
+                            if (translationAvailable) {
+                                AiTextToolRow(
+                                    Icons.Outlined.Translate,
+                                    direction?.let { directionLabel(it, locale) } ?: effectiveTarget.displayName(locale),
+                                    stringResource(R.string.ai_text_choose_language),
+                                    "ai_text_target",
+                                ) { picking = true }
+                                Button(
+                                    onClick = { onGenerate(AiTextAction(TextOperation.TRANSLATE, translationTarget = effectiveTarget, direction = direction)) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai_text_translate"),
+                                ) { Text(stringResource(R.string.ai_text_translate)) }
+                            } else {
+                                TextButton(colors = readableTextButtonColors(), onClick = onOpenSetup) { Text(stringResource(R.string.ai_text_open_setup)) }
+                            }
                             AiTextPreview(stringResource(R.string.ai_text_source), state.source.body(), "ai_text_source")
                         }
                     }
@@ -268,10 +298,63 @@ fun AiTextSheet(
         }
     }
     if (picking && state is AiTextUiState.Choosing) {
-        AiTranslationTargetPicker(effectiveTarget, {
-            picking = false
-            oneOff = it
-        }, { picking = false })
+        if (translationSettings.enabled) {
+            TranslationDirectionPicker(
+                translationSettings.installed,
+                direction,
+                onSelected = {
+                    picking = false
+                    oneOffDirection = it
+                },
+                onDismiss = { picking = false },
+                onOpenSetup = {
+                    picking = false
+                    onOpenSetup()
+                },
+            )
+        } else {
+            AiTranslationTargetPicker(effectiveTarget, {
+                picking = false
+                oneOff = it
+            }, { picking = false })
+        }
+    }
+}
+
+@Composable
+private fun directionLabel(
+    direction: TranslationDirection,
+    locale: Locale,
+): String =
+    stringResource(
+        R.string.ai_translation_settings_direction,
+        Locale.forLanguageTag(direction.source).getDisplayName(locale),
+        Locale.forLanguageTag(direction.target).getDisplayName(locale),
+    )
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TranslationDirectionPicker(
+    installed: Set<TranslationDirection>,
+    selected: TranslationDirection?,
+    onSelected: (TranslationDirection) -> Unit,
+    onDismiss: () -> Unit,
+    onOpenSetup: () -> Unit,
+) {
+    val locale = LocalLocale.current.platformLocale
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), modifier = Modifier.testTag("ai_translation_picker")) {
+        SheetSystemBars()
+        Text(stringResource(R.string.ai_text_translation_language), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() })
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).selectableGroup()) {
+            installed.forEach { direction ->
+                RadioRow(directionLabel(direction, locale), selected == direction, true, { onSelected(direction) }, Modifier.testTag("ai_direction_${direction.id}"))
+            }
+            TextButton(
+                colors = readableTextButtonColors(),
+                onClick = onOpenSetup,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.ai_text_open_setup)) }
+        }
     }
 }
 
@@ -290,6 +373,7 @@ private fun AiTextAction.label(styles: List<AiCustomStyle>): String =
 private fun TextTools(
     styles: List<AiCustomStyle>,
     onGenerate: (AiTextAction) -> Unit,
+    translationAvailable: Boolean,
     onPage: (TextPage) -> Unit,
 ) {
     Text(stringResource(R.string.ai_text_composer_context), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -297,7 +381,9 @@ private fun TextTools(
         onGenerate(AiTextAction(TextOperation.CORRECT))
     }
     AiTextToolRow(Icons.Outlined.Style, stringResource(R.string.ai_text_rewrite), null, "ai_text_rewrite") { onPage(TextPage.REWRITE) }
-    AiTextToolRow(Icons.Outlined.Translate, stringResource(R.string.ai_text_translate), null, "ai_text_translate_menu") { onPage(TextPage.TRANSLATE) }
+    if (translationAvailable) {
+        AiTextToolRow(Icons.Outlined.Translate, stringResource(R.string.ai_text_translate), null, "ai_text_translate_menu") { onPage(TextPage.TRANSLATE) }
+    }
     if (styles.any { it.favorite }) {
         AiTextHeading(stringResource(R.string.ai_text_favorites))
         Row(Modifier.horizontalScroll(rememberScrollState())) {

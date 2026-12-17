@@ -2724,7 +2724,12 @@ class ComposerSendClearUiTest {
                     runBlocking { store.saveDraft(buffer.id, "", null) }
                 },
             )
-            compose.onNodeWithTag("chat_composer_ai").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("chat_composer_tools").performClick()
+            compose
+                .onNodeWithTag("chat_composer_toolbar_ai")
+                .performScrollTo()
+                .assertIsDisplayed()
+                .performClick()
             compose.onNodeWithTag("ai_text_correct").performClick()
             compose.onNodeWithTag("ai_text_result").assertTextEquals("I have a report.")
             compose.runOnIdle {

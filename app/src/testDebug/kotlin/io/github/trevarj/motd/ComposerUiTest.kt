@@ -1983,11 +1983,11 @@ class ComposerUiTest {
             formatting.value = true
             aiEnabled.value = true
         }
-        for (tag in listOf("chat_composer_attachment", "chat_composer_ai", "chat_composer_format_expand")) {
+        for (tag in listOf("chat_composer_attachment", "chat_composer_toolbar_ai", "chat_composer_format_expand")) {
             compose.onAllNodesWithTag(tag).assertCountEquals(1)
             compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
-        compose.onNodeWithTag("chat_composer_ai").performScrollTo().performClick()
+        compose.onNodeWithTag("chat_composer_toolbar_ai").performScrollTo().performClick()
         compose
             .onNodeWithTag("chat_composer_format_expand")
             .performScrollTo()
@@ -2015,7 +2015,7 @@ class ComposerUiTest {
         field.assertIsNotFocused()
         compose.onNodeWithTag("chat_composer_tools").assertDoesNotExist()
         compose.onNodeWithTag("chat_composer_format_toolbar").assertIsDisplayed()
-        for (tag in listOf("chat_composer_attachment", "chat_composer_ai", "chat_composer_format_expand")) {
+        for (tag in listOf("chat_composer_attachment", "chat_composer_toolbar_ai", "chat_composer_format_expand")) {
             compose.onAllNodesWithTag(tag).assertCountEquals(1)
         }
         compose.onNodeWithTag("chat_composer_attachment").performScrollTo().performClick()

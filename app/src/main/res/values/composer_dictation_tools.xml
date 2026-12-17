@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="composer_dictation_more_tools">More draft tools</string>
+    <string name="composer_dictation_dismiss_tools">Dismiss draft tools</string>
+</resources>
