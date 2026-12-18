@@ -8,13 +8,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -22,26 +27,39 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.data.sync.SemanticIdentity
+import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.components.MessageBubble
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -49,16 +67,231 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
 class SendTravelTitleUiTest {
+    private val scale =
+        object : MotionDurationScale {
+            override var scaleFactor by mutableFloatStateOf(1f)
+        }
+
     @get:Rule(order = 0)
     val dispatcher = UiDispatcherResetRule()
 
     @get:Rule(order = 1)
-    val compose = createComposeRule()
+    val compose = createComposeRule(effectContext = scale)
+
+    @Test
+    fun cancellingSendReleasesTheFaceWithoutSendingOrShrinkingTheTarget() {
+        var draft by mutableStateOf(TextFieldValue("Keep this"))
+        var sends = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false, syncSystemBars = false) {
+                MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, onPrimary = Color.Black, secondaryContainer = Color.Black)) {
+                    Composer(value = draft, onValueChange = { draft = it }, onSend = { sends++ }, enabled = true)
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        val send = compose.onNodeWithTag("chat_composer_send")
+
+        fun faceInset(): Int {
+            val face = send.captureToImage().asAndroidBitmap()
+            return (0 until face.width / 3).first { (face.getPixel(it, face.height / 2) and 255) > 180 }
+        }
+
+        val resting = faceInset()
+        send.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(144)
+        send.assertTouchHeightIsEqualTo(48.dp).assertTouchWidthIsEqualTo(48.dp)
+        assertTrue("The face compresses inside the original hit target", faceInset() > resting)
+        send.performTouchInput { cancel() }
+        compose.mainClock.advanceTimeBy(480)
+        assertEquals(resting, faceInset())
+        compose.runOnIdle { scale.scaleFactor = 0f }
+        compose.mainClock.advanceTimeByFrame()
+        send.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(144)
+        assertEquals("Reduced motion keeps the full face", resting, faceInset())
+        send.performTouchInput { cancel() }
+        compose.runOnIdle {
+            assertEquals(0, sends)
+            assertEquals("Keep this", draft.text)
+        }
+    }
+
+    @Test
+    fun pendingLightMirrorsWithinTheMovingRowAndDropsWithItsClaim() {
+        val travel = SendTravel()
+        var row by mutableStateOf<SendTravelTicket?>(null)
+        var direction by mutableStateOf(LayoutDirection.Ltr)
+        var following by mutableStateOf(true)
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction, LocalDensity provides Density(2f)) {
+                MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, primaryContainer = Color.Black)) {
+                    SendTravelHost(travel, Modifier.size(192.dp, 160.dp).background(Color.Black).testTag("viewport")) {
+                        row?.let { ticket ->
+                            Box(Modifier.offset(12.dp, 28.dp).travelModifier(ticket, messageId = 1L)) {
+                                Box(Modifier.size(140.dp, 36.dp).background(Color.Black).testTag("row"))
+                            }
+                        }
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .size(180.dp, 44.dp)
+                                .onGloballyPositioned { travel.fieldBounds = it.boundsInWindow() },
+                        )
+                    }
+                }
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        val viewport = compose.onNodeWithTag("viewport")
+
+        fun claim(
+            label: String,
+            late: Boolean = false,
+        ) {
+            compose.runOnIdle {
+                travel.arm(label, { 0 }) { following }
+                if (late) ShadowSystemClock.advanceBy(Duration.ofMillis(510))
+                row = checkNotNull(travel.ticketFor(SemanticIdentity.pendingKey(label)))
+            }
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(64)
+        }
+
+        fun light(): Offset? {
+            val image = viewport.captureToImage().asAndroidBitmap()
+            val pixels = IntArray(image.width * image.height)
+            image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
+            val index = pixels.indices.maxBy { pixels[it] and 255 }
+            if ((pixels[index] and 255) < 32) return null
+            return viewport.fetchSemanticsNode().boundsInRoot.topLeft + Offset((index % image.width).toFloat(), (index / image.width).toFloat())
+        }
+
+        fun assertOnEdge(leading: Boolean) {
+            val crest = checkNotNull(light())
+            val bounds = compose.onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
+            assertTrue("The accent rides the top edge, not the body", crest.y in bounds.top - 1f..bounds.top + bounds.height / 6f)
+            assertEquals(leading == (direction == LayoutDirection.Ltr), crest.x < bounds.center.x)
+        }
+
+        claim("normal")
+        assertOnEdge(leading = true)
+        compose.mainClock.advanceTimeBy(80)
+        assertOnEdge(leading = false)
+        compose.mainClock.advanceTimeBy(120)
+        assertNull(light())
+
+        compose.runOnIdle { direction = LayoutDirection.Rtl }
+        claim("queued")
+        assertOnEdge(leading = true)
+        compose.mainClock.advanceTimeBy(80)
+        assertOnEdge(leading = false)
+        compose.runOnIdle { following = false }
+        compose.mainClock.advanceTimeByFrame()
+        assertNull(light())
+        compose.runOnIdle { following = true }
+        compose.mainClock.advanceTimeByFrame()
+        assertNull(light())
+
+        claim("expired", late = true)
+        assertNull(light())
+        compose.runOnIdle { scale.scaleFactor = 0f }
+        claim("motion-off")
+        assertNull(light())
+    }
+
+    @Test
+    fun emptyFocusedFieldYieldsOnlyWhileTheClaimedBubbleOverlapsIt() {
+        val travel = SendTravel()
+        var draft by mutableStateOf(TextFieldValue("First"))
+        var submission = 0
+        var row by mutableStateOf<SendTravelTicket?>(null)
+        val placeholder = "Message"
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MotdTheme(dynamicColor = false, layoutDensity = LayoutDensity.COMFORTABLE, syncSystemBars = false) {
+                    MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, secondaryContainer = Color.Black)) {
+                        SendTravelHost(travel, Modifier.size(360.dp, 240.dp)) {
+                            row?.let { ticket ->
+                                MessageBubble(
+                                    sender = "me",
+                                    text = "Outgoing",
+                                    timeMs = 0L,
+                                    formattedTime = "6:21",
+                                    isSelf = true,
+                                    pending = true,
+                                    kind = MessageKind.PRIVMSG,
+                                    showSender = false,
+                                    modifier = Modifier.offset(y = 100.dp),
+                                    containerModifier = Modifier.travelModifier(ticket, messageId = submission.toLong()).testTag("bubble"),
+                                )
+                            }
+                            Box(Modifier.align(Alignment.BottomCenter)) {
+                                Composer(
+                                    value = draft,
+                                    onValueChange = { draft = it },
+                                    onSend = {
+                                        row = null
+                                        travel.arm((++submission).toString(), { 0 }) { true }
+                                        draft = TextFieldValue()
+                                    },
+                                    enabled = true,
+                                    placeholder = placeholder,
+                                    onFieldPositioned = { travel.fieldBounds = it },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val bubble = compose.onNodeWithTag("bubble", useUnmergedTree = true)
+        field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        compose.mainClock.autoAdvance = false
+
+        fun leadingInk(): Boolean {
+            val image = field.captureToImage().asAndroidBitmap()
+            return (0 until 10).any { x -> (0 until image.height).any { y -> (image.getPixel(x, y) and 255) > 100 } }
+        }
+
+        fun overlaps(): Boolean = bubble.fetchSemanticsNode().boundsInRoot.overlaps(field.fetchSemanticsNode().boundsInRoot)
+
+        fun launch() {
+            compose.onNodeWithTag("chat_composer_send").performClick()
+            compose.mainClock.advanceTimeBy(80)
+            field.assertIsFocused()
+            compose.onNodeWithText(placeholder, useUnmergedTree = true).assertExists()
+            assertTrue("Waiting for a durable row must not blank the field", leadingInk())
+            compose.runOnIdle { row = checkNotNull(travel.ticketFor(SemanticIdentity.pendingKey(submission.toString()))) }
+            val bubbles = compose.onAllNodesWithTag("bubble", useUnmergedTree = true)
+            compose.mainClock.advanceTimeUntil(1_000) { bubbles.fetchSemanticsNodes().isNotEmpty() }
+            assertTrue(overlaps())
+            assertTrue("Neither the caret nor a partial placeholder should peek beside the bubble", !leadingInk())
+            field.assertIsFocused()
+            compose.onNodeWithText(placeholder, useUnmergedTree = true).assertExists()
+        }
+
+        launch()
+        compose.mainClock.advanceTimeUntil(500) { !overlaps() }
+        assertTrue("Restore the decoration on clearance, before landing", leadingInk() && row?.finished == false)
+        compose.mainClock.advanceTimeBy(240)
+        field.performTextInput("Second")
+        compose.mainClock.advanceTimeBy(80)
+        launch()
+        field.performTextInput("My next draft")
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("New typing paints even during overlap", overlaps() && leadingInk())
+        compose.runOnIdle { assertEquals("My next draft", draft.text) }
+    }
 
     @Test
     fun bubbleLandingBehindTitlePaintsInlineWithoutTravel() {

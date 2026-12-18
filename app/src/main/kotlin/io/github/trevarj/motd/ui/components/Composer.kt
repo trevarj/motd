@@ -10,6 +10,7 @@ import android.window.OnBackInvokedDispatcher
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
@@ -31,6 +32,7 @@ import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -131,6 +133,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -219,6 +222,7 @@ import io.github.trevarj.motd.irc.format.readableForeground
 import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.ui.chat.COMMAND_HINTS
 import io.github.trevarj.motd.ui.chat.EmojiSearchEntry
+import io.github.trevarj.motd.ui.chat.LocalSendTravel
 import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
 import io.github.trevarj.motd.ui.chat.applyPick
 import io.github.trevarj.motd.ui.chat.emojiSearchEntries
@@ -482,6 +486,27 @@ internal fun Modifier.composerAutocompleteClick(onClick: () -> Unit): Modifier {
         clickable { if (canPick()) onClick() }
     } else {
         semantics { hideFromAccessibility() }
+    }
+}
+
+private val SendPressure = CubicBezierEasing(0.21f, 0.48f, 0.28f, 1f)
+private val SendDepress = tween<Float>(83, easing = SendPressure)
+private val SendRelease = tween<Float>(100, easing = SendPressure)
+
+@Composable
+private fun Modifier.sendPressure(
+    interactions: MutableInteractionSource,
+    enabled: Boolean,
+): Modifier {
+    if (!enabled) return this
+    val pressed by interactions.collectIsPressedAsState()
+    val faceScale by animateFloatAsState(if (pressed) 0.9f else 1f, if (pressed) SendDepress else SendRelease, label = "send_pressure")
+    return drawWithContent {
+        if (faceScale == 1f) {
+            drawContent()
+        } else {
+            scale(faceScale) { this@drawWithContent.drawContent() }
+        }
     }
 }
 
@@ -1414,29 +1439,33 @@ fun Composer(
         val paintSend by remember(face) { derivedStateOf { face.value >= 0.5f } }
         val action =
             if (showSend) {
-                Modifier.combinedClickable(
-                    enabled = active,
-                    role = Role.Button,
-                    onLongClickLabel = if (schedule != null) stringResource(R.string.scheduled_open) else null,
-                    onLongClick =
-                        schedule?.let { openSchedule ->
-                            {
-                                if (canEditDraft()) {
-                                    dismissEmojiPicker()
-                                    closeTools()
-                                    openSchedule()
+                val interactionSource = remember { MutableInteractionSource() }
+                Modifier
+                    .combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        enabled = active,
+                        role = Role.Button,
+                        onLongClickLabel = if (schedule != null) stringResource(R.string.scheduled_open) else null,
+                        onLongClick =
+                            schedule?.let { openSchedule ->
+                                {
+                                    if (canEditDraft()) {
+                                        dismissEmojiPicker()
+                                        closeTools()
+                                        openSchedule()
+                                    }
                                 }
+                            },
+                        onClick = {
+                            if (canEditDraft() && canSend) {
+                                dismissEmojiPicker()
+                                closeTools()
+                                caretTrail?.clear()
+                                onSend()
                             }
                         },
-                    onClick = {
-                        if (canEditDraft() && canSend) {
-                            dismissEmojiPicker()
-                            closeTools()
-                            caretTrail?.clear()
-                            onSend()
-                        }
-                    },
-                )
+                    ).sendPressure(interactionSource, motionEnabled && canSend)
             } else if (active) {
                 val interactionSource = remember { MutableInteractionSource() }
                 var pressedKey by remember { mutableIntStateOf(KeyEvent.KEYCODE_UNKNOWN) }
@@ -2706,6 +2735,13 @@ private fun BoxScope.ComposerTextField(
             }
         }
 
+    val travel = LocalSendTravel.current
+    val editorPaint =
+        when {
+            displayed != null -> Modifier.drawWithContent { }
+            travel == null || frozen || !motionEnabled -> Modifier
+            else -> Modifier.drawWithContent { if (state.text.isNotEmpty() || !travel.coversField) drawContent() }
+        }
     CompositionLocalProvider(
         LocalTextSelectionColors provides selectionColors,
         LocalSoftwareKeyboardController provides keyboard,
@@ -2716,7 +2752,7 @@ private fun BoxScope.ComposerTextField(
             onKeyboardAction = { performDefaultAction -> if (!freezeInput) performDefaultAction() },
             modifier =
                 modifier
-                    .then(if (displayed == null) Modifier else Modifier.drawWithContent { })
+                    .then(editorPaint)
                     .then(contextMenuModifier)
                     .heightIn(
                         min = if (expanded) expandedHeight else collapsedMinimumHeight,
