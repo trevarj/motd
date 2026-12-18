@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -19,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import java.time.Instant
 import java.time.LocalDate
@@ -54,19 +57,22 @@ internal fun CalendarDayPicker(
             }
         },
     ) {
-        if (LocalConfiguration.current.locales[0].language == "en") {
-            DatePicker(
-                state = state,
-                title = {
-                    Text(
-                        stringResource(R.string.picker_select_date),
-                        modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
-                        color = DatePickerDefaults.colors().titleContentColor,
-                    )
-                },
-            )
-        } else {
-            DatePicker(state = state)
+        val shapes = MaterialTheme.shapes
+        MaterialTheme(shapes = if (state.displayMode == DisplayMode.Input) shapes.copy(extraSmall = MotdShapes.composer) else shapes) {
+            if (LocalConfiguration.current.locales[0].language == "en") {
+                DatePicker(
+                    state = state,
+                    title = {
+                        Text(
+                            stringResource(R.string.picker_select_date),
+                            modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
+                            color = DatePickerDefaults.colors().titleContentColor,
+                        )
+                    },
+                )
+            } else {
+                DatePicker(state = state)
+            }
         }
     }
 }

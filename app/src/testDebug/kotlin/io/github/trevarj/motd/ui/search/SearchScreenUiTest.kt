@@ -21,6 +21,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -36,6 +38,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -75,6 +78,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -108,7 +112,7 @@ class SearchScreenUiTest {
 
     @Test
     @Config(qualifiers = "en-rGB-w411dp-h891dp")
-    fun calendarFilterCanBeAppliedAndClearedWithoutText() {
+    fun typedDateFilterCanBeAppliedAndClearedWithAnEmptyQuery() {
         var dates by mutableStateOf(CalendarDays())
         compose.setContent {
             MotdTheme(dynamicColor = false) {
@@ -117,8 +121,10 @@ class SearchScreenUiTest {
         }
         compose.onNodeWithTag("search_from_date").performClick()
         compose.onNodeWithText("Select Date").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Switch to text input mode").performClick()
+        compose.onNode(hasSetTextAction() and !hasTestTag("search_field")).performClick().performTextReplacement("12122029")
         compose.onNodeWithTag("date_picker_confirm").performClick()
-        compose.runOnIdle { assertTrue(dates.from != null && dates.through == null) }
+        compose.runOnIdle { assertEquals(CalendarDays(from = LocalDate.of(2029, 12, 12)), dates) }
         compose.onNodeWithTag("search_from_date").performClick()
         compose.onNodeWithTag("date_picker_clear").performClick()
         compose.runOnIdle { assertEquals(CalendarDays(), dates) }

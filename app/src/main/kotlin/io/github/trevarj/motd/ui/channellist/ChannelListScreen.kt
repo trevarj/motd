@@ -79,6 +79,7 @@ import io.github.trevarj.motd.ui.components.EmptyState
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
 import io.github.trevarj.motd.ui.components.linkifiedBody
 import io.github.trevarj.motd.ui.theme.LocalAdjustPaletteReadability
+import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.UiDropdownTrailingIcon
 import io.github.trevarj.motd.ui.theme.ensureContrast
@@ -593,6 +594,7 @@ private fun ChannelAction(
         OutlinedSecureTextField(
             state = secret,
             label = { Text(stringResource(R.string.channel_list_key)) },
+            shape = MotdShapes.composer,
             colors = readableOutlinedTextFieldColors(),
             textObfuscationMode = TextObfuscationMode.Hidden,
             modifier = Modifier.fillMaxWidth().testTag("${tag}_key"),

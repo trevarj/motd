@@ -20,7 +20,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.TextFieldLabelScope
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -38,6 +36,7 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Density
 import io.github.trevarj.motd.ui.theme.LocalEmojiRenderer
+import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.readableFilledTextFieldColors
 import io.github.trevarj.motd.ui.theme.readableOutlinedTextFieldColors
 
@@ -100,7 +99,6 @@ fun EmojiOutlinedTextField(
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
     onTextLayout: (Density.(getResult: () -> TextLayoutResult?) -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
-    shape: Shape = OutlinedTextFieldDefaults.shape,
     colors: TextFieldColors = readableOutlinedTextFieldColors(),
     contentPadding: PaddingValues = OutlinedTextFieldDefaults.contentPadding(),
     interactionSource: MutableInteractionSource? = null,
@@ -127,7 +125,7 @@ fun EmojiOutlinedTextField(
         lineLimits = lineLimits,
         onTextLayout = onTextLayout,
         scrollState = scrollState,
-        shape = shape,
+        shape = MotdShapes.composer,
         colors = colors,
         contentPadding = contentPadding,
         interactionSource = interactionSource,
@@ -157,7 +155,6 @@ fun EmojiOutlinedTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     interactionSource: MutableInteractionSource? = null,
-    shape: Shape = OutlinedTextFieldDefaults.shape,
     colors: TextFieldColors = readableOutlinedTextFieldColors(),
 ) {
     OutlinedTextField(
@@ -182,7 +179,7 @@ fun EmojiOutlinedTextField(
         maxLines = maxLines,
         minLines = minLines,
         interactionSource = interactionSource,
-        shape = shape,
+        shape = MotdShapes.composer,
         colors = colors,
     )
 }
@@ -210,7 +207,6 @@ fun EmojiOutlinedTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     interactionSource: MutableInteractionSource? = null,
-    shape: Shape = OutlinedTextFieldDefaults.shape,
     colors: TextFieldColors = readableOutlinedTextFieldColors(),
 ) {
     OutlinedTextField(
@@ -235,7 +231,7 @@ fun EmojiOutlinedTextField(
         maxLines = maxLines,
         minLines = minLines,
         interactionSource = interactionSource,
-        shape = shape,
+        shape = MotdShapes.composer,
         colors = colors,
     )
 }
@@ -263,7 +259,6 @@ fun EmojiTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     interactionSource: MutableInteractionSource? = null,
-    shape: Shape = TextFieldDefaults.shape,
     colors: TextFieldColors = readableFilledTextFieldColors(),
 ) {
     TextField(
@@ -288,7 +283,7 @@ fun EmojiTextField(
         maxLines = maxLines,
         minLines = minLines,
         interactionSource = interactionSource,
-        shape = shape,
+        shape = MotdShapes.composer,
         colors = colors,
     )
 }

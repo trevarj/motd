@@ -55,7 +55,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.lerp
@@ -378,7 +377,6 @@ internal fun NewConversationSheetContent(
 
             OutlinedTextField(
                 colors = readableOutlinedTextFieldColors(),
-                shape = MaterialTheme.shapes.small,
                 value = activeDraft,
                 onValueChange = {
                     if (joining && drafts.channel != it) {
@@ -438,13 +436,8 @@ internal fun NewConversationSheetContent(
                 val scheme = MaterialTheme.colorScheme
                 val fill = scheme.surfaceContainer
                 val muted = scheme.readableForeground(lerp(scheme.onSurfaceVariant, fill, 0.30f), fill)
-                val shape = MaterialTheme.shapes.small
                 Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .background(fill),
+                    modifier = Modifier.fillMaxWidth().background(fill, MotdShapes.composer),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (passwordExpanded) {
@@ -575,7 +568,7 @@ private fun NetworkSelector(
     val selectedDescription = stringResource(R.string.new_sheet_network_selected, current.name)
     if (networks.size == 1) {
         Surface(
-            shape = MaterialTheme.shapes.small,
+            shape = MotdShapes.composer,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
             modifier =
                 Modifier
@@ -607,7 +600,6 @@ private fun NetworkSelector(
     ) {
         OutlinedTextField(
             colors = readableOutlinedTextFieldColors(),
-            shape = MaterialTheme.shapes.small,
             value = current.name,
             onValueChange = {},
             readOnly = true,

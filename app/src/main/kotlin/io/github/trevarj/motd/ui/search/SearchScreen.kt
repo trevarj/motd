@@ -359,6 +359,7 @@ fun SearchContent(
                     }
                 },
                 title = {
+                    val fieldFill = MaterialTheme.colorScheme.surfaceContainerHigh
                     TextField(
                         value = text,
                         onValueChange = { value ->
@@ -412,10 +413,10 @@ fun SearchContent(
                             readableFilledTextFieldColors(
                                 colors =
                                     TextFieldDefaults.colors(
-                                        focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                                        unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                                        focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                                        unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                                        focusedContainerColor = fieldFill,
+                                        unfocusedContainerColor = fieldFill,
+                                        focusedIndicatorColor = Color.Transparent,
+                                        unfocusedIndicatorColor = Color.Transparent,
                                     ),
                             ),
                     )

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import java.time.LocalTime
 
@@ -88,7 +89,9 @@ internal fun LocalTimeDialog(
         },
     ) {
         if (typed) {
-            TimeInput(state, Modifier.testTag("${tagPrefix}_input"))
+            MaterialTheme(shapes = MaterialTheme.shapes.copy(small = MotdShapes.composer)) {
+                TimeInput(state, Modifier.testTag("${tagPrefix}_input"))
+            }
         } else {
             TimePicker(state, Modifier.testTag("${tagPrefix}_dial"))
         }

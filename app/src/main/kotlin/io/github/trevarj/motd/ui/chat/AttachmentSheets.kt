@@ -1956,7 +1956,6 @@ private fun TextPasteSheet(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp),
                 placeholder = { Text(stringResource(R.string.upload_text_placeholder)) },
                 supportingText = { Text(pluralStringResource(R.plurals.upload_character_count, text.length, text.length)) },
-                shape = RoundedCornerShape(20.dp),
             )
             Spacer(Modifier.height(12.dp))
             Button(onClick = onContinue, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp)) {
