@@ -29,7 +29,7 @@ def font(size, bold):
 
 
 def render(out):
-    data = (out / 'voice_flight.bin').read_bytes()
+    data = (out / 'voice_flight.motion').read_bytes()
     sheet = Image.open(out / 'voice_signal.webp').convert('RGBA')
     edge = sheet.width // 5
 

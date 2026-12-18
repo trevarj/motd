@@ -182,7 +182,7 @@ def discard_plates(atlas):
     edge = atlas.width//4
     light, alpha = atlas.split()
     tinted = Image.merge("RGBA", (*[light.point(lambda p: p*c/172) for c in (255, 180, 173)], alpha))
-    with open("ink_shear.bin", "rb") as stream:
+    with open("ink_shear.motion", "rb") as stream:
         cols, rows, count = unpack(">3H", stream.read(6))
         for frame in range(count):
             tile, scale, opacity, attached = unpack(">4H", stream.read(8))

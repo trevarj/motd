@@ -76,7 +76,7 @@ def bake():
         scene.frame_set(frame)
         x, y, z = flight.location
         motion.extend((round(x * 255), round(y * 255), round(z * 127) % 256))
-    (OUT / 'voice_flight.bin').write_bytes(motion)
+    (OUT / 'voice_flight.motion').write_bytes(motion)
 
     carrier = controller('Pressure front', [
         (0, 12.5, .07, 0), (3, 14.4, .53, .72), (6, 16.2, .79, 1),
@@ -128,7 +128,7 @@ def export():
             sheet.paste(tile, (f % 5 * SIDE, f // 5 * SIDE))
     sheet.save(OUT / 'voice_signal.webp', lossless=True, method=6)
     print('Voice signal:', (OUT / 'voice_signal.webp').stat().st_size, 'bytes;', sheet.width * sheet.height * 4,
-          'decoded;', (OUT / 'voice_flight.bin').stat().st_size, 'bytes of curves')
+          'decoded;', (OUT / 'voice_flight.motion').stat().st_size, 'bytes of curves')
 
 
 if __name__ == '__main__':

@@ -34,7 +34,7 @@ def write_ink(frames, fold, release, flight):
             vertices.append((x, y, release(x, y)))
     lid = LID_OPEN + (104,) * (len(frames) - len(LID_OPEN) - len(LID_CLOSE)) + LID_CLOSE
     last_split = max(split for x, y, split in vertices)
-    with open('ink_shear.bin', 'wb') as file:
+    with open('ink_shear.motion', 'wb') as file:
         file.write(pack('>3H', COLUMNS, ROWS, len(frames)))
         for frame, angle in zip(frames, lid):
             scale = (.72, .78, .87, .96, 1.02, 1.04, 1.03, 1.01)[frame] if frame < 8 else 1

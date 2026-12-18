@@ -91,7 +91,7 @@ def export():
         raise PermissionError("Symlink at motion output root")
     folder.mkdir(parents=True, exist_ok=True)
     metadata = {}
-    for shot, *names in (("discard", "ink_shear.bin", "discard_bin.webp"), ("lock", "positive_lock.webp"), ("reaction", "ceramic_reaction.webp")):
+    for shot, *names in (("discard", "ink_shear.motion", "discard_bin.webp"), ("lock", "positive_lock.webp"), ("reaction", "ceramic_reaction.webp")):
         request = Render(shot=shot)
         with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             sandbox(temp, request, asset=True)
