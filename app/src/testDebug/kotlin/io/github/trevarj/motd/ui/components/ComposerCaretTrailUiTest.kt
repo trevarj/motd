@@ -19,11 +19,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.data.prefs.AppearanceConfig
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -157,23 +159,97 @@ class ComposerCaretTrailUiTest {
     }
 
     @Test
-    fun blastStylesPaintDifferentAnimatedWakesWithoutCoveringTheNativeCaret() {
-        val text = "typing trail"
+    fun followersResetAcrossSoftWrapsAndResumeOnTheNewLineWithOrWithoutScrolling() {
+        val text = "river river"
         lateinit var layout: TextLayoutResult
         compose.setContent {
-            val measured =
-                rememberTextMeasurer().measure(
-                    text,
-                    style = TextStyle(fontSize = 24.sp),
-                    constraints = Constraints.fixedWidth(240),
-                )
+            val measurer = rememberTextMeasurer()
+            val style = TextStyle(fontSize = 18.sp)
+            val width = measurer.measure("river m", style = style).size.width
+            val measured = measurer.measure(text, style = style, constraints = Constraints.fixedWidth(width))
             SideEffect { layout = measured }
         }
 
         compose.runOnIdle {
+            val wrap = layout.getLineStart(1)
+            val before = TextRange(wrap - 1)
+            val after = TextRange(wrap)
+            for (style in listOf(ComposerCaretTrailStyle.CLASSIC, ComposerCaretTrailStyle.MOTION_BLUR)) {
+                for (scroll in listOf(0, layout.getLineTop(1).roundToInt())) {
+                    val clock = BroadcastFrameClock()
+                    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + clock)
+                    var now = 0L
+                    val trail = ComposerCaretTrail(scope, style) { now }
+
+                    fun render(
+                        position: TextRange,
+                        offset: Int,
+                    ): android.graphics.Bitmap {
+                        val image = ImageBitmap(layout.size.width, layout.size.height)
+                        val size = Size(image.width.toFloat(), image.height.toFloat())
+                        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), size) {
+                            with(trail) { paint(layout, position, offset, Color.WHITE) }
+                        }
+                        return image.asAndroidBitmap()
+                    }
+
+                    fun advance() {
+                        now += 16_666_667L
+                        clock.sendFrame(now)
+                    }
+
+                    fun move(
+                        position: TextRange,
+                        offset: Int,
+                    ): android.graphics.Bitmap {
+                        trail.edit(text, position)
+                        advance()
+                        return render(position, offset)
+                    }
+
+                    try {
+                        val blank = render(TextRange.Zero, 0)
+                        assertFalse("$style follows the first line", blank.sameAs(move(before, 0)))
+                        assertTrue("$style must not sweep across the wrap", blank.sameAs(move(after, scroll)))
+                        advance()
+                        assertFalse("$style must stop ticking at the wrap", clock.hasAwaiters)
+                        assertFalse("$style follows the new line", blank.sameAs(move(TextRange(wrap + 3), scroll)))
+                        assertTrue("$style must not sweep back over the first line", blank.sameAs(move(before, 0)))
+                    } finally {
+                        scope.cancel()
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun savedStylesPaintDifferentAnimatedWakesWithoutCoveringTheNativeCaret() {
+        val text = "typing trail"
+        val draft = "saved draft"
+        lateinit var layout: TextLayoutResult
+        lateinit var draftLayout: TextLayoutResult
+        compose.setContent {
+            val measurer = rememberTextMeasurer()
+            val style = TextStyle(fontSize = 24.sp)
+            val bounds = Constraints.fixedWidth(240)
+            val measured = measurer.measure(text, style = style, constraints = bounds)
+            val saved = measurer.measure(draft, style = style, constraints = bounds)
+            SideEffect {
+                layout = measured
+                draftLayout = saved
+            }
+        }
+
+        compose.runOnIdle {
             var classic: android.graphics.Bitmap? = null
-            for (style in ComposerCaretTrailStyle.entries) {
-                if (style == ComposerCaretTrailStyle.TORPEDO) continue
+            for (name in listOf("CLASSIC", "MOTION_BLUR", "BLAZE", "LIGHTNING", "RAILGUN", "TORPEDO", "PIXIEDUST")) {
+                val restored =
+                    Json.decodeFromString<AppearanceConfig>(
+                        """{"composerCaretTrailEnabled":true,"composerCaretTrailStyle":"$name"}""",
+                    )
+                val style = checkNotNull(restored.composerCaretTrailStyle.takeIf { restored.composerCaretTrailEnabled })
+                assertEquals(name, style.name)
                 val clock = BroadcastFrameClock()
                 val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + clock)
                 var now = 0L
@@ -181,10 +257,13 @@ class ComposerCaretTrailUiTest {
                 val ink = Color.rgb(193, 219, 63)
                 val selection = TextRange(9)
 
-                fun render(position: TextRange): android.graphics.Bitmap {
+                fun render(
+                    position: TextRange,
+                    measured: TextLayoutResult = layout,
+                ): android.graphics.Bitmap {
                     val image = ImageBitmap(240, 56)
                     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(240f, 56f)) {
-                        with(trail) { paint(layout, position, 0, ink) }
+                        with(trail) { paint(measured, position, 0, ink) }
                     }
                     return image.asAndroidBitmap()
                 }
@@ -209,7 +288,8 @@ class ComposerCaretTrailUiTest {
                     }
                     now = 80_000_000L
                     clock.sendFrame(now)
-                    assertFalse("$style should move or fade after one edit", wake.sameAs(render(selection)))
+                    val direct = render(selection)
+                    assertFalse("$style should move or fade after one edit", wake.sameAs(direct))
 
                     val next = TextRange(text.length)
                     trail.edit(text, next)
@@ -228,6 +308,23 @@ class ComposerCaretTrailUiTest {
                     clock.sendFrame(now)
                     assertTrue("$style must leave no idle glow", idle.sameAs(render(next)))
                     assertFalse("$style must stop ticking at rest", clock.hasAwaiters)
+
+                    trail.clear()
+                    render(TextRange.Zero)
+                    trail.edit(text, selection)
+                    repeat(10) {
+                        now += 8_000_000L
+                        clock.sendFrame(now)
+                        render(selection)
+                    }
+                    assertTrue("$style must sample the same pose at 80 ms regardless of refresh rate", direct.sameAs(render(selection)))
+
+                    val restoredCaret = TextRange(draft.length)
+                    trail.installed(draft, restoredCaret)
+                    trail.clear()
+                    assertEquals("$style must recognize an installed draft", true, trail.consumeInstall(draft, restoredCaret))
+                    assertTrue("$style must not carry a wake into a restored draft", idle.sameAs(render(restoredCaret, draftLayout)))
+                    assertFalse("$style must cancel active playback on restore", clock.hasAwaiters)
                 } finally {
                     scope.cancel()
                 }
@@ -249,7 +346,7 @@ class ComposerCaretTrailUiTest {
                     ComposerCaretTrailStyle.LIGHTNING -> b > 210 && b > r
                     ComposerCaretTrailStyle.RAILGUN -> r > 175 && g < 175 && b > 200
                     ComposerCaretTrailStyle.PIXIEDUST -> r > 220 && g > 150 && b in 150..240
-                    ComposerCaretTrailStyle.TORPEDO -> error("Torpedo has its own canvas regression")
+                    ComposerCaretTrailStyle.TORPEDO -> r < 128 && g > 206 && b > 219
                 }
             }
         }

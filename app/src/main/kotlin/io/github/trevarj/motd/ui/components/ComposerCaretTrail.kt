@@ -1,5 +1,7 @@
 package io.github.trevarj.motd.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -18,7 +20,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
-import io.github.trevarj.motd.ui.components.ComposerCaretTorpedo.Companion.BurstCount
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -31,25 +32,13 @@ internal class ComposerCaretTrail(
     private val nowNanos: () -> Long = System::nanoTime,
 ) {
     private val durationScale = scope.coroutineContext[MotionDurationScale]
-    private val lifetimeMs =
-        when (style) {
-            ComposerCaretTrailStyle.CLASSIC -> 600
-            ComposerCaretTrailStyle.MOTION_BLUR -> 450
-            ComposerCaretTrailStyle.BLAZE -> 310
-            ComposerCaretTrailStyle.LIGHTNING -> 155
-            ComposerCaretTrailStyle.RAILGUN -> 365
-            ComposerCaretTrailStyle.TORPEDO -> 315
-            ComposerCaretTrailStyle.PIXIEDUST -> 520
-        }
-    private val motion =
-        when (style) {
-            ComposerCaretTrailStyle.CLASSIC, ComposerCaretTrailStyle.MOTION_BLUR -> ComposerCaretMotion(style)
-            else -> null
-        }
-    private val bursts = if (motion == null) CaretBursts(style) else null
-    private var motionMoving = false
-    private var motionSampledAt = 0L
+    private val followsCaret = style == ComposerCaretTrailStyle.CLASSIC || style == ComposerCaretTrailStyle.MOTION_BLUR
+    private val effect by lazy(LazyThreadSafetyMode.NONE) {
+        if (followsCaret) ComposerCaretMotion(style) else ComposerCaretParticles(style)
+    }
+    private var emitting = false
     private var frame by mutableLongStateOf(0L)
+    private var activeAt = 0L
     private var lastEmission = 0L
     private var pendingAt = 0L
     private var pendingText: String? = null
@@ -104,12 +93,11 @@ internal class ComposerCaretTrail(
                             activeText = it
                             activeOffset = pendingOffset
                             pendingText = null
-                            lastEmission = pendingAt
+                            activeAt = pendingAt
                             painted = false
                         }
-                        if (durationScale?.scaleFactor == 0f || now - lastEmission >= lifetime() ||
-                            painted && motion != null && !motionMoving
-                        ) {
+                        val start = if (painted) lastEmission else activeAt
+                        if (durationScale?.scaleFactor == 0f || painted && !emitting || now - start >= lifetime()) {
                             activeText = null
                             clearEffects()
                         }
@@ -130,10 +118,8 @@ internal class ComposerCaretTrail(
     }
 
     private fun clearEffects() {
-        bursts?.clear()
-        motion?.clear()
-        motionMoving = false
-        motionSampledAt = 0L
+        if (emitting) effect.clear()
+        emitting = false
     }
 
     fun DrawScope.paint(
@@ -172,37 +158,29 @@ internal class ComposerCaretTrail(
         }
         if (adopt) {
             val previous = lastCaret
-            if (previous != null) {
+            if (previous != null && followsCaret && (previous.bottom <= caret.top || caret.bottom <= previous.top)) {
+                clearEffects()
+            } else if (previous != null) {
                 val delta = caret.center - previous.center
                 val distance = delta.getDistance()
                 if (distance.isFinite() && distance >= 0.75f) {
-                    if (motion != null) {
-                        motion.retarget(previous, caret)
-                        if (!motionMoving) motionSampledAt = lastEmission
-                        motionMoving = true
-                    } else if (bursts != null) {
-                        val fontSize = layout.layoutInput.style.fontSize
-                        val em =
-                            maxOf(if (fontSize.isSp) fontSize.toPx() else 0f, previous.height, caret.height)
-                                .coerceIn(9.dp.toPx(), 48.dp.toPx())
-                        bursts.emit(caret.center, delta / distance, distance.coerceAtMost(24f * em), em, lastEmission)
-                    }
+                    val fontSize = layout.layoutInput.style.fontSize
+                    val em =
+                        maxOf(if (fontSize.isSp) fontSize.toPx() else 0f, previous.height, caret.height)
+                            .coerceIn(9.dp.toPx(), 48.dp.toPx())
+                    lastEmission = activeAt
+                    effect.emit(previous, caret, distance, em, lastEmission, lifetime().toFloat())
+                    emitting = true
                 }
             }
             lastCaret = caret
             painted = true
         }
-        if (motion != null && !motionMoving) return
+        if (!emitting) return
         val canvas = drawContext.canvas.nativeCanvas
         clipRect {
             clipRect(caret.left, caret.top, caret.right, caret.bottom, ClipOp.Difference) {
-                if (motion != null) {
-                    val elapsedMs = (now - motionSampledAt).coerceAtLeast(0L) / (1_000_000f * (durationScale?.scaleFactor ?: 1f))
-                    motionSampledAt = now
-                    motionMoving = motion.draw(canvas, ink, elapsedMs)
-                } else {
-                    bursts?.draw(canvas, now, lifetime().toFloat())
-                }
+                effect.draw(canvas, now, lifetime().toFloat(), ink)
             }
         }
     }
@@ -222,60 +200,31 @@ internal class ComposerCaretTrail(
         return Rect(aligned - halfWidth, raw.top, aligned + halfWidth, raw.bottom)
     }
 
-    private fun lifetime(): Long = (lifetimeMs * 1_000_000f * (durationScale?.scaleFactor ?: 1f)).toLong().coerceAtLeast(1L)
+    private fun lifetime(): Long = (effect.frameCount * (1_000_000_000f / 60) * (durationScale?.scaleFactor ?: 1f)).toLong().coerceAtLeast(1L)
 }
 
-private const val EmptyBirth = Long.MIN_VALUE
-
-private class CaretBursts(
-    style: ComposerCaretTrailStyle,
-) {
-    private val births = LongArray(BurstCount) { EmptyBirth }
-    private val centers = LongArray(BurstCount)
-    private val directions = LongArray(BurstCount)
-    private val distances = FloatArray(BurstCount)
-    private val emSizes = FloatArray(BurstCount)
-    private val torpedo = if (style == ComposerCaretTrailStyle.TORPEDO) ComposerCaretTorpedo() else null
-    private val particles = if (torpedo == null) ComposerCaretParticles(style) else null
-    private var nextSlot = 0
+internal sealed interface ComposerCaretEffect {
+    val frameCount: Int
 
     fun emit(
-        center: Offset,
-        direction: Offset,
+        previous: Rect,
+        target: Rect,
         distance: Float,
         em: Float,
         born: Long,
-    ) {
-        centers[nextSlot] = center.packedValue
-        directions[nextSlot] = direction.packedValue
-        distances[nextSlot] = distance
-        emSizes[nextSlot] = em
-        if (torpedo != null) torpedo.emit(nextSlot) else particles?.emit(nextSlot)
-        births[nextSlot] = born
-        nextSlot = (nextSlot + 1) % BurstCount
-    }
-
-    fun clear() = births.fill(EmptyBirth)
+        span: Float,
+    )
 
     fun draw(
         canvas: Canvas,
         now: Long,
         span: Float,
-    ) {
-        for (offset in 0 until BurstCount) {
-            val slot = (nextSlot + offset) % BurstCount
-            val born = births[slot]
-            if (born == EmptyBirth || now - born >= span) continue
-            val center = Offset(centers[slot])
-            val direction = Offset(directions[slot])
-            val distance = distances[slot]
-            val em = emSizes[slot]
-            val age = (now - born) / span
-            if (torpedo != null) {
-                torpedo.draw(canvas, slot, center, direction, distance, em, age)
-            } else {
-                particles?.draw(canvas, slot, center, direction, distance, em, age)
-            }
-        }
-    }
+        ink: Int,
+    )
+
+    fun clear()
 }
+
+internal fun ComposerCaretTrailStyle.caretAsset(extension: String) = checkNotNull(ComposerCaretTrail::class.java.getResourceAsStream("/caret/${name.lowercase()}.$extension"))
+
+internal fun ComposerCaretTrailStyle.caretBitmap(): Bitmap = caretAsset("webp").use { checkNotNull(BitmapFactory.decodeStream(it)) }
