@@ -2979,7 +2979,6 @@
     <string name="ai_voice_reset_summary">Restore language detection and default CPU threads, and clear vocabulary hints.</string>
     <string name="ai_text_rewrite">Rewrite</string>
     <string name="ai_text_favorites">Favorite Styles</string>
-    <string name="ai_text_applied">Draft updated. Nothing sent.</string>
     <string name="ai_text_undo">Undo</string>
     <string name="ai_text_draft_unavailable">This draft changed or is unavailable. Reopen text tools to try again.</string>
     <string name="ai_text_preview_only">Preview only. Text tools cannot apply changes to commands, server input or message routing.</string>

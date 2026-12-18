@@ -3894,7 +3894,6 @@
     <string name="ai_voice_reset_summary">Вратите аутоматско препознавање језика и подразумевани број процесорских нити и обришите смернице за речник.</string>
     <string name="ai_text_rewrite">Преформулиши</string>
     <string name="ai_text_favorites">Омиљени стилови</string>
-    <string name="ai_text_applied">Нацрт је ажуриран. Ништа није послато.</string>
     <string name="ai_text_undo">Опозови</string>
     <string name="ai_text_draft_unavailable">Нацрт је измењен или није доступан. Поново отворите алатке за састављање порука и покушајте поново.</string>
     <string name="ai_text_preview_only">Само преглед. Алатке за састављање порука не могу да мењају команде, унос за сервер или усмеравање порука.</string>

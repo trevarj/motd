@@ -3746,7 +3746,6 @@
     <string name="ai_voice_reset_summary">언어 감지와 CPU 스레드 수를 기본값으로 되돌리고 단어 힌트를 지웁니다.</string>
     <string name="ai_text_rewrite">다시 쓰기</string>
     <string name="ai_text_favorites">즐겨찾는 문체</string>
-    <string name="ai_text_applied">작성 중인 메시지를 업데이트했습니다. 전송된 내용은 없습니다.</string>
     <string name="ai_text_undo">실행 취소</string>
     <string name="ai_text_draft_unavailable">작성 중인 메시지가 변경되었거나 사용할 수 없습니다. 텍스트 도구를 다시 열어 보세요.</string>
     <string name="ai_text_preview_only">미리보기 전용입니다. 텍스트 도구는 명령어, 서버 입력 또는 메시지 전송 경로를 변경할 수 없습니다.</string>

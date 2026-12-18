@@ -3968,7 +3968,6 @@
     <string name="ai_voice_reset_summary">Восстановить определение языка и число потоков процессора по умолчанию, а также очистить подсказки словаря.</string>
     <string name="ai_text_rewrite">Переформулировать</string>
     <string name="ai_text_favorites">Избранные стили</string>
-    <string name="ai_text_applied">Черновик обновлён. Ничего не отправлено.</string>
     <string name="ai_text_undo">Отменить</string>
     <string name="ai_text_draft_unavailable">Черновик изменился или недоступен. Снова откройте инструменты для работы с текстом и повторите попытку.</string>
     <string name="ai_text_preview_only">Только предпросмотр. Инструменты для работы с текстом не могут менять команды, данные, вводимые для сервера, или маршрутизацию сообщений.</string>

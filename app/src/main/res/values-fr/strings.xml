@@ -3894,7 +3894,6 @@
     <string name="ai_voice_reset_summary">Rétablissez la détection de la langue et le nombre de threads du processeur par défaut, et effacez les indications de vocabulaire.</string>
     <string name="ai_text_rewrite">Réécrire</string>
     <string name="ai_text_favorites">Styles favoris</string>
-    <string name="ai_text_applied">Brouillon mis à jour. Rien n’a été envoyé.</string>
     <string name="ai_text_undo">Annuler</string>
     <string name="ai_text_draft_unavailable">Ce brouillon a changé ou n’est plus disponible. Rouvrez les outils de rédaction pour réessayer.</string>
     <string name="ai_text_preview_only">Aperçu uniquement. Les outils de rédaction ne peuvent pas modifier les commandes, les données envoyées au serveur ni le routage des messages.</string>

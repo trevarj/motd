@@ -3968,7 +3968,6 @@
     <string name="ai_voice_reset_summary">Obnoví rozpoznávání jazyka a výchozí počet vláken procesoru a vymaže nápovědu ke slovní zásobě.</string>
     <string name="ai_text_rewrite">Přeformulovat</string>
     <string name="ai_text_favorites">Oblíbené styly</string>
-    <string name="ai_text_applied">Koncept byl upraven. Nic se neodeslalo.</string>
     <string name="ai_text_undo">Zpět</string>
     <string name="ai_text_draft_unavailable">Koncept se změnil nebo není dostupný. Znovu otevřete textové nástroje a zkuste to znovu.</string>
     <string name="ai_text_preview_only">Pouze náhled. Textové nástroje nemohou měnit příkazy, vstup pro server ani směrování zpráv.</string>

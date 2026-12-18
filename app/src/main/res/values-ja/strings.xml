@@ -3746,7 +3746,6 @@
     <string name="ai_voice_reset_summary">言語の自動検出と既定の CPU スレッド数に戻し、単語のヒントを消去します。</string>
     <string name="ai_text_rewrite">書き換え</string>
     <string name="ai_text_favorites">お気に入りの文体</string>
-    <string name="ai_text_applied">下書きを更新しました。メッセージは送信されていません。</string>
     <string name="ai_text_undo">元に戻す</string>
     <string name="ai_text_draft_unavailable">下書きが変更されたか、利用できなくなりました。文章ツールを開き直してください。</string>
     <string name="ai_text_preview_only">プレビューのみ。文章ツールでは、コマンド、サーバーへの入力、メッセージの送信先は変更できません。</string>

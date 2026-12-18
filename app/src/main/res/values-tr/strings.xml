@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Dil algılamayı ve varsayılan CPU iş parçacığı sayısını geri yükler, sözcük ipuçlarını temizler.</string>
     <string name="ai_text_rewrite">Yeniden yaz</string>
     <string name="ai_text_favorites">Favori stiller</string>
-    <string name="ai_text_applied">Taslak güncellendi. Hiçbir şey gönderilmedi.</string>
     <string name="ai_text_undo">Geri al</string>
     <string name="ai_text_draft_unavailable">Bu taslak değişti veya artık kullanılamıyor. Yeniden denemek için metin araçlarını tekrar açın.</string>
     <string name="ai_text_preview_only">Yalnızca önizleme. Metin araçları komutları, sunucu girdilerini veya mesaj yönlendirmesini değiştiremez.</string>

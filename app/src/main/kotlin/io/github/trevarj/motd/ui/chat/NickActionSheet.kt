@@ -80,7 +80,7 @@ import io.github.trevarj.motd.ui.components.Avatar
 import io.github.trevarj.motd.ui.components.ReasonPresetChips
 import io.github.trevarj.motd.ui.components.avatarsHidden
 import io.github.trevarj.motd.ui.components.botDisplayName
-import io.github.trevarj.motd.ui.components.openChatLinkInBrowser
+import io.github.trevarj.motd.ui.components.tryOpenChatLinkInBrowser
 import io.github.trevarj.motd.ui.profile.LocalIrcProfileRepository
 import io.github.trevarj.motd.ui.profile.ircIdentityLabels
 import io.github.trevarj.motd.ui.profile.safeProfileHomepage
@@ -548,7 +548,19 @@ private fun NickProfileSummary(
     }
     if (link != null) {
         val context = LocalContext.current
-        NickProfileField(R.string.profile_editor_homepage, link, "nick_profile_homepage") { context.openChatLinkInBrowser(link) }
+        var browserUnavailable by remember(link) { mutableStateOf(false) }
+        NickProfileField(R.string.profile_editor_homepage, link, "nick_profile_homepage") {
+            browserUnavailable = !context.tryOpenChatLinkInBrowser(link)
+        }
+        if (browserUnavailable) {
+            val scheme = MaterialTheme.colorScheme
+            Text(
+                stringResource(R.string.chat_link_no_browser),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = scheme.readableForeground(scheme.error, scheme.surfaceContainerHighest),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 

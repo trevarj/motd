@@ -3894,7 +3894,6 @@
     <string name="ai_voice_reset_summary">Restaure a detecção de idioma e o número padrão de threads da CPU e limpe as dicas de vocabulário.</string>
     <string name="ai_text_rewrite">Reescrever</string>
     <string name="ai_text_favorites">Estilos favoritos</string>
-    <string name="ai_text_applied">Rascunho atualizado. Nada foi enviado.</string>
     <string name="ai_text_undo">Desfazer</string>
     <string name="ai_text_draft_unavailable">O rascunho mudou ou não está disponível. Abra novamente as ferramentas de edição de texto para tentar de novo.</string>
     <string name="ai_text_preview_only">Apenas prévia. As ferramentas de edição de texto não podem alterar comandos, dados enviados ao servidor nem o encaminhamento de mensagens.</string>

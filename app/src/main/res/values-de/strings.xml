@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Die automatische Spracherkennung und die Standardanzahl der CPU-Threads wiederherstellen und die Vokabularhinweise löschen.</string>
     <string name="ai_text_rewrite">Umformulieren</string>
     <string name="ai_text_favorites">Bevorzugte Schreibstile</string>
-    <string name="ai_text_applied">Entwurf aktualisiert. Es wurde nichts gesendet.</string>
     <string name="ai_text_undo">Rückgängig</string>
     <string name="ai_text_draft_unavailable">Dieser Entwurf wurde geändert oder ist nicht verfügbar. Öffne die Textwerkzeuge erneut.</string>
     <string name="ai_text_preview_only">Nur Vorschau. Die Textwerkzeuge können Befehle, Servereingaben oder die Weiterleitung von Nachrichten nicht ändern.</string>

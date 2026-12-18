@@ -3746,7 +3746,6 @@
     <string name="ai_voice_reset_summary">恢复语言检测和默认 CPU 线程数，并清除词汇提示。</string>
     <string name="ai_text_rewrite">改写</string>
     <string name="ai_text_favorites">收藏的风格</string>
-    <string name="ai_text_applied">草稿已更新，未发送任何内容。</string>
     <string name="ai_text_undo">撤销</string>
     <string name="ai_text_draft_unavailable">此草稿已更改或不可用。请重新打开文本工具再试一次。</string>
     <string name="ai_text_preview_only">仅供预览。文本工具无法更改命令、服务器输入或消息发送路径。</string>

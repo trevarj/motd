@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Επαναφέρει την ανίχνευση γλώσσας και τον προεπιλεγμένο αριθμό νημάτων CPU και διαγράφει τις υποδείξεις λεξιλογίου.</string>
     <string name="ai_text_rewrite">Αναδιατύπωση</string>
     <string name="ai_text_favorites">Αγαπημένα στιλ</string>
-    <string name="ai_text_applied">Το πρόχειρο ενημερώθηκε. Δεν στάλθηκε τίποτα.</string>
     <string name="ai_text_undo">Αναίρεση</string>
     <string name="ai_text_draft_unavailable">Αυτό το πρόχειρο έχει αλλάξει ή δεν είναι διαθέσιμο. Ανοίξτε ξανά τα εργαλεία κειμένου για να δοκιμάσετε πάλι.</string>
     <string name="ai_text_preview_only">Μόνο προεπισκόπηση. Τα εργαλεία κειμένου δεν μπορούν να εφαρμόσουν αλλαγές σε εντολές, σε κείμενο που στέλνεται στον διακομιστή ή στη δρομολόγηση μηνυμάτων.</string>

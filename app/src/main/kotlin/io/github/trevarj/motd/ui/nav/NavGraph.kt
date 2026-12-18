@@ -153,7 +153,7 @@ internal fun MotdNavGraph(
     shareDestinations: ShareDestinations? = null,
     onIncomingConsumed: (android.content.Intent) -> Unit = {},
     launcherStartupReady: Boolean = false,
-    onOpenAsBubble: ((Long) -> Unit)? = null,
+    onOpenAsBubble: (suspend (Long) -> Boolean)? = null,
     pinnedChat: PinnedChatWindow? = null,
 ) {
     val incomingActive = incomingIntake?.active?.collectAsStateWithLifecycle()?.value == true
@@ -963,7 +963,7 @@ private fun ChatRouteContent(
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
     onOpenConversationList: (() -> Unit)? = null,
     onOpenInMotd: (() -> Unit)? = null,
-    onOpenAsBubble: ((Long) -> Unit)? = null,
+    onOpenAsBubble: (suspend (Long) -> Boolean)? = null,
 ) {
     ChatTranslationSessionEffect(navController, entry, chatViewModel::clearExternalTranslationSession)
     val ircLinkViewModel: IrcLinkViewModel = hiltViewModel(entry)

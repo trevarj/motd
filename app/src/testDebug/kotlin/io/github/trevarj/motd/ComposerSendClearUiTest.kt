@@ -503,7 +503,7 @@ class ComposerSendClearUiTest {
         nickSheet: @Composable () -> Unit = {},
         onOpenSearch: (Long) -> Unit = {},
         onOpenConversationLinks: (() -> Unit)? = null,
-        onOpenAsBubble: ((Long) -> Unit)? = null,
+        onOpenAsBubble: (suspend (Long) -> Boolean)? = null,
         onOpenUserProfile: ((Long) -> Unit)? = null,
         parted: Boolean = false,
         onInviteUser: () -> Unit = {},
@@ -4040,7 +4040,10 @@ class ComposerSendClearUiTest {
         setContent(
             draft = { ComposerDraftState(hydrated = true) },
             onOpenConversationLinks = {},
-            onOpenAsBubble = { opened += it },
+            onOpenAsBubble = {
+                opened += it
+                false
+            },
             onSubmit = { _, _ -> },
         )
         val overflow = compose.onNodeWithTag("chat_overflow")
@@ -4061,6 +4064,7 @@ class ComposerSendClearUiTest {
         overflow.performClick()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             bubble.assertIsDisplayed().performClick()
+            compose.onNodeWithText(application.getString(R.string.chat_bubble_unavailable)).assertIsDisplayed()
             compose.runOnIdle { assertEquals(listOf(buffer.id), opened) }
         } else {
             bubble.assertDoesNotExist()

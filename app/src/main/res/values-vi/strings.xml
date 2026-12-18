@@ -3747,7 +3747,6 @@
     <string name="ai_voice_reset_summary">Khôi phục chế độ phát hiện ngôn ngữ và số luồng CPU mặc định, đồng thời xóa gợi ý từ vựng.</string>
     <string name="ai_text_rewrite">Viết lại</string>
     <string name="ai_text_favorites">Văn phong yêu thích</string>
-    <string name="ai_text_applied">Đã cập nhật bản nháp. Chưa gửi gì.</string>
     <string name="ai_text_undo">Hoàn tác</string>
     <string name="ai_text_draft_unavailable">Bản nháp này đã thay đổi hoặc không còn khả dụng. Hãy mở lại công cụ văn bản để thử lại.</string>
     <string name="ai_text_preview_only">Chỉ xem trước. Công cụ văn bản không thể thay đổi lệnh, dữ liệu nhập vào máy chủ hoặc nơi gửi tin nhắn.</string>

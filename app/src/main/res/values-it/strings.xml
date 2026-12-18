@@ -3894,7 +3894,6 @@
     <string name="ai_voice_reset_summary">Ripristina il rilevamento della lingua e il numero predefinito di thread CPU, e cancella i suggerimenti per il vocabolario.</string>
     <string name="ai_text_rewrite">Riscrivi</string>
     <string name="ai_text_favorites">Stili preferiti</string>
-    <string name="ai_text_applied">Bozza aggiornata. Non è stato inviato nulla.</string>
     <string name="ai_text_undo">Annulla</string>
     <string name="ai_text_draft_unavailable">Questa bozza è cambiata o non è disponibile. Riapri gli strumenti per la scrittura per riprovare.</string>
     <string name="ai_text_preview_only">Solo anteprima. Gli strumenti per la scrittura non possono modificare i comandi, i dati inviati al server o l’instradamento dei messaggi.</string>

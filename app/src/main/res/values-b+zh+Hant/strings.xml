@@ -3746,7 +3746,6 @@
     <string name="ai_voice_reset_summary">恢復語言偵測和預設的 CPU 執行緒數，並清除詞彙提示。</string>
     <string name="ai_text_rewrite">改寫</string>
     <string name="ai_text_favorites">收藏的風格</string>
-    <string name="ai_text_applied">已更新草稿，未傳送任何內容。</string>
     <string name="ai_text_undo">復原</string>
     <string name="ai_text_draft_unavailable">草稿已變更或無法使用。請重新開啟撰寫工具再試一次。</string>
     <string name="ai_text_preview_only">僅供預覽。撰寫工具無法修改指令、伺服器輸入內容或訊息傳送路徑。</string>

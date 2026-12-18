@@ -231,6 +231,9 @@ class ChatHistorySyncIndicatorUiTest {
                     staleChip = {
                         Box(Modifier.size(24.dp).testTag("fixture_stale_chip"))
                     },
+                    feedback = {
+                        Box(Modifier.size(32.dp).testTag("fixture_feedback"))
+                    },
                 )
             }
         }
@@ -238,9 +241,11 @@ class ChatHistorySyncIndicatorUiTest {
         val audioBounds = compose.onNodeWithTag("fixture_audio_player").getUnclippedBoundsInRoot()
         val failureBounds = compose.onNodeWithTag("fixture_history_failure").getUnclippedBoundsInRoot()
         val chipBounds = compose.onNodeWithTag("fixture_stale_chip").getUnclippedBoundsInRoot()
+        val feedbackBounds = compose.onNodeWithTag("fixture_feedback").getUnclippedBoundsInRoot()
         assertTrue("audio player was not pinned to the timeline top", audioBounds.top <= 1.dp)
         assertTrue("sync failure overlapped the audio player", failureBounds.top >= audioBounds.bottom)
         assertTrue("stale chip overlapped the audio player", chipBounds.top >= audioBounds.bottom)
+        assertTrue("feedback overlapped the existing status chrome", feedbackBounds.top >= maxOf(failureBounds.bottom, chipBounds.bottom))
     }
 
     private companion object {

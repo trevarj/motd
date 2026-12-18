@@ -3968,7 +3968,6 @@
     <string name="ai_voice_reset_summary">Obnoví rozpoznávanie jazyka a predvolený počet vlákien procesora a vymaže pomôcky pre slovnú zásobu.</string>
     <string name="ai_text_rewrite">Preformulovať</string>
     <string name="ai_text_favorites">Obľúbené štýly</string>
-    <string name="ai_text_applied">Koncept sa upravil. Nič sa neodoslalo.</string>
     <string name="ai_text_undo">Späť</string>
     <string name="ai_text_draft_unavailable">Tento koncept sa zmenil alebo už nie je dostupný. Znova otvorte textové nástroje a skúste to ešte raz.</string>
     <string name="ai_text_preview_only">Iba ukážka. Textové nástroje nemôžu meniť príkazy, vstup pre server ani smerovanie správ.</string>

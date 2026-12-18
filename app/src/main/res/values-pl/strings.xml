@@ -3968,7 +3968,6 @@
     <string name="ai_voice_reset_summary">Przywróć wykrywanie języka i domyślną liczbę wątków procesora oraz usuń podpowiedzi słownictwa.</string>
     <string name="ai_text_rewrite">Przeredaguj</string>
     <string name="ai_text_favorites">Ulubione style</string>
-    <string name="ai_text_applied">Zaktualizowano wersję roboczą. Nic nie wysłano.</string>
     <string name="ai_text_undo">Cofnij</string>
     <string name="ai_text_draft_unavailable">Ta wersja robocza zmieniła się lub jest niedostępna. Otwórz ponownie narzędzia do edycji tekstu, aby spróbować jeszcze raz.</string>
     <string name="ai_text_preview_only">Tylko podgląd. Narzędzia do edycji tekstu nie mogą zmieniać poleceń, danych wejściowych serwera ani trasowania wiadomości.</string>

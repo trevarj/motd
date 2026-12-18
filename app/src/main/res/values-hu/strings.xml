@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Visszaállítja a nyelvfelismerést és az alapértelmezett CPU-szálszámot, valamint törli a szókincstippeket.</string>
     <string name="ai_text_rewrite">Újrafogalmazás</string>
     <string name="ai_text_favorites">Kedvenc stílusok</string>
-    <string name="ai_text_applied">A piszkozat frissült. Nem küldtünk el semmit.</string>
     <string name="ai_text_undo">Visszavonás</string>
     <string name="ai_text_draft_unavailable">A piszkozat megváltozott vagy nem érhető el. Az újrapróbálkozáshoz nyisd meg újra a szövegeszközöket.</string>
     <string name="ai_text_preview_only">Csak előnézet. A szövegeszközökkel nem módosíthatod a parancsokat, a kiszolgálónak szánt bemenetet vagy az üzenetek útvonalát.</string>

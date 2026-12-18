@@ -356,8 +356,11 @@ private fun FoolBodyTextHost(
         if (nonWebLinks.isNotEmpty()) {
             val context = LocalContext.current
             val latestOpenIrcLink by rememberUpdatedState(openIrcLink)
+            val reportFeedback by rememberUpdatedState(LocalTransientFeedback.current)
             remember(context) {
-                LinkInteractionListener { link -> context.openChatNonWebLink((link as LinkAnnotation.Url).url, latestOpenIrcLink) }
+                LinkInteractionListener { link ->
+                    context.openChatNonWebLink((link as LinkAnnotation.Url).url, latestOpenIrcLink)?.let { reportFeedback?.invoke(it) }
+                }
             }
         } else {
             null

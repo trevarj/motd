@@ -2,7 +2,6 @@ package io.github.trevarj.motd.gesture.radial
 
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,6 +56,7 @@ import io.github.trevarj.motd.data.prefs.resolvePalettePreset
 import io.github.trevarj.motd.gesture.GestureAction
 import io.github.trevarj.motd.gesture.GestureActionResult
 import io.github.trevarj.motd.gesture.GestureNavRequest
+import io.github.trevarj.motd.ui.components.LocalTransientFeedback
 import io.github.trevarj.motd.ui.nav.ChannelInfoRoute
 import io.github.trevarj.motd.ui.nav.ChatListRoute
 import io.github.trevarj.motd.ui.nav.ChatRoute
@@ -90,11 +90,11 @@ fun GestureOrbHost(
     viewModel: GestureOrbViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val reportFeedback = LocalTransientFeedback.current
     LaunchedEffect(viewModel, navController) {
         viewModel.navRequests.collect { navController.perform(it) }
     }
-    LaunchedEffect(viewModel, context) {
+    LaunchedEffect(viewModel, reportFeedback) {
         viewModel.actionResults.collect { result ->
             val message =
                 when (result) {
@@ -102,7 +102,7 @@ fun GestureOrbHost(
                     GestureActionResult.Unavailable -> R.string.gesture_action_unavailable
                     GestureActionResult.Done -> return@collect
                 }
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            reportFeedback?.invoke(message)
         }
     }
     GestureOrbSurface(

@@ -3746,7 +3746,6 @@
     <string name="ai_voice_reset_summary">เปิดการตรวจหาภาษาอีกครั้ง คืนจำนวนเธรด CPU เป็นค่าเริ่มต้น และล้างคำศัพท์ที่ใช้เป็นคำใบ้</string>
     <string name="ai_text_rewrite">เขียนใหม่</string>
     <string name="ai_text_favorites">สำนวนโปรด</string>
-    <string name="ai_text_applied">อัปเดตฉบับร่างแล้ว ยังไม่ได้ส่งอะไร</string>
     <string name="ai_text_undo">เลิกทำ</string>
     <string name="ai_text_draft_unavailable">ฉบับร่างนี้เปลี่ยนไปหรือไม่พร้อมใช้งาน เปิดเครื่องมือข้อความอีกครั้งเพื่อลองใหม่</string>
     <string name="ai_text_preview_only">ดูตัวอย่างเท่านั้น เครื่องมือข้อความใช้แก้ไขคำสั่ง ข้อมูลที่ป้อนให้เซิร์ฟเวอร์ หรือเส้นทางการส่งข้อความไม่ได้</string>

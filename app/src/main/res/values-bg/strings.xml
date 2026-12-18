@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Възстановява автоматичното разпознаване на езика и стандартния брой процесорни нишки и изчиства подсказките за речника.</string>
     <string name="ai_text_rewrite">Пренаписване</string>
     <string name="ai_text_favorites">Любими стилове</string>
-    <string name="ai_text_applied">Черновата е обновена. Нищо не е изпратено.</string>
     <string name="ai_text_undo">Отмяна</string>
     <string name="ai_text_draft_unavailable">Черновата е променена или не е достъпна. Отворете отново инструментите за писане на съобщения и опитайте пак.</string>
     <string name="ai_text_preview_only">Само преглед. Инструментите за писане на съобщения не могат да променят команди, входни данни за сървъра или маршрутизирането на съобщенията.</string>

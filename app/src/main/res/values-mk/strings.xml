@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Врати го автоматското препознавање на јазикот и стандардниот број процесорски нишки и исчисти ги насоките за речникот.</string>
     <string name="ai_text_rewrite">Преработи</string>
     <string name="ai_text_favorites">Омилени стилови</string>
-    <string name="ai_text_applied">Нацртот е ажуриран. Ништо не е испратено.</string>
     <string name="ai_text_undo">Врати</string>
     <string name="ai_text_draft_unavailable">Нацртот е сменет или недостапен. Повторно отвори ги алатките за текст во полето за пораки и обиди се пак.</string>
     <string name="ai_text_preview_only">Само преглед. Алатките за текст не можат да менуваат команди, внес за серверот или насочување пораки.</string>

@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Palauttaa kielentunnistuksen ja suoritinsäikeiden oletusmäärän sekä tyhjentää sanastovihjeet.</string>
     <string name="ai_text_rewrite">Muotoile uudelleen</string>
     <string name="ai_text_favorites">Suosikkityylit</string>
-    <string name="ai_text_applied">Luonnos päivitettiin. Mitään ei lähetetty.</string>
     <string name="ai_text_undo">Kumoa</string>
     <string name="ai_text_draft_unavailable">Luonnos on muuttunut tai ei ole käytettävissä. Yritä uudelleen avaamalla tekstityökalut uudestaan.</string>
     <string name="ai_text_preview_only">Vain esikatselu. Tekstityökaluilla ei voi muuttaa komentoja, palvelimelle annettavia syötteitä tai viestien reititystä.</string>

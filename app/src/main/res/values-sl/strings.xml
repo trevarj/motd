@@ -3968,7 +3968,6 @@
     <string name="ai_voice_reset_summary">Obnovi zaznavanje jezika in privzeto število niti procesorja ter izbriše namige za besedišče.</string>
     <string name="ai_text_rewrite">Preoblikuj</string>
     <string name="ai_text_favorites">Priljubljeni slogi</string>
-    <string name="ai_text_applied">Osnutek je posodobljen. Nič ni bilo poslano.</string>
     <string name="ai_text_undo">Razveljavi</string>
     <string name="ai_text_draft_unavailable">Osnutek se je spremenil ali ni na voljo. Znova odprite besedilna orodja in poskusite še enkrat.</string>
     <string name="ai_text_preview_only">Samo predogled. Besedilna orodja ne morejo spreminjati ukazov, vnosa za strežnik ali usmerjanja sporočil.</string>

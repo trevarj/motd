@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -29,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,13 +50,21 @@ internal const val NON_WEB_LINK_RANGE = "non_web_link"
 internal fun Context.openChatNonWebLink(
     url: String,
     openIrcLink: ((IrcChannelLink) -> Unit)?,
-) {
+): Int? =
     when (chatLinkKind(url)) {
-        ChatLinkKind.IRC -> if (openIrcLink != null) parseIrcChannelLink(url)?.let(openIrcLink)
-        ChatLinkKind.EXTERNAL -> launchLink(externalLinkIntent(url), R.string.chat_link_no_app)
-        else -> Unit
+        ChatLinkKind.IRC -> {
+            if (openIrcLink != null) parseIrcChannelLink(url)?.let(openIrcLink)
+            null
+        }
+
+        ChatLinkKind.EXTERNAL -> {
+            if (launchLink(externalLinkIntent(url))) null else R.string.chat_link_no_app
+        }
+
+        else -> {
+            null
+        }
     }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,6 +95,15 @@ internal fun LinkActionsSheet(
             return@EffectModalBottomSheet
         }
         val kind = remember(url) { chatLinkKind(url) }
+        var launchFailure by remember(url) { mutableStateOf<Int?>(null) }
+
+        fun finishLaunch(
+            launched: Boolean,
+            failureMessage: Int,
+        ) {
+            if (launched) onDismiss() else launchFailure = failureMessage
+        }
+
         Text(
             text = url,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -93,6 +111,16 @@ internal fun LinkActionsSheet(
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
+        launchFailure?.let {
+            Text(
+                text = stringResource(it),
+                modifier =
+                    Modifier
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         when (kind) {
             ChatLinkKind.WEB -> {
                 val link = url.toUri()
@@ -100,16 +128,14 @@ internal fun LinkActionsSheet(
                     headlineContent = { Text(stringResource(R.string.chat_link_open_default)) },
                     modifier =
                         Modifier.testTag("link_action_open_default").clickable {
-                            onDismiss()
-                            context.launchLink(Intent(Intent.ACTION_VIEW, link), R.string.chat_link_no_app)
+                            finishLaunch(context.launchLink(Intent(Intent.ACTION_VIEW, link)), R.string.chat_link_no_app)
                         },
                 )
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.chat_link_open_browser)) },
                     modifier =
                         Modifier.testTag("link_action_open_browser").clickable {
-                            onDismiss()
-                            context.openChatLinkInBrowser(url)
+                            finishLaunch(context.tryOpenChatLinkInBrowser(url), R.string.chat_link_no_browser)
                         },
                 )
             }
@@ -119,8 +145,7 @@ internal fun LinkActionsSheet(
                     headlineContent = { Text(stringResource(R.string.chat_link_open_with)) },
                     modifier =
                         Modifier.testTag("link_action_open_with").clickable {
-                            onDismiss()
-                            context.launchLink(Intent.createChooser(externalLinkIntent(url), null), R.string.chat_link_no_app)
+                            finishLaunch(context.launchLink(Intent.createChooser(externalLinkIntent(url), null)), R.string.chat_link_no_app)
                         },
                 )
             }
@@ -162,9 +187,7 @@ private fun externalLinkIntent(url: String): Intent {
     return browsableIntent((if (scheme == normalized) url else url.replaceRange(0, scheme.length, normalized)).toUri())
 }
 
-internal fun Context.openChatLinkInBrowser(url: String) {
-    launchLink(browserLinkIntent(packageManager, url.toUri()), R.string.chat_link_no_browser)
-}
+internal fun Context.tryOpenChatLinkInBrowser(url: String): Boolean = launchLink(browserLinkIntent(packageManager, url.toUri()))
 
 private fun browserLinkIntent(
     packageManager: PackageManager,
@@ -185,19 +208,14 @@ private fun browserLinkIntent(
     }
 }
 
-private fun Context.launchLink(
-    intent: Intent?,
-    failureMessage: Int,
-) {
-    if (intent != null) {
-        try {
-            startActivity(intent)
-            return
-        } catch (_: ActivityNotFoundException) {
-            Unit
-        } catch (_: SecurityException) {
-            Unit
-        }
+private fun Context.launchLink(intent: Intent?): Boolean {
+    if (intent == null) return false
+    return try {
+        startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
-    Toast.makeText(this, failureMessage, Toast.LENGTH_SHORT).show()
 }

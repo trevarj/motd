@@ -3894,7 +3894,6 @@
     <string name="ai_voice_reset_summary">Vrati automatsko prepoznavanje jezika i zadani broj procesorskih niti te izbriši smjernice za rječnik.</string>
     <string name="ai_text_rewrite">Preformuliši</string>
     <string name="ai_text_favorites">Omiljeni stilovi</string>
-    <string name="ai_text_applied">Skica je ažurirana. Ništa nije poslano.</string>
     <string name="ai_text_undo">Poništi</string>
     <string name="ai_text_draft_unavailable">Ova skica je izmijenjena ili nije dostupan. Ponovo otvorite alate za tekst poruke i pokušajte ponovo.</string>
     <string name="ai_text_preview_only">Samo pregled. Alati za tekst poruke ne mogu mijenjati naredbe, unos za server ni usmjeravanje poruka.</string>

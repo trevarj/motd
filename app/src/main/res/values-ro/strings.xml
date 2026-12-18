@@ -3894,7 +3894,6 @@
     <string name="ai_voice_reset_summary">Restabilește detectarea limbii și numărul implicit de fire de execuție CPU și șterge indiciile de vocabular.</string>
     <string name="ai_text_rewrite">Rescrie</string>
     <string name="ai_text_favorites">Stiluri favorite</string>
-    <string name="ai_text_applied">Ciorna a fost actualizată. Nu s-a trimis nimic.</string>
     <string name="ai_text_undo">Anulează modificarea</string>
     <string name="ai_text_draft_unavailable">Ciorna s-a schimbat sau nu mai este disponibilă. Redeschide instrumentele de redactare pentru a încerca din nou.</string>
     <string name="ai_text_preview_only">Doar previzualizare. Instrumentele de redactare nu pot modifica comenzile, datele trimise serverului sau rutarea mesajelor.</string>

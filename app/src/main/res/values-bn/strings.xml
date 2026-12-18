@@ -3821,7 +3821,6 @@
     <string name="ai_voice_reset_summary">আবার স্বয়ংক্রিয়ভাবে ভাষা শনাক্ত করার সেটিং ও ডিফল্ট CPU থ্রেড সংখ্যা ফিরিয়ে আনুন এবং শব্দের ইঙ্গিতগুলো মুছুন।</string>
     <string name="ai_text_rewrite">নতুন করে লিখুন</string>
     <string name="ai_text_favorites">পছন্দের লেখার ধরন</string>
-    <string name="ai_text_applied">খসড়া আপডেট হয়েছে। কিছু পাঠানো হয়নি।</string>
     <string name="ai_text_undo">আগের অবস্থায় ফেরান</string>
     <string name="ai_text_draft_unavailable">এই খসড়াটি বদলে গেছে বা পাওয়া যাচ্ছে না। আবার চেষ্টা করতে লেখার টুল খুলুন।</string>
     <string name="ai_text_preview_only">শুধু প্রিভিউ। লেখার টুল দিয়ে কমান্ড, সার্ভারের ইনপুট বা বার্তা কোথায় যাবে তা বদলানো যায় না।</string>

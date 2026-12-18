@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">زبان کی خودکار شناخت اور CPU تھریڈز کی طے شدہ تعداد بحال کریں، اور الفاظ کے اشارے مٹا دیں۔</string>
     <string name="ai_text_rewrite">دوبارہ لکھیں</string>
     <string name="ai_text_favorites">پسندیدہ انداز</string>
-    <string name="ai_text_applied">مسودہ اپ ڈیٹ ہو گیا۔ کچھ بھی نہیں بھیجا گیا۔</string>
     <string name="ai_text_undo">واپس کریں</string>
     <string name="ai_text_draft_unavailable">یہ مسودہ بدل گیا ہے یا دستیاب نہیں۔ دوبارہ کوشش کے لیے متن کے ٹولز پھر کھولیں۔</string>
     <string name="ai_text_preview_only">صرف پیش منظر۔ متن کے ٹولز کمانڈز، سرور کو دیے جانے والے ان پٹ یا پیغامات کے راستے میں تبدیلیاں لاگو نہیں کر سکتے۔</string>

@@ -114,6 +114,7 @@ internal data class ScheduledConfirmation(
 internal fun ScheduledConfirmationSnackbar(data: SnackbarData) {
     Snackbar(
         modifier = Modifier.padding(12.dp),
+        actionOnNewLine = true,
         action = {
             TextButton(
                 onClick = data::performAction,

@@ -74,7 +74,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
-import io.github.trevarj.motd.ui.components.openChatLinkInBrowser
+import io.github.trevarj.motd.ui.components.tryOpenChatLinkInBrowser
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @OptIn(UnstableApi::class)
@@ -92,6 +92,7 @@ internal fun VideoViewerScreen(
     var position by rememberSaveable(url, networkId) { mutableLongStateOf(0L) }
     var resumePlayback by rememberSaveable(url, networkId) { mutableStateOf(true) }
     var failed by rememberSaveable(url, networkId) { mutableStateOf(false) }
+    var browserUnavailable by remember(url) { mutableStateOf(false) }
     var fullscreen by rememberSaveable(url, networkId) { mutableStateOf(false) }
     val immersive = fullscreen && canPlay && !failed
     var buffering by remember(url, networkId, http) { mutableStateOf(true) }
@@ -250,8 +251,16 @@ internal fun VideoViewerScreen(
                         color = Color.White,
                         textAlign = TextAlign.Center,
                     )
-                    TextButton(onClick = { context.openChatLinkInBrowser(url) }) {
+                    TextButton(onClick = { browserUnavailable = !context.tryOpenChatLinkInBrowser(url) }) {
                         Text(stringResource(R.string.chat_link_open_browser), color = Color.White)
+                    }
+                    if (browserUnavailable) {
+                        Text(
+                            stringResource(R.string.chat_link_no_browser),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }
@@ -337,11 +346,19 @@ internal fun VideoViewerScreen(
                                             stringResource(R.string.video_viewer_browser_warning),
                                             style = MaterialTheme.typography.bodySmall,
                                         )
+                                        if (browserUnavailable) {
+                                            Text(
+                                                stringResource(R.string.chat_link_no_browser),
+                                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                                color = MaterialTheme.colorScheme.error,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                        }
                                     }
                                 },
                                 onClick = {
-                                    showMenu = false
-                                    context.openChatLinkInBrowser(url)
+                                    browserUnavailable = !context.tryOpenChatLinkInBrowser(url)
+                                    if (!browserUnavailable) showMenu = false
                                 },
                             )
                         }

@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Gjenopprett automatisk språkgjenkjenning og standard antall CPU-tråder, og fjern ordforrådstipsene.</string>
     <string name="ai_text_rewrite">Skriv om</string>
     <string name="ai_text_favorites">Favorittstiler</string>
-    <string name="ai_text_applied">Utkastet er oppdatert. Ingenting er sendt.</string>
     <string name="ai_text_undo">Angre</string>
     <string name="ai_text_draft_unavailable">Utkastet er endret eller ikke tilgjengelig. Åpne tekstverktøyene på nytt for å prøve igjen.</string>
     <string name="ai_text_preview_only">Kun forhåndsvisning. Tekstverktøyene kan ikke endre kommandoer, inndata til serveren eller hvor meldinger sendes.</string>

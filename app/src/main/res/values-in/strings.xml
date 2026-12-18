@@ -3747,7 +3747,6 @@
     <string name="ai_voice_reset_summary">Pulihkan deteksi bahasa dan jumlah thread CPU bawaan, lalu hapus petunjuk kosakata.</string>
     <string name="ai_text_rewrite">Tulis ulang</string>
     <string name="ai_text_favorites">Gaya favorit</string>
-    <string name="ai_text_applied">Draf diperbarui. Tidak ada yang dikirim.</string>
     <string name="ai_text_undo">Urungkan</string>
     <string name="ai_text_draft_unavailable">Draf ini telah berubah atau tidak tersedia. Buka kembali alat teks untuk mencoba lagi.</string>
     <string name="ai_text_preview_only">Hanya pratinjau. Alat teks tidak dapat mengubah perintah, input server, atau tujuan pengiriman pesan.</string>

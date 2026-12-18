@@ -4,7 +4,6 @@ import android.net.Uri
 import android.os.Build
 import android.view.KeyEvent
 import android.view.ViewTreeObserver
-import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.activity.compose.BackHandler
@@ -655,6 +654,7 @@ fun Composer(
     }
     val context = LocalContext.current
     val latestOnImageContent by rememberUpdatedState(onImageContent)
+    val reportFeedback by rememberUpdatedState(LocalTransientFeedback.current)
     val imageContentModifier =
         if (onImageContent == null || !enabled) {
             Modifier
@@ -671,7 +671,7 @@ fun Composer(
                             try {
                                 context.contentResolver.getType(uri)
                             } catch (_: Exception) {
-                                Toast.makeText(context, R.string.upload_content_unavailable, Toast.LENGTH_SHORT).show()
+                                reportFeedback?.invoke(R.string.upload_content_unavailable)
                                 null
                             }
                         if (mime?.startsWith("image/") == true && latestOnImageContent?.invoke(uri, mime) == true) {

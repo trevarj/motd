@@ -6,15 +6,21 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -70,16 +76,22 @@ import io.github.trevarj.motd.ui.chat.LocalChatWindowActive
 import io.github.trevarj.motd.ui.chat.PreloadWallpaperPatternTile
 import io.github.trevarj.motd.ui.components.CertPromptViewModel
 import io.github.trevarj.motd.ui.components.CertTrustDialog
+import io.github.trevarj.motd.ui.components.EmojiSnackbar
+import io.github.trevarj.motd.ui.components.EmojiSnackbarHost
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalLiberaLogoNetworks
 import io.github.trevarj.motd.ui.components.LocalNetworkMediaHttp
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
+import io.github.trevarj.motd.ui.components.LocalTransientFeedback
+import io.github.trevarj.motd.ui.components.LocalWindowFeedback
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
 import io.github.trevarj.motd.ui.components.RemoteMediaNetwork
 import io.github.trevarj.motd.ui.components.RemoteMediaNetworkMonitor
 import io.github.trevarj.motd.ui.components.SurfaceBackdropRoot
+import io.github.trevarj.motd.ui.components.WindowFeedback
 import io.github.trevarj.motd.ui.components.automaticRemoteMediaAllowed
 import io.github.trevarj.motd.ui.components.observeLiberaLogoNetworks
+import io.github.trevarj.motd.ui.components.rememberFeedbackReporter
 import io.github.trevarj.motd.ui.nav.ChatRoute
 import io.github.trevarj.motd.ui.nav.MotdNavGraph
 import io.github.trevarj.motd.ui.nav.NotificationTarget
@@ -224,7 +236,7 @@ class MainActivity :
                         pendingShareStore = pendingShareStore,
                         shareDestinations = shareDestinations,
                         onIncomingConsumed = ::consumeIncomingIntent,
-                        onOpenAsBubble = ::openConversationBubble,
+                        onOpenAsBubble = notifications::openConversationBubble,
                     )
                 }
             }
@@ -234,14 +246,6 @@ class MainActivity :
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
         chatWindowActive = isTopResumedActivity
-    }
-
-    private fun openConversationBubble(bufferId: Long) {
-        lifecycleScope.launch {
-            if (!notifications.openConversationBubble(bufferId)) {
-                Toast.makeText(this@MainActivity, R.string.chat_bubble_unavailable, Toast.LENGTH_SHORT).show()
-            }
-        }
     }
 
     private fun configureStartupSplash(isFirstActivityCreation: Boolean) {
@@ -604,7 +608,11 @@ internal class MotdWindow
                 receivedBubbleColor = appearance.receivedBubbleColor,
             ) {
                 val liberaLogoNetworkIds by liberaLogoNetworks.collectAsStateWithLifecycle(initialValue = emptySet())
+                val feedback = remember { WindowFeedback() }
+                val reportFeedback = rememberFeedbackReporter { feedback.host }
                 CompositionLocalProvider(
+                    LocalWindowFeedback provides feedback,
+                    LocalTransientFeedback provides reportFeedback,
                     LocalChatWindowActive provides chatWindowActive,
                     LocalDickordLabsEnabled provides dickordEnabled,
                     LocalAutomaticRemoteMedia provides automaticRemoteMedia,
@@ -623,7 +631,20 @@ internal class MotdWindow
                         modifier = Modifier.fillMaxSize().imePadding().semantics { testTagsAsResourceId = true },
                         color = MaterialTheme.colorScheme.background,
                     ) {
-                        SurfaceBackdropRoot(content = content, overlays = overlays)
+                        SurfaceBackdropRoot(
+                            content = {
+                                Column(Modifier.fillMaxSize()) {
+                                    EmojiSnackbarHost(feedback.fallback) { data ->
+                                        EmojiSnackbar(
+                                            data,
+                                            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                                        )
+                                    }
+                                    Box(Modifier.weight(1f)) { content() }
+                                }
+                            },
+                            overlays = overlays,
+                        )
                     }
                 }
             }

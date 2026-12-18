@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">تشخیص زبان و تعداد رشته‌های پردازنده را به حالت پیش‌فرض برمی‌گرداند و راهنماهای واژگان را پاک می‌کند.</string>
     <string name="ai_text_rewrite">بازنویسی</string>
     <string name="ai_text_favorites">سبک‌های دلخواه</string>
-    <string name="ai_text_applied">پیش‌نویس به‌روز شد. چیزی ارسال نشد.</string>
     <string name="ai_text_undo">واگرد</string>
     <string name="ai_text_draft_unavailable">این پیش‌نویس تغییر کرده یا در دسترس نیست. برای تلاش دوباره، ابزارهای متن را دوباره باز کنید.</string>
     <string name="ai_text_preview_only">فقط پیش‌نمایش. ابزارهای متن نمی‌توانند فرمان‌ها، ورودی سرور یا مسیر ارسال پیام را تغییر دهند.</string>

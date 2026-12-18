@@ -3821,7 +3821,6 @@
     <string name="ai_voice_reset_summary">भाषा की पहचान और CPU थ्रेड की डिफ़ॉल्ट सेटिंग बहाल करें और शब्दों के संकेत हटाएँ।</string>
     <string name="ai_text_rewrite">दोबारा लिखें</string>
     <string name="ai_text_favorites">पसंदीदा लेखन शैलियाँ</string>
-    <string name="ai_text_applied">ड्राफ़्ट अपडेट हो गया। कुछ भी नहीं भेजा गया।</string>
     <string name="ai_text_undo">बदलाव वापस लें</string>
     <string name="ai_text_draft_unavailable">यह ड्राफ़्ट बदल गया है या उपलब्ध नहीं है। फिर से कोशिश करने के लिए टेक्स्ट टूल दोबारा खोलें।</string>
     <string name="ai_text_preview_only">सिर्फ़ झलक। टेक्स्ट टूल कमांड, सर्वर इनपुट या मैसेज कहाँ भेजा जाए, इसमें बदलाव नहीं कर सकते।</string>

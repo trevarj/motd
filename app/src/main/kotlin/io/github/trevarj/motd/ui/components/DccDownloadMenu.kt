@@ -3,7 +3,6 @@ package io.github.trevarj.motd.ui.components
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -41,6 +40,7 @@ internal fun DccDownloadMenu(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val save by rememberUpdatedState(onSaveToDownloads)
+    val reportFeedback by rememberUpdatedState(LocalTransientFeedback.current)
     var expanded by remember(transfer.id) { mutableStateOf(false) }
     var saving by remember(transfer.id) { mutableStateOf(false) }
 
@@ -50,11 +50,11 @@ internal fun DccDownloadMenu(
         scope.launch {
             try {
                 save(transfer.id)
-                Toast.makeText(context, R.string.dcc_saved_to_downloads, Toast.LENGTH_SHORT).show()
+                reportFeedback?.invoke(R.string.dcc_saved_to_downloads)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                Toast.makeText(context, R.string.dcc_save_to_downloads_failed, Toast.LENGTH_LONG).show()
+                reportFeedback?.invoke(R.string.dcc_save_to_downloads_failed)
             } finally {
                 saving = false
             }
@@ -66,7 +66,7 @@ internal fun DccDownloadMenu(
             if (granted) {
                 saveFile()
             } else {
-                Toast.makeText(context, R.string.dcc_downloads_permission_required, Toast.LENGTH_LONG).show()
+                reportFeedback?.invoke(R.string.dcc_downloads_permission_required)
             }
         }
     Box {

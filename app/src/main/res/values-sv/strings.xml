@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Återställ automatisk språkidentifiering och standardantalet CPU-trådar, och rensa ordförrådstipsen.</string>
     <string name="ai_text_rewrite">Skriv om</string>
     <string name="ai_text_favorites">Favoritstilar</string>
-    <string name="ai_text_applied">Utkastet har uppdaterats. Inget skickades.</string>
     <string name="ai_text_undo">Ångra</string>
     <string name="ai_text_draft_unavailable">Utkastet har ändrats eller är inte tillgängligt. Öppna textverktygen igen för att försöka på nytt.</string>
     <string name="ai_text_preview_only">Endast förhandsvisning. Textverktygen kan inte ändra kommandon, text som matas in direkt till servern eller vart meddelanden skickas.</string>

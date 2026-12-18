@@ -3821,7 +3821,6 @@
     <string name="ai_voice_reset_summary">Ibalik ang pagtukoy ng wika at ang default na bilang ng mga CPU thread, at burahin ang mga pahiwatig sa bokabularyo.</string>
     <string name="ai_text_rewrite">Isulat muli</string>
     <string name="ai_text_favorites">Mga Paboritong Estilo</string>
-    <string name="ai_text_applied">Na-update ang draft. Walang ipinadala.</string>
     <string name="ai_text_undo">Ibalik sa dati</string>
     <string name="ai_text_draft_unavailable">Nagbago ang draft na ito o hindi ito available. Buksan ulit ang mga tool sa text para subukang muli.</string>
     <string name="ai_text_preview_only">Preview lang. Hindi mababago ng mga tool sa text ang mga command, ang input sa server, o kung saan ipapadala ang mensahe.</string>

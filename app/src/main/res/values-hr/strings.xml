@@ -3894,7 +3894,6 @@
     <string name="ai_voice_reset_summary">Vrati automatsko prepoznavanje jezika i zadani broj procesorskih dretvi te izbriši naputke o rječniku.</string>
     <string name="ai_text_rewrite">Preoblikuj</string>
     <string name="ai_text_favorites">Omiljeni stilovi</string>
-    <string name="ai_text_applied">Nacrt je ažurirana. Ništa nije poslano.</string>
     <string name="ai_text_undo">Poništi</string>
     <string name="ai_text_draft_unavailable">Ovaj je nacrt izmijenjen ili nedostupna. Ponovno otvorite alate za pisanje poruka i pokušajte ponovno.</string>
     <string name="ai_text_preview_only">Samo pregled. Alati za pisanje poruka ne mogu mijenjati naredbe, unos za poslužitelj ili usmjeravanje poruka.</string>

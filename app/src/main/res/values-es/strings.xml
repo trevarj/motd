@@ -3894,7 +3894,6 @@
     <string name="ai_voice_reset_summary">Restablece la detección de idioma y el número predeterminado de hilos de CPU, y borra las pistas de vocabulario.</string>
     <string name="ai_text_rewrite">Reescribir</string>
     <string name="ai_text_favorites">Estilos favoritos</string>
-    <string name="ai_text_applied">Borrador actualizado. No se envió nada.</string>
     <string name="ai_text_undo">Deshacer</string>
     <string name="ai_text_draft_unavailable">El borrador cambió o no está disponible. Vuelve a abrir las herramientas de redacción para intentarlo de nuevo.</string>
     <string name="ai_text_preview_only">Solo vista previa. Las herramientas de redacción no pueden aplicar cambios a los comandos, a los datos que se envían al servidor ni al enrutamiento de mensajes.</string>

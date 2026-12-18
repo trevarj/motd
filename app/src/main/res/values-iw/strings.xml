@@ -3894,7 +3894,6 @@
     <string name="ai_voice_reset_summary">שחזור זיהוי השפה ומספר תהליכוני המעבד לברירת המחדל ומחיקת רמזים לאוצר המילים.</string>
     <string name="ai_text_rewrite">שכתוב</string>
     <string name="ai_text_favorites">סגנונות מועדפים</string>
-    <string name="ai_text_applied">הטיוטה עודכנה. דבר לא נשלח.</string>
     <string name="ai_text_undo">ביטול הפעולה</string>
     <string name="ai_text_draft_unavailable">הטיוטה השתנתה או שאינה זמינה. כדי לנסות שוב, יש לפתוח מחדש את כלי הטקסט.</string>
     <string name="ai_text_preview_only">תצוגה מקדימה בלבד. כלי הטקסט אינם יכולים לשנות פקודות, קלט לשרת או ניתוב הודעות.</string>

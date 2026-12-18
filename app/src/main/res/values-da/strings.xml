@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Gendan automatisk sproggenkendelse og standardantallet af CPU-tråde, og slet ordforrådshints.</string>
     <string name="ai_text_rewrite">Omskriv</string>
     <string name="ai_text_favorites">Foretrukne skrivestile</string>
-    <string name="ai_text_applied">Kladden er opdateret. Intet er sendt.</string>
     <string name="ai_text_undo">Fortryd</string>
     <string name="ai_text_draft_unavailable">Kladden er ændret eller ikke tilgængelig. Åbn tekstværktøjerne igen for at prøve igen.</string>
     <string name="ai_text_preview_only">Kun forhåndsvisning. Tekstværktøjerne kan ikke ændre kommandoer, input til serveren eller beskeders destination.</string>

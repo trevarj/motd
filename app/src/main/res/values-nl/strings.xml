@@ -3820,7 +3820,6 @@
     <string name="ai_voice_reset_summary">Herstel de automatische taaldetectie en het standaardaantal CPU-threads en wis de woordenlijsthints.</string>
     <string name="ai_text_rewrite">Herschrijven</string>
     <string name="ai_text_favorites">Favoriete schrijfstijlen</string>
-    <string name="ai_text_applied">Concept bijgewerkt. Er is niets verzonden.</string>
     <string name="ai_text_undo">Ongedaan maken</string>
     <string name="ai_text_draft_unavailable">Dit concept is gewijzigd of niet beschikbaar. Open de teksthulpmiddelen opnieuw om het nog eens te proberen.</string>
     <string name="ai_text_preview_only">Alleen voorbeeld. Teksthulpmiddelen kunnen opdrachten, invoer voor de server of de routering van berichten niet wijzigen.</string>

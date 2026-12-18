@@ -4116,7 +4116,6 @@
     <string name="ai_voice_reset_summary">استعادة الاكتشاف التلقائي للغة والعدد الافتراضي لخيوط المعالج، ومسح تلميحات المفردات.</string>
     <string name="ai_text_rewrite">إعادة الصياغة</string>
     <string name="ai_text_favorites">الأساليب المفضّلة</string>
-    <string name="ai_text_applied">حُدّثت المسودة. لم يُرسل شيء.</string>
     <string name="ai_text_undo">تراجع</string>
     <string name="ai_text_draft_unavailable">تغيّرت هذه المسودة أو لم تعد متاحة. افتح أدوات النص من جديد للمحاولة مرة أخرى.</string>
     <string name="ai_text_preview_only">للمعاينة فقط. لا يمكن لأدوات النص تطبيق تعديلات على الأوامر أو مدخلات الخادم أو توجيه الرسائل.</string>

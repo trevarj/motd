@@ -112,8 +112,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -316,6 +314,8 @@ import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.components.HistorySyncSpinner
 import io.github.trevarj.motd.ui.components.LocalMessageWallpaperBackdrop
 import io.github.trevarj.motd.ui.components.LocalRemoteAvatars
+import io.github.trevarj.motd.ui.components.LocalTransientFeedback
+import io.github.trevarj.motd.ui.components.LocalWindowFeedback
 import io.github.trevarj.motd.ui.components.ReadAloudPlayer
 import io.github.trevarj.motd.ui.components.ReadAloudVoiceOptions
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
@@ -329,6 +329,7 @@ import io.github.trevarj.motd.ui.components.effectSurface
 import io.github.trevarj.motd.ui.components.historySyncModeLabel
 import io.github.trevarj.motd.ui.components.notificationIcon
 import io.github.trevarj.motd.ui.components.recordMessageWallpaper
+import io.github.trevarj.motd.ui.components.rememberFeedbackReporter
 import io.github.trevarj.motd.ui.components.rememberMessageWallpaperBackdrop
 import io.github.trevarj.motd.ui.components.rememberSurfaceBackdropSource
 import io.github.trevarj.motd.ui.components.summary
@@ -385,7 +386,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import io.github.trevarj.motd.ui.components.EffectDropdownMenu as DropdownMenu
 import io.github.trevarj.motd.ui.components.EffectFloatingActionButton as FloatingActionButton
 import io.github.trevarj.motd.ui.components.EffectModalBottomSheet as ModalBottomSheet
-import io.github.trevarj.motd.ui.components.EmojiSnackbarHost as SnackbarHost
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 import io.github.trevarj.motd.ui.theme.UiIcon as Icon
 
@@ -552,7 +552,7 @@ internal fun ChatScreen(
     onKeyboardBlockedChange: (Boolean) -> Unit = {},
     sharedAttachmentRevision: Long = 0L,
     directShareReview: DirectShareTextReview? = null,
-    onOpenAsBubble: ((Long) -> Unit)? = null,
+    onOpenAsBubble: (suspend (Long) -> Boolean)? = null,
     onOpenInMotd: (() -> Unit)? = null,
 ) {
     val state by viewModel.presentationState.collectAsStateWithLifecycle()
@@ -758,17 +758,13 @@ internal fun ChatScreen(
     val composerDraft by viewModel.composerDraft.collectAsStateWithLifecycle()
     val undoableAiDraft by viewModel.undoableAiDraft.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val latestResources by rememberUpdatedState(LocalResources.current)
-    LaunchedEffect(undoableAiDraft) {
+    val reportDraftFeedback = rememberFeedbackReporter { snackbarHostState }
+    val undoLabel = stringResource(R.string.ai_text_undo)
+    LaunchedEffect(undoableAiDraft, undoLabel) {
         val original = undoableAiDraft ?: return@LaunchedEffect
-        val response =
-            snackbarHostState.showSnackbar(
-                message = latestResources.getString(R.string.ai_text_applied),
-                actionLabel = latestResources.getString(R.string.ai_text_undo),
-                duration = SnackbarDuration.Long,
-            )
-        if (!viewModel.finishAiDraftUndo(original, response == SnackbarResult.ActionPerformed)) {
-            snackbarHostState.showSnackbar(latestResources.getString(R.string.ai_text_draft_unavailable))
+        val undo = snackbarHostState.showSnackbar(DraftUndoNotice(undoLabel)) == SnackbarResult.ActionPerformed
+        if (!viewModel.finishAiDraftUndo(original, undo) && undo) {
+            reportDraftFeedback(R.string.ai_text_draft_unavailable)
         }
     }
     LaunchedEffect(viewModel, composerDraft.hydrated, destinationResumed) {
@@ -847,6 +843,15 @@ internal fun ChatScreen(
             CircularProgressIndicator()
         }
         return
+    }
+    val windowFeedback = LocalWindowFeedback.current
+    if (windowFeedback != null && destinationResumed) {
+        DisposableEffect(windowFeedback, snackbarHostState) {
+            windowFeedback.chatHost = snackbarHostState
+            onDispose {
+                if (windowFeedback.chatHost === snackbarHostState) windowFeedback.chatHost = null
+            }
+        }
     }
     val wallpaperName =
         when (wallpaperChoice?.kind) {
@@ -1604,7 +1609,7 @@ internal fun ChatContent(
     ebooksDccOffers: List<DccTransferEntity> = emptyList(),
     onBack: () -> Unit,
     showBack: Boolean = true,
-    onOpenAsBubble: ((Long) -> Unit)? = null,
+    onOpenAsBubble: (suspend (Long) -> Boolean)? = null,
     onOpenInMotd: (() -> Unit)? = null,
     onOpenChannelInfo: (Long) -> Unit,
     onOpenUserProfile: ((Long) -> Unit)? = null,
@@ -2021,6 +2026,7 @@ internal fun ChatContent(
                 traceBufferId?.let { AutoFollowTrace.nextSessionId() }
             }
         val scope = rememberCoroutineScope()
+        val reportFeedback = rememberFeedbackReporter { snackbarHostState }
         // Expanded fool rows: keyed by MessageEntity.id, expand-only for the session.
         // Ephemeral by design (lost on config change; an accepted tradeoff).
         var expandedFools by remember { mutableStateOf(setOf<Long>()) }
@@ -2082,7 +2088,7 @@ internal fun ChatContent(
                 val message =
                     when (outcome) {
                         ConversationAvatarOutcome.LocalOnly -> R.string.avatar_result_local_only
-                        ConversationAvatarOutcome.LocalReset -> R.string.avatar_result_reset
+                        ConversationAvatarOutcome.LocalReset -> return@collect
                         ConversationAvatarOutcome.Invalid -> R.string.avatar_result_invalid
                         ConversationAvatarOutcome.Failed -> R.string.avatar_result_failed
                     }
@@ -2906,6 +2912,7 @@ internal fun ChatContent(
                 snackbarHostState.showSnackbar(
                     message = text,
                     actionLabel = actionLabel,
+                    withDismissAction = actionLabel != null,
                 )
             if (result == SnackbarResult.ActionPerformed && albumRejection != null) onSeparatePhotoAlbum(albumRejection)
             handleChatUiEventResult(
@@ -4438,7 +4445,11 @@ internal fun ChatContent(
                 ) {
                     OpenBubbleMenuItem {
                         overflowOpen = false
-                        onOpenAsBubble(buffer.id)
+                        scope.launch {
+                            if (!onOpenAsBubble(buffer.id)) {
+                                snackbarHostState.showSnackbar(resources.getString(R.string.chat_bubble_unavailable))
+                            }
+                        }
                     }
                 }
                 if (onKeyboardNavigate != null && hasPhysicalKeyboard()) {
@@ -4777,19 +4788,6 @@ internal fun ChatContent(
                             }
                         }
                     },
-            snackbarHost = {
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
-                ) { data ->
-                    if (data.visuals is ScheduledConfirmation) {
-                        ScheduledConfirmationSnackbar(data)
-                    } else {
-                        io.github.trevarj.motd.ui.components
-                            .EmojiSnackbar(data)
-                    }
-                }
-            },
             contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
             topBar = {
                 Column {
@@ -5447,6 +5445,7 @@ internal fun ChatContent(
                             Box(modifier = Modifier.fillMaxSize()) {
                                 val unpagedSends = sendHandoff?.unpagedSends?.collectAsStateWithLifecycle()
                                 CompositionLocalProvider(
+                                    LocalTransientFeedback provides reportFeedback,
                                     LocalSpacing provides conversationSpacing,
                                     LocalCompactNickBrackets provides conversationLayout.effectiveCompactNickBrackets(globalCompactNickBrackets),
                                     LocalMessageBackgroundOpacityPercent provides conversationLayout.effectiveMessageBackgroundOpacity(LocalMessageBackgroundOpacityPercent.current),
@@ -5863,7 +5862,8 @@ internal fun ChatContent(
                                 }
 
                                 TimelineTopOverlays(
-                                    modifier = Modifier.padding(top = padding.calculateTopPadding()),
+                                    modifier = Modifier.padding(timelineOverlayPadding(padding, innerPadding)),
+                                    feedback = { TimelineFeedbackHost(snackbarHostState) },
                                     audioPlayer = {
                                         ReadAloudPlayer(
                                             state = readAloudState,
@@ -7058,6 +7058,7 @@ internal fun BoxScope.TimelineTopOverlays(
     audioPlayer: @Composable () -> Unit,
     historyFailure: @Composable () -> Unit,
     staleChip: @Composable () -> Unit,
+    feedback: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     senderContext: (@Composable (Int) -> Unit)? = null,
 ) {
@@ -7076,6 +7077,7 @@ internal fun BoxScope.TimelineTopOverlays(
             audioPlayer()
             historyFailure()
             staleChip()
+            feedback()
         }
         precedingHeightPx?.let { senderContext?.invoke(it) }
     }
