@@ -597,9 +597,11 @@ fun Composer(
     val latestOnValueChange by rememberUpdatedState(onValueChange)
     var inputFocused by remember { mutableStateOf(false) }
     val windowInfo = LocalWindowInfo.current
-    val discard =
-        if (motionEnabled && enabled && windowInfo.isWindowFocused && (dictation != null || voiceEnabled || voiceRecording != null || hold != null)) {
-            remember(completionNetworkId, completionSource) { CaptureDiscard() }
+    // Staging voice can remove the mic entirely. The release belongs to this editor, not
+    // the availability of the next recording, nor the lifetime of the capture controls.
+    val captureMotion =
+        if (motionEnabled && enabled && windowInfo.isWindowFocused) {
+            remember(completionNetworkId, completionSource, composerStyle, editorDensity, direction, windowInfo.containerSize) { CaptureMotion() }
         } else {
             null
         }
@@ -836,7 +838,6 @@ fun Composer(
         } else {
             false
         }
-    val dictationDock = dock?.takeIf { it.mode == VoiceInputMode.DICTATION }
     val pillRadius = LocalInputCornerStyle.current.cornerRadius(if (floatingPill) 28.dp else 16.dp, roundedRadius = 28.dp)
 
     @Composable
@@ -1319,47 +1320,69 @@ fun Composer(
         return true
     }
 
-    fun cancelCapture(input: VoiceInputMode) {
-        when (input) {
-            VoiceInputMode.MESSAGE -> onVoiceHoldCancel()
-            VoiceInputMode.DICTATION -> latestDictation?.takeIf { it.active }?.onCancel?.invoke() ?: return
-        }
-        discard?.scatter(editorDensity, direction)
-    }
+    fun finishCapture(
+        input: VoiceInputMode,
+        release: VoiceGestureTarget?,
+    ) {
+        when (release) {
+            VoiceGestureTarget.LOCK -> {
+                if (input == VoiceInputMode.MESSAGE) onVoiceLock()
+                return
+            }
 
-    val voiceGestures =
-        Modifier.voiceHoldGestures(
-            host = gestures,
-            pin = pin,
-            dictating = dictating,
-            enabled = enabled && windowInfo.isWindowFocused,
-            mode = mode.takeUnless { dictating || voiceRecording != null || (sendPrimary && dictation == null) },
-            style = composerStyle,
-            motionEnabled = motionEnabled,
-            canSwitch = switchCapture != null,
-            onStart = { startMic(it, held = true) },
-            onFinish = { input, target ->
+            VoiceGestureTarget.SWITCH -> {
+                switchCapture?.invoke()
+                return
+            }
+
+            null, VoiceGestureTarget.CANCEL -> {
+                when (input) {
+                    VoiceInputMode.MESSAGE -> onVoiceHoldCancel()
+                    VoiceInputMode.DICTATION -> latestDictation?.takeIf { it.active }?.onCancel?.invoke() ?: return
+                }
+            }
+
+            VoiceGestureTarget.NONE -> {
                 when (input) {
                     VoiceInputMode.MESSAGE -> {
-                        when (target) {
-                            VoiceGestureTarget.CANCEL -> cancelCapture(input)
-                            VoiceGestureTarget.LOCK -> onVoiceLock()
-                            VoiceGestureTarget.SWITCH -> switchCapture?.invoke()
-                            VoiceGestureTarget.NONE -> onVoiceHoldStop()
-                        }
+                        onVoiceHoldStop()
                     }
 
                     VoiceInputMode.DICTATION -> {
-                        when (target) {
-                            VoiceGestureTarget.CANCEL -> cancelCapture(input)
-                            VoiceGestureTarget.LOCK -> Unit
-                            VoiceGestureTarget.SWITCH -> switchCapture?.invoke()
-                            VoiceGestureTarget.NONE -> dictation?.onStop?.invoke()
-                        }
+                        val actions = latestDictation ?: return
+                        // A hold can end before its first listening frame. In that case the
+                        // recognizer, not the last composed phase, validates the stop.
+                        if (dock != null && (!actions.listening || actions.finishing)) return
+                        actions.onStop()
                     }
                 }
-            },
-        )
+            }
+        }
+        // The action owns the state change. Take a single cosmetic snapshot of the still
+        // placed controls before Compose replaces them with the editor, progress or review.
+        if (release == null || dock == null || captureMotion == null) return
+        if (input == VoiceInputMode.MESSAGE && latestVoiceRecording == null) return
+        val discard = release == VoiceGestureTarget.CANCEL
+        val tint = if (discard) composerScheme.error else composerScheme.primary
+        captureMotion.play(dock, discard, ensureContrast(tint, listOf(composerFill)), editorDensity, direction)
+    }
+
+    val voiceGestures =
+        Modifier
+            .voiceHoldGestures(
+                host = gestures,
+                pin = pin,
+                dictating = dictating,
+                enabled = enabled && windowInfo.isWindowFocused,
+                mode = mode.takeUnless { dictating || voiceRecording != null || (sendPrimary && dictation == null) },
+                style = composerStyle,
+                motionEnabled = motionEnabled,
+                canSwitch = switchCapture != null,
+                onStart = { startMic(it, held = true) },
+                // A local callable reference compares equal across frames. The pointer must
+                // see the newly placed dock and current switch/stop actions after a hold starts.
+                onFinish = { input, release -> finishCapture(input, release) },
+            ).then(captureMotion?.overlay(gestures, dock) ?: Modifier)
 
     @Composable
     fun ComposerAction(
@@ -1933,8 +1956,7 @@ fun Composer(
                                                     // for even one frame removes Expand and clamps the rail offset.
                                                     if (!expanded) collapsedOverflow = editorScrollState.maxValue in 1 until Int.MAX_VALUE
                                                 }
-                                            }.then(if (discard != null) Modifier.onPlaced { discard.field = it } else Modifier)
-                                            .then(
+                                            }.then(
                                                 if (onFieldPositioned != null) Modifier.onGloballyPositioned { onFieldPositioned(it.boundsInWindow()) } else Modifier,
                                             ),
                                     ) {
@@ -1959,7 +1981,7 @@ fun Composer(
                                             preview = if (dictating) dictation.preview else null,
                                             showListeningHint = showListeningHint,
                                             partial = listening?.provisionalText.orEmpty(),
-                                            discard = discard,
+                                            captureMotion = captureMotion,
                                             motionEnabled = motionEnabled,
                                             collapsedMinimumHeight = collapsedMinimumHeight,
                                             modifier =
@@ -2005,7 +2027,6 @@ fun Composer(
                                             },
                                         )
 
-                                        if (discard != null) DiscardMotion(discard, frozen)
                                         // A physical tap on the text field while the picker is open should
                                         // perform the same seamless handoff as the emoji toggle. Letting the
                                         // field receive that tap directly can make Android show the keyboard
@@ -2082,15 +2103,9 @@ fun Composer(
                 motionEnabled = motionEnabled,
                 surface = composerFill,
                 ink = composerInk,
-                discard = discard,
-                onCancel = { cancelCapture(dock.mode) },
-                onStop = {
-                    if (dictationDock != null) {
-                        latestDictation?.takeIf { it.listening && !it.finishing }?.onStop?.invoke()
-                    } else {
-                        onVoiceHoldStop()
-                    }
-                },
+                motion = captureMotion,
+                onCancel = { finishCapture(dock.mode, VoiceGestureTarget.CANCEL) },
+                onStop = { finishCapture(dock.mode, VoiceGestureTarget.NONE) },
                 onSwitch = switchCapture,
                 modifier = Modifier.matchParentSize(),
             )
@@ -2507,7 +2522,7 @@ private fun BoxScope.ComposerTextField(
     preview: TextFieldValue?,
     showListeningHint: Boolean,
     partial: String,
-    discard: CaptureDiscard?,
+    captureMotion: CaptureMotion?,
     motionEnabled: Boolean,
     collapsedMinimumHeight: Dp,
     onTextLayout: (TextLayoutResult) -> Unit,
@@ -2941,7 +2956,7 @@ private fun BoxScope.ComposerTextField(
                                 Modifier.testTag("composer_dictation_preview")
                             },
                         ).fillMaxWidth()
-                        .discardSource(if (hint == null) discard else null) { viewport ->
+                        .discardSource(if (hint == null) captureMotion else null) { viewport ->
                             val layout = previewLayout?.takeIf { it.layoutInput.text.text == words.text } ?: return@discardSource null
                             spokenInk(layout, text, state.selection, caret, previewScroll.value, viewport)
                         }.verticalScroll(previewScroll, enabled = false)

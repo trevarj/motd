@@ -13,6 +13,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -604,9 +605,11 @@ class ComposerDictationUiTest {
 
     @Test
     fun noToolsKeepsRaisedTrashClearOfTheEditorAndOtherGestures() {
+        partial = ""
         mountHold(VoiceInputMode.DICTATION, draft = "Keep\nmy draft", showTools = false, rtl = true)
         tools.assertDoesNotExist()
         val field = editor.fetchSemanticsNode().boundsInRoot
+        val original = touch.captureToImage().asAndroidBitmap()
         hold()
         val trash = discard.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(trash.bottom <= field.top)
@@ -614,8 +617,43 @@ class ComposerDictationUiTest {
         assertEquals(field, editor.fetchSemanticsNode().boundsInRoot)
         touch.performTouchInput { moveTo(trash.center) }
         discard.assertIsSelected()
-        release()
-        compose.runOnIdle { assertEquals(listOf("dictate", "cancel"), events) }
+        compose.mainClock.autoAdvance = false
+        touch.performTouchInput { up() }
+        compose.runOnIdle {
+            assertEquals(listOf("dictate", "cancel"), events)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(64)
+        editor.assertTextEquals("Keep\nmy draft")
+        assertEquals(field, editor.fetchSemanticsNode().boundsInRoot)
+        val burst = touch.captureToImage().asAndroidBitmap()
+        assertTrue(
+            "Without speech, the burst must still start at the raised RTL trash",
+            (trash.top.toInt() until trash.bottom.toInt()).any { y ->
+                (trash.left.toInt() until trash.right.toInt()).any { x -> original.getPixel(x, y) != burst.getPixel(x, y) }
+            },
+        )
+        compose.mainClock.advanceTimeBy(352)
+        assertTrue(original.sameAs(touch.captureToImage().asAndroidBitmap()))
+    }
+
+    @Test
+    fun pointerCancellationOnArmedTrashCleansUpWithoutPaintingARelease() {
+        mountHold(VoiceInputMode.DICTATION, draft = "Keep")
+        val original = touch.captureToImage().asAndroidBitmap()
+        hold()
+        val trash = discard.fetchSemanticsNode().boundsInRoot
+        touch.performTouchInput { moveTo(trash.center) }
+        discard.assertIsSelected()
+        compose.mainClock.autoAdvance = false
+        touch.performTouchInput { cancel() }
+        compose.runOnIdle {
+            assertEquals(listOf("dictate", "cancel"), events)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(80)
+        editor.assertTextEquals("Keep")
+        assertTrue(original.sameAs(touch.captureToImage().asAndroidBitmap()))
     }
 
     @Test

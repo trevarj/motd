@@ -3,64 +3,118 @@ package io.github.trevarj.motd.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import io.github.trevarj.motd.ui.theme.MotdMotion
+import kotlin.math.PI
 import kotlin.math.ceil
-import kotlin.math.roundToInt
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
-internal class CaptureDiscard {
-    var field: LayoutCoordinates? = null
+/** One draw-only pass above both the native editor and the replaceable capture dock. */
+internal class CaptureMotion {
     var source: LayoutCoordinates? = null
     var snapshot: ((IntSize) -> CaptureInk?)? = null
-    var burst by mutableStateOf<Burst?>(null)
+    private var active by mutableStateOf<Release?>(null)
 
-    class Burst(
-        val windowOrigin: Offset,
-        val ink: ImageBitmap,
-    )
+    private class Release(
+        val hold: VoiceHold,
+        val centerInWindow: Offset,
+        val discard: Boolean,
+        val color: Color,
+        val dust: List<Grain>,
+    ) {
+        val width = hold.geometry.span + hold.endGap
+    }
 
-    fun scatter(
+    fun play(
+        hold: VoiceHold,
+        discard: Boolean,
+        color: Color,
         density: Density,
         direction: LayoutDirection,
     ) {
-        val from = source?.takeIf { it.isAttached } ?: return
-        if (from.size.width == 0 || from.size.height == 0) return
-        val ink = snapshot?.invoke(from.size) ?: return
-        val image = ImageBitmap(ink.size.width, ink.size.height)
-        CanvasDrawScope().draw(density, direction, Canvas(image), ink.size.toSize(), block = ink.paint)
-        burst = Burst(from.localToWindow(ink.origin), image)
+        val face = (if (discard) hold.trash else hold.grip)?.takeIf { it.isAttached } ?: return
+        val center = face.localToWindow(Offset(face.size.width / 2f, face.size.height / 2f))
+        val dust = if (discard) sampleInk(center, density, direction) else emptyList()
+        active = Release(hold, center, discard, color, dust)
+    }
+
+    private fun sampleInk(
+        center: Offset,
+        density: Density,
+        direction: LayoutDirection,
+    ): List<Grain> {
+        val from = source?.takeIf { it.isAttached } ?: return emptyList()
+        if (from.size.width == 0 || from.size.height == 0) return emptyList()
+        val ink = snapshot?.invoke(from.size) ?: return emptyList()
+        return ink.grains(from.localToWindow(ink.origin) - center, density, direction)
+    }
+
+    @Composable
+    fun overlay(
+        host: VoiceGestureHost,
+        dock: VoiceHold?,
+    ): Modifier {
+        val release = active ?: return Modifier
+        // Finishing keeps its dock. A new capture must never inherit an old release.
+        if (dock != null && dock !== release.hold) {
+            SideEffect { active = null }
+            return Modifier
+        }
+        val progress = remember(release) { Animatable(0f) }
+        LaunchedEffect(release) {
+            val duration = MotdMotion.StandardDurationMs + if (release.discard) MotdMotion.MicroDurationMs else 0
+            progress.animateTo(1f, tween(duration, easing = LinearEasing))
+            if (active === release) active = null
+        }
+        return Modifier
+            .onSizeChanged { if (it.width != release.width && active === release) active = null }
+            .drawWithContent {
+                drawContent()
+                if (size.width != release.width.toFloat()) return@drawWithContent
+                // The shoulder can collapse between the up event and the first paint.
+                val center = host.root.windowToLocal(release.centerInWindow)
+                val phase = progress.value
+                if (release.discard) {
+                    disperse(release.dust, center, phase)
+                    firework(center, release.color, phase)
+                } else {
+                    gravityBrake(center, release.color, phase)
+                }
+            }
     }
 }
 
@@ -72,19 +126,19 @@ internal class CaptureInk(
 
 @Composable
 internal fun Modifier.discardSource(
-    discard: CaptureDiscard?,
+    motion: CaptureMotion?,
     snapshot: (IntSize) -> CaptureInk?,
 ): Modifier {
-    if (discard == null) return this
+    if (motion == null) return this
     val current by rememberUpdatedState(snapshot)
-    DisposableEffect(discard) {
-        discard.snapshot = { current(it) }
+    DisposableEffect(motion) {
+        motion.snapshot = { current(it) }
         onDispose {
-            discard.source = null
-            discard.snapshot = null
+            motion.source = null
+            motion.snapshot = null
         }
     }
-    return onPlaced { discard.source = it }
+    return onPlaced { motion.source = it }
 }
 
 internal fun spokenInk(
@@ -117,64 +171,155 @@ internal fun spokenInk(
     }
 }
 
-private class Fragment(
-    val offset: IntOffset,
-    val size: IntSize,
-    val travel: Offset,
+private class Grain(
+    val origin: Offset,
+    val color: Color,
+    val radius: Float,
     val delay: Float,
+    val kick: Offset,
+    val drift: Offset,
 )
 
-@Composable
-internal fun BoxScope.DiscardMotion(
-    discard: CaptureDiscard,
-    frozen: Boolean,
-) {
-    val burst = discard.burst ?: return
-    val progress = remember(burst) { Animatable(0f) }
-    LaunchedEffect(burst) {
-        progress.animateTo(1f, tween(MotdMotion.StandardDurationMs + MotdMotion.MicroDurationMs, easing = LinearEasing))
-        discard.burst = null
+private const val MaxSamples = 2048
+
+private fun CaptureInk.grains(
+    offset: Offset,
+    density: Density,
+    direction: LayoutDirection,
+): List<Grain> {
+    // Rasterize directly at grain resolution, keeping the original layout and clipping.
+    // Even a scrolled, multiline preview needs only one small readback on release.
+    val dp = density.density
+    val pitch = maxOf(dp, sqrt(size.width.toFloat() * size.height / MaxSamples))
+    val columns = (size.width / pitch).toInt().coerceIn(1, MaxSamples)
+    val rows = (size.height / pitch).toInt().coerceIn(1, MaxSamples)
+    val dx = size.width.toFloat() / columns
+    val dy = size.height.toFloat() / rows
+    val image = ImageBitmap(columns, rows)
+    CanvasDrawScope().draw(density, direction, Canvas(image), size.toSize()) {
+        scale(1f / dx, 1f / dy, pivot = Offset.Zero, block = paint)
     }
-    if (frozen) return
-    Spacer(
-        Modifier.matchParentSize().clipToBounds().drawWithCache {
-            val image = burst.ink
-            val step = maxOf(4.dp.roundToPx(), (image.width + 47) / 48, (image.height + 15) / 16)
-            val columns = (image.width + step - 1) / step
-            val rows = (image.height + step - 1) / step
-            val random = Random(image.width xor image.height)
-            val fragments =
-                Array(columns * rows) { index ->
-                    val left = index % columns * step
-                    val top = index / columns * step
-                    Fragment(
-                        IntOffset(left, top),
-                        IntSize(minOf(step, image.width - left), minOf(step, image.height - top)),
-                        Offset((2 * random.nextFloat() - 1) * 9.dp.toPx(), -9.dp.toPx() - random.nextFloat() * 19.dp.toPx()),
-                        random.nextFloat() * 0.26f,
-                    )
-                }
-            onDrawBehind {
-                val field = discard.field?.takeIf { it.isAttached } ?: return@onDrawBehind
-                val origin = field.windowToLocal(burst.windowOrigin)
-                val phase = progress.value
-                for (part in fragments) {
-                    val t = ((phase - part.delay) / (1f - part.delay)).coerceAtLeast(0f)
-                    val shrink = 1f - t * t
-                    val width = (part.size.width * shrink).roundToInt()
-                    val height = (part.size.height * shrink).roundToInt()
-                    if (width == 0 || height == 0) continue
-                    drawImage(
-                        image,
-                        srcOffset = part.offset,
-                        srcSize = part.size,
-                        dstOffset = IntOffset((origin.x + part.offset.x + part.travel.x * t).roundToInt(), (origin.y + part.offset.y + part.travel.y * t).roundToInt()),
-                        dstSize = IntSize(width, height),
-                        alpha = 1f - t,
-                        filterQuality = FilterQuality.None,
-                    )
-                }
+    val pixels = IntArray(columns * rows)
+    image.readPixels(pixels)
+    val grains = ArrayList<Grain>()
+    val random = Random(columns * 31 + rows)
+    val sign = if (direction == LayoutDirection.Ltr) 1f else -1f
+    val diameter = minOf(dx, dy, 2f * dp)
+    for (i in pixels.indices) {
+        val pixel = pixels[i]
+        if (pixel ushr 24 == 0) continue
+        val x = (i % columns + 0.5f) * dx
+        val y = (i / columns + 0.5f) * dy
+        val across = if (sign > 0) x / size.width else 1f - x / size.width
+        // A ragged front travels away from Trash. Neighbours ride the same eddy
+        // after their separate initial impulses have run out.
+        val eddy = sin((x + y * 0.6f) / (11f * dp))
+        val lift = 20f + 5f * eddy + 12f * random.nextFloat()
+        grains.add(
+            Grain(
+                origin = offset + Offset(x, y),
+                color = Color(pixel),
+                radius = diameter * (0.54f + 0.18f * random.nextFloat()),
+                delay = 0.30f * across + 0.055f * random.nextFloat(),
+                kick = Offset(18f * random.nextFloat() - 9f, 9f * random.nextFloat() - 4.5f) * dp,
+                drift = Offset(sign * (7f + 6f * eddy), -lift) * dp,
+            ),
+        )
+    }
+    return grains
+}
+
+private fun DrawScope.disperse(
+    grains: List<Grain>,
+    center: Offset,
+    phase: Float,
+) {
+    for (i in grains.indices) {
+        val grain = grains[i]
+        val t = ((phase - grain.delay) / (1f - grain.delay)).coerceAtLeast(0f)
+        val impulse = t * (2f - t)
+        val position = center + grain.origin + grain.kick * impulse + grain.drift * t
+        val fade = t * t * (3f - 2f * t)
+        drawCircle(grain.color, grain.radius * (1f - 0.65f * fade), position, alpha = 1f - fade)
+    }
+}
+
+private class Spark(
+    val origin: Offset,
+    val travel: Offset,
+    val width: Float,
+    val lifetime: Float,
+)
+
+private val sparks by lazy(LazyThreadSafetyMode.NONE) {
+    val random = Random(31)
+    val count = 28
+    Array(count) { i ->
+        val angle = (i + random.nextFloat()) * (2 * PI / count)
+        val ray = Offset(cos(angle).toFloat(), sin(angle).toFloat())
+        val origin = ray * (13f + random.nextFloat() * 4f)
+        // Let the plume rise above the dock, but stay out of the restored editor.
+        val end = Offset(ray.x * 22.5f, ray.y * (29f + 17f * random.nextFloat()))
+        Spark(origin, end - origin, 1.1f + 1.7f * random.nextFloat(), 0.68f + 0.32f * random.nextFloat())
+    }
+}
+
+private fun DrawScope.trail(
+    color: Color,
+    head: Offset,
+    tail: Offset,
+    width: Float,
+    alpha: Float,
+) {
+    drawLine(color, head, tail, width * 0.58f, StrokeCap.Round, alpha = alpha * 0.48f)
+    drawLine(color, head, head + (tail - head) * 0.4f, width, StrokeCap.Round, alpha = alpha)
+}
+
+private fun DrawScope.firework(
+    center: Offset,
+    color: Color,
+    phase: Float,
+) {
+    for (spark in sparks) {
+        val t = phase / spark.lifetime
+        if (t >= 1f) continue
+        val remaining = 1f - t
+        val flight = 1f - remaining * remaining * remaining
+        val rise = t * (13f - 10f * t)
+        val tail = center + (spark.origin + spark.travel * flight - Offset(0f, rise)) * density
+        val head = tail + spark.travel * (0.22f * remaining * remaining * density)
+        trail(color, head, tail, spark.width * density * (1f - t * 0.6f), 0.9f * (1f - t * t))
+    }
+}
+
+private fun DrawScope.gravityBrake(
+    center: Offset,
+    color: Color,
+    phase: Float,
+) {
+    // Four small streams curve into the corners of the stop face. Their tails
+    // shorten as they brake, leaving the actual progress or review unobstructed.
+    val orbit = (1f - phase / 0.78f).coerceAtLeast(0f)
+    val light = minOf(1f, 0.4f + phase * 2.4f, orbit * 3f)
+    val settle = minOf((phase - 0.48f) / 0.2f, (1f - phase) / 0.32f)
+    for (i in 0..3) {
+        val normal = Offset(if (i < 2) 1f else -1f, if (i % 2 == 0) 1f else -1f)
+        val corner = center + normal * (13.5f * density)
+        if (orbit > 0f) {
+            val tangent = Offset(-normal.y, normal.x)
+            for (lane in -1..1) {
+                val lead = lane == 0
+                val reach = normal * (if (lead) 10f else 8f)
+                val bend = 6f * lane + 4f * orbit
+                val head = corner + (reach + tangent * bend) * (orbit * density)
+                val tail = head + (reach + tangent * (bend + 4f * orbit)) * (0.35f * orbit * density)
+                val width = if (lead) 2.2f else 1.35f
+                trail(color, head, tail, width * density, if (lead) light else light * 0.64f)
             }
-        },
-    )
+        }
+        if (settle <= 0f) continue
+        val arm = normal * (4.5f * density)
+        drawLine(color, corner, corner - Offset(arm.x, 0f), 1.6.dp.toPx(), StrokeCap.Round, alpha = settle)
+        drawLine(color, corner, corner - Offset(0f, arm.y), 1.6.dp.toPx(), StrokeCap.Round, alpha = settle)
+    }
 }

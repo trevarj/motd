@@ -232,6 +232,8 @@ internal class VoiceHold(
     var geometry by mutableStateOf(initial)
     val reveal = Animatable(if (motionEnabled) 0f else 1f)
     var armed by mutableStateOf(VoiceGestureTarget.NONE)
+    var trash: LayoutCoordinates? = null
+    var grip: LayoutCoordinates? = null
 
     fun centerInWindow(direction: LayoutDirection): Offset {
         if (!root.isAttached) return initialCenterInWindow
@@ -256,7 +258,7 @@ internal fun Modifier.voiceHoldGestures(
     motionEnabled: Boolean,
     canSwitch: Boolean,
     onStart: (VoiceInputMode) -> Boolean,
-    onFinish: (VoiceInputMode, VoiceGestureTarget) -> Unit,
+    onFinish: (VoiceInputMode, VoiceGestureTarget?) -> Unit,
 ): Modifier {
     val haptics = LocalHapticFeedback.current
     val direction = LocalLayoutDirection.current
@@ -312,7 +314,9 @@ internal fun Modifier.voiceHoldGestures(
             if (endedBeforeHold != null || latestMode != input || !button.isAttached || !latestStart(input)) return@awaitEachGesture
             val hold = host.anchor(button, input, this, direction, latestStyle, latestMotion)
             host.hold = hold
-            var result = VoiceGestureTarget.CANCEL
+            // Only a validated up is a release. Cancellation still cleans up the recorder,
+            // but must not look like the user deliberately dropped it on Trash.
+            var result: VoiceGestureTarget? = null
             try {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 while (true) {
@@ -406,7 +410,7 @@ internal fun VoiceHoldSurface(
     motionEnabled: Boolean,
     surface: Color,
     ink: Color,
-    discard: CaptureDiscard?,
+    motion: CaptureMotion?,
     onCancel: () -> Unit,
     onStop: () -> Unit,
     onSwitch: (() -> Unit)?,
@@ -464,7 +468,7 @@ internal fun VoiceHoldSurface(
                 },
         contentAlignment = Alignment.TopEnd,
     ) {
-        if (recording != null) VoiceLiveEdge(recording, g, ink, error, discard)
+        if (recording != null) VoiceLiveEdge(recording, g, ink, error, motion)
         VoiceTarget(
             hold,
             VoiceGestureTarget.CANCEL,
@@ -474,7 +478,8 @@ internal fun VoiceHoldSurface(
                 .offset {
                     val progress = hold.reveal.value
                     g.padOffset(g.discardAt(progress), if (g.raisedDiscard) g.liftAt(progress) else 0)
-                }.testTag("composer_voice_discard"),
+                }.onPlaced { hold.trash = it }
+                .testTag("composer_voice_discard"),
             motionEnabled = motionEnabled,
             onClick = if (handsFree) onCancel else null,
         ) { tint, _ ->
@@ -510,6 +515,7 @@ internal fun VoiceHoldSurface(
             Modifier
                 .offset { g.padOffset(0, 0) }
                 .size(ComposerActionSize)
+                .onPlaced { hold.grip = it }
                 .testTag(
                     when {
                         !handsFree -> "composer_voice_grip"
@@ -559,7 +565,7 @@ private fun VoiceLiveEdge(
     geometry: VoiceGestureGeometry,
     ink: Color,
     error: Color,
-    discard: CaptureDiscard?,
+    motion: CaptureMotion?,
 ) {
     val gap = geometry.discardAt(1f)
     val inset = geometry.inset
@@ -595,7 +601,7 @@ private fun VoiceLiveEdge(
                     edge.placeRelative(constraints.maxWidth - gap, constraints.maxHeight - edge.height)
                 }
             }.testTag("composer_voice_edge")
-            .discardSource(discard) { CaptureInk(it, Offset.Zero, paint) }
+            .discardSource(motion) { CaptureInk(it, Offset.Zero, paint) }
             .drawBehind(paint),
     )
 }

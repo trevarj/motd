@@ -1,18 +1,23 @@
 package io.github.trevarj.motd.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -43,6 +48,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
@@ -333,6 +339,14 @@ class ComposerMotionUiTest {
             .onNodeWithTag("composer_dictation_listening_hint")
             .assertTextEquals(RuntimeEnvironment.getApplication().resources.getString(R.string.composer_dictation_listening))
         assertFalse(hasListeningGlyphShimmer())
+        val stop = compose.onNodeWithTag("composer_dictation_stop")
+        compose.mainClock.autoAdvance = false
+        stop.performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(48)
+        stop.assertIsNotEnabled().assertHasNoClickAction().assertRangeInfoEquals(ProgressBarRangeInfo.Indeterminate)
+        val still = frame()
+        compose.mainClock.advanceTimeBy(240)
+        assertTrue(still.sameAs(frame()))
     }
 
     @Test
@@ -365,11 +379,36 @@ class ComposerMotionUiTest {
     }
 
     private var cancellations = 0
+    private var stops = 0
+
+    private fun frame() = compose.onRoot().captureToImage().asAndroidBitmap()
+
+    // Compare the painted ring around a measured face, excluding the progress indicator,
+    // the returning glyph, or any other content that legitimately changes independently.
+    private fun changes(
+        before: Bitmap,
+        after: Bitmap,
+        center: Offset,
+        innerDp: Int,
+        outerDp: Int,
+    ): Int {
+        val inner = with(compose.density) { innerDp.dp.toPx() }
+        val outer = with(compose.density) { outerDp.dp.toPx() }
+        var count = 0
+        for (y in maxOf(0, (center.y - outer).toInt())..minOf(before.height - 1, (center.y + outer).toInt())) {
+            for (x in maxOf(0, (center.x - outer).toInt())..minOf(before.width - 1, (center.x + outer).toInt())) {
+                val distance = (Offset(x + 0.5f, y + 0.5f) - center).getDistanceSquared()
+                if (distance in inner * inner..outer * outer && before.getPixel(x, y) != after.getPixel(x, y)) count++
+            }
+        }
+        return count
+    }
 
     private fun mountSpokenPreview() {
         val original = "mine          old"
         draft = TextFieldValue(original, TextRange(original.length, original.length - 3))
         var listening by mutableStateOf(false)
+        var finishing by mutableStateOf(false)
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -384,15 +423,20 @@ class ComposerMotionUiTest {
                                     listening = true
                                     true
                                 },
-                                onStop = { error("Discard must not finalize speech") },
+                                onStop = {
+                                    stops++
+                                    listening = false
+                                    finishing = true
+                                },
                                 onCancel = {
                                     cancellations++
                                     listening = false
+                                    finishing = false
                                 },
                                 listening = listening,
-                                finishing = false,
+                                finishing = finishing,
                                 provisionalText = "words",
-                                preview = if (listening) draft.insertDictation("new words") else null,
+                                preview = if (listening || finishing) draft.insertDictation("new words") else null,
                             ),
                     )
                 }
@@ -431,6 +475,7 @@ class ComposerMotionUiTest {
         trash.performTouchInput { up() }
         compose.runOnIdle {
             assertEquals(1, cancellations)
+            assertEquals(0, stops)
             assertEquals(original, draft)
             assertTrue(sent.isEmpty())
         }
@@ -449,9 +494,79 @@ class ComposerMotionUiTest {
     }
 
     @Test
-    fun lockedDiscardBreaksUpTheLiveEdgeWithoutStagingVoice() {
-        val peaks = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    fun stopConvergesOnTheTypedDraftMicWhileProgressIsAlreadyInItsSlot() {
+        mountSpokenPreview()
+        val mic = compose.onNodeWithTag("chat_composer_voice").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("chat_composer_send").assertExists()
+        startDictating()
+        val stop = compose.onNodeWithTag("composer_dictation_stop")
+        assertEquals(mic, stop.fetchSemanticsNode().boundsInRoot)
+        stop.performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle {
+            assertEquals(1, stops)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(48)
+        stop.assertIsNotEnabled().assertHasNoClickAction().assertRangeInfoEquals(ProgressBarRangeInfo.Indeterminate)
+        assertEquals(mic, stop.fetchSemanticsNode().boundsInRoot)
+        val approaching = frame()
+        compose.mainClock.advanceTimeBy(128)
+        val braking = frame()
+        compose.mainClock.advanceTimeBy(96)
+        val settled = frame()
+        assertTrue(changes(approaching, settled, mic.center, 26, 40) > 0)
+        assertEquals(0, changes(braking, settled, mic.center, 25, 40))
+        assertTrue(changes(braking, settled, mic.center, 14, 22) > 0)
+        compose.mainClock.advanceTimeBy(240)
+        assertEquals(0, changes(settled, frame(), mic.center, 14, 40))
+        compose.runOnIdle {
+            assertEquals(1, stops)
+            assertEquals(0, cancellations)
+            assertTrue(sent.isEmpty())
+        }
+    }
+
+    @Test
+    fun discardingDuringFinishingReplacesTheBrakeWithAnOutwardBurst() {
+        mountSpokenPreview()
+        val original = draft
+        val before = frame()
+        startDictating()
+        val stop = compose.onNodeWithTag("composer_dictation_stop")
+        val grip = stop.fetchSemanticsNode().boundsInRoot.center
+        val trash = compose.onNodeWithTag("composer_voice_discard")
+        val origin = trash.fetchSemanticsNode().boundsInRoot.center
+        stop.performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(48)
+        stop.assertIsNotEnabled()
+        trash.performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle {
+            assertEquals(1, cancellations)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(48)
+        compose.onNodeWithTag("chat_composer_field").assertTextEquals(original.text)
+        val near = frame()
+        assertTrue(changes(before, near, origin, 13, 23) > 0)
+        assertEquals(0, changes(before, near, grip, 13, 35))
+        compose.mainClock.advanceTimeBy(144)
+        val far = frame()
+        assertTrue(changes(before, far, origin, 26, 36) > 0)
+        assertEquals(0, changes(before, far, origin, 0, 19))
+        compose.mainClock.advanceTimeBy(208)
+        assertTrue(before.sameAs(frame()))
+        compose.runOnIdle {
+            assertEquals(original, draft)
+            assertEquals(1, stops)
+            assertEquals(1, cancellations)
+            assertTrue(sent.isEmpty())
+        }
+    }
+
+    @Test
+    fun releasingVoiceBrakesAtTheGripEvenWhenReviewRemovesTheMic() {
         var recording by mutableStateOf<VoiceRecordingUi?>(null)
+        var reviewing by mutableStateOf(false)
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -460,16 +575,80 @@ class ComposerMotionUiTest {
                         onValueChange = { draft = it },
                         onSend = { sent += draft.text },
                         enabled = true,
-                        voiceEnabled = true,
+                        voiceEnabled = !reviewing,
                         voiceRecording = recording,
-                        onVoiceAccessibilityStart = { recording = VoiceRecordingUi(1200L, locked = true, amplitudes = peaks) },
-                        onVoiceHoldStop = { error("Discard must not stage voice") },
-                        onVoiceHoldCancel = {
-                            cancellations++
+                        onVoiceHoldStart = { recording = VoiceRecordingUi(1200L, locked = false) },
+                        onVoiceHoldStop = {
+                            stops++
                             recording = null
+                            reviewing = true
                         },
+                        onVoiceHoldCancel = { error("Backtracking is not a discard") },
                         placeholder = "",
                     )
+                }
+            }
+        }
+        val mic = compose.onNodeWithTag("chat_composer_voice")
+        val grip = mic.fetchSemanticsNode().boundsInRoot.center
+        mic.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        val trash = compose.onNodeWithTag("composer_voice_discard")
+        val target = trash.fetchSemanticsNode().boundsInRoot.center
+        val root = compose.onRoot()
+        root.performTouchInput { moveTo(target) }
+        trash.assertIsSelected()
+        root.performTouchInput { moveTo(grip) }
+        trash.assertIsNotSelected()
+        compose.mainClock.autoAdvance = false
+        root.performTouchInput { up() }
+        compose.runOnIdle {
+            assertTrue(reviewing)
+            assertEquals(1, stops)
+            assertTrue(sent.isEmpty())
+        }
+        compose.mainClock.advanceTimeBy(48)
+        mic.assertDoesNotExist()
+        val approaching = frame()
+        compose.mainClock.advanceTimeBy(256)
+        val settled = frame()
+        assertTrue(changes(approaching, settled, grip, 26, 40) > 0)
+        assertEquals(0, changes(approaching, settled, target, 0, 40))
+    }
+
+    @Test
+    fun lockedDiscardBreaksUpTheLiveEdgeWithoutStagingVoice() {
+        discardLiveEdge(LayoutDirection.Ltr)
+    }
+
+    @Test
+    fun rtlDiscardLiftsTheWaveformFromTheTrashSideFirst() {
+        discardLiveEdge(LayoutDirection.Rtl)
+    }
+
+    private fun discardLiveEdge(direction: LayoutDirection) {
+        val peaks = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+        var recording by mutableStateOf<VoiceRecordingUi?>(null)
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                MotdTheme(dynamicColor = false) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                        Composer(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            onSend = { sent += draft.text },
+                            enabled = true,
+                            voiceEnabled = true,
+                            voiceRecording = recording,
+                            onVoiceAccessibilityStart = { recording = VoiceRecordingUi(1200L, locked = true, amplitudes = peaks) },
+                            onVoiceHoldStop = { error("Discard must not stage voice") },
+                            onVoiceHoldCancel = {
+                                cancellations++
+                                recording = null
+                            },
+                            placeholder = "",
+                        )
+                    }
                 }
             }
         }
@@ -485,6 +664,7 @@ class ComposerMotionUiTest {
         compose.mainClock.advanceTimeBy(160)
         assertEquals(bounds, trash.fetchSemanticsNode().boundsInRoot)
         assertFalse(resting.sameAs(trash.captureToImage().asAndroidBitmap()))
+        val wave = compose.onNodeWithTag("composer_voice_edge").fetchSemanticsNode().boundsInRoot
         compose.runOnIdle { assertTrue(peaks.tryEmit(32767)) }
         compose.mainClock.advanceTimeBy(32)
         trash.performTouchInput { up() }
@@ -495,10 +675,33 @@ class ComposerMotionUiTest {
         }
         compose.mainClock.advanceTimeBy(96)
         compose.onNodeWithTag("voice_recording_panel").assertDoesNotExist()
-        val breaking = field.captureToImage().asAndroidBitmap()
-        assertFalse(before.sameAs(breaking))
+        val breaking = frame()
         compose.mainClock.advanceTimeBy(400)
         assertTrue(before.sameAs(field.captureToImage().asAndroidBitmap()))
+        val settled = frame()
+        val ltr = direction == LayoutDirection.Ltr
+        // Sample the emitted peak, far enough from Trash that its own sparks cannot pass.
+        assertTrue(changes(breaking, settled, if (ltr) wave.centerRight else wave.centerLeft, 0, 20) > 0)
+
+        // Compare two stretches of the same flat baseline, clear of the peak and both pads.
+        // On the first beat only the stretch nearer Trash should have lifted into the air.
+        fun meanLift(fraction: Float): Float {
+            val x = wave.left + wave.width * (if (ltr) fraction else 1f - fraction)
+            val halfWidth = wave.width * 0.08f
+            var height = 0f
+            var count = 0
+            for (row in wave.top.toInt() until wave.bottom.toInt()) {
+                for (column in (x - halfWidth).toInt() until (x + halfWidth).toInt()) {
+                    if (breaking.getPixel(column, row) == settled.getPixel(column, row)) continue
+                    height += wave.bottom - row - 0.5f
+                    count++
+                }
+            }
+            assertTrue("The waveform should still be visible on both sides", count > 0)
+            return height / count
+        }
+
+        assertTrue(meanLift(0.23f) > meanLift(0.75f) + with(compose.density) { 1.dp.toPx() })
     }
 
     @Test
@@ -506,6 +709,7 @@ class ComposerMotionUiTest {
         scale.scaleFactor = 0f
         mountSpokenPreview()
         val original = draft
+        val before = frame()
         val field = compose.onNodeWithTag("chat_composer_field")
         val trash = compose.onNodeWithTag("composer_voice_discard")
         startDictating()
@@ -515,6 +719,7 @@ class ComposerMotionUiTest {
         compose.onNodeWithTag("composer_dictation_preview").assertDoesNotExist()
         field.assertTextEquals(original.text)
         val restored = field.captureToImage().asAndroidBitmap()
+        assertTrue(before.sameAs(frame()))
         compose.mainClock.advanceTimeBy(400)
         assertTrue(restored.sameAs(field.captureToImage().asAndroidBitmap()))
         compose.runOnIdle {

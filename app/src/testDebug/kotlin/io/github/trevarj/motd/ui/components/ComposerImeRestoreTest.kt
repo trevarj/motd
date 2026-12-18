@@ -408,15 +408,22 @@ class ComposerImeRestoreTest {
         val shows = compose.runOnIdle { keyboardShows }
         val hides = compose.runOnIdle { keyboardHides }
         val mic = compose.onNodeWithTag("chat_composer_voice")
+        val identity = field.fetchSemanticsNode().id
         mic.performSemanticsAction(SemanticsActions.OnClick)
         field.assertIsFocused()
+        compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("composer_voice_discard").performClick()
+        compose.mainClock.advanceTimeBy(64)
         field.assertIsFocused().assertTextEquals("draft")
+        assertEquals(identity, field.fetchSemanticsNode().id)
         mic.performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithTag("composer_voice_hold").performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(64)
         compose.onNodeWithTag("composer_dictation_preview").assertTextEquals("draft speaking")
         field.assertIsFocused()
+        assertEquals(identity, field.fetchSemanticsNode().id)
+        compose.mainClock.autoAdvance = true
         compose.runOnIdle {
             assertEquals(1, inputSessions)
             assertEquals(shows, keyboardShows)
