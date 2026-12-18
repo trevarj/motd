@@ -350,7 +350,7 @@ class ComposerMotionUiTest {
     }
 
     @Test
-    fun lockedCaptureBreathesInsideAFixedRedTargetAndSettlesWithReducedMotion() {
+    fun alreadyLockedCaptureKeepsAFixedRedTargetWithAndWithoutMotion() {
         compose.mainClock.autoAdvance = false
         mountDictation()
         compose.mainClock.advanceTimeBy(200)
@@ -358,7 +358,7 @@ class ComposerMotionUiTest {
         val bounds = lock.fetchSemanticsNode().boundsInRoot
         val before = lock.captureToImage().asAndroidBitmap()
         compose.mainClock.advanceTimeBy(480)
-        assertFalse(before.sameAs(lock.captureToImage().asAndroidBitmap()))
+        assertTrue(before.sameAs(lock.captureToImage().asAndroidBitmap()))
         compose.runOnIdle { scale.scaleFactor = 0f }
         compose.mainClock.advanceTimeBy(64)
         val still = lock.captureToImage().asAndroidBitmap()
@@ -376,6 +376,77 @@ class ComposerMotionUiTest {
         compose.onNodeWithTag("composer_dictation_stop").performTouchInput { click() }
         compose.mainClock.advanceTimeBy(64)
         lock.assertDoesNotExist()
+    }
+
+    @Test
+    fun committedLockSeatsOnceWithoutMovingTheSwitchOrChangingItsTarget() {
+        var recording by mutableStateOf<VoiceRecordingUi?>(null)
+        var requests = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Composer(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        onSend = { error("Lock must not send") },
+                        enabled = true,
+                        composerStyle = ComposerStyle.COMPACT,
+                        voiceEnabled = true,
+                        voiceRecording = recording,
+                        onVoiceHoldStart = { recording = VoiceRecordingUi(1200L, locked = false) },
+                        onVoiceLock = { requests++ },
+                        dictation = ComposerDictationActions({ false }, {}, {}, false, false),
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag("chat_composer_voice").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        val lock = compose.onNodeWithTag("composer_voice_lock").assertIsNotSelected()
+        val bounds = lock.fetchSemanticsNode().boundsInRoot
+        val switch = compose.onNodeWithTag("composer_voice_switch")
+        val alternate = switch.fetchSemanticsNode().boundsInRoot
+        val root = compose.onRoot()
+        root.performTouchInput { moveTo(bounds.center) }
+        lock.assertIsSelected()
+        compose.mainClock.autoAdvance = false
+        root.performTouchInput { up() }
+        compose.runOnIdle {
+            assertEquals(1, requests)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(208)
+        val open = lock.assertIsNotSelected().captureToImage().asAndroidBitmap()
+        compose.mainClock.advanceTimeBy(112)
+        assertTrue(open.sameAs(lock.captureToImage().asAndroidBitmap()))
+        compose.runOnIdle {
+            assertEquals(1, requests)
+            recording = checkNotNull(recording).copy(locked = true)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(48)
+        lock
+            .assertIsSelected()
+            .assertHasNoClickAction()
+            .assertTouchWidthIsEqualTo(48.dp)
+            .assertTouchHeightIsEqualTo(48.dp)
+        assertEquals(bounds, lock.fetchSemanticsNode().boundsInRoot)
+        val swing = lock.captureToImage().asAndroidBitmap()
+        val other = switch.captureToImage().asAndroidBitmap()
+        compose.mainClock.advanceTimeBy(64)
+        val seat = lock.captureToImage().asAndroidBitmap()
+        assertFalse(swing.sameAs(seat))
+        assertTrue(other.sameAs(switch.captureToImage().asAndroidBitmap()))
+        compose.mainClock.advanceTimeBy(176)
+        val settled = lock.captureToImage().asAndroidBitmap()
+        assertFalse(seat.sameAs(settled))
+        assertFalse(open.sameAs(settled))
+        compose.runOnIdle { recording = checkNotNull(recording).copy(elapsedMs = 3200L) }
+        compose.mainClock.advanceTimeBy(640)
+        assertTrue(settled.sameAs(lock.captureToImage().asAndroidBitmap()))
+        assertEquals(bounds, lock.fetchSemanticsNode().boundsInRoot)
+        assertEquals(alternate, switch.fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle { assertEquals(1, requests) }
     }
 
     private var cancellations = 0

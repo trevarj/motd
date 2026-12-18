@@ -1,12 +1,8 @@
 package io.github.trevarj.motd.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseInOutSine
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -34,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +44,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
@@ -232,6 +228,7 @@ internal class VoiceHold(
     var geometry by mutableStateOf(initial)
     val reveal = Animatable(if (motionEnabled) 0f else 1f)
     var armed by mutableStateOf(VoiceGestureTarget.NONE)
+    var seatingLock by mutableStateOf(false)
     var trash: LayoutCoordinates? = null
     var grip: LayoutCoordinates? = null
 
@@ -347,6 +344,7 @@ internal fun Modifier.voiceHoldGestures(
                 }
             } finally {
                 if (host.hold === hold) {
+                    hold.seatingLock = result == VoiceGestureTarget.LOCK && latestMotion
                     hold.armed = VoiceGestureTarget.NONE
                     host.hold = null
                     latestFinish(input, result)
@@ -490,12 +488,12 @@ internal fun VoiceHoldSurface(
                 hold,
                 VoiceGestureTarget.LOCK,
                 lock,
-                if (locked) error else ink,
+                if (locked || hold.armed == VoiceGestureTarget.LOCK) error else ink,
                 Modifier.offset { g.padOffset(0, g.liftAt(hold.reveal.value)) }.testTag("composer_voice_lock"),
                 locked = locked,
                 motionEnabled = motionEnabled,
             ) { tint, _ ->
-                Icon(if (locked) Icons.Outlined.Lock else Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(ComposerGlyphSize), tint = tint)
+                VoiceLock(hold, locked, motionEnabled, surface, tint)
             }
         }
         if (other != null) {
@@ -668,11 +666,12 @@ private fun VoiceTarget(
         if (!visible) return
     }
     val armed = hold.armed == target
+    val armedLock = armed && target == VoiceGestureTarget.LOCK
     val presses = if (onClick != null) remember { MutableInteractionSource() } else null
     val fill =
         when {
+            locked || armedLock -> ink.copy(alpha = 0.13f)
             armed -> ink
-            locked -> ink.copy(alpha = 0.07f)
             target == VoiceGestureTarget.LOCK -> ink.copy(alpha = 0.095f)
             else -> ink.copy(alpha = 0.13f)
         }
@@ -684,44 +683,52 @@ private fun VoiceTarget(
                 selected = armed || locked
             }.voiceAction(onClick, presses)
             .captureFeedback(motionEnabled, presses, hold, armed)
-            .then(if (locked) Modifier.consumeCaptureTouches().lockGlow(ink, motionEnabled) else Modifier)
-            .composerActionFace(g.style, fill)
+            .then(if (locked) Modifier.consumeCaptureTouches() else Modifier)
+            .then(
+                if (armedLock) {
+                    Modifier.drawBehind { drawCircle(ink, 21.dp.toPx(), style = Stroke(1.3.dp.toPx())) }
+                } else {
+                    Modifier
+                },
+            ).composerActionFace(g.style, fill)
             .then(if (presses != null) Modifier.circularActionIndication(presses, ink) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        content(if (armed) bestOnColor(ink) else ink, fill)
+        content(if (armed && !armedLock) bestOnColor(ink) else ink, fill)
     }
 }
 
-/** Only the soft light breathes. The icon, its contrast and its bounds stay steady. */
 @Composable
-private fun Modifier.lockGlow(
-    ink: Color,
+private fun VoiceLock(
+    hold: VoiceHold,
+    locked: Boolean,
     motionEnabled: Boolean,
-): Modifier {
-    val pulse =
-        if (motionEnabled) {
-            rememberInfiniteTransition(label = "capture_locked").animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(MotdMotion.StandardDurationMs * 4, easing = EaseInOutSine), RepeatMode.Reverse),
-                label = "lock_light",
-            )
-        } else {
-            null
-        }
-    return drawWithCache {
-        val halo =
-            Brush.radialGradient(
-                0f to ink.copy(alpha = 0.12f),
-                0.55f to ink.copy(alpha = 0.28f),
-                1f to ink.copy(alpha = 0f),
-                radius = size.minDimension / 2f,
-            )
-        onDrawBehind {
-            drawCircle(halo, alpha = 0.38f + (pulse?.value ?: 0.5f) * 0.62f)
+    surface: Color,
+    tint: Color,
+) {
+    val glyph = Modifier.size(ComposerGlyphSize)
+    if (!motionEnabled && hold.seatingLock) SideEffect { hold.seatingLock = false }
+    if (!locked || !motionEnabled || !hold.seatingLock) {
+        Icon(if (locked) Icons.Outlined.Lock else Icons.Outlined.LockOpen, contentDescription = null, modifier = glyph, tint = tint)
+        return
+    }
+    val frame = remember(hold) { Animatable(0f) }
+    LaunchedEffect(hold) {
+        try {
+            frame.animateTo(12.6f, tween(MotdMotion.StandardDurationMs, easing = LinearEasing))
+        } finally {
+            hold.seatingLock = false
         }
     }
+    val mix = remember(frame) { derivedStateOf { ((frame.value - 10f) / 2.6f).coerceIn(0f, 1f) } }
+    Icon(Icons.Outlined.Lock, contentDescription = null, modifier = glyph.graphicsLayer { alpha = mix.value }, tint = tint)
+    MotionFrame(
+        R.drawable.positive_lock,
+        columns = 4,
+        background = surface,
+        accent = tint,
+        modifier = Modifier.size(32.dp).graphicsLayer { alpha = 1f - mix.value },
+    ) { frame.value.toInt() }
 }
 
 /** Voice pulls the leading cap in with Trash; dictation keeps the entire editor under the shoulder. */
