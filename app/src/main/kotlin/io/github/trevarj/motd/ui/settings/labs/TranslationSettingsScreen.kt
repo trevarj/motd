@@ -139,7 +139,7 @@ internal fun TranslationSettingsContent(
     }
 
     SettingsScaffold(
-        title = stringResource(R.string.ai_translation_settings_title),
+        title = stringResource(R.string.chat_translation_label),
         onBack = onBack,
         modifier = Modifier.testTag("screen_ai_translation"),
         status = {
@@ -151,7 +151,7 @@ internal fun TranslationSettingsContent(
     ) {
         SettingsGroup {
             SwitchRow(
-                title = stringResource(R.string.ai_translation_settings_title),
+                title = stringResource(R.string.chat_translation_label),
                 subtitle = stringResource(R.string.ai_translation_settings_only_on_request),
                 checked = state.settings.enabled,
                 enabled = state.settings.enabled || supported && installed.isNotEmpty(),
@@ -561,7 +561,7 @@ private fun TranslationBenchmarks(
         modifier = Modifier.testTag("screen_ai_translation_benchmarks"),
     ) {
         TranslationNote(stringResource(R.string.ai_translation_settings_benchmark_disclosure))
-        SettingsGroup(title = stringResource(R.string.ai_translation_settings_title)) {
+        SettingsGroup(title = stringResource(R.string.chat_translation_label)) {
             SettingsNavigationRow(
                 title = stringResource(R.string.ai_translation_settings_benchmark_direction),
                 summary = direction?.label(locale) ?: stringResource(R.string.ai_translation_settings_install_first),

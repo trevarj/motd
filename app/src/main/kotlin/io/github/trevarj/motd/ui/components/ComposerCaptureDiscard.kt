@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.core.graphics.withClip
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.bestOnColor
@@ -121,15 +122,15 @@ internal class CaptureMotion {
     }
 
     @Composable
-    fun overlay(
+    fun Modifier.overlay(
         host: VoiceGestureHost,
         dock: VoiceHold?,
         shoulder: DiscardShoulder?,
     ): Modifier {
-        val release = active ?: return Modifier
+        val release = active ?: return this
         if (release.discard !== shoulder || (dock != null && dock !== release.hold)) {
             SideEffect { if (active === release) active = null }
-            return Modifier
+            return this
         }
         val shear =
             if (shoulder != null) {
@@ -145,7 +146,7 @@ internal class CaptureMotion {
             shoulder?.retreat?.animateTo(1f, tween(MotdMotion.StandardDurationMs, easing = LinearEasing))
             if (active === release) active = null
         }
-        return Modifier
+        return this
             .onGloballyPositioned {
                 if (active !== release) return@onGloballyPositioned
                 val moved = shoulder != null && release.hold.centerInWindow(release.hold.geometry.direction) != release.mic
@@ -317,14 +318,12 @@ private class InkShear(
         tile.set(x, y, x + edge, y + edge)
         face.set(-22f * scale, -30f * scale, 22f * scale, 14f * scale)
         paint.alpha = alpha
-        val canvas = scope.drawContext.canvas.nativeCanvas
-        canvas.save()
-        canvas.clipRect(0f, center.y - headroom, scope.size.width, scope.size.height)
-        canvas.translate(center.x, center.y)
-        canvas.scale(if (scope.layoutDirection == LayoutDirection.Rtl) -scope.density else scope.density, scope.density)
-        canvas.drawBitmap(field.bin, tile, face, paint)
-        source?.draw(canvas, index + 3, room, fit)
-        canvas.restore()
+        scope.drawContext.canvas.nativeCanvas.withClip(0f, center.y - headroom, scope.size.width, scope.size.height) {
+            translate(center.x, center.y)
+            scale(if (scope.layoutDirection == LayoutDirection.Rtl) -scope.density else scope.density, scope.density)
+            drawBitmap(field.bin, tile, face, paint)
+            source?.draw(this, index + 3, room, fit)
+        }
     }
 }
 

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Process
+import android.os.storage.StorageManager
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -67,6 +68,7 @@ class TranslationRepository internal constructor(
     private val coordinator: AiExecutionCoordinator,
     scope: CoroutineScope,
     val supported: Boolean,
+    private val tryAllocateBytes: (File, Long) -> Boolean,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val catalog: List<PinnedTranslationPack> = pinnedTranslationPacks,
     private val open: (String, CancellationSignal) -> InputStream = { url, signal -> openModelDownload(url, signal, mozillaAttachment = true) },
@@ -83,6 +85,20 @@ class TranslationRepository internal constructor(
         coordinator,
         scope,
         Process.is64Bit() && Build.SUPPORTED_64_BIT_ABIS.any { it == "arm64-v8a" || it == "x86_64" },
+        { directory, requiredBytes ->
+            val storage = checkNotNull(context.getSystemService(StorageManager::class.java))
+            val volume = storage.getUuidForPath(directory)
+            if (requiredBytes > storage.getAllocatableBytes(volume)) {
+                false
+            } else {
+                try {
+                    storage.allocateBytes(volume, requiredBytes)
+                    true
+                } catch (_: IOException) {
+                    false
+                }
+            }
+        },
     )
 
     val packs: List<TranslationPack> = catalog.map { it.pack }
@@ -179,7 +195,7 @@ class TranslationRepository internal constructor(
             withContext(io) {
                 if (!directory.exists() && !directory.mkdirs()) throw AiLabsException(AiLabsFailureKind.STORAGE_WRITE)
                 val total = pack.pack.sizeBytes
-                if (directory.usableSpace < total) throw AiLabsException(AiLabsFailureKind.INSUFFICIENT_SPACE)
+                if (!tryAllocateBytes(directory, total)) throw AiLabsException(AiLabsFailureKind.INSUFFICIENT_SPACE)
                 val staging = Files.createTempDirectory(directory.toPath(), STAGING).toFile()
                 var received = 0L
                 mutableDownload.value = TranslationDownload(direction, received, total)

@@ -1435,7 +1435,9 @@ fun Composer(
                 // A local callable reference compares equal across frames. The pointer must
                 // see the newly placed dock and current switch/stop actions after a hold starts.
                 onFinish = { input, release -> finishCapture(input, release) },
-            ).then(captureMotion?.overlay(gestures, dock, discard) ?: Modifier)
+            ).let { modifier ->
+                captureMotion?.run { modifier.overlay(gestures, dock, discard) } ?: modifier
+            }
 
     @Composable
     fun ComposerAction(

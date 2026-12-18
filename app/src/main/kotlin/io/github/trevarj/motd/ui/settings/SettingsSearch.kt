@@ -355,7 +355,7 @@ private val STATIC_SEARCH_SPECS =
         spec(R.string.ai_dictation, R.string.ai_dictation_instruction, R.string.ai_english_fast, SettingsSearchPage.AI_LABS, SettingsTarget.AI_DICTATION),
         spec(R.string.ai_transcription, R.string.ai_transcription_summary, R.string.settings_search_keywords_ai_transcription, SettingsSearchPage.AI_LABS, SettingsTarget.AI_TRANSCRIPTION, "whisper"),
         spec(R.string.ai_text_tools, R.string.ai_text_tools_summary, R.string.settings_search_keywords_ai_text_tools, SettingsSearchPage.AI_LABS, SettingsTarget.AI_TEXT_TOOLS, "GGUF", "Qwen"),
-        spec(R.string.ai_translation_settings_title, R.string.ai_translation_settings_summary, R.string.ai_translation_settings_search_keywords, SettingsSearchPage.AI_LABS, SettingsTarget.AI_TRANSLATION),
+        spec(R.string.chat_translation_label, R.string.ai_translation_settings_summary, R.string.ai_translation_settings_search_keywords, SettingsSearchPage.AI_LABS, SettingsTarget.AI_TRANSLATION),
         spec(R.string.read_aloud_title, R.string.read_aloud_settings_summary, R.string.settings_search_keywords_read_aloud, SettingsSearchPage.CHAT, SettingsTarget.READ_ALOUD, "TTS", "Android"),
         spec(R.string.about_diagnostic_logging, R.string.about_diagnostic_logging_summary, R.string.settings_search_keywords_diagnostics, SettingsSearchPage.ABOUT, SettingsTarget.DIAGNOSTICS),
         spec(R.string.about_license, R.string.about_license_gpl, R.string.settings_search_keywords_license, SettingsSearchPage.ABOUT, SettingsTarget.LICENSE),

@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.FileProvider
@@ -67,6 +68,7 @@ internal fun rememberWallpaperFileActions(
     onImport: (WallpaperDesignDocument) -> Unit,
 ): WallpaperFileActions {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var working by remember { mutableStateOf(false) }
     var failure by rememberSaveable { mutableIntStateOf(0) }
@@ -126,7 +128,7 @@ internal fun rememberWallpaperFileActions(
     }
     val library = state.appearance.wallpaperLibrary.takeIf { state.appearance.wallpaperLibraryReadError == null }
     val busy = working || exporting != null
-    return remember(context, scope, importer, exporter, library, busy) {
+    return remember(context, resources, scope, importer, exporter, library, busy) {
         WallpaperFileActions(
             busy,
             open = { transfer { importer.launch(arrayOf(JSON_TYPE, "text/*", "*/*")) } },
@@ -136,7 +138,7 @@ internal fun rememberWallpaperFileActions(
                         when (ref.kind) {
                             WallpaperPatternRefKind.STARTER -> {
                                 val starter = requireNotNull(WallpaperStarters.find(ref.id))
-                                WallpaperDesignDocument(context.getString(starter.label), starter.pattern)
+                                WallpaperDesignDocument(resources.getString(starter.label), starter.pattern)
                             }
 
                             WallpaperPatternRefKind.SAVED -> {

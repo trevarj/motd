@@ -12,6 +12,8 @@ import io.github.trevarj.motd.ai.AiCustomStyle
 import io.github.trevarj.motd.ai.AiExecutionCoordinator
 import io.github.trevarj.motd.ai.AiFeature
 import io.github.trevarj.motd.ai.AiFeatureAssignment
+import io.github.trevarj.motd.ai.AiLabsException
+import io.github.trevarj.motd.ai.AiLabsFailureKind
 import io.github.trevarj.motd.ai.AiLabsRepository
 import io.github.trevarj.motd.ai.AiLabsRuntimeBoundary
 import io.github.trevarj.motd.ai.AiLabsState
@@ -64,6 +66,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -132,8 +135,11 @@ class AiTextViewModelTest {
     }
 
     private suspend fun TestScope.fixture(
-        download: ByteArray = packBytes,
+        download: () -> ByteArray = { packBytes },
         infer: suspend (File, String) -> String = { _, _ -> error("no compact translation") },
+        translationSupported: Boolean = true,
+        tryAllocateBytes: (File, Long) -> Boolean = { _, _ -> true },
+        translationStore: Store = Store(mutablePreferencesOf()),
     ): Fixture {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
@@ -221,14 +227,15 @@ class AiTextViewModelTest {
         val asset = TranslationAsset("model.bin", "test.bin", packBytes.size.toLong(), MessageDigest.getInstance("SHA-256").digest(packBytes).toHexString())
         val translation =
             TranslationRepository(
-                Store(mutablePreferencesOf()),
+                translationStore,
                 File(directory, "translation"),
                 coordinator,
                 backgroundScope,
-                supported = true,
+                supported = translationSupported,
+                tryAllocateBytes = tryAllocateBytes,
                 io = dispatcher,
                 catalog = listOf(PinnedTranslationPack(englishToSpanish, "test", listOf(asset))),
-                open = { _, _ -> download.inputStream() },
+                open = { _, _ -> download().inputStream() },
                 infer = infer,
             )
         val vm = AiTextViewModel(repository, coordinator, messages, translation)
@@ -301,9 +308,68 @@ class AiTextViewModelTest {
         }
 
     @Test
+    fun packInstallRejectsInsufficientSpaceBeforeDownloadAndCanRetry() =
+        runTest {
+            val initial = mutablePreferencesOf()
+            val translationStore = Store(initial)
+            val packSize = packBytes.size.toLong()
+            var available = packSize - 1
+            var allocations = 0
+            var downloads = 0
+            val f =
+                fixture(
+                    download = {
+                        downloads++
+                        packBytes
+                    },
+                    tryAllocateBytes = { _, bytes ->
+                        allocations++
+                        bytes <= available
+                    },
+                    translationStore = translationStore,
+                )
+            try {
+                assertEquals(0, allocations)
+                assertEquals(0, downloads)
+                val settings = f.translation.state.value
+                val failure = runCatching { f.translation.install(englishToSpanish) }.exceptionOrNull() as AiLabsException
+                assertEquals(AiLabsFailureKind.INSUFFICIENT_SPACE, failure.kind)
+                assertEquals(0, downloads)
+                assertEquals(settings, f.translation.state.value)
+                assertNull(f.translation.download.value)
+                assertTrue(File(f.directory, "translation").listFiles().orEmpty().isEmpty())
+
+                available = packSize
+                f.translation.install(englishToSpanish)
+                assertEquals(1, downloads)
+                assertEquals(settings.copy(installed = setOf(englishToSpanish)), f.translation.state.value)
+                assertEquals(initial, translationStore.values.value)
+            } finally {
+                f.dispose()
+            }
+        }
+
+    @Test
+    fun unsupportedBuildCannotAllocateOrDownloadPacks() =
+        runTest {
+            val f =
+                fixture(
+                    translationSupported = false,
+                    tryAllocateBytes = { _, _ -> throw AssertionError("unsupported build must not allocate storage") },
+                    download = { throw AssertionError("unsupported build must not download packs") },
+                )
+            try {
+                assertTrue(runCatching { f.translation.install(englishToSpanish) }.exceptionOrNull() is IllegalArgumentException)
+                assertFalse(File(f.directory, "translation").exists())
+            } finally {
+                f.dispose()
+            }
+        }
+
+    @Test
     fun corruptPackCannotBeEnabledAndLeavesNoPartialFiles() =
         runTest {
-            val f = fixture(download = "bad-model".encodeToByteArray())
+            val f = fixture(download = { "bad-model".encodeToByteArray() })
             try {
                 assertTrue(runCatching { f.translation.install(englishToSpanish) }.isFailure)
                 assertTrue(

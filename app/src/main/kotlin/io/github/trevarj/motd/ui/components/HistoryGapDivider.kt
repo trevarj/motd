@@ -247,12 +247,12 @@ private fun HistoryEdge(
 }
 
 @Composable
-internal fun historySeamFinish(
+internal fun Modifier.historySeamFinish(
     edgeWidth: Int,
     elapsed: () -> Float,
 ): Modifier {
     val material = historySeamMaterial()
-    return Modifier.drawBehind {
+    return drawBehind {
         val inset = 16.dp.roundToPx()
         val width = minOf(edgeWidth, size.width.toInt() / 2 - inset)
         val height = minOf(5.dp.roundToPx(), size.height.toInt())

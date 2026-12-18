@@ -263,7 +263,7 @@ internal fun AiLabsContent(
         if (current == null) {
             SettingsGroup {
                 SettingsNavigationRow(
-                    title = stringResource(R.string.ai_translation_settings_title),
+                    title = stringResource(R.string.chat_translation_label),
                     summary = stringResource(R.string.ai_translation_settings_summary),
                     icon = Icons.Outlined.Translate,
                     modifier = Modifier.testTag("ai_translation_settings"),

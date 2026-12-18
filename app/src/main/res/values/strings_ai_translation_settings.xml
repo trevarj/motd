@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <item type="string" name="ai_translation_settings_title">@string/chat_translation_label</item>
     <string name="ai_translation_settings_summary">Manage on-device language packs and translation defaults.</string>
     <string name="ai_translation_settings_search_keywords">offline translate local language packs incoming messages drafts benchmarks</string>
     <string name="ai_translation_settings_only_on_request">Use language packs only when you ask.</string>

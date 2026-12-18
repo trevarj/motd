@@ -131,6 +131,6 @@ internal class HistorySeamRepair(
             elapsed.animateTo(1f, tween(183, easing = LinearEasing))
             closing = null
         }
-        return active.newer.eventId to historySeamFinish(active.edgeWidth) { elapsed.value }
+        return active.newer.eventId to Modifier.historySeamFinish(active.edgeWidth) { elapsed.value }
     }
 }
