@@ -162,6 +162,17 @@
           packages = [ pkgs.nodejs_22 pkgs.imagemagick pkgs.ffmpeg pkgs.chromium ];
           FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
         };
+        devShells.motion-authoring = pkgs.mkShell {
+          packages = [
+            pkgs.blender
+            pkgs.bubblewrap
+            pkgs.ffmpeg
+            pkgs.imagemagick
+            (pkgs.python3.withPackages (ps: [ ps.mcp ps.pillow ]))
+          ];
+          MOTD_MOTION_FONT_DIR = "${pkgs.dejavu_fonts}/share/fonts/truetype";
+          FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+        };
         devShells.sound-authoring = let
           release = "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e";
           clip = name: path: hash: {

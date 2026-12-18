@@ -13,6 +13,19 @@
       "instructions": false,
       "timeout": 120000,
       "enabled": false
+    },
+    "motd-motion": {
+      "command": "nix",
+      "args": [
+        "develop",
+        ".#motion-authoring",
+        "-c",
+        "python3",
+        "tools/motion/motion.py"
+      ],
+      "instructions": false,
+      "timeout": 360000,
+      "enabled": false
     }
   }
 }
