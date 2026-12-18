@@ -1,0 +1,6 @@
+- Translate messages and drafts offline with optional language packs. Open draft tools from + or after dictation.
+- Use guided IRC service actions in supported chats.
+- Find rounded inputs throughout the app. Chat notices stay clear of the composer.
+- Enjoy smoother recording, send, and archive animations. Slide up to lock recording sooner.
+- Explore more patterns and editing tools in Wallpaper Workshop.
+- Fix Conversation settings with Lucide icons. Hide Bubbles when Android disables them.
