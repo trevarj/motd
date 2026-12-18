@@ -2,7 +2,9 @@ package io.github.trevarj.motd.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -10,9 +12,18 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -22,9 +33,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 /** Test tag for a seam history can still cross: loading, idle, or a failed attempt offering retry. */
@@ -75,7 +91,6 @@ sealed interface HistoryGapState {
  * Full-width seam marking a hole in the timeline, rendered inline above the newest row on the far
  * side of the gap (like [NewMessagesDivider] and [DaySeparator], not as its own list item).
  *
- * Two shapes share one visual language: hairline rules flanking a centered low-emphasis label.
  * [HistoryGapState.Failed] and [HistoryGapState.Idle] read and behave as a button and invoke
  * [onLoad]; [HistoryGapState.Unrecoverable] is a plain statement that the messages above it are gone
  * from the server, which is what makes the user's own older stored messages visible below it.
@@ -85,6 +100,7 @@ fun HistoryGapDivider(
     state: HistoryGapState,
     onLoad: () -> Unit,
     modifier: Modifier = Modifier,
+    onEdgeWidth: ((Int) -> Unit)? = null,
 ) {
     val interactive = state != HistoryGapState.Unrecoverable
     val label =
@@ -141,6 +157,7 @@ fun HistoryGapDivider(
             HistoryGapState.Loading, HistoryGapState.Unrecoverable -> null
         }
 
+    val material = if (state == HistoryGapState.Idle || state == HistoryGapState.Loading) historySeamMaterial() else null
     Row(
         modifier =
             modifier
@@ -151,11 +168,7 @@ fun HistoryGapDivider(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f).clearAndSetSemantics {},
-            thickness = Dp.Hairline,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
+        HistoryEdge(Modifier.weight(1f), material, start = true, onEdgeWidth = onEdgeWidth)
         if (state == HistoryGapState.Loading) {
             CircularProgressIndicator(
                 modifier =
@@ -177,11 +190,89 @@ fun HistoryGapDivider(
                     .padding(horizontal = 8.dp)
                     .then(if (innerTag != null) Modifier.testTag(innerTag) else Modifier),
         )
+        HistoryEdge(Modifier.weight(1f), material, start = false)
+    }
+}
+
+@Composable
+private fun HistoryEdge(
+    modifier: Modifier,
+    material: SeamMaterial?,
+    start: Boolean,
+    onEdgeWidth: ((Int) -> Unit)? = null,
+) {
+    if (material == null) {
         HorizontalDivider(
-            modifier = Modifier.weight(1f).clearAndSetSemantics {},
+            modifier = modifier.clearAndSetSemantics {},
             thickness = Dp.Hairline,
             color = MaterialTheme.colorScheme.outlineVariant,
         )
+        return
+    }
+    Spacer(
+        modifier
+            .height(8.dp)
+            .then(if (onEdgeWidth == null) Modifier else Modifier.onSizeChanged { onEdgeWidth(it.width) })
+            .drawBehind {
+                val mirror = start == (layoutDirection == LayoutDirection.Rtl)
+                material.draw(this, size.width.roundToInt(), size.height.roundToInt(), mirror)
+            },
+    )
+}
+
+@Composable
+internal fun historySeamFinish(
+    edgeWidth: Int,
+    elapsed: () -> Float,
+): Modifier {
+    val material = historySeamMaterial()
+    return Modifier.drawBehind {
+        val inset = 16.dp.roundToPx()
+        val width = minOf(edgeWidth, size.width.toInt() / 2 - inset)
+        val height = minOf(5.dp.roundToPx(), size.height.toInt())
+        val t = elapsed()
+        val pose = (t * 5.5f).toInt().coerceAtMost(4)
+        val opacity = 1f - t * sqrt(t)
+        material.draw(this, width, height, false, inset, pose, opacity)
+        material.draw(this, width, height, true, inset, pose, opacity)
+    }
+}
+
+@Composable
+private fun historySeamMaterial(): SeamMaterial {
+    val image = ImageBitmap.imageResource(R.drawable.history_seam)
+    val colors = MaterialTheme.colorScheme
+    val tint = lerp(colors.onSurfaceVariant, colors.primary, 0.65f)
+    return remember(image, tint) { SeamMaterial(image, ColorFilter.tint(tint)) }
+}
+
+private class SeamMaterial(
+    private val image: ImageBitmap,
+    private val tint: ColorFilter,
+) {
+    fun draw(
+        scope: DrawScope,
+        width: Int,
+        height: Int,
+        mirror: Boolean,
+        inset: Int = 0,
+        pose: Int = 0,
+        opacity: Float = 1f,
+    ) = with(scope) {
+        if (width <= 0 || height <= 0) return@with
+        val tileHeight = image.height / 5
+        val sample = (image.width * (width / 52.dp.toPx()).coerceAtMost(1f)).roundToInt()
+        scale(if (mirror) -1f else 1f, 1f) {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset(image.width - sample, tileHeight * pose),
+                srcSize = IntSize(sample, tileHeight),
+                dstOffset = IntOffset(inset, 0),
+                dstSize = IntSize(width, height),
+                alpha = opacity * 0.84f,
+                colorFilter = tint,
+            )
+        }
     }
 }
 

@@ -160,6 +160,7 @@ import io.github.trevarj.motd.ui.components.AudioAttachmentPlayers
 import io.github.trevarj.motd.ui.components.DaySeparator
 import io.github.trevarj.motd.ui.components.DccDownloadMenu
 import io.github.trevarj.motd.ui.components.HistoryGapDivider
+import io.github.trevarj.motd.ui.components.HistoryGapState
 import io.github.trevarj.motd.ui.components.LinkPreviewActions
 import io.github.trevarj.motd.ui.components.LocalAudioPlayerOwnsMessageMetadata
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
@@ -187,6 +188,7 @@ import io.github.trevarj.motd.ui.components.rememberCallLinkOpener
 import io.github.trevarj.motd.ui.components.rememberDayLabelFormatter
 import io.github.trevarj.motd.ui.components.rememberMessageTimeFormatter
 import io.github.trevarj.motd.ui.components.withoutPreviewUrls
+import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.LocalSpacing
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdSpacing
@@ -569,6 +571,10 @@ fun MessageList(
     // Row resizes, live entries, Hidden exits and scrolling must not compete with placement springs.
     val motionIdle = !scrolling && runningRowMotions == 0 && hiddenFoolVisibility?.isRunning != true
     val animatePlacement = !suppressOutgoingPlacement && (pagingHintsEnabled || temporaryFoolVisibilityMotion) && motionIdle
+    val canRepair = pagingHintsEnabled && motionIdle && timelineSeams.observed && !timelineSeams.historyUnavailable && LocalLottieMotionEnabled.current
+    val seamRepair = remember(listState, bufferId) { HistorySeamRepair(listState) }
+    val placementBoundary = if (animatePlacement) seamRepair.placementBoundary(timelineSeams.seams, snapshot) else null
+    val finish = seamRepair.finish(timelineSeams, snapshot, canRepair)
     // Scrolling postpones only cache misses. Parsed URLs and resolved previews remain renderable so
     // a recycled row does not lose rich content halfway through a fling.
     val richContentGate = rememberUpdatedState(richContentReady && !scrolling)
@@ -664,13 +670,15 @@ fun MessageList(
                 } else {
                     requestedExpanded
                 }
+            val canMove = animatePlacement && (placementBoundary == null || msg.timelineAnchor() >= placementBoundary)
             val placementModifier =
-                Modifier.animateItem(
-                    fadeInSpec = MotdMotion.microFadeIn.takeIf { isFool && temporaryFoolVisibilityMotion && motionIdle },
-                    // Real deletion/redaction must dispose pixels immediately, even during Show.
-                    fadeOutSpec = null,
-                    placementSpec = if (animatePlacement) MotdMotion.rowPlacement else null,
-                )
+                Modifier
+                    .animateItem(
+                        fadeInSpec = MotdMotion.microFadeIn.takeIf { isFool && temporaryFoolVisibilityMotion && motionIdle },
+                        // Real deletion/redaction must dispose pixels immediately, even during Show.
+                        fadeOutSpec = null,
+                        placementSpec = if (canMove) MotdMotion.rowPlacement else null,
+                    ).then(if (finish != null && finish.first == msg.id) finish.second else Modifier)
             val translation = inlineTranslationFor(msg, externalTranslations)
             val translationContent: (@Composable (Color) -> Unit)? =
                 translation?.let { result -> { color -> InlineMessageTranslation(result, color) { onDismissExternalTranslation(result.eventId) } } }
@@ -682,7 +690,7 @@ fun MessageList(
             // the seam through a wrapper rather than as a parameter. Skipping them would hide the
             // break whenever a gap happens to be bounded by an invite, a netsplit, or a transfer.
             if (msg.kind == MessageKind.INVITE) {
-                TimelineSeamAbove(rowSeam(msg, older, timelineSeams), onLoadGap, placementModifier) { seamModifier ->
+                TimelineSeamAbove(msg, older, rowSeam(msg, older, timelineSeams), onLoadGap, placementModifier) { seamModifier ->
                     LiveTimelineEntry(
                         animateEntry,
                         msg,
@@ -704,7 +712,7 @@ fun MessageList(
             }
 
             if (msg.kind == MessageKind.NETSPLIT || msg.kind == MessageKind.NETJOIN) {
-                TimelineSeamAbove(rowSeam(msg, older, timelineSeams), onLoadGap, placementModifier) { seamModifier ->
+                TimelineSeamAbove(msg, older, rowSeam(msg, older, timelineSeams), onLoadGap, placementModifier) { seamModifier ->
                     LiveTimelineEntry(
                         animateEntry,
                         msg,
@@ -724,7 +732,7 @@ fun MessageList(
             }
 
             if (msg.kind == MessageKind.DCC_TRANSFER) {
-                TimelineSeamAbove(rowSeam(msg, older, timelineSeams), onLoadGap, placementModifier) { seamModifier ->
+                TimelineSeamAbove(msg, older, rowSeam(msg, older, timelineSeams), onLoadGap, placementModifier) { seamModifier ->
                     LiveTimelineEntry(
                         animateEntry,
                         msg,
@@ -1098,7 +1106,10 @@ fun MessageList(
             )
         }
     }
-    CompositionLocalProvider(LocalDayLabelFormatter provides rememberDayLabelFormatter()) {
+    CompositionLocalProvider(
+        LocalDayLabelFormatter provides rememberDayLabelFormatter(),
+        LocalHistorySeamRepair provides seamRepair.takeIf { canRepair && timelineSeams.seams.isNotEmpty() },
+    ) {
         LazyColumn(
             state = listState,
             reverseLayout = true,
@@ -1431,11 +1442,32 @@ private fun formatDccBytes(bytes: Long): String =
  */
 @Composable
 private fun TimelineSeamDivider(
+    row: MessageEntity,
+    older: MessageEntity?,
     seam: RowSeam?,
     onLoadGap: (Long) -> Unit,
 ) {
     if (seam == null) return
-    HistoryGapDivider(state = seam.state, onLoad = { onLoadGap(seam.gapId) })
+    val repair = if (seam.state == HistoryGapState.Loading) LocalHistorySeamRepair.current else null
+    val loading =
+        if (repair != null && older != null) {
+            remember(repair, seam.gapId, row, older) {
+                LoadingSeam(seam.gapId, row.timelineAnchor(), older.timelineAnchor())
+            }
+        } else {
+            null
+        }
+    HistoryGapDivider(
+        state = seam.state,
+        onLoad = { onLoadGap(seam.gapId) },
+        modifier =
+            if (repair != null && loading != null) {
+                Modifier.onGloballyPositioned { repair.placed(loading, it.size.height) }
+            } else {
+                Modifier
+            },
+        onEdgeWidth = if (loading == null) null else { width -> loading.edgeWidth = width },
+    )
 }
 
 /**
@@ -1446,13 +1478,15 @@ private fun TimelineSeamDivider(
  */
 @Composable
 private fun TimelineSeamAbove(
+    row: MessageEntity,
+    older: MessageEntity?,
     seam: RowSeam?,
     onLoadGap: (Long) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        TimelineSeamDivider(seam, onLoadGap)
+        TimelineSeamDivider(row, older, seam, onLoadGap)
         content(Modifier)
     }
 }
@@ -1861,7 +1895,7 @@ private fun SystemEventRun(
     // Column so the pill and any dividers stack vertically. A bare item slot stacks siblings on top
     // of each other (its MeasurePolicy behaves like a Box), which would overlap the divider text.
     Column(modifier = modifier.fillMaxWidth()) {
-        TimelineSeamDivider(seam, onLoadGap)
+        TimelineSeamDivider(newest, olderThanRun, seam, onLoadGap)
         if (showDay) DaySeparator(timeMs = oldest.serverTime)
         if (showNewDivider) {
             NewMessagesDivider(
@@ -2104,7 +2138,7 @@ private fun MessageRow(
     }
 
     if (!attachedFoolCard) {
-        TimelineSeamDivider(seam, onLoadGap)
+        TimelineSeamDivider(msg, older, seam, onLoadGap)
         if (showDay) DaySeparator(timeMs = msg.serverTime)
         if (showNewDivider) {
             NewMessagesDivider(
@@ -2660,7 +2694,7 @@ private fun QuietEbooksMessageRow(
     onExpand: () -> Unit,
 ) {
     if (!attachedFoolCard) {
-        TimelineSeamDivider(seam, onLoadGap)
+        TimelineSeamDivider(msg, older, seam, onLoadGap)
         if (older == null || dayStart(msg.serverTime) != dayStart(older.serverTime)) {
             DaySeparator(timeMs = msg.serverTime)
         }
@@ -2719,7 +2753,7 @@ private fun FoolTimelineRow(
     // Column so the placeholder row and any dividers stack vertically rather than overlapping (a bare
     // item slot stacks its children like a Box).
     Column(modifier = modifier.fillMaxWidth()) {
-        TimelineSeamDivider(seam, onLoadGap)
+        TimelineSeamDivider(msg, older, seam, onLoadGap)
         if (showDay) DaySeparator(timeMs = msg.serverTime)
         if (showNewDivider) {
             NewMessagesDivider(
