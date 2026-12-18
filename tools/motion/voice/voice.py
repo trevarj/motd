@@ -18,7 +18,7 @@ def bake():
     scene.world.color = (.58,) * 3
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
-    scene.cycles.samples = 12
+    scene.cycles.samples = 32
     scene.cycles.seed = 34
     scene.cycles.use_denoising = False
     scene.cycles.use_adaptive_sampling = False
@@ -53,9 +53,12 @@ def bake():
     glaze.use_nodes = True
     sockets = glaze.node_tree.nodes['Principled BSDF'].inputs
     sockets['Base Color'].default_value = (.58, .58, .58, 1)
-    sockets['Roughness'].default_value = .22
-    sockets['Metallic'].default_value = .42
-    sockets['Coat Weight'].default_value = .5
+    sockets['Roughness'].default_value = .34
+    sockets['Metallic'].default_value = .32
+    sockets['Coat Weight'].default_value = .28
+    sockets['Alpha'].default_value = .49
+    echo_glaze = glaze.copy()
+    echo_glaze.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .18
 
     def controller(name, keys):
         obj = link(name)
@@ -65,8 +68,8 @@ def bake():
         return obj
 
     flight = controller('Sweep, focus, rebound', [
-        (0, 0, 0, 0), (5, .04, .81, .71), (11, .16, 1, 1), (23, .42, .94, .45),
-        (34, .64, .89, -.17), (45, .85, .82, .05), (55, .97, .44, 0), (60, 1, 0, 0),
+        (0, 0, 0, 0), (5, .047, .38, .6), (11, .17, .51, .87), (20, .38, .68, .47),
+        (32, .63, .48, -.12), (43, .83, .39, .035), (54, .967, .18, 0), (60, 1, 0, 0),
     ])
     motion = bytearray()
     for frame in range(61):
@@ -76,8 +79,12 @@ def bake():
     (OUT / 'voice_flight.bin').write_bytes(motion)
 
     carrier = controller('Pressure front', [
-        (0, 11.6, .06, 0), (3, 13.4, .53, .74), (7, 15.7, .97, 1),
-        (10, 16.3, .88, .9), (15, 16, .4, .52), (19, 16.1, .02, 0),
+        (0, 12.5, .07, 0), (3, 14.4, .53, .72), (6, 16.2, .79, 1),
+        (9, 16.7, .9, .87), (14, 16.1, .61, .44), (18, 15.9, .29, 0),
+    ])
+    reflection = controller('Return', [
+        (0, 15, .14, 0), (2, 16, .27, 0), (6, 18.1, .38, .63),
+        (10, 18.9, .67, 1), (15, 18.6, .54, .61), (19, 18.2, .3, 0),
     ])
     waves = []
     for side in (-1, 1):
@@ -87,7 +94,7 @@ def bake():
             tube.bevel_depth = 1
             tube.bevel_resolution = 4
             tube.use_fill_caps = True
-            tube.materials.append(glaze)
+            tube.materials.append(echo_glaze if echo else glaze)
             spline = tube.splines.new('POLY')
             spline.points.add(48)
             link('Echo' if echo else 'Wave', tube)
@@ -95,14 +102,15 @@ def bake():
 
     for frame in range(FRAMES):
         scene.frame_set(frame)
-        radius, arc, pressure = carrier.location
         for side, echo, points in waves:
+            radius, arc, pressure = (reflection if echo else carrier).location
             for i, p in enumerate(points):
                 t = i / (len(points) - 1)
-                phi = (frame - 7) * .056 + (.26 if echo else 0) + (2*t - 1) * arc * (.58 if echo else 1)
-                r = radius + (2.5 if echo else 0) - .55 * sin(pi * t)
-                p.co = side * r * cos(phi), r * sin(phi), .45 * sin(2*pi*t), 1
-                p.radius = pressure * (.57 if echo else 1.06) * (sin(pi*t)**.54 + .01)
+                phi = .065 + (.16 if echo else 0) + (2*t-1)*arc
+                ripple = sin(2*pi*t - .28*frame + side*.38)
+                r = radius + .46*ripple - .24*sin(pi*t)
+                p.co = side*r*cos(phi), r*sin(phi), .67*ripple, 1
+                p.radius = pressure * (.51 if echo else .81) * sin(pi*t)**.72 * (1+.21*ripple)
         scene.render.filepath = str(OUT / f'{frame}.png')
         bpy.ops.render.render(write_still=True)
 

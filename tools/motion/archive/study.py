@@ -12,6 +12,8 @@ OUT = ROOT / 'build/motion-studies/archive'
 OUT.mkdir(parents=True, exist_ok=True)
 S = 3
 W, H = 360*S, 148*S
+ARM = 100
+LATCH = ARM + 72
 DARK = ('#0b0e14', '#f5f5f5', '#8e959e', '#e6b450', '#121418', '#242e1d')
 LIGHT = ('#f8f9fa', '#171717', '#6e757c', '#ff8f40', '#f8f5f4', '#e7eed8')
 
@@ -25,11 +27,13 @@ def bake():
     gray = Image.open(plate).convert('L').resize((width, height), Image.Resampling.BOX)
     mask = Image.new('RGBA', (width, height))
     for x in range(width):
-        fade = max(0, min(1, (min(x, width-1-x)-3) / 17))
+        fade = max(0, min(1, (min(x, width-1-x)-2) / 15))
         weight = 255 * fade**2 * (3 - 2*fade)
-        for y in range(height):
-            value = gray.getpixel((x, y)) - gray.getpixel((x, 0))
-            alpha = round(weight * min(1, abs(value)/64))
+        flat = sum(gray.getpixel((x, y)) for y in range(8))/8
+        for y in range(8, height):
+            value = gray.getpixel((x, y)) - flat
+            span = 40 if value > 0 else 76
+            alpha = round(weight * min(1, max(0, abs(value)-2)/span))
             tone = 255 if value > 0 else 0
             mask.putpixel((x, y), (tone, tone, tone, alpha))
     target = ROOT / 'app/src/main/res/drawable-nodpi/archive_shelf.webp' if '--export' in sys.argv else OUT / 'archive_shelf.webp'
@@ -74,20 +78,38 @@ def chats(palette):
     return image
 
 
+@lru_cache(maxsize=16)
+def archive_badge(pop):
+    unit = S * 3
+    c = 30 * unit
+    badge = Image.new('L', (2*c, 2*c))
+    d = ImageDraw.Draw(badge)
+    r = 24 * unit * (1 + .14*pop)
+    d.ellipse((c-r, c-r, c+r-1, c+r-1), round(255 * (.14 + .1*max(0, pop))))
+    scale = unit * (1 + .3*pop)
+
+    def xy(x, y):
+        return c + x*scale, c + y*scale
+
+    stroke = round(2*scale)
+    d.rounded_rectangle([xy(-9, -9), xy(9, 9)], stroke, outline=255, width=stroke)
+    d.line([xy(-8, -5), xy(8, -5)], 255, stroke)
+    d.line([xy(0, -2), xy(0, 4)], 255, stroke)
+    d.polygon([xy(-4, 2), xy(4, 2), xy(0, 6)], 255)
+    return badge.resize((60*S, 60*S), Image.Resampling.LANCZOS)
+
+
 @lru_cache(maxsize=32)
-def card(palette, active, committed):
+def card(palette, active, committed, pop):
     _, ink, _, _, base, armed = palette
     fill = mix(base, armed, active)
     image = Image.new('RGB', (344*S, 68*S), fill)
     d = ImageDraw.Draw(image)
-    d.ellipse(bounds(12, 10, 48, 48), mix(fill, ink, .14))
     if committed:
-        d.rounded_rectangle(bounds(27, 25, 18, 18), 2*S, outline=ink, width=2*S)
-        d.line((28*S, 29*S, 44*S, 29*S), ink, 2*S)
-        d.line((36*S, 32*S, 36*S, 38*S), ink, 2*S)
-        d.polygon([(32*S, 36*S), (40*S, 36*S), (36*S, 40*S)], ink)
+        image.paste(ink, (6*S, 4*S, 66*S, 64*S), archive_badge(pop))
         text(d, 72*S, 34*S, 'Archived Chats (3)', 16*S, ink)
     else:
+        d.ellipse(bounds(12, 10, 48, 48), mix(fill, ink, .14))
         c, s = cos(pi*active), sin(pi*active)
         d.line([((36+c*x-s*y)*S, (34+s*x+c*y)*S) for x, y in [(-4.5, -2), (0, 2.5), (4.5, -2)]], ink, 5)
         for progress, dy, lines in [(1-active, -8*active, ['Keep pulling to reveal', 'archived chats']),
@@ -105,20 +127,20 @@ clip = Image.new('L', (344*S, 68*S))
 ImageDraw.Draw(clip).rounded_rectangle(bounds(0, 0, 344, 68), 16*S, 255)
 
 
-def plate(palette, exposure, active, committed, enabled):
+def plate(palette, exposure, active, committed, enabled, pop):
     bg, ink, _, primary, _, _ = palette
     image = Image.new('RGB', (W, H), bg)
     y = round(exposure * 72*S)
     image.paste(chats(palette), (0, y))
     if y == 0:
         return image
-    row = card(palette, active, committed).copy()
+    row = card(palette, active, committed, pop).copy()
     if enabled:
         f = min(1, exposure)
         height = round(f*6*S)
         if height:
             strip = mask.resize((row.width, height), Image.Resampling.BILINEAR)
-            opacity = .34 if palette == DARK else .16
+            opacity = (.34 if palette == DARK else .16) * (1 + max(0, pop))
             tint = mix(primary, 'white', .5)
             color = Image.new('RGB', strip.size, tint)
             color.paste('black', (0, 0, *strip.size), strip.getchannel('R').point(lambda a: 255-a))
@@ -143,21 +165,42 @@ def drag(t):
     return .5-.5*cos(pi * max(0, min(1, t)))
 
 
+def residual(distance, frames):
+    duration = int(200 + 100*abs(distance))
+    return distance * max(0, 1-frames*1000/(60*duration))**5
+
+
+def landing(frame):
+    if frame < LATCH:
+        return 0
+    elapsed = (frame - LATCH) * 1000 / 60
+    start, value = 0, -.6
+    for end, target in ((83, 1), (183, -.18), (250, 0)):
+        if elapsed < end:
+            t = (elapsed - start) / (end - start)
+            return value + (target - value)*t*t*(3 - 2*t)
+        start, value = end, target
+    return 0
+
+
 def pose(frame):
     if frame < 40:
         return 'Pull', .74*drag((frame-12)/28), 0, False
     if frame < 54:
         return 'Reverse', .74-.24*drag((frame-40)/14), 0, False
     if frame < 80:
-        return 'Release', .5*max(0, 1-(frame-54)/15)**5, 0, False
-    if frame < 172:
-        raw = 1.24*drag((frame-80)/32)
+        return 'Release', residual(.5, frame-54), 0, False
+    peak = 1.24
+    if frame < LATCH:
+        raw = peak*drag((frame-80)/32)
         exposed = min(1, raw) + .2*max(0, raw-1)
-        if frame < 100:
+        if frame < ARM:
             return 'Pull', exposed, 0, False
-        return 'Hold', exposed, arm_easing(min(1, (frame-100)/13.8)), False
+        return 'Hold', exposed, arm_easing(min(1, (frame-ARM)/13.8)), False
     if frame < 200:
-        return 'Latched', 1, 1-arm_easing(min(1, (frame-172)/13.8)), True
+        elapsed = frame - LATCH
+        exposure = 1 + residual(.2*(peak-1), elapsed)
+        return 'Latched' if elapsed < 15 else 'Released', exposure, 1-arm_easing(min(1, elapsed/13.8)), True
     if frame < 240:
         return 'Scroll back', 1-drag((frame-200)/28), 0, True
     if frame < 282:
@@ -172,9 +215,10 @@ def frame_image(frame):
     text(d, 40, 45, 'ARCHIVE    /    BLENDER STUDY', 23, '#94d4df', style='Mono-Bold')
     text(d, 1040, 45, f'{frame/60:.2f} s   /   60 fps', 22, '#a1b3b7', 'rm', 'Mono')
     text(d, 40, 105, label, 42, '#f6f9fa', style='-Bold')
-    text(d, 1040, 105, f'{exposure*100:3.0f}%   /   {exposure*72:.1f} dp', 28, '#94d4df', 'rm', 'Mono')
+    text(d, 1040, 105, f'{exposure*72:.1f} dp exposed', 28, '#94d4df', 'rm', 'Mono')
+    pop = landing(frame)
     for i, palette in enumerate((DARK, LIGHT)):
-        image = plate(palette, exposure, active, committed, frame < 282)
+        image = plate(palette, exposure, active, committed, frame < 282, pop)
         canvas.paste(image, (0, 155+i*(H+10)))
         bottom = round(exposure*72*S)
         detail = image.crop((116*S, bottom-11*S, 180*S, bottom+5*S)) if bottom >= 11*S else Image.new('RGB', (1, 1), palette[0])
@@ -192,7 +236,7 @@ def proof():
             encoder.stdin.write(frame_image(frame).tobytes())
     if encoder.returncode:
         raise SystemExit(encoder.returncode)
-    picks = (32, 48, 102, 158, 191, 212, 252, 300)
+    picks = (32, 158, LATCH, LATCH+5, LATCH+11, 191, 252, 300)
     frames = '+'.join(f'eq(n\\,{n})' for n in picks)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', video, '-vf', f'select={frames},scale=432:512:flags=lanczos,tile=4x2:padding=4',
                     '-frames:v', '1', OUT / 'strip.png'], check=True)

@@ -16,6 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -39,6 +42,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import io.github.trevarj.motd.ui.theme.readableForeground
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import io.github.trevarj.motd.ui.components.EmojiText as Text
@@ -158,6 +162,9 @@ fun HistoryGapDivider(
         }
 
     val material = if (state == HistoryGapState.Idle || state == HistoryGapState.Loading) historySeamMaterial() else null
+    val colors = MaterialTheme.colorScheme
+    val paper = colors.surface
+    val ink = remember(colors) { colors.readableForeground(colors.onSurfaceVariant, paper) }
     Row(
         modifier =
             modifier
@@ -169,27 +176,41 @@ fun HistoryGapDivider(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HistoryEdge(Modifier.weight(1f), material, start = true, onEdgeWidth = onEdgeWidth)
-        if (state == HistoryGapState.Loading) {
-            CircularProgressIndicator(
+        Row(
+            modifier =
+                Modifier.drawBehind {
+                    val bleed = 3.dp.toPx()
+                    drawRoundRect(
+                        color = paper,
+                        topLeft = Offset(0f, -bleed),
+                        size = Size(size.width, size.height + 2f * bleed),
+                        cornerRadius = CornerRadius(10.dp.toPx()),
+                    )
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (state == HistoryGapState.Loading) {
+                CircularProgressIndicator(
+                    modifier =
+                        Modifier
+                            .padding(start = 12.dp)
+                            .size(12.dp)
+                            .testTag(CHAT_GAP_DIVIDER_LOADING_TAG),
+                    strokeWidth = 1.5.dp,
+                    color = ink,
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = ink,
                 modifier =
                     Modifier
-                        .padding(start = 12.dp)
-                        .size(12.dp)
-                        .testTag(CHAT_GAP_DIVIDER_LOADING_TAG),
-                strokeWidth = 1.5.dp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        .padding(horizontal = 8.dp)
+                        .then(if (innerTag != null) Modifier.testTag(innerTag) else Modifier),
             )
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier =
-                Modifier
-                    .padding(horizontal = 8.dp)
-                    .then(if (innerTag != null) Modifier.testTag(innerTag) else Modifier),
-        )
         HistoryEdge(Modifier.weight(1f), material, start = false)
     }
 }
@@ -201,16 +222,21 @@ private fun HistoryEdge(
     start: Boolean,
     onEdgeWidth: ((Int) -> Unit)? = null,
 ) {
+    val paper = MaterialTheme.colorScheme.surface
+    val rail =
+        modifier.drawBehind {
+            drawLine(paper, Offset(0f, center.y), Offset(size.width, center.y), strokeWidth = 2.dp.toPx())
+        }
     if (material == null) {
         HorizontalDivider(
-            modifier = modifier.clearAndSetSemantics {},
+            modifier = rail.clearAndSetSemantics {},
             thickness = Dp.Hairline,
             color = MaterialTheme.colorScheme.outlineVariant,
         )
         return
     }
     Spacer(
-        modifier
+        rail
             .height(8.dp)
             .then(if (onEdgeWidth == null) Modifier else Modifier.onSizeChanged { onEdgeWidth(it.width) })
             .drawBehind {

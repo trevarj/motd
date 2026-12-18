@@ -25,9 +25,10 @@ internal val LocalHistorySeamRepair = compositionLocalOf<HistorySeamRepair?> { n
 internal class LoadingSeam(
     val gapId: Long,
     val newer: TimelineAnchor,
-    private val older: TimelineAnchor,
+    val older: TimelineAnchor,
 ) {
     var edgeWidth = 0
+    var centerInset = 0
 
     fun occupiesSlot(seam: TimelineSeam): Boolean = seam.position > older && seam.position <= newer
 
@@ -39,6 +40,7 @@ internal class HistorySeamRepair(
 ) {
     private var previousSeams = emptyList<TimelineSeam>()
     private var loading: LoadingSeam? = null
+    private var awaitingPage: LoadingSeam? = null
     private var closing by mutableStateOf<LoadingSeam?>(null)
 
     private fun visibleIndex(
@@ -56,11 +58,22 @@ internal class HistorySeamRepair(
         seam: LoadingSeam,
         height: Int,
     ) {
-        if (seam.edgeWidth > 0 && visibleIndex(seam, height / 2) != null) {
+        seam.centerInset = height / 2
+        if (seam.edgeWidth > 0 && visibleIndex(seam, seam.centerInset) != null) {
             loading = seam
         } else if (loading?.gapId == seam.gapId) {
             loading = null
         }
+    }
+
+    private fun presentedNeighbor(
+        seam: LoadingSeam,
+        rows: ItemSnapshotList<MessageEntity>,
+        inset: Int,
+    ): MessageEntity? {
+        val index = Snapshot.withoutReadObservation { visibleIndex(seam, inset) } ?: return null
+        if (index + 1 >= rows.size || rows[index]?.id != seam.newer.eventId) return null
+        return rows[index + 1]
     }
 
     fun placementBoundary(
@@ -68,12 +81,11 @@ internal class HistorySeamRepair(
         rows: ItemSnapshotList<MessageEntity>,
     ): TimelineAnchor? {
         val added = if (seams === previousSeams) null else seams.lastOrNull { it !in previousSeams }?.position
-        val seam = loading ?: closing ?: return added
+        val seam = loading ?: closing ?: awaitingPage ?: return added
         if (added != null && added >= seam.newer) return added
-        val index = Snapshot.withoutReadObservation { visibleIndex(seam, 0) } ?: return added
-        if (index + 1 >= rows.size || rows[index]?.id != seam.newer.eventId) return added
-        val neighbor = rows[index + 1] ?: return added
-        return if (seam.containsArrival(neighbor)) seam.newer else added
+        val removing = previousSeams !== seams && previousSeams.any { it.gapId == seam.gapId } && seams.none { it.gapId == seam.gapId }
+        val neighbor = presentedNeighbor(seam, rows, if (removing) seam.centerInset else 0) ?: return added
+        return if (removing || seam.containsArrival(neighbor)) seam.newer else added
     }
 
     private fun resolved(
@@ -95,8 +107,14 @@ internal class HistorySeamRepair(
         val pending = loading
         val candidate = pending?.takeUnless { it.gapId in state.filling } ?: closing
         val active = candidate?.takeIf { enabled && resolved(it, state, rows) }
-        if (pending != null || previousSeams !== state.seams || active !== closing) {
+        if (pending != null || awaitingPage != null || previousSeams !== state.seams || active !== closing) {
             SideEffect {
+                awaitingPage =
+                    (pending ?: awaitingPage)?.takeIf { seam ->
+                        enabled && seam.gapId !in state.failed &&
+                            state.seams.none { it.gapId == seam.gapId || seam.occupiesSlot(it) } &&
+                            presentedNeighbor(seam, rows, seam.centerInset)?.id == seam.older.eventId
+                    }
                 if (pending != null) {
                     val gap = state.seams.firstOrNull { it.gapId == pending.gapId }
                     val moved = gap != null && (!gap.recoverable || gap !in previousSeams)

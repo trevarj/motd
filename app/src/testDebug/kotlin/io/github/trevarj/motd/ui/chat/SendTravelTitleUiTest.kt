@@ -16,10 +16,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -30,7 +31,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
@@ -44,6 +48,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -59,7 +64,6 @@ import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.components.MessageBubble
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -125,93 +129,120 @@ class SendTravelTitleUiTest {
     }
 
     @Test
-    fun pendingLightMirrorsWithinTheMovingRowAndDropsWithItsClaim() {
+    fun pendingAndAcceptedBubblesKeepReadableInkAndAnEvenEdgeInBothDirections() {
         val travel = SendTravel()
+        val message = "Meet at six?"
         var row by mutableStateOf<SendTravelTicket?>(null)
+        var pending by mutableStateOf(true)
         var direction by mutableStateOf(LayoutDirection.Ltr)
         var following by mutableStateOf(true)
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides direction, LocalDensity provides Density(2f)) {
-                MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, primaryContainer = Color.Black)) {
-                    SendTravelHost(travel, Modifier.size(192.dp, 160.dp).background(Color.Black).testTag("viewport")) {
-                        row?.let { ticket ->
-                            Box(Modifier.offset(12.dp, 28.dp).travelModifier(ticket, messageId = 1L)) {
-                                Box(Modifier.size(140.dp, 36.dp).background(Color.Black).testTag("row"))
+                MotdTheme(dynamicColor = false, layoutDensity = LayoutDensity.COMFORTABLE, syncSystemBars = false) {
+                    MaterialTheme(colorScheme = darkColorScheme(primary = Color.White, primaryContainer = Color.Black)) {
+                        SendTravelHost(travel, Modifier.size(200.dp, 220.dp).background(Color.Black)) {
+                            row?.let { ticket ->
+                                MessageBubble(
+                                    sender = "me",
+                                    text = message,
+                                    timeMs = 0L,
+                                    formattedTime = "6:21",
+                                    isSelf = true,
+                                    pending = pending,
+                                    kind = MessageKind.PRIVMSG,
+                                    showSender = false,
+                                    modifier = Modifier.offset(y = 24.dp).testTag(ticket.key),
+                                    containerModifier = Modifier.travelModifier(ticket, messageId = 1L).testTag("bubble"),
+                                )
                             }
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .size(184.dp, 72.dp)
+                                    .testTag("field")
+                                    .onGloballyPositioned { travel.fieldBounds = it.boundsInWindow() },
+                            )
                         }
-                        Box(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .size(180.dp, 44.dp)
-                                .onGloballyPositioned { travel.fieldBounds = it.boundsInWindow() },
-                        )
                     }
                 }
             }
         }
+        val field = compose.onNodeWithTag("field").fetchSemanticsNode().boundsInRoot
         compose.mainClock.autoAdvance = false
-        val viewport = compose.onNodeWithTag("viewport")
+        val bubble = compose.onNodeWithTag("bubble", useUnmergedTree = true)
+        val body = compose.onNodeWithText(message, useUnmergedTree = true)
 
         fun claim(
             label: String,
             late: Boolean = false,
         ) {
+            val key = SemanticIdentity.pendingKey(label)
             compose.runOnIdle {
                 travel.arm(label, { 0 }) { following }
                 if (late) ShadowSystemClock.advanceBy(Duration.ofMillis(510))
-                row = checkNotNull(travel.ticketFor(SemanticIdentity.pendingKey(label)))
+                pending = true
+                row = checkNotNull(travel.ticketFor(key))
             }
-            compose.mainClock.advanceTimeByFrame()
-            compose.waitForIdle()
+            val claimed = compose.onAllNodesWithTag(key, useUnmergedTree = true)
+            compose.mainClock.advanceTimeUntil(1_000) { claimed.fetchSemanticsNodes().isNotEmpty() }
+        }
+
+        fun readableBubble(): Rect {
+            val bounds = bubble.fetchSemanticsNode().boundsInRoot
+            val text = body.fetchSemanticsNode().boundsInRoot.translate(-bounds.topLeft)
+            val image = bubble.captureToImage().asAndroidBitmap()
+            val fill = image.getPixel(image.width / 2, image.height - 4)
+            assertTrue("The backing travels with the message", fill != Color.Black.toArgb())
+            val edge = image.width / 4 until image.width * 3 / 4
+            assertTrue("The top edge keeps the same fill as the bottom", (2..7).all { y -> edge.all { x -> image.getPixel(x, y) == fill } })
+            val inkColumns =
+                (text.left.toInt() until text.right.toInt()).count { x ->
+                    (text.top.toInt() until text.bottom.toInt()).any { y -> (image.getPixel(x, y) and 255) > 160 }
+                }
+            assertTrue("Bright text spans the moving body", inkColumns > text.width / 4)
+            return bounds
+        }
+
+        fun flight(label: String): Rect {
+            claim(label)
+            val start = bubble.fetchSemanticsNode().boundsInRoot
+            assertEquals(field.center.y, start.center.y, 1f)
             compose.mainClock.advanceTimeBy(64)
+            val queued = readableBubble()
+            compose.runOnIdle { pending = false }
+            compose.mainClock.advanceTimeBy(64)
+            val accepted = readableBubble()
+            assertTrue("Acceptance continues the same ascent", start.top > queued.top && queued.top > accepted.top)
+            assertTrue("The bubble follows the outgoing edge", if (direction == LayoutDirection.Ltr) accepted.right > queued.right else accepted.left < queued.left)
+            return accepted
         }
 
-        fun light(): Offset? {
-            val image = viewport.captureToImage().asAndroidBitmap()
-            val pixels = IntArray(image.width * image.height)
-            image.getPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
-            val index = pixels.indices.maxBy { pixels[it] and 255 }
-            if ((pixels[index] and 255) < 32) return null
-            return viewport.fetchSemanticsNode().boundsInRoot.topLeft + Offset((index % image.width).toFloat(), (index / image.width).toFloat())
-        }
-
-        fun assertOnEdge(leading: Boolean) {
-            val crest = checkNotNull(light())
-            val bounds = compose.onNodeWithTag("row").fetchSemanticsNode().boundsInRoot
-            assertTrue("The accent rides the top edge, not the body", crest.y in bounds.top - 1f..bounds.top + bounds.height / 6f)
-            assertEquals(leading == (direction == LayoutDirection.Ltr), crest.x < bounds.center.x)
-        }
-
-        claim("normal")
-        assertOnEdge(leading = true)
-        compose.mainClock.advanceTimeBy(80)
-        assertOnEdge(leading = false)
+        val moving = flight("normal")
         compose.mainClock.advanceTimeBy(120)
-        assertNull(light())
+        assertTrue("The bubble finishes above the composer", readableBubble().top < moving.top)
 
         compose.runOnIdle { direction = LayoutDirection.Rtl }
-        claim("queued")
-        assertOnEdge(leading = true)
-        compose.mainClock.advanceTimeBy(80)
-        assertOnEdge(leading = false)
+        val mirrored = flight("queued")
         compose.runOnIdle { following = false }
         compose.mainClock.advanceTimeByFrame()
-        assertNull(light())
+        val inline = readableBubble()
+        assertTrue("Leaving the live edge places the message inline", inline.top < mirrored.top)
         compose.runOnIdle { following = true }
         compose.mainClock.advanceTimeByFrame()
-        assertNull(light())
+        assertEquals(inline, bubble.fetchSemanticsNode().boundsInRoot)
 
         claim("expired", late = true)
-        assertNull(light())
+        assertEquals(inline, bubble.fetchSemanticsNode().boundsInRoot)
         compose.runOnIdle { scale.scaleFactor = 0f }
         claim("motion-off")
-        assertNull(light())
+        assertEquals(inline, bubble.fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
-    fun emptyFocusedFieldYieldsOnlyWhileTheClaimedBubbleOverlapsIt() {
+    fun clearedEditorBridgesTheMeasuredLineUntilTheRealBodyClaimsItOrTimesOut() {
         val travel = SendTravel()
-        var draft by mutableStateOf(TextFieldValue("First"))
+        var draft by mutableStateOf(TextFieldValue("First departure"))
+        var submitted = ""
         var submission = 0
         var row by mutableStateOf<SendTravelTicket?>(null)
         val placeholder = "Message"
@@ -223,7 +254,7 @@ class SendTravelTitleUiTest {
                             row?.let { ticket ->
                                 MessageBubble(
                                     sender = "me",
-                                    text = "Outgoing",
+                                    text = submitted,
                                     timeMs = 0L,
                                     formattedTime = "6:21",
                                     isSelf = true,
@@ -240,6 +271,7 @@ class SendTravelTitleUiTest {
                                     onValueChange = { draft = it },
                                     onSend = {
                                         row = null
+                                        submitted = draft.text
                                         travel.arm((++submission).toString(), { 0 }) { true }
                                         draft = TextFieldValue()
                                     },
@@ -265,12 +297,23 @@ class SendTravelTitleUiTest {
 
         fun overlaps(): Boolean = bubble.fetchSemanticsNode().boundsInRoot.overlaps(field.fetchSemanticsNode().boundsInRoot)
 
-        fun launch() {
+        fun rightmostInk(): Int {
+            val image = field.captureToImage().asAndroidBitmap()
+            return (image.width - 1 downTo 0).first { x -> (0 until image.height).any { y -> (image.getPixel(x, y) and 255) > 100 } }
+        }
+
+        fun submit() {
+            val before = rightmostInk()
             compose.onNodeWithTag("chat_composer_send").performClick()
-            compose.mainClock.advanceTimeBy(80)
-            field.assertIsFocused()
+            compose.mainClock.advanceTimeBy(160)
+            field.assertIsFocused().assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
             compose.onNodeWithText(placeholder, useUnmergedTree = true).assertExists()
-            assertTrue("Waiting for a durable row must not blank the field", leadingInk())
+            compose.onNodeWithText(submitted, useUnmergedTree = true).assertDoesNotExist()
+            assertEquals("The submitted line stays in place without a second editor or row", before.toFloat(), rightmostInk().toFloat(), 3f)
+        }
+
+        fun launch() {
+            submit()
             compose.runOnIdle { row = checkNotNull(travel.ticketFor(SemanticIdentity.pendingKey(submission.toString()))) }
             val bubbles = compose.onAllNodesWithTag("bubble", useUnmergedTree = true)
             compose.mainClock.advanceTimeUntil(1_000) { bubbles.fetchSemanticsNodes().isNotEmpty() }
@@ -284,13 +327,38 @@ class SendTravelTitleUiTest {
         compose.mainClock.advanceTimeUntil(500) { !overlaps() }
         assertTrue("Restore the decoration on clearance, before landing", leadingInk() && row?.finished == false)
         compose.mainClock.advanceTimeBy(240)
-        field.performTextInput("Second")
+        field.performTextInput("Second departure")
         compose.mainClock.advanceTimeBy(80)
         launch()
         field.performTextInput("My next draft")
         compose.mainClock.advanceTimeByFrame()
         assertTrue("New typing paints even during overlap", overlaps() && leadingInk())
         compose.runOnIdle { assertEquals("My next draft", draft.text) }
+
+        compose.mainClock.advanceTimeBy(240)
+        submit()
+        val held = rightmostInk()
+        compose.mainClock.advanceTimeBy(128)
+        val placeholderEdge = rightmostInk()
+        assertTrue("An unclaimed line yields back to the placeholder", placeholderEdge < held)
+        field.performTextInput("Still writable")
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { assertEquals("Still writable", draft.text) }
+        submit()
+        field.performTextInput("Next")
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("Typing replaces the held line immediately", rightmostInk() < held)
+        compose.runOnIdle { assertEquals("Next", draft.text) }
+
+        compose.runOnIdle { draft = TextFieldValue("A longer message") }
+        compose.mainClock.advanceTimeBy(64)
+        submit()
+        compose.runOnIdle {
+            scale.scaleFactor = 0f
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeByFrame()
+        assertEquals("Disabling motion restores the placeholder on the next frame", placeholderEdge, rightmostInk())
     }
 
     @Test

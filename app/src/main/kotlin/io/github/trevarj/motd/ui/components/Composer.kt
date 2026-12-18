@@ -184,6 +184,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -753,6 +754,15 @@ fun Composer(
         }
     }
     val editorValue = TextFieldValue(textFieldState.text.toString(), textFieldState.selection)
+    val discard =
+        captureMotion?.discard?.takeIf {
+            !gestures.micContact && (dock == null || dock === it.hold) && it.draft == editorValue
+        }
+    val hideActions = dictating || discard?.hideControls == true
+    val returningAction = if (discard == null) Modifier else Modifier.graphicsLayer { alpha = discard.controlsAlpha }
+    val returningPill = if (discard == null) Modifier else Modifier.graphicsLayer { alpha = discard.pillAlpha }
+    val returningVoice = discard?.hold?.mode == VoiceInputMode.MESSAGE
+    val returningEditor = if (returningVoice || editorValue.text.isEmpty()) returningAction else Modifier
 
     var emojiPickerSession by remember { mutableStateOf<EmojiPickerSession?>(null) }
     var toolsOpen by remember { mutableStateOf(false) }
@@ -876,6 +886,7 @@ fun Composer(
         Spacer(
             Modifier
                 .matchParentSize()
+                .then(returningPill)
                 .effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill, shape)
                 .testTag("chat_composer_pill"),
         )
@@ -896,6 +907,15 @@ fun Composer(
     // Published during measure, consumed only in nickname placement: never next-frame composition.
     var editorTextLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var editorViewportHeightPx by remember { mutableIntStateOf(0) }
+    val sendTravel = LocalSendTravel.current
+    val canBridgeLine =
+        motionEnabled && enabled && inputFocused && windowInfo.isWindowFocused && !frozen && !transientToolsVisible && emojiPickerSession == null
+    if (sendTravel != null) {
+        DisposableEffect(sendTravel, completionNetworkId, completionSource, composerStyle, editorDensity, direction) {
+            onDispose { sendTravel.releaseLine() }
+        }
+        sendTravel.SourceLineLifetime(canBridgeLine && value.text.isEmpty())
+    }
     val selfNick = currentNick?.takeIf { composerStyle == ComposerStyle.COMPACT && it.isNotBlank() }
     val expandedHeight =
         (
@@ -1288,7 +1308,7 @@ fun Composer(
                 val x = gestures.editor.localPositionOf(it, Offset(it.size.width / 2f, 0f)).x
                 shoulder.seat = if (direction == LayoutDirection.Ltr) x else gestures.editor.size.width - x
             }
-        if (dictating) {
+        if (hideActions) {
             Spacer(slot)
             return
         }
@@ -1305,6 +1325,7 @@ fun Composer(
             enabled = enabled && !frozen,
             modifier =
                 slot
+                    .then(returningAction)
                     .testTag("chat_composer_tools")
                     .semantics { selected = transientToolsVisible },
         ) {
@@ -1337,6 +1358,8 @@ fun Composer(
             null -> null
         }
 
+    val canSwitch = switchCapture != null || dictation?.releasingForVoice == true
+
     fun startMic(
         input: VoiceInputMode,
         held: Boolean,
@@ -1368,7 +1391,7 @@ fun Composer(
             null, VoiceGestureTarget.CANCEL -> {
                 when (input) {
                     VoiceInputMode.MESSAGE -> onVoiceHoldCancel()
-                    VoiceInputMode.DICTATION -> latestDictation?.takeIf { it.active }?.onCancel?.invoke() ?: return
+                    VoiceInputMode.DICTATION -> latestDictation?.onCancel?.invoke() ?: return
                 }
             }
 
@@ -1392,9 +1415,9 @@ fun Composer(
         // placed controls before Compose replaces them with the editor, progress or review.
         if (release == null || dock == null || captureMotion == null) return
         if (input == VoiceInputMode.MESSAGE && latestVoiceRecording == null) return
-        val discard = release == VoiceGestureTarget.CANCEL
-        val tint = if (discard) composerScheme.error else composerScheme.primary
-        captureMotion.play(dock, discard, ensureContrast(tint, listOf(composerFill)), editorDensity, direction)
+        val shell = if (release == VoiceGestureTarget.CANCEL) DiscardShoulder(dock, gestures, canSwitch, editorValue, pillRadius) else null
+        val tint = if (shell != null) composerScheme.error else composerScheme.primary
+        captureMotion.play(dock, shell, ensureContrast(tint, listOf(composerFill)), editorDensity, direction)
     }
 
     val voiceGestures =
@@ -1412,7 +1435,7 @@ fun Composer(
                 // A local callable reference compares equal across frames. The pointer must
                 // see the newly placed dock and current switch/stop actions after a hold starts.
                 onFinish = { input, release -> finishCapture(input, release) },
-            ).then(captureMotion?.overlay(gestures, dock) ?: Modifier)
+            ).then(captureMotion?.overlay(gestures, dock, discard) ?: Modifier)
 
     @Composable
     fun ComposerAction(
@@ -1420,7 +1443,7 @@ fun Composer(
         showSend: Boolean = sendPrimary,
     ) {
         val slot = modifier.size(ComposerActionSize).then(if (showSend && dictation != null) Modifier else Modifier.onPlaced { gestures.button = it })
-        if (dictating) {
+        if (dictating || (hideActions && showSend)) {
             Spacer(slot)
             return
         }
@@ -1467,7 +1490,16 @@ fun Composer(
                                 dismissEmojiPicker()
                                 closeTools()
                                 caretTrail?.clear()
-                                onSend()
+                                val line = editorTextLayout
+                                if (sendTravel != null && canBridgeLine && line != null &&
+                                    line.lineCount == 1 && !line.hasVisualOverflow && editorScrollState.value == 0 &&
+                                    line.layoutInput.text.text == value.text && value.text.contentEquals(textFieldState.text) &&
+                                    !value.text.startsWith("/") && !containsIrcFormatting(value.text)
+                                ) {
+                                    sendTravel.submitLine(line, onSend)
+                                } else {
+                                    onSend()
+                                }
                             }
                         },
                     ).sendPressure(interactionSource, motionEnabled && canSend)
@@ -1515,6 +1547,7 @@ fun Composer(
         Box(
             modifier =
                 slot
+                    .then(if (showSend) returningAction else Modifier)
                     .testTag(if (showSend) "chat_composer_send" else "chat_composer_voice")
                     .semantics {
                         contentDescription = description
@@ -1656,7 +1689,7 @@ fun Composer(
         retainedAutocomplete = ComposerAutocompleteContent(panel, canPick)
     }
     val autocompleteOpen = !autocompleteVisibility.isIdle || autocompleteVisibility.currentState
-    val showLeadingAction = leadingAction != null && enabled && !frozen && dock == null && !keyboardOverlay && !autocompleteOpen && !hasAutocomplete
+    val showLeadingAction = leadingAction != null && enabled && !frozen && !hideActions && dock == null && !keyboardOverlay && !autocompleteOpen && !hasAutocomplete
     if (!autocompleteOpen) retainedAutocomplete = null
 
     fun completionKey(event: KeyEvent): Boolean {
@@ -1713,7 +1746,7 @@ fun Composer(
     @Composable
     fun Tools(placement: Modifier) {
         ComposerToolsToolbar(
-            active = enabled && !frozen,
+            active = enabled && !frozen && !hideActions,
             shoulder = floatingPill,
             modifier = placement,
             mainScroll = mainToolsScroll,
@@ -1783,7 +1816,7 @@ fun Composer(
                 .fillMaxWidth()
                 .then(if (toolsRegion != null && floatingPill) Modifier.layoutId(shoulder) else Modifier)
                 .then(voiceGestures),
-        showOverlay = autocompleteOpen && !frozen && !transientToolsVisible,
+        showOverlay = autocompleteOpen && !frozen && !hideActions && !transientToolsVisible,
         overlay = {
             // Candidate-count changes must not change an in-flight slide's travel distance.
             autocompleteTransition.AnimatedVisibility(
@@ -1811,22 +1844,39 @@ fun Composer(
             }
         },
     ) {
-        if (dock != null) {
+        val shell = discard?.hold ?: dock
+        if (shell != null) {
             VoiceShoulder(
-                hold = dock,
+                hold = shell,
                 recording = voiceRecording,
                 dictation = dictation,
-                held = hold != null,
-                canSwitch = switchCapture != null || dictation?.releasingForVoice == true,
+                held = hold != null && discard == null,
+                canSwitch = discard?.canSwitch ?: canSwitch,
                 surface = composerFill,
                 ink = composerInk,
                 cursor = composerCursor,
                 motionEnabled = motionEnabled,
+                discard = discard,
+            )
+        }
+        if (!floatingPill && discard != null) {
+            Spacer(
+                Modifier
+                    .matchParentSize()
+                    .padding(start = leadingInset)
+                    .then(returningPill)
+                    .effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill),
             )
         }
         if (showLeadingAction && leadingAction != null) {
             val bottomInset = if (floatingPill) verticalInset + primaryVerticalInset else verticalInset
-            Box(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = bottomInset).size(ComposerActionSize)) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 8.dp, bottom = bottomInset)
+                    .size(ComposerActionSize)
+                    .then(returningAction),
+            ) {
                 val restoreFocus = inputFocused
                 leadingAction {
                     if (restoreFocus && !inputFocused && canEditDraft()) {
@@ -1850,11 +1900,11 @@ fun Composer(
                         .padding(start = leadingInset)
                         .fillMaxWidth()
                         .then(if (dock?.mode == VoiceInputMode.MESSAGE) Modifier.clearAndSetSemantics { }.drawWithContent { } else Modifier)
-                        .then(if (floatingPill || dictating) Modifier else Modifier.effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill))
+                        .then(if (floatingPill || dictating || discard != null) Modifier else Modifier.effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill))
                         .then(if (floatingPill) Modifier else Modifier.clipToBounds().semantics { isTraversalGroup = true }),
             ) {
                 if (!floatingPill && !dictating) {
-                    HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(modifier = returningPill, thickness = Dp.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
                 }
                 AnimatedVisibility(
                     visible = replyVisible && reply != null,
@@ -1893,7 +1943,7 @@ fun Composer(
                                 )
                             }
                         } else if (!floatingPill && toolsSurfaceVisible) {
-                            Tools(Modifier)
+                            Tools(returningAction)
                         }
 
                         Row(
@@ -1954,7 +2004,7 @@ fun Composer(
                                     }
                                     if (showNick && selfNick != null) {
                                         Box(
-                                            Modifier.padding(start = 8.dp).layout { measurable, constraints ->
+                                            Modifier.padding(start = 8.dp).then(if (returningVoice) returningAction else Modifier).layout { measurable, constraints ->
                                                 val nick = measurable.measure(constraints)
                                                 layout(nick.width, nick.height) {
                                                     val textLayout = editorTextLayout
@@ -1996,6 +2046,7 @@ fun Composer(
                                     Box(
                                         Modifier
                                             .weight(1f)
+                                            .then(returningEditor)
                                             .layout { measurable, constraints ->
                                                 val field = measurable.measure(constraints)
                                                 editorViewportHeightPx = field.height
@@ -2027,6 +2078,7 @@ fun Composer(
                                             onFocused = { dismissEmojiPicker() },
                                             keyboard = editorKeyboard,
                                             frozen = frozen,
+                                            concealed = returningVoice && hideActions,
                                             inputFocused = inputFocused,
                                             preview = if (dictating) dictation.preview else null,
                                             showListeningHint = showListeningHint,
@@ -2098,13 +2150,13 @@ fun Composer(
                                     if (extraActionWidth > 0) Spacer(Modifier.width(with(editorDensity) { extraActionWidth.toDp() }))
                                     // Keep the native wrapping width while inline accessories are hidden during dictation.
                                     val accessories =
-                                        if (dictating) {
+                                        if (hideActions) {
                                             actionBand.width(with(editorDensity) { gestures.accessoryWidth.toDp() })
                                         } else {
-                                            actionBand.onSizeChanged { gestures.accessoryWidth = it.width }
+                                            actionBand.then(returningAction).onSizeChanged { gestures.accessoryWidth = it.width }
                                         }
                                     Row(accessories) {
-                                        if (!dictating && !attachmentInToolbar && attachmentAction != null) {
+                                        if (!hideActions && !attachmentInToolbar && attachmentAction != null) {
                                             IconButton(
                                                 onClick = attachmentAction,
                                                 modifier = Modifier.size(48.dp).testTag("chat_composer_attachment"),
@@ -2144,7 +2196,7 @@ fun Composer(
                 )
             }
         }
-        if (dock != null) {
+        if (dock != null && discard == null) {
             Box(Modifier.matchParentSize().consumeCaptureTouches())
             VoiceHoldSurface(
                 hold = dock,
@@ -2569,6 +2621,7 @@ private fun BoxScope.ComposerTextField(
     onFocused: () -> Unit,
     keyboard: SoftwareKeyboardController?,
     frozen: Boolean,
+    concealed: Boolean,
     inputFocused: Boolean,
     preview: TextFieldValue?,
     showListeningHint: Boolean,
@@ -2759,10 +2812,20 @@ private fun BoxScope.ComposerTextField(
 
     val travel = LocalSendTravel.current
     val editorPaint =
-        when {
-            displayed != null -> Modifier.drawWithContent { }
-            travel == null || frozen || !motionEnabled -> Modifier
-            else -> Modifier.drawWithContent { if (state.text.isNotEmpty() || !travel.coversField) drawContent() }
+        if (displayed != null) {
+            Modifier.drawWithContent { }
+        } else if (travel == null || frozen || !motionEnabled) {
+            Modifier
+        } else {
+            Modifier.drawWithContent {
+                if (state.text.isNotEmpty()) return@drawWithContent drawContent()
+                if (travel.coversField) return@drawWithContent
+                val line = travel.sourceLine ?: return@drawWithContent drawContent()
+                val inset = contentStartPadding.roundToPx().toFloat()
+                val x = if (layoutDirection == LayoutDirection.Ltr) inset else size.width - inset - line.size.width
+                val y = ((size.height - line.size.height) / 2).roundToInt()
+                drawText(line, topLeft = Offset(x, y.toFloat()))
+            }
         }
     CompositionLocalProvider(
         LocalTextSelectionColors provides selectionColors,
@@ -2784,7 +2847,7 @@ private fun BoxScope.ComposerTextField(
                         if (it.isFocused) onFocused()
                     }.testTag("chat_composer_field")
                     .then(
-                        if (frozen) {
+                        if (frozen || concealed) {
                             Modifier.clearAndSetSemantics { focused = inputFocused }
                         } else {
                             Modifier.semantics { commandHint?.let { stateDescription = it } }
@@ -3038,7 +3101,7 @@ private fun BoxScope.ComposerTextField(
             )
         }
     }
-    if (frozen) {
+    if (frozen || concealed) {
         // Do not let a tap request focus, show the IME, or begin a selection drag.
         Box(Modifier.matchParentSize().consumeCaptureTouches())
     }

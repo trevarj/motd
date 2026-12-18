@@ -308,11 +308,11 @@ Use **Message actions** there for actions on the chat message itself.
 Press and hold the microphone to record a voice message. A quick tap does
 nothing. The composer reshapes around the microphone and its edge reacts to
 your voice. Release at the microphone to open the recording preview.
-To lock and keep recording hands-free, drag up and release on the highlighted
-lock. To discard, drag left and release on the trash button. Slide back to the
-microphone to clear the selection. The directions mirror in right-to-left
-layouts. Lock and discard work even when Voice Transcription is off or English
-Fast is unavailable.
+To keep recording hands-free, slide up to the lock. It locks as soon as your
+finger reaches the button. To discard, drag left and release on the trash
+button. You can slide back to the microphone to clear the discard selection
+before releasing. The directions mirror in right-to-left layouts. Lock and
+discard work even when Voice Transcription is off or English Fast is unavailable.
 
 After you lock, the controls stay in place, the closed lock pulses red, and
 the microphone becomes **Stop**. Stop opens the recording preview without
@@ -323,10 +323,10 @@ button discards the recording.
 With **Dictation** enabled and its model ready, the microphone
 badge shows the last mode you used: a waveform for voice messages or text lines
 for dictation. Press and hold to start that mode. Release at the microphone to
-finish dictation or review a voice message, or drag up and release on the lock
-to continue hands-free. Drag diagonally while holding, or tap the other mode’s
-icon once locked, to switch. Switching discards the current capture but keeps
-any text you typed before dictating.
+finish dictation or review a voice message, or slide up to the lock to continue
+hands-free without lifting your finger first. Drag diagonally while holding,
+or tap the other mode’s icon once locked, to switch. Switching discards the
+current capture but keeps any text you typed before dictating.
 
 With a screen reader, keyboard, or D-pad, activate the microphone to start
 hands-free. When both modes are available, screen readers also offer an action

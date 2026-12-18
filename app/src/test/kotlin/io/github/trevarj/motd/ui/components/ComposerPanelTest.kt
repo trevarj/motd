@@ -18,7 +18,7 @@ class ComposerPanelTest {
     private val dock = VoiceGestureGeometry(Density(1f), LayoutDirection.Ltr, span = 320, topSpace = 600)
 
     @Test
-    fun `voice recording requires at least half a second hold`() {
+    fun `stationary mic presses keep the accidental touch guard and longer accessibility delay`() {
         assertEquals(500L, voiceRecordHoldDelay(longPressTimeoutMillis = 300L))
         assertEquals(700L, voiceRecordHoldDelay(longPressTimeoutMillis = 700L))
     }

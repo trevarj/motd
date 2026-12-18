@@ -1,11 +1,9 @@
 import json
-from math import cos, pi, sin
 from pathlib import Path
 import sys
 
 
-WIDTH, HEIGHT, DENSITY = 84, 6, 3
-FRAMES, COLUMNS = 12, 4
+DENSITY = 3
 FPS, TRAVEL_MS = 60, 195
 DOWN, UP = 18, 26
 PRESS = .90
@@ -13,75 +11,10 @@ PRESS = .90
 
 def scene(output):
     import bpy
-    from mathutils import Vector
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     stage = bpy.context.scene
-
-    def link(data):
-        obj = bpy.data.objects.new(data.name, data)
-        stage.collection.objects.link(obj)
-        return obj
-
-    stage.camera = link(bpy.data.cameras.new('Lip'))
-    stage.camera.location = (0, -HEIGHT / 2, 100)
-    stage.camera.data.type = 'ORTHO'
-    stage.camera.data.ortho_scale = WIDTH
-    stage.world = bpy.data.worlds.new('Black wrap')
-    stage.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0
-    stage.render.engine = 'CYCLES'
-    stage.cycles.device = 'CPU'
-    stage.cycles.seed = 31
-    stage.cycles.samples = 32
-    stage.cycles.use_denoising = False
-    stage.cycles.use_adaptive_sampling = False
-    stage.cycles.max_bounces = 2
-    stage.render.use_persistent_data = True
-    stage.render.film_transparent = True
-    stage.render.image_settings.file_format = 'PNG'
-    stage.render.image_settings.color_mode = 'RGBA'
-    stage.render.resolution_percentage = 100
-    stage.render.resolution_x = WIDTH * 8
-    stage.render.resolution_y = HEIGHT * 8
     stage.render.fps = FPS
-    stage.view_settings.view_transform = 'Standard'
-
-    foil = bpy.data.materials.new('Polished edge')
-    inputs = foil.node_tree.nodes['Principled BSDF'].inputs
-    inputs['Base Color'].default_value = (.77, .77, .77, 1)
-    inputs['Metallic'].default_value = .88
-    inputs['Roughness'].default_value = .27
-    vertices, faces = [], []
-    for i in range(129):
-        u = (i - 64) / 64
-        r = 1.55 * (1 - u**6)
-        for j in range(33):
-            a = (j - 16) * pi / 32
-            k = len(vertices)
-            vertices.append((u * 41, r * (sin(a) - 1), r * cos(a)))
-            if i and j:
-                faces.append((k-34, k-1, k, k-33))
-    lip = bpy.data.meshes.new('Rolled bevel')
-    lip.from_pydata(vertices, [], faces)
-    lip.materials.append(foil)
-    for p in lip.polygons:
-        p.use_smooth = True
-    link(lip)
-
-    for name, width, height, power, delay, y, z in (
-        ('Silk', 26, 13, 920, 1.1, 2, 12), ('Key', 13, 7, 2050, 0, 4, 8), ('Glint', 3, 3, 440, -.55, 8, 6),
-    ):
-        lamp = link(bpy.data.lights.new(name, 'AREA'))
-        lamp.data.shape = 'RECTANGLE'
-        lamp.data.size, lamp.data.size_y = width, height
-        lamp.rotation_euler = Vector((0, -1.5-y, -z)).to_track_quat('-Z', 'Y').to_euler()
-        for frame, x, exposure in ((0, -26, 0), (2, -18, .64), (4, -5, 1), (7, 15, .55), (11, 28, 0)):
-            lamp.location = x, y, z
-            lamp.data.energy = power * exposure
-            t = frame+delay if exposure else frame
-            lamp.keyframe_insert('location', frame=t)
-            lamp.data.keyframe_insert('energy', frame=t)
-
     face = bpy.data.objects.new('Native face', None)
     stage.collection.objects.link(face)
     for frame, size in ((DOWN, 1), (DOWN+5, PRESS), (UP, PRESS), (UP+6, 1)):
@@ -97,28 +30,6 @@ def scene(output):
         start.handle_right = x+.21*dx, y+.48*dy
         end.handle_left = x+.28*dx, y+dy
     (output / 'press.json').write_text(json.dumps([curve.evaluate(t) for t in range(UP+7)]))
-    for frame in range(FRAMES):
-        stage.frame_set(frame)
-        stage.render.filepath = str(output / f'light-{frame}.png')
-        bpy.ops.render.render(write_still=True)
-
-
-def atlas(output):
-    from PIL import Image, ImageChops, ImageFilter
-
-    w, h = WIDTH*DENSITY, HEIGHT*DENSITY
-    alpha = Image.new('L', (w*COLUMNS, h*(FRAMES//COLUMNS)))
-    for index in range(FRAMES):
-        with Image.open(output / f'light-{index}.png') as image:
-            mask = ImageChops.multiply(image.getchannel('R'), image.getchannel('A'))
-        mask = mask.resize((w, h), Image.Resampling.LANCZOS)
-        veil = mask.filter(ImageFilter.GaussianBlur(1.05*DENSITY))
-        exposure = sin(pi/2 * min(1, index/2.5, (FRAMES-1-index)/4))
-        light = Image.blend(mask, veil, .26).point(lambda value: round(value*exposure))
-        alpha.paste(light, ((index % COLUMNS)*w, (index // COLUMNS)*h))
-    sheet = Image.new('RGBA', alpha.size, 'white')
-    sheet.putalpha(alpha)
-    sheet.save(output / 'send_handoff.webp', lossless=True, method=6)
 
 
 def travel(t):
@@ -136,15 +47,10 @@ def proof(output):
     from functools import lru_cache
     import os
     import subprocess
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    from PIL import Image, ImageDraw, ImageFont
 
     s = DENSITY
     press = json.loads((output / 'press.json').read_text())
-    with Image.open(output / 'send_handoff.webp') as atlas:
-        masks = []
-        for i in range(FRAMES):
-            x, y = (i % COLUMNS)*WIDTH*s, (i // COLUMNS)*HEIGHT*s
-            masks.append(atlas.crop((x, y, x+WIDTH*s, y+HEIGHT*s)).getchannel('A'))
     night = '#0b1114', '#283638', '#1d4855', '#f3f7f8', '#b7cace', '#94d4df'
     day = '#eef5f7', '#d7e5ea', '#b3dfe9', '#142729', '#355b65', '#006779'
     bg, _, _, ink, muted, accent = night
@@ -153,7 +59,7 @@ def proof(output):
     def font(px, style):
         return ImageFont.truetype(f"{os.environ['MOTD_MOTION_FONT_DIR']}/DejaVuSans{style}.ttf", px)
 
-    def card(frame, rate):
+    def card(frame):
         image = Image.new('RGB', (1080, 1440), bg)
         d = ImageDraw.Draw(image)
 
@@ -165,8 +71,8 @@ def proof(output):
 
         label(12, 14, 'MOTD    /    BLENDER STUDY', 8, muted, 'Mono-Bold')
         label(348, 14, '195 ms   /   60 fps', 8, muted, 'Mono', 'rm')
-        label(12, 36, 'Send   /   Fold light', 20, ink, '-Bold')
-        label(348, 36, rate, 16, accent, '-Bold', 'rm')
+        label(12, 36, 'Send   /   Bubble travel', 20, ink, '-Bold')
+        label(348, 36, '1×', 16, accent, '-Bold', 'rm')
         for n, (heading, start, draft) in enumerate((('LOCAL ACCEPTANCE', UP, 'Meet at six?'),
                                                       ('QUEUED    /    RTL', UP+12, '18:45'),
                                                       ('REJECTED', None, 'Meet at six?'))):
@@ -191,17 +97,21 @@ def proof(output):
             scale = .84 + .16*f
             top = cy - 53*f - h*scale/2
             if not arrived or top+h*scale <= cy-24:
-                label(302 if rtl else 58, cy, 'Message' if submitted else draft, 15,
-                      quiet if submitted else fg, anchor='rm' if rtl else 'lm')
-                if submitted:
+                placeholder = arrived or submitted and (frame-UP)*1000 >= 240*FPS
+                label(302 if rtl else 58, cy, 'Message' if placeholder else draft, 15,
+                      quiet if placeholder else fg, anchor='rm' if rtl else 'lm')
+                if placeholder:
                     box(301 if rtl else 57, cy-11, 1.5, 22, .5, primary)
             cx, sign = (32, -1) if rtl else (328, 1)
             size = 1 if submitted or frame >= len(press) else press[frame]
-            if not submitted:
-                box(cx-22*size, cy-22*size, 44*size, 44*size, 22*size, primary)
-            d.polygon([(round((cx+x*sign*size)*s), round((cy+v*size)*s))
-                       for x, v in ((-10, -9), (11, 0), (-10, 9), (-10, 2), (5, 0), (-10, -2))],
-                      quiet if submitted else base)
+            box(cx-20*size, cy-20*size, 40*size, 40*size, 20*size, primary)
+            if submitted:
+                box(cx-3, cy-9, 6, 12, 3, base)
+                d.arc(((cx-6)*s, (cy-6)*s, (cx+6)*s, (cy+6)*s), 0, 180, base, 2*s)
+                box(cx-1, cy+5, 2, 4, .5, base)
+            else:
+                d.polygon([(round((cx+x*sign*size)*s), round((cy+v*size)*s))
+                           for x, v in ((-10, -9), (11, 0), (-10, 9), (-10, 2), (5, 0), (-10, -2))], base)
             if arrived:
                 x = 68 + (348-w-68)*f
                 if rtl:
@@ -213,12 +123,6 @@ def proof(output):
                 label(10 if rtl else w-10, 23, '6:21', 10, quiet, anchor='lm' if rtl else 'rm')
                 status = 45 if rtl else w-45
                 d.arc(((status-5)*s, 18*s, (status+5)*s, 28*s), frame*6, frame*6+240, primary, 4)
-                if t < 1:
-                    mask = masks[int(t*FRAMES)]
-                    if rtl:
-                        mask = ImageOps.mirror(mask)
-                    x0 = (w*s-mask.width)//2
-                    bubble.paste(primary, (x0, 0, x0+mask.width, mask.height), mask)
                 bubble = bubble.resize((round(w*s*scale), round(h*s*scale)), Image.Resampling.LANCZOS)
                 image.paste(bubble, (round(x*s), round(top*s)), bubble)
                 d = ImageDraw.Draw(image)
@@ -230,11 +134,8 @@ def proof(output):
                            '-framerate', str(FPS), '-i', '-', '-c:v', 'libx264', '-threads', '4', '-crf', '14',
                            '-preset', 'fast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output/'study.mp4'],
                           stdin=subprocess.PIPE) as encoder:
-        for repeats, rate in ((1, '1×'), (4, '¼×')):
-            for i in range(82):
-                data = card(i, rate).tobytes()
-                for _ in range(repeats if DOWN <= i < 53 else 1):
-                    encoder.stdin.write(data)
+        for i in range(82):
+            encoder.stdin.write(card(i).tobytes())
     if encoder.returncode:
         raise RuntimeError('Could not encode send study')
     select = '+'.join(f'eq(n\\,{n})' for n in (10, 24, UP, UP+4, UP+16, 59))
@@ -255,7 +156,6 @@ if __name__ == '__main__':
             output = Path(work)
             subprocess.run(['blender', '--background', '--factory-startup', '--disable-autoexec', '--offline-mode',
                             '--threads', '4', '--python-exit-code', '1', '--python', __file__, '--', output], check=True)
-            atlas(output)
             proof(output)
-            for name in ('send_handoff.webp', 'study.mp4', 'strip.png', 'press.json'):
+            for name in ('study.mp4', 'strip.png', 'press.json'):
                 (output / name).replace(root / name)

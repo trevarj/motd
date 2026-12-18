@@ -1,15 +1,21 @@
 package io.github.trevarj.motd.ui.components
 
 import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,50 +38,75 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.theme.MotdMotion
+import io.github.trevarj.motd.ui.theme.bestOnColor
 import java.nio.ByteBuffer
 import java.nio.ShortBuffer
 import kotlin.math.ceil
 import kotlin.math.sqrt
+
+internal class DiscardShoulder(
+    val hold: VoiceHold,
+    val host: VoiceGestureHost,
+    val canSwitch: Boolean,
+    val draft: TextFieldValue,
+    val pillRadius: Dp,
+) {
+    val reveal = hold.reveal.value
+    var pill by mutableStateOf(androidx.compose.ui.geometry.Rect.Zero)
+    val retreat = Animatable(0f)
+    val fraction get() = FastOutSlowInEasing.transform((retreat.value / 0.8f).coerceAtMost(1f))
+    val controlsAlpha get() = ((retreat.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
+    val hideControls by derivedStateOf { controlsAlpha == 0f }
+    val pillAlpha get() = ((retreat.value - 0.8f) / 0.1f).coerceIn(0f, 1f)
+    val shellAlpha get() = ((1f - retreat.value) / 0.1f).coerceAtMost(1f)
+}
 
 /** One draw-only pass above both the native editor and the replaceable capture dock. */
 internal class CaptureMotion {
     var source: LayoutCoordinates? = null
     var snapshot: ((IntSize) -> CaptureInk?)? = null
     private var active by mutableStateOf<Release?>(null)
+    val discard get() = active?.discard
 
     private class Release(
         val hold: VoiceHold,
         val centerInWindow: Offset,
         val color: Color,
+        val discard: DiscardShoulder?,
         val ink: InkSnapshot?,
     ) {
         val width = hold.geometry.span + hold.endGap
+        val mic = hold.centerInWindow(hold.geometry.direction)
+        val headroom = hold.geometry.topSpace + centerInWindow.y - mic.y
     }
 
     fun play(
         hold: VoiceHold,
-        discard: Boolean,
+        discard: DiscardShoulder?,
         color: Color,
         density: Density,
         direction: LayoutDirection,
     ) {
-        val face = (if (discard) hold.trash else hold.grip)?.takeIf { it.isAttached } ?: return
+        val face = (if (discard != null) hold.trash else hold.grip)?.takeIf { it.isAttached } ?: return
         val center = face.localToWindow(Offset(face.size.width / 2f, face.size.height / 2f))
-        val ink = if (discard) sampleInk(center, density, direction) else null
-        active = if (discard && ink == null) null else Release(hold, center, color, ink)
+        val ink = if (discard != null) sampleInk(center, density, direction) else null
+        active = Release(hold, center, color, discard, ink)
     }
 
     private fun sampleInk(
@@ -93,30 +124,35 @@ internal class CaptureMotion {
     fun overlay(
         host: VoiceGestureHost,
         dock: VoiceHold?,
+        shoulder: DiscardShoulder?,
     ): Modifier {
         val release = active ?: return Modifier
-        // Finishing keeps its dock. A new capture must never inherit an old release.
-        if (dock != null && dock !== release.hold) {
-            SideEffect { active = null }
+        if (release.discard !== shoulder || (dock != null && dock !== release.hold)) {
+            SideEffect { if (active === release) active = null }
             return Modifier
         }
         val shear =
-            release.ink?.let { ink ->
+            if (shoulder != null) {
                 val resources = LocalResources.current
-                remember(release) { InkShear(ShearField.load(resources), ink) }
+                remember(release) { InkShear(ShearField.load(resources), release.color, release.ink, release.headroom) }
+            } else {
+                null
             }
         val progress = remember(release) { Animatable(0f) }
         LaunchedEffect(release) {
-            val duration = if (shear != null) 350 else MotdMotion.StandardDurationMs
+            val duration = if (shear != null) 700 else MotdMotion.StandardDurationMs
             progress.animateTo(1f, tween(duration, easing = LinearEasing))
+            shoulder?.retreat?.animateTo(1f, tween(MotdMotion.StandardDurationMs, easing = LinearEasing))
             if (active === release) active = null
         }
         return Modifier
-            .onSizeChanged { if (it.width != release.width && active === release) active = null }
-            .drawWithContent {
+            .onGloballyPositioned {
+                if (active !== release) return@onGloballyPositioned
+                val moved = shoulder != null && release.hold.centerInWindow(release.hold.geometry.direction) != release.mic
+                if (it.size.width != release.width || moved) active = null
+            }.drawWithContent {
                 drawContent()
-                if (size.width != release.width.toFloat()) return@drawWithContent
-                // The shoulder can collapse between the up event and the first paint.
+                if (size.width != release.width.toFloat() || !host.root.isAttached || active !== release) return@drawWithContent
                 val center = host.root.windowToLocal(release.centerInWindow)
                 val phase = progress.value
                 if (shear != null) {
@@ -183,10 +219,9 @@ internal fun spokenInk(
 
 private class InkSnapshot(
     val image: ImageBitmap,
-    val size: IntSize,
+    val width: Float,
+    val height: Float,
     val offset: Offset,
-    val dp: Float,
-    val rtl: Boolean,
 )
 
 private fun CaptureInk.freeze(
@@ -206,11 +241,13 @@ private fun CaptureInk.freeze(
             scale(if (rtl) -sx else sx, sy, pivot = Offset.Zero, block = paint)
         }
     }
-    return InkSnapshot(image, size, offset, density.density, rtl)
+    val left = if (rtl) -offset.x - size.width else offset.x
+    return InkSnapshot(image, size.width / density.density, size.height / density.density, Offset(left, offset.y) / density.density)
 }
 
 private class ShearField(
     val poses: ShortBuffer,
+    val bin: Bitmap,
 ) {
     val columns = poses[0].toInt()
     val rows = poses[1].toInt()
@@ -221,8 +258,8 @@ private class ShearField(
         var index = 3
         for (frame in frames.indices) {
             frames[frame] = index
-            index += 3 * vertices
-            index += 1 + 7 * poses[index]
+            index += 4 + 3 * vertices * poses[index + 3]
+            index += 1 + 9 * poses[index]
         }
     }
 
@@ -231,12 +268,67 @@ private class ShearField(
 
         fun load(resources: Resources): ShearField =
             cached ?: resources.openRawResource(R.raw.ink_shear).use {
-                ShearField(ByteBuffer.wrap(it.readBytes()).asShortBuffer()).also { field -> cached = field }
+                val bin = ImageBitmap.imageResource(resources, R.drawable.discard_bin).asAndroidBitmap()
+                ShearField(ByteBuffer.wrap(it.readBytes()).asShortBuffer(), bin).also { field -> cached = field }
             }
     }
 }
 
 private class InkShear(
+    private val field: ShearField,
+    color: Color,
+    ink: InkSnapshot?,
+    private val headroom: Float,
+) {
+    private val source = ink?.let { InkFragments(field, it) }
+    private val tile = Rect()
+    private val face = RectF()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    init {
+        val contrast = bestOnColor(color).red
+        val bias = contrast * 255f
+        val gain = 255f / 172f
+        val red = (color.red - contrast) * gain
+        val green = (color.green - contrast) * gain
+        val blue = (color.blue - contrast) * gain
+        val matrix = floatArrayOf(red, 0f, 0f, 0f, bias, 0f, green, 0f, 0f, bias, 0f, 0f, blue, 0f, bias, 0f, 0f, 0f, 1f, 0f)
+        paint.colorFilter = ColorMatrixColorFilter(matrix)
+    }
+
+    fun draw(
+        scope: DrawScope,
+        center: Offset,
+        phase: Float,
+    ) {
+        val frame = (phase * field.frames.size).toInt()
+        if (frame >= field.frames.size) return
+        val data = field.poses
+        val index = field.frames[frame]
+        val alpha = data[index + 2].toInt()
+        if (alpha == 0) return
+        val pose = data[index].toInt()
+        val edge = field.bin.width / 4
+        val x = pose % 4 * edge
+        val y = pose / 4 * edge
+        val room = headroom / scope.density
+        val fit = minOf(1f, room / 28f)
+        val scale = fit * data[index + 1] / 1024f
+        tile.set(x, y, x + edge, y + edge)
+        face.set(-22f * scale, -30f * scale, 22f * scale, 14f * scale)
+        paint.alpha = alpha
+        val canvas = scope.drawContext.canvas.nativeCanvas
+        canvas.save()
+        canvas.clipRect(0f, center.y - headroom, scope.size.width, scope.size.height)
+        canvas.translate(center.x, center.y)
+        canvas.scale(if (scope.layoutDirection == LayoutDirection.Rtl) -scope.density else scope.density, scope.density)
+        canvas.drawBitmap(field.bin, tile, face, paint)
+        source?.draw(canvas, index + 3, room, fit)
+        canvas.restore()
+    }
+}
+
+private class InkFragments(
     private val field: ShearField,
     private val ink: InkSnapshot,
 ) {
@@ -247,8 +339,6 @@ private class InkShear(
     private val pigments: IntArray
     private val coverage = BooleanArray(128 * 128)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val dx = (ink.size.width / 112f).coerceIn(0.65f * ink.dp, 1.25f * ink.dp) / 128f
-    private val dy = ink.dp / 128f
 
     init {
         val pixels = IntArray(bitmap.width * bitmap.height)
@@ -266,51 +356,51 @@ private class InkShear(
     }
 
     fun draw(
-        scope: DrawScope,
-        center: Offset,
-        phase: Float,
+        canvas: android.graphics.Canvas,
+        start: Int,
+        room: Float,
+        scale: Float,
     ) {
-        val frame = (phase * field.frames.size).toInt()
-        if (frame >= field.frames.size) return
-        val canvas = scope.drawContext.canvas.nativeCanvas
-        val origin = center + ink.offset
-        canvas.save()
-        canvas.translate(origin.x + if (ink.rtl) ink.size.width else 0, origin.y)
-        if (ink.rtl) canvas.scale(-1f, 1f)
         val data = field.poses
-        var index = field.frames[frame]
-        val stepX = ink.size.width.toFloat() / field.columns
-        val stepY = ink.size.height.toFloat() / field.rows
-        var vertex = 0
-        var attached = false
-        for (row in 0..field.rows) {
-            for (col in 0..field.columns) {
-                vertices[2 * vertex] = col * stepX + data[index++] * dx
-                vertices[2 * vertex + 1] = row * stepY + data[index++] * dy
-                val alpha = data[index++].toInt()
-                colors[vertex++] = (alpha shl 24) or 0xffffff
-                if (alpha > 0) attached = true
+        var index = start
+        if (data[index++].toInt() != 0) {
+            val stepX = ink.width / field.columns
+            val stepY = ink.height / field.rows
+            var vertex = 0
+            for (row in 0..field.rows) {
+                val y = ink.offset.y + row * stepY
+                val lift = minOf(1f, (room + y) / 28f) / 128f
+                for (col in 0..field.columns) {
+                    vertices[2 * vertex] = ink.offset.x + col * stepX + data[index++] / 128f
+                    vertices[2 * vertex + 1] = y + data[index++] * lift
+                    colors[vertex++] = (data[index++].toInt() shl 24) or 0xffffff
+                }
             }
-        }
-        if (attached) {
             paint.color = android.graphics.Color.WHITE
             canvas.drawBitmapMesh(bitmap, field.columns, field.rows, vertices, 0, colors, 0, paint)
         }
-        for (path in fragments) path.rewind()
         val count = data[index++].toInt()
+        if (count == 0) return
+        for (path in fragments) path.rewind()
+        canvas.clipOutRect(-7f * scale, -4.5f * scale, 7f * scale, 10f * scale)
         for (i in 0 until count) {
             val tag = data[index++].toInt() and 0xffff
             val uv = tag and 0x3fff
             if (!coverage[uv]) {
-                index += 6
+                index += 8
                 continue
             }
             val path = fragments[tag shr 14]
-            val x = ((uv and 127) + 0.5f) * ink.size.width / 128f
-            val y = ((uv shr 7) + 0.5f) * ink.size.height / 128f
-            path.moveTo(x + data[index++] * dx, y + data[index++] * dy)
-            path.lineTo(x + data[index++] * dx, y + data[index++] * dy)
-            path.lineTo(x + data[index++] * dx, y + data[index++] * dy)
+            val rx = data[index++] / 32767f
+            val ry = data[index++] / 32767f
+            val x = (ink.offset.x + ((uv and 127) + 0.5f) * ink.width / 128f) * rx
+            val base = (ink.offset.y + ((uv shr 7) + 0.5f) * ink.height / 128f) * ry
+            val lift = if (ry == 0f) scale else ((room + base - 7f) / 52f).coerceIn(0f, 1f)
+            val y = base + 6.6f * (lift - scale) * (1f - ry)
+            val dy = lift / 128f
+            path.moveTo(x + data[index++] / 128f, y + data[index++] * dy)
+            path.lineTo(x + data[index++] / 128f, y + data[index++] * dy)
+            path.lineTo(x + data[index++] / 128f, y + data[index++] * dy)
             path.close()
         }
         for (i in fragments.indices) {
@@ -318,7 +408,6 @@ private class InkShear(
             paint.color = pigments[i]
             canvas.drawPath(fragments[i], paint)
         }
-        canvas.restore()
     }
 }
 

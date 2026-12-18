@@ -24,12 +24,12 @@ def softbox(name, xyz, width, height, power):
     light.data.energy = power
 
 
-profile = [(0, -1.9), (.32, -1), (.68, -.42), (1, -.06), (1.4, .11), (1.75, .13),
-           (2.2, .06), (2.95, -.26), (3.6, -.38), (4.1, -.33), (4.8, -.12), (5.5, 0), (9, 0)]
+profile = [(-.1, -1.15), (.11, -.62), (.32, -.28), (.55, -.024), (.74, .109), (.95, .165),
+           (1.15, .18), (1.45, .13), (1.9, .063), (2.24, .025), (2.66, .004), (3, 0), (4.6, 0), (9, 0)]
 vertices, faces = [], []
 n = len(profile)
 for x in range(-176, 177, 2):
-    lift = 1.5 * (abs(x)/172)**10
+    lift = .72 * (abs(x)/172)**8
     for j, (y, z) in enumerate(profile):
         i = len(vertices)
         vertices.append((x, y + lift, z))
@@ -45,15 +45,16 @@ material = bpy.data.materials.new('Satin ceramic')
 material.use_nodes = True
 inputs = material.node_tree.nodes['Principled BSDF'].inputs
 inputs['Base Color'].default_value = (.31, .31, .31, 1)
-inputs['Roughness'].default_value = .38
-inputs['Metallic'].default_value = .26
+inputs['Roughness'].default_value = .46
+inputs['Coat Weight'].default_value = .3
+inputs['Coat Roughness'].default_value = .25
 mesh.materials.append(material)
 
 scene.world = bpy.data.worlds.new('Diffusion tent')
 scene.world.color = (.15, .15, .15)
-softbox('Key', (-56, 72, 64), 176, 42, 54500)
-softbox('Bounce', (0, 14, 122), 440, 84, 59000)
-softbox('Fill', (116, 84, 68), 140, 50, 18000)
+softbox('Strip', (-48, 32, 82), 122, 18, 30000)
+softbox('Silk', (0, 98, 110), 406, 70, 107000)
+softbox('Return', (100, -58, 60), 230, 52, 11800)
 scene.camera = link(bpy.data.cameras.new('Card'), (0, 3, 80))
 scene.camera.data.type = 'ORTHO'
 scene.camera.data.ortho_scale = 344

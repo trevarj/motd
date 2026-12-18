@@ -8,11 +8,13 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -62,7 +64,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
@@ -125,7 +126,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -149,6 +152,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -156,6 +160,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -2150,19 +2155,49 @@ private fun ChatList(
     var archivePendingRelease by remember { mutableStateOf<ArchiveFolderPullEvent.Release?>(null) }
     var archiveDisplayExposurePx by remember { mutableFloatStateOf(0f) }
     val archivePullVisible by remember { derivedStateOf { archiveDisplayExposurePx > 0f } }
-    var archiveSettling by remember { mutableStateOf(false) }
     var archiveSettleJob by remember { mutableStateOf<Job?>(null) }
     var archiveHoldJob by remember { mutableStateOf<Job?>(null) }
+    var archiveLanding by remember { mutableStateOf<MutableFloatState?>(null) }
     var archiveAnnouncement by remember { mutableStateOf<String?>(null) }
     var handledArchiveRevealSignal by remember { mutableIntStateOf(archiveRevealSignal) }
     val view = LocalView.current
     val archivedRevealedAnnouncement = stringResource(R.string.chatlist_archived_revealed_announcement)
     val archivedHiddenAnnouncement = stringResource(R.string.chatlist_archived_hidden_announcement)
 
+    fun settleArchivePull(targetPx: Float) {
+        if (archiveSettleJob != null) return
+        val initial = archiveDisplayExposurePx
+        if (!archiveFolderGeometry.isValid || targetPx == initial || scope.coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
+            archiveDisplayExposurePx = targetPx
+            return
+        }
+        val remaining = abs(targetPx - initial) / archiveFolderGeometry.rowPx
+        archiveSettleJob =
+            scope.launch {
+                animate(
+                    initialValue = initial,
+                    targetValue = targetPx,
+                    animationSpec = MotdMotion.archiveSettleSpec(remaining),
+                ) { value, _ ->
+                    archiveDisplayExposurePx = value
+                }
+                archiveDisplayExposurePx = targetPx
+                archiveSettleJob = null
+            }
+    }
+
+    fun cancelArchiveSettle() {
+        archiveSettleJob?.cancel()
+        archiveSettleJob = null
+    }
+
     fun dispatchArchiveEvent(event: ArchiveFolderPullEvent): ArchiveFolderPullResult {
         val previousHoldStart = archivePullState.holdStartedAtMs
         val previousGestureId = archivePullState.gestureId
         val result = reduceArchiveFolderPull(archivePullState, event, archiveFolderGeometry)
+        if (archivePullState.phase == ArchiveFolderPullPhase.REVEALED && result.state.phase != ArchiveFolderPullPhase.REVEALED) {
+            archiveLanding = null
+        }
         archivePullState = result.state
         val holdStart = result.state.holdStartedAtMs
         if (result.state.phase != ArchiveFolderPullPhase.ARMED || !result.state.gestureActive ||
@@ -2181,50 +2216,34 @@ private fun ChatList(
                         ) {
                             archiveHoldJob = null
                             val revealed = dispatchArchiveEvent(ArchiveFolderPullEvent.Tick(SystemClock.uptimeMillis(), gestureId))
-                            archiveDisplayExposurePx = revealed.state.exposurePx
+                            if (revealed.state.phase == ArchiveFolderPullPhase.REVEALED) settleArchivePull(revealed.state.exposurePx)
                         }
                     }
             }
         }
         result.effects.forEach { effect ->
             when (effect) {
-                ArchiveFolderPullEffect.HapticThresholdActivated -> view.performThresholdHaptic()
-                ArchiveFolderPullEffect.HapticRevealActivated -> ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
-                ArchiveFolderPullEffect.AnnounceShown -> archiveAnnouncement = archivedRevealedAnnouncement
-                ArchiveFolderPullEffect.AnnounceHidden -> archiveAnnouncement = archivedHiddenAnnouncement
+                ArchiveFolderPullEffect.HapticThresholdActivated -> {
+                    view.performThresholdHaptic()
+                }
+
+                ArchiveFolderPullEffect.HapticRevealActivated -> {
+                    ViewCompat.performHapticFeedback(view, HapticFeedbackConstantsCompat.CONFIRM)
+                    if (scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
+                        archiveLanding = mutableFloatStateOf(ArchiveLandingStart)
+                    }
+                }
+
+                ArchiveFolderPullEffect.AnnounceShown -> {
+                    archiveAnnouncement = archivedRevealedAnnouncement
+                }
+
+                ArchiveFolderPullEffect.AnnounceHidden -> {
+                    archiveAnnouncement = archivedHiddenAnnouncement
+                }
             }
         }
         return result
-    }
-
-    fun settleArchivePull(targetPx: Float) {
-        archiveSettleJob?.cancel()
-        if (!archiveFolderGeometry.isValid || targetPx == archiveDisplayExposurePx) {
-            archiveDisplayExposurePx = targetPx
-            archiveSettling = false
-            return
-        }
-        archiveSettling = true
-        val remaining = abs(targetPx - archiveDisplayExposurePx) / archiveFolderGeometry.rowPx
-        archiveSettleJob =
-            scope.launch {
-                animate(
-                    initialValue = archiveDisplayExposurePx,
-                    targetValue = targetPx,
-                    animationSpec = MotdMotion.archiveSettleSpec(remaining),
-                ) { value, _ ->
-                    archiveDisplayExposurePx = value
-                }
-                archiveDisplayExposurePx = targetPx
-                archiveSettling = false
-                archiveSettleJob = null
-            }
-    }
-
-    fun cancelArchiveSettle() {
-        archiveSettleJob?.cancel()
-        archiveSettleJob = null
-        archiveSettling = false
     }
 
     fun revealArchivedFolder() {
@@ -2243,6 +2262,13 @@ private fun ChatList(
             )
         archiveDisplayExposurePx = result.state.exposurePx
         return result.consumedY
+    }
+
+    archiveLanding?.let { landing ->
+        LaunchedEffect(landing) {
+            animate(ArchiveLandingStart, 0f, animationSpec = ArchiveLandingSpec) { value, _ -> landing.floatValue = value }
+            archiveLanding = null
+        }
     }
 
     LaunchedEffect(archiveFolderPullEligible) {
@@ -2288,7 +2314,7 @@ private fun ChatList(
                     if (archivePullState.phase == ArchiveFolderPullPhase.REVEALED && !archivePullState.gestureStartedRevealed) {
                         return Offset(0f, available.y)
                     }
-                    if (archiveSettling) return Offset.Zero
+                    if (archiveSettleJob != null) return Offset.Zero
                     if (available.y < 0f && archivePullState.phase == ArchiveFolderPullPhase.REVEALED) {
                         val result =
                             scrollRevealedArchiveFolder(
@@ -2316,7 +2342,7 @@ private fun ChatList(
                     if (archivePullState.phase == ArchiveFolderPullPhase.REVEALED && !archivePullState.gestureStartedRevealed) {
                         return Offset(0f, available.y)
                     }
-                    if (archiveSettling) return Offset.Zero
+                    if (archiveSettleJob != null) return Offset.Zero
                     if (available.y > 0f && !listState.canScrollBackward &&
                         archivePullState.phase == ArchiveFolderPullPhase.REVEALED
                     ) {
@@ -2368,13 +2394,13 @@ private fun ChatList(
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                             // A fresh gesture may tap or scroll a completed folder; the reveal gesture may not.
-                            if (archivePullState.phase == ArchiveFolderPullPhase.REVEALED) {
-                                currentDispatchArchiveEvent(ArchiveFolderPullEvent.StartGesture(SystemClock.uptimeMillis()))
-                                return@awaitEachGesture
-                            }
-                            cancelArchiveSettle()
                             archivePendingRelease = null
+                            if (archiveSettleJob != null) {
+                                cancelArchiveSettle()
+                                if (archivePullState.phase == ArchiveFolderPullPhase.REVEALED) archiveDisplayExposurePx = archiveFolderGeometry.rowPx
+                            }
                             currentDispatchArchiveEvent(ArchiveFolderPullEvent.StartGesture(SystemClock.uptimeMillis()))
+                            if (archivePullState.phase == ArchiveFolderPullPhase.REVEALED) return@awaitEachGesture
                             // Measurement and armed feedback must not restart this release observer.
                             // Child drag consumption is scrolling, not cancellation; never consume here.
                             var scrollDragObserved = false
@@ -2757,6 +2783,7 @@ private fun ChatList(
                 exposurePx = { archiveDisplayExposurePx },
                 geometry = archiveFolderGeometry,
                 shelfEnabled = archiveFolderPullEligible,
+                landing = if (archivedOnly) null else archiveLanding,
                 count = archivedRows.size,
                 onOpenArchive = onOpenArchive,
                 modifier =
@@ -2769,7 +2796,7 @@ private fun ChatList(
                                 val scale = size.height.toFloat() / previousHeight
                                 archivePullState = archivePullState.copy(exposurePx = archivePullState.exposurePx * scale)
                                 archiveDisplayExposurePx *= scale
-                                if (archiveSettling) {
+                                if (archiveSettleJob != null) {
                                     cancelArchiveSettle()
                                     archiveDisplayExposurePx =
                                         if (archivePullState.phase == ArchiveFolderPullPhase.REVEALED) size.height.toFloat() else 0f
@@ -3008,6 +3035,16 @@ private fun InvitationListItem(
     }
 }
 
+private const val ArchiveLandingStart = -.6f
+private val ArchiveLandingSpec =
+    keyframes<Float> {
+        durationMillis = 250
+        val ease = Easing { t -> t * t * (3f - 2f * t) }
+        ArchiveLandingStart at 0 using ease
+        1f at 83 using ease
+        -.18f at 183 using ease
+    }
+
 @Composable
 private fun ArchiveFolderCard(
     count: Int,
@@ -3015,6 +3052,7 @@ private fun ArchiveFolderCard(
     exposurePx: () -> Float,
     geometry: ArchiveFolderPullGeometry,
     shelfEnabled: Boolean,
+    landing: FloatState?,
     onOpenArchive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -3040,7 +3078,7 @@ private fun ArchiveFolderCard(
                 .padding(horizontal = 8.dp, vertical = 2.dp)
                 .clip(RoundedCornerShape(LocalChatCardCornerStyle.current.cornerRadius(16.dp)))
                 .background(backgroundColor)
-                .then(if (shelfEnabled) Modifier.archiveShelf(geometry, exposurePx) else Modifier)
+                .then(if (shelfEnabled) Modifier.archiveShelf(geometry, exposurePx, landing) else Modifier)
                 .then(
                     if (committed) {
                         Modifier.clickable(onClick = onOpenArchive).testTag("chatlist_archived_folder")
@@ -3057,8 +3095,18 @@ private fun ArchiveFolderCard(
             modifier =
                 Modifier
                     .size(spacing.chatListAvatar)
-                    .background(contentColor.copy(alpha = .14f), CircleShape)
-                    .testTag("chatlist_archived_icon_host"),
+                    .drawWithContent {
+                        val pop = landing?.floatValue ?: 0f
+                        drawCircle(
+                            color = contentColor.copy(alpha = .14f + .1f * pop.coerceAtLeast(0f)),
+                            radius = size.minDimension * (.5f + .07f * pop),
+                        )
+                        if (pop == 0f) {
+                            drawContent()
+                        } else {
+                            scale(1f + .3f * pop) { this@drawWithContent.drawContent() }
+                        }
+                    }.testTag("chatlist_archived_icon_host"),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -3126,6 +3174,7 @@ private fun ArchiveFolderCard(
 private fun Modifier.archiveShelf(
     geometry: ArchiveFolderPullGeometry,
     exposurePx: () -> Float,
+    landing: FloatState?,
 ): Modifier {
     if (!geometry.isValid || rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f) return this
     val mask = ImageBitmap.imageResource(R.drawable.archive_shelf)
@@ -3143,7 +3192,8 @@ private fun Modifier.archiveShelf(
             translate(if (rtl) size.width else 0f, size.height - depth)
             scale((if (rtl) -size.width else size.width) / mask.width, depth / mask.height, Offset.Zero)
         }) {
-            drawImage(mask, alpha = opacity * fraction, colorFilter = glaze)
+            val focus = (landing?.floatValue ?: 0f).coerceAtLeast(0f)
+            drawImage(mask, alpha = opacity * fraction * (1f + focus), colorFilter = glaze)
         }
     }
 }

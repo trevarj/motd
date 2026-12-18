@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.chatlist
 import android.graphics.Color
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
@@ -23,6 +24,7 @@ import io.github.trevarj.motd.UiDispatcherResetRule
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
+import io.github.trevarj.motd.data.prefs.LayoutDensity
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,6 +34,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
@@ -39,6 +43,7 @@ import kotlin.math.abs
 @Config(qualifiers = "w411dp-h891dp")
 class ChatListArchiveShelfUiTest {
     private val scale = mutableFloatStateOf(1f)
+    private val layoutDensity = mutableStateOf(LayoutDensity.COMFORTABLE)
     private val motion =
         object : MotionDurationScale {
             override val scaleFactor get() = scale.floatValue
@@ -110,6 +115,68 @@ class ChatListArchiveShelfUiTest {
         compose.onNodeWithTag("chatlist_row_99").assertIsDisplayed()
     }
 
+    @Test
+    fun completedHoldAccentsTheShelfOnceWithoutReplayingOnLiftOrRemeasurement() {
+        showList()
+        holdUntilRevealed()
+        advance(80)
+        val crest = edgeContrast()
+        advance(320)
+        val settled = edgeContrast()
+        assertTrue("The ceramic edge should focus on confirmation: $crest vs $settled", crest > settled && settled > 0)
+        val slot = folder.getUnclippedBoundsInRoot()
+        val row = firstRow
+        val resting = folder.captureToImage().asAndroidBitmap()
+        rows.performTouchInput { up() }
+        advance(96)
+        assertEquals(slot, folder.getUnclippedBoundsInRoot())
+        assertEquals(row, firstRow)
+        assertTrue("Lifting after confirmation must not launch a second pop", resting.sameAs(folder.captureToImage().asAndroidBitmap()))
+        compose.runOnIdle {
+            layoutDensity.value = LayoutDensity.COMPACT
+            Snapshot.sendApplyNotifications()
+        }
+        advance(96)
+        val compact = folder.getUnclippedBoundsInRoot()
+        assertTrue(compact.bottom - compact.top < slot.bottom - slot.top)
+        assertEquals(slot.top, compact.top)
+        assertEquals(compact.bottom + 4.dp, firstRow.top)
+        val resized = folder.captureToImage().asAndroidBitmap()
+        advance(320)
+        assertTrue("Remeasurement must not replay the landing", resized.sameAs(folder.captureToImage().asAndroidBitmap()))
+    }
+
+    @Test
+    fun zeroScaleHoldShowsTheFinalFlatFolderImmediately() {
+        scale.floatValue = 0f
+        showList()
+        val top = firstRow.top
+        holdUntilRevealed()
+        val slot = folder.getUnclippedBoundsInRoot()
+        assertEquals(top, slot.top)
+        assertEquals(slot.bottom + 4.dp, firstRow.top)
+        assertEquals(0, edgeContrast())
+        val resting = folder.captureToImage().asAndroidBitmap()
+        rows.performTouchInput { up() }
+        advance(96)
+        assertTrue(resting.sameAs(folder.captureToImage().asAndroidBitmap()))
+        advance(320)
+        assertTrue(resting.sameAs(folder.captureToImage().asAndroidBitmap()))
+    }
+
+    private fun holdUntilRevealed() {
+        val height = firstRow.let { it.bottom - it.top }
+        rows.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, height.toPx()))
+            moveBy(Offset(0f, height.toPx()))
+        }
+        advance(32)
+        compose.runOnUiThread { ShadowSystemClock.advanceBy(Duration.ofMillis(ArchiveFolderPull.HoldMillis)) }
+        advance(ArchiveFolderPull.HoldMillis + 32)
+        folder.assertIsDisplayed()
+    }
+
     private fun edgeContrast(): Int {
         val image = folder.captureToImage().asAndroidBitmap()
         val band = with(compose.density) { 8.dp.roundToPx() }
@@ -158,7 +225,7 @@ class ChatListArchiveShelfUiTest {
             )
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                MotdTheme(themePreset = ColorThemePreset.DARK, dynamicColor = false) {
+                MotdTheme(themePreset = ColorThemePreset.DARK, dynamicColor = false, layoutDensity = layoutDensity.value) {
                     ChatListContent(
                         state = state,
                         onOpenBuffer = {},

@@ -8,10 +8,10 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -24,36 +24,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import io.github.trevarj.motd.R
 import io.github.trevarj.motd.data.sync.SemanticIdentity
-import io.github.trevarj.motd.ui.theme.LocalComfortableBubbleColors
-import io.github.trevarj.motd.ui.theme.LocalSpacing
-import io.github.trevarj.motd.ui.theme.ensureContrast
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 private const val ClaimWindowMs = 500L
+private const val SourceLineMs = 240L
 private const val StartScale = 0.84f
-private const val HandoffFrames = 12
 private val TravelSpec = tween<Float>(195, easing = LinearEasing)
 internal val LocalSendTravel = staticCompositionLocalOf<SendTravel?> { null }
 private val LocalOverlay = staticCompositionLocalOf<State<SharedTransitionScope?>?> { null }
@@ -61,11 +52,49 @@ private val LocalOverlay = staticCompositionLocalOf<State<SharedTransitionScope?
 @Stable
 internal class SendTravel {
     var fieldBounds: Rect = Rect.Zero
+        set(value) {
+            if (value != field) sourceLine = null
+            field = value
+        }
+    var sourceLine by mutableStateOf<TextLayoutResult?>(null)
+        private set
     internal var viewport: LayoutCoordinates? = null
     private var current: SendTravelTicket? = null
     private var fieldOverlap by mutableStateOf<State<Boolean>?>(null)
 
     val coversField: Boolean get() = fieldOverlap?.value == true
+
+    fun submitLine(
+        line: TextLayoutResult,
+        submit: () -> Unit,
+    ) {
+        val previous = current
+        submit()
+        val ticket = current ?: return
+        if (ticket !== previous && !ticket.finished && ticket.source == fieldBounds && ticket.lineTimeLeft() > 0 &&
+            line.size.width <= fieldBounds.width && line.size.height <= fieldBounds.height
+        ) {
+            sourceLine = line
+        }
+    }
+
+    @Composable
+    fun SourceLineLifetime(eligible: Boolean) {
+        if (sourceLine == null) return
+        val ticket = checkNotNull(current)
+        if (!eligible || ticket.finished || !ticket.canTravel()) {
+            SideEffect { releaseLine(ticket) }
+            return
+        }
+        LaunchedEffect(ticket) {
+            delay(ticket.lineTimeLeft())
+            releaseLine(ticket)
+        }
+    }
+
+    fun releaseLine(ticket: SendTravelTicket? = current) {
+        if (ticket === current) sourceLine = null
+    }
 
     internal fun trackFieldOverlap(
         ticket: SendTravelTicket,
@@ -90,6 +119,7 @@ internal class SendTravel {
     fun ticketFor(dedupKey: String?): SendTravelTicket? = current?.takeIf { it.key == dedupKey }
 
     internal fun clear() {
+        sourceLine = null
         current?.finished = true
         current = null
         fieldOverlap = null
@@ -108,6 +138,8 @@ internal class SendTravelTicket(
     var finished by mutableStateOf(false)
 
     fun fresh() = SystemClock.uptimeMillis() - armedAt <= ClaimWindowMs
+
+    fun lineTimeLeft() = armedAt + SourceLineMs - SystemClock.uptimeMillis()
 }
 
 @Composable
@@ -157,45 +189,23 @@ private fun overlapsField(
 }
 
 @Composable
-private fun Modifier.handoffLight(frame: () -> Int): Modifier {
-    val atlas = ImageBitmap.imageResource(R.drawable.send_handoff)
-    val tile = IntSize(atlas.width / 4, atlas.height / 3)
-    val scheme = MaterialTheme.colorScheme
-    val spacing = LocalSpacing.current
-    val fill = if (spacing.twoLine || spacing.compact) scheme.background else LocalComfortableBubbleColors.current.sent ?: scheme.primaryContainer
-    val tint = remember(scheme.primary, fill) { ColorFilter.tint(ensureContrast(scheme.primary, listOf(fill), 3.0)) }
-    return drawWithContent {
-        drawContent()
-        val index = frame()
-        if (index !in 1 until HandoffFrames - 1) return@drawWithContent
-        val width = minOf((size.width * 0.72f).roundToInt(), 84.dp.roundToPx())
-        val height = minOf(size.height.roundToInt(), 6.dp.roundToPx())
-        scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
-            drawImage(
-                image = atlas,
-                srcOffset = IntOffset(index % 4 * tile.width, index / 4 * tile.height),
-                srcSize = tile,
-                dstOffset = IntOffset(((size.width - width) / 2f).roundToInt(), 0),
-                dstSize = IntSize(width, height),
-                colorFilter = tint,
-            )
-        }
-    }
-}
-
-@Composable
 internal fun Modifier.travelModifier(
     ticket: SendTravelTicket,
     messageId: Long,
 ): Modifier {
-    val overlay = LocalOverlay.current?.value ?: return this
     if (ticket.finished) return this
+    val overlay = LocalOverlay.current?.value
+    if (overlay == null) {
+        SideEffect { ticket.owner.releaseLine(ticket) }
+        return this
+    }
     val scope = rememberCoroutineScope()
     val durationScale = scope.coroutineContext[MotionDurationScale]
     val progress = remember(ticket, messageId) { Animatable(0f) }
     var delta by remember(ticket, messageId) { mutableStateOf(Offset.Unspecified) }
     DisposableEffect(ticket, messageId) {
         onDispose {
+            ticket.owner.releaseLine(ticket)
             ticket.finished = true
             ticket.owner.trackFieldOverlap(ticket, null)
         }
@@ -222,6 +232,7 @@ internal fun Modifier.travelModifier(
                 layout(row.width, row.height) {
                     val size = IntSize(row.width, row.height)
                     if (!isLookingAhead && !ticket.finished && ticket.claimedSize == null) {
+                        ticket.owner.releaseLine(ticket)
                         ticket.claimedSize = size
                         val coords = coordinates
                         val viewport =
@@ -275,16 +286,15 @@ internal fun Modifier.travelModifier(
                     row.place(0, 0)
                 }
             }
-        placement.renderInSharedTransitionScopeOverlay(renderInOverlay = active).then(
-            Modifier
-                .graphicsLayer {
-                    val fraction = if (active()) travelFraction(progress.value) else 0f
-                    transformOrigin = TransformOrigin(0f, 0.5f)
-                    translationX = if (fraction == 0f) 0f else delta.x * fraction
-                    translationY = if (fraction == 0f) 0f else delta.y * fraction
-                    scaleX = travelScale(fraction)
-                    scaleY = scaleX
-                }.handoffLight { if (active()) (progress.value * HandoffFrames).toInt() else 0 },
-        )
+        placement
+            .renderInSharedTransitionScopeOverlay(renderInOverlay = active)
+            .graphicsLayer {
+                val fraction = if (active()) travelFraction(progress.value) else 0f
+                transformOrigin = TransformOrigin(0f, 0.5f)
+                translationX = if (fraction == 0f) 0f else delta.x * fraction
+                translationY = if (fraction == 0f) 0f else delta.y * fraction
+                scaleX = travelScale(fraction)
+                scaleY = scaleX
+            }
     }
 }

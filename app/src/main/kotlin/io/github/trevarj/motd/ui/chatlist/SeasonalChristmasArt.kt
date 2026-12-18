@@ -28,8 +28,8 @@ internal fun rememberSeasonalSnow(): SeasonalSnow {
     }
 }
 
-private val plumeSpread = floatArrayOf(67f, 25f, 47f, 12f)
-private val plumeLift = floatArrayOf(10f, 0f, 6f, -6f)
+private val plumeSpread = floatArrayOf(59f, 23f, 40f, 12f, 51f)
+private val plumeLift = floatArrayOf(8f, 2f, -3f, -5f, 1f)
 
 internal class SeasonalSnow(
     private val crystal: ImageBitmap,
@@ -44,20 +44,21 @@ internal class SeasonalSnow(
     ) = with(scope) {
         val ms = if (elapsedMillis.isInfinite()) 720f else elapsedMillis
         val direction = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+        val fall = size.height / 2f - pom.y
         for (i in plumeSpread.indices) {
-            val t = (ms - 209 - i * 39) / (1170 - i * 53)
+            val t = (ms - 209 - i * 32) / (1080 - i * 47)
             if (t <= 0f || t >= 1f) continue
             val x = pom.x + direction * density * plumeSpread[i] * t * (2f - t)
-            val y = pom.y + (size.height + density - pom.y) * t * t - density * plumeLift[i] * sin(PI * t).toFloat()
-            flake(x, y, .95f - .08f * i, t, i)
+            val y = pom.y + fall * t * t - density * plumeLift[i] * sin(PI * t).toFloat()
+            flake(x, y, .98f - .09f * i, t, i)
         }
-        for (i in 0 until 15) {
-            val t = (ms - 258 - (i * 143) % 345) / (892 + (i * 83) % 187)
+        for (i in 0 until 4) {
+            val t = (ms - 318 - i * 71) / (946 + i * 52)
             if (t <= 0f || t >= 1f) continue
-            val drift = if (i % 2 == 0) -8f else 8f
-            val x = (i + .5f) * size.width / 15 + drift * density * sin(2 * PI * t).toFloat()
+            val inset = density * (11f + 25f * (i % 2) + 4f * sin(2 * PI * t).toFloat())
+            val x = if ((i < 2) == (direction > 0)) inset else size.width - inset
             val y = (size.height + 8f * density) * t - 4f * density
-            flake(if (direction > 0) x else size.width - x, y, .49f + .11f * (i % 4), t, i)
+            flake(x, y, if (i % 2 == 0) .65f else .49f, t, i, .55f)
         }
     }
 
@@ -67,6 +68,7 @@ internal class SeasonalSnow(
         scale: Float,
         progress: Float,
         index: Int,
+        opacity: Float = .88f,
     ) {
         val unit = density * scale * 10f / crystal.width
         withTransform({
@@ -74,7 +76,7 @@ internal class SeasonalSnow(
             scale(unit, unit, Offset.Zero)
             rotate((if (index % 2 == 0) 62f else -78f) * progress, Offset.Zero)
         }) {
-            drawImage(crystal, topLeft = corner, alpha = minOf(progress * 8f, .88f, 4f * (1f - progress)), colorFilter = filter)
+            drawImage(crystal, topLeft = corner, alpha = minOf(progress * 8f, opacity, 4f * (1f - progress)), colorFilter = filter)
         }
     }
 }

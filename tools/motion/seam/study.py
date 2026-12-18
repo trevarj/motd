@@ -10,7 +10,7 @@ import tempfile
 
 OUT = Path(__file__).resolve().parents[3] / 'build/motion-studies/seam'
 LENGTH, HEIGHT, SCALE = 96, 8, 4
-POSES = (1, .81, .48, .17, 0)
+POSES = (1, .71, .31, .076, 0)
 
 
 def sculpt(folder):
@@ -31,7 +31,7 @@ def sculpt(folder):
     scene.camera.data.ortho_scale = LENGTH
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
-    scene.cycles.samples = 12
+    scene.cycles.samples = 24
     scene.cycles.seed = 13
     scene.cycles.use_denoising = False
     scene.cycles.use_adaptive_sampling = False
@@ -47,16 +47,17 @@ def sculpt(folder):
     scene.view_settings.view_transform = 'Standard'
     scene.world = bpy.data.worlds.new('Bounce')
     scene.world.color = (.19,) * 3
-    for name, pos, watts, size in [('Window', (35, 44, 58), 15700, 50), ('Rim', (93, -20, 12), 1600, 19)]:
+    for name, pos, watts, width, height in [('Window', (42, 43, 62), 19500, 93, 34), ('Strip', (81, -18, 18), 2050, 32, 9)]:
         lamp = link(bpy.data.lights.new(name, 'AREA'), pos)
-        lamp.rotation_euler = (Vector((LENGTH / 2, 0, 0)) - lamp.location).to_track_quat('-Z', 'Y').to_euler()
+        lamp.rotation_euler = (Vector((pos[0], 0, 0)) - lamp.location).to_track_quat('-Z', 'Y').to_euler()
+        lamp.data.shape = 'RECTANGLE'
         lamp.data.energy = watts
-        lamp.data.size = size
+        lamp.data.size, lamp.data.size_y = width, height
     paper = bpy.data.materials.new('Cotton rag')
     paper.use_nodes = True
     sockets = paper.node_tree.nodes['Principled BSDF'].inputs
-    sockets['Roughness'].default_value = .86
-    sockets['Base Color'].default_value = (.77, .77, .77, 1)
+    sockets['Roughness'].default_value = .61
+    sockets['Base Color'].default_value = (.69, .69, .69, 1)
 
     def edge(side, profile):
         rand = Random(23 + side)
@@ -69,19 +70,24 @@ def sculpt(folder):
                 sections.append((x, gap0 + t * (gap1 - gap0), w0 + t * (w1 - w0), rand.uniform(-1, 1)))
         sections.append((*profile[-1], 0))
 
+        shoulder = ((0, 0), (.13, .12), (.34, .18), (.64, .13), (.87, .04), (1, -.09))
+
         def surface(lift):
             for x, gap, width, rough in sections:
-                opening = lift * min(1, max(0, (x - 26) / 37))
-                y = .095 * sin(x * .36) + side * opening * gap
-                thick = width * lift + (1 - lift) * .54
-                for u, z in ((0, 0), (.19, .45), (.8, .26), (1, -.16)):
-                    fiber = rough * opening * (.16 if u in (0, 1) else .055)
-                    yield (x + .22 * rough * opening * u, y + side * u * thick + fiber,
-                           z * thick + opening * (.45 * gap + .11 * rough) + .05 * side)
+                opening = lift * min(1, max(0, (x - 46) / 32))
+                y = .04 * sin(x * .31) + side * opening * gap
+                thick = width * lift + (1 - lift) * .43
+                for u, z in shoulder:
+                    fiber = rough * opening * (.095 if u in (0, 1) else .035)
+                    yield (x + .16 * rough * opening * u, y + side * u * thick + fiber,
+                           z * thick + opening * (.46 * gap + .055 * rough - .45 * u) + .04 * side)
 
         mesh = bpy.data.meshes.new('Deckle')
-        faces = [(i, i + 4, i + 5, i + 1) for i in range(4 * (len(sections) - 1)) if i % 4 != 3]
+        stride = len(shoulder)
+        faces = [(i, i+stride, i+stride+1, i+1)[::side] for i in range(stride * (len(sections)-1)) if (i+1) % stride]
         mesh.from_pydata(list(surface(0)), [], faces)
+        for face in mesh.polygons:
+            face.use_smooth = True
         mesh.materials.append(paper)
         lip = link(mesh, (0, 0, 0))
         lip.shape_key_add(name='Pressed')
@@ -91,12 +97,11 @@ def sculpt(folder):
             key.value = amount
             key.keyframe_insert('value', frame=frame)
 
-    edge(1, [(-1, 0, .39), (21, 0, .49), (46, .06, .69), (54, .26, .85), (60, .04, .68),
-             (69, .04, .81), (75, .41, 1.3), (77, .22, 1.87), (81, .08, .9), (84, 1.31, 1.84),
-             (85, .84, 1.64), (89, .54, 1.6), (90, 1.52, .43), (92, .78, 1.34), (95, 1.69, .03)])
-    edge(-1, [(-1, 0, .39), (19, .01, .5), (45, 0, .58), (53, .13, .63), (60, .05, .57),
-              (70, .11, 1.17), (74, .6, .95), (79, .33, .77), (83, .39, 1.51),
-              (85, .94, 1.77), (88, .45, .71), (92, 1.77, .09)])
+    edge(1, [(-1, 0, .42), (45, 0, .45), (61, .04, .54), (68, .14, .72), (75, .31, .87),
+             (80, .62, .83), (83, .78, 1.03), (86, 1.15, 1.16), (88, 1.17, .85),
+             (90, 1.32, .94), (92, 1.48, .46), (95, 1.74, .03)])
+    edge(-1, [(-1, 0, .42), (45, 0, .48), (61, .03, .57), (68, .12, .68), (75, .33, .71),
+              (79, .41, 1.03), (83, .84, .93), (85, .95, .74), (88, 1.24, .8), (92, 1.52, .03)])
     for frame in range(len(POSES)):
         scene.frame_set(frame)
         scene.render.filepath = str(folder / f'{frame}.png')
@@ -113,7 +118,7 @@ def bake(folder):
     atlas = Image.new('RGBA', (tile[0], tile[1] * len(POSES)), (255, 255, 255, 0))
     for frame in range(len(POSES)):
         with Image.open(folder / f'{frame}.png') as image:
-            matte = ImageChops.multiply(image.getchannel('A'), image.convert('L').point(lambda v: 12 + v * 1.34))
+            matte = ImageChops.multiply(image.getchannel('A'), image.convert('L').point(lambda v: 21 + v * 1.47))
             mask = matte.resize(tile, Image.Resampling.LANCZOS)
             atlas.paste('white', (0, tile[1] * frame, tile[0], tile[1] * (frame + 1)), mask)
     atlas.save(OUT / 'history_seam.webp', lossless=True, method=6)
@@ -134,9 +139,22 @@ def proof():
         face = 'DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf'
         return ImageFont.truetype(str(Path(os.environ['MOTD_MOTION_FONT_DIR']) / face), size * S)
 
+    @lru_cache(maxsize=2)
+    def wallpaper(width, colors):
+        bg, _, _, _, _, rule = colors
+        plate = Image.new('RGB', (width * S, 170 * S), bg)
+        draw = ImageDraw.Draw(plate)
+        for j in range(7):
+            for i in range(-1, width//39 + 1):
+                x, y = (39*i + 17*(j%2))*S, (2+27*j)*S
+                draw.ellipse((x-8*S, y-8*S, x+8*S, y+8*S), outline=rule, width=S)
+                draw.arc((x-13*S, y-4*S, x+13*S, y+5*S), -25, 218, fill=rule, width=S)
+                draw.line([(x+dx*S, y+dy*S) for dx, dy in [(13, -7), (21, -7), (18, 0), (25, -2), (15, 10), (18, 3), (12, 4), (13, -7)]], rule, S)
+        return plate
+
     def pane(width, colors, state, f):
         bg, ink, muted, accent, dock, rule = colors
-        plate = Image.new('RGB', (width * S, 170 * S), bg)
+        plate = wallpaper(width, colors).copy()
         d = ImageDraw.Draw(plate)
 
         def bubble(y, sender, line, stamp):
@@ -158,17 +176,22 @@ def proof():
         w = round(d.textlength(label, font=font(11)))
         usable = (width-48)*S-gap
         y = 86*S
+        rail = max(0, (usable-w)//2)
         if not resolved:
             if w > usable:
                 split = max(i for i, c in enumerate(label) if c == ' ' and d.textlength(label[:i], font=font(11)) <= usable)
                 label = label[:split] + '\n' + label[split+1:]
-            x = max(24*S, (width*S-w-gap)//2)
+            x = 24*S + rail
+            half = (11+8*label.count('\n'))*S
+            d.rounded_rectangle((x-8*S, y-half, (width-16)*S-rail, y+half), radius=10*S, fill=bg)
             if loading:
                 d.arc((x+4*S, y-6*S, x+16*S, y+6*S), f*6, f*6+222, fill=muted, width=4)
             d.multiline_text((x+gap, y), label, font=font(11), anchor='lm', fill=muted, spacing=3*S)
-        rail = max(0, (usable-w)//2)
         if not rail:
             return plate
+        if not resolved:
+            for x in (16*S, (width-16)*S-rail):
+                d.line((x, y, x+rail, y), bg, width=2*S)
         if state in ('Idle', 'Filling', 'Repaired'):
             index = min(f//2, 4) if resolved else 0
             h = HEIGHT * SCALE
@@ -186,11 +209,11 @@ def proof():
             d.line(((width-16)*S-rail, y, (width-16)*S, y), rule)
         return plate
 
-    def frame(state, f, speed):
+    def frame(state, f):
         card = Image.new('RGB', (624*S, 206*S), '#0a1114')
         d = ImageDraw.Draw(card)
         d.text((8*S, 17*S), f'History Seam Repair    /    {state}', font=font(13, True), fill=dark[1], anchor='lm')
-        d.text((616*S, 17*S), f'Synthetic  •  360 / 248 dp    {speed}', font=font(11), fill=dark[2], anchor='rm')
+        d.text((616*S, 17*S), 'Synthetic  •  360 / 248 dp    1×', font=font(11), fill=dark[2], anchor='rm')
         card.paste(pane(360, dark, state, f), (0, 36*S))
         card.paste(pane(248, light, state, f), (376*S, 36*S))
         return card
@@ -200,18 +223,16 @@ def proof():
                            '-s', f'{624*S}x{206*S}', '-r', '60', '-i', '-', '-c:v', 'libx264', '-threads', '4',
                            '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(movie)],
                           stdin=subprocess.PIPE) as encoder:
-        for label, count, repeats in [('Idle', 48, 1), ('Filling', 60, 1), ('Failed', 60, 1), ('Filling', 54, 1),
-                                      ('Repaired', 52, 1), ('Filling', 8, 4), ('Repaired', 18, 4), ('Expired', 60, 1)]:
+        for label, count in [('Idle', 48), ('Filling', 60), ('Failed', 60), ('Filling', 54), ('Repaired', 156), ('Expired', 60)]:
             pixels = None
             for i in range(count):
                 if pixels is None or label == 'Filling' or (label == 'Repaired' and i <= 11):
-                    pixels = frame(label, i, '1×' if repeats == 1 else '¼×').tobytes()
-                for _ in range(repeats):
-                    encoder.stdin.write(pixels)
+                    pixels = frame(label, i).tobytes()
+                encoder.stdin.write(pixels)
         encoder.stdin.close()
     if encoder.returncode:
         raise SystemExit(encoder.returncode)
-    samples = [20, 82, 148, 222, 227, 238, 400]
+    samples = [20, 82, 148, 222, 226, 238, 400]
     choose = '+'.join(f'eq(n\\,{n})' for n in samples)
     subprocess.run(['ffmpeg', '-y', '-nostdin', '-v', 'error', '-i', str(movie), '-vf',
                     f'select={choose},scale=936:309:flags=lanczos,tile=1x{len(samples)}:padding=4',

@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
@@ -85,6 +86,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.audio.formatAudioDuration
@@ -330,6 +332,7 @@ internal class VoiceHold(
 ) {
     var geometry by mutableStateOf(initial)
     var armed by mutableStateOf(VoiceGestureTarget.NONE)
+    var pendingLockInWindow = Offset.Unspecified
     var seatingLock by mutableStateOf(false)
     var trash: LayoutCoordinates? = null
     var grip: LayoutCoordinates? = null
@@ -368,11 +371,30 @@ internal fun Modifier.voiceHoldGestures(
     val latestStart by rememberUpdatedState(onStart)
     val latestFinish by rememberUpdatedState(onFinish)
     val density = LocalDensity.current
+
+    fun commitLock(hold: VoiceHold) {
+        hold.armed = VoiceGestureTarget.NONE
+        hold.seatingLock = latestMotion
+        host.hold = null
+        latestFinish(hold.mode, VoiceGestureTarget.LOCK)
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
     val current = host.hold ?: pin?.hold
     if (current != null) {
         val headerHeight = host.headerHeight(density)
         val insetTop = host.windowInsets.getTop(density)
         SideEffect { host.update(current, density, direction, style, headerHeight, insetTop) }
+        LaunchedEffect(current) {
+            if (current.reveal.value < 1f) {
+                current.reveal.animateTo(1f, MotdMotion.microFadeIn) {
+                    if (host.hold === current && current.pendingLockInWindow.isSpecified) {
+                        val delta = current.pendingLockInWindow - current.centerInWindow(direction)
+                        if (current.geometry.target(delta, false, value) == VoiceGestureTarget.LOCK) commitLock(current)
+                    }
+                }
+            }
+        }
     }
     val positioned =
         onPlaced { host.root = it }.onGloballyPositioned {
@@ -393,57 +415,89 @@ internal fun Modifier.voiceHoldGestures(
             if (point.x < 0 || point.x >= button.size.width || point.y < 0 || point.y >= button.size.height) return@awaitEachGesture
             down.consume()
             host.micContact = true
-            val endedBeforeHold =
+            val origin = root.localToWindow(down.position)
+            val slop = viewConfiguration.touchSlop
+            val slideDistance = maxOf(slop, point.y, button.size.height / 2f)
+            var slide = Offset.Unspecified
+            val cancelled =
                 try {
-                    withTimeoutOrNull<Unit>(voiceRecordHoldDelay(viewConfiguration.longPressTimeoutMillis)) {
-                        while (true) {
-                            val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: return@withTimeoutOrNull
-                            if (change.isConsumed || change.id != down.id) return@withTimeoutOrNull
-                            val up = change.changedToUp()
+                    withTimeoutOrNull(voiceRecordHoldDelay(viewConfiguration.longPressTimeoutMillis)) {
+                        while (!slide.isSpecified) {
+                            val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: return@withTimeoutOrNull true
+                            if (change.isConsumed || change.id != down.id) return@withTimeoutOrNull true
                             change.consume()
-                            if (up) return@withTimeoutOrNull
+                            if (!change.pressed) return@withTimeoutOrNull true
+                            val position = root.localToWindow(change.position)
+                            val travel = position - origin
+                            if (travel.y < -slideDistance && point.x + travel.x in 0f..button.size.width.toFloat()) slide = position
                         }
+                        false
                     }
                 } finally {
                     host.micContact = false
                 }
-            if (endedBeforeHold != null || latestMode != input || !button.isAttached || !latestStart(input)) return@awaitEachGesture
+            if (cancelled == true || latestMode != input || !button.isAttached || !latestStart(input)) return@awaitEachGesture
             val hold = host.anchor(button, input, this, direction, latestStyle, voiceReveal(latestMotion))
             host.hold = hold
-            // Only a validated up is a release. Cancellation still cleans up the recorder,
-            // but must not look like the user deliberately dropped it on Trash.
+
+            fun move(
+                position: Offset,
+                historical: Boolean = false,
+            ) {
+                val progress = hold.reveal.value
+                val delta = position - hold.centerInWindow(direction)
+                val hit = hold.geometry.target(delta, latestSwitch, progress)
+                val dragged = (position - origin).getDistanceSquared() > slop * slop
+                if (hit == VoiceGestureTarget.LOCK && dragged) {
+                    commitLock(hold)
+                    return
+                }
+                if (historical) return
+                if (progress < 1f) {
+                    hold.pendingLockInWindow = if (dragged && hold.geometry.target(delta, false) == VoiceGestureTarget.LOCK) position else Offset.Unspecified
+                }
+                val armed = if (hit == VoiceGestureTarget.LOCK) VoiceGestureTarget.NONE else hit
+                if (armed == hold.armed) return
+                hold.armed = armed
+                if (armed == VoiceGestureTarget.NONE) return
+                haptics.performHapticFeedback(if (armed == VoiceGestureTarget.CANCEL) HapticFeedbackType.Reject else HapticFeedbackType.LongPress)
+            }
+
             var result: VoiceGestureTarget? = null
             try {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (slide.isSpecified) move(slide) else haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (host.hold !== hold) {
+                        val contact = event.changes.firstOrNull { it.id == down.id } ?: break
+                        contact.consume()
+                        if (!contact.pressed) break
+                        continue
+                    }
                     if (event.changes.size != 1) {
                         event.changes.forEach { it.consume() }
                         break
                     }
                     val change = event.changes.single()
                     if (change.id != down.id || change.isConsumed) break
-                    if (host.hold !== hold) {
-                        change.consume()
-                        break
-                    }
-                    val delta = root.localToWindow(change.position) - hold.centerInWindow(direction)
-                    val target = hold.geometry.target(delta, latestSwitch, hold.reveal.value)
                     val up = change.changedToUp()
                     change.consume()
                     if (up) {
-                        // A release alone cannot arm a pad. Outside it, finish the held input normally.
-                        result = if (hold.armed == target) target else VoiceGestureTarget.NONE
+                        val delta = root.localToWindow(change.position) - hold.centerInWindow(direction)
+                        val hit = hold.geometry.target(delta, latestSwitch, hold.reveal.value)
+                        result = if (hold.armed == hit) hit else VoiceGestureTarget.NONE
                         break
                     }
-                    if (target == hold.armed) continue
-                    hold.armed = target
-                    if (target == VoiceGestureTarget.NONE) continue
-                    haptics.performHapticFeedback(if (target == VoiceGestureTarget.CANCEL) HapticFeedbackType.Reject else HapticFeedbackType.LongPress)
+                    if (!change.pressed) break
+                    val history = change.historical
+                    for (i in history.indices) {
+                        move(root.localToWindow(history[i].position), historical = true)
+                        if (host.hold !== hold) break
+                    }
+                    if (host.hold === hold) move(root.localToWindow(change.position))
                 }
             } finally {
                 if (host.hold === hold) {
-                    hold.seatingLock = result == VoiceGestureTarget.LOCK && latestMotion
                     hold.armed = VoiceGestureTarget.NONE
                     host.hold = null
                     latestFinish(input, result)
@@ -476,14 +530,15 @@ internal fun BoxScope.VoiceShoulder(
     ink: Color,
     cursor: Color,
     motionEnabled: Boolean,
+    discard: DiscardShoulder?,
 ) {
     val g = hold.geometry
     val colors = MaterialTheme.colorScheme
     val accent = remember(colors, surface) { ensureContrast(colors.primary, listOf(surface)) }
     val error = remember(colors, surface) { ensureContrast(colors.error, listOf(surface)) }
-    Box(Modifier.matchParentSize().positionDock(hold).then(if (g.dictating) Modifier.testTag("chat_composer_pill") else Modifier)) {
-        RaisedShoulder(hold, canSwitch, surface, accent, error, ink, recording != null, held)
-        if (g.dictating && dictation?.finishing != true) {
+    Box(Modifier.matchParentSize().positionDock(hold).then(if (g.dictating && discard == null) Modifier.testTag("chat_composer_pill") else Modifier)) {
+        RaisedShoulder(hold, canSwitch, surface, accent, error, ink, recording != null || discard?.hold?.mode == VoiceInputMode.MESSAGE, held, discard)
+        if (g.dictating && discard == null && dictation?.finishing != true) {
             val radius = with(LocalDensity.current) { g.inset.toDp() }
             Box(
                 Modifier
@@ -542,9 +597,6 @@ internal fun VoiceHoldSurface(
     val accent = remember(colors, surface) { ensureContrast(colors.primary, listOf(surface)) }
     val error = remember(colors, surface) { ensureContrast(colors.error, listOf(surface)) }
     val stopPresses = if (locked) remember { MutableInteractionSource() } else null
-    LaunchedEffect(hold.reveal) {
-        if (hold.reveal.value < 1f) hold.reveal.animateTo(1f, MotdMotion.microFadeIn)
-    }
     Box(
         modifier =
             modifier
@@ -559,9 +611,8 @@ internal fun VoiceHoldSurface(
                     contentDescription =
                         when (hold.armed) {
                             VoiceGestureTarget.CANCEL -> cancel
-                            VoiceGestureTarget.LOCK -> lock
                             VoiceGestureTarget.SWITCH -> other ?: status
-                            VoiceGestureTarget.NONE -> status
+                            else -> status
                         }
                     liveRegion = LiveRegionMode.Polite
                 },
@@ -587,7 +638,7 @@ internal fun VoiceHoldSurface(
                 hold,
                 VoiceGestureTarget.LOCK,
                 lock,
-                if (closedLock || hold.armed == VoiceGestureTarget.LOCK) error else ink,
+                if (closedLock) error else ink,
                 Modifier.offset { g.padOffset(VoiceGestureTarget.LOCK, hold.reveal.value) }.testTag("composer_voice_lock"),
                 locked = closedLock,
                 inactive = releasing,
@@ -774,11 +825,10 @@ private fun VoiceTarget(
         if (!visible) return
     }
     val armed = hold.armed == target
-    val armedLock = armed && target == VoiceGestureTarget.LOCK
     val presses = if (onClick != null) remember { MutableInteractionSource() } else null
     val fill =
         when {
-            locked || armedLock -> ink.copy(alpha = 0.13f)
+            locked -> ink.copy(alpha = 0.13f)
             armed -> ink
             target == VoiceGestureTarget.LOCK -> ink.copy(alpha = 0.095f)
             else -> ink.copy(alpha = 0.13f)
@@ -796,17 +846,11 @@ private fun VoiceTarget(
             }.voiceAction(onClick, presses)
             .captureFeedback(motionEnabled, presses, hold, armed)
             .then(if (locked || inactive) Modifier.consumeCaptureTouches() else Modifier)
-            .then(
-                if (armedLock) {
-                    Modifier.drawBehind { drawCircle(ink, 21.dp.toPx(), style = Stroke(1.3.dp.toPx())) }
-                } else {
-                    Modifier
-                },
-            ).composerActionFace(g.style, fill)
+            .composerActionFace(g.style, fill)
             .then(if (presses != null) Modifier.circularActionIndication(presses, ink) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (armed && !armedLock) bestOnColor(ink) else ink
+        val tint = if (armed) bestOnColor(ink) else ink
         content(if (inactive) tint.copy(alpha = 0.54f) else tint, fill)
     }
 }
@@ -855,34 +899,56 @@ private fun BoxScope.RaisedShoulder(
     ink: Color,
     recording: Boolean,
     held: Boolean,
+    discard: DiscardShoulder?,
 ) {
     val g = hold.geometry
+    val dock =
+        if (discard == null) {
+            Modifier
+        } else {
+            Modifier.onGloballyPositioned {
+                discard.pill = it.localBoundingBoxOf(discard.host.editor, clipBounds = false)
+            }
+        }
     Spacer(
-        Modifier.matchParentSize().drawWithCache {
+        Modifier.matchParentSize().then(dock).drawWithCache {
             val x = g.reach.toFloat()
             val y = g.gripY.toFloat()
-            val r = g.inset.toFloat()
-            val baseline = y - r - g.extra
-            val bottom = y + r
+            val inset = g.inset.toFloat()
+            val rtl = layoutDirection == LayoutDirection.Rtl
+            val pill = discard?.pill ?: Rect.Zero
+            val pillStart = if (rtl) size.width - pill.right else pill.left
+            val pillEnd = if (rtl) size.width - pill.left else pill.right
+            val radius = minOf(discard?.pillRadius?.toPx() ?: inset, pill.height / 2f, pill.width / 2f)
             val outline = Stroke(if (recording) 1.5.dp.toPx() else 1.dp.toPx())
             val border = if (recording) error.copy(alpha = 0.60f) else ink.copy(alpha = 0.19f)
             val path = Path()
             val grip = Offset(x, if (g.inline) y else y - g.extra)
             val diagonal = if (canSwitch) g.across(VoiceGestureTarget.SWITCH, 1f).toFloat() else 0f
-            val endTravel = (hold.endGap - 8.dp.toPx() - r).coerceAtLeast(0f)
+            val endTravel = (hold.endGap - 8.dp.toPx() - inset).coerceAtLeast(0f)
             val gap = 34.dp.toPx()
             val dotRadius = 1.4.dp.toPx()
             val dotSpacing = 8.dp.toPx()
             onDrawBehind {
-                scale(scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f) {
-                    val progress = hold.reveal.value
-                    val rise = if (g.inline) 0f else (g.up(VoiceGestureTarget.LOCK, progress) - g.extra).toFloat()
-                    val left = if (g.dictating) 0f else x - g.across(VoiceGestureTarget.CANCEL, progress) - r
+                scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f) {
+                    val progress = discard?.reveal ?: hold.reveal.value
+                    val t = discard?.fraction ?: 0f
+                    val r = lerp(inset, radius, t)
+                    val baseline = lerp(y - inset - g.extra, pill.top, t)
+                    val bottom = lerp(y + inset, pill.bottom, t)
+                    val rise = if (g.inline) 0f else (g.up(VoiceGestureTarget.LOCK, progress) - g.extra) * (1f - t)
+                    val cap = if (g.dictating) 0f else x - g.across(VoiceGestureTarget.CANCEL, progress) - inset
+                    val left = lerp(cap, pillStart, t)
                     val top = baseline - rise
                     val endLock = -g.across(VoiceGestureTarget.LOCK, progress).coerceAtMost(0)
-                    val right = x + maxOf(r, endLock + g.diameter / 2f) + endTravel * (1f - progress)
-                    val shoulder = x - diagonal - r
-                    val start = if (g.inline || g.raisedDiscard || shoulder - left < r) left else shoulder
+                    val right = lerp(x + maxOf(inset, endLock + g.diameter / 2f) + endTravel * (1f - progress), pillEnd, t)
+                    val shoulder = x - diagonal - inset
+                    val start =
+                        if (g.inline || g.raisedDiscard || shoulder - cap < inset) {
+                            left
+                        } else {
+                            lerp(shoulder, (pillEnd - radius).coerceAtMost(shoulder).coerceAtLeast(pillStart + radius), t)
+                        }
                     val join = minOf(r, rise / 2, (start - left - r).coerceAtLeast(0f))
                     val corner = minOf(r, rise - join)
                     path.reset()
@@ -899,11 +965,11 @@ private fun BoxScope.RaisedShoulder(
                     }
                     path.lineTo(right - r, top)
                     path.arcTo(Rect(right - 2 * r, top, right, top + 2 * r), -90f, 90f, false)
-                    path.lineTo(right, y)
+                    path.lineTo(right, bottom - r)
                     path.arcTo(Rect(right - 2 * r, bottom - 2 * r, right, bottom), 0f, 90f, false)
                     path.close()
-                    drawPath(path, surface)
-                    drawPath(path, border, style = outline)
+                    drawPath(path, surface, alpha = discard?.shellAlpha ?: 1f)
+                    drawPath(path, border, alpha = 1f - t, style = outline)
                     if (!held) return@scale
                     val armed = hold.armed
                     val muted = ink.copy(alpha = (if (armed == VoiceGestureTarget.NONE) 0.34f else 0.14f) * progress)

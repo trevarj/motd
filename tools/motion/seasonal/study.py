@@ -14,7 +14,7 @@ OUT = SOURCE.parents[2] / 'build' / 'motion-studies' / 'seasonal'
 SHOTS = {
     'bat': ('Halloween', 58, [0, 6, 14, 32, 46, 57]),
     'hat': ('Christmas', 99, [0, 6, 16, 29, 47, 98]),
-    'sparkler': ('New Year', 109, [0, 14, 25, 45, 70, 108]),
+    'sparkler': ('New Year', 109, [0, 14, 25, 36, 50, 108]),
     'pascha': ('Pascha', 75, [0, 10, 18, 30, 52, 74]),
 }
 
@@ -33,7 +33,7 @@ def export(frames, out):
                 atlas.paste(tile, (f%cols*width, f//cols*height))
         path = out/f'seasonal_{shot}.webp'
         atlas.putalpha(atlas.getchannel('A').point(lambda a: min(255, round(a/8)*8)))
-        atlas.save(path, quality=85, method=5)
+        atlas.save(path, lossless=shot in ('sparkler', 'crystal'), quality=85, method=5)
         print(shot, path.stat().st_size, 'bytes;', atlas.width*atlas.height*4, 'decoded')
         with Image.open(path) as src:
             sheets[shot] = src.convert('RGBA')
@@ -48,17 +48,17 @@ def font(size, bold=False):
 
 def snow(index, width, ax, ay, unit):
     ms = index*1000/60
-    for i, spread in enumerate((67, 25, 47, 12)):
-        t = (ms-209-i*39)/(1170-i*53)
+    for i, spread in enumerate((59, 23, 40, 12, 51)):
+        t = (ms-209-i*32)/(1080-i*47)
         if 0 < t < 1:
             x = ax+18*unit+spread*(2*t-t*t)
-            y = ay-9*unit+(65-ay+9*unit)*t*t-(10, 0, 6, -6)[i]*sin(pi*t)
-            yield x, y, .95-.08*i, t, i
-    for i in range(15):
-        t = (ms-258-(i*143)%345)/(892+(i*83)%187)
+            y = ay-9*unit+(32-ay+9*unit)*t*t-(8, 2, -3, -5, 1)[i]*sin(pi*t)
+            yield x, y, .98-.09*i, t, i, .88
+    for i in range(4):
+        t = (ms-318-i*71)/(946+i*52)
         if 0 < t < 1:
-            x = (i+.5)*width/15+(8 if i%2 else -8)*sin(2*pi*t)
-            yield x, 72*t-4, .49+.11*(i%4), t, i
+            inset = 11+25*(i%2)+4*sin(2*pi*t)
+            yield inset if i < 2 else width-inset, 72*t-4, .49 if i%2 else .65, t, i, .55
 
 
 def toolbar(sheets, shot, frame, scale, light, compact=False, paired=False):
@@ -89,15 +89,16 @@ def toolbar(sheets, shot, frame, scale, light, compact=False, paired=False):
         cel = cel.resize((round(w*sx*scale), round(h*sy*scale)), Image.Resampling.LANCZOS)
         image.paste(cel, (round((xy[0]+left*sx)*scale), round((xy[1]-(bottom+h)*sy)*scale)), cel)
     if shot == 'hat':
-        for x, y, size, t, i in snow(frame, 360, *anchor, unit):
-            tile('crystal', 0, (x, y), size, size, min(8*t, .88, 4*(1-t)), (78 if i%2 else -62)*t)
+        for x, y, size, t, i, opacity in snow(frame, 360, *anchor, unit):
+            tile('crystal', 0, (x, y), size, size, min(8*t, opacity, 4*(1-t)), (78 if i%2 else -62)*t)
     for y in (26, 32, 38):
         draw.line((16*scale, y*scale, 34*scale, y*scale), ink, 2*scale)
         draw.ellipse((333*scale, (y-1.6)*scale, 336*scale, (y+1.6)*scale), ink)
     draw.ellipse((279*scale, 22*scale, 295*scale, 38*scale), outline=ink, width=2*scale)
     draw.line((293*scale, 36*scale, 300*scale, 43*scale), ink, 2*scale)
     if compact:
-        draw.text((56*scale, 48*scale), 'Syncing 75%', font=font(12*scale), fill=ink, anchor='ls')
+        draw.arc((56*scale, 37*scale, 68*scale, 49*scale), -90, 180, '#396d77' if light else '#94d4df', 2*scale)
+        draw.text((72*scale, 48*scale), 'Syncing 75%', font=font(12*scale), fill=ink, anchor='ls')
     if shot == 'pascha':
         draw.text((56*scale, baseline*scale), 'mo', font=title, fill=ink, anchor='ls')
         draw.text((56*scale+title.getlength('mot'), baseline*scale), 'd', font=title, fill=ink, anchor='ls')
@@ -129,17 +130,15 @@ def proof(sheets, out):
             for i in range(count):
                 image = Image.new('RGB', (1080, 620), '#0b1114')
                 d = ImageDraw.Draw(image)
-                d.text((24, 34), name, '#94d4df', font=font(28, True), anchor='lm')
-                d.text((1056, 34), f'Blender   /   Synthetic toolbar   /   360 dp   /   {round(i*1000/60):4} ms', '#bdd0d3', font=font(19), anchor='rm')
-                image.paste(toolbar(sheets, shot, i, 3, False), (0, 68))
+                d.text((24, 22), name, '#94d4df', font=font(24, True), anchor='lm')
+                d.text((1056, 22), f'Blender   /   Synthetic toolbar   /   360 dp   /   {round(i*1000/60):4} ms', '#bdd0d3', font=font(19), anchor='rm')
+                paired = shot == 'sparkler'
+                image.paste(toolbar(sheets, shot, i, 3, False), (0, 44))
+                image.paste(toolbar(sheets, shot, i, 3, True, True, paired), (0, 236))
                 for panel in (0, 1):
                     compact = panel == 1
-                    paired = compact and shot == 'sparkler'
-                    title = 'Compact + hat' if paired else 'Compact' if compact else 'Regular'
-                    d.text((24+540*panel, 292), title+'   /   detail', '#bdd0d3', font=font(19), anchor='lm')
-                    bar = toolbar(sheets, shot, i, 4, compact, compact, paired)
-                    x = 50*4
-                    image.paste(bar.crop((x, 0, x+540, 256)), (540*panel, 332))
+                    bar = toolbar(sheets, shot, i, 3, not compact, compact, compact and paired)
+                    image.paste(bar.crop((120, 0, 660, 192)), (540*panel, 428))
                 if i in poses:
                     captures.append(tick)
                 repeat = 24 if not i or i == count-1 else 1
@@ -152,7 +151,7 @@ def proof(sheets, out):
             raise RuntimeError('Cannot encode seasonal study')
     select = '+'.join(f'eq(n\\,{n})' for n in captures)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(out/'study.mp4'), '-vf',
-                    f'select={select},crop=540:300:0:320,scale=240:-1:flags=lanczos,tile=6x4:padding=4',
+                    f'select={select},crop=396:192:136:44,scale=240:-1:flags=lanczos,tile=6x4:padding=4',
                     '-frames:v', '1', str(out/'strip.png')], check=True)
 
 

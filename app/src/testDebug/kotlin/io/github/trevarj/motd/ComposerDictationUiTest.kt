@@ -19,8 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
@@ -29,6 +32,7 @@ import androidx.compose.ui.platform.PlatformTextInputSession
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -214,6 +218,13 @@ class ComposerDictationUiTest {
     }
 
     private val events = mutableListOf<String>()
+    private val pulses = mutableListOf<HapticFeedbackType>()
+    private val haptics =
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                pulses += hapticFeedbackType
+            }
+        }
     private var mounted by mutableStateOf(true)
     private var enabled by mutableStateOf(true)
     private var bottomInset by mutableStateOf(120.dp)
@@ -251,7 +262,10 @@ class ComposerDictationUiTest {
             val platformHoldDelay = LocalViewConfiguration.current.longPressTimeoutMillis
             SideEffect { holdDelayMillis = maxOf(500L, platformHoldDelay) }
             MotdTheme(dynamicColor = false) {
-                CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    LocalHapticFeedback provides haptics,
+                ) {
                     Box(Modifier.fillMaxSize().testTag("touch_host"), contentAlignment = Alignment.BottomCenter) {
                         if (mounted) {
                             Composer(
@@ -439,14 +453,92 @@ class ComposerDictationUiTest {
 
         hold()
         touch.performTouchInput { moveTo(lock.fetchSemanticsNode().boundsInRoot.center) }
-        lock.assertIsSelected().assertContentDescriptionEquals("Swipe up")
-        handsFreeStop.assertDoesNotExist()
-        compose.runOnIdle { assertEquals(afterRelease + started, events) }
-        release()
         lock.assertIsSelected().assertContentDescriptionEquals("Recording locked")
+        handsFreeStop.assertHasClickAction()
+        val locked = afterRelease + if (message) listOf(started, "lock") else listOf(started)
+        compose.runOnIdle { assertEquals(locked, events) }
+        touch.performTouchInput { moveTo(origin) }
+        release()
+        compose.runOnIdle { assertEquals(locked, events) }
         handsFreeStop.assertHasClickAction().performSemanticsAction(SemanticsActions.OnClick)
-        val locked = if (message) listOf(started, "lock", ended) else listOf(started, ended)
-        compose.runOnIdle { assertEquals(afterRelease + locked, events) }
+        compose.runOnIdle { assertEquals(locked + ended, events) }
+    }
+
+    @Test
+    fun fastVoiceSlideLocksAsThePadReachesTheFingerBeforeLongPress() {
+        assertFastSlide(VoiceInputMode.MESSAGE)
+    }
+
+    @Test
+    fun fastDictationSlideLocksAsThePadReachesTheFingerBeforeLongPress() {
+        assertFastSlide(VoiceInputMode.DICTATION)
+    }
+
+    private fun assertFastSlide(mode: VoiceInputMode) {
+        mountHold(mode)
+        val origin = mic.fetchSemanticsNode().boundsInRoot.center
+        val voice = mode == VoiceInputMode.MESSAGE
+        val activeStop = if (voice) stop else dictateStop
+        val started = if (voice) listOf("record") else listOf("dictate")
+        val locked = if (voice) started + "lock" else started
+        compose.mainClock.autoAdvance = false
+        touch.performTouchInput {
+            down(origin)
+            moveBy(Offset(0f, -94.dp.toPx()), delayMillis = 48)
+        }
+        compose.runOnIdle {
+            assertEquals(started, events)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeByFrame()
+        lock.assertDoesNotExist()
+        activeStop.assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(128)
+        lock.assertIsSelected().assertContentDescriptionEquals("Recording locked")
+        activeStop.assertHasClickAction()
+        compose.runOnIdle { assertEquals(locked, events) }
+        touch.performTouchInput {
+            moveTo(origin)
+            up()
+        }
+        compose.mainClock.advanceTimeBy(240)
+        activeStop.assertHasClickAction()
+        compose.runOnIdle {
+            assertEquals(locked, events)
+            assertEquals(listOf(HapticFeedbackType.LongPress), pulses)
+        }
+        activeStop.performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(locked + if (voice) "stage" else "finish", events) }
+    }
+
+    @Test
+    fun cancellingAnEarlySlideBeforeTheFirstListeningFrameDoesNotLeaveDictationRunning() {
+        mountHold(VoiceInputMode.DICTATION)
+        val origin = mic.fetchSemanticsNode().boundsInRoot.center
+        touch.performTouchInput {
+            down(origin)
+            moveBy(Offset(0f, -94.dp.toPx()))
+            cancel()
+        }
+        compose.mainClock.advanceTimeBy(600)
+        mic.assertIsDisplayed()
+        lock.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf("dictate", "cancel"), events) }
+    }
+
+    @Test
+    fun backingOutDuringRevealDoesNotLockWhenThePadArrives() {
+        mountHold(VoiceInputMode.MESSAGE)
+        val origin = mic.fetchSemanticsNode().boundsInRoot.center
+        touch.performTouchInput {
+            down(origin)
+            moveBy(Offset(0f, -94.dp.toPx()))
+            moveTo(origin)
+        }
+        compose.mainClock.advanceTimeBy(240)
+        lock.assertIsNotSelected()
+        release()
+        compose.runOnIdle { assertEquals(listOf("record", "stage"), events) }
     }
 
     @Test
@@ -504,7 +596,7 @@ class ComposerDictationUiTest {
     }
 
     @Test
-    fun lockArmsAboveTheGripAndCanBeLeftBeforeRelease() {
+    fun crossingTheLockCommitsOnceAndTheOriginalFingerCannotSwitchDiscardOrStop() {
         mountHold(VoiceInputMode.MESSAGE)
         val origin = hold()
         val upper =
@@ -516,15 +608,23 @@ class ComposerDictationUiTest {
         assertEquals(origin.x, upper.x, 1f)
         val alternate = switch.fetchSemanticsNode().boundsInRoot
         assertEquals(alternate.center.y, upper.y, 1f)
+        val trash = discard.fetchSemanticsNode().boundsInRoot.center
+        compose.runOnIdle { pulses.clear() }
         touch.performTouchInput { moveTo(upper) }
         lock.assertIsSelected()
-        touch.performTouchInput { moveTo(origin) }
-        lock.assertIsNotSelected()
-        touch.performTouchInput { moveTo(upper) }
-        lock.assertIsSelected()
-        compose.runOnIdle { assertEquals(listOf("record"), events) }
-        release()
+        stop.assertHasClickAction()
         compose.runOnIdle { assertEquals(listOf("record", "lock"), events) }
+        touch.performTouchInput {
+            moveTo(origin)
+            moveTo(upper)
+            moveTo(alternate.center)
+            moveTo(trash)
+        }
+        release()
+        compose.runOnIdle {
+            assertEquals(listOf("record", "lock"), events)
+            assertEquals(listOf(HapticFeedbackType.LongPress), pulses)
+        }
         switch.assertContentDescriptionEquals("Discard recording and dictate").performTouchInput { click() }
         dictateStop.assertHasClickAction()
         stop.assertDoesNotExist()
@@ -594,16 +694,29 @@ class ComposerDictationUiTest {
         }
         assertInPlace()
         touch.performTouchInput { moveTo(upper.center) }
-        lock.assertIsSelected().assertContentDescriptionEquals("Swipe up")
-        release()
+        lock.assertHasNoClickAction().assertIsSelected().assertContentDescriptionEquals("Recording locked")
         assertInPlace()
         assertEquals(button, dictateStop.fetchSemanticsNode().boundsInRoot)
-        lock.assertHasNoClickAction().assertIsSelected().assertContentDescriptionEquals("Recording locked")
+        touch.performTouchInput { cancel() }
+        assertInPlace()
+        dictateStop.assertHasClickAction()
         touch.performTouchInput { click(upper.center) }
         compose.runOnIdle { assertEquals(listOf("dictate"), events) }
+        compose.mainClock.autoAdvance = false
         discard.performTouchInput { click() }
+        compose.runOnIdle { Snapshot.sendApplyNotifications() }
+        compose.mainClock.advanceTimeByFrame()
         editor.assertIsFocused().assertTextEquals("Meet me")
+        assertEquals(original.id, editor.fetchSemanticsNode().id)
+        assertEquals(field, editor.fetchSemanticsNode().boundsInRoot)
+        assertEquals(button, mic.fetchSemanticsNode().boundsInRoot)
+        tools.assertDoesNotExist()
+        dictateStop.assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(240)
+        assertEquals(start, textOrigin)
+        assertEquals(field, editor.assertIsFocused().fetchSemanticsNode().boundsInRoot)
         mic.performSemanticsAction(SemanticsActions.OnClick)
+        compose.mainClock.autoAdvance = true
         assertInPlace()
         assertEquals(button, dictateStop.fetchSemanticsNode().boundsInRoot)
         touch.performTouchInput { click(button.center) }
@@ -615,6 +728,7 @@ class ComposerDictationUiTest {
         partial = ""
         mountHold(VoiceInputMode.DICTATION, draft = "Keep\nmy draft", showTools = false, rtl = true)
         tools.assertDoesNotExist()
+        val identity = editor.fetchSemanticsNode().id
         val field = editor.fetchSemanticsNode().boundsInRoot
         val original = touch.captureToImage().asAndroidBitmap()
         hold()
@@ -630,12 +744,87 @@ class ComposerDictationUiTest {
             assertEquals(listOf("dictate", "cancel"), events)
             Snapshot.sendApplyNotifications()
         }
-        compose.mainClock.advanceTimeBy(64)
+        compose.mainClock.advanceTimeByFrame()
         editor.assertTextEquals("Keep\nmy draft")
+        assertEquals(identity, editor.fetchSemanticsNode().id)
         assertEquals(field, editor.fetchSemanticsNode().boundsInRoot)
-        assertTrue("An empty dictation has no ink to lift", original.sameAs(touch.captureToImage().asAndroidBitmap()))
+        discard.assertDoesNotExist()
+        lock.assertDoesNotExist()
+        switch.assertDoesNotExist()
+        dictateStop.assertDoesNotExist()
+        compose.onNodeWithTag("chat_composer_send").assertDoesNotExist()
+        val first = touch.captureToImage().asAndroidBitmap()
+        compose.mainClock.advanceTimeBy(320)
+        val open = touch.captureToImage().asAndroidBitmap()
+        val before = IntArray(original.width)
+        val after = IntArray(original.width)
+        val lidTop = trash.top - trash.height / 4f
+        var binPixels = 0
+        var outsidePixels = 0
+        for (y in 0 until original.height) {
+            first.getPixels(before, 0, original.width, 0, y, original.width, 1)
+            open.getPixels(after, 0, original.width, 0, y, original.width, 1)
+            if (before.contentEquals(after)) continue
+            for (x in before.indices) {
+                if (before[x] == after[x]) continue
+                if (x >= trash.left && x < trash.right && y >= lidTop && y < trash.bottom) binPixels++ else outsidePixels++
+            }
+        }
+        assertTrue("Discard should animate the raised bin", binPixels > 0)
+        assertEquals("An empty dictation has no ink to lift outside the bin", 0, outsidePixels)
+        val shoulderX = field.center.x.toInt()
+        val shoulderY = trash.center.y.toInt()
+        assertNotEquals(original.getPixel(shoulderX, shoulderY), open.getPixel(shoulderX, shoulderY))
+        compose.mainClock.advanceTimeBy(320)
+        assertEquals(open.getPixel(shoulderX, shoulderY), touch.captureToImage().asAndroidBitmap().getPixel(shoulderX, shoulderY))
         compose.mainClock.advanceTimeBy(352)
+        editor.assertTextEquals("Keep\nmy draft")
+        assertEquals(identity, editor.fetchSemanticsNode().id)
+        assertEquals(field, editor.fetchSemanticsNode().boundsInRoot)
         assertTrue(original.sameAs(touch.captureToImage().asAndroidBitmap()))
+    }
+
+    @Test
+    fun changingWidthOrKeyboardPositionRetiresTheDiscardWithoutReplayingIt() {
+        style = ComposerStyle.COMPACT
+        mountHold(VoiceInputMode.DICTATION, draft = "Keep")
+        val field = editor.fetchSemanticsNode().boundsInRoot
+        val button = mic.fetchSemanticsNode().boundsInRoot
+        val idle = touch.captureToImage().asAndroidBitmap()
+        for (resize in listOf(true, false)) {
+            compose.mainClock.autoAdvance = true
+            hold()
+            val bin = discard.fetchSemanticsNode().boundsInRoot.center
+            touch.performTouchInput { moveTo(bin) }
+            discard.assertIsSelected()
+            compose.mainClock.autoAdvance = false
+            touch.performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(112)
+            tools.assertDoesNotExist()
+            compose.runOnIdle {
+                if (resize) sideInset = 24.dp else bottomInset = 44.dp
+                Snapshot.sendApplyNotifications()
+            }
+            compose.mainClock.advanceTimeBy(64)
+            tools.assertIsDisplayed()
+            editor.assertTextEquals("Keep")
+            val moved = mic.fetchSemanticsNode().boundsInRoot
+            if (resize) {
+                assertEquals(button.left - 24 * compose.density.density, moved.left, 1f)
+            } else {
+                assertEquals(button.top + 76 * compose.density.density, moved.top, 1f)
+            }
+            compose.runOnIdle {
+                sideInset = 0.dp
+                bottomInset = 120.dp
+                Snapshot.sendApplyNotifications()
+            }
+            compose.mainClock.advanceTimeBy(64)
+            assertEquals(button, mic.fetchSemanticsNode().boundsInRoot)
+            assertEquals(field, editor.fetchSemanticsNode().boundsInRoot)
+            assertTrue("Discard replayed after restoring resize=$resize", idle.sameAs(touch.captureToImage().asAndroidBitmap()))
+        }
+        compose.runOnIdle { assertEquals(listOf("dictate", "cancel", "dictate", "cancel"), events) }
     }
 
     @Test
@@ -759,7 +948,45 @@ class ComposerDictationUiTest {
     }
 
     @Test
-    fun voiceWithoutAModelIgnoresTapsAndCommitsOnlyOnReleaseInsideTheTwoPads() {
+    fun overshootingTheLockWithoutAnInPadSampleDoesNotLock() {
+        mountHold(VoiceInputMode.MESSAGE)
+        hold()
+        val pad = lock.fetchSemanticsNode().boundsInRoot
+        touch.performTouchInput { moveTo(Offset(pad.center.x, pad.top - 4.dp.toPx())) }
+        lock.assertIsNotSelected()
+        release()
+        compose.runOnIdle { assertEquals(listOf("record", "stage"), events) }
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun batchedMoveLocksOnARealInPadSampleEvenWhenTheLastPositionIsPastIt() {
+        mountHold(VoiceInputMode.MESSAGE)
+        hold()
+        val pad = lock.fetchSemanticsNode().boundsInRoot
+        touch.performTouchInput {
+            updatePointerTo(0, Offset(pad.center.x, pad.top - 4.dp.toPx()))
+            moveWithHistory(listOf(-8L), listOf(pad.center), delayMillis = 16)
+        }
+        stop.assertHasClickAction()
+        compose.runOnIdle { assertEquals(listOf("record", "lock"), events) }
+        release()
+        compose.runOnIdle { assertEquals(listOf("record", "lock"), events) }
+    }
+
+    @Test
+    fun liftingOverALockMovedUnderTheFingerByImeDismissalDoesNotLock() {
+        mountHold(VoiceInputMode.DICTATION)
+        val origin = hold()
+        val pad = lock.fetchSemanticsNode().boundsInRoot.center
+        compose.runOnIdle { bottomInset -= with(compose.density) { (origin.y - pad.y).toDp() } }
+        assertTrue((lock.fetchSemanticsNode().boundsInRoot.center - origin).getDistance() <= 1f)
+        release()
+        compose.runOnIdle { assertEquals(listOf("dictate", "finish"), events) }
+    }
+
+    @Test
+    fun voiceWithoutAModelIgnoresTapsLocksOnEntryAndDiscardsOnRelease() {
         mountHold(VoiceInputMode.DICTATION, model = false)
         mic.performTouchInput { click() }
         compose.runOnIdle { assertTrue(events.isEmpty()) }
@@ -788,18 +1015,21 @@ class ComposerDictationUiTest {
         discard.assertIsNotSelected()
         release()
         compose.runOnIdle { assertEquals(listOf("record", "stage"), events) }
-        for (target in listOf(discard, lock)) {
-            val grip = hold()
-            val center = target.fetchSemanticsNode().boundsInRoot.center
-            touch.performTouchInput { moveTo(center) }
-            target.assertIsSelected()
-            touch.performTouchInput { moveTo(grip) }
-            target.assertIsNotSelected()
-            touch.performTouchInput { moveTo(center) }
-            target.assertIsSelected()
-            compose.runOnIdle { assertEquals("record", events.last()) }
-            release()
-        }
+        val grip = hold()
+        touch.performTouchInput { moveTo(trash) }
+        discard.assertIsSelected()
+        touch.performTouchInput { moveTo(grip) }
+        discard.assertIsNotSelected()
+        touch.performTouchInput { moveTo(trash) }
+        discard.assertIsSelected()
+        compose.runOnIdle { assertEquals("record", events.last()) }
+        release()
+        hold()
+        touch.performTouchInput { moveTo(upper) }
+        lock.assertIsSelected()
+        stop.assertHasClickAction()
+        compose.runOnIdle { assertEquals("lock", events.last()) }
+        release()
         switch.assertDoesNotExist()
         stop.performTouchInput { click() }
         compose.runOnIdle {
@@ -834,9 +1064,6 @@ class ComposerDictationUiTest {
         compose.onNodeWithTag("composer_voice_elapsed").assertTextEquals("00:08")
         val edge = compose.onNodeWithTag("composer_voice_edge").fetchSemanticsNode().boundsInRoot
         touch.performTouchInput { moveTo(upper.center) }
-        lock.assertContentDescriptionEquals("Swipe up").assertIsSelected()
-        stop.assertDoesNotExist()
-        release()
         compose.runOnIdle { assertEquals(listOf("record", "lock"), events) }
         lock.assertContentDescriptionEquals("Recording locked").assertIsSelected().assertHasNoClickAction()
         stop.assertHasClickAction().assertContentDescriptionEquals("Stop and review recording")
@@ -852,6 +1079,7 @@ class ComposerDictationUiTest {
         } else {
             switch.assertDoesNotExist()
         }
+        release()
         touch.performTouchInput { click(upper.center) }
         compose.runOnIdle { assertEquals(listOf("record", "lock"), events) }
         touch.performTouchInput { click(grip.center) }
@@ -924,13 +1152,14 @@ class ComposerDictationUiTest {
             assertTrue(bitmap.getPixel(x - edge, y - edge) != face)
             for (control in listOf(discard, switch, lock)) {
                 val bounds = control.fetchSemanticsNode().boundsInRoot
-                touch.performTouchInput { moveTo(bounds.center) }
-                control.assertIsSelected().assertWidthIsEqualTo(48.dp)
                 touch.performTouchInput { moveTo(bounds.topLeft + Offset(2.dp.toPx(), 2.dp.toPx())) }
                 control.assertIsNotSelected()
+                touch.performTouchInput { moveTo(bounds.center) }
+                control.assertIsSelected().assertWidthIsEqualTo(48.dp)
             }
             touch.performTouchInput { moveTo(center) }
             release()
+            dictateStop.performSemanticsAction(SemanticsActions.OnClick)
         }
         compose.runOnIdle { assertEquals(ComposerStyle.entries.size, events.count { it == "finish" }) }
     }

@@ -260,7 +260,7 @@ def render(out):
                     if settle > 0:
                         line([(cx-4.5*sx, cy), (cx, cy), (cx, cy-4.5*sy)], mix(FIELD, PRIMARY, settle))
 
-        label(12, 17, 'VOICE    /    BLENDER STUDY', 9, SECONDARY, True)
+        label(12, 17, 'VOICE    /    SYNTHETIC COMPOSER', 9, SECONDARY, True)
         label(348, 17, '60 FPS', 9, SECONDARY, True, 'rm')
         label(12, 37, STAGES[start], 14, ON, True)
         if start < 204:

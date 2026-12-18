@@ -16,9 +16,9 @@ class Study:
 
 
 STUDIES = {
-    "discard": Study("Ink Shear", 350, (-1, 4, 8, 12, 20),
-                     ("Capture", "Lift", "Turn", "Shear", "Clear"),
-                     (192, 166), (-80, -8, 208, 104, 6), (128, 84, 356, 174)),
+    "discard": Study("Ink Shear", 700, (-1, 7, 16, 27, 41),
+                     ("Capture", "Peel", "Arc", "Catch", "Clear"),
+                     (168, 142), (-22, -14, 44, 44, 8), (124, 76, 329, 174)),
     "lock": Study("Positive Lock", 210, (-1, 2, 4, 7, 12),
                   ("Armed", "Swing", "Seat", "Glide", "Locked"),
                   (328, 48), (-26, -26, 52, 52, 12), (297, 23, 359, 73)),

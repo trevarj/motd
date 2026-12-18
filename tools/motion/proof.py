@@ -6,11 +6,13 @@ from math import cos, pi, sin
 import os
 from pathlib import Path
 import resource
+from struct import unpack
 import subprocess
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
+from export import HEIGHT, WIDTH, bin_atlas, shadow
 from studies import LEVELS, STUDIES, pop
 
 for kind, cap in ((resource.RLIMIT_AS, 8 << 30), (resource.RLIMIT_CPU, 640), (resource.RLIMIT_FSIZE, 32 << 20)):
@@ -143,14 +145,8 @@ def plate(frame):
         box(8, 118, 344, 48, 24, dock)
         line([(26, 142), (38, 142)], ink)
         line([(32, 136), (32, 148)], ink)
-        label(58, 142, "At dusk" if shot == "discard" else "Message", 15, ink if shot == "discard" else quiet)
-        if shot == "discard":
-            line([(116, 132), (116, 152)], primary)
-            mic(280, 142, ink, dock, "voice")
-            disc(328, 142, 21, primary)
-            d.polygon([px(x, y) for x, y in [(318, 133), (339, 142), (318, 151), (318, 144), (332, 142), (318, 140)]], bg)
-        else:
-            mic(328, 142, ink, dock, "voice")
+        label(58, 142, "Message", 15, quiet)
+        mic(328, 142, ink, dock, "voice")
 
     box(0, 174, 360, 62, 0, "#131d20")
     for i, word in enumerate(("dusk", "dust", "desk") if shot == "discard" else ("The", "I", "We")):
@@ -167,6 +163,71 @@ def plate(frame):
     return image
 
 
+def discard_plates(atlas):
+    levels = (0, *LEVELS, 0)
+    x0, y0 = study.origin
+    left, top = x0+24, y0+24-HEIGHT
+    pigments = (error, "#ffd6d2", "#e39f99")
+
+    def boundary(x):
+        t = x * (len(levels)-1) / WIDTH
+        i = min(int(t), len(levels)-2)
+        return HEIGHT - 1 - levels[i] - (levels[i+1]-levels[i])*(t-i)
+
+    before = plate(-1)
+    ImageDraw.Draw(before).polygon(
+        [(left*S, (top+HEIGHT)*S), *[((left+i*WIDTH/26)*S, (top+HEIGHT-1-h)*S) for i, h in enumerate(levels)],
+         ((left+WIDTH)*S, (top+HEIGHT)*S)], error)
+    yield before
+    edge = atlas.width//4
+    light, alpha = atlas.split()
+    tinted = Image.merge("RGBA", (*[light.point(lambda p: p*c/172) for c in (255, 180, 173)], alpha))
+    with open("ink_shear.bin", "rb") as stream:
+        cols, rows, count = unpack(">3H", stream.read(6))
+        for frame in range(count):
+            tile, scale, opacity, attached = unpack(">4H", stream.read(8))
+            mesh = [unpack(">hhH", stream.read(6)) for _ in range((cols+1)*(rows+1))] if attached else []
+            flakes = unpack(">H", stream.read(2))[0]
+            if frame not in frames:
+                stream.seek(18*flakes, 1)
+                continue
+            image = plate(frame)
+            if opacity:
+                x, y, k = tile%4*edge, tile//4*edge, scale*S/1024
+                block = round(44*k)
+                can = tinted.resize((block, block), Image.Resampling.LANCZOS, box=(x, y, x+edge, y+edge))
+                image.paste(can, (round(x0*S-22*k), round(y0*S-30*k)), can.getchannel("A").point(lambda p: p*opacity/255))
+            if attached:
+                d = ImageDraw.Draw(image, "RGBA")
+                for col in range(cols):
+                    for row in range(rows):
+                        quad, visible = [], 0
+                        for i, j in ((col, row), (col+1, row), (col+1, row+1), (col, row+1)):
+                            x = i*WIDTH/cols
+                            clip = min(1, max(j-row, boundary(x)*rows/HEIGHT-row))
+                            v = i+row*(cols+1)
+                            dx, dy, a = (m+(n-m)*clip for m, n in zip(mesh[v], mesh[v+cols+1]))
+                            quad.append(((left+x+dx/128)*S, (top+(row+clip)*HEIGHT/rows+dy/128)*S))
+                            visible += a*(clip < 1)
+                        if visible:
+                            d.polygon(quad, (255, 180, 173, round(visible/2)))
+            if flakes:
+                ink_layer = Image.new("RGBA", image.size)
+                d = ImageDraw.Draw(ink_layer)
+                for _ in range(flakes):
+                    uv, rx, ry, *tri = unpack(">3H6h", stream.read(18))
+                    x = ((uv & 127)+.5)*WIDTH/128
+                    y = (((uv >> 7) & 127)+.5)*HEIGHT/128
+                    if y < boundary(x):
+                        continue
+                    u = x0+(left+x-x0)*rx/32767
+                    v = y0+(top+y-y0)*ry/32767
+                    d.polygon([((u+dx/128)*S, (v+dy/128)*S) for dx, dy in zip(tri[::2], tri[1::2])], pigments[uv >> 14])
+                d.rectangle(((x0-7)*S, (y0-4.5)*S, (x0+7)*S, (y0+10)*S), 0)
+                image.paste(ink_layer, mask=ink_layer)
+            yield image
+
+
 def composite(under, rgba, crop, size):
     x, y, w, h, _ = study.camera
     left, top, right, bottom = crop
@@ -177,8 +238,7 @@ def composite(under, rgba, crop, size):
     a = overlay.getchannel("A")
     dx = round((study.origin[0]+x-left)*scale)
     dy = round((study.origin[1]-y-h-top)*scale)
-    shadow = a.filter(ImageFilter.GaussianBlur(.8*scale)).point(lambda i: i*.52)
-    out.paste("#030505", (dx, dy+round(scale), dx+overlay.width, dy+round(scale)+overlay.height), shadow)
+    out.paste("#030505", (dx, dy+round(scale/2)), shadow(a, scale))
     out.paste(overlay, (dx, dy), a)
     return out
 
@@ -211,10 +271,14 @@ def render():
     if result.returncode:
         sys.stderr.buffer.write(result.stdout[-2400:])
         result.check_returncode()
-    if request.get("asset"):
-        if shot != "discard":
-            from export import atlas
-            atlas(shot, frames[1:])
+    if shot == "discard":
+        bin_tiles = bin_atlas()
+        if request.get("asset"):
+            return
+        discard = discard_plates(bin_tiles)
+    elif request.get("asset"):
+        from export import atlas
+        atlas(shot, frames[1:])
         return
     strip = Image.new("RGB", (1764, 526), base)
     d = ImageDraw.Draw(strip)
@@ -222,10 +286,16 @@ def render():
     text(d, 1740, 40, f"MOTD   /   BLENDER STUDY     •     Synthetic 360 dp plate     /     {study.duration_ms} ms at 60 fps",
          21, quiet, "", "rm")
     for frame in frames:
-        under = plate(frame)
-        with Image.open(f"/tmp/{frame}.png") as rgba:
-            phone = composite(under, rgba, (0, 0, 360, 236), (1080, 708))
-            detail = composite(under, rgba, study.detail, (1008, 372))
+        if shot == "discard":
+            under = next(discard)
+            phone = under.resize((1080, 708), Image.Resampling.LANCZOS)
+            detail = under.crop(tuple(i*S for i in study.detail))
+            detail.thumbnail((1008, 372), Image.Resampling.LANCZOS)
+        else:
+            under = plate(frame)
+            with Image.open(f"/tmp/{frame}.png") as rgba:
+                phone = composite(under, rgba, (0, 0, 360, 236), (1080, 708))
+                detail = composite(under, rgba, study.detail, (1008, 372))
         card(frame, phone, detail)
         if frame in study.poses:
             i = study.poses.index(frame)

@@ -41,6 +41,7 @@ import io.github.trevarj.motd.data.history.TimelineSeam
 import io.github.trevarj.motd.data.prefs.PaletteMode
 import io.github.trevarj.motd.ui.chat.MessageList
 import io.github.trevarj.motd.ui.chat.TimelineSeamState
+import io.github.trevarj.motd.ui.chat.timelineAnchor
 import io.github.trevarj.motd.ui.components.CHAT_GAP_DIVIDER_FAILED_TAG
 import io.github.trevarj.motd.ui.components.CHAT_GAP_DIVIDER_IDLE_TAG
 import io.github.trevarj.motd.ui.components.CHAT_GAP_DIVIDER_LOADING_TAG
@@ -104,7 +105,10 @@ class HistorySeamRepairUiTest {
     private val taps = mutableListOf<Long>()
     private val list = LazyListState()
 
-    private fun mount(narrow: Boolean = false) {
+    private fun mount(
+        narrow: Boolean = false,
+        marker: TimelineAnchor? = null,
+    ) {
         compose.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(LocalDensity.current.density, if (narrow) 2f else 1f),
@@ -117,7 +121,7 @@ class HistorySeamRepairUiTest {
                         listState = list,
                         networkId = 1,
                         bufferId = 1,
-                        readMarkerTime = null,
+                        readMarkerTime = marker,
                         timelineSeams = seams,
                         onLoadGap = { taps += it },
                         onLongPress = {},
@@ -245,6 +249,54 @@ class HistorySeamRepairUiTest {
         hold("unrecoverable", 640)
         assertTrue("The permanent label must stay still", settledExpiry.sameAs(painted(expired)))
         assertEquals(anchorBounds, anchor.fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test
+    fun delayedHistoryPageNeverSlidesTheRetainedSelfRowAcrossTheFirstRecoveredFrame() {
+        val retained = older.copy(isSelf = true, text = "Retained note before the outage")
+        val anchor = message(25, "MotionFeed", "After the outage")
+        val history = (24L downTo 2L).map { message(it, "MotionFeed", "Recovered near the footbridge $it") }
+        pages.value = PagingData.from(listOf(anchor, retained))
+        val slot = listOf(gap.copy(position = anchor.timelineAnchor()))
+        seams = idle.copy(seams = slot)
+        mount(marker = history.first().timelineAnchor())
+        show(filling.copy(seams = slot))
+        val marker = compose.onNodeWithTag("chat_read_marker_divider", useUnmergedTree = true)
+        val anchored = marker.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val self = compose.onNodeWithText(retained.text, useUnmergedTree = true)
+        val before = self.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val control = compose.onNodeWithTag(CHAT_GAP_DIVIDER_TAG)
+        val height =
+            control
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot
+                .height
+
+        show(closed)
+        control.assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(96)
+        assertEquals(before.top + height, self.fetchSemanticsNode().boundsInRoot.top, .5f)
+        compose.runOnIdle {
+            pages.value = PagingData.from(listOf(anchor) + history + retained)
+            Snapshot.sendApplyNotifications()
+        }
+        val recoveredRow = history.first()
+        val deadline = compose.mainClock.currentTime + 1_000
+        while (list.layoutInfo.visibleItemsInfo.none { it.key == recoveredRow.id } && compose.mainClock.currentTime < deadline) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+        }
+        val firstOlderSlot = list.layoutInfo.visibleItemsInfo.single { it.index == 1 }
+        assertEquals("The first older slot must receive the recovered page", recoveredRow.id, firstOlderSlot.key)
+        val arriving = compose.onNodeWithText(recoveredRow.text, useUnmergedTree = true).assertIsDisplayed()
+        val firstFrame = painted(arriving)
+        val firstBounds = arriving.fetchSemanticsNode().boundsInRoot
+        assertEquals(anchored, marker.fetchSemanticsNode().boundsInRoot)
+        compose.mainClock.advanceTimeBy(640)
+        assertEquals(firstBounds, arriving.fetchSemanticsNode().boundsInRoot)
+        assertTrue("The retained footer must never obscure the arriving row", firstFrame.sameAs(painted(arriving)))
+        assertEquals(anchored, marker.fetchSemanticsNode().boundsInRoot)
     }
 
     @Test

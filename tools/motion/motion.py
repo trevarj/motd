@@ -44,9 +44,9 @@ class Render(StudyRequest):
 
 
 class Inspect(StudyRequest):
-    """Read a rendered PNG. Frame -1 is pre-roll; final frames are discard 20, lock 12, reaction 23."""
+    """Read a rendered PNG. Frame -1 is pre-roll; final frames are discard 41, lock 12, reaction 23."""
 
-    frame: int = Field(ge=-1, le=23)
+    frame: int = Field(ge=-1, le=max(study.poses[-1] for study in STUDIES.values()))
 
 
 def checked_file(path):
@@ -91,15 +91,16 @@ def export():
         raise PermissionError("Symlink at motion output root")
     folder.mkdir(parents=True, exist_ok=True)
     metadata = {}
-    for shot, name in (("discard", "ink_shear.bin"), ("lock", "positive_lock.webp"), ("reaction", "ceramic_reaction.webp")):
+    for shot, *names in (("discard", "ink_shear.bin", "discard_bin.webp"), ("lock", "positive_lock.webp"), ("reaction", "ceramic_reaction.webp")):
         request = Render(shot=shot)
         with tempfile.TemporaryDirectory(dir=ROOT) as temp:
             sandbox(temp, request, asset=True)
-            source = checked_file(Path(temp) / name)
-            with source.open("rb") as stream:
-                metadata[name] = dict(fps=60, duration_ms=STUDIES[shot].duration_ms,
-                                      bytes=source.stat().st_size, sha256=hashlib.file_digest(stream, "sha256").hexdigest())
-            source.replace(folder / name)
+            for name in names:
+                source = checked_file(Path(temp) / name)
+                with source.open("rb") as stream:
+                    metadata[name] = dict(fps=60, duration_ms=STUDIES[shot].duration_ms,
+                                          bytes=source.stat().st_size, sha256=hashlib.file_digest(stream, "sha256").hexdigest())
+                source.replace(folder / name)
     return metadata
 
 

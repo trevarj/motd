@@ -3,6 +3,7 @@ package io.github.trevarj.motd.ui.components
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -19,7 +20,8 @@ internal class ComposerCaretMotion(
     override val frameCount = lastSample / 4
     private val shutter = if (style == ComposerCaretTrailStyle.MOTION_BLUR) style.caretBitmap().extractAlpha() else null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val bounds = RectF()
+    private val taper = if (shutter == null) Path() else null
+    private val bounds = if (shutter != null) RectF() else null
     private var target = Rect.Zero
     private var origin = Offset.Zero
     private var birth = 0L
@@ -70,26 +72,36 @@ internal class ComposerCaretMotion(
         val position = position(now, span)
         val alpha = (Color.alpha(ink) * sample(position, 2)).roundToInt()
         if (alpha == 0) return
-        val head = head(position)
         val stretch = sample(position, 1)
         val delta = target.center - origin
         val em = target.height
         paint.color = ink
         paint.alpha = alpha
         if (shutter == null) {
-            val half = (target.width + minOf(abs(delta.x) * 0.58f, em * 0.34f) * stretch) / 2f
-            val h = em * (0.5f - 0.046f * stretch)
-            val radius = target.width / 6f
-            canvas.drawRoundRect(head.x - half, head.y - h, head.x + half, head.y + h, radius, radius, paint)
+            val path = checkNotNull(taper)
+            val root = if (delta.x < 0f) target.right else target.left
+            val y = target.center.y
+            val reach = -delta.x.coerceIn(-0.82f * em, 0.82f * em) * (1f - sample(position, 0) + 0.32f * stretch)
+            val height = em * (0.28f + 0.12f * stretch)
+            val tip = minOf(abs(reach) * 0.35f, em * 0.09f)
+            path.rewind()
+            path.moveTo(root, y - height)
+            path.quadTo(root + reach * 0.25f, y - tip, root + reach * 0.85f, y - tip)
+            path.quadTo(root + reach * 1.15f, y, root + reach * 0.85f, y + tip)
+            path.quadTo(root + reach * 0.25f, y + tip, root, y + height)
+            path.close()
+            canvas.drawPath(path, paint)
         } else {
+            val rect = checkNotNull(bounds)
+            val head = head(position)
             val length = target.width + minOf(abs(delta.x), em * 1.25f) * stretch
             val half = (em + minOf(abs(delta.y), em * 0.5f) * stretch) / 2f
             val right = target.width * 0.5f
-            bounds.set(right - length, -half, right, half)
+            rect.set(right - length, -half, right, half)
             canvas.withSave {
                 translate(head.x, head.y)
                 if (delta.x < 0f) scale(-1f, 1f)
-                drawBitmap(shutter, null, bounds, paint)
+                drawBitmap(shutter, null, rect, paint)
             }
         }
     }

@@ -769,15 +769,64 @@ class ChatListSelectionUiTest {
             assertArmed()
         }
         // More than 1200ms from arming, but less than a restarted hold after remeasurement.
-        advanceArchivePullClock(ArchiveFolderPull.HoldMillis / 2)
-        val revealed = compose.onNodeWithTag("chatlist_archived_folder").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val shiftedRow = compose.onNodeWithTag("chatlist_row_1").getUnclippedBoundsInRoot()
+        advanceArchivePullClock(ArchiveFolderPull.HoldMillis / 2 - 80)
+        assertArmed()
+        val first = compose.onNodeWithTag("chatlist_row_1")
+        val held = first.getUnclippedBoundsInRoot()
+        val folder = compose.onNodeWithTag("chatlist_archived_folder")
+        val folders = compose.onAllNodesWithTag("chatlist_archived_folder")
+        repeat(6) {
+            if (folders.fetchSemanticsNodes().isEmpty()) advanceArchivePullClock(16)
+        }
+        val latch = folder.assertIsDisplayed().getUnclippedBoundsInRoot()
+        val latchRow = first.getUnclippedBoundsInRoot()
+        val icon = compose.onNodeWithTag("chatlist_archived_icon_host", useUnmergedTree = true)
+        val glyph = compose.onNodeWithTag("chatlist_archived_glyph", useUnmergedTree = true)
+        val iconSize = icon.getUnclippedBoundsInRoot().let { it.right - it.left }
+
+        fun paintedDiameter(): Int {
+            val card = folder.getUnclippedBoundsInRoot()
+            val host = icon.getUnclippedBoundsInRoot()
+            val mark = glyph.getUnclippedBoundsInRoot()
+            assertEquals(iconSize, host.right - host.left)
+            assertEquals(24.dp, mark.right - mark.left)
+            with(compose.density) {
+                assertEquals((host.top + host.bottom).roundToPx(), (mark.top + mark.bottom).roundToPx())
+                assertEquals((card.top + card.bottom).roundToPx(), (host.top + host.bottom).roundToPx())
+                assertEquals(4.dp.roundToPx(), (first.getUnclippedBoundsInRoot().top - card.bottom).roundToPx())
+            }
+            val image = folder.captureToImage().asAndroidBitmap()
+            val y = image.height / 2
+            val background = Color(image.getPixel(0, y)).green
+            val end = with(compose.density) { (iconSize + 24.dp).roundToPx() }
+            return (0 until end).count { x -> abs(Color(image.getPixel(x, y)).green - background) > .06f }
+        }
+
+        val compressed = paintedDiameter()
+        assertTrue("The folder must commit before its overtravel settles", latchRow.top <= held.top && latch.top > rowBounds.top)
+        with(compose.density) {
+            assertEquals(4.dp.roundToPx(), (latchRow.top - latch.bottom).roundToPx())
+        }
         compose.onNodeWithTag("chatlist_rows").performTouchInput {
             // Batch a final upward drag with termination: it cannot hide or scroll the completed pull.
             moveBy(Offset(0f, -initialHeight.toPx() * 2))
             if (finishWithCancel) cancel() else up()
         }
-        advanceArchivePullClock(600)
+        advanceArchivePullClock(64)
+        val seating = first.getUnclippedBoundsInRoot()
+        advanceArchivePullClock(32)
+        val crest = paintedDiameter()
+        advanceArchivePullClock(204)
+        val resting = paintedDiameter()
+        assertTrue("The fixed archive badge must pop once: $compressed → $crest → $resting", compressed < resting && crest >= resting + 3)
+        val revealed = folder.assertIsDisplayed().getUnclippedBoundsInRoot()
+        val shiftedRow = first.getUnclippedBoundsInRoot()
+        assertTrue("Queued motion must not snap or cancel the settle", seating.top < latchRow.top && seating.top > shiftedRow.top)
+        with(compose.density) {
+            assertEquals(rowBounds.top.roundToPx(), revealed.top.roundToPx())
+            assertEquals(4.dp.roundToPx(), (shiftedRow.top - revealed.bottom).roundToPx())
+        }
+        advanceArchivePullClock(300)
         assertEquals(revealed, compose.onNodeWithTag("chatlist_archived_folder").assertIsDisplayed().getUnclippedBoundsInRoot())
         assertEquals(shiftedRow, compose.onNodeWithTag("chatlist_row_1").getUnclippedBoundsInRoot())
         compose.mainClock.autoAdvance = true

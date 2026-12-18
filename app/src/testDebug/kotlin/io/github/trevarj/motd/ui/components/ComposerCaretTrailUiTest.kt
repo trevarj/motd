@@ -215,6 +215,18 @@ class ComposerCaretTrailUiTest {
                         assertFalse("$style must stop ticking at the wrap", clock.hasAwaiters)
                         assertFalse("$style follows the new line", blank.sameAs(move(TextRange(wrap + 3), scroll)))
                         assertTrue("$style must not sweep back over the first line", blank.sameAs(move(before, 0)))
+                        if (style == ComposerCaretTrailStyle.CLASSIC) {
+                            val deletion = move(TextRange.Zero, 0)
+                            val caret = layout.getCursorRect(0)
+                            val y = caret.center.y.roundToInt()
+                            val edge = caret.left.roundToInt() + 2
+                            val ink = (edge until deletion.width).filter { Color.alpha(deletion.getPixel(it, y)) >= 18 }
+                            assertTrue("A long deletion still has a visible pull", ink.size >= 3)
+                            assertEquals("The pull starts at the native caret", edge, ink.first())
+                            assertEquals("No detached second caret", ink.last() - edge + 1, ink.size)
+                            val tip = (0 until deletion.height).count { Color.alpha(deletion.getPixel(ink.last(), it)) >= 18 }
+                            assertTrue("The tail tapers instead of copying the caret silhouette", tip < caret.height / 2)
+                        }
                     } finally {
                         scope.cancel()
                     }

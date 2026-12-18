@@ -1,14 +1,26 @@
 package io.github.trevarj.motd
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import io.github.trevarj.motd.data.prefs.ColorThemePreset
+import io.github.trevarj.motd.data.prefs.WallpaperRenderSpec
+import io.github.trevarj.motd.data.prefs.WallpaperSelection
+import io.github.trevarj.motd.data.prefs.WallpaperStarters
+import io.github.trevarj.motd.ui.chat.ChatWallpaperBackground
 import io.github.trevarj.motd.ui.components.CHAT_GAP_DIVIDER_FAILED_TAG
 import io.github.trevarj.motd.ui.components.CHAT_GAP_DIVIDER_IDLE_TAG
 import io.github.trevarj.motd.ui.components.CHAT_GAP_DIVIDER_LOADING_TAG
@@ -18,6 +30,7 @@ import io.github.trevarj.motd.ui.components.HistoryGapDivider
 import io.github.trevarj.motd.ui.components.HistoryGapState
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +65,43 @@ class HistoryGapDividerUiTest {
 
         compose.onNodeWithTag(CHAT_GAP_DIVIDER_TAG).assertIsDisplayed()
         compose.onNodeWithTag(CHAT_GAP_DIVIDER_LOADING_TAG, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun loadingInkAndSpinnerAreIsolatedFromOppositeToneWallpaper() {
+        val dark = mutableStateOf(true)
+        val pattern = WallpaperStarters.classic.pattern.copy(intensity = 100)
+        compose.setContent {
+            MotdTheme(themePreset = if (dark.value) ColorThemePreset.DARK else ColorThemePreset.LIGHT, dynamicColor = false) {
+                Box {
+                    val backdrop = if (dark.value) Color.White else Color.Black
+                    val doodles = if (dark.value) Color.Black else Color.White
+                    val wallpaper = WallpaperRenderSpec(WallpaperSelection(), pattern.copy(background = backdrop.toArgb(), ink = doodles.toArgb()))
+                    ChatWallpaperBackground(wallpaper, Modifier.matchParentSize(), animate = false)
+                    HistoryGapDivider(state = HistoryGapState.Loading, onLoad = {})
+                }
+            }
+        }
+
+        for (night in listOf(true, false)) {
+            compose.runOnIdle { dark.value = night }
+            val divider = compose.onNodeWithTag(CHAT_GAP_DIVIDER_TAG)
+            val bounds = divider.fetchSemanticsNode().boundsInRoot
+            val spinner = compose.onNodeWithTag(CHAT_GAP_DIVIDER_LOADING_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val pixels = divider.captureToImage().asAndroidBitmap()
+
+            fun isBacked(
+                x: Int,
+                y: Int,
+            ) = (Color(pixels.getPixel(x, y)).luminance() < .5f) == night
+
+            val center = spinner.center - bounds.topLeft
+            assertTrue("Wallpaper must not show through the loading ring", isBacked(center.x.toInt(), center.y.toInt()))
+            val span = pixels.width / 3 until pixels.width * 2 / 3
+            val lines = pixels.height * 2 / 5 until pixels.height * 3 / 5
+            val backed = lines.sumOf { y -> span.count { x -> isBacked(x, y) } }
+            assertTrue("The label needs its own reading surface", backed > lines.count() * span.count() / 2)
+        }
     }
 
     @Test

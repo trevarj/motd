@@ -26,24 +26,34 @@ def finish_atlas(name):
     src = Image.open(out / (name + '.png'))
     atlas = Image.new('RGBA', (src.width//2, src.height//2))
     count = src.height//96
-    edge = Image.new('L', (128, 96))
-    edge.putdata([round(255*min(1, x/10, (127-x)/2, y/8, (95-y)/8)) for y in range(96) for x in range(128)])
-    glow = {'blaze': '#ff5716', 'lightning': '#4473ff', 'railgun': '#9655ff',
-            'torpedo': '#07d8ee', 'pixiedust': '#ff9acf'}[name]
+    def coverage(x, y):
+        r = abs(y-47.5)
+        strength = .32 + .68*min(1, max(0, (r-12)/8))
+        feather = min(1, x/12, (127-x)/6, max(0, (35-r)/7))
+        return round(255*strength*feather)
+
+    field_mask = Image.new('L', (128, 96))
+    field_mask.putdata([coverage(x, y) for y in range(96) for x in range(128)])
     for i in range(count):
         x = i%2*256
         y = i//2*192
         tile = src.crop((x, y, x+256, y+192)).resize((128, 96), Image.Resampling.LANCZOS)
-        alpha = tile.getchannel('A')
-        halo = Image.new('RGBA', tile.size, glow)
-        halo.putalpha(alpha.filter(ImageFilter.GaussianBlur(4)).point(lambda c: min(174, c*1.35)))
-        halo.alpha_composite(tile)
-        strength = .82 if name == 'blaze' else 1
+        speed = max(0, 1-3*i/count)
+        if speed:
+            ink = tile.convert('RGBa')
+            shutter = Image.new('RGBa', tile.size)
+            shutter.paste(ink, (-4, 0))
+            for offset, weight in ((-2, .58), (-1, .46)):
+                sample = Image.new('RGBa', tile.size)
+                sample.paste(ink, (offset, 0))
+                shutter = Image.blend(shutter, sample, weight)
+            tile = Image.blend(ink, shutter, .44*speed).convert('RGBA')
+        strength = .82 + .18*min(1, i/2)
         if name == 'lightning':
-            strength *= (1, 1, .73, .55, 1, 1, .83, 1, .94, .81)[i]
-        alpha = ImageChops.multiply(halo.getchannel('A'), edge)
-        halo.putalpha(alpha.point(lambda c: round(c*strength)))
-        atlas.paste(halo, (x//2, y//2))
+            strength = (.86, 1, .93, .67, .72, 1, .94, .86, .74, .62)[i]
+        alpha = ImageChops.multiply(tile.getchannel('A'), field_mask)
+        tile.putalpha(alpha.point(lambda c: round(c*strength)))
+        atlas.paste(tile, (x//2, y//2))
     atlas.save(out / (name + '.webp'), lossless=True, method=6)
 
 
@@ -142,10 +152,19 @@ def follower(trail, title, frame, history, tint):
     if opacity == 0:
         return
     if title == 'Classic':
-        half = (caret + min(abs(dx)*.58, em*.34)*stretch)/2
-        dy = em*(.5 - .046*stretch)
-        ImageDraw.Draw(trail).rounded_rectangle((px-half, py-dy, px+half, py+dy), 1,
-                                               tint + f'{round(255*opacity):02x}')
+        root = x + (caret/2 if dx < 0 else -caret/2)
+        reach = -max(-.82*em, min(.82*em, dx)) * (1-progress + .32*stretch)
+        half = em*(.28 + .12*stretch)
+        tip = min(abs(reach)*.35, em*.09)
+        points = []
+        for a, b, c in (((0, -half), (.25, -tip), (.85, -tip)),
+                        ((.85, -tip), (1.15, 0), (.85, tip)),
+                        ((.85, tip), (.25, tip), (0, half))):
+            for i in range(9):
+                t = i/8
+                u, v = ((1-t)**2*lo + 2*t*(1-t)*mid + t*t*hi for lo, mid, hi in zip(a, b, c))
+                points.append((root + reach*u, y + v))
+        ImageDraw.Draw(trail).polygon(points, tint + f'{round(255*opacity):02x}')
     else:
         length = caret + min(abs(dx), 1.25*em)*stretch
         h = em + min(abs(dy), .5*em)*stretch
