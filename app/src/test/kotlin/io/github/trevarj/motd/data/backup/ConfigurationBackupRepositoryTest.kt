@@ -122,6 +122,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ConfigurationBackupRepositoryTest {
     @Test
     fun chatPlacementsRoundTripRemappedNetworksAndDeferredChannelAndAccountQuery() =
@@ -179,7 +180,6 @@ class ConfigurationBackupRepositoryTest {
         }
 
     @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun factoryAndLegacyWallpaperBackupsKeepDistinctRecipesAndRepairBrokenLocalLinks() =
         runTest {
             withPaletteBackupState { context ->
@@ -251,7 +251,6 @@ class ConfigurationBackupRepositoryTest {
         }
 
     @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun wallpaperWorkshopRoundTripsRemappedAndDeferredAssignments() =
         runTest {
             withPaletteBackupState { context ->

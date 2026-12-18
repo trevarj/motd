@@ -80,7 +80,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowToast
 import java.util.Base64
 import java.util.UUID
 
@@ -383,15 +382,15 @@ class RemoteMediaTimelineTest {
         compose.runOnIdle { showing.value = true }
         compose.onNodeWithTag("link_action_open_browser").performClick()
         assertNull(appShadow.nextStartedActivity)
-        assertEquals(app.getString(R.string.chat_link_no_browser), ShadowToast.getTextOfLatestToast())
+        compose.onNodeWithText(app.getString(R.string.chat_link_no_browser)).assertIsDisplayed()
 
         val browser = registerHandler("test.browser")
-        compose.runOnIdle { showing.value = true }
         compose.onNodeWithTag("link_action_open_browser").performClick()
         val explicit = requireNotNull(appShadow.nextStartedActivity)
         assertEquals(Intent.ACTION_VIEW, explicit.action)
         assertEquals(url, explicit.dataString)
         assertEquals(browser, explicit.component)
+        compose.onNodeWithTag("link_action_open_browser").assertDoesNotExist()
 
         val otherBrowser = registerHandler("test.otherbrowser")
         packageShadow.setShouldShowActivityChooser(true)
