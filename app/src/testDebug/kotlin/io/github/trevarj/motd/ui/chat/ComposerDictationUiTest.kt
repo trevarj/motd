@@ -1,17 +1,27 @@
 package io.github.trevarj.motd.ui.chat
 
 import android.Manifest
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,9 +36,15 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.theme.MotdTheme
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,6 +65,135 @@ class ComposerDictationUiTest {
 
     @get:Rule
     val compose: ComposeContentTestRule = createComposeRule()
+
+    @Test
+    fun voiceSwitchKeepsCaptureUntilReleaseAndCannotStartAfterCancelOrBackground() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        val available = MutableStateFlow(true)
+        val state = MutableStateFlow<DictationState>(DictationState.Idle)
+        val foreground = mutableStateOf(true)
+        val recording = mutableStateOf<VoiceRecordingUi?>(null)
+        val draft = TextFieldValue("Keep this draft")
+        var released = CompletableDeferred<Unit>()
+        var starts = 0
+        var accepted = false
+        compose.setContent {
+            MotdTheme {
+                val scope = rememberCoroutineScope()
+                val projection =
+                    rememberDictationProjection(
+                        bufferId = 1L,
+                        dictation =
+                            ChatDictationUi(
+                                available = available,
+                                foreground = foreground.value,
+                                state = state,
+                                start = { state.value = DictationState.Listening("", "discard me") },
+                                stop = { error("Switch finished dictation") },
+                                cancel = { state.value = DictationState.Idle },
+                                consumeResult = {},
+                            ),
+                        value = draft,
+                        eligible = true,
+                        snackbar = remember { SnackbarHostState() },
+                        onSwitchToVoiceRecording = {
+                            val capture =
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                    withContext(NonCancellable) { released.await() }
+                                }
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                releaseDictationForVoice(state, capture) {
+                                    assertTrue(capture.isCompleted)
+                                    starts++
+                                    if (accepted) recording.value = VoiceRecordingUi(0, locked = true)
+                                }
+                            }
+                        },
+                        onCommit = { error("Switch committed dictation") },
+                    )
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Composer(
+                        value = draft,
+                        onValueChange = { error("Switch edited the draft") },
+                        onSend = { error("Switch sent the draft") },
+                        enabled = true,
+                        voiceEnabled = true,
+                        voiceInputMode = VoiceInputMode.DICTATION,
+                        voiceRecording = recording.value,
+                        showEmojiTool = false,
+                        showFormattingTools = false,
+                        dictation = projection.actions,
+                    )
+                }
+            }
+        }
+        val field = compose.onNodeWithTag("chat_composer_field")
+        val send = compose.onNodeWithTag("chat_composer_send")
+        val panel = compose.onNodeWithTag("voice_recording_panel")
+        val lock = compose.onNodeWithTag("composer_voice_lock")
+        val alternate = compose.onNodeWithTag("composer_voice_switch")
+
+        fun switch() {
+            released = CompletableDeferred()
+            compose.onNodeWithTag("chat_composer_voice").performSemanticsAction(SemanticsActions.OnClick)
+            val stop = compose.onNodeWithTag("composer_dictation_stop")
+            val grip = stop.fetchSemanticsNode().boundsInRoot
+            val raisedLock = lock.fetchSemanticsNode().boundsInRoot
+            val raisedSwitch = alternate.fetchSemanticsNode().boundsInRoot
+            alternate.performClick()
+            compose.mainClock.advanceTimeBy(320)
+            assertEquals(grip, stop.assertIsNotEnabled().fetchSemanticsNode().boundsInRoot)
+            lock.assertIsDisplayed().assertIsNotEnabled().assertHasNoClickAction()
+            alternate.assertIsDisplayed().assertIsNotEnabled().assertHasNoClickAction()
+            assertEquals(raisedLock, lock.fetchSemanticsNode().boundsInRoot)
+            assertEquals(raisedSwitch, alternate.fetchSemanticsNode().boundsInRoot)
+            compose.onNodeWithTag("composer_dictation_listening_hint").assertDoesNotExist()
+            compose.onNodeWithTag("composer_dictation_preview").assertDoesNotExist()
+            send.assertDoesNotExist()
+            panel.assertDoesNotExist()
+            compose.runOnIdle { assertTrue(state.value is DictationState.Releasing) }
+        }
+
+        fun release() {
+            compose.runOnIdle { released.complete(Unit) }
+            compose.waitForIdle()
+        }
+
+        try {
+            switch()
+            compose.onNodeWithTag("composer_voice_discard").performClick()
+            release()
+            field.assertTextEquals(draft.text)
+            assertEquals(0, starts)
+            switch()
+            compose.runOnIdle { foreground.value = false }
+            send.assertExists()
+            release()
+            assertEquals(0, starts)
+            compose.runOnIdle { foreground.value = true }
+            switch()
+            release()
+            assertEquals(1, starts)
+            field.assertTextEquals(draft.text)
+            panel.assertDoesNotExist()
+            accepted = true
+            switch()
+            compose.mainClock.autoAdvance = false
+            release()
+            compose.runOnIdle { Snapshot.sendApplyNotifications() }
+            compose.mainClock.advanceTimeBy(48)
+            panel.assertIsDisplayed()
+            send.assertDoesNotExist()
+            val first = alternate.assertIsDisplayed().captureToImage().asAndroidBitmap()
+            val raised = lock.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            compose.mainClock.advanceTimeBy(240)
+            assertTrue(first.sameAs(alternate.captureToImage().asAndroidBitmap()))
+            assertEquals(raised, lock.fetchSemanticsNode().boundsInRoot)
+            assertEquals(2, starts)
+        } finally {
+            released.complete(Unit)
+        }
+    }
 
     @Test
     fun partialWordsAreVisibleButOnlyFinishedTextChangesTheDraft() {
@@ -88,7 +233,8 @@ class ComposerDictationUiTest {
                         eligible = true,
                         snackbar = remember { SnackbarHostState() },
                         onSwitchToVoiceRecording = {
-                            assertEquals(DictationState.Idle, state.value)
+                            assertTrue(state.value is DictationState.Listening)
+                            state.value = DictationState.Idle
                             switches++
                         },
                         onCommit = {

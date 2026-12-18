@@ -48,7 +48,7 @@ internal fun ComposerMicGlyph(
         Canvas(Modifier.matchParentSize()) {
             val unit = size.minDimension / 52f
             val end = if (layoutDirection == LayoutDirection.Ltr) unit else -unit
-            val badge = center + Offset(17 * end, 16 * unit)
+            val badge = center + Offset(15 * end, 13 * unit)
             drawCircle(badgeBackground, 10 * unit, badge)
             drawCircle(ink, 10 * unit, badge, style = Stroke(unit))
             val weight = 1.4f * unit

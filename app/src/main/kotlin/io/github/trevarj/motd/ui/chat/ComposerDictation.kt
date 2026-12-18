@@ -142,8 +142,12 @@ internal fun rememberDictationProjection(
         }
     }
 
+    val releasing = displayedState is DictationState.Releasing
+    if (releasing && (!foreground || !modelAvailable || onSwitchToVoiceRecording == null)) {
+        LaunchedEffect(displayedState) { if (dictation.state.value === displayedState) cancel() }
+    }
     val listening = displayedState is DictationState.Listening
-    val finishing = displayedState is DictationState.Finishing || (displayedState is DictationState.Finished && anchor != null)
+    val finishing = releasing || displayedState is DictationState.Finishing || (displayedState is DictationState.Finished && anchor != null)
     val active = listening || finishing
     // Back belongs to the IME first; only a subsequent Back discards the session.
     BackHandler(enabled = active && !WindowInsets.isImeVisible, onBack = ::cancel)
@@ -182,13 +186,14 @@ internal fun rememberDictationProjection(
                 onCancel = ::cancel,
                 listening = listening,
                 finishing = finishing,
+                releasingForVoice = releasing,
                 provisionalText = provisionalText,
                 preview = preview,
                 onSwitchToVoice =
                     if (listening && modelAvailable && foreground && onSwitchToVoiceRecording != null) {
                         {
                             if (dictation.state.value is DictationState.Listening) {
-                                cancel()
+                                anchor = null
                                 onSwitchToVoiceRecording()
                             }
                         }

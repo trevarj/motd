@@ -24,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,11 +45,29 @@ sealed interface DictationState {
         val text: String,
     ) : DictationState
 
+    class Releasing internal constructor() : DictationState
+
     data class Finished(
         val text: String,
     ) : DictationState
 
     data object Failed : DictationState
+}
+
+@MainThread
+internal suspend fun releaseDictationForVoice(
+    state: MutableStateFlow<DictationState>,
+    capture: Job,
+    onReleased: () -> Unit,
+) {
+    val release = DictationState.Releasing()
+    state.value = release
+    try {
+        capture.cancelAndJoin()
+        if (state.value === release) onReleased()
+    } finally {
+        state.compareAndSet(release, DictationState.Idle)
+    }
 }
 
 @HiltViewModel
@@ -155,9 +174,16 @@ class DictationViewModel
             _state.value = DictationState.Idle
         }
 
+        internal val captureReleased: Boolean get() = captureJob?.isCompleted != false
+
         @MainThread
-        internal suspend fun awaitCaptureRelease() {
-            captureJob?.join()
+        internal suspend fun switchToVoice(start: () -> Unit) {
+            val capture = captureJob ?: return
+            if (_state.value !is DictationState.Listening) return
+            session = null
+            releaseDictationForVoice(_state, capture) {
+                if (visibility.onScreen.value) start()
+            }
         }
 
         @MainThread

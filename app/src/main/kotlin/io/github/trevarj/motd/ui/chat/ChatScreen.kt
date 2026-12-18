@@ -362,6 +362,7 @@ import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
 import io.github.trevarj.motd.ui.theme.readableTextButtonColors
 import io.github.trevarj.motd.ui.theme.spacingFor
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -677,10 +678,7 @@ internal fun ChatScreen(
                         PackageManager.PERMISSION_GRANTED
                 },
                 onStart = { locked ->
-                    when (dictationViewModel.state.value) {
-                        is DictationState.Listening, is DictationState.Finishing -> Unit
-                        else -> voiceViewModel.startRecording(locked)
-                    }
+                    if (dictationViewModel.captureReleased) voiceViewModel.startRecording(locked)
                 },
                 onDenied = voiceViewModel::recordingPermissionDenied,
             )
@@ -1055,9 +1053,10 @@ internal fun ChatScreen(
                 consumeResult = dictationViewModel::consumeResult,
                 lastVoiceInputMode = voiceInputMode,
                 onSwitchToVoiceRecording = {
-                    voiceSwitchScope.launch {
-                        dictationViewModel.awaitCaptureRelease()
-                        if (captureForeground && dictationViewModel.state.value == DictationState.Idle) startVoiceRecording(locked = true)
+                    voiceSwitchScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        dictationViewModel.switchToVoice {
+                            if (captureForeground) startVoiceRecording(locked = true)
+                        }
                     }
                 },
             ),
@@ -4405,7 +4404,7 @@ internal fun ChatContent(
                 val busy by remember(session) {
                     derivedStateOf {
                         when (session.value) {
-                            is DictationState.Listening, is DictationState.Finishing, is DictationState.Finished -> true
+                            is DictationState.Listening, is DictationState.Finishing, is DictationState.Releasing, is DictationState.Finished -> true
                             else -> false
                         }
                     }

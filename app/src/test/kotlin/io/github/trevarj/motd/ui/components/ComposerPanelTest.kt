@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import io.github.trevarj.motd.data.prefs.ComposerStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -81,6 +82,43 @@ class ComposerPanelTest {
         assertEquals(VoiceGestureTarget.SWITCH, corner.target(Offset(156f, -188f), true))
         assertEquals(VoiceGestureTarget.NONE, corner.target(Offset(156f, -188f), false))
         assertEquals(VoiceGestureTarget.LOCK, corner.target(Offset(0f, -188f), true))
+    }
+
+    @Test
+    fun `multiline dictation shortens its rise before the upper pad reaches the header`() {
+        val g = VoiceGestureGeometry(Density(1f), LayoutDirection.Ltr, span = 276, topSpace = 124, editorHeight = 100, toolsCenter = 36)
+        assertEquals(VoiceGestureTarget.SWITCH, g.target(Offset(-50f, -98f), canSwitch = true))
+        assertEquals(VoiceGestureTarget.SWITCH, g.target(Offset(-50f, -121f), canSwitch = true))
+        assertEquals(VoiceGestureTarget.NONE, g.target(Offset(-50f, -123f), canSwitch = true))
+    }
+
+    @Test
+    fun `short headroom seats complete targets beside the active grip in both directions`() {
+        for (style in ComposerStyle.entries) {
+            for (direction in LayoutDirection.entries) {
+                val g = VoiceGestureGeometry(Density(1f), direction, span = 135, topSpace = 72, style = style, editorHeight = 75, endGap = 83)
+                val start = if (direction == LayoutDirection.Ltr) -1f else 1f
+                for ((target, x) in listOf(
+                    VoiceGestureTarget.LOCK to -48f,
+                    VoiceGestureTarget.SWITCH to 48f,
+                    VoiceGestureTarget.CANCEL to 101f,
+                )) {
+                    assertEquals(target, g.target(Offset(x * start, 0f), canSwitch = true))
+                    assertEquals(target, g.target(Offset(x * start, -23f), canSwitch = true))
+                    assertEquals(VoiceGestureTarget.NONE, g.target(Offset(x * start, -25f), canSwitch = true))
+                }
+                assertEquals(VoiceGestureTarget.NONE, g.target(Offset(48f * start, 0f), canSwitch = true, progress = 0.25f))
+            }
+        }
+    }
+
+    @Test
+    fun `narrow dictation without tools keeps the switch active and moves discard out of its row`() {
+        val g = VoiceGestureGeometry(Density(1f), LayoutDirection.Ltr, span = 120, topSpace = 220, editorHeight = 70)
+        assertEquals(VoiceGestureTarget.SWITCH, g.target(Offset(-60f, -112f), canSwitch = true))
+        assertEquals(VoiceGestureTarget.NONE, g.target(Offset(-60f, -112f), canSwitch = false))
+        assertEquals(VoiceGestureTarget.CANCEL, g.target(Offset(-86f, 0f), canSwitch = true))
+        assertEquals(VoiceGestureTarget.NONE, g.target(Offset(-86f, -112f), canSwitch = true))
     }
 
     @Test

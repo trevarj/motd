@@ -200,6 +200,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
@@ -273,6 +274,7 @@ data class ComposerDictationActions(
     val provisionalText: String = "",
     val onSwitchToVoice: (() -> Unit)? = null,
     val preview: TextFieldValue? = null,
+    val releasingForVoice: Boolean = false,
 )
 
 private val ComposerDictationActions.active: Boolean
@@ -569,6 +571,9 @@ fun Composer(
     val gestures = remember { VoiceGestureHost() }
     val editorDensity = LocalDensity.current
     val direction = LocalLayoutDirection.current
+    val toolsRegion = LocalComposerToolsRegion.current
+    gestures.windowInsets = WindowInsets.safeDrawing
+    gestures.headerPadding = toolsRegion
     val motionEnabled = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor != 0f
     val dictating = dictation?.active == true
     val hold = gestures.hold?.takeIf { it.mode == VoiceInputMode.MESSAGE || (dictation?.listening == true && !dictation.finishing) }
@@ -581,6 +586,7 @@ fun Composer(
     }
     val pin =
         if (dictating || voiceRecording != null) {
+            val reveal = remember { hold?.reveal ?: voiceReveal(motionEnabled) }
             remember(dictating, voiceRecording?.amplitudes) {
                 val input = if (dictating) VoiceInputMode.DICTATION else VoiceInputMode.MESSAGE
                 // Hands-free activation and switch use the still-mounted mic before this frame
@@ -588,16 +594,16 @@ fun Composer(
                 val button = gestures.button
                 val initial =
                     if (hold == null && button != null && button.isAttached) {
-                        gestures.anchor(button, input, editorDensity, direction, composerStyle, motionEnabled)
+                        gestures.anchor(button, input, editorDensity, direction, composerStyle, reveal)
                     } else {
                         hold
                     }
-                mutableStateOf(initial)
+                VoiceDockPin(reveal, initial)
             }
         } else {
             null
         }
-    val dock = hold ?: pin?.value
+    val dock = hold ?: pin?.hold
     val frozen = dictating || hold != null || voiceRecording != null
     val latestDictation by rememberUpdatedState(dictation)
     val latestVoiceRecording by rememberUpdatedState(voiceRecording)
@@ -809,7 +815,6 @@ fun Composer(
     } else if (toolsOpen && !showToolsButton) {
         SideEffect { toolsOpen = false }
     }
-    val toolsRegion = LocalComposerToolsRegion.current
     val floatingTools = floatingPill && toolsSurfaceVisible && !frozen && enabled
     val toolsTarget = if (floatingTools) 1f else 0f
     val reveal =
@@ -1328,7 +1333,7 @@ fun Composer(
     val switchCapture: (() -> Unit)? =
         when (dock?.mode) {
             VoiceInputMode.MESSAGE -> dictation?.let { { it.onStart() } }
-            VoiceInputMode.DICTATION -> listening?.onSwitchToVoice?.takeIf { dock.geometry.switchFits }
+            VoiceInputMode.DICTATION -> listening?.onSwitchToVoice
             null -> null
         }
 
@@ -1812,7 +1817,7 @@ fun Composer(
                 recording = voiceRecording,
                 dictation = dictation,
                 held = hold != null,
-                canSwitch = switchCapture != null,
+                canSwitch = switchCapture != null || dictation?.releasingForVoice == true,
                 surface = composerFill,
                 ink = composerInk,
                 cursor = composerCursor,
@@ -1879,8 +1884,14 @@ fun Composer(
                     }
                     Column {
                         if (dictating) {
-                            // Reserve the shoulder above, never between the native editor and IME.
-                            Spacer(Modifier.height(DictationRise))
+                            if (dock?.geometry?.inline != true) {
+                                Spacer(
+                                    Modifier.layout { _, constraints ->
+                                        val room = (constraints.maxHeight - collapsedMinimumHeight.roundToPx()).coerceAtLeast(0)
+                                        layout(constraints.minWidth, constraints.constrainHeight(minOf(DictationRise.roundToPx(), room))) {}
+                                    },
+                                )
+                            }
                         } else if (!floatingPill && toolsSurfaceVisible) {
                             Tools(Modifier)
                         }
@@ -1908,12 +1919,20 @@ fun Composer(
                             verticalAlignment = Alignment.Bottom,
                         ) {
                             BoxWithConstraints(Modifier.weight(1f)) {
+                                val reserveLeading = dock?.geometry?.reserveLeading == true && leadingAction == null
+                                val extraActionWidth = ((dock?.geometry?.reserveTrailing ?: 0) - gestures.accessoryWidth).coerceAtLeast(0)
                                 // Reserve the secondary mic by capability, not the first keystroke.
                                 // A service grid and long nickname must still leave a usable caret line.
                                 val nicknameMaxWidth =
                                     if (selfNick != null) {
-                                        val trailing = primaryInset + ComposerActionSize + if (dictation == null) 0.dp else ComposerActionSize
-                                        val leading = if (showToolsButton) primaryInset + ComposerActionSize else 0.dp
+                                        val actions = if (dictation == null) ComposerActionSize else ComposerActionSize * 2
+                                        val trailing = primaryInset + actions + with(editorDensity) { extraActionWidth.toDp() }
+                                        val leading =
+                                            when {
+                                                showToolsButton -> primaryInset + ComposerActionSize
+                                                reserveLeading -> ComposerActionSize
+                                                else -> 0.dp
+                                            }
                                         minOf(92.dp, maxWidth * 0.30f, maxWidth - leading - trailing - 14.dp - 64.dp)
                                     } else {
                                         0.dp
@@ -1930,6 +1949,8 @@ fun Composer(
                                                 .align(Alignment.Bottom)
                                                 .padding(start = primaryInset, top = primaryVerticalInset, bottom = primaryVerticalInset),
                                         ) { ToolsButton() }
+                                    } else if (reserveLeading) {
+                                        Spacer(Modifier.width(ComposerActionSize))
                                     }
                                     if (showNick && selfNick != null) {
                                         Box(
@@ -2043,7 +2064,7 @@ fun Composer(
                                             expandedHeight = expandedHeight,
                                             backgroundColor = composerFill,
                                             contentColor = composerInk,
-                                            cursorColor = composerCursor,
+                                            cursorColor = if (dictation?.releasingForVoice == true) Color.Unspecified else composerCursor,
                                             caretTrail = caretTrail,
                                             onColor = {
                                                 selectedRange()?.let { openColorSheet(editorDocument, it) }
@@ -2074,6 +2095,7 @@ fun Composer(
                                     }
 
                                     val actionBand = Modifier.align(Alignment.Bottom).padding(vertical = primaryVerticalInset)
+                                    if (extraActionWidth > 0) Spacer(Modifier.width(with(editorDensity) { extraActionWidth.toDp() }))
                                     // Keep the native wrapping width while inline accessories are hidden during dictation.
                                     val accessories =
                                         if (dictating) {
