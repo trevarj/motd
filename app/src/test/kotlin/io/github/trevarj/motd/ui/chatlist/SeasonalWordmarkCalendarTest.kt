@@ -18,13 +18,16 @@ class SeasonalWordmarkCalendarTest {
     }
 
     @Test
-    fun christmasIsDecember20Through26() {
+    fun christmasIsDecember15Through26WithoutARegionalExtension() {
+        val christmas = SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS)
         for (year in listOf(2026, 2027)) {
-            assertNull(seasonalWordmark(LocalDate.of(year, 12, 19)))
-            for (day in 20..26) {
-                assertEquals(SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS), seasonalWordmark(LocalDate.of(year, 12, day)))
+            for (country in listOf(null, "US", "JP")) {
+                assertNull(country, seasonalWordmark(LocalDate.of(year, 12, 14), country))
+                for (day in 15..26) {
+                    assertEquals(country, christmas, seasonalWordmark(LocalDate.of(year, 12, day), country))
+                }
+                assertNull(country, seasonalWordmark(LocalDate.of(year, 12, 27), country))
             }
-            assertNull(seasonalWordmark(LocalDate.of(year, 12, 27)))
         }
     }
 
@@ -45,14 +48,15 @@ class SeasonalWordmarkCalendarTest {
         for (year in listOf(2027, 2028)) {
             val newYear = SeasonalWordmark(SeasonalWordmarkKind.NEW_YEAR, year, showChristmasHat = true)
             for (country in countries) {
-                assertNull(country, seasonalWordmark(LocalDate.of(year - 1, 12, 19), country))
-                for (day in 20..30) {
-                    assertEquals(country, SeasonalWordmarkKind.CHRISTMAS, seasonalWordmark(LocalDate.of(year - 1, 12, day), country)?.kind)
+                val christmas = SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS)
+                assertNull(country, seasonalWordmark(LocalDate.of(year - 1, 12, 14), country))
+                for (day in 15..30) {
+                    assertEquals(country, christmas, seasonalWordmark(LocalDate.of(year - 1, 12, day), country))
                 }
                 assertEquals(country, newYear, seasonalWordmark(LocalDate.of(year - 1, 12, 31), country))
                 assertEquals(country, newYear, seasonalWordmark(LocalDate.of(year, 1, 1), country))
                 for (day in 2..8) {
-                    assertEquals(country, SeasonalWordmarkKind.CHRISTMAS, seasonalWordmark(LocalDate.of(year, 1, day), country)?.kind)
+                    assertEquals(country, christmas, seasonalWordmark(LocalDate.of(year, 1, day), country))
                 }
                 assertNull(country, seasonalWordmark(LocalDate.of(year, 1, 9), country))
             }

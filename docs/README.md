@@ -155,15 +155,16 @@ Mentions refreshes load newer and older rows around the reader together in one b
 window, rather than dropping newer rows and then loading them back page by page.
 
 The main chat-list wordmark has holiday artwork every year: a bat on October 30–31,
-a Santa hat on December 20–26, and a sparkler on December 31–January 1. Tap the
+a Santa hat on December 15–26, and a sparkler on December 31–January 1. Tap the
 wordmark to make the bat fly, shake snow across the toolbar, or reveal the incoming year.
 In Belarus, Bulgaria, Cyprus, Georgia, Greece, Moldova, Montenegro, North Macedonia,
-Romania, Russia, Serbia, and Ukraine, a tappable three-bar cross replaces the `t`
-from Orthodox Easter Sunday through Bright Saturday. Dates follow the device's
-local calendar. In those regions and in Armenia, Azerbaijan, Kazakhstan, Kyrgyzstan,
-Tajikistan, Turkmenistan, and Uzbekistan, the Santa hat stays from December 20
-through January 8, including alongside the New Year sparkler. Regional eligibility
-uses the Android system locale's region, not location permissions.
+Romania, Russia, Serbia, and Ukraine, a three-bar cross replaces the `t`
+from Orthodox Easter Sunday through Bright Saturday. Tap to reveal a red egg.
+In those regions and in Armenia, Azerbaijan, Kazakhstan, Kyrgyzstan, Tajikistan,
+Turkmenistan, and Uzbekistan, the Santa hat stays from December 15 through
+January 8, including alongside the New Year sparkler. Dates follow the device's
+local calendar. Regional eligibility uses the Android system locale's region,
+not location permissions.
 With system animations off, tapping shows a still effect.
 Turn all of these off in **Settings → Appearance → Chat List → Seasonal Easter eggs**.
 

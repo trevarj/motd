@@ -1,0 +1,164 @@
+import os
+import subprocess
+import tempfile
+from functools import lru_cache
+from math import ceil, sin, pi
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageFont
+
+from plates import PLATES
+
+SOURCE = Path(__file__).resolve().parent
+OUT = SOURCE.parents[2] / 'build' / 'motion-studies' / 'seasonal'
+SHOTS = {
+    'bat': ('Halloween', 58, [0, 6, 14, 32, 46, 57]),
+    'hat': ('Christmas', 99, [0, 6, 16, 29, 47, 98]),
+    'sparkler': ('New Year', 109, [0, 14, 25, 45, 70, 108]),
+    'pascha': ('Pascha', 75, [0, 10, 18, 30, 52, 74]),
+}
+
+
+def export(frames, out):
+    sheets = {}
+    for shot, (_, _, w, h, scale, count, cols) in PLATES.items():
+        width, height = w*scale, h*scale
+        atlas = Image.new('RGBA', (width*cols, height*ceil(count/cols)))
+        for f in range(count):
+            with Image.open(frames/f'{shot}-{f}.png') as src:
+                left, top, right, bottom = src.getbbox()
+                if min(left, top, src.width-right, src.height-bottom) < 1:
+                    raise ValueError(f'Clipped {shot} frame {f}: {left, top, right, bottom}')
+                tile = src.resize((width, height), Image.Resampling.LANCZOS)
+                atlas.paste(tile, (f%cols*width, f//cols*height))
+        path = out/f'seasonal_{shot}.webp'
+        atlas.putalpha(atlas.getchannel('A').point(lambda a: min(255, round(a/8)*8)))
+        atlas.save(path, quality=85, method=5)
+        print(shot, path.stat().st_size, 'bytes;', atlas.width*atlas.height*4, 'decoded')
+        with Image.open(path) as src:
+            sheets[shot] = src.convert('RGBA')
+    return sheets
+
+
+@lru_cache(maxsize=12)
+def font(size, bold=False):
+    file = 'DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf'
+    return ImageFont.truetype(str(Path(os.environ['MOTD_MOTION_FONT_DIR'])/file), size)
+
+
+def snow(index, width, ax, ay, unit):
+    ms = index*1000/60
+    for i, spread in enumerate((67, 25, 47, 12)):
+        t = (ms-209-i*39)/(1170-i*53)
+        if 0 < t < 1:
+            x = ax+18*unit+spread*(2*t-t*t)
+            y = ay-9*unit+(65-ay+9*unit)*t*t-(10, 0, 6, -6)[i]*sin(pi*t)
+            yield x, y, .95-.08*i, t, i
+    for i in range(15):
+        t = (ms-258-(i*143)%345)/(892+(i*83)%187)
+        if 0 < t < 1:
+            x = (i+.5)*width/15+(8 if i%2 else -8)*sin(2*pi*t)
+            yield x, 72*t-4, .49+.11*(i%4), t, i
+
+
+def toolbar(sheets, shot, frame, scale, light, compact=False, paired=False):
+    base, ink = ('#f7fafb', '#182125') if light else ('#10191c', '#f6f9fa')
+    image = Image.new('RGB', (360*scale, 64*scale), base)
+    draw = ImageDraw.Draw(image)
+    fs = 16 if compact else 22
+    title = font(scale*fs, True)
+    baseline = 26 if compact else 40
+    width = title.getlength('motd')/scale
+    anchor = 56+width-.09*fs, baseline-fs*.72
+    unit = .833 if compact or shot == 'hat' else .95
+    if compact:
+        unit = min(unit, (baseline-8-.72*fs+7)/22)
+    def tile(name, index, xy, sx, sy, opacity=1, angle=0):
+        left, bottom, w, h, res, count, cols = PLATES[name]
+        if index >= count-1:
+            index = 0
+        x, y = index%cols*w*res, index//cols*h*res
+        cel = sheets[name].crop((x, y, x+w*res, y+h*res))
+        if light:
+            color = '#3a6074' if name == 'crystal' else '#d3d5d5'
+            cel = ImageChops.multiply(cel, Image.new('RGBA', cel.size, color))
+        if opacity < 1:
+            cel.putalpha(cel.getchannel('A').point(lambda a: a*opacity))
+        if angle:
+            cel = cel.rotate(angle, resample=Image.Resampling.BICUBIC)
+        cel = cel.resize((round(w*sx*scale), round(h*sy*scale)), Image.Resampling.LANCZOS)
+        image.paste(cel, (round((xy[0]+left*sx)*scale), round((xy[1]-(bottom+h)*sy)*scale)), cel)
+    if shot == 'hat':
+        for x, y, size, t, i in snow(frame, 360, *anchor, unit):
+            tile('crystal', 0, (x, y), size, size, min(8*t, .88, 4*(1-t)), (78 if i%2 else -62)*t)
+    for y in (26, 32, 38):
+        draw.line((16*scale, y*scale, 34*scale, y*scale), ink, 2*scale)
+        draw.ellipse((333*scale, (y-1.6)*scale, 336*scale, (y+1.6)*scale), ink)
+    draw.ellipse((279*scale, 22*scale, 295*scale, 38*scale), outline=ink, width=2*scale)
+    draw.line((293*scale, 36*scale, 300*scale, 43*scale), ink, 2*scale)
+    if compact:
+        draw.text((56*scale, 48*scale), 'Syncing 75%', font=font(12*scale), fill=ink, anchor='ls')
+    if shot == 'pascha':
+        draw.text((56*scale, baseline*scale), 'mo', font=title, fill=ink, anchor='ls')
+        draw.text((56*scale+title.getlength('mot'), baseline*scale), 'd', font=title, fill=ink, anchor='ls')
+        letter = title.getlength('t')/scale
+        tile(shot, frame, (56+title.getlength('mo')/scale+letter/2, baseline), min(.44*fs, letter+.06*fs)/11, fs*.86/22)
+    else:
+        draw.text((56*scale, baseline*scale), 'motd', font=title, fill=ink, anchor='ls')
+        if paired:
+            tile('hat', 0, anchor, unit, unit)
+        origin = anchor[0]+(28*unit if paired else 0), anchor[1]
+        tile(shot, frame, origin, unit, unit)
+    if shot == 'sparkler':
+        ms = frame*1000/60
+        opacity = max(0, min((ms-468)/216, (1800-ms)/216, 1))
+        color = '#824410' if light else '#ffd386'
+        layer = image.copy()
+        ImageDraw.Draw(layer).text(((56+width+(18*unit if paired else 8))*scale, (baseline-.32*fs)*scale), '2027', fill=color, font=font(12*scale, True), anchor='lm')
+        image = Image.blend(image, layer, opacity)
+    return image
+
+
+def proof(sheets, out):
+    cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1080x620', '-r', '60', '-i', '-',
+           '-c:v', 'libx264', '-threads', '4', '-crf', '13', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(out/'study.mp4')]
+    captures = []
+    tick = 0
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as encoder:
+        for shot, (name, count, poses) in SHOTS.items():
+            for i in range(count):
+                image = Image.new('RGB', (1080, 620), '#0b1114')
+                d = ImageDraw.Draw(image)
+                d.text((24, 34), name, '#94d4df', font=font(28, True), anchor='lm')
+                d.text((1056, 34), f'Blender   /   Synthetic toolbar   /   360 dp   /   {round(i*1000/60):4} ms', '#bdd0d3', font=font(19), anchor='rm')
+                image.paste(toolbar(sheets, shot, i, 3, False), (0, 68))
+                for panel in (0, 1):
+                    compact = panel == 1
+                    paired = compact and shot == 'sparkler'
+                    title = 'Compact + hat' if paired else 'Compact' if compact else 'Regular'
+                    d.text((24+540*panel, 292), title+'   /   detail', '#bdd0d3', font=font(19), anchor='lm')
+                    bar = toolbar(sheets, shot, i, 4, compact, compact, paired)
+                    x = 50*4
+                    image.paste(bar.crop((x, 0, x+540, 256)), (540*panel, 332))
+                if i in poses:
+                    captures.append(tick)
+                repeat = 24 if not i or i == count-1 else 1
+                pixels = image.tobytes()
+                for _ in range(repeat):
+                    encoder.stdin.write(pixels)
+                tick += repeat
+        encoder.stdin.close()
+        if encoder.wait():
+            raise RuntimeError('Cannot encode seasonal study')
+    select = '+'.join(f'eq(n\\,{n})' for n in captures)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(out/'study.mp4'), '-vf',
+                    f'select={select},crop=540:300:0:320,scale=240:-1:flags=lanczos,tile=6x4:padding=4',
+                    '-frames:v', '1', str(out/'strip.png')], check=True)
+
+
+if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=OUT) as frames:
+        subprocess.run(['blender', '--background', '--factory-startup', '--disable-autoexec', '--offline-mode',
+                        '--threads', '4', '--python-exit-code', '1', '--python', str(SOURCE/'scene.py'), '--', frames, '20'], check=True)
+        proof(export(Path(frames), OUT), OUT)

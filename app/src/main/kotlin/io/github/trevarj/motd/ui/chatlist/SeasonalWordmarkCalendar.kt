@@ -45,7 +45,7 @@ internal fun seasonalWordmark(
         date.month == Month.OCTOBER && day in 30..31 -> SeasonalWordmark(SeasonalWordmarkKind.HALLOWEEN)
         date.month == Month.DECEMBER && day == 31 -> SeasonalWordmark(SeasonalWordmarkKind.NEW_YEAR, date.year + 1, showChristmasHat = extended)
         date.month == Month.JANUARY && day == 1 -> SeasonalWordmark(SeasonalWordmarkKind.NEW_YEAR, date.year, showChristmasHat = extended)
-        date.month == Month.DECEMBER && day in 20..(if (extended) 30 else 26) -> SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS)
+        date.month == Month.DECEMBER && day in 15..(if (extended) 30 else 26) -> SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS)
         date.month == Month.JANUARY && day in 2..8 && extended -> SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS)
         country in orthodoxEasterCountries && isOrthodoxEasterWeek(date) -> SeasonalWordmark(SeasonalWordmarkKind.ORTHODOX_EASTER)
         else -> null

@@ -1,78 +1,82 @@
 package io.github.trevarj.motd.ui.chatlist
 
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.vector.PathNode
-import androidx.compose.ui.graphics.vector.PathParser
+import androidx.annotation.DrawableRes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import io.github.trevarj.motd.R
+import kotlin.math.roundToInt
 
-internal fun seasonalPath(data: String): Path = PathParser().parsePathString(data).toPath()
-
-internal class SeasonalPathMorph(
-    vararg poses: String,
+internal enum class SeasonalPlate(
+    @DrawableRes val sheet: Int,
+    val columns: Int,
+    val frames: Int,
+    val still: Int,
+    val origin: IntOffset,
+    val size: IntSize,
 ) {
-    private val nodes: List<List<PathNode>>
-    private val exact: List<Path>
-    private val scratch = Path()
+    BAT(R.drawable.seasonal_bat, 8, 58, 32, IntOffset(-20, -22), IntSize(66, 26)),
+    HAT(R.drawable.seasonal_hat, 7, 42, 16, IntOffset(-12, -22), IntSize(36, 28)),
+    SPARKLER(R.drawable.seasonal_sparkler, 8, 96, 50, IntOffset(-8, -22), IntSize(48, 26)),
+    PASCHA(R.drawable.seasonal_pascha, 15, 75, 30, IntOffset(-7, -24), IntSize(14, 26)),
+}
 
-    init {
-        val parsed = poses.map { PathParser().parsePathString(it) }
-        nodes = parsed.map { it.toNodes() }
-        exact = parsed.map { it.toPath() }
+@Composable
+internal fun rememberSeasonalArt(plate: SeasonalPlate): SeasonalWordmarkArt {
+    val image = ImageBitmap.imageResource(plate.sheet)
+    val colors = MaterialTheme.colorScheme
+    return remember(image, plate, colors) {
+        val dark = colors.surface.luminance() < 0.36f
+        val filter = if (dark) null else ColorFilter.tint(lerp(Color.White, colors.onSurface, 0.2f), BlendMode.Modulate)
+        SeasonalWordmarkArt(image, plate, filter)
     }
+}
 
-    fun path(
-        from: Int,
-        to: Int = from,
-        fraction: Float = 0f,
-    ): Path {
-        if (from == to || fraction <= 0f) return exact[from]
-        if (fraction >= 1f) return exact[to]
-        val start = nodes[from]
-        val end = nodes[to]
+internal class SeasonalWordmarkArt(
+    private val image: ImageBitmap,
+    private val plate: SeasonalPlate,
+    private val filter: ColorFilter?,
+) {
+    private val rows = (plate.frames + plate.columns - 1) / plate.columns
+    private val cell = IntSize(image.width / plate.columns, image.height / rows)
 
-        fun mix(
-            a: Float,
-            b: Float,
-        ) = a + (b - a) * fraction
-
-        scratch.rewind()
-        for (i in start.indices) {
-            val a = start[i]
-            val b = end[i]
-            when (a) {
-                is PathNode.MoveTo -> {
-                    b as PathNode.MoveTo
-                    scratch.moveTo(mix(a.x, b.x), mix(a.y, b.y))
-                }
-
-                is PathNode.LineTo -> {
-                    b as PathNode.LineTo
-                    scratch.lineTo(mix(a.x, b.x), mix(a.y, b.y))
-                }
-
-                is PathNode.RelativeLineTo -> {
-                    b as PathNode.RelativeLineTo
-                    scratch.relativeLineTo(mix(a.dx, b.dx), mix(a.dy, b.dy))
-                }
-
-                is PathNode.QuadTo -> {
-                    b as PathNode.QuadTo
-                    scratch.quadraticTo(mix(a.x1, b.x1), mix(a.y1, b.y1), mix(a.x2, b.x2), mix(a.y2, b.y2))
-                }
-
-                is PathNode.CurveTo -> {
-                    b as PathNode.CurveTo
-                    scratch.cubicTo(mix(a.x1, b.x1), mix(a.y1, b.y1), mix(a.x2, b.x2), mix(a.y2, b.y2), mix(a.x3, b.x3), mix(a.y3, b.y3))
-                }
-
-                PathNode.Close -> {
-                    scratch.close()
-                }
-
-                else -> {
-                    error("Unsupported seasonal path command: $a")
-                }
+    fun draw(
+        scope: DrawScope,
+        anchor: Offset,
+        unit: Float,
+        elapsedMillis: Float?,
+        verticalUnit: Float = unit,
+    ) {
+        val frame =
+            when {
+                elapsedMillis == null -> 0
+                elapsedMillis.isInfinite() -> plate.still
+                else -> (elapsedMillis * .06f).roundToInt().let { if (it >= plate.frames - 1) 0 else it }
             }
+        scope.withTransform({
+            translate(anchor.x, anchor.y)
+            scale(unit, verticalUnit, Offset.Zero)
+        }) {
+            drawImage(
+                image = image,
+                srcOffset = IntOffset(frame % plate.columns * cell.width, frame / plate.columns * cell.height),
+                srcSize = cell,
+                dstOffset = plate.origin,
+                dstSize = plate.size,
+                colorFilter = filter,
+            )
         }
-        return scratch
     }
 }

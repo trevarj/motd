@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -22,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.ui.chatlist.SeasonalChatListTitle
 import io.github.trevarj.motd.ui.chatlist.SeasonalWordmark
 import io.github.trevarj.motd.ui.chatlist.SeasonalWordmarkKind
+import io.github.trevarj.motd.ui.chatlist.rememberSeasonalWordmarkPlayback
+import io.github.trevarj.motd.ui.chatlist.seasonalToolbarSnow
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import org.junit.Assert.assertFalse
@@ -55,28 +58,45 @@ class MotionDurationScaleTest {
     }
 
     @Test
-    fun seasonalBatShowsOneStillPoseUnderReducedMotion() {
+    fun seasonalTapsShowOneStillPoseUnderReducedMotion() {
+        val holidays =
+            listOf(
+                SeasonalWordmark(SeasonalWordmarkKind.HALLOWEEN),
+                SeasonalWordmark(SeasonalWordmarkKind.CHRISTMAS),
+                SeasonalWordmark(SeasonalWordmarkKind.NEW_YEAR, year = 2027, showChristmasHat = true),
+                SeasonalWordmark(SeasonalWordmarkKind.ORTHODOX_EASTER),
+            )
+        val season = mutableStateOf(holidays.first())
         compose.setContent {
             MotdTheme(dynamicColor = false) {
-                Box(Modifier.testTag("seasonal_test_bar").padding(top = 28.dp)) {
-                    SeasonalChatListTitle(SeasonalWordmark(SeasonalWordmarkKind.HALLOWEEN), showStatus = false)
+                val current = season.value
+                val playback = rememberSeasonalWordmarkPlayback(current)
+                val snow = if (current.kind == SeasonalWordmarkKind.CHRISTMAS) Modifier.seasonalToolbarSnow(playback, 0f) else Modifier
+                Box(Modifier.testTag("seasonal_test_bar").then(snow).padding(top = 28.dp)) {
+                    SeasonalChatListTitle(current, showStatus = false, playback = playback)
                 }
             }
         }
-        compose.mainClock.autoAdvance = false
         val action = compose.onNodeWithTag("chatlist_seasonal_action")
 
         fun pixels() = compose.onNodeWithTag("seasonal_test_bar").captureToImage().asAndroidBitmap()
 
-        val idle = pixels()
-        action.performClick()
-        compose.mainClock.advanceTimeBy(128)
-        val still = pixels()
-        assertFalse(idle.sameAs(still))
-        compose.mainClock.advanceTimeBy(250)
-        assertTrue(still.sameAs(pixels()))
-        compose.mainClock.advanceTimeBy(950)
-        assertTrue(idle.sameAs(pixels()))
+        for (holiday in holidays) {
+            compose.runOnIdle { season.value = holiday }
+            compose.waitForIdle()
+            compose.mainClock.autoAdvance = false
+            val idle = pixels()
+            action.performClick()
+            compose.mainClock.advanceTimeBy(128)
+            val still = pixels()
+            assertFalse("$holiday must respond to a tap", idle.sameAs(still))
+            compose.mainClock.advanceTimeBy(400)
+            assertTrue("$holiday must not advance", still.sameAs(pixels()))
+            action.performClick()
+            compose.mainClock.advanceTimeBy(if (holiday.year == null) 530 else 1_800)
+            assertTrue("$holiday must settle without restarting", idle.sameAs(pixels()))
+            compose.mainClock.autoAdvance = true
+        }
     }
 
     @Composable

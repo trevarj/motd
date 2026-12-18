@@ -120,7 +120,7 @@ internal fun Modifier.seasonalToolbarSnow(
     playback: SeasonalWordmarkPlayback,
     statusInsetPx: Float,
 ): Modifier {
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.36f
+    val snow = rememberSeasonalSnow()
     var origin by remember { mutableStateOf(Offset.Unspecified) }
     return onGloballyPositioned { origin = it.positionInRoot() }
         .drawWithContent {
@@ -129,7 +129,7 @@ internal fun Modifier.seasonalToolbarSnow(
             if (time != null && origin.isSpecified && anchor.isSpecified && size.height > statusInsetPx) {
                 inset(left = 0f, top = statusInsetPx, right = 0f, bottom = 0f) {
                     clipRect {
-                        drawSeasonalSnow(anchor - origin - Offset(0f, statusInsetPx), time, dark)
+                        snow.draw(this, anchor - origin - Offset(0f, statusInsetPx), time)
                     }
                 }
             }
@@ -213,15 +213,22 @@ internal fun SeasonalChatListTitle(
                         )
                     }
                 }
-            val hat = if (season.showChristmasHat) remember { SeasonalChristmasArt() } else null
-            val bat = if (season.kind == SeasonalWordmarkKind.HALLOWEEN) remember { SeasonalHalloweenArt() } else null
-            val sparkler = if (season.kind == SeasonalWordmarkKind.NEW_YEAR) remember { SeasonalNewYearArt() } else null
-            val cross = if (pascha) remember { SeasonalPaschaArt() } else null
+            val art =
+                rememberSeasonalArt(
+                    when (season.kind) {
+                        SeasonalWordmarkKind.HALLOWEEN -> SeasonalPlate.BAT
+                        SeasonalWordmarkKind.CHRISTMAS -> SeasonalPlate.HAT
+                        SeasonalWordmarkKind.NEW_YEAR -> SeasonalPlate.SPARKLER
+                        SeasonalWordmarkKind.ORTHODOX_EASTER -> SeasonalPlate.PASCHA
+                    },
+                )
+            val pairedHat = if (season.kind == SeasonalWordmarkKind.NEW_YEAR && season.showChristmasHat) rememberSeasonalArt(SeasonalPlate.HAT) else null
             val position =
                 if (season.kind == SeasonalWordmarkKind.CHRISTMAS) {
                     Modifier.onGloballyPositioned { coordinates ->
                         val wordLeft = if (rtl) coordinates.size.width - layout.size.width else 0
-                        playback.snowAnchorInRoot = coordinates.positionInRoot() + Offset(wordLeft + letterX, capTop)
+                        val pomX = wordLeft + letterX + (if (rtl) -18f else 18f) * artUnit
+                        playback.snowAnchorInRoot = coordinates.positionInRoot() + Offset(pomX, capTop - 9f * artUnit)
                     }
                 } else {
                     Modifier
@@ -240,21 +247,21 @@ internal fun SeasonalChatListTitle(
                     val wordLeft = if (rtl) size.width - layout.size.width else 0f
                     val anchor = Offset(wordLeft + letterX, capTop)
                     val time = playback.elapsed()
-                    if (cross != null) {
+                    if (pascha) {
                         val width = minOf(fontPx * 0.44f, letter.width + fontPx * 0.06f)
-                        val height = fontPx * 0.86f
-                        val topLeft = Offset(wordLeft + letter.center.x - width / 2f, layout.firstBaseline - height)
-                        cross.draw(this, topLeft, width, height, time, dark)
+                        val crossBase = Offset(wordLeft + letter.center.x, layout.firstBaseline)
+                        art.draw(this, crossBase, width / 11f, time, verticalUnit = fontPx * 0.86f / 22f)
                     } else {
                         scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f, pivot = anchor) {
-                            bat?.draw(this, anchor, artUnit, time, dark)
-                            sparkler?.draw(this, anchor + Offset(sparklerOffset * artUnit, 0f), artUnit, time, dark)
-                            hat?.drawHat(this, anchor, artUnit, time.takeIf { sparkler == null })
+                            pairedHat?.draw(this, anchor, artUnit, null)
+                            val origin = if (pairedHat == null) anchor else anchor + Offset(sparklerOffset * artUnit, 0f)
+                            art.draw(this, origin, artUnit, time)
                         }
                     }
                     if (yearFits && time != null && time >= 468f) {
                         val opacity = if (time.isInfinite()) 1f else minOf((time - 468f) / 216f, (1800f - time) / 216f, 1f).coerceAtLeast(0f)
-                        val yearX = if (rtl) wordLeft - yearGap.toPx() - yearLayout.size.width else layout.size.width + yearGap.toPx()
+                        val gap = if (pairedHat == null) yearGap.toPx() else maxOf(yearGap.toPx(), 18f * artUnit).coerceAtMost(size.width - layout.size.width - yearLayout.size.width)
+                        val yearX = if (rtl) wordLeft - gap - yearLayout.size.width else layout.size.width + gap
                         val y = (layout.getLineTop(0) + layout.getLineBottom(0) - yearLayout.size.height) / 2f
                         drawText(yearLayout, color = yearColor, alpha = opacity, topLeft = Offset(yearX, y))
                     }

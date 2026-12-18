@@ -434,7 +434,7 @@ class ChatListTitleConnectivityUiTest {
 
     @Test
     fun seasonalWordmarkPlaysInPlaceAndLeavesContextualTitlesAlone() {
-        val date = mutableStateOf(LocalDate.of(2026, 12, 30))
+        val date = mutableStateOf(LocalDate.of(2026, 12, 14))
         val country = mutableStateOf("US")
         val network = NetworkEntity(id = 1, name = "Libera", role = NetworkRole.DIRECT, host = "irc.test", port = 6697, nick = "me", username = "me", realname = "Me")
         val row = ChatListRow(bufferId = 7, networkId = 1, networkName = "Libera", displayName = "#kotlin", type = BufferType.CHANNEL, pinned = false, muted = false, lastMessageText = "hi", lastMessageSender = "alice", lastMessageTime = 1, unreadCount = 0, mentionCount = 0)
@@ -494,7 +494,7 @@ class ChatListTitleConnectivityUiTest {
         subtitle.assertTextEquals(resources.getString(R.string.chatlist_sync_progress, 75))
         val ordinaryGeometry = geometry()
 
-        compose.runOnIdle { date.value = LocalDate.of(2026, 12, 24) }
+        compose.runOnIdle { date.value = LocalDate.of(2026, 12, 15) }
         action.assertIsDisplayed()
         compose.mainClock.autoAdvance = false
         val dryBar = toolbar.captureToImage().asAndroidBitmap()
@@ -634,11 +634,25 @@ class ChatListTitleConnectivityUiTest {
         val resting = toolbarPixels()
         assertFalse("The Easter title must visibly replace the t", ordinary.sameAs(resting))
 
+        fun redInk(): Int {
+            val pixels = title.captureToImage().asAndroidBitmap()
+            return (0 until pixels.width).sumOf { x ->
+                (0 until pixels.height).count { y ->
+                    val pixel = pixels.getPixel(x, y)
+                    Color.red(pixel) - Color.green(pixel) > 65 && Color.blue(pixel) > Color.green(pixel)
+                }
+            }
+        }
+
+        val restingRed = redInk()
         compose.mainClock.autoAdvance = false
         action.performTouchInput { click() }
         compose.mainClock.advanceTimeBy(256)
         assertFalse("Tapping must light the cross", resting.sameAs(toolbarPixels()))
-        compose.mainClock.advanceTimeBy(1_300)
+        compose.mainClock.advanceTimeBy(240)
+        assertTrue("The gold cross must reveal the red egg", redInk() > restingRed)
+        assertEquals("The reveal must stay in the original t slot", originalBounds, titleBounds())
+        compose.mainClock.advanceTimeBy(1_060)
         assertTrue("The cross must settle at its original appearance", resting.sameAs(toolbarPixels()))
         compose.mainClock.autoAdvance = true
 
