@@ -97,6 +97,9 @@ import android.provider.Settings as AndroidSettings
 private const val SHARE_CATEGORY = "io.github.trevarj.motd.category.SHARE_CHAT"
 private const val NOTIFICATION_CATEGORY = ShortcutInfo.SHORTCUT_CATEGORY_CONVERSATION
 
+@RequiresApi(Build.VERSION_CODES.S)
+internal fun NotificationManager.areAppBubblesEnabled(): Boolean = areBubblesEnabled() && bubblePreference != NotificationManager.BUBBLE_PREFERENCE_NONE
+
 internal fun canBubbleConversation(
     room: RoomEntity?,
     network: NetworkEntity?,
@@ -587,9 +590,7 @@ class MotdNotifications
                 return false
             }
             val nativeManager = context.getSystemService(NotificationManager::class.java) ?: return false
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                (!nativeManager.areBubblesEnabled() || nativeManager.bubblePreference == NotificationManager.BUBBLE_PREFERENCE_NONE)
-            ) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !nativeManager.areAppBubblesEnabled()) {
                 return false
             }
             while (true) {

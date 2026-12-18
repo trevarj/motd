@@ -2,6 +2,7 @@ package io.github.trevarj.motd.ui.chat
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
@@ -291,6 +292,7 @@ import io.github.trevarj.motd.service.HistorySyncStatus
 import io.github.trevarj.motd.service.NotificationMode
 import io.github.trevarj.motd.service.PresenceKey
 import io.github.trevarj.motd.service.ServiceMenu
+import io.github.trevarj.motd.service.areAppBubblesEnabled
 import io.github.trevarj.motd.service.newOutgoingLabel
 import io.github.trevarj.motd.ui.ai.AiCustomStylesSheet
 import io.github.trevarj.motd.ui.ai.AiTextSheet
@@ -461,6 +463,25 @@ internal fun dismissKeyboardBeforeNavigating(
     clearFocus()
     hideKeyboard()
     onBack()
+}
+
+@Composable
+private fun OpenBubbleMenuItem(onClick: () -> Unit) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    val context = LocalContext.current
+    var allowed by remember(context) { mutableStateOf(false) }
+    LifecycleResumeEffect(context) {
+        allowed = context.getSystemService(NotificationManager::class.java)?.areAppBubblesEnabled() == true
+        onPauseOrDispose { allowed = false }
+    }
+    if (allowed) {
+        DropdownMenuItem(
+            modifier = Modifier.testTag("chat_open_as_bubble"),
+            text = { Text(stringResource(R.string.chat_open_as_bubble)) },
+            leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
+            onClick = onClick,
+        )
+    }
 }
 
 private class ChatServices(
@@ -4410,18 +4431,13 @@ internal fun ChatContent(
                         },
                     )
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && onOpenAsBubble != null &&
-                    buffer != null && buffer.type != BufferType.SERVER && !buffer.archived && !buffer.dismissed && buffer.pendingCloseAt == null
+                if (onOpenAsBubble != null && buffer != null && buffer.type != BufferType.SERVER &&
+                    !buffer.archived && !buffer.dismissed && buffer.pendingCloseAt == null
                 ) {
-                    DropdownMenuItem(
-                        modifier = Modifier.testTag("chat_open_as_bubble"),
-                        text = { Text(stringResource(R.string.chat_open_as_bubble)) },
-                        leadingIcon = { Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null) },
-                        onClick = {
-                            overflowOpen = false
-                            onOpenAsBubble(buffer.id)
-                        },
-                    )
+                    OpenBubbleMenuItem {
+                        overflowOpen = false
+                        onOpenAsBubble(buffer.id)
+                    }
                 }
                 if (onKeyboardNavigate != null && hasPhysicalKeyboard()) {
                     DropdownMenuItem(

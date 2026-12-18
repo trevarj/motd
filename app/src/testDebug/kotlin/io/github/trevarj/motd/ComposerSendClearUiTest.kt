@@ -1,6 +1,7 @@
 package io.github.trevarj.motd
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.ComponentName
@@ -10,6 +11,7 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.text.SpannableString
 import android.view.View
 import androidx.activity.OnBackPressedDispatcher
@@ -226,6 +228,10 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowNotificationManager
 import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
 import java.time.Duration
@@ -497,6 +503,7 @@ class ComposerSendClearUiTest {
         nickSheet: @Composable () -> Unit = {},
         onOpenSearch: (Long) -> Unit = {},
         onOpenConversationLinks: (() -> Unit)? = null,
+        onOpenAsBubble: ((Long) -> Unit)? = null,
         onOpenUserProfile: ((Long) -> Unit)? = null,
         parted: Boolean = false,
         onInviteUser: () -> Unit = {},
@@ -611,6 +618,7 @@ class ComposerSendClearUiTest {
                             onSaveDccToDownloads = onSaveDccToDownloads,
                             onOpenSearch = onOpenSearch,
                             onOpenConversationLinks = onOpenConversationLinks,
+                            onOpenAsBubble = onOpenAsBubble,
                             onOpenUserProfile = onOpenUserProfile,
                             onOpenMedia = { _, _ -> },
                             onOpenPalette = { _, _ -> },
@@ -4019,6 +4027,57 @@ class ComposerSendClearUiTest {
             assertEquals(3, linksOpened)
             assertEquals(2, searches)
         }
+    }
+
+    @Test
+    @Config(sdk = [30, 34], shadows = [BubbleSettingsNotificationManager::class])
+    fun chatOverflowOffersBubbleOnlyWhenAndroidAndAppAllowIt() {
+        val application = RuntimeEnvironment.getApplication()
+        shadowOf(application).grantPermissions("${application.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        val manager = application.getSystemService(NotificationManager::class.java)
+        val system = Shadow.extract<BubbleSettingsNotificationManager>(manager)
+        val opened = mutableListOf<Long>()
+        setContent(
+            draft = { ComposerDraftState(hydrated = true) },
+            onOpenConversationLinks = {},
+            onOpenAsBubble = { opened += it },
+            onSubmit = { _, _ -> },
+        )
+        val overflow = compose.onNodeWithTag("chat_overflow")
+        val bubble = compose.onNodeWithTag("chat_open_as_bubble")
+        val links = compose.onNodeWithTag("chat_open_links")
+
+        overflow.performClick()
+        bubble.assertDoesNotExist()
+        links.performClick()
+        compose.runOnIdle {
+            system.featureEnabled = true
+            system.preference = NotificationManager.BUBBLE_PREFERENCE_NONE
+        }
+        overflow.performClick()
+        bubble.assertDoesNotExist()
+        links.performClick()
+        compose.runOnIdle { system.preference = NotificationManager.BUBBLE_PREFERENCE_SELECTED }
+        overflow.performClick()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            bubble.assertIsDisplayed().performClick()
+            compose.runOnIdle { assertEquals(listOf(buffer.id), opened) }
+        } else {
+            bubble.assertDoesNotExist()
+            compose.runOnIdle { assertTrue(opened.isEmpty()) }
+        }
+    }
+
+    @Implements(NotificationManager::class)
+    class BubbleSettingsNotificationManager : ShadowNotificationManager() {
+        var featureEnabled = false
+        var preference = NotificationManager.BUBBLE_PREFERENCE_ALL
+
+        @Implementation
+        protected fun areBubblesEnabled(): Boolean = featureEnabled
+
+        @Implementation
+        protected fun getBubblePreference(): Int = preference
     }
 
     @Test
