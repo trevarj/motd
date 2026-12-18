@@ -307,6 +307,7 @@ import io.github.trevarj.motd.ui.components.ChannelNotificationPresentation
 import io.github.trevarj.motd.ui.components.ChannelNotificationSheet
 import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.components.ComposerAiTools
+import io.github.trevarj.motd.ui.components.ComposerBottomHost
 import io.github.trevarj.motd.ui.components.ComposerReply
 import io.github.trevarj.motd.ui.components.HistorySyncModeSheet
 import io.github.trevarj.motd.ui.components.HistorySyncSpinner
@@ -5095,7 +5096,8 @@ internal fun ChatContent(
                             contentWindowInsets = WindowInsets(0),
                             containerColor = Color.Transparent,
                             bottomBar = {
-                                Column(
+                                ComposerBottomHost(
+                                    topPadding = padding,
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()

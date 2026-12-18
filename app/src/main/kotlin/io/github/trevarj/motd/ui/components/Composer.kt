@@ -1,9 +1,12 @@
 package io.github.trevarj.motd.ui.components
 
 import android.net.Uri
+import android.os.Build
 import android.view.KeyEvent
 import android.view.ViewTreeObserver
 import android.widget.Toast
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -45,6 +48,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -83,6 +87,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalAbsoluteTonalElevation
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
@@ -124,7 +130,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -138,6 +143,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.layout.onPlaced
@@ -163,6 +169,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.focused
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -285,9 +292,7 @@ internal fun composerToolsAvailable(
     ircFormattingEnabled: Boolean,
 ): Boolean = showEmojiTool || (showFormattingTools && ircFormattingEnabled)
 
-private const val ToolsUnfoldMillis = 180
-
-internal fun composerToolsRotation(open: Boolean): Float = if (open) 45f else 0f
+internal fun composerToolsRotation(reveal: Float): Float = 45f * reveal
 
 /** The received-message choice also paints the chat composer; Default remains the secondary role. */
 internal fun composerContainerColor(
@@ -480,7 +485,7 @@ internal fun Modifier.composerAutocompleteClick(onClick: () -> Unit): Modifier {
     }
 }
 
-/** Modern chat composer with embedded tools and a stable, separate primary send action. */
+/** Chat composer with a stable editor and separate primary send action. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun Composer(
@@ -772,18 +777,24 @@ fun Composer(
     }
     // A persistent toolbar must also follow authoritative clears while the field is unfocused.
     LaunchedEffect(editorValue.text) { toolbarSelection = editorValue.selection }
-    val unfoldTools = motionEnabled && composerStyle != ComposerStyle.LARGE
-    val toolsFraction =
-        if (unfoldTools) {
-            animateFloatAsState(if (transientToolsVisible) 1f else 0f, tween(ToolsUnfoldMillis), label = "composer_tools")
-        } else {
-            rememberUpdatedState(if (toolsSurfaceVisible) 1f else 0f)
-        }
-    val trayExposed by remember(toolsFraction) { derivedStateOf { toolsFraction.value > 0f } }
-    val traySettled by remember(toolsFraction) { derivedStateOf { toolsFraction.value == 1f } }
-    LaunchedEffect(showToolsButton) {
-        if (!showToolsButton) toolsOpen = false
+    if (transientToolsVisible && (!enabled || frozen)) {
+        SideEffect { closeTools() }
+    } else if (toolsOpen && !showToolsButton) {
+        SideEffect { toolsOpen = false }
     }
+    val toolsRegion = LocalComposerToolsRegion.current
+    val floatingTools = floatingPill && toolsSurfaceVisible && !frozen && enabled
+    val toolsTarget = if (floatingTools) 1f else 0f
+    val reveal =
+        if (motionEnabled && showToolsButton && enabled && !frozen && emojiPickerSession == null) {
+            animateFloatAsState(toolsTarget, if (floatingTools) MotdMotion.fadeIn else MotdMotion.fadeOut, label = "composer_tools")
+        } else {
+            rememberUpdatedState(toolsTarget)
+        }
+    val shoulder = remember(reveal) { ComposerShoulder(reveal) }
+    val hasShoulderInk by remember(reveal) { derivedStateOf { reveal.value > 0f } }
+    val showShoulder = floatingTools || (showToolsButton && hasShoulderInk)
+    val mainToolsScroll = rememberScrollState()
     val collapsedVerticalPadding =
         when (composerStyle) {
             ComposerStyle.COMFORTABLE -> 4.dp
@@ -958,7 +969,7 @@ fun Composer(
     val hasAutocomplete = suggestions.isNotEmpty() || candidates.isNotEmpty()
     // Keep autocomplete hidden for the entire restoration handoff. Otherwise it would introduce
     // another independently-sized panel above the input row while the IME is animating.
-    val visiblePanel = if (dictating) ComposerPanel.NONE else composerPanel(emojiPickerSession != null, hasAutocomplete)
+    val visiblePanel = if (frozen) ComposerPanel.NONE else composerPanel(emojiPickerSession != null, hasAutocomplete && !transientToolsVisible)
     val focusManager = LocalFocusManager.current
     val inputModeManager = LocalInputModeManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -1032,7 +1043,6 @@ fun Composer(
         if (dictating) {
             imeInteractionGeneration++
             clearEmojiPickerSession()
-            toolsOpen = false
             colorSheetVisible = false
             restoreFocusAfterColor = false
         }
@@ -1187,6 +1197,26 @@ fun Composer(
         if (emojiPickerSession === session) clearEmojiPickerSession()
     }
 
+    fun dismissToolsPage() {
+        if (aiPage) backToTools() else closeTools()
+    }
+
+    // Like the Services tray, give the floating controls Back before the IME. The
+    // editor keeps its input connection throughout both levels of the tools menu.
+    if (
+        Build.VERSION.SDK_INT >= 33 && floatingPill && transientToolsVisible && !frozen &&
+        imeVisible && !colorSheetVisible && emojiPickerSession == null && windowInfo.isWindowFocused
+    ) {
+        val view = LocalView.current
+        val dismiss by rememberUpdatedState { dismissToolsPage() }
+        DisposableEffect(view) {
+            val dispatcher = view.findOnBackInvokedDispatcher()
+            val callback = OnBackInvokedCallback { dismiss() }
+            dispatcher?.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
+            onDispose { dispatcher?.unregisterOnBackInvokedCallback(callback) }
+        }
+    }
+
     // Dismiss transient surfaces before leaving chat.
     BackHandler(
         enabled = !frozen && (colorSheetVisible || transientToolsVisible || emojiPickerSession?.phase == EmojiPickerPhase.OPEN),
@@ -1200,12 +1230,8 @@ fun Composer(
                 dismissEmojiPicker()
             }
 
-            aiPage -> {
-                backToTools()
-            }
-
             transientToolsVisible -> {
-                closeTools()
+                dismissToolsPage()
             }
         }
     }
@@ -1225,7 +1251,12 @@ fun Composer(
 
     @Composable
     fun ToolsButton() {
-        val slot = Modifier.size(ComposerActionSize).onPlaced { gestures.tools = it }
+        val slot =
+            Modifier.size(ComposerActionSize).onPlaced {
+                gestures.tools = it
+                val x = gestures.editor.localPositionOf(it, Offset(it.size.width / 2f, 0f)).x
+                shoulder.seat = if (direction == LayoutDirection.Ltr) x else gestures.editor.size.width - x
+            }
         if (dictating) {
             Spacer(slot)
             return
@@ -1252,10 +1283,7 @@ fun Composer(
                     stringResource(
                         if (transientToolsVisible) R.string.chat_composer_tools_close else R.string.chat_composer_tools_open,
                     ),
-                modifier =
-                    Modifier.size(20.dp).graphicsLayer {
-                        rotationZ = composerToolsRotation(true) * toolsFraction.value
-                    },
+                modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = composerToolsRotation(reveal.value) },
                 tint =
                     if (transientToolsVisible) toolAccent else composerInk,
             )
@@ -1624,9 +1652,81 @@ fun Composer(
         inputModeManager.requestInputMode(InputMode.Keyboard)
         return focusManager.moveFocus(if (event.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
     }
+
+    @Composable
+    fun Tools(placement: Modifier) {
+        ComposerToolsToolbar(
+            active = enabled && !frozen,
+            shoulder = floatingPill,
+            modifier = placement,
+            mainScroll = mainToolsScroll,
+            value = editorValue.copy(selection = toolbarSelection),
+            document = editorDocument,
+            showEmoji = showEmojiTool,
+            showFormatting = formattingToolsVisible,
+            onEmoji = {
+                closeTools()
+                openEmojiPicker()
+            },
+            onToggle = { currentDocument, selection, style ->
+                publishDocument(currentDocument.toggleStyle(selection.start, selection.end, style))
+            },
+            onColor = ::openColorSheet,
+            onClear = { currentDocument, selection ->
+                publishDocument(currentDocument.clearFormatting(selection.start, selection.end))
+            },
+            onMarkdown = { currentDocument, range ->
+                val next = currentDocument.formatMarkdown(range.start, range.end)
+                val caret = range.end + next.text.length - currentDocument.text.length
+                publishDocument(next, TextRange(caret))
+            },
+            onUploadDraft =
+                onUploadDraft?.takeIf { ircFormattingEnabled }?.let { upload ->
+                    {
+                        if (canEditDraft()) {
+                            keyboard?.hide()
+                            focusManager.clearFocus(force = true)
+                            upload()
+                        }
+                    }
+                },
+            onAttachment = attachmentAction.takeIf { attachmentInToolbar },
+            onCallInvite =
+                onCallInvite?.let { invite ->
+                    {
+                        if (canEditDraft()) {
+                            toolsOpen = false
+                            keyboard?.hide()
+                            focusManager.clearFocus(force = true)
+                            invite()
+                        }
+                    }
+                },
+            onToggleExpanded = toggleExpandedAction,
+            expanded = expanded,
+            aiTools = availableAi,
+            showAi = aiPage,
+            onShowAi = { if (canEditDraft()) aiOpen = true },
+            onBack = ::backToTools,
+            onAiAction = { action ->
+                if (aiOpen && latestComposerEnabled && canEditDraft() && textFieldState.text.isNotBlank()) {
+                    aiOpen = false
+                    action()
+                }
+            },
+            contentColor = composerInk,
+            accent = toolAccent,
+        )
+    }
+
+    val leadingInset = if (leadingAction != null) 56.dp else 0.dp
     AutocompleteOverlayLayout(
-        modifier = modifier.fillMaxWidth().then(voiceGestures),
-        showOverlay = autocompleteOpen && !frozen,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(if (toolsRegion != null && floatingPill) Modifier.layoutId(shoulder) else Modifier)
+                .then(voiceGestures),
+        showOverlay = autocompleteOpen && !frozen && !transientToolsVisible,
         overlay = {
             // Candidate-count changes must not change an in-flight slide's travel distance.
             autocompleteTransition.AnimatedVisibility(
@@ -1679,30 +1779,37 @@ fun Composer(
                 }
             }
         }
-        Surface(
-            modifier =
-                Modifier
-                    // Suppress the grid's hit target, not its footprint, during panels and capture.
-                    .then(if (leadingAction != null) Modifier.padding(start = 56.dp) else Modifier)
-                    .fillMaxWidth()
-                    .then(if (dock?.mode == VoiceInputMode.MESSAGE) Modifier.clearAndSetSemantics { }.drawWithContent { } else Modifier)
-                    .then(if (floatingPill || dictating) Modifier else Modifier.effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill)),
-            color = Color.Transparent,
-            contentColor = composerInk,
-            tonalElevation = if (floatingPill || receivedBubbleColor != null) 0.dp else 3.dp,
+        // Keep one parent across style changes. Reparenting the focused native field
+        // into a Material Surface for Large would collapse its selection on disposal.
+        val elevation = if (floatingPill || receivedBubbleColor != null) 0.dp else 3.dp
+        CompositionLocalProvider(
+            LocalContentColor provides composerInk,
+            LocalAbsoluteTonalElevation provides (LocalAbsoluteTonalElevation.current + elevation),
         ) {
-            Column {
+            Column(
+                modifier =
+                    Modifier
+                        // Suppress the grid's hit target, not its footprint, during panels and capture.
+                        .padding(start = leadingInset)
+                        .fillMaxWidth()
+                        .then(if (dock?.mode == VoiceInputMode.MESSAGE) Modifier.clearAndSetSemantics { }.drawWithContent { } else Modifier)
+                        .then(if (floatingPill || dictating) Modifier else Modifier.effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill))
+                        .then(if (floatingPill) Modifier else Modifier.clipToBounds().semantics { isTraversalGroup = true }),
+            ) {
                 if (!floatingPill && !dictating) {
                     HorizontalDivider(thickness = Dp.Hairline, color = MaterialTheme.colorScheme.outlineVariant)
                 }
-
                 AnimatedVisibility(
                     visible = replyVisible && reply != null,
+                    modifier = if (toolsRegion != null && floatingPill) Modifier.offset { IntOffset(0, -shoulder.lift(this)) } else Modifier,
                     enter = expandVertically(animationSpec = MotdMotion.contentSize) + fadeIn(MotdMotion.fadeIn),
                     exit = shrinkVertically(animationSpec = MotdMotion.contentSize) + fadeOut(MotdMotion.microFadeOut),
                 ) {
                     reply?.let { ReplyBar(it, replyWarning, enabled = !dictating) { if (canEditDraft()) onCancelReply() } }
                 }
+                // Settings sheets clip to their preview. Give the same shoulder a real
+                // footprint there, never in the measured chat bottom bar.
+                if (showShoulder && toolsRegion == null) Spacer(Modifier.height(ToolsRise))
 
                 Box(
                     Modifier.then(
@@ -1713,101 +1820,38 @@ fun Composer(
                         },
                     ),
                 ) {
-                    if (floatingPill && !dictating) ComposerPill()
+                    if (showShoulder) {
+                        ToolsShoulder(shoulder, floatingTools, composerFill, composerInk, pillRadius) { Tools(it) }
+                    } else if (floatingPill && !dictating) {
+                        ComposerPill()
+                    }
                     Column {
                         if (dictating) {
                             // Reserve the shoulder above, never between the native editor and IME.
                             Spacer(Modifier.height(DictationRise))
-                        } else if (toolbarHasActions && (toolsSurfaceVisible || trayExposed)) {
-                            // The pill is a painted sibling, so a partially scrolled cluster must
-                            // also respect its upper corners, including when motion is disabled.
-                            val railClip =
-                                if (floatingPill) {
-                                    Modifier.clip(RoundedCornerShape(topStart = pillRadius, topEnd = pillRadius))
-                                } else {
-                                    Modifier
-                                }
-                            ComposerToolsToolbar(
-                                active = toolsSurfaceVisible && traySettled && enabled && !frozen,
-                                modifier =
-                                    if (unfoldTools) {
-                                        railClip.layout { measurable, constraints ->
-                                            val row = measurable.measure(constraints)
-                                            val height = (row.height * toolsFraction.value).roundToInt()
-                                            layout(row.width, height) {
-                                                row.placeWithLayer(0, height - row.height) {
-                                                    transformOrigin = TransformOrigin(0.5f, 1f)
-                                                    rotationX = -22f * (1f - toolsFraction.value)
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        railClip
-                                    },
-                                value = editorValue.copy(selection = toolbarSelection),
-                                document = editorDocument,
-                                showEmoji = showEmojiTool,
-                                showFormatting = formattingToolsVisible,
-                                onEmoji = {
-                                    closeTools()
-                                    openEmojiPicker()
-                                },
-                                onToggle = { currentDocument, selection, style ->
-                                    publishDocument(currentDocument.toggleStyle(selection.start, selection.end, style))
-                                },
-                                onColor = ::openColorSheet,
-                                onClear = { currentDocument, selection ->
-                                    publishDocument(currentDocument.clearFormatting(selection.start, selection.end))
-                                },
-                                onMarkdown = { currentDocument, range ->
-                                    val next = currentDocument.formatMarkdown(range.start, range.end)
-                                    val caret = range.end + next.text.length - currentDocument.text.length
-                                    publishDocument(next, TextRange(caret))
-                                },
-                                onUploadDraft =
-                                    onUploadDraft?.takeIf { ircFormattingEnabled }?.let { upload ->
-                                        {
-                                            if (canEditDraft()) {
-                                                keyboard?.hide()
-                                                focusManager.clearFocus(force = true)
-                                                upload()
-                                            }
-                                        }
-                                    },
-                                onAttachment = attachmentAction.takeIf { attachmentInToolbar },
-                                onCallInvite =
-                                    onCallInvite?.let { invite ->
-                                        {
-                                            if (canEditDraft()) {
-                                                toolsOpen = false
-                                                keyboard?.hide()
-                                                focusManager.clearFocus(force = true)
-                                                invite()
-                                            }
-                                        }
-                                    },
-                                onToggleExpanded = toggleExpandedAction,
-                                expanded = expanded,
-                                aiTools = availableAi,
-                                showAi = aiPage,
-                                onShowAi = { if (canEditDraft()) aiOpen = true },
-                                onBack = ::backToTools,
-                                onAiAction = { action ->
-                                    if (aiOpen && latestComposerEnabled && canEditDraft() && textFieldState.text.isNotBlank()) {
-                                        aiOpen = false
-                                        action()
-                                    }
-                                },
-                                contentColor = composerInk,
-                                accent = toolAccent,
-                            )
+                        } else if (!floatingPill && toolsSurfaceVisible) {
+                            Tools(Modifier)
                         }
 
                         Row(
                             modifier =
                                 Modifier
                                     .testTag("chat_composer_input_row")
-                                    .then(if (floatingPill) Modifier else Modifier.padding(horizontal = 8.dp, vertical = verticalInset)),
+                                    .then(
+                                        when {
+                                            !floatingPill -> {
+                                                Modifier.padding(horizontal = 8.dp, vertical = verticalInset)
+                                            }
+
+                                            toolsRegion != null && showToolsButton && !frozen && emojiPickerSession == null -> {
+                                                Modifier.toolsHeadroom(toolsRegion, collapsedMinimumHeight)
+                                            }
+
+                                            else -> {
+                                                Modifier
+                                            }
+                                        },
+                                    ),
                             horizontalArrangement = Arrangement.spacedBy(if (composerStyle == ComposerStyle.COMPACT) 4.dp else 8.dp),
                             verticalAlignment = Alignment.Bottom,
                         ) {

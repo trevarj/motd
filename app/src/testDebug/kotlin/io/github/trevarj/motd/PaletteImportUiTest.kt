@@ -638,7 +638,22 @@ class PaletteImportUiTest {
             compose.runOnIdle { draft = ComposerDraftState(hydrated = true, revision = 1) }
             compose.onNodeWithTag("direct_share_add_to_draft").assertDoesNotExist()
             field.assertTextEquals("suggested").performTextReplacement("edited")
-            field.assertTextEquals("edited")
+            val editor = field.assertIsFocused().fetchSemanticsNode()
+            val originalBounds = editor.boundsInRoot
+            val review = compose.onNodeWithTag("direct_share_cancel_prefill")
+            val cancelBounds = review.fetchSemanticsNode().boundsInRoot
+            val plus = compose.onNodeWithTag("chat_composer_tools")
+            plus.performTouchInput { click() }
+            val tools = compose.onNodeWithTag("chat_composer_format_toolbar").assertIsDisplayed()
+            val raisedCancel = review.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(raisedCancel.bottom <= tools.fetchSemanticsNode().boundsInRoot.top)
+            assertEquals(cancelBounds.left, raisedCancel.left, 0.5f)
+            val current = field.assertTextEquals("edited").assertIsFocused().fetchSemanticsNode()
+            assertEquals(editor.id, current.id)
+            assertEquals(originalBounds, current.boundsInRoot)
+            plus.performTouchInput { click() }
+            tools.assertDoesNotExist()
+            assertEquals(cancelBounds, review.fetchSemanticsNode().boundsInRoot)
             assertNull(runBlocking { drafts.loadDraft(room) })
             assertTrue(consumed.isEmpty())
 

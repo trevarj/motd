@@ -3,11 +3,13 @@ package io.github.trevarj.motd.ui.components
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -447,7 +449,7 @@ class ComposerEditorStateTest {
 
     @Test
     @Config(qualifiers = "w320dp-h640dp")
-    fun defaultAndNicknameToolsSingleRowScrollInsideExpandedPillWithoutRestartingInputMethod() {
+    fun defaultAndNicknameToolsFloatAboveTheEditorWithoutRestartingInputMethod() {
         val text = "hello world\n".repeat(8)
         val draft = mutableStateOf(TextFieldValue(text, TextRange(0, 5)))
         val style = mutableStateOf(ComposerStyle.COMFORTABLE)
@@ -470,7 +472,7 @@ class ComposerEditorStateTest {
                     },
             ) {
                 MotdTheme(dynamicColor = false) {
-                    Box(Modifier.width(320.dp)) {
+                    Box(Modifier.width(320.dp).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
                         Composer(
                             value = draft.value,
                             onValueChange = { draft.value = it },
@@ -525,7 +527,10 @@ class ComposerEditorStateTest {
             val pill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
             val toolbar = compose.onNodeWithTag("chat_composer_format_toolbar").fetchSemanticsNode()
             assertTrue("All styles expose native horizontal scrolling", toolbar.config.contains(SemanticsActions.ScrollBy))
-            assertTrue(toolbar.boundsInRoot.top >= pill.top && toolbar.boundsInRoot.bottom <= pill.bottom)
+            assertEquals(closedHeight, pill.height, 0.5f)
+            assertEquals("The neck spans an 8dp gap", 8 * pixelsPerDp, pill.top - toolbar.boundsInRoot.bottom, 1f)
+            assertEquals(pill.left, toolbar.boundsInRoot.left, 0.5f)
+            assertEquals(pill.right, toolbar.boundsInRoot.right, 0.5f)
             compose.onNodeWithTag("chat_composer_overflow").assertDoesNotExist()
             var actionTop: Float? = null
             for (tag in toolbarTags) {
@@ -537,7 +542,8 @@ class ComposerEditorStateTest {
                         .assertIsDisplayed()
                         .fetchSemanticsNode()
                         .boundsInRoot
-                assertTrue("$tag must be fully visible inside the shared pill", target.left >= pill.left && target.right <= pill.right && target.top >= pill.top && target.bottom <= pill.bottom)
+                val band = toolbar.boundsInRoot
+                assertTrue("$tag must be fully visible in the floating row", target.left >= band.left && target.right <= band.right && target.top >= band.top && target.bottom <= band.bottom)
                 assertTrue("$tag keeps a full 48 dp target", target.width >= 48 * pixelsPerDp - 0.5f && target.height >= 48 * pixelsPerDp - 0.5f)
                 actionTop?.let { assertEquals("All toolbar actions share one y band", it, target.top, 0.5f) }
                 actionTop = target.top
@@ -763,7 +769,7 @@ class ComposerEditorStateTest {
                 pixelsPerDp = LocalDensity.current.density
                 MotdTheme(dynamicColor = false) {
                     ConversationTypography(conversationScale.value) {
-                        Box(Modifier.width(320.dp)) {
+                        Box(Modifier.width(320.dp).fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
                             Composer(
                                 value = draft.value,
                                 onValueChange = { draft.value = it },
@@ -799,7 +805,7 @@ class ComposerEditorStateTest {
             assertTrue(cursor.left >= pill.left && cursor.right <= pill.right)
             if (toolsVisible) {
                 val toolbar = compose.onNodeWithTag("chat_composer_format_toolbar").fetchSemanticsNode().boundsInRoot
-                assertTrue(toolbar.top >= pill.top && toolbar.bottom <= pill.bottom)
+                assertTrue(toolbar.bottom < pill.top)
                 assertTrue("Tools must remain above the editable region", toolbar.bottom <= fieldBounds.top)
             }
             assertTrue(fieldBounds.top >= pill.top && fieldBounds.bottom <= pill.bottom)
@@ -971,10 +977,13 @@ class ComposerEditorStateTest {
             nick.value = "alex2"
         }
         compose.onNodeWithText("alex2", useUnmergedTree = true).assertIsDisplayed()
+        val editorId = field.assertIsFocused().fetchSemanticsNode().id
         for (selectedStyle in listOf(ComposerStyle.COMFORTABLE, ComposerStyle.LARGE, ComposerStyle.COMPACT)) {
             compose.runOnIdle { style.value = selectedStyle }
             compose.waitForIdle()
-            field.assertTextEquals("hello")
+            val current = field.assertTextEquals("hello").assertIsFocused().fetchSemanticsNode()
+            assertEquals(editorId, current.id)
+            assertEquals(TextRange(1, 4), current.config[SemanticsProperties.TextSelectionRange])
             compose.runOnIdle { assertEquals(TextRange(1, 4), draft.value.selection) }
         }
         val overflow = "one\ntwo\nthree\nfour\nfive\nsix\nseven"

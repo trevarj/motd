@@ -125,8 +125,9 @@ class ComposerPanelTest {
 
     @Test
     fun composerToolsPlusRotatesIntoClose() {
-        assertEquals(0f, composerToolsRotation(open = false))
-        assertEquals(45f, composerToolsRotation(open = true))
+        assertEquals(0f, composerToolsRotation(0f))
+        assertEquals(22.5f, composerToolsRotation(0.5f))
+        assertEquals(45f, composerToolsRotation(1f))
     }
 
     @Test

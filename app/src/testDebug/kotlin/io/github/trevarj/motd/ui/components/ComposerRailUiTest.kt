@@ -1,7 +1,11 @@
 package io.github.trevarj.motd.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -10,9 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputSession
@@ -32,7 +39,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -41,9 +50,15 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
+import io.github.trevarj.motd.data.prefs.ComfortableBubbleColorRole
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.data.prefs.EffectSurface
+import io.github.trevarj.motd.data.prefs.SurfaceEffect
+import io.github.trevarj.motd.data.prefs.SurfaceEffects
 import io.github.trevarj.motd.data.prefs.UiIconSet
 import io.github.trevarj.motd.irc.format.IRC_BOLD
 import io.github.trevarj.motd.irc.format.parseIrcFormatting
@@ -99,12 +114,9 @@ class ComposerRailUiTest {
         tools.performClick()
 
         fun contrastAtEnds(): Pair<Float, Float> {
-            val pill = compose.onNodeWithTag("chat_composer_pill")
-            val input = compose.onNodeWithTag("chat_composer_input_row")
-            val seam = (input.fetchSemanticsNode().boundsInRoot.top - pill.fetchSemanticsNode().boundsInRoot.top).roundToInt()
-            val pixels = pill.captureToImage().toPixelMap()
-            val line = seam - with(compose.density) { 2.dp.roundToPx() }
-            val below = seam - 1
+            val pixels = rail.captureToImage().toPixelMap()
+            val line = pixels.height - with(compose.density) { 3.dp.roundToPx() }
+            val below = pixels.height - with(compose.density) { 5.dp.roundToPx() }
 
             fun contrast(x: Int): Float {
                 val ink = pixels[x, line]
@@ -115,6 +127,7 @@ class ComposerRailUiTest {
             return contrast(pixels.width / 8) to contrast(pixels.width * 7 / 8)
         }
 
+        val full = rail.fetchSemanticsNode().boundsInRoot
         val (leftStart, rightStart) = contrastAtEnds()
         assertTrue("The thumb starts at the left of the overflowing rail", leftStart > rightStart + 0.05f)
         compose.onNodeWithTag("chat_composer_upload_draft").performScrollTo()
@@ -122,9 +135,219 @@ class ComposerRailUiTest {
         assertTrue("The thumb follows the scroll to the right", rightEnd > leftEnd + 0.05f)
 
         compose.runOnIdle { formatting = false }
+        val fitted = rail.fetchSemanticsNode().boundsInRoot
+        assertTrue("A short row must wrap its content", fitted.width < full.width)
+        assertEquals(full.left, fitted.left, 0.5f)
         val (leftFit, rightFit) = contrastAtEnds()
         assertEquals(0f, leftFit, 0.01f)
         assertEquals(0f, rightFit, 0.01f)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w393dp-h720dp")
+    fun aSingleTranslucentShoulderJoinsBothPagesAtTheMeasuredPlusInEitherDirection() {
+        var direction by mutableStateOf(LayoutDirection.Ltr)
+        var style by mutableStateOf(ComposerStyle.COMFORTABLE)
+        compose.setContent {
+            MotdTheme(
+                dynamicColor = false,
+                receivedBubbleColor = ComfortableBubbleColor(ComfortableBubbleColorRole.CUSTOM, Color.Blue.toArgb()),
+                surfaceEffects = SurfaceEffects(surfaces = mapOf(EffectSurface.INPUT_BAR to SurfaceEffect(60, 0))),
+            ) {
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.BottomCenter) {
+                        ComposerBottomHost(Modifier, PaddingValues(0.dp)) {
+                            Composer(
+                                value = TextFieldValue("Meet me"),
+                                onValueChange = {},
+                                onSend = {},
+                                enabled = true,
+                                composerStyle = style,
+                                ircFormattingEnabled = true,
+                                leadingAction = if (style == ComposerStyle.COMPACT) ({ Box(Modifier.size(48.dp)) }) else null,
+                                aiTools = ComposerAiTools(translate = {}),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        fun assertConnected(short: Boolean) {
+            val pill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
+            val band = rail.fetchSemanticsNode().boundsInRoot
+            val seat =
+                tools
+                    .fetchSemanticsNode()
+                    .boundsInRoot.center.x
+            val dp = compose.density.density
+            assertEquals(60 * dp, band.height, 1f)
+            assertEquals(8 * dp, pill.top - band.bottom, 1f)
+            if (direction == LayoutDirection.Ltr) {
+                assertEquals(pill.left, band.left, 0.5f)
+            } else {
+                assertEquals(pill.right, band.right, 0.5f)
+            }
+            if (short) {
+                assertTrue(band.width < pill.width * 0.7f)
+            } else {
+                assertEquals(pill.width, band.width, 0.5f)
+            }
+            val pixels = compose.onRoot().captureToImage().toPixelMap()
+            val middle = ((band.bottom + pill.top) / 2f).roundToInt()
+            val surface = pixels[pill.center.x.roundToInt(), (pill.top + 2 * dp).roundToInt()]
+            assertTrue("The received blue is translucent", surface.blue > surface.red && surface.red > 0.1f)
+            val expected = surface.toArgb()
+
+            fun assertSurface(
+                x: Int,
+                y: Int,
+            ) {
+                // Allow native compositing rounding without accepting a stroke or a second translucent fill.
+                val actual = pixels[x, y].toArgb()
+                for (shift in 0..24 step 8) {
+                    val delta = (expected ushr shift and 255) - (actual ushr shift and 255)
+                    assertTrue("No seam, overdraw or stroke at $x,$y (channel $shift, delta $delta)", abs(delta) <= 2)
+                }
+            }
+
+            for (dx in listOf(-8, 0, 8)) {
+                val x = (seat + dx * dp).roundToInt()
+                for (y in (band.bottom - dp).roundToInt()..(pill.top + dp).roundToInt()) {
+                    assertSurface(x, y)
+                }
+            }
+            for (dx in listOf(-19, 19)) {
+                assertEquals("Only the Plus seat bridges the gap", Color.White, pixels[(seat + dx * dp).roundToInt(), middle])
+            }
+            assertSurface(seat.roundToInt(), (band.top + 3 * dp).roundToInt())
+        }
+
+        for (rtl in listOf(false, true)) {
+            compose.runOnIdle {
+                direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                style = if (rtl) ComposerStyle.COMPACT else ComposerStyle.COMFORTABLE
+            }
+            tools.performSemanticsAction(SemanticsActions.OnClick)
+            assertConnected(short = false)
+            ai.performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            assertConnected(short = true)
+            back.performSemanticsAction(SemanticsActions.OnClick)
+            assertConnected(short = false)
+            tools.performSemanticsAction(SemanticsActions.OnClick)
+        }
+    }
+
+    @Test
+    fun floatingToolsFollowTheChatRegionAndReleaseOldTargetsOnResizeAndCapture() {
+        var width by mutableStateOf(320.dp)
+        var direction by mutableStateOf(LayoutDirection.Ltr)
+        var listening by mutableStateOf(false)
+        var outside = 0
+        var invites = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.fillMaxSize().clickable { outside++ })
+                        ComposerBottomHost(Modifier.width(width).testTag("region"), PaddingValues(0.dp)) {
+                            Composer(
+                                value = TextFieldValue("Meet me"),
+                                onValueChange = {},
+                                onSend = {},
+                                enabled = true,
+                                ircFormattingEnabled = true,
+                                onCallInvite = { invites++ },
+                                dictation = ComposerDictationActions({ false }, {}, {}, listening, false),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val host = compose.onNodeWithTag("region")
+        val closed = host.fetchSemanticsNode().boundsInRoot
+        tools.performTouchInput { click() }
+        val invite = compose.onNodeWithTag("chat_composer_call_invite")
+        val oldTarget =
+            invite
+                .assertIsDisplayed()
+                .fetchSemanticsNode()
+                .boundsInRoot.center
+        assertEquals(closed, host.fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle {
+            width = 216.dp
+            direction = LayoutDirection.Rtl
+        }
+        val resized = rail.fetchSemanticsNode().boundsInRoot
+        val region = host.fetchSemanticsNode().boundsInRoot
+        val pill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
+        assertEquals(pill.right, resized.right, 0.5f)
+        assertTrue(resized.bottom <= region.top && resized.left > oldTarget.x)
+        assertTrue(
+            invite
+                .fetchSemanticsNode()
+                .boundsInRoot.center.x > resized.center.x,
+        )
+        compose.onRoot().performTouchInput { click(oldTarget) }
+        compose.runOnIdle {
+            assertEquals(1, outside)
+            assertEquals(0, invites)
+        }
+        invite.performTouchInput { click() }
+        compose.runOnIdle { assertEquals(1, invites) }
+        tools.performClick()
+        rail.assertIsDisplayed()
+        compose.runOnIdle { listening = true }
+        rail.assertDoesNotExist()
+        compose.runOnIdle { listening = false }
+        rail.assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w640dp-h320dp-land")
+    fun aShortWindowKeepsReplyAndLongDraftReachableAndCaptureRetiresExpansion() {
+        var listening by mutableStateOf(false)
+        var cancels = 0
+        val value = TextFieldValue("A long line\n".repeat(12), TextRange(4))
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Box(Modifier.width(360.dp).height(248.dp).testTag("viewport"), contentAlignment = Alignment.BottomCenter) {
+                    ComposerBottomHost(Modifier.testTag("region"), PaddingValues(top = 40.dp)) {
+                        Composer(
+                            value = value,
+                            onValueChange = {},
+                            onSend = {},
+                            enabled = true,
+                            ircFormattingEnabled = true,
+                            reply = ComposerReply("alex", "Original"),
+                            onCancelReply = { cancels++ },
+                            dictation = ComposerDictationActions({ false }, {}, {}, listening, false),
+                        )
+                    }
+                }
+            }
+        }
+        val host = compose.onNodeWithTag("region")
+        val closed = host.fetchSemanticsNode().boundsInRoot
+        val text = field.fetchSemanticsNode().boundsInRoot
+        tools.performClick()
+        assertEquals(closed, host.fetchSemanticsNode().boundsInRoot)
+        assertEquals(text, field.fetchSemanticsNode().boundsInRoot)
+        val cancel = compose.onNodeWithContentDescription("Cancel reply").assertIsDisplayed()
+        val button = cancel.fetchSemanticsNode().boundsInRoot
+        val viewport = compose.onNodeWithTag("viewport").fetchSemanticsNode().boundsInRoot
+        assertTrue(button.top >= viewport.top + 40 * compose.density.density)
+        assertTrue(button.bottom <= rail.fetchSemanticsNode().boundsInRoot.top)
+        cancel.performTouchInput { click() }
+        compose.runOnIdle { assertEquals(1, cancels) }
+        expand.performScrollTo().performClick().assertIsSelected()
+        compose.runOnIdle { listening = true }
+        rail.assertDoesNotExist()
+        compose.runOnIdle { listening = false }
+        rail.assertDoesNotExist()
+        tools.assertIsNotSelected().performClick()
+        expand.performScrollTo().assertIsNotSelected()
     }
 
     @Test
@@ -150,26 +373,28 @@ class ComposerRailUiTest {
             ) {
                 MotdTheme(dynamicColor = false, uiIconSet = UiIconSet.LUCIDE) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        Composer(
-                            modifier = Modifier.width(320.dp).testTag("rail_host"),
-                            value = draft,
-                            onValueChange = { draft = it },
-                            onSend = { calls += "send" },
-                            enabled = true,
-                            imeHeightPx = 200,
-                            ircFormattingEnabled = true,
-                            onCallInvite = { calls += "invite" },
-                            onAttachment = { calls += "attach" },
-                            autocomplete = autocomplete,
-                            dictation = ComposerDictationActions({ false }, {}, {}, listening, false),
-                            leadingAction = { Box(Modifier.size(48.dp).testTag("grid")) },
-                            aiTools = ComposerAiTools({ calls += "translate" }, { calls += "fix" }, { calls += "rewrite" }),
-                        )
+                        ComposerBottomHost(Modifier.width(320.dp).testTag("rail_host"), PaddingValues(0.dp)) {
+                            Composer(
+                                value = draft,
+                                onValueChange = { draft = it },
+                                onSend = { calls += "send" },
+                                enabled = true,
+                                imeHeightPx = 200,
+                                ircFormattingEnabled = true,
+                                onCallInvite = { calls += "invite" },
+                                onAttachment = { calls += "attach" },
+                                autocomplete = autocomplete,
+                                dictation = ComposerDictationActions({ false }, {}, {}, listening, false),
+                                leadingAction = { Box(Modifier.size(48.dp).testTag("grid")) },
+                                aiTools = ComposerAiTools({ calls += "translate" }, { calls += "fix" }, { calls += "rewrite" }),
+                            )
+                        }
                     }
                 }
             }
         }
-        compose.onNodeWithTag("rail_host").assertWidthIsEqualTo(320.dp)
+        val host = compose.onNodeWithTag("rail_host").assertWidthIsEqualTo(320.dp)
+        val closed = host.fetchSemanticsNode().boundsInRoot
         field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
         val editor = field.assertIsFocused().assertWidthIsEqualTo(96.dp).fetchSemanticsNode()
         val editorBounds = editor.boundsInRoot
@@ -184,6 +409,7 @@ class ComposerRailUiTest {
         assertEquals(micBounds.left, editorBounds.right, 0.5f)
 
         fun assertInputUnchanged() {
+            assertEquals(closed, host.fetchSemanticsNode().boundsInRoot)
             val current = field.assertIsFocused().fetchSemanticsNode()
             assertEquals(editor.id, current.id)
             assertEquals(editorBounds, current.boundsInRoot)
@@ -288,6 +514,10 @@ class ComposerRailUiTest {
         }
         field.assertIsFocused()
         back.assertIsDisplayed()
+        val fitted = rail.fetchSemanticsNode().boundsInRoot
+        val pill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
+        assertTrue(fitted.width < pill.width)
+        assertEquals(pill.left, fitted.left, 0.5f)
         compose.onNodeWithTag("chat_composer_ai_fix").assertDoesNotExist()
         compose.onNodeWithTag("chat_composer_ai_rewrite").assertDoesNotExist()
         back.performClick()

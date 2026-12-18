@@ -174,10 +174,11 @@ Flights track picker/keyboard-driven composer movement and hand off at the measu
 Accepted sends clear the composer once saved to chat. Their bubbles settle while a spinner
 shows pending delivery, then show confirmation or failure with Retry and Delete.
 
-Open **+** for grouped composer tools. **AI Tools** opens the available draft
-actions there. The Large composer keeps its tools visible. **Expand** appears
-only when the draft no longer fits in the collapsed input. Uploading the draft
-as text is separate from attaching a file.
+Tap **+** to unfold grouped tools above the composer. Swipe the row for more
+tools without moving the draft or closing the keyboard. **AI Tools** opens the
+available draft actions in the same tray. The Large composer keeps its tools
+visible. **Expand** appears only when the draft no longer fits in the collapsed
+input. Uploading the draft as text is separate from attaching a file.
 Quoted-message accent rails follow the rendered sender and preview height,
 including multiline replies and larger fonts.
 

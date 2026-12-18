@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.geometry.Offset
@@ -219,7 +220,7 @@ class ComposerUiTest {
             ) {
                 // Shape snapshots must not include transient interaction ink.
                 CompositionLocalProvider(LocalRippleConfiguration provides null) {
-                    Box(Modifier.fillMaxSize().background(backing)) {
+                    Box(Modifier.fillMaxSize().background(backing), contentAlignment = Alignment.BottomCenter) {
                         key(layout.value, composerStyle.value) {
                             Composer(
                                 value = draft.value,
@@ -252,16 +253,7 @@ class ComposerUiTest {
                             .performScrollTo()
                             .assertIsDisplayed()
                             .performClick()
-                        val rail = compose.onNodeWithTag("chat_composer_format_toolbar").assertIsDisplayed()
-                        if (style != ComposerStyle.LARGE) {
-                            // Expand can leave the middle of the Draft tint at the viewport edge.
-                            // Verify the rounded mask clips that tint, then expose the bare corner
-                            // behind the rail's end padding for the palette probes in every preset.
-                            val clipped = compose.onNodeWithTag("chat_composer_pill").captureToImage().asAndroidBitmap()
-                            assertEquals(backing.toArgb(), clipped.getPixel(clipped.width - 1, (4 * pixelsPerDp).roundToInt()))
-                            val scroll = rail.fetchSemanticsNode().config[SemanticsProperties.HorizontalScrollAxisRange]
-                            rail.performSemanticsAction(SemanticsActions.ScrollBy) { assertTrue(it(scroll.maxValue(), 0f)) }
-                        }
+                        compose.onNodeWithTag("chat_composer_format_toolbar").assertIsDisplayed()
                     }
                     val pill = compose.onNodeWithTag("chat_composer_pill")
                     val field = compose.onNodeWithTag("chat_composer_field")
@@ -283,7 +275,8 @@ class ComposerUiTest {
                                 UiCornerStyle.SOFT -> 8
                                 UiCornerStyle.ROUNDED -> 28
                             }
-                        assertInputCornerPixels(image, radius * pixelsPerDp, painted, host, pixelsPerDp, label)
+                        val joined = expanded && style != ComposerStyle.LARGE
+                        assertInputCornerPixels(image, radius * pixelsPerDp, painted, host, pixelsPerDp, label, joined)
                         assertEquals("$label pill bounds", pillBounds, pill.fetchSemanticsNode().boundsInRoot)
                         assertEquals("$label editor bounds", fieldBounds, field.fetchSemanticsNode().boundsInRoot)
                         assertEquals("$label send bounds", sendBounds, send.fetchSemanticsNode().boundsInRoot)
@@ -302,7 +295,7 @@ class ComposerUiTest {
                             assertTrue("$label tools do not overlap editor", !tools.overlaps(fieldBounds))
                             if (expanded) {
                                 val toolbar = compose.onNodeWithTag("chat_composer_format_toolbar").fetchSemanticsNode().boundsInRoot
-                                assertTrue("$label toolbar remains inside input surface", toolbar.top >= pillBounds.top && toolbar.bottom <= pillBounds.bottom)
+                                assertTrue("$label toolbar remains clear of the expanded editor", toolbar.bottom < pillBounds.top)
                                 assertTrue("$label expanded surface exposes the full 28dp radius", pillBounds.height >= 56 * pixelsPerDp)
                             }
                         }
@@ -2340,12 +2333,15 @@ class ComposerUiTest {
         backing: Color,
         pixelsPerDp: Float,
         label: String,
+        joined: Boolean,
     ) {
         val radius = minOf(requestedRadius, image.width / 2f, image.height / 2f)
         val sampleSize = (10 * pixelsPerDp).roundToInt()
         val step = (2 * pixelsPerDp).roundToInt().coerceAtLeast(1)
-        for (y in 0 until sampleSize step step) {
-            for (x in 0 until sampleSize step step) {
+        // Sample the fill on the inside of the shoulder's perimeter stroke.
+        val inset = if (joined) pixelsPerDp.roundToInt() else 0
+        for (y in inset until inset + sampleSize step step) {
+            for (x in inset until inset + sampleSize step step) {
                 val distance = hypot((radius - x - 0.5f).coerceAtLeast(0f), (radius - y - 0.5f).coerceAtLeast(0f))
                 if (radius > 0 && abs(distance - radius) < 1.5f) continue
                 val expected = if (radius == 0f || distance < radius) fill.toArgb() else backing.toArgb()

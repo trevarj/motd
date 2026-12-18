@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -11,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
@@ -19,6 +22,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -31,6 +35,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -79,18 +84,20 @@ class ComposerMotionUiTest {
     private fun mount() {
         compose.setContent {
             MotdTheme(dynamicColor = false) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    Composer(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        onSend = {
-                            sent += draft.text
-                            draft = TextFieldValue()
-                        },
-                        enabled = true,
-                        voiceEnabled = true,
-                        onVoiceAccessibilityStart = { recordings++ },
-                    )
+                Box(Modifier.fillMaxSize().testTag("motion_scene"), contentAlignment = Alignment.BottomCenter) {
+                    ComposerBottomHost(Modifier.testTag("motion_host"), PaddingValues(0.dp)) {
+                        Composer(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            onSend = {
+                                sent += draft.text
+                                draft = TextFieldValue()
+                            },
+                            enabled = true,
+                            voiceEnabled = true,
+                            onVoiceAccessibilityStart = { recordings++ },
+                        )
+                    }
                 }
             }
         }
@@ -146,46 +153,98 @@ class ComposerMotionUiTest {
     }
 
     @Test
-    fun trayReversesAboveTheStationaryInputWithoutReplacingTheSelection() {
+    fun togglingToolsKeepsTheWholePillStationaryAndPreservesSelection() {
         val selection = TextFieldValue("keep this", TextRange(0, 4))
         draft = selection
         mount()
         val toggle = compose.onNodeWithTag("chat_composer_tools")
         val pill = compose.onNodeWithTag("chat_composer_pill")
         val field = compose.onNodeWithTag("chat_composer_field")
-        val editor = field.fetchSemanticsNode()
-        val bounds = editor.boundsInRoot
-        val closed = pill.fetchSemanticsNode().boundsInRoot.top
-        toggle.performClick()
+        field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
         compose.mainClock.advanceTimeBy(64)
+        val editor = field.assertIsFocused().fetchSemanticsNode()
+        val bounds = editor.boundsInRoot
+        val closed = pill.fetchSemanticsNode().boundsInRoot
+        val host = compose.onNodeWithTag("motion_host")
+        val inset = host.fetchSemanticsNode().boundsInRoot
+        val send = compose.onNodeWithTag("chat_composer_send")
+        val sendBounds = send.fetchSemanticsNode().boundsInRoot
+        val plus = toggle.fetchSemanticsNode().boundsInRoot
+        val rail = compose.onNodeWithTag("chat_composer_format_toolbar")
+        val scene = compose.onNodeWithTag("motion_scene")
+        val baseline = scene.captureToImage().asAndroidBitmap()
+        val dp = compose.density.density
+
+        fun paintedHeight(): Int {
+            val current = scene.captureToImage().asAndroidBitmap()
+            val x = plus.center.x.toInt()
+            return ((closed.top - 68 * dp).toInt() until closed.top.toInt()).count { y ->
+                baseline.getPixel(x, y) != current.getPixel(x, y)
+            }
+        }
+
+        fun assertEditorFixed() {
+            val current = field.assertIsFocused().fetchSemanticsNode()
+            assertEquals(editor.id, current.id)
+            assertEquals(bounds, current.boundsInRoot)
+            assertEquals(selection.selection, current.config[SemanticsProperties.TextSelectionRange])
+            assertEquals(plus, toggle.fetchSemanticsNode().boundsInRoot)
+            assertEquals(closed, pill.fetchSemanticsNode().boundsInRoot)
+            assertEquals(sendBounds, send.fetchSemanticsNode().boundsInRoot)
+            assertEquals(inset, host.fetchSemanticsNode().boundsInRoot)
+            compose.runOnIdle { assertEquals(selection, draft) }
+        }
+
+        toggle.performClick()
+        compose.mainClock.advanceTimeBy(96)
         toggle.assertIsSelected()
-        val opening = pill.fetchSemanticsNode().boundsInRoot.top
-        assertTrue(opening < closed)
-        assertEquals(bounds, field.fetchSemanticsNode().boundsInRoot)
+        val hitBand = rail.fetchSemanticsNode().boundsInRoot
+        val rising = paintedHeight()
+        assertTrue("The shoulder rises from the seat rather than popping in", rising > 0 && rising < 67 * dp)
+        assertEditorFixed()
+        toggle.performClick()
+        compose.mainClock.advanceTimeBy(32)
+        toggle.assertIsNotSelected()
+        rail.assertDoesNotExist()
+        val reversing = paintedHeight()
+        compose.mainClock.advanceTimeBy(32)
+        val returning = paintedHeight()
+        assertTrue("The retiring surface moves down while its controls are absent", returning in 1 until reversing)
+        assertEditorFixed()
         toggle.performClick()
         compose.mainClock.advanceTimeByFrame()
-        toggle.assertIsNotSelected()
+        assertEquals(hitBand, rail.fetchSemanticsNode().boundsInRoot)
+        assertTrue("A reversal must not restart at either endpoint", paintedHeight() in 1 until reversing)
+        compose.mainClock.advanceTimeBy(256)
+        val settled = rail.fetchSemanticsNode().boundsInRoot
+        assertEquals(hitBand, settled)
+        assertEquals(closed.left, settled.left, 0.5f)
+        assertEquals(8 * dp, closed.top - settled.bottom, 1f)
+        assertTrue(paintedHeight() >= 67 * dp)
+        assertEditorFixed()
         toggle.performClick()
         compose.mainClock.advanceTimeBy(240)
-        assertTrue(pill.fetchSemanticsNode().boundsInRoot.top < opening)
-        assertEquals(editor.id, field.fetchSemanticsNode().id)
-        assertEquals(bounds, field.fetchSemanticsNode().boundsInRoot)
-        compose.runOnIdle { assertEquals(selection, draft) }
+        assertEquals(0, paintedHeight())
+        assertEditorFixed()
     }
 
     @Test
-    fun partiallyUnfoldedAndRetiringToolsCannotRunTheirActions() {
+    fun closingToolsRetiresTheirPhysicalHitTargetsImmediately() {
         var invites = 0
+        var outside = 0
         compose.setContent {
             MotdTheme(dynamicColor = false) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    Composer(
-                        value = TextFieldValue("draft"),
-                        onValueChange = {},
-                        onSend = {},
-                        enabled = true,
-                        onCallInvite = { invites++ },
-                    )
+                    Box(Modifier.fillMaxSize().clickable { outside++ })
+                    ComposerBottomHost(Modifier, PaddingValues(0.dp)) {
+                        Composer(
+                            value = TextFieldValue("draft"),
+                            onValueChange = {},
+                            onSend = {},
+                            enabled = true,
+                            onCallInvite = { invites++ },
+                        )
+                    }
                 }
             }
         }
@@ -194,15 +253,18 @@ class ComposerMotionUiTest {
         val toggle = compose.onNodeWithTag("chat_composer_tools")
         val invite = compose.onNodeWithTag("chat_composer_call_invite", useUnmergedTree = true)
         toggle.performClick()
-        compose.mainClock.advanceTimeBy(112)
-        invite.assertIsNotEnabled().performTouchInput { click() }
-        compose.mainClock.advanceTimeBy(160)
+        compose.mainClock.advanceTimeBy(256)
+        val target = invite.fetchSemanticsNode().boundsInRoot.center
         toggle.performClick()
-        compose.mainClock.advanceTimeBy(48)
-        invite.assertIsNotEnabled().performTouchInput { click() }
-        compose.runOnIdle { assertEquals(0, invites) }
+        compose.mainClock.advanceTimeByFrame()
+        invite.assertDoesNotExist()
+        compose.onRoot().performTouchInput { click(target) }
+        compose.runOnIdle {
+            assertEquals(0, invites)
+            assertEquals(1, outside)
+        }
         toggle.performClick()
-        compose.mainClock.advanceTimeBy(240)
+        compose.mainClock.advanceTimeByFrame()
         invite.performTouchInput { click() }
         compose.runOnIdle { assertEquals(1, invites) }
     }
@@ -491,12 +553,18 @@ class ComposerMotionUiTest {
         val toggle = compose.onNodeWithTag("chat_composer_tools")
         toggle.performClick()
         compose.mainClock.advanceTimeByFrame()
-        val firstOpen = pill.fetchSemanticsNode().boundsInRoot
-        assertTrue(firstOpen.top < closed.top)
+        val rail = compose.onNodeWithTag("chat_composer_format_toolbar")
+        val firstOpen = rail.fetchSemanticsNode().boundsInRoot
+        val firstInk = rail.captureToImage().asAndroidBitmap()
+        assertEquals(closed.left, firstOpen.left, 0.5f)
+        assertEquals(8 * compose.density.density, closed.top - firstOpen.bottom, 1f)
+        assertEquals(closed, pill.fetchSemanticsNode().boundsInRoot)
         compose.mainClock.advanceTimeBy(240)
-        assertEquals(firstOpen, pill.fetchSemanticsNode().boundsInRoot)
+        assertEquals(firstOpen, rail.fetchSemanticsNode().boundsInRoot)
+        assertTrue(firstInk.sameAs(rail.captureToImage().asAndroidBitmap()))
         toggle.performClick()
         compose.mainClock.advanceTimeByFrame()
+        rail.assertDoesNotExist()
         assertEquals(closed, pill.fetchSemanticsNode().boundsInRoot)
     }
 }

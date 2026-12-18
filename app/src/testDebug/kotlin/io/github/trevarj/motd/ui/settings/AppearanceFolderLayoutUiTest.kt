@@ -35,6 +35,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -49,6 +50,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -1249,15 +1251,15 @@ class AppearanceFolderLayoutUiTest {
         compose.onNodeWithTag("chat_composer_overflow").assertDoesNotExist()
         val expandedPreviewPill = compose.onNodeWithTag("chat_composer_pill").fetchSemanticsNode().boundsInRoot
         val expandedPreviewTools = compose.onNodeWithTag("chat_composer_format_toolbar").fetchSemanticsNode().boundsInRoot
-        assertTrue("The real preview must paint one expanded pill around its tools", expandedPreviewPill.height > collapsedPreviewHeight)
-        assertTrue(expandedPreviewTools.left >= expandedPreviewPill.left && expandedPreviewTools.right <= expandedPreviewPill.right)
-        assertTrue(expandedPreviewTools.top >= expandedPreviewPill.top && expandedPreviewTools.bottom <= expandedPreviewPill.bottom)
+        assertEquals("The preview editor stays the same size", collapsedPreviewHeight, expandedPreviewPill.height, 0.5f)
+        assertEquals(expandedPreviewPill.left, expandedPreviewTools.left, 0.5f)
+        assertTrue("Preview tools are above the editor", expandedPreviewTools.bottom < expandedPreviewPill.top)
         compose.onNodeWithTag("chat_composer_emoji").assertDoesNotExist()
         compose
             .onNodeWithTag("chat_format_bold")
             .performScrollTo()
             .assertIsEnabled()
-            .performClick()
+            .performTouchInput { click() }
             .assertIsSelected()
         field.assertTextEquals("hello")
         compose.onNodeWithTag("chat_composer_format_expand").assertDoesNotExist()
@@ -1360,7 +1362,15 @@ class AppearanceFolderLayoutUiTest {
         openAppearancePanel("bubbles")
         compose.onNodeWithTag("settings_bubble_color_picker").performScrollTo().performClick()
         compose.onNodeWithTag("settings_bubble_color_sheet").assertIsDisplayed()
-        compose.onNodeWithTag("settings_bubble_color_composer_preview").performScrollTo().assertIsDisplayed()
+        val preview = compose.onNodeWithTag("settings_bubble_color_composer_preview").performScrollTo().assertIsDisplayed()
+        val plus = compose.onNodeWithTag("chat_composer_tools")
+        plus.performTouchInput { click() }
+        preview.performScrollTo()
+        val tools = compose.onNodeWithTag("chat_composer_format_toolbar").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val frame = preview.getUnclippedBoundsInRoot()
+        assertTrue(tools.top >= frame.top && tools.bottom <= frame.bottom)
+        plus.performTouchInput { click() }
+        compose.onNodeWithTag("chat_composer_format_toolbar").assertDoesNotExist()
         compose.onNodeWithTag("settings_bubble_color_primary").performScrollTo().performClick()
         compose.onNodeWithTag("settings_bubble_color_primary").assertIsSelected()
         compose
