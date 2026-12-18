@@ -527,7 +527,7 @@ class ComposerMotionUiTest {
     }
 
     @Test
-    fun discardingDuringFinishingReplacesTheBrakeWithAnOutwardBurst() {
+    fun discardingDuringFinishingReplacesTheBrakeWithOnlyTheSpokenFold() {
         mountSpokenPreview()
         val original = draft
         val before = frame()
@@ -536,6 +536,11 @@ class ComposerMotionUiTest {
         val grip = stop.fetchSemanticsNode().boundsInRoot.center
         val trash = compose.onNodeWithTag("composer_voice_discard")
         val origin = trash.fetchSemanticsNode().boundsInRoot.center
+        val preview = compose.onNodeWithTag("composer_dictation_preview")
+        val layouts = mutableListOf<TextLayoutResult>()
+        preview.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { assertTrue(it(layouts)) }
+        val layout = layouts.single()
+        val spoken = preview.fetchSemanticsNode().boundsInRoot.topLeft + layout.getBoundingBox(layout.layoutInput.text.lastIndex - 2).center
         stop.performTouchInput { click() }
         compose.mainClock.advanceTimeBy(48)
         stop.assertIsNotEnabled()
@@ -547,11 +552,13 @@ class ComposerMotionUiTest {
         compose.mainClock.advanceTimeBy(48)
         compose.onNodeWithTag("chat_composer_field").assertTextEquals(original.text)
         val near = frame()
-        assertTrue(changes(before, near, origin, 13, 23) > 0)
+        assertTrue(changes(before, near, spoken, 0, 18) > 0)
+        assertEquals(0, changes(before, near, origin, 0, 23))
         assertEquals(0, changes(before, near, grip, 13, 35))
         compose.mainClock.advanceTimeBy(144)
         val far = frame()
-        assertTrue(changes(before, far, origin, 26, 36) > 0)
+        val lifted = spoken - Offset(14f, 35f) * compose.density.density
+        assertTrue(changes(before, far, lifted, 0, 24) > 0)
         assertEquals(0, changes(before, far, origin, 0, 19))
         compose.mainClock.advanceTimeBy(208)
         assertTrue(before.sameAs(frame()))
@@ -676,32 +683,38 @@ class ComposerMotionUiTest {
         compose.mainClock.advanceTimeBy(96)
         compose.onNodeWithTag("voice_recording_panel").assertDoesNotExist()
         val breaking = frame()
-        compose.mainClock.advanceTimeBy(400)
+        compose.mainClock.advanceTimeBy(112)
+        val curling = frame()
+        compose.mainClock.advanceTimeBy(288)
         assertTrue(before.sameAs(field.captureToImage().asAndroidBitmap()))
         val settled = frame()
         val ltr = direction == LayoutDirection.Ltr
-        // Sample the emitted peak, far enough from Trash that its own sparks cannot pass.
-        assertTrue(changes(breaking, settled, if (ltr) wave.centerRight else wave.centerLeft, 0, 20) > 0)
+        val dp = compose.density.density
 
-        // Compare two stretches of the same flat baseline, clear of the peak and both pads.
-        // On the first beat only the stretch nearer Trash should have lifted into the air.
-        fun meanLift(fraction: Float): Float {
-            val x = wave.left + wave.width * (if (ltr) fraction else 1f - fraction)
-            val halfWidth = wave.width * 0.08f
-            var height = 0f
+        fun paint(
+            image: Bitmap,
+            start: Float,
+            end: Float,
+            minLift: Int,
+            maxLift: Int,
+        ): Int {
             var count = 0
-            for (row in wave.top.toInt() until wave.bottom.toInt()) {
-                for (column in (x - halfWidth).toInt() until (x + halfWidth).toInt()) {
-                    if (breaking.getPixel(column, row) == settled.getPixel(column, row)) continue
-                    height += wave.bottom - row - 0.5f
-                    count++
+            for (row in (wave.bottom - maxLift * dp).toInt() until (wave.bottom - minLift * dp).toInt()) {
+                for (column in (wave.width * start).toInt() until (wave.width * end).toInt()) {
+                    val x = if (ltr) wave.left.toInt() + column else wave.right.toInt() - 1 - column
+                    if (image.getPixel(x, row) != settled.getPixel(x, row)) count++
                 }
             }
-            assertTrue("The waveform should still be visible on both sides", count > 0)
-            return height / count
+            return count
         }
 
-        assertTrue(meanLift(0.23f) > meanLift(0.75f) + with(compose.density) { 1.dp.toPx() })
+        assertTrue("The recorded crest is still attached", paint(breaking, 0.64f, 1f, 4, 14) > 0)
+        assertTrue("The leading edge curls above the source", paint(breaking, -0.36f, 0.46f, 16, 54) > 0)
+        assertEquals("The trailing edge has not lifted", 0, paint(breaking, 0.64f, 1f, 16, 54))
+        assertTrue("The curl travels to the far end", paint(curling, 0.48f, 1f, 16, 54) > 0)
+        assertEquals("The leading baseline has cleared", 0, paint(curling, 0f, 0.4f, 0, 4))
+        compose.mainClock.advanceTimeBy(224)
+        assertTrue(settled.sameAs(frame()))
     }
 
     @Test

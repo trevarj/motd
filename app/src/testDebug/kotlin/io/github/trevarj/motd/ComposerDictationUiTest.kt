@@ -626,13 +626,7 @@ class ComposerDictationUiTest {
         compose.mainClock.advanceTimeBy(64)
         editor.assertTextEquals("Keep\nmy draft")
         assertEquals(field, editor.fetchSemanticsNode().boundsInRoot)
-        val burst = touch.captureToImage().asAndroidBitmap()
-        assertTrue(
-            "Without speech, the burst must still start at the raised RTL trash",
-            (trash.top.toInt() until trash.bottom.toInt()).any { y ->
-                (trash.left.toInt() until trash.right.toInt()).any { x -> original.getPixel(x, y) != burst.getPixel(x, y) }
-            },
-        )
+        assertTrue("An empty dictation has no ink to lift", original.sameAs(touch.captureToImage().asAndroidBitmap()))
         compose.mainClock.advanceTimeBy(352)
         assertTrue(original.sameAs(touch.captureToImage().asAndroidBitmap()))
     }

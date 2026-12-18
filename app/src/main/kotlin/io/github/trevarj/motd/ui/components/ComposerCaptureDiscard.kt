@@ -1,5 +1,8 @@
 package io.github.trevarj.motd.ui.components
 
+import android.content.res.Resources
+import android.graphics.Paint
+import android.graphics.Path
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -19,14 +22,19 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.drawText
@@ -35,13 +43,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.theme.MotdMotion
-import kotlin.math.PI
+import java.nio.ByteBuffer
+import java.nio.ShortBuffer
 import kotlin.math.ceil
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.random.Random
 
 /** One draw-only pass above both the native editor and the replaceable capture dock. */
 internal class CaptureMotion {
@@ -52,9 +59,8 @@ internal class CaptureMotion {
     private class Release(
         val hold: VoiceHold,
         val centerInWindow: Offset,
-        val discard: Boolean,
         val color: Color,
-        val dust: List<Grain>,
+        val ink: InkSnapshot?,
     ) {
         val width = hold.geometry.span + hold.endGap
     }
@@ -68,19 +74,19 @@ internal class CaptureMotion {
     ) {
         val face = (if (discard) hold.trash else hold.grip)?.takeIf { it.isAttached } ?: return
         val center = face.localToWindow(Offset(face.size.width / 2f, face.size.height / 2f))
-        val dust = if (discard) sampleInk(center, density, direction) else emptyList()
-        active = Release(hold, center, discard, color, dust)
+        val ink = if (discard) sampleInk(center, density, direction) else null
+        active = if (discard && ink == null) null else Release(hold, center, color, ink)
     }
 
     private fun sampleInk(
         center: Offset,
         density: Density,
         direction: LayoutDirection,
-    ): List<Grain> {
-        val from = source?.takeIf { it.isAttached } ?: return emptyList()
-        if (from.size.width == 0 || from.size.height == 0) return emptyList()
-        val ink = snapshot?.invoke(from.size) ?: return emptyList()
-        return ink.grains(from.localToWindow(ink.origin) - center, density, direction)
+    ): InkSnapshot? {
+        val from = source?.takeIf { it.isAttached } ?: return null
+        if (from.size.width == 0 || from.size.height == 0) return null
+        val ink = snapshot?.invoke(from.size) ?: return null
+        return ink.freeze(from.localToWindow(ink.origin) - center, density, direction)
     }
 
     @Composable
@@ -94,9 +100,14 @@ internal class CaptureMotion {
             SideEffect { active = null }
             return Modifier
         }
+        val shear =
+            release.ink?.let { ink ->
+                val resources = LocalResources.current
+                remember(release) { InkShear(ShearField.load(resources), ink) }
+            }
         val progress = remember(release) { Animatable(0f) }
         LaunchedEffect(release) {
-            val duration = MotdMotion.StandardDurationMs + if (release.discard) MotdMotion.MicroDurationMs else 0
+            val duration = if (shear != null) 350 else MotdMotion.StandardDurationMs
             progress.animateTo(1f, tween(duration, easing = LinearEasing))
             if (active === release) active = null
         }
@@ -108,9 +119,8 @@ internal class CaptureMotion {
                 // The shoulder can collapse between the up event and the first paint.
                 val center = host.root.windowToLocal(release.centerInWindow)
                 val phase = progress.value
-                if (release.discard) {
-                    disperse(release.dust, center, phase)
-                    firework(center, release.color, phase)
+                if (shear != null) {
+                    shear.draw(this, center, phase)
                 } else {
                     gravityBrake(center, release.color, phase)
                 }
@@ -171,96 +181,144 @@ internal fun spokenInk(
     }
 }
 
-private class Grain(
-    val origin: Offset,
-    val color: Color,
-    val radius: Float,
-    val delay: Float,
-    val kick: Offset,
-    val drift: Offset,
+private class InkSnapshot(
+    val image: ImageBitmap,
+    val size: IntSize,
+    val offset: Offset,
+    val dp: Float,
+    val rtl: Boolean,
 )
 
-private const val MaxSamples = 2048
-
-private fun CaptureInk.grains(
+private fun CaptureInk.freeze(
     offset: Offset,
     density: Density,
     direction: LayoutDirection,
-): List<Grain> {
-    // Rasterize directly at grain resolution, keeping the original layout and clipping.
-    // Even a scrolled, multiline preview needs only one small readback on release.
-    val dp = density.density
-    val pitch = maxOf(dp, sqrt(size.width.toFloat() * size.height / MaxSamples))
-    val columns = (size.width / pitch).toInt().coerceIn(1, MaxSamples)
-    val rows = (size.height / pitch).toInt().coerceIn(1, MaxSamples)
-    val dx = size.width.toFloat() / columns
-    val dy = size.height.toFloat() / rows
-    val image = ImageBitmap(columns, rows)
+): InkSnapshot {
+    val pitch = maxOf(1f, sqrt(size.width.toFloat() * size.height / 65536f), maxOf(size.width, size.height) / 1024f)
+    val width = (size.width / pitch).toInt().coerceAtLeast(1)
+    val height = (size.height / pitch).toInt().coerceAtLeast(1)
+    val image = ImageBitmap(width, height)
+    val rtl = direction == LayoutDirection.Rtl
     CanvasDrawScope().draw(density, direction, Canvas(image), size.toSize()) {
-        scale(1f / dx, 1f / dy, pivot = Offset.Zero, block = paint)
+        val sx = width.toFloat() / size.width
+        val sy = height.toFloat() / size.height
+        translate(if (rtl) width.toFloat() else 0f) {
+            scale(if (rtl) -sx else sx, sy, pivot = Offset.Zero, block = paint)
+        }
     }
-    val pixels = IntArray(columns * rows)
-    image.readPixels(pixels)
-    val grains = ArrayList<Grain>()
-    val random = Random(columns * 31 + rows)
-    val sign = if (direction == LayoutDirection.Ltr) 1f else -1f
-    val diameter = minOf(dx, dy, 2f * dp)
-    for (i in pixels.indices) {
-        val pixel = pixels[i]
-        if (pixel ushr 24 == 0) continue
-        val x = (i % columns + 0.5f) * dx
-        val y = (i / columns + 0.5f) * dy
-        val across = if (sign > 0) x / size.width else 1f - x / size.width
-        // A ragged front travels away from Trash. Neighbours ride the same eddy
-        // after their separate initial impulses have run out.
-        val eddy = sin((x + y * 0.6f) / (11f * dp))
-        val lift = 20f + 5f * eddy + 12f * random.nextFloat()
-        grains.add(
-            Grain(
-                origin = offset + Offset(x, y),
-                color = Color(pixel),
-                radius = diameter * (0.54f + 0.18f * random.nextFloat()),
-                delay = 0.30f * across + 0.055f * random.nextFloat(),
-                kick = Offset(18f * random.nextFloat() - 9f, 9f * random.nextFloat() - 4.5f) * dp,
-                drift = Offset(sign * (7f + 6f * eddy), -lift) * dp,
-            ),
-        )
-    }
-    return grains
+    return InkSnapshot(image, size, offset, density.density, rtl)
 }
 
-private fun DrawScope.disperse(
-    grains: List<Grain>,
-    center: Offset,
-    phase: Float,
+private class ShearField(
+    val poses: ShortBuffer,
 ) {
-    for (i in grains.indices) {
-        val grain = grains[i]
-        val t = ((phase - grain.delay) / (1f - grain.delay)).coerceAtLeast(0f)
-        val impulse = t * (2f - t)
-        val position = center + grain.origin + grain.kick * impulse + grain.drift * t
-        val fade = t * t * (3f - 2f * t)
-        drawCircle(grain.color, grain.radius * (1f - 0.65f * fade), position, alpha = 1f - fade)
+    val columns = poses[0].toInt()
+    val rows = poses[1].toInt()
+    val vertices = (columns + 1) * (rows + 1)
+    val frames = IntArray(poses[2].toInt())
+
+    init {
+        var index = 3
+        for (frame in frames.indices) {
+            frames[frame] = index
+            index += 3 * vertices
+            index += 1 + 7 * poses[index]
+        }
+    }
+
+    companion object {
+        private var cached: ShearField? = null
+
+        fun load(resources: Resources): ShearField =
+            cached ?: resources.openRawResource(R.raw.ink_shear).use {
+                ShearField(ByteBuffer.wrap(it.readBytes()).asShortBuffer()).also { field -> cached = field }
+            }
     }
 }
 
-private class Spark(
-    val origin: Offset,
-    val travel: Offset,
-    val width: Float,
-    val lifetime: Float,
-)
+private class InkShear(
+    private val field: ShearField,
+    private val ink: InkSnapshot,
+) {
+    private val bitmap = ink.image.asAndroidBitmap()
+    private val vertices = FloatArray(2 * field.vertices)
+    private val colors = IntArray(field.vertices)
+    private val fragments = Array(3) { Path() }
+    private val pigments: IntArray
+    private val coverage = BooleanArray(128 * 128)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val dx = (ink.size.width / 112f).coerceIn(0.65f * ink.dp, 1.25f * ink.dp) / 128f
+    private val dy = ink.dp / 128f
 
-private val sparks by lazy(LazyThreadSafetyMode.NONE) {
-    val random = Random(31)
-    val count = 28
-    Array(count) { i ->
-        val angle = (i + random.nextFloat()) * (2 * PI / count)
-        val ray = Offset(cos(angle).toFloat(), sin(angle).toFloat())
-        val origin = ray * (13f + random.nextFloat() * 4f)
-        // Let the plume rise above the dock, but stay out of the restored editor.
-        val end = Offset(ray.x * 22.5f, ray.y * (29f + 17f * random.nextFloat()))
-        Spark(origin, end - origin, 1.1f + 1.7f * random.nextFloat(), 0.68f + 0.32f * random.nextFloat())
+    init {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        ink.image.readPixels(pixels)
+        var sample = 0
+        for (uv in coverage.indices) {
+            val x = ((uv and 127) * 2 + 1) * bitmap.width / 256
+            val y = ((uv shr 7) * 2 + 1) * bitmap.height / 256
+            val pixel = pixels[y * bitmap.width + x]
+            coverage[uv] = pixel ushr 24 > 32
+            if (pixel ushr 24 > sample ushr 24) sample = pixel
+        }
+        val color = Color(sample)
+        pigments = intArrayOf(sample, lerp(color, Color.White, 0.4f).toArgb(), lerp(color, Color.Black, 0.24f).toArgb())
+    }
+
+    fun draw(
+        scope: DrawScope,
+        center: Offset,
+        phase: Float,
+    ) {
+        val frame = (phase * field.frames.size).toInt()
+        if (frame >= field.frames.size) return
+        val canvas = scope.drawContext.canvas.nativeCanvas
+        val origin = center + ink.offset
+        canvas.save()
+        canvas.translate(origin.x + if (ink.rtl) ink.size.width else 0, origin.y)
+        if (ink.rtl) canvas.scale(-1f, 1f)
+        val data = field.poses
+        var index = field.frames[frame]
+        val stepX = ink.size.width.toFloat() / field.columns
+        val stepY = ink.size.height.toFloat() / field.rows
+        var vertex = 0
+        var attached = false
+        for (row in 0..field.rows) {
+            for (col in 0..field.columns) {
+                vertices[2 * vertex] = col * stepX + data[index++] * dx
+                vertices[2 * vertex + 1] = row * stepY + data[index++] * dy
+                val alpha = data[index++].toInt()
+                colors[vertex++] = (alpha shl 24) or 0xffffff
+                if (alpha > 0) attached = true
+            }
+        }
+        if (attached) {
+            paint.color = android.graphics.Color.WHITE
+            canvas.drawBitmapMesh(bitmap, field.columns, field.rows, vertices, 0, colors, 0, paint)
+        }
+        for (path in fragments) path.rewind()
+        val count = data[index++].toInt()
+        for (i in 0 until count) {
+            val tag = data[index++].toInt() and 0xffff
+            val uv = tag and 0x3fff
+            if (!coverage[uv]) {
+                index += 6
+                continue
+            }
+            val path = fragments[tag shr 14]
+            val x = ((uv and 127) + 0.5f) * ink.size.width / 128f
+            val y = ((uv shr 7) + 0.5f) * ink.size.height / 128f
+            path.moveTo(x + data[index++] * dx, y + data[index++] * dy)
+            path.lineTo(x + data[index++] * dx, y + data[index++] * dy)
+            path.lineTo(x + data[index++] * dx, y + data[index++] * dy)
+            path.close()
+        }
+        for (i in fragments.indices) {
+            if (fragments[i].isEmpty) continue
+            paint.color = pigments[i]
+            canvas.drawPath(fragments[i], paint)
+        }
+        canvas.restore()
     }
 }
 
@@ -273,23 +331,6 @@ private fun DrawScope.trail(
 ) {
     drawLine(color, head, tail, width * 0.58f, StrokeCap.Round, alpha = alpha * 0.48f)
     drawLine(color, head, head + (tail - head) * 0.4f, width, StrokeCap.Round, alpha = alpha)
-}
-
-private fun DrawScope.firework(
-    center: Offset,
-    color: Color,
-    phase: Float,
-) {
-    for (spark in sparks) {
-        val t = phase / spark.lifetime
-        if (t >= 1f) continue
-        val remaining = 1f - t
-        val flight = 1f - remaining * remaining * remaining
-        val rise = t * (13f - 10f * t)
-        val tail = center + (spark.origin + spark.travel * flight - Offset(0f, rise)) * density
-        val head = tail + spark.travel * (0.22f * remaining * remaining * density)
-        trail(color, head, tail, spark.width * density * (1f - t * 0.6f), 0.9f * (1f - t * t))
-    }
 }
 
 private fun DrawScope.gravityBrake(
