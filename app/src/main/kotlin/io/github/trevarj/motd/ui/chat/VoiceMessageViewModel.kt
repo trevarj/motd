@@ -168,6 +168,7 @@ data class VoiceMessageUiState(
     val staged: StagedVoiceMessage? = null,
     val sending: Boolean = false,
     val progress: VoiceSendProgress? = null,
+    val uploadAccepted: Boolean = false,
     val error: VoiceMessageError? = null,
     @StringRes val notice: Int? = null,
     val transcripts: Map<String, VoiceTranscriptState> = emptyMap(),
@@ -319,6 +320,7 @@ class VoiceMessageViewModel
             _state.update {
                 it.copy(
                     recording = VoiceRecordingUi(elapsedMs = 0L, locked = locked, amplitudes = amplitudes),
+                    uploadAccepted = false,
                     error = null,
                 )
             }
@@ -397,7 +399,7 @@ class VoiceMessageViewModel
                 dismissIfPreviewing(staged.file)
                 staged.file.delete()
             }
-            _state.update { it.copy(staged = null, sending = false, progress = null, error = null) }
+            _state.update { it.copy(staged = null, sending = false, progress = null, uploadAccepted = false, error = null) }
         }
 
         fun toggleStagedPreview(attachment: AudioAttachment) {
@@ -670,11 +672,12 @@ class VoiceMessageViewModel
                             ).collect { progress ->
                                 if (sendJob !== owner) return@collect
                                 currentCoroutineContext().ensureActive()
-                                _state.update { it.copy(progress = progress, error = null) }
                                 if (progress is VoiceSendProgress.Complete) {
                                     dismissIfPreviewing(staged.file)
                                     staged.file.delete()
-                                    _state.update { it.copy(staged = null, progress = null) }
+                                    _state.update { it.copy(staged = null, progress = null, uploadAccepted = true, error = null) }
+                                } else {
+                                    _state.update { it.copy(progress = progress, error = null) }
                                 }
                             }
                     } catch (cancelled: CancellationException) {

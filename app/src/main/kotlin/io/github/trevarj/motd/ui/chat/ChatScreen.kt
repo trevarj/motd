@@ -15,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -320,6 +321,7 @@ import io.github.trevarj.motd.ui.components.ReadAloudVoiceOptions
 import io.github.trevarj.motd.ui.components.RemoteAvatarState
 import io.github.trevarj.motd.ui.components.SurfaceBackdropPage
 import io.github.trevarj.motd.ui.components.TypingIndicatorRow
+import io.github.trevarj.motd.ui.components.VoiceUploadCue
 import io.github.trevarj.motd.ui.components.avatarsHidden
 import io.github.trevarj.motd.ui.components.captureSurfaceBackdrop
 import io.github.trevarj.motd.ui.components.densityLabel
@@ -331,6 +333,7 @@ import io.github.trevarj.motd.ui.components.rememberMessageWallpaperBackdrop
 import io.github.trevarj.motd.ui.components.rememberSurfaceBackdropSource
 import io.github.trevarj.motd.ui.components.summary
 import io.github.trevarj.motd.ui.components.typingText
+import io.github.trevarj.motd.ui.components.voiceUploadSignal
 import io.github.trevarj.motd.ui.nav.ChatKeyboardNavigate
 import io.github.trevarj.motd.ui.nav.ChatKeyboardShortcutsDialog
 import io.github.trevarj.motd.ui.nav.ChatKeyboardShortcutsIcon
@@ -7563,11 +7566,19 @@ internal fun VoiceComposerPanel(
                 fadeIn(MotdMotion.microFadeIn),
         exit =
             shrinkVertically(animationSpec = MotdMotion.contentSize, shrinkTowards = Alignment.Top) +
-                fadeOut(MotdMotion.microFadeOut),
+                fadeOut(if (state.uploadAccepted) tween(MotdMotion.StandardDurationMs, easing = LinearEasing) else MotdMotion.microFadeOut),
     ) {
         val staged = lastStaged ?: return@AnimatedVisibility
         val progress = state.progress
         val reviewEnabled = state.staged != null && !state.sending
+        val cue =
+            when {
+                state.uploadAccepted -> VoiceUploadCue.ACCEPTED
+                state.staged == null -> null
+                state.error != null -> VoiceUploadCue.FAILED
+                state.sending -> VoiceUploadCue.PENDING
+                else -> null
+            }
         val title = stringResource(R.string.voice_review_title)
         val preview =
             remember(staged.file, staged.durationMs, staged.mimeType, staged.sizeBytes, staged.waveform, title) {
@@ -7585,6 +7596,7 @@ internal fun VoiceComposerPanel(
             attachment = preview,
             playback = playbackState,
             enabled = reviewEnabled,
+            enteringReview = remember(staged.file) { transition.currentState == EnterExitState.PreEnter },
             onDismiss = onDelete,
             onPlayback = { onPreview(preview) },
             onSeek = { onPreviewSeek(preview, it) },
@@ -7595,10 +7607,11 @@ internal fun VoiceComposerPanel(
                     staged = staged,
                     accent = accent,
                     enabled = reviewEnabled,
+                    cue = cue,
                     onOptions = { destinationSheet = true },
                     onSend = onSend,
                 )
-                if (state.sending && progress !is VoiceSendProgress.Complete) {
+                if (cue == VoiceUploadCue.PENDING) {
                     val bar = Modifier.padding(horizontal = 24.dp, vertical = 4.dp).fillMaxWidth().testTag("voice_send_progress")
                     if (progress is VoiceSendProgress.Uploading && progress.totalBytes != null && progress.totalBytes > 0) {
                         LinearProgressIndicator(
@@ -7671,6 +7684,7 @@ private fun VoiceUploadActions(
     staged: StagedVoiceMessage,
     accent: Color,
     enabled: Boolean,
+    cue: VoiceUploadCue?,
     onOptions: () -> Unit,
     onSend: () -> Unit,
 ) {
@@ -7717,7 +7731,8 @@ private fun VoiceUploadActions(
                 modifier = modifier.heightIn(min = MotdSizes.touchTarget).testTag("voice_send"),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             ) {
-                Icon(Icons.Outlined.CloudUpload, null, modifier = Modifier.size(18.dp))
+                val signalInk = if (enabled) MaterialTheme.colorScheme.onPrimary else accent
+                Icon(Icons.Outlined.CloudUpload, null, modifier = Modifier.size(18.dp).voiceUploadSignal(cue, signalInk))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.voice_review_send), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             }

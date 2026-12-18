@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -1121,6 +1122,58 @@ class AudioPlayerUiTest {
             state = AudioPlaybackState(activeId = preview.playbackId, attachment = preview)
         }
         compose.onNodeWithTag("audio_mini_player").assertDoesNotExist()
+    }
+
+    @Test fun voiceMiniPauseLightSettlesAtReportedPositionAndDoesNotReplayOnClockUpdates() {
+        val item = voiceAudio().copy(durationMs = 60_000, waveform = AudioWaveform(listOf(4, 25, 8, 31, 12)))
+        var state by mutableStateOf(AudioPlaybackState(activeId = item.playbackId, attachment = item, canSeek = true, positionMs = 30_000))
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    AudioMiniPlayer(
+                        state = state,
+                        onToggle = { state = state.copy(playing = !state.playing) },
+                        onCancelLoading = {},
+                        onRetry = {},
+                        onDismiss = {},
+                        onSeek = { error("Playback gesture sought") },
+                        onOpenOrigin = {},
+                    )
+                }
+            }
+        }
+        val track = compose.onNodeWithTag("audio_mini_scrubber")
+        val toggle = compose.onNodeWithTag("audio_mini_toggle")
+        val paused = track.captureToImage().asAndroidBitmap()
+        toggle.performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle {
+            assertTrue(state.playing)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(352)
+        toggle.assertContentDescriptionEquals("Pause audio").performSemanticsAction(SemanticsActions.OnClick)
+        compose.runOnIdle {
+            assertFalse(state.playing)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(160)
+        toggle.assertContentDescriptionEquals("Play audio")
+        val midway = track.captureToImage().asAndroidBitmap()
+        val reported = SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(0.5f, 0f..1f))
+        track.assert(reported)
+        assertFalse(paused.sameAs(midway))
+        compose.mainClock.advanceTimeBy(352)
+        assertTrue(paused.sameAs(track.captureToImage().asAndroidBitmap()))
+        compose.runOnIdle {
+            state = state.copy(positionMs = 45_000)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(160)
+        val advanced = track.captureToImage().asAndroidBitmap()
+        assertFalse(paused.sameAs(advanced))
+        compose.mainClock.advanceTimeBy(352)
+        assertTrue(advanced.sameAs(track.captureToImage().asAndroidBitmap()))
     }
 
     @Test fun mini_drag_does_not_transfer_to_a_new_attachment_or_survive_loss_of_seekability() {

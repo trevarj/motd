@@ -148,6 +148,7 @@ fun AudioMiniPlayer(
                     durationMs = duration,
                     speed = state.speed,
                     playing = ready && state.playing,
+                    voiceActive = attachment.voice && ready,
                     canSeek = canSeek,
                     description = stringResource(R.string.audio_player_position),
                     accent = accent,

@@ -232,6 +232,7 @@ class VoiceMessageViewModelTest {
 
             assertEquals(1, uploads)
             assertEquals(1, messages)
+            assertTrue(vm.state.value.uploadAccepted)
             assertFalse(vm.state.value.sending)
             assertNull(vm.state.value.progress)
             assertNull(vm.state.value.staged)
@@ -284,6 +285,7 @@ class VoiceMessageViewModelTest {
                 assertEquals(if (startPreparation) 1 else 0, sends)
 
                 vm.deleteStaged()
+                assertFalse(vm.state.value.uploadAccepted)
                 assertFalse(source.exists())
                 assertNull(vm.state.value.staged)
                 assertFalse(vm.state.value.sending)
@@ -395,6 +397,7 @@ class VoiceMessageViewModelTest {
             assertFalse(vm.state.value.sending)
             assertNull(vm.state.value.progress)
             assertEquals(VoiceMessageError.Raw("Preparation failed"), vm.state.value.error)
+            assertFalse(vm.state.value.uploadAccepted)
             assertEquals(staged, vm.state.value.staged)
             assertTrue(staged.file.exists())
             vm.send()
@@ -405,6 +408,37 @@ class VoiceMessageViewModelTest {
             assertFalse(vm.state.value.sending)
             assertNull(vm.state.value.staged)
             assertFalse(staged.file.exists())
+        }
+
+    @Test
+    fun `last upload byte cannot signal acceptance when IRC rejects the message`() =
+        voiceTest {
+            val response = CompletableDeferred<Unit>()
+            val sender =
+                object : VoiceMessageSender {
+                    override fun send(request: VoiceSendRequest): Flow<VoiceSendProgress> =
+                        flow {
+                            emit(VoiceSendProgress.Uploading(20, 20))
+                            response.await()
+                            throw IOException("Rejected")
+                        }
+                }
+            val vm = fixture(Harness(), recorder = RecordingRecorder(), sender = sender)
+            vm.startRecording(locked = true)
+            vm.stopRecording()
+            val staged = requireNotNull(vm.state.value.staged)
+            vm.send()
+            runCurrent()
+            assertEquals(VoiceSendProgress.Uploading(20, 20), vm.state.value.progress)
+            assertFalse(vm.state.value.uploadAccepted)
+            assertTrue(vm.state.value.sending)
+            response.complete(Unit)
+            runCurrent()
+            assertEquals(VoiceMessageError.Raw("Rejected"), vm.state.value.error)
+            assertEquals(staged, vm.state.value.staged)
+            assertFalse(vm.state.value.uploadAccepted)
+            assertFalse(vm.state.value.sending)
+            vm.deleteStaged()
         }
 
     @Test
@@ -446,9 +480,11 @@ class VoiceMessageViewModelTest {
             runCurrent()
 
             assertTrue(sent.single().encrypt)
+            assertTrue(vm.state.value.uploadAccepted)
             assertNull(vm.state.value.staged)
             assertFalse(note.file.exists())
             vm.startRecording(locked = true)
+            assertFalse(vm.state.value.uploadAccepted)
             vm.stopRecording()
             assertEquals(
                 true,

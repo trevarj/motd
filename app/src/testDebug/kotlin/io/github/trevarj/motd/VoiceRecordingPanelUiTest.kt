@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -293,8 +294,10 @@ class VoiceRecordingPanelUiTest {
         track.performTouchInput { moveTo(Offset(width * 0.75f, center.y)) }
         compose.runOnIdle { assertTrue(seeks.isEmpty()) }
         assertFalse(paused.sameAs(track.captureToImage().asAndroidBitmap()))
-        compose.onNodeWithText("0:01 / 0:08").assertIsDisplayed()
+        val clock = compose.onNodeWithTag("voice_preview_time")
+        clock.assertTextEquals("0:06 / 0:08")
         track.performTouchInput { cancel() }
+        clock.assertTextEquals("0:01 / 0:08")
         compose.runOnIdle { assertTrue(seeks.isEmpty()) }
         assertTrue(paused.sameAs(track.captureToImage().asAndroidBitmap()))
 
@@ -309,7 +312,64 @@ class VoiceRecordingPanelUiTest {
             playback.value = ready
         }
         track.performTouchInput { click(Offset(width * 0.5f, center.y)) }
+        compose.runOnIdle {
+            assertEquals(listOf(6_000L, 4_000L), seeks)
+            playback.value = ready.copy(durationMs = 800_800L)
+        }
+        val original = track.getUnclippedBoundsInRoot()
+        track.performTouchInput { down(Offset(width * 0.25f, center.y)) }
+        clock.assertTextEquals("3:20 / 13:20")
+        track.performTouchInput { moveTo(Offset(width * 0.75f, center.y)) }
+        clock.assertTextEquals("10:00 / 13:20")
+        assertEquals(original, track.getUnclippedBoundsInRoot())
+        track.performTouchInput { cancel() }
+        clock.assertTextEquals("0:01 / 13:20")
         compose.runOnIdle { assertEquals(listOf(6_000L, 4_000L), seeks) }
+    }
+
+    @Test fun stagedWaveformSettlesOnceWithoutMovingPlaybackOrReplayingOnEncryptionChange() {
+        val staged = preview(ApplicationProvider.getApplicationContext()).copy(waveform = AudioWaveform(listOf(4, 25, 16, 31, 8)))
+        val state = mutableStateOf(VoiceMessageUiState())
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                VoiceComposerPanel(
+                    state = state.value,
+                    playbackState = AudioPlaybackState(),
+                    onDelete = {},
+                    onSend = { error("Review sent voice") },
+                    onPreview = { error("Review started playback") },
+                    onPreviewSeek = { _, _ -> error("Review moved the playback cursor") },
+                    onToggleEncryption = {},
+                    onDestinationSelected = {},
+                    onErrorDismissed = {},
+                )
+            }
+        }
+        compose.runOnIdle {
+            state.value = VoiceMessageUiState(staged = staged)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(304)
+        val track = compose.onNodeWithTag("voice_preview_scrubber")
+        val rest = ProgressBarRangeInfo(0f, 0f..1f)
+        val entering =
+            track
+                .assertRangeInfoEquals(rest)
+                .assertIsNotEnabled()
+                .captureToImage()
+                .asAndroidBitmap()
+        compose.mainClock.advanceTimeBy(480)
+        val settled = track.assertRangeInfoEquals(rest).captureToImage().asAndroidBitmap()
+        assertFalse(entering.sameAs(settled))
+        compose.runOnIdle {
+            state.value = state.value.copy(staged = staged.copy(encrypted = true))
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(304)
+        compose.onNodeWithText("Encrypted upload").assertIsDisplayed()
+        assertTrue(settled.sameAs(track.assertRangeInfoEquals(rest).captureToImage().asAndroidBitmap()))
+        compose.onNodeWithTag("voice_send").assertIsEnabled()
     }
 
     @Test fun narrowRtlReviewKeepsTargetsSeparateAndGatesSendingUntilFailureRecovery() {

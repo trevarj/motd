@@ -16,6 +16,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.trevarj.motd.ui.components.VoiceFlight
+import io.github.trevarj.motd.ui.components.VoiceTraceSheen
+import io.github.trevarj.motd.ui.components.rememberVoiceFlight
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -23,7 +26,8 @@ import kotlin.math.sqrt
 
 @Composable
 internal fun rememberVoiceLevelTrace(amplitudes: Flow<Int>): VoiceLevelTrace {
-    val trace = remember(amplitudes) { VoiceLevelTrace() }
+    val opening = rememberVoiceFlight(400, amplitudes)
+    val trace = remember(amplitudes) { VoiceLevelTrace(opening) }
     LaunchedEffect(amplitudes) {
         val motionScale = coroutineContext[MotionDurationScale]
         var frames: Job? = null
@@ -45,7 +49,10 @@ internal fun rememberVoiceLevelTrace(amplitudes: Flow<Int>): VoiceLevelTrace {
     return trace
 }
 
-internal class VoiceLevelTrace {
+internal class VoiceLevelTrace(
+    private val opening: VoiceFlight? = null,
+) {
+    private var sheen: VoiceTraceSheen? = null
     private val levels = FloatArray(25)
     private val times = LongArray(levels.size)
     private val outline = Path()
@@ -125,6 +132,10 @@ internal class VoiceLevelTrace {
         outline.close()
         scale(scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f) {
             drawPath(outline, ink)
+            if (opening != null && opening.focus > 0f) {
+                val light = sheen ?: VoiceTraceSheen(opening, Color.White).also { sheen = it }
+                with(light) { draw(outline) }
+            }
         }
     }
 

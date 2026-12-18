@@ -181,7 +181,7 @@ class ComposerDictationUiTest {
         val rim = compose.onNodeWithTag("recording_rim")
         val inset = with(compose.density) { 1.5.dp.toPx().toInt() }
         val frames =
-            List(9) {
+            List(21) {
                 val frame = rim.captureToImage().asAndroidBitmap()
                 val x = frame.width / 2
                 val y = frame.height / 2
@@ -192,16 +192,23 @@ class ComposerDictationUiTest {
                         frame.getPixel(x, frame.height - 1 - inset),
                         frame.getPixel(inset, y),
                     )
-                compose.mainClock.advanceTimeBy(420)
+                compose.mainClock.advanceTimeBy(64)
                 edges.map { (it ushr 8) and 255 }
             }
         for (edge in 0..3) {
             val brightness = frames.map { it[edge] }
             assertTrue("Edge $edge did not shimmer: $brightness", brightness.max() - brightness.min() > 25)
         }
-        compose.runOnIdle { animated = false }
-        compose.mainClock.advanceTimeByFrame()
+        val resting = rim.captureToImage().asAndroidBitmap()
+        compose.mainClock.advanceTimeBy(900)
+        assertTrue(resting.sameAs(rim.captureToImage().asAndroidBitmap()))
+        compose.runOnIdle {
+            animated = false
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(64)
         val still = rim.captureToImage().asAndroidBitmap()
+        assertTrue("The stationary high-contrast outline was not installed", !resting.sameAs(still))
         compose.mainClock.advanceTimeBy(900)
         assertTrue(still.sameAs(rim.captureToImage().asAndroidBitmap()))
     }

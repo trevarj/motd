@@ -6,17 +6,9 @@ import android.graphics.Path
 import android.graphics.PathMeasure
 import android.graphics.RadialGradient
 import android.graphics.Shader
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,10 +26,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -54,6 +46,7 @@ internal class DictationGlint(
     fun laidOut(layout: TextLayoutResult) {
         val brush = style.brush as? WordGlintBrush ?: return
         if (range.end > layout.layoutInput.text.length) return
+        brush.rtl = layout.getBidiRunDirection(range.start) == ResolvedTextDirection.Rtl
         // A wrapped phrase spans the field. For a single line, travel just the width of the words.
         brush.bounds =
             if (layout.getLineForOffset(range.start) == layout.getLineForOffset(range.end - 1)) {
@@ -75,14 +68,7 @@ internal fun rememberDictationGlint(
     motionEnabled: Boolean,
 ): DictationGlint? {
     // Key the pass to the hypothesis, not a layout, a committed-prefix revision, or the rim clock.
-    val sweep =
-        if (motionEnabled) {
-            val progress = remember(partial) { Animatable(0f) }
-            LaunchedEffect(progress) { progress.animateTo(1f, tween(MotdMotion.StandardDurationMs * 3, easing = LinearEasing)) }
-            progress
-        } else {
-            null
-        }
+    val sweep = if (motionEnabled) rememberVoiceFlight(MotdMotion.StandardDurationMs * 3, partial) else null
     // The projected caret is before the optional right separator and untouched suffix.
     val start = previewEnd - partial.length
     if (!document.text.regionMatches(start, partial, 0, partial.length)) return null
@@ -98,7 +84,7 @@ internal fun rememberDictationGlint(
                 val underline = TextDecoration.Underline
                 SpanStyle(color = ink, textDecoration = irc?.textDecoration?.plus(underline) ?: underline)
             } else {
-                SpanStyle(brush = WordGlintBrush(ink, peak, radius) { sweep.value })
+                SpanStyle(brush = WordGlintBrush(ink, peak, radius, sweep))
             }
         DictationGlint(TextRange(start, previewEnd), style)
     }
@@ -109,15 +95,17 @@ private class WordGlintBrush(
     ink: Color,
     peak: Color,
     private val radius: Float,
-    private val progress: () -> Float,
+    private val flight: VoiceFlight,
 ) : ShaderBrush() {
     var bounds by mutableStateOf<Rect?>(null)
+    var rtl by mutableStateOf(false)
     private val colors = intArrayOf(ink.toArgb(), peak.toArgb(), ink.toArgb())
 
     override fun createShader(size: Size): Shader {
         val left = bounds?.left ?: 0f
         val right = bounds?.right ?: size.width
-        val x = left - radius + progress() * (right - left + 2f * radius)
+        val progress = if (rtl) 1f - flight.travel else flight.travel
+        val x = left - radius + progress * (right - left + 2f * radius)
         return LinearGradient(x - radius, 0f, x + radius, 0f, colors, null, Shader.TileMode.CLAMP)
     }
 }
@@ -134,37 +122,15 @@ internal fun rememberListeningGlint(
     background: Color,
     motionEnabled: Boolean,
 ): DictationGlint {
-    val position =
-        if (motionEnabled) {
-            rememberInfiniteTransition(label = "dictation_listening").animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec =
-                    infiniteRepeatable(
-                        keyframes {
-                            durationMillis = MotdMotion.StandardDurationMs * 9
-                            1f at MotdMotion.StandardDurationMs * 7
-                        },
-                    ),
-                label = "listening_light",
-            )
-        } else {
-            null
-        }
+    val position = if (motionEnabled) rememberVoiceFlight(MotdMotion.StandardDurationMs * 4) else null
     val radius = with(LocalDensity.current) { 24.dp.toPx() }
-    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
-    return remember(range, accent, background, radius, rightToLeft, position) {
+    return remember(range, accent, background, radius, position) {
         val ink = dictationInk(accent, background)
         val style =
             if (position == null) {
                 SpanStyle(color = ink)
             } else {
-                SpanStyle(
-                    brush =
-                        WordGlintBrush(ink, bestOnColor(background), radius) {
-                            if (rightToLeft) 1f - position.value else position.value
-                        },
-                )
+                SpanStyle(brush = WordGlintBrush(ink, bestOnColor(background), radius, position))
             }
         DictationGlint(range, style)
     }
@@ -178,17 +144,7 @@ internal fun DictationRim(
     background: Color,
     motionEnabled: Boolean,
 ) {
-    val position =
-        if (motionEnabled) {
-            rememberInfiniteTransition(label = "dictation_rim").animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(MotdMotion.StandardDurationMs * 16, easing = LinearEasing)),
-                label = "dictation_light",
-            )
-        } else {
-            null
-        }
+    val position = if (motionEnabled) rememberVoiceFlight(MotdMotion.StandardDurationMs * 6) else null
     Spacer(
         Modifier
             .fillMaxSize()
@@ -233,13 +189,14 @@ internal fun DictationRim(
                     val glint = Stroke(2.5.dp.toPx())
                     onDrawBehind {
                         drawRoundRect(outline, origin, rimSize, corner, style = hairline)
-                        if (perimeter.getPosTan(length * position.value, point, tangent)) {
+                        val focus = position.focus
+                        if (focus > 0f && perimeter.getPosTan(length * position.travel, point, tangent)) {
                             matrix.setSinCos(tangent[1], tangent[0])
                             matrix.preScale(reach, depth)
                             matrix.postTranslate(point[0], point[1])
                             gradient.setLocalMatrix(matrix)
-                            drawRoundRect(edge, origin, rimSize, corner, alpha = 0.44f, style = glow)
-                            drawRoundRect(edge, origin, rimSize, corner, style = glint)
+                            drawRoundRect(edge, origin, rimSize, corner, alpha = 0.44f * focus, style = glow)
+                            drawRoundRect(edge, origin, rimSize, corner, alpha = focus, style = glint)
                         }
                     }
                 }

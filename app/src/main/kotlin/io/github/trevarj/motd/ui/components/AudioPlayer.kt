@@ -359,6 +359,7 @@ private fun AudioAttachmentPlayer(
                         durationMs = duration,
                         speed = playbackState.speed,
                         playing = playing && !loading && error == null,
+                        voiceActive = attachment.voice && active && !loading && error == null,
                         canSeek = active && !loading && error == null && playbackState.canSeek && duration != null && duration > 0L,
                         description = stringResource(R.string.audio_player_position),
                         accent = accent,
@@ -505,6 +506,7 @@ private fun AudioAttachmentPlayer(
                                         durationMs = duration,
                                         speed = if (active) playbackState.speed else 1f,
                                         playing = playing && !loading && error == null,
+                                        active = active && !loading && error == null,
                                         ink = ink,
                                         modifier = Modifier.weight(1f).testTag("voice_message_details_waveform"),
                                     )

@@ -539,6 +539,9 @@ internal fun VoiceHoldSurface(
                 ).then(if (stopPresses != null) Modifier.circularActionIndication(stopPresses, colors.onError) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
+            if (motionEnabled && !finishing && (recording != null || dictation?.listening == true)) {
+                VoiceCaptureSignal(mode, if (handsFree) colors.onError else colors.onPrimary)
+            }
             if (finishing) {
                 val ring = Modifier.size(20.dp).clearAndSetSemantics {}
                 if (motionEnabled) {

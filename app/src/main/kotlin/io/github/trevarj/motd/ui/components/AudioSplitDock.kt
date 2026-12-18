@@ -28,10 +28,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -39,6 +45,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +83,7 @@ internal fun AudioSplitDock(
     onDismiss: () -> Unit,
     onPlayback: () -> Unit,
     onSeek: (Long) -> Unit,
+    enteringReview: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     actions: @Composable (Color) -> Unit,
@@ -91,6 +99,12 @@ internal fun AudioSplitDock(
     val playing = active?.playing == true && !loading && failure == null
     val duration = active?.durationMs?.takeIf { it > 0 } ?: attachment.durationMs
     val position = active?.positionMs ?: 0L
+    val landing =
+        if (enteringReview && rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor != 0f) {
+            rememberVoiceFlight(400, attachment.playbackId, delayMillis = 116)
+        } else {
+            null
+        }
     val backdrop = Modifier.shadow(3.dp, DockShape, clip = false)
     val outline = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.65f))
     Column(
@@ -161,36 +175,26 @@ internal fun AudioSplitDock(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             key(attachment.playbackId) {
+                                val canSeek = enabled && active?.canSeek == true && !loading && failure == null && duration != null && duration > 0L
+                                val drag = remember(canSeek) { mutableFloatStateOf(Float.NaN) }
                                 AudioDockScrubber(
                                     waveform = attachment.waveform?.takeIf { it.peaks.isNotEmpty() } ?: active?.waveform,
                                     positionMs = position,
                                     durationMs = duration,
                                     speed = playback.speed,
                                     playing = enabled && playing,
-                                    canSeek = enabled && active?.canSeek == true && !loading && failure == null && duration != null && duration > 0L,
+                                    voiceActive = enabled && active != null && !loading && failure == null,
+                                    landing = landing.takeIf { enabled && active == null },
+                                    canSeek = canSeek,
+                                    drag = drag,
                                     description = stringResource(R.string.voice_review_position),
                                     accent = accent,
                                     remaining = ink.copy(alpha = 0.48f),
                                     onSeek = onSeek,
                                     modifier = Modifier.weight(1f).testTag("voice_preview_scrubber"),
                                 )
+                                ReviewClock(position, duration, drag, accent, ink, Modifier.widthIn(max = timeWidth.coerceAtLeast(0.dp)))
                             }
-                            val elapsed = remember(position / 1000) { formatAudioDuration(position) }
-                            val total = remember(duration) { formatAudioDuration(duration) }
-                            val time = stringResource(R.string.voice_review_time, elapsed, total)
-                            Text(
-                                remember(time, elapsed, accent) {
-                                    buildAnnotatedString {
-                                        append(time)
-                                        val start = time.indexOf(elapsed)
-                                        if (start >= 0) addStyle(SpanStyle(color = accent), start, start + elapsed.length)
-                                    }
-                                },
-                                modifier = Modifier.widthIn(max = timeWidth.coerceAtLeast(0.dp)).testTag("voice_preview_time"),
-                                style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr, fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.SemiBold,
-                                color = ink.copy(alpha = 0.8f),
-                            )
                         }
                     }
                 }
@@ -204,6 +208,48 @@ internal fun AudioSplitDock(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReviewClock(
+    position: Long,
+    duration: Long?,
+    drag: FloatState,
+    accent: Color,
+    ink: Color,
+    modifier: Modifier,
+) {
+    val previewSeconds =
+        remember(drag, duration) {
+            derivedStateOf {
+                val target = drag.floatValue
+                if (target.isNaN() || duration == null) null else (target * duration).toLong() / 1000
+            }
+        }
+    val seconds = previewSeconds.value ?: position / 1000
+    val elapsed = remember(seconds) { formatAudioDuration(seconds * 1000) }
+    val total = remember(duration) { formatAudioDuration(duration) }
+    val time = stringResource(R.string.voice_review_time, elapsed, total)
+    val style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Ltr, fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold)
+    Box(modifier) {
+        Text(
+            stringResource(R.string.voice_review_time, total, total),
+            modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+            style = style,
+        )
+        Text(
+            remember(time, elapsed, accent) {
+                buildAnnotatedString {
+                    append(time)
+                    val start = time.indexOf(elapsed)
+                    if (start >= 0) addStyle(SpanStyle(color = accent), start, start + elapsed.length)
+                }
+            },
+            modifier = Modifier.matchParentSize().testTag("voice_preview_time"),
+            style = style,
+            color = ink.copy(alpha = 0.8f),
+        )
     }
 }
 
