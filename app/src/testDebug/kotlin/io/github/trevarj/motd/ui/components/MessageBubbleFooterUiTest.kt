@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -99,6 +100,7 @@ import io.github.trevarj.motd.data.prefs.WallpaperSelection
 import io.github.trevarj.motd.data.prefs.WallpaperStarters
 import io.github.trevarj.motd.data.prefs.resolveWallpaper
 import io.github.trevarj.motd.ui.chat.ChatWallpaperBackground
+import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.LocalNickColors
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -1582,6 +1584,94 @@ class MessageBubbleFooterUiTest {
         assertTrue("reaction shadow needs room at the bottom of its animated row", chip.bottom < row.bottom)
         assertTrue("reaction shadow needs room at the left edge of its animated row", row.left < chip.left)
         assertTrue("reaction shadow needs room at the right edge of its animated row", chip.right < row.right)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+    fun ceramicContactAndFlecksOnlyPlayForAnOwnCountIncreaseAndNeverResizeTheRow() {
+        val count = mutableStateOf(2)
+        val enabled = mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            MotdTheme(dynamicColor = false, themePreset = ColorThemePreset.DARK) {
+                CompositionLocalProvider(LocalLottieMotionEnabled provides enabled.value) {
+                    Surface {
+                        Column {
+                            for (own in listOf(true, false)) {
+                                Box(Modifier.testTag(if (own) "own" else "other")) {
+                                    ReactionRow(listOf(ReactionChip("♥", count.value, mine = false)), onReact = {}, isSelf = own)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val own = compose.onNodeWithTag("own")
+        val other = compose.onNodeWithTag("other")
+
+        fun samePaint() = own.captureToImage().asAndroidBitmap().sameAs(other.captureToImage().asAndroidBitmap())
+
+        compose.mainClock.advanceTimeBy(96)
+        assertTrue("Scrollback is already settled", samePaint())
+        val chip = compose.onAllNodesWithTag("chat_reaction_chip_♥", useUnmergedTree = true)[0]
+        val center = chip.fetchSemanticsNode().boundsInRoot.center - own.fetchSemanticsNode().boundsInRoot.topLeft
+        val dp = compose.density.density
+        compose.runOnIdle {
+            count.value = 3
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(48)
+        var flash = false
+        var crown = false
+        for (elapsed in 64..160 step 16) {
+            compose.mainClock.advanceTimeByFrame()
+            val image = own.captureToImage().asAndroidBitmap()
+            val quiet = other.captureToImage().asAndroidBitmap()
+            assertEquals(quiet.width, image.width)
+            assertEquals(quiet.height, image.height)
+            if (elapsed <= 96) {
+                for (y in (center.y - 5 * dp).toInt() until (center.y - dp).toInt()) {
+                    for (x in (center.x - 4 * dp).toInt() until (center.x + 4 * dp).toInt()) {
+                        val color = image.getColor(x, y)
+                        if (minOf(color.red(), color.green(), color.blue()) > 0.96f && quiet.getPixel(x, y) != image.getPixel(x, y)) flash = true
+                    }
+                }
+            } else {
+                for (y in (center.y - 12 * dp).toInt() until (center.y - 7 * dp).toInt()) {
+                    for (x in center.x.toInt() until (center.x + 12 * dp).toInt()) {
+                        val color = image.getColor(x, y)
+                        if (color.green() > 0.65f && kotlin.math.abs(color.red() - color.blue()) > 0.08f && quiet.getPixel(x, y) != image.getPixel(x, y)) crown = true
+                    }
+                }
+            }
+        }
+        assertTrue("A short white contact flash lights the gap between the emoji and count", flash)
+        assertTrue("Colored porcelain travels above the live count", crown)
+        compose.mainClock.advanceTimeBy(320)
+        compose.onAllNodesWithText("3", useUnmergedTree = true).assertCountEquals(2)
+        assertTrue("The chip returns to native paint", samePaint())
+        compose.mainClock.advanceTimeBy(112)
+        assertTrue("A completed burst does not loop", samePaint())
+        compose.runOnIdle {
+            count.value = 2
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(80)
+        assertTrue("Unreact only changes the count", samePaint())
+        compose.runOnIdle {
+            enabled.value = false
+            count.value = 3
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(80)
+        assertTrue("Motion disabled leaves only native content", samePaint())
+        compose.runOnIdle {
+            enabled.value = true
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(112)
+        assertTrue("Re-enabling motion cannot replay a muted arrival", samePaint())
     }
 
     @Test

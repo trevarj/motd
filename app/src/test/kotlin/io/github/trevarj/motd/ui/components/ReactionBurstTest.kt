@@ -4,11 +4,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The trigger predicate for the reaction burst. This is the restraint the timeline is owed: the
- * sparks are chip-local, one-shot, and only ever fire for a reaction that arrives, on a message the
- * user actually sent, while the app is allowed to animate at all.
- */
 class ReactionBurstTest {
     private fun plays(
         isSelf: Boolean = true,
@@ -22,7 +17,6 @@ class ReactionBurstTest {
     }
 
     @Test fun someone_elses_message_never_bursts() {
-        // A busy channel would otherwise fire sparks down the whole timeline.
         assertFalse(plays(isSelf = false))
     }
 
@@ -46,11 +40,5 @@ class ReactionBurstTest {
     @Test fun a_jump_of_several_still_bursts_exactly_once() {
         // Several reactions landing in one emission is still one arrival to celebrate.
         assertTrue(plays(previousCount = 1, count = 5))
-    }
-
-    @Test fun the_burst_window_matches_the_asset() {
-        // 24 frames at the shared 60fps timebase; the overlay unmounts on this deadline, so a
-        // shorter constant would cut the sparks off mid-flight.
-        assertTrue(REACTION_BURST_DURATION_MS == 400L)
     }
 }

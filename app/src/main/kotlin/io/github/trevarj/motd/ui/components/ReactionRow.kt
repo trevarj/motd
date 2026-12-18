@@ -3,8 +3,9 @@ package io.github.trevarj.motd.ui.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -13,10 +14,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -37,7 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
@@ -46,18 +47,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.LottieDynamicProperties
-import com.airbnb.lottie.compose.animateLottieCompositionAsState
-import com.airbnb.lottie.compose.rememberLottieComposition
-import com.airbnb.lottie.model.KeyPath
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdTheme
-import io.github.trevarj.motd.ui.theme.lottieFillColor
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 /** One aggregated reaction, including the first-seen display spelling of each reactor nick. */
@@ -68,40 +63,10 @@ data class ReactionChip(
     val reactorDisplayNames: List<String> = emptyList(),
 )
 
-/**
- * How long [R.raw.reaction_burst] runs at an unscaled clock: 24 frames at the shared 60fps timebase.
- *
- * Documentation and a test anchor only. Nothing waits on it: the overlay unmounts when the
- * animation reports itself finished, because Lottie divides its own runtime by the platform
- * animator duration scale and a wall-clock timer would yank the sparks mid-flight at 4x.
- */
-internal const val REACTION_BURST_DURATION_MS = 400L
-
-/**
- * The overlay's edge length, equal to the asset's own 48-unit composition, so one unit is one dp.
- *
- * The sparks' 13-unit flight therefore ends 13dp from the chip's centre, just inside the ~13dp the
- * bubble's rounded clip allows below a 24dp-tall chip. A longer flight is simply cut off.
- */
-private val REACTION_BURST_SIZE = 48.dp
-
-/** The chip's own overshoot, deliberately shorter than the sparks so the chip settles first. */
-private const val REACTION_POP_DURATION_MS = 280
-
 private const val INLINE_REACTION_LIMIT = 3
+private const val REACTION_BURST_DURATION_MS = 400
 
-/**
- * A single scale overshoot, defined here rather than in [MotdMotion]: it is this chip's own
- * gesture, not part of the app's shared vocabulary. Being an ordinary Compose spec, the platform
- * animator duration scale still applies to it for free.
- */
-private val ReactionChipPop: FiniteAnimationSpec<Float> =
-    keyframes {
-        durationMillis = REACTION_POP_DURATION_MS
-        1f at 0
-        1.18f at 110
-        1f at REACTION_POP_DURATION_MS
-    }
+private fun reactionScale(elapsed: Float): Float = 1f + 0.18f * minOf(elapsed / 110f, (280f - elapsed) / 170f).coerceAtLeast(0f)
 
 /**
  * Whether a chip owes a burst.
@@ -230,19 +195,19 @@ private fun ReactionChipView(
 
     val motionEnabled = LocalLottieMotionEnabled.current
     var previousCount by remember { mutableStateOf<Int?>(null) }
-    var burstToken by remember { mutableIntStateOf(0) }
-    LaunchedEffect(chip.count) {
-        if (reactionBurstPlays(isSelf, previousCount, chip.count, motionEnabled)) burstToken++
+    var burst by remember { mutableStateOf<Animatable<Float, AnimationVector1D>?>(null) }
+    LaunchedEffect(chip.count, isSelf, motionEnabled) {
+        val play = reactionBurstPlays(isSelf, previousCount, chip.count, motionEnabled)
         previousCount = chip.count
+        if (play) {
+            val clock = Animatable(0f)
+            burst = clock
+            clock.animateTo(REACTION_BURST_DURATION_MS.toFloat(), tween(REACTION_BURST_DURATION_MS, easing = LinearEasing))
+        }
+        burst = null
     }
-    var bursting by remember { mutableStateOf(false) }
-    val pop = remember { Animatable(1f) }
-    LaunchedEffect(burstToken) {
-        if (burstToken == 0) return@LaunchedEffect
-        bursting = true
-        pop.snapTo(1f)
-        pop.animateTo(1f, ReactionChipPop)
-    }
+    val motion = if (motionEnabled && isSelf) burst else null
+    val glyph = if (motion != null) remember { mutableIntStateOf(0) } else null
 
     // The burst is drawn in an overlay that reports no size of its own, so the row's
     // animateContentSize never sees a change and cannot re-run on a pop.
@@ -256,8 +221,8 @@ private fun ReactionChipView(
                     .testTag("chat_reaction_chip_${chip.emoji}")
                     // Paint-only scale: layout keeps the settled size throughout the overshoot.
                     .graphicsLayer {
-                        scaleX = pop.value
-                        scaleY = pop.value
+                        scaleX = reactionScale(motion?.value ?: 0f)
+                        scaleY = scaleX
                     }.reactionChipSurface(elevation, bg)
                     .then(
                         if (chip.mine) {
@@ -270,7 +235,12 @@ private fun ReactionChipView(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = chip.emoji, color = Color.Unspecified, style = MaterialTheme.typography.bodySmall)
+            Text(
+                text = chip.emoji,
+                color = Color.Unspecified,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = if (glyph == null) Modifier else Modifier.onSizeChanged { glyph.intValue = it.width },
+            )
             AnimatedContent(
                 targetState = chip.count,
                 transitionSpec = {
@@ -286,54 +256,21 @@ private fun ReactionChipView(
                 )
             }
         }
-        // A fresh key per burst so each one gets its own animatable rather than resuming a
-        // finished one. The sparks report their own completion; nothing times them from outside.
-        if (bursting) key(burstToken) { ReactionBurst(onFinished = { bursting = false }) }
-    }
-}
-
-/**
- * Six accent sparks radiating out of the chip and fading, once.
- *
- * Sized above the chip and hung off `matchParentSize`, so it contributes nothing to measurement:
- * the parent Box stays exactly chip-sized and the sparks simply paint past its edges. The asset's
- * circles are fills, so they recolor through [lottieFillColor].
- *
- * [onFinished] fires from Lottie's own end-of-animation state rather than a timer, so the overlay
- * survives exactly as long as the sparks do at whatever animator duration scale is in force.
- */
-@Composable
-private fun BoxScope.ReactionBurst(onFinished: () -> Unit) {
-    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.reaction_burst))
-    val animation =
-        animateLottieCompositionAsState(
-            composition = composition,
-            isPlaying = true,
-            iterations = 1,
-            restartOnPlay = false,
-        )
-    // Unmount once the sparks are spent: a chip that burst should not keep a LottieDrawable alive
-    // for the rest of the timeline's life.
-    LaunchedEffect(animation.isAtEnd) { if (animation.isAtEnd) onFinished() }
-    val sparkColor = MaterialTheme.colorScheme.primary.toArgb()
-    val dynamicProperties =
-        remember(sparkColor) {
-            // Built directly rather than through rememberLottieDynamicProperty, which keys on the
-            // vararg keypath array's identity and so re-resolves the keypath on every pass.
-            LottieDynamicProperties(listOf(lottieFillColor(sparkColor, KeyPath("burst", "**"))))
+        if (motion != null && glyph != null) {
+            MotionFrame(
+                R.drawable.ceramic_reaction,
+                columns = 6,
+                background = bg,
+                accent = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .wrapContentSize(Alignment.CenterStart, unbounded = true)
+                        .offset { IntOffset(glyph.intValue / 2, 0) }
+                        .size(28.dp),
+                mirrorInRtl = true,
+            ) { (motion.value * 0.06f).toInt().coerceAtMost(23) }
         }
-    Box(
-        modifier =
-            Modifier
-                .matchParentSize()
-                .wrapContentSize(align = Alignment.Center, unbounded = true),
-    ) {
-        LottieAnimation(
-            composition = composition,
-            progress = { animation.value },
-            dynamicProperties = dynamicProperties,
-            modifier = Modifier.size(REACTION_BURST_SIZE),
-        )
     }
 }
 

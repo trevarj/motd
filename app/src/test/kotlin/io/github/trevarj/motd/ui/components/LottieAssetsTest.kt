@@ -21,7 +21,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.roundToLong
 
 /**
  * The hand-authored bodymovin assets parse, share the 60fps timebase, and expose exactly the layer
@@ -138,7 +137,6 @@ class LottieAssetsTest {
             R.raw.sync_state,
             R.raw.onboarding_hero,
             R.raw.ghost_rows,
-            R.raw.reaction_burst,
         ).forEach { res -> assertEquals(60f, load(res).frameRate, 0f) }
     }
 
@@ -204,16 +202,6 @@ class LottieAssetsTest {
         assertTrue(composition.resolves("ghost_row_3", "**"))
     }
 
-    @Test fun `the reaction burst is one short one-shot of sparks`() {
-        // 24 frames = 400ms, matching REACTION_BURST_DURATION_MS, which is when the chip unmounts it.
-        val composition = load(R.raw.reaction_burst)
-
-        assertEquals(0f, composition.startFrame, 0f)
-        assertEquals(24f, composition.endFrame, END_FRAME_TOLERANCE)
-        assertEquals(REACTION_BURST_DURATION_MS, (composition.endFrame / 60f * 1_000f).roundToLong())
-        assertTrue(composition.resolves("burst", "**"))
-    }
-
     @Test fun `every recolor a call site builds resolves to an Int`() {
         // The round-1 crash in one assertion: anything but an Int here is a ClassCastException on
         // the asset's first draw, on a device, with no unit test in the way.
@@ -231,8 +219,6 @@ class LottieAssetsTest {
                 lottieFillColor(ARGB, KeyPath("ghost_row_1", "**")),
                 lottieFillColor(ARGB, KeyPath("ghost_row_2", "**")),
                 lottieFillColor(ARGB, KeyPath("ghost_row_3", "**")),
-                // ReactionRow's sparks.
-                lottieFillColor(ARGB, KeyPath("burst", "**")),
             )
 
         properties.forEach { property ->
@@ -345,15 +331,6 @@ class LottieAssetsTest {
                     lottieFillColor(INK_C, KeyPath("ghost_row_3", "**")),
                 ),
         ).assertPainted(INK_A, INK_B, INK_C)
-    }
-
-    @Test fun `the reaction sparks paint the accent`() {
-        // Frame 10 is the last fully opaque one before the sparks start fading.
-        render(
-            R.raw.reaction_burst,
-            frame = 10,
-            properties = listOf(lottieFillColor(INK_A, KeyPath("burst", "**"))),
-        ).assertPainted(INK_A)
     }
 
     @Test fun `the onboarding hero paints one ink across every layer`() {
