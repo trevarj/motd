@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.window.SplashScreen
 import android.window.SplashScreenView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -49,6 +51,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.util.ReflectionHelpers
 import java.io.File
+import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp")
@@ -213,12 +216,18 @@ class SplashLogoUiTest {
                     request.value = null
                 },
             ) {
-                Box(Modifier.size(180.dp).background(androidx.compose.ui.graphics.Color.Black).testTag("startup_content")) {
-                    SplashMarkArtwork(120f / SPARK_CUT_DURATION_MS, 180.dp)
-                }
+                Box(Modifier.size(180.dp).testTag("startup_content"))
             }
         }
         val firstFrame = compose.onNodeWithTag("splash_logo_mark", useUnmergedTree = true).captureToImage().asAndroidBitmap()
+        val startingGlow =
+            (firstFrame.width * 2 / 5 until firstFrame.width / 2).any { x ->
+                (firstFrame.height * 2 / 3 until firstFrame.height * 4 / 5).any { y ->
+                    val pixel = firstFrame.getPixel(x, y)
+                    Color.red(pixel) > 110 && Color.red(pixel) - Color.blue(pixel) > 55
+                }
+            }
+        assertTrue("The spark is already lit in the first displayed frame", startingGlow)
         compose.mainClock.advanceTimeBy(80)
         compose.waitForIdle()
         assertEquals(1, shown)
@@ -230,8 +239,6 @@ class SplashLogoUiTest {
         compose.waitForIdle()
         assertEquals(1, finished)
         compose.onNodeWithTag("startup_content").assertIsDisplayed()
-        val activeStart = compose.onNodeWithTag("startup_content").captureToImage().asAndroidBitmap()
-        assertTrue("startup omits the authored opening hold", firstFrame.sameAs(activeStart))
         compose.mainClock.advanceTimeBy(STARTUP_SPLASH_TIMEOUT_MS)
         compose.waitForIdle()
         assertEquals(1, finished)
@@ -324,7 +331,7 @@ class SplashLogoUiTest {
                     Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black),
                     contentAlignment = Alignment.Center,
                 ) {
-                    SplashMarkArtwork(1f, 180.dp, Modifier.testTag("original_mark"))
+                    Image(painterResource(R.drawable.ic_splash_logo), null, Modifier.size(180.dp).testTag("original_mark"))
                 }
             }
         }
@@ -371,7 +378,12 @@ class SplashLogoUiTest {
         val progress = mutableFloatStateOf(0f)
         compose.setContent {
             Box(Modifier.size(180.dp).background(androidx.compose.ui.graphics.Color.Black)) {
-                SplashMarkArtwork(progress.floatValue, 180.dp, Modifier.testTag("splash_logo"))
+                val modifier = Modifier.size(180.dp).testTag("splash_logo")
+                if (progress.floatValue == 1f) {
+                    Image(painterResource(R.drawable.ic_splash_logo), null, modifier)
+                } else {
+                    SplashMarkArtwork({ progress.floatValue }, 180.dp, modifier)
+                }
             }
         }
 
@@ -379,18 +391,58 @@ class SplashLogoUiTest {
             compose.runOnIdle { progress.floatValue = at }
             return compose.onNodeWithTag("splash_logo").captureToImage().asAndroidBitmap()
         }
-        val intact = capture(0f)
-        val cutting = capture(0.5f)
-        val settled = capture(0.95f)
+
+        fun pose(frame: Int) = capture((120f + 740f * frame / 44) / SPARK_CUT_DURATION_MS)
+
+        val intact = pose(0)
+        val spark = pose(20)
+        val cutting = pose(22)
+        val tip = pose(30)
+        val cooling = pose(43)
+        val settled = pose(44)
         val original = capture(1f)
         val proofs = File("build/reports/spark-cut").apply { mkdirs() }
-        listOf("intact" to intact, "cutting" to cutting, "settled" to settled, "original" to original).forEach { (name, bitmap) ->
+        listOf(
+            "intact" to intact,
+            "spark" to spark,
+            "cutting" to cutting,
+            "tip" to tip,
+            "cooling" to cooling,
+            "settled" to settled,
+            "original" to original,
+        ).forEach { (name, bitmap) ->
             File(proofs, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         assertFalse("The cut must visibly change the intact ceramic", intact.sameAs(cutting))
         assertTrue("The final still is the unchanged original raster", settled.sameAs(original))
         assertEquals(Color.BLACK, original.getPixel(original.width / 2, original.height / 2))
         assertTrue(Color.red(intact.getPixel(intact.width / 2, intact.height / 2)) > 180)
+
+        // Sample the approved 528px Blender proof, excluding its 24px camera overscan.
+        fun Bitmap.at(
+            x: Int,
+            y: Int,
+        ) = getPixel((x - 24) * width / 480, (y - 24) * height / 480)
+
+        fun hasMote(
+            x: Int,
+            y: Int,
+        ) = (x - 5..x + 5).any { u ->
+            (y - 5..y + 5).any { v ->
+                val pixel = spark.at(u, v)
+                Color.red(pixel) > 200 && Color.green(pixel) in 80..220 && Color.red(pixel) - Color.blue(pixel) > 70
+            }
+        }
+
+        val core = spark.at(278, 235)
+        assertTrue("The white-hot core tracks the moving contact", Color.red(core) > 245 && Color.blue(core) > 230)
+        assertTrue("Ember flecks flank the contact", hasMote(267, 219) && hasMote(297, 249))
+        assertTrue("The lower slash has opened", Color.red(cutting.at(234, 322)) < 20)
+        assertTrue("The upper slash is still ceramic", Color.blue(cutting.at(300, 190)) > 180)
+        assertTrue("The middle cools to black as the cut advances", Color.red(tip.at(264, 264)) < 20)
+        val hotTip = tip.at(300, 190)
+        assertTrue("The spark reaches the upper tip", Color.red(hotTip) - Color.blue(hotTip) > 90)
+
         // A substantial open region already exists behind the moving contact before completion.
         val opened =
             (0 until cutting.width).sumOf { x ->
@@ -400,12 +452,26 @@ class SplashLogoUiTest {
             }
         assertTrue("The hole must open progressively, not appear only at rest", opened > 40)
         // The former incoming ray entered the upper-right exterior. It must remain empty.
-        for (image in listOf(intact, cutting, settled)) {
+        for (image in listOf(intact, spark, cutting, tip, cooling, settled)) {
             assertEquals(Color.BLACK, image.getPixel(image.width * 9 / 10, image.height / 10))
             val before = Color.red(original.getPixel(image.width / 4, image.height / 2))
             val after = Color.red(image.getPixel(image.width / 4, image.height / 2))
-            // Density-selected originals and the full-resolution intact face can round by one tone.
-            assertTrue("Untouched outer ceramic retains its shading", kotlin.math.abs(before - after) <= 2)
+            assertTrue("Untouched outer ceramic retains its shading", abs(before - after) <= 2)
         }
+        var largestChange = 0
+        for (y in 0 until original.height) {
+            for (x in 0 until original.width) {
+                val last = cooling.getPixel(x, y)
+                val end = original.getPixel(x, y)
+                largestChange =
+                    maxOf(
+                        largestChange,
+                        abs(Color.red(last) - Color.red(end)),
+                        abs(Color.green(last) - Color.green(end)),
+                        abs(Color.blue(last) - Color.blue(end)),
+                    )
+            }
+        }
+        assertTrue("No contour or aperture pops on the final frame: $largestChange", largestChange < 32)
     }
 }

@@ -20,8 +20,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -30,12 +35,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import io.github.trevarj.motd.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.roundToInt
 
 internal const val STARTUP_SPLASH_TIMEOUT_MS = 5_000L
 internal const val STARTUP_SPLASH_READY_DURATION_MS = 200
+internal const val SPARK_CUT_DURATION_MS = 950
+private const val SPARK_CUT_FRAMES = 44
+private const val SPARK_CUT_COLUMNS = 11
 private const val STARTUP_SPLASH_START_PROGRESS = 120f / SPARK_CUT_DURATION_MS
 private const val STARTUP_SPLASH_END_PROGRESS = 860f / SPARK_CUT_DURATION_MS
 
@@ -97,7 +107,7 @@ fun StartupSplashGate(
                         }
                     }
                     SplashMarkArtwork(
-                        progress = progress.value,
+                        progress = { progress.value },
                         size = request.logoSize,
                         modifier =
                             (
@@ -111,23 +121,40 @@ fun StartupSplashGate(
     }
 }
 
-/** The sole launch treatment resolves to the unchanged ceramic splash artwork. */
+/** The original density-selected ceramic stays in place under the moving Blender plate. */
 @Composable
 internal fun SplashMarkArtwork(
-    progress: Float,
+    progress: () -> Float,
     size: Dp,
     modifier: Modifier = Modifier,
 ) {
-    // Use the original painter throughout the final hold, including its exact raster filtering.
-    if (progress * SPARK_CUT_DURATION_MS < 860f) {
-        SparkCutArtwork(progress, size, modifier)
-    } else {
-        Image(
-            painter = painterResource(R.drawable.ic_splash_logo),
-            contentDescription = null,
-            modifier = modifier.size(size),
-        )
-    }
+    val atlas = ImageBitmap.imageResource(R.drawable.splash_spark_cut)
+    val tile = IntSize(atlas.width / SPARK_CUT_COLUMNS, atlas.height / (SPARK_CUT_FRAMES / SPARK_CUT_COLUMNS))
+    Image(
+        painter = painterResource(R.drawable.ic_splash_logo),
+        contentDescription = null,
+        modifier =
+            modifier.size(size).drawWithContent {
+                drawContent()
+                // Read the gate's clock only at draw time, including when readiness retargets it.
+                val position = progress()
+                if (position >= STARTUP_SPLASH_END_PROGRESS) return@drawWithContent
+                val active = (position - STARTUP_SPLASH_START_PROGRESS) / (STARTUP_SPLASH_END_PROGRESS - STARTUP_SPLASH_START_PROGRESS)
+                val frame = (active * SPARK_CUT_FRAMES).roundToInt().coerceIn(0, SPARK_CUT_FRAMES - 1)
+                val source = IntOffset(frame % SPARK_CUT_COLUMNS * tile.width, frame / SPARK_CUT_COLUMNS * tile.height)
+                // tools/motion/splash/study.py packs two overlapping windows of the 480px mark.
+                // Scale the entire coordinate space so the crop change never rounds to a new pixel.
+                scale(this.size.width / 480f, this.size.height / 480f, pivot = Offset.Zero) {
+                    drawImage(
+                        image = atlas,
+                        srcOffset = source,
+                        srcSize = tile,
+                        dstOffset = if (frame < 16) IntOffset(84, 132) else IntOffset(168, 36),
+                        dstSize = IntSize(240, 300),
+                    )
+                }
+            },
+    )
 }
 
 data class SplashOverlayRequest(

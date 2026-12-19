@@ -76,16 +76,16 @@ data or animation completion. The tap is consumed rather than forwarded to the
 app, and loading continues in the background. The OS-owned launch window cannot
 be skipped before the app's first frame.
 
-`tools/splash-spark-cut.html` is the editable artwork preview. Reconstruct the
-uncut ceramic face (`drawable-nodpi/splash_spark_intact.png`) from the original
-800px splash raster and regenerate the self-contained preview, GIF, phone-size
-proofs, 50 ms frames, and final-frame comparison under `output/splash-laser-preview/`:
+The Blender Spark Cut study uses the 800px Android splash raster and its uncut
+ceramic companion in `tools/motion/splash/`. Regenerate the packed Blender scene,
+60 fps proof frames and Android artwork in `build/motion-studies/splash/`:
 
 ```sh
-nix develop .#sprite-studies -c node tools/render-splash-spark-cut.mjs
+nix develop .#motion-authoring -c python3 tools/motion/splash/study.py
+cp build/motion-studies/splash/splash_spark_cut.webp app/src/main/res/drawable-nodpi/
 ```
 
-These browser-rendered proofs document artwork, not native cold-launch timing.
+The Blender frames document artwork, not native cold-launch timing.
 Native pixel regression lives in `SplashLogoUiTest`; release verification also
 inspects the actual launch-to-content transition on the owned emulator.
 
