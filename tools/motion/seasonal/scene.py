@@ -179,6 +179,17 @@ def hat():
     velvet = material('Brushed felt', 'F3113C', .63, nap=17)
     welt = material('Welt', 'FF625F', .52)
     wool = material('Wool', 'FFF8EE', .69, nap=14)
+    # Cool camera-only fill balances the warm studio key without lighting the felt.
+    wool.cycles.emission_sampling = 'NONE'
+    nodes, links = wool.node_tree.nodes, wool.node_tree.links
+    bsdf = nodes.get('Principled BSDF')
+    bsdf.inputs['Emission Color'].default_value = (.82, .95, 1, 1)
+    camera = nodes.new('ShaderNodeLightPath')
+    fill = nodes.new('ShaderNodeMath')
+    fill.operation = 'MULTIPLY'
+    fill.inputs[1].default_value = .38
+    links.new(camera.outputs['Is Camera Ray'], fill.inputs[0])
+    links.new(fill.outputs[0], bsdf.inputs['Emission Strength'])
     cuff = oval(root, (0, .22, 0), (9.1, 2.74, 5.9), wool)
     for v in cuff.data.vertices:
         x = v.co.x
@@ -327,8 +338,10 @@ def lamp(name, position, power, color, width, height):
     light.data.size, light.data.size_y = width, height
 
 
-out, samples = sys.argv[-2:]
+out, samples, *selection = sys.argv[sys.argv.index('--')+1:]
 for shot, create in zip(PLATES, (bat, hat, fireworks, pascha, crystal), strict=True):
+    if selection and shot not in selection:
+        continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     left, bottom, w, h, _, count, _ = PLATES[shot]

@@ -1,3 +1,4 @@
+import argparse
 import os
 import subprocess
 import tempfile
@@ -19,9 +20,10 @@ SHOTS = {
 }
 
 
-def export(frames, out):
+def export(frames, out, selection=PLATES):
     sheets = {}
-    for shot, (_, _, w, h, scale, count, cols) in PLATES.items():
+    for shot in selection:
+        _, _, w, h, scale, count, cols = PLATES[shot]
         width, height = w*scale, h*scale
         atlas = Image.new('RGBA', (width*cols, height*ceil(count/cols)))
         for f in range(count):
@@ -156,8 +158,15 @@ def proof(sheets, out):
 
 
 if __name__ == '__main__':
-    OUT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=OUT) as frames:
+    parser = argparse.ArgumentParser(description='Render seasonal Blender plates and export their atlases.')
+    parser.add_argument('--plate', choices=PLATES, help='Export only this plate, without the combined study.')
+    parser.add_argument('--out', type=Path, default=OUT, help='Write output to this directory.')
+    args = parser.parse_args()
+    selection = [args.plate] if args.plate else []
+    args.out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=args.out) as frames:
         subprocess.run(['blender', '--background', '--factory-startup', '--disable-autoexec', '--offline-mode',
-                        '--threads', '4', '--python-exit-code', '1', '--python', str(SOURCE/'scene.py'), '--', frames, '20'], check=True)
-        proof(export(Path(frames), OUT), OUT)
+                        '--threads', '4', '--python-exit-code', '1', '--python', str(SOURCE/'scene.py'), '--', frames, '20', *selection], check=True)
+        sheets = export(Path(frames), args.out, selection or PLATES)
+        if not selection:
+            proof(sheets, args.out)
