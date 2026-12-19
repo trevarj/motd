@@ -1,28 +1,16 @@
 package io.github.trevarj.motd.ui.components
 
 import android.graphics.LinearGradient
-import android.graphics.Matrix
-import android.graphics.Path
-import android.graphics.PathMeasure
-import android.graphics.RadialGradient
 import android.graphics.Shader
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -31,8 +19,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.irc.format.IrcEditorDocument
 import io.github.trevarj.motd.ui.theme.MotdMotion
@@ -134,72 +120,4 @@ internal fun rememberListeningGlint(
             }
         DictationGlint(range, style)
     }
-}
-
-/** Inside the existing clipped pill surface, behind both the native editor and the actions. */
-@Composable
-internal fun DictationRim(
-    radius: Dp,
-    accent: Color,
-    background: Color,
-    motionEnabled: Boolean,
-) {
-    val position = if (motionEnabled) rememberVoiceFlight(MotdMotion.StandardDurationMs * 6) else null
-    Spacer(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer()
-            .drawWithCache {
-                val inset = 1.5.dp.toPx().coerceAtMost(size.minDimension / 2f)
-                val origin = Offset(inset, inset)
-                val rimSize = Size(size.width - 2f * inset, size.height - 2f * inset)
-                val curve = (radius.toPx().coerceAtMost(size.minDimension / 2f) - inset).coerceAtLeast(0f)
-                val corner = CornerRadius(curve)
-                val outline = accent.copy(alpha = if (position == null) 0.65f else 0.42f)
-                val hairline = Stroke(1.25.dp.toPx())
-                if (position == null || rimSize.minDimension <= 0f) {
-                    onDrawBehind {
-                        drawRoundRect(outline, origin, rimSize, corner, style = hairline)
-                    }
-                } else {
-                    val path =
-                        Path().apply {
-                            val direction = if (layoutDirection == LayoutDirection.Ltr) Path.Direction.CW else Path.Direction.CCW
-                            addRoundRect(inset, inset, size.width - inset, size.height - inset, curve, curve, direction)
-                        }
-                    val perimeter = PathMeasure(path, true)
-                    val length = perimeter.length
-                    val point = FloatArray(2)
-                    val tangent = FloatArray(2)
-                    val crest = lerp(accent, bestOnColor(background), 0.78f)
-                    val gradient =
-                        RadialGradient(
-                            0f,
-                            0f,
-                            1f,
-                            intArrayOf(crest.toArgb(), accent.toArgb(), accent.copy(alpha = 0f).toArgb()),
-                            floatArrayOf(0f, 0.35f, 1f),
-                            Shader.TileMode.CLAMP,
-                        )
-                    val matrix = Matrix()
-                    val edge = ShaderBrush(gradient)
-                    val reach = minOf(rimSize.width * 0.26f, 78.dp.toPx())
-                    val depth = 14.dp.toPx()
-                    val glow = Stroke(5.dp.toPx())
-                    val glint = Stroke(2.5.dp.toPx())
-                    onDrawBehind {
-                        drawRoundRect(outline, origin, rimSize, corner, style = hairline)
-                        val focus = position.focus
-                        if (focus > 0f && perimeter.getPosTan(length * position.travel, point, tangent)) {
-                            matrix.setSinCos(tangent[1], tangent[0])
-                            matrix.preScale(reach, depth)
-                            matrix.postTranslate(point[0], point[1])
-                            gradient.setLocalMatrix(matrix)
-                            drawRoundRect(edge, origin, rimSize, corner, alpha = 0.44f * focus, style = glow)
-                            drawRoundRect(edge, origin, rimSize, corner, alpha = focus, style = glint)
-                        }
-                    }
-                }
-            },
-    )
 }

@@ -1,9 +1,16 @@
 package io.github.trevarj.motd.ui.components
 
+import android.graphics.Matrix
+import android.graphics.PathMeasure
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -15,11 +22,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
@@ -33,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +46,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -49,12 +53,16 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
@@ -537,20 +545,37 @@ internal fun BoxScope.VoiceShoulder(
     val colors = MaterialTheme.colorScheme
     val accent = remember(colors, surface.background) { ensureContrast(colors.primary, listOf(surface.background)) }
     val error = remember(colors, surface.background) { ensureContrast(colors.error, listOf(surface.background)) }
-    Box(Modifier.matchParentSize().positionDock(hold).then(if (g.dictating && discard == null) Modifier.testTag("chat_composer_pill") else Modifier)) {
-        RaisedShoulder(hold, canSwitch, surface, accent, error, recording != null || discard?.hold?.mode == VoiceInputMode.MESSAGE, held, discard)
-        if (g.dictating && discard == null && dictation?.finishing != true) {
-            val radius = with(LocalDensity.current) { g.inset.toDp() }
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(with(LocalDensity.current) { (2 * g.inset + g.extra).toDp() })
-                    .clip(RoundedCornerShape(radius)),
-            ) {
-                DictationRim(radius, cursor, surface.background, motionEnabled)
-            }
+    val rim =
+        when {
+            discard != null -> null
+            g.dictating -> cursor.takeIf { dictation?.listening == true && !dictation.finishing && !dictation.releasingForVoice }
+            recording != null -> error
+            else -> null
         }
+    val phase =
+        if (rim != null && motionEnabled) {
+            rememberInfiniteTransition(label = "capture_rim").animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(durationMillis = 2_560, easing = LinearEasing)),
+                label = "capture_rim_phase",
+            )
+        } else {
+            null
+        }
+    Box(Modifier.matchParentSize().positionDock(hold).then(if (g.dictating && discard == null) Modifier.testTag("chat_composer_pill") else Modifier)) {
+        RaisedShoulder(
+            hold,
+            canSwitch,
+            surface,
+            accent,
+            error,
+            recording != null || discard?.hold?.mode == VoiceInputMode.MESSAGE,
+            held,
+            discard,
+            rim,
+            phase,
+        )
     }
 }
 
@@ -900,9 +925,13 @@ private fun BoxScope.RaisedShoulder(
     recording: Boolean,
     held: Boolean,
     discard: DiscardShoulder?,
+    rim: Color?,
+    phase: State<Float>?,
 ) {
     val g = hold.geometry
     val ink = surface.ink
+    val endTravel = with(LocalDensity.current) { (hold.endGap - 8.dp.toPx() - g.inset).coerceAtLeast(0f) }
+    val contour = remember(g, canSwitch, endTravel) { ShoulderContour(g, canSwitch, endTravel) }
     val dock =
         if (discard == null) {
             Modifier
@@ -913,20 +942,18 @@ private fun BoxScope.RaisedShoulder(
         }
     val shoulderClip =
         Modifier.drawWithCache {
-            val x = g.reach.toFloat()
-            val y = g.gripY.toFloat()
-            val inset = g.inset.toFloat()
             val rtl = layoutDirection == LayoutDirection.Rtl
             val pill = discard?.pill ?: Rect.Zero
-            val pillStart = if (rtl) size.width - pill.right else pill.left
-            val pillEnd = if (rtl) size.width - pill.left else pill.right
-            val radius = minOf(discard?.pillRadius?.toPx() ?: inset, pill.height / 2f, pill.width / 2f)
+            val target = if (rtl && discard != null) Rect(size.width - pill.right, pill.top, size.width - pill.left, pill.bottom) else pill
+            val radius = minOf(discard?.pillRadius?.toPx() ?: g.inset.toFloat(), pill.height / 2f, pill.width / 2f)
             val outline = Stroke(if (recording) 1.5.dp.toPx() else 1.dp.toPx())
-            val border = if (recording) error.copy(alpha = 0.60f) else ink.copy(alpha = 0.19f)
-            val path = Path()
-            val grip = Offset(x, if (g.inline) y else y - g.extra)
-            val diagonal = if (canSwitch) g.across(VoiceGestureTarget.SWITCH, 1f).toFloat() else 0f
-            val endTravel = (hold.endGap - 8.dp.toPx() - inset).coerceAtLeast(0f)
+            val border =
+                when {
+                    recording -> error.copy(alpha = 0.60f)
+                    rim != null -> rim.copy(alpha = 0.42f)
+                    else -> ink.copy(alpha = 0.19f)
+                }
+            val grip = Offset(g.reach.toFloat(), (g.gripY - if (g.inline) 0 else g.extra).toFloat())
             val gap = 34.dp.toPx()
             val dotRadius = 1.4.dp.toPx()
             val dotSpacing = 8.dp.toPx()
@@ -934,41 +961,8 @@ private fun BoxScope.RaisedShoulder(
                 scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f) {
                     val progress = discard?.reveal ?: hold.reveal.value
                     val t = discard?.fraction ?: 0f
-                    val r = lerp(inset, radius, t)
-                    val baseline = lerp(y - inset - g.extra, pill.top, t)
-                    val bottom = lerp(y + inset, pill.bottom, t)
-                    val rise = if (g.inline) 0f else (g.up(VoiceGestureTarget.LOCK, progress) - g.extra) * (1f - t)
-                    val cap = if (g.dictating) 0f else x - g.across(VoiceGestureTarget.CANCEL, progress) - inset
-                    val left = lerp(cap, pillStart, t)
-                    val top = baseline - rise
-                    val endLock = -g.across(VoiceGestureTarget.LOCK, progress).coerceAtMost(0)
-                    val right = lerp(x + maxOf(inset, endLock + g.diameter / 2f) + endTravel * (1f - progress), pillEnd, t)
-                    val shoulder = x - diagonal - inset
-                    val start =
-                        if (g.inline || g.raisedDiscard || shoulder - cap < inset) {
-                            left
-                        } else {
-                            lerp(shoulder, (pillEnd - radius).coerceAtMost(shoulder).coerceAtLeast(pillStart + radius), t)
-                        }
-                    val join = minOf(r, rise / 2, (start - left - r).coerceAtLeast(0f))
-                    val corner = minOf(r, rise - join)
-                    path.reset()
-                    path.moveTo(left + r, bottom)
-                    path.arcTo(Rect(left, bottom - 2 * r, left + 2 * r, bottom), 90f, 90f, false)
-                    if (start == left) {
-                        path.arcTo(Rect(left, top, left + 2 * r, top + 2 * r), 180f, 90f, false)
-                    } else {
-                        path.arcTo(Rect(left, baseline, left + 2 * r, baseline + 2 * r), 180f, 90f, false)
-                        path.lineTo(start - join, baseline)
-                        path.quadraticTo(start, baseline, start, baseline - join)
-                        path.lineTo(start, top + corner)
-                        path.quadraticTo(start, top, start + corner, top)
-                    }
-                    path.lineTo(right - r, top)
-                    path.arcTo(Rect(right - 2 * r, top, right, top + 2 * r), -90f, 90f, false)
-                    path.lineTo(right, bottom - r)
-                    path.arcTo(Rect(right - 2 * r, bottom - 2 * r, right, bottom), 0f, 90f, false)
-                    path.close()
+                    contour.update(progress, t, target, radius)
+                    val path = contour.path
                     if (surface.fill.alpha > 0f && (t < 1f || surface.fill.alpha == 1f)) {
                         clipPath(path) {
                             if (rtl) {
@@ -977,6 +971,8 @@ private fun BoxScope.RaisedShoulder(
                                 this@onDrawWithContent.drawContent()
                             }
                         }
+                    }
+                    if (rim != null || (surface.fill.alpha > 0f && t < 1f)) {
                         drawPath(path, border, alpha = 1f - t, style = outline)
                     }
                     if (!held) return@scale
@@ -1000,10 +996,10 @@ private fun BoxScope.RaisedShoulder(
                             dot += stride
                         }
                     }
-                    val lock = Offset(-g.across(VoiceGestureTarget.LOCK, progress).toFloat(), -rise)
+                    val lock = Offset(-g.across(VoiceGestureTarget.LOCK, progress).toFloat(), -contour.rise)
                     lane(VoiceGestureTarget.LOCK, lock, lock.getDistance(), ink)
                     if (canSwitch && g.upperVisible(progress)) {
-                        val vector = Offset(-diagonal, -rise)
+                        val vector = Offset(-contour.diagonal, -contour.rise)
                         lane(VoiceGestureTarget.SWITCH, vector, vector.getDistance(), accent)
                     }
                 }
@@ -1027,4 +1023,123 @@ private fun BoxScope.RaisedShoulder(
                 if (discard != null && surface.fill.alpha == 1f) Modifier.graphicsLayer { alpha = discard.shellAlpha } else Modifier,
             ).effectSurface(EffectSurface.INPUT_BAR, surface.tint),
     )
+    if (phase != null && rim != null) {
+        Spacer(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer()
+                .drawWithCache {
+                    val rtl = layoutDirection == LayoutDirection.Rtl
+                    val reach = minOf(size.width * 0.26f, 64.dp.toPx())
+                    val depth = 22.dp.toPx()
+                    val perimeter = PathMeasure()
+                    var measured = -1
+                    var length = 0f
+                    val point = FloatArray(2)
+                    val tangent = FloatArray(2)
+                    val crest = lerp(rim, bestOnColor(surface.background), if (recording) 0.42f else 0.72f)
+                    val gradient =
+                        RadialGradient(
+                            0f,
+                            0f,
+                            1f,
+                            intArrayOf(crest.toArgb(), rim.toArgb(), rim.copy(alpha = 0f).toArgb()),
+                            floatArrayOf(0f, 0.28f, 1f),
+                            Shader.TileMode.CLAMP,
+                        )
+                    val matrix = Matrix()
+                    val brush = ShaderBrush(gradient)
+                    val glow = Stroke(3.5.dp.toPx())
+                    val glint = Stroke(1.5.dp.toPx())
+                    onDrawBehind {
+                        contour.update(hold.reveal.value)
+                        if (measured != contour.revision) {
+                            perimeter.setPath(contour.path.asAndroidPath(), true)
+                            length = perimeter.length
+                            measured = contour.revision
+                        }
+                        if (reach > 0f && perimeter.getPosTan(length * phase.value, point, tangent)) {
+                            matrix.setSinCos(tangent[1], tangent[0])
+                            matrix.preScale(reach, depth)
+                            matrix.postTranslate(point[0], point[1])
+                            gradient.setLocalMatrix(matrix)
+                            scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f) {
+                                drawPath(contour.path, brush, alpha = 0.28f, style = glow)
+                                drawPath(contour.path, brush, alpha = 0.92f, style = glint)
+                            }
+                        }
+                    }
+                },
+        )
+    }
+}
+
+private class ShoulderContour(
+    private val g: VoiceGestureGeometry,
+    canSwitch: Boolean,
+    private val endTravel: Float,
+) {
+    val path = Path()
+    val diagonal = if (canSwitch) g.across(VoiceGestureTarget.SWITCH, 1f).toFloat() else 0f
+    var revision = 0
+        private set
+    var rise = 0f
+        private set
+    private var lastProgress = Float.NaN
+    private var lastFraction = Float.NaN
+    private var lastPill = Rect.Zero
+    private var lastRadius = 0f
+
+    fun update(
+        progress: Float,
+        t: Float = 0f,
+        pill: Rect = Rect.Zero,
+        radius: Float = 0f,
+    ) {
+        if (progress == lastProgress && t == lastFraction && pill == lastPill && radius == lastRadius) return
+        lastProgress = progress
+        lastFraction = t
+        lastPill = pill
+        lastRadius = radius
+        revision++
+
+        val x = g.reach.toFloat()
+        val y = g.gripY.toFloat()
+        val inset = g.inset.toFloat()
+        val r = lerp(inset, radius, t)
+        val baseline = lerp(y - inset - g.extra, pill.top, t)
+        val bottom = lerp(y + inset, pill.bottom, t)
+        rise = if (g.inline) 0f else (g.up(VoiceGestureTarget.LOCK, progress) - g.extra) * (1f - t)
+        val cap = if (g.dictating) 0f else x - g.across(VoiceGestureTarget.CANCEL, progress) - inset
+        val left = lerp(cap, pill.left, t)
+        val top = baseline - rise
+        val endLock = -g.across(VoiceGestureTarget.LOCK, progress).coerceAtMost(0)
+        val right = lerp(x + maxOf(inset, endLock + g.diameter / 2f) + endTravel * (1f - progress), pill.right, t)
+        val shoulder = x - diagonal - inset
+        val start =
+            if (g.inline || g.raisedDiscard || shoulder - cap < inset) {
+                left
+            } else {
+                lerp(shoulder, (pill.right - radius).coerceAtMost(shoulder).coerceAtLeast(pill.left + radius), t)
+            }
+        val join = minOf(r, rise / 2, (start - left - r).coerceAtLeast(0f))
+        val corner = minOf(r, rise - join)
+        path.reset()
+        path.moveTo(left + r, bottom)
+        path.arcTo(Rect(left, bottom - 2 * r, left + 2 * r, bottom), 90f, 90f, false)
+        if (start == left) {
+            path.arcTo(Rect(left, top, left + 2 * r, top + 2 * r), 180f, 90f, false)
+        } else {
+            path.arcTo(Rect(left, baseline, left + 2 * r, baseline + 2 * r), 180f, 90f, false)
+            path.lineTo(start - join, baseline)
+            path.quadraticTo(start, baseline, start, baseline - join)
+            path.lineTo(start, top + corner)
+            path.quadraticTo(start, top, start + corner, top)
+        }
+        path.lineTo(right - r, top)
+        path.arcTo(Rect(right - 2 * r, top, right, top + 2 * r), -90f, 90f, false)
+        path.lineTo(right, bottom - r)
+        path.arcTo(Rect(right - 2 * r, bottom - 2 * r, right, bottom), 0f, 90f, false)
+        path.close()
+    }
 }
