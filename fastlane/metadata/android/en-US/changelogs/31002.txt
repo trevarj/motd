@@ -1,0 +1,3 @@
+- Send messages while disconnected. They move into the conversation and can send when you reconnect, even if you restart the app.
+- Queued messages show a spinner. If they haven’t started sending after 90 seconds, you can retry or delete them. Long-press a queued message to cancel it or edit it as a draft.
+- If a connection drops after a message may have been sent, motd won’t resend it automatically.
