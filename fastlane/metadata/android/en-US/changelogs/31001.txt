@@ -1,0 +1,4 @@
+- Refresh the startup splash with a brighter ceramic spark cut.
+- Keep composer text and controls readable on translucent backgrounds, and make the Input Bar preview match.
+- Keep the same composer transparency while recording or dictating. The border shimmers throughout capture and respects reduced motion.
+- Brighten the Santa hat's white trim.
