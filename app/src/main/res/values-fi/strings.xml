@@ -1893,6 +1893,11 @@
     <string name="chat_not_sent">Ei lähetetty</string>
     <string name="chat_delete_failed_title">Poistetaanko viesti, jonka lähetys epäonnistui?</string>
     <string name="chat_delete_failed_body">Viesti poistetaan vain tältä laitteelta. Palvelimelta ei poisteta mitään.</string>
+    <string name="chat_delivery_uncertain">Toimitus epävarma</string>
+    <string name="chat_cancel_send">Peruuta lähetys</string>
+    <string name="chat_edit_as_draft">Muokkaa luonnoksena</string>
+    <string name="chat_preserve_draft">Lähetä tai tallenna nykyinen luonnos ennen tämän viestin muokkaamista.</string>
+    <string name="chat_withdraw_failed">Lähetystä ei voitu muuttaa. Tarkista viesti ja luonnoksesi.</string>
     <string name="chat_sending">Lähetetään…</string>
     <string name="chat_sent">Lähetetty</string>
     <string name="chat_empty_title">Ei vielä viestejä</string>

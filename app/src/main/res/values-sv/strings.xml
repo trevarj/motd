@@ -1893,6 +1893,11 @@
     <string name="chat_not_sent">Inte skickat</string>
     <string name="chat_delete_failed_title">Radera meddelandet som inte kunde skickas?</string>
     <string name="chat_delete_failed_body">Meddelandet tas bara bort från den här enheten. Inget raderas från servern.</string>
+    <string name="chat_delivery_uncertain">Oklart om meddelandet kom fram</string>
+    <string name="chat_cancel_send">Avbryt sändning</string>
+    <string name="chat_edit_as_draft">Redigera som utkast</string>
+    <string name="chat_preserve_draft">Skicka eller spara ditt aktuella utkast innan du redigerar det här meddelandet.</string>
+    <string name="chat_withdraw_failed">Det gick inte att ändra hur meddelandet skickas. Kontrollera meddelandet och ditt utkast.</string>
     <string name="chat_sending">Skickar…</string>
     <string name="chat_sent">Skickat</string>
     <string name="chat_empty_title">Inga meddelanden ännu</string>

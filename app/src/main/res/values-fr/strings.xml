@@ -1930,6 +1930,11 @@
     <string name="chat_not_sent">Non envoyé</string>
     <string name="chat_delete_failed_title">Supprimer le message non envoyé ?</string>
     <string name="chat_delete_failed_body">Le message est supprimé uniquement de cet appareil. Rien n’est supprimé du serveur.</string>
+    <string name="chat_delivery_uncertain">Réception non confirmée</string>
+    <string name="chat_cancel_send">Annuler l’envoi</string>
+    <string name="chat_edit_as_draft">Modifier comme brouillon</string>
+    <string name="chat_preserve_draft">Envoyez ou enregistrez votre brouillon actuel avant de modifier ce message.</string>
+    <string name="chat_withdraw_failed">Impossible de modifier cet envoi. Vérifiez le message et votre brouillon.</string>
     <string name="chat_sending">Envoi…</string>
     <string name="chat_sent">Envoyé</string>
     <string name="chat_empty_title">Aucun message pour le moment</string>

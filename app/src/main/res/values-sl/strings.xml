@@ -1967,6 +1967,11 @@
     <string name="chat_not_sent">Ni poslano</string>
     <string name="chat_delete_failed_title">Želite izbrisati neposlano sporočilo?</string>
     <string name="chat_delete_failed_body">Sporočilo bo odstranjeno samo iz te naprave. Na strežniku ne bo nič izbrisano.</string>
+    <string name="chat_delivery_uncertain">Dostava ni potrjena</string>
+    <string name="chat_cancel_send">Prekliči pošiljanje</string>
+    <string name="chat_edit_as_draft">Uredi kot osnutek</string>
+    <string name="chat_preserve_draft">Pred urejanjem tega sporočila pošlji ali shrani trenutni osnutek.</string>
+    <string name="chat_withdraw_failed">Pošiljanja tega sporočila ni bilo mogoče spremeniti. Preveri sporočilo in svoj osnutek.</string>
     <string name="chat_sending">Pošiljanje …</string>
     <string name="chat_sent">Poslano</string>
     <string name="chat_empty_title">Ni še sporočil</string>

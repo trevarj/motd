@@ -1967,6 +1967,11 @@
     <string name="chat_not_sent">Neodesláno</string>
     <string name="chat_delete_failed_title">Smazat neodeslanou zprávu?</string>
     <string name="chat_delete_failed_body">Zpráva se odstraní jen z tohoto zařízení. Ze serveru se nic nesmaže.</string>
+    <string name="chat_delivery_uncertain">Doručení není potvrzeno</string>
+    <string name="chat_cancel_send">Zrušit odesílání</string>
+    <string name="chat_edit_as_draft">Upravit jako koncept</string>
+    <string name="chat_preserve_draft">Než začnete upravovat tuto zprávu, odešlete nebo uložte aktuální koncept.</string>
+    <string name="chat_withdraw_failed">Odesílání této zprávy se nepodařilo změnit. Zkontrolujte zprávu a svůj koncept.</string>
     <string name="chat_sending">Odesílá se…</string>
     <string name="chat_sent">Odesláno</string>
     <string name="chat_empty_title">Zatím žádné zprávy</string>

@@ -1968,6 +1968,11 @@
     <string name="chat_not_sent">Не отправлено</string>
     <string name="chat_delete_failed_title">Удалить неотправленное сообщение?</string>
     <string name="chat_delete_failed_body">Сообщение будет удалено только с этого устройства. С сервера ничего не будет удалено.</string>
+    <string name="chat_delivery_uncertain">Доставка не подтверждена</string>
+    <string name="chat_cancel_send">Отменить отправку</string>
+    <string name="chat_edit_as_draft">Редактировать как черновик</string>
+    <string name="chat_preserve_draft">Отправьте или сохраните текущий черновик, прежде чем редактировать это сообщение.</string>
+    <string name="chat_withdraw_failed">Не удалось изменить отправку этого сообщения. Проверьте сообщение и свой черновик.</string>
     <string name="chat_sending">Отправляется…</string>
     <string name="chat_sent">Отправлено</string>
     <string name="chat_empty_title">Сообщений пока нет</string>

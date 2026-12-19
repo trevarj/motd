@@ -1893,6 +1893,11 @@
     <string name="chat_not_sent">Ikke sendt</string>
     <string name="chat_delete_failed_title">Slet beskeden, der ikke blev sendt?</string>
     <string name="chat_delete_failed_body">Beskeden fjernes kun fra denne enhed. Der slettes ikke noget på serveren.</string>
+    <string name="chat_delivery_uncertain">Levering ikke bekræftet</string>
+    <string name="chat_cancel_send">Annuller afsendelse</string>
+    <string name="chat_edit_as_draft">Rediger som kladde</string>
+    <string name="chat_preserve_draft">Send eller gem din nuværende kladde, før du redigerer denne besked.</string>
+    <string name="chat_withdraw_failed">Afsendelsen kunne ikke ændres. Tjek beskeden og din kladde.</string>
     <string name="chat_sending">Sender …</string>
     <string name="chat_sent">Sendt</string>
     <string name="chat_empty_title">Ingen beskeder endnu</string>

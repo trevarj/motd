@@ -1856,6 +1856,11 @@
     <string name="chat_not_sent">ยังไม่ได้ส่ง</string>
     <string name="chat_delete_failed_title">ลบข้อความที่ส่งไม่สำเร็จไหม?</string>
     <string name="chat_delete_failed_body">ระบบจะลบข้อความจากอุปกรณ์นี้เท่านั้น จะไม่ลบข้อมูลใด ๆ จากเซิร์ฟเวอร์</string>
+    <string name="chat_delivery_uncertain">ไม่แน่ใจว่าข้อความส่งถึงหรือไม่</string>
+    <string name="chat_cancel_send">ยกเลิกการส่ง</string>
+    <string name="chat_edit_as_draft">แก้ไขเป็นข้อความร่าง</string>
+    <string name="chat_preserve_draft">ส่งหรือบันทึกข้อความร่างปัจจุบันก่อนแก้ไขข้อความนี้</string>
+    <string name="chat_withdraw_failed">เปลี่ยนสถานะการส่งข้อความนี้ไม่ได้ โปรดตรวจสอบข้อความและข้อความร่าง</string>
     <string name="chat_sending">กำลังส่ง…</string>
     <string name="chat_sent">ส่งแล้ว</string>
     <string name="chat_empty_title">ยังไม่มีข้อความ</string>

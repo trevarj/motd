@@ -1967,6 +1967,11 @@
     <string name="chat_not_sent">Nie wysłano</string>
     <string name="chat_delete_failed_title">Usunąć niewysłaną wiadomość?</string>
     <string name="chat_delete_failed_body">Wiadomość zostanie usunięta tylko z tego urządzenia. Nic nie zostanie usunięte z serwera.</string>
+    <string name="chat_delivery_uncertain">Dostarczenie niepotwierdzone</string>
+    <string name="chat_cancel_send">Anuluj wysyłanie</string>
+    <string name="chat_edit_as_draft">Edytuj jako szkic</string>
+    <string name="chat_preserve_draft">Wyślij lub zapisz bieżący szkic, zanim zaczniesz edytować tę wiadomość.</string>
+    <string name="chat_withdraw_failed">Nie udało się zmienić operacji wysyłania tej wiadomości. Sprawdź wiadomość i swój szkic.</string>
     <string name="chat_sending">Wysyłanie…</string>
     <string name="chat_sent">Wysłano</string>
     <string name="chat_empty_title">Nie ma jeszcze wiadomości</string>

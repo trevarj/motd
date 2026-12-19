@@ -1856,6 +1856,11 @@
     <string name="chat_not_sent">未傳送</string>
     <string name="chat_delete_failed_title">要刪除未傳送成功的訊息嗎？</string>
     <string name="chat_delete_failed_body">這只會從這部裝置移除訊息，不會刪除伺服器上的任何資料。</string>
+    <string name="chat_delivery_uncertain">無法確認是否送達</string>
+    <string name="chat_cancel_send">取消傳送</string>
+    <string name="chat_edit_as_draft">轉為草稿編輯</string>
+    <string name="chat_preserve_draft">請先傳送或儲存目前的草稿，再編輯這則訊息。</string>
+    <string name="chat_withdraw_failed">無法變更這則訊息的傳送狀態。請檢查訊息和草稿。</string>
     <string name="chat_sending">傳送中…</string>
     <string name="chat_sent">已傳送</string>
     <string name="chat_empty_title">還沒有訊息</string>

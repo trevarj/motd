@@ -1893,6 +1893,11 @@
     <string name="chat_not_sent">Hindi naipadala</string>
     <string name="chat_delete_failed_title">I-delete ang hindi naipadalang mensahe?</string>
     <string name="chat_delete_failed_body">Aalisin lang nito ang mensahe sa device na ito. Wala itong ide-delete sa server.</string>
+    <string name="chat_delivery_uncertain">Hindi tiyak kung naihatid</string>
+    <string name="chat_cancel_send">Kanselahin ang pagpapadala</string>
+    <string name="chat_edit_as_draft">I-edit bilang draft</string>
+    <string name="chat_preserve_draft">Ipadala o i-save muna ang kasalukuyang draft bago i-edit ang mensaheng ito.</string>
+    <string name="chat_withdraw_failed">Hindi nabago ang pagpapadala. Suriin ang mensahe at ang draft mo.</string>
     <string name="chat_sending">Nagpapadala…</string>
     <string name="chat_sent">Naipadala</string>
     <string name="chat_empty_title">Wala pang mensahe</string>

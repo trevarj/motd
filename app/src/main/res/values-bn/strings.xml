@@ -1893,6 +1893,11 @@
     <string name="chat_not_sent">পাঠানো হয়নি</string>
     <string name="chat_delete_failed_title">পাঠানো যায়নি এমন মেসেজটি মুছবেন?</string>
     <string name="chat_delete_failed_body">মেসেজটি শুধু এই ডিভাইস থেকে সরানো হবে। সার্ভার থেকে কিছুই মোছা হবে না।</string>
+    <string name="chat_delivery_uncertain">পৌঁছেছে কি না নিশ্চিত নয়</string>
+    <string name="chat_cancel_send">পাঠানো বাতিল করুন</string>
+    <string name="chat_edit_as_draft">খসড়া হিসেবে সম্পাদনা করুন</string>
+    <string name="chat_preserve_draft">এই মেসেজটি সম্পাদনা করার আগে বর্তমান খসড়াটি পাঠান বা সেভ করুন।</string>
+    <string name="chat_withdraw_failed">মেসেজটি পাঠানোর অবস্থা বদলানো যায়নি। মেসেজ ও খসড়া দেখে নিন।</string>
     <string name="chat_sending">পাঠানো হচ্ছে…</string>
     <string name="chat_sent">পাঠানো হয়েছে</string>
     <string name="chat_empty_title">এখনও কোনো মেসেজ নেই</string>

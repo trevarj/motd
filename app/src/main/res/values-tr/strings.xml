@@ -1894,6 +1894,11 @@
     <string name="chat_not_sent">Gönderilmedi</string>
     <string name="chat_delete_failed_title">Gönderilemeyen mesaj silinsin mi?</string>
     <string name="chat_delete_failed_body">Mesaj yalnızca bu cihazdan kaldırılır. Sunucudan hiçbir şey silinmez.</string>
+    <string name="chat_delivery_uncertain">Teslim durumu belirsiz</string>
+    <string name="chat_cancel_send">Gönderimi iptal et</string>
+    <string name="chat_edit_as_draft">Taslak olarak düzenle</string>
+    <string name="chat_preserve_draft">Bu mesajı düzenlemeden önce geçerli taslağınızı gönderin veya kaydedin.</string>
+    <string name="chat_withdraw_failed">Gönderim değiştirilemedi. Mesajı ve taslağınızı kontrol edin.</string>
     <string name="chat_sending">Gönderiliyor…</string>
     <string name="chat_sent">Gönderildi</string>
     <string name="chat_empty_title">Henüz mesaj yok</string>

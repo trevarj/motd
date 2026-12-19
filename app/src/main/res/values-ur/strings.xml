@@ -1894,6 +1894,11 @@
     <string name="chat_not_sent">نہ بھیجا جا سکا</string>
     <string name="chat_delete_failed_title">جو پیغام بھیجا نہیں جا سکا اسے حذف کریں؟</string>
     <string name="chat_delete_failed_body">اس سے پیغام صرف اس ڈیوائس سے ہٹے گا۔ سرور سے کچھ حذف نہیں ہوگا۔</string>
+    <string name="chat_delivery_uncertain">معلوم نہیں پیغام پہنچا یا نہیں</string>
+    <string name="chat_cancel_send">بھیجنا منسوخ کریں</string>
+    <string name="chat_edit_as_draft">بطور مسودہ ترمیم کریں</string>
+    <string name="chat_preserve_draft">اس پیغام میں ترمیم سے پہلے اپنا موجودہ مسودہ بھیجیں یا محفوظ کریں۔</string>
+    <string name="chat_withdraw_failed">اس پیغام کے بھیجے جانے کی حالت تبدیل نہیں ہو سکی۔ پیغام اور اپنا مسودہ دیکھیں۔</string>
     <string name="chat_sending">بھیجا جا رہا ہے…</string>
     <string name="chat_sent">بھیج دیا گیا</string>
     <string name="chat_empty_title">ابھی کوئی پیغام نہیں</string>

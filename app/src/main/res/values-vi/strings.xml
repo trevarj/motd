@@ -1856,6 +1856,11 @@
     <string name="chat_not_sent">Chưa gửi</string>
     <string name="chat_delete_failed_title">Xóa tin nhắn gửi không thành công?</string>
     <string name="chat_delete_failed_body">Thao tác này chỉ xóa tin nhắn khỏi thiết bị này, không xóa gì trên máy chủ.</string>
+    <string name="chat_delivery_uncertain">Chưa rõ tin nhắn đã đến hay chưa</string>
+    <string name="chat_cancel_send">Hủy gửi</string>
+    <string name="chat_edit_as_draft">Chỉnh sửa dưới dạng bản nháp</string>
+    <string name="chat_preserve_draft">Hãy gửi hoặc lưu bản nháp hiện tại trước khi chỉnh sửa tin nhắn này.</string>
+    <string name="chat_withdraw_failed">Không thể thay đổi trạng thái gửi của tin nhắn này. Hãy kiểm tra tin nhắn và bản nháp của bạn.</string>
     <string name="chat_sending">Đang gửi…</string>
     <string name="chat_sent">Đã gửi</string>
     <string name="chat_empty_title">Chưa có tin nhắn nào</string>

@@ -1894,6 +1894,11 @@
     <string name="chat_not_sent">ارسال نشد</string>
     <string name="chat_delete_failed_title">پیام ارسال‌نشده حذف شود؟</string>
     <string name="chat_delete_failed_body">پیام فقط از این دستگاه حذف می‌شود. چیزی از سرور حذف نمی‌شود.</string>
+    <string name="chat_delivery_uncertain">تحویل پیام نامشخص است</string>
+    <string name="chat_cancel_send">لغو ارسال</string>
+    <string name="chat_edit_as_draft">ویرایش به‌صورت پیش‌نویس</string>
+    <string name="chat_preserve_draft">پیش از ویرایش این پیام، پیش‌نویس فعلی را بفرستید یا ذخیره کنید.</string>
+    <string name="chat_withdraw_failed">وضعیت ارسال این پیام تغییر نکرد. پیام و پیش‌نویس را بررسی کنید.</string>
     <string name="chat_sending">در حال ارسال…</string>
     <string name="chat_sent">ارسال شد</string>
     <string name="chat_empty_title">هنوز پیامی نیست</string>

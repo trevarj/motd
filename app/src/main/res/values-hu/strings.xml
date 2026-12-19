@@ -1894,6 +1894,11 @@
     <string name="chat_not_sent">Nincs elküldve</string>
     <string name="chat_delete_failed_title">Törlöd a sikertelenül küldött üzenetet?</string>
     <string name="chat_delete_failed_body">Ezzel csak erről az eszközről távolítod el az üzenetet. A kiszolgálóról nem törlődik semmi.</string>
+    <string name="chat_delivery_uncertain">A kézbesítés bizonytalan</string>
+    <string name="chat_cancel_send">Küldés megszakítása</string>
+    <string name="chat_edit_as_draft">Szerkesztés piszkozatként</string>
+    <string name="chat_preserve_draft">Küldd el vagy mentsd az aktuális piszkozatot, mielőtt szerkeszted ezt az üzenetet.</string>
+    <string name="chat_withdraw_failed">Nem sikerült módosítani az üzenet küldését. Ellenőrizd az üzenetet és a piszkozatodat.</string>
     <string name="chat_sending">Küldés…</string>
     <string name="chat_sent">Elküldve</string>
     <string name="chat_empty_title">Még nincsenek üzenetek</string>

@@ -1894,6 +1894,11 @@
     <string name="chat_not_sent">Не е испратено</string>
     <string name="chat_delete_failed_title">Да се избрише неиспратената порака?</string>
     <string name="chat_delete_failed_body">Со ова пораката се отстранува само од овој уред. Ништо не се брише од серверот.</string>
+    <string name="chat_delivery_uncertain">Доставата не е потврдена</string>
+    <string name="chat_cancel_send">Откажи го испраќањето</string>
+    <string name="chat_edit_as_draft">Уреди како нацрт</string>
+    <string name="chat_preserve_draft">Испрати го или зачувај го тековниот нацрт пред да ја уредиш оваа порака.</string>
+    <string name="chat_withdraw_failed">Испраќањето на оваа порака не можеше да се промени. Провери ги пораката и нацртот.</string>
     <string name="chat_sending">Се испраќа…</string>
     <string name="chat_sent">Испратено</string>
     <string name="chat_empty_title">Сè уште нема пораки</string>

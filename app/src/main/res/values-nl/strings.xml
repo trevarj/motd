@@ -1893,6 +1893,11 @@
     <string name="chat_not_sent">Niet verzonden</string>
     <string name="chat_delete_failed_title">Niet-verzonden bericht verwijderen?</string>
     <string name="chat_delete_failed_body">Hiermee verwijder je het bericht alleen van dit apparaat. Er wordt niets van de server verwijderd.</string>
+    <string name="chat_delivery_uncertain">Bezorging niet bevestigd</string>
+    <string name="chat_cancel_send">Verzenden annuleren</string>
+    <string name="chat_edit_as_draft">Bewerken als concept</string>
+    <string name="chat_preserve_draft">Verstuur je huidige concept of sla het op voordat je dit bericht bewerkt.</string>
+    <string name="chat_withdraw_failed">Het versturen kon niet worden aangepast. Controleer het bericht en je concept.</string>
     <string name="chat_sending">Verzenden…</string>
     <string name="chat_sent">Verzonden</string>
     <string name="chat_empty_title">Nog geen berichten</string>

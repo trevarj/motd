@@ -1930,6 +1930,11 @@
     <string name="chat_not_sent">Netrimis</string>
     <string name="chat_delete_failed_title">Ștergi mesajul netrimis?</string>
     <string name="chat_delete_failed_body">Mesajul este eliminat doar de pe acest dispozitiv. De pe server nu se șterge nimic.</string>
+    <string name="chat_delivery_uncertain">Livrare neconfirmată</string>
+    <string name="chat_cancel_send">Anulează trimiterea</string>
+    <string name="chat_edit_as_draft">Editează ca ciornă</string>
+    <string name="chat_preserve_draft">Trimite sau salvează ciorna curentă înainte de a edita acest mesaj.</string>
+    <string name="chat_withdraw_failed">Trimiterea nu a putut fi modificată. Verifică mesajul și ciorna.</string>
     <string name="chat_sending">Se trimite…</string>
     <string name="chat_sent">Trimis</string>
     <string name="chat_empty_title">Încă nu există mesaje</string>

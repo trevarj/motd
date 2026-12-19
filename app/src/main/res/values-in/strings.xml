@@ -1856,6 +1856,11 @@
     <string name="chat_not_sent">Tidak terkirim</string>
     <string name="chat_delete_failed_title">Hapus pesan yang gagal dikirim?</string>
     <string name="chat_delete_failed_body">Tindakan ini hanya menghapus pesan dari perangkat ini. Tidak ada yang dihapus dari server.</string>
+    <string name="chat_delivery_uncertain">Pesan belum tentu sampai</string>
+    <string name="chat_cancel_send">Batalkan pengiriman</string>
+    <string name="chat_edit_as_draft">Edit sebagai draf</string>
+    <string name="chat_preserve_draft">Kirim atau simpan draf saat ini sebelum mengedit pesan ini.</string>
+    <string name="chat_withdraw_failed">Status pengiriman pesan ini tidak dapat diubah. Periksa pesan dan draf Anda.</string>
     <string name="chat_sending">Mengirim…</string>
     <string name="chat_sent">Terkirim</string>
     <string name="chat_empty_title">Belum ada pesan</string>

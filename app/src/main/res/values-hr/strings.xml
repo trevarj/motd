@@ -1930,6 +1930,11 @@
     <string name="chat_not_sent">Nije poslano</string>
     <string name="chat_delete_failed_title">Izbrisati neposlanu poruku?</string>
     <string name="chat_delete_failed_body">Time se poruka uklanja samo s ovog uređaja. Ništa se ne briše s poslužitelja.</string>
+    <string name="chat_delivery_uncertain">Dostava nije potvrđena</string>
+    <string name="chat_cancel_send">Otkaži slanje</string>
+    <string name="chat_edit_as_draft">Uredi kao nacrt</string>
+    <string name="chat_preserve_draft">Pošalji ili spremi trenutačni nacrt prije uređivanja ove poruke.</string>
+    <string name="chat_withdraw_failed">Slanje ove poruke nije bilo moguće promijeniti. Provjeri poruku i svoj nacrt.</string>
     <string name="chat_sending">Slanje…</string>
     <string name="chat_sent">Poslano</string>
     <string name="chat_empty_title">Još nema poruka</string>

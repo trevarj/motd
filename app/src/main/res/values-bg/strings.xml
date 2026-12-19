@@ -1894,6 +1894,11 @@
     <string name="chat_not_sent">Не е изпратено</string>
     <string name="chat_delete_failed_title">Да се изтрие ли неизпратеното съобщение?</string>
     <string name="chat_delete_failed_body">Съобщението ще бъде премахнато само от това устройство. От сървъра няма да бъде изтрито нищо.</string>
+    <string name="chat_delivery_uncertain">Доставянето не е потвърдено</string>
+    <string name="chat_cancel_send">Отмяна на изпращането</string>
+    <string name="chat_edit_as_draft">Редактиране като чернова</string>
+    <string name="chat_preserve_draft">Изпратете или запазете текущата си чернова, преди да редактирате това съобщение.</string>
+    <string name="chat_withdraw_failed">Изпращането не можа да бъде променено. Проверете съобщението и черновата си.</string>
     <string name="chat_sending">Изпраща се…</string>
     <string name="chat_sent">Изпратено</string>
     <string name="chat_empty_title">Все още няма съобщения</string>

@@ -2042,6 +2042,11 @@
     <string name="chat_not_sent">لم تُرسل</string>
     <string name="chat_delete_failed_title">هل تريد حذف الرسالة التي تعذّر إرسالها؟</string>
     <string name="chat_delete_failed_body">يؤدي هذا إلى إزالة الرسالة من هذا الجهاز فقط. لن يُحذف أي شيء من الخادم.</string>
+    <string name="chat_delivery_uncertain">التسليم غير مؤكد</string>
+    <string name="chat_cancel_send">إلغاء الإرسال</string>
+    <string name="chat_edit_as_draft">تعديل كمسودة</string>
+    <string name="chat_preserve_draft">أرسل مسودتك الحالية أو احفظها قبل تعديل هذه الرسالة.</string>
+    <string name="chat_withdraw_failed">تعذّر تغيير عملية الإرسال هذه. تحقّق من الرسالة ومسودتك.</string>
     <string name="chat_sending">جارٍ الإرسال…</string>
     <string name="chat_sent">تم الإرسال</string>
     <string name="chat_empty_title">لا توجد رسائل بعد</string>

@@ -1894,6 +1894,11 @@
     <string name="chat_not_sent">Δεν στάλθηκε</string>
     <string name="chat_delete_failed_title">Διαγραφή μηνύματος που δεν στάλθηκε;</string>
     <string name="chat_delete_failed_body">Το μήνυμα θα αφαιρεθεί μόνο από αυτή τη συσκευή. Δεν θα διαγραφεί τίποτα από τον διακομιστή.</string>
+    <string name="chat_delivery_uncertain">Η παράδοση δεν επιβεβαιώθηκε</string>
+    <string name="chat_cancel_send">Ακύρωση αποστολής</string>
+    <string name="chat_edit_as_draft">Επεξεργασία ως πρόχειρο</string>
+    <string name="chat_preserve_draft">Στείλτε ή αποθηκεύστε το τρέχον πρόχειρό σας πριν επεξεργαστείτε αυτό το μήνυμα.</string>
+    <string name="chat_withdraw_failed">Δεν ήταν δυνατή η αλλαγή της αποστολής. Ελέγξτε το μήνυμα και το πρόχειρό σας.</string>
     <string name="chat_sending">Αποστολή…</string>
     <string name="chat_sent">Στάλθηκε</string>
     <string name="chat_empty_title">Δεν υπάρχουν ακόμη μηνύματα</string>

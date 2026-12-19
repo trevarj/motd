@@ -1893,6 +1893,11 @@
     <string name="chat_not_sent">Nicht gesendet</string>
     <string name="chat_delete_failed_title">Nicht gesendete Nachricht löschen?</string>
     <string name="chat_delete_failed_body">Die Nachricht wird nur von diesem Gerät entfernt. Auf dem Server wird nichts gelöscht.</string>
+    <string name="chat_delivery_uncertain">Zustellung unklar</string>
+    <string name="chat_cancel_send">Senden abbrechen</string>
+    <string name="chat_edit_as_draft">Als Entwurf bearbeiten</string>
+    <string name="chat_preserve_draft">Sende oder speichere deinen aktuellen Entwurf, bevor du diese Nachricht bearbeitest.</string>
+    <string name="chat_withdraw_failed">Der Sendevorgang konnte nicht geändert werden. Überprüfe die Nachricht und deinen Entwurf.</string>
     <string name="chat_sending">Wird gesendet…</string>
     <string name="chat_sent">Gesendet</string>
     <string name="chat_empty_title">Noch keine Nachrichten</string>

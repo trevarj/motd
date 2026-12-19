@@ -1930,6 +1930,11 @@
     <string name="chat_not_sent">No enviado</string>
     <string name="chat_delete_failed_title">¿Eliminar el mensaje que no se pudo enviar?</string>
     <string name="chat_delete_failed_body">Esto solo elimina el mensaje de este dispositivo. No elimina nada del servidor.</string>
+    <string name="chat_delivery_uncertain">Entrega sin confirmar</string>
+    <string name="chat_cancel_send">Cancelar envío</string>
+    <string name="chat_edit_as_draft">Editar como borrador</string>
+    <string name="chat_preserve_draft">Envía o guarda tu borrador actual antes de editar este mensaje.</string>
+    <string name="chat_withdraw_failed">No se pudo modificar el envío. Revisa el mensaje y tu borrador.</string>
     <string name="chat_sending">Enviando…</string>
     <string name="chat_sent">Enviado</string>
     <string name="chat_empty_title">Aún no hay mensajes</string>

@@ -1856,6 +1856,11 @@
     <string name="chat_not_sent">未发送</string>
     <string name="chat_delete_failed_title">删除发送失败的消息？</string>
     <string name="chat_delete_failed_body">这只会从此设备移除该消息，不会从服务器删除任何内容。</string>
+    <string name="chat_delivery_uncertain">无法确认是否送达</string>
+    <string name="chat_cancel_send">取消发送</string>
+    <string name="chat_edit_as_draft">转为草稿编辑</string>
+    <string name="chat_preserve_draft">请先发送或保存当前草稿，再编辑这条消息。</string>
+    <string name="chat_withdraw_failed">无法更改这条消息的发送状态。请检查消息和草稿。</string>
     <string name="chat_sending">正在发送…</string>
     <string name="chat_sent">已发送</string>
     <string name="chat_empty_title">还没有消息</string>

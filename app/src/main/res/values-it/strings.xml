@@ -1930,6 +1930,11 @@
     <string name="chat_not_sent">Non inviato</string>
     <string name="chat_delete_failed_title">Eliminare il messaggio non inviato?</string>
     <string name="chat_delete_failed_body">Il messaggio verrà rimosso solo da questo dispositivo. Dal server non verrà eliminato nulla.</string>
+    <string name="chat_delivery_uncertain">Consegna non confermata</string>
+    <string name="chat_cancel_send">Annulla invio</string>
+    <string name="chat_edit_as_draft">Modifica come bozza</string>
+    <string name="chat_preserve_draft">Invia o salva la bozza attuale prima di modificare questo messaggio.</string>
+    <string name="chat_withdraw_failed">Impossibile modificare l’invio. Controlla il messaggio e la bozza.</string>
     <string name="chat_sending">Invio…</string>
     <string name="chat_sent">Inviato</string>
     <string name="chat_empty_title">Ancora nessun messaggio</string>

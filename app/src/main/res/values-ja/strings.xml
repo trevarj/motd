@@ -1856,6 +1856,11 @@
     <string name="chat_not_sent">未送信</string>
     <string name="chat_delete_failed_title">送信できなかったメッセージを削除しますか？</string>
     <string name="chat_delete_failed_body">この端末からのみメッセージを削除します。サーバー上のデータは削除されません。</string>
+    <string name="chat_delivery_uncertain">届いたかどうか不明</string>
+    <string name="chat_cancel_send">送信をキャンセル</string>
+    <string name="chat_edit_as_draft">下書きとして編集</string>
+    <string name="chat_preserve_draft">このメッセージを編集する前に、現在の下書きを送信するか保存してください。</string>
+    <string name="chat_withdraw_failed">このメッセージの送信状態を変更できませんでした。メッセージと下書きを確認してください。</string>
     <string name="chat_sending">送信中…</string>
     <string name="chat_sent">送信済み</string>
     <string name="chat_empty_title">まだメッセージがありません</string>

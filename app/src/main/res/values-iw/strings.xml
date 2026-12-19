@@ -1931,6 +1931,11 @@
     <string name="chat_not_sent">לא נשלחה</string>
     <string name="chat_delete_failed_title">למחוק את ההודעה שלא נשלחה?</string>
     <string name="chat_delete_failed_body">ההודעה תוסר רק מהמכשיר הזה. לא יימחק דבר מהשרת.</string>
+    <string name="chat_delivery_uncertain">לא ברור אם ההודעה הגיעה</string>
+    <string name="chat_cancel_send">ביטול שליחה</string>
+    <string name="chat_edit_as_draft">עריכה כטיוטה</string>
+    <string name="chat_preserve_draft">יש לשלוח או לשמור את הטיוטה הנוכחית לפני עריכת ההודעה הזו.</string>
+    <string name="chat_withdraw_failed">לא ניתן היה לשנות את מצב השליחה. כדאי לבדוק את ההודעה ואת הטיוטה.</string>
     <string name="chat_sending">מתבצעת שליחה…</string>
     <string name="chat_sent">נשלחה</string>
     <string name="chat_empty_title">אין עדיין הודעות</string>
