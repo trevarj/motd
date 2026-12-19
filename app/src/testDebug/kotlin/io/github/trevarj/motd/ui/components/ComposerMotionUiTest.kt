@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.ui.components
 
 import android.graphics.Bitmap
+import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,8 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -53,7 +57,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.trevarj.motd.R
 import io.github.trevarj.motd.UiDispatcherResetRule
+import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
+import io.github.trevarj.motd.data.prefs.ComfortableBubbleColorRole
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.data.prefs.EffectSurface
+import io.github.trevarj.motd.data.prefs.SurfaceEffect
+import io.github.trevarj.motd.data.prefs.SurfaceEffects
 import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
 import io.github.trevarj.motd.ui.chat.insertDictation
 import io.github.trevarj.motd.ui.theme.MotdTheme
@@ -348,6 +357,97 @@ class ComposerMotionUiTest {
         val still = frame()
         compose.mainClock.advanceTimeBy(240)
         assertTrue(still.sameAs(frame()))
+    }
+
+    @Test
+    @Config(sdk = [30, 35])
+    fun voiceAndDictationClipOneInputBackdropToTheRaisedShoulder() {
+        scale.scaleFactor = 0f
+        var voice by mutableStateOf(true)
+        var recording by mutableStateOf<VoiceRecordingUi?>(null)
+        var listening by mutableStateOf(false)
+        var effects by mutableStateOf(SurfaceEffects())
+        compose.setContent {
+            MotdTheme(
+                dynamicColor = false,
+                receivedBubbleColor = ComfortableBubbleColor(ComfortableBubbleColorRole.CUSTOM, Color.Blue.toArgb()),
+                surfaceEffects = effects,
+            ) {
+                val wallpaper = rememberSurfaceBackdropSource()
+                val timeline = rememberSurfaceBackdropSource(wallpaper)
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Box(Modifier.matchParentSize().captureSurfaceBackdrop(wallpaper).background(Color.White))
+                    Box(Modifier.matchParentSize().captureSurfaceBackdrop(timeline))
+                    Box(Modifier.matchParentSize().background(Color.Yellow))
+                    SurfaceBackdropPage(timeline) {
+                        CompositionLocalProvider(LocalLayoutDirection provides if (voice) LayoutDirection.Ltr else LayoutDirection.Rtl) {
+                            Composer(
+                                value = draft,
+                                onValueChange = { draft = it },
+                                onSend = {},
+                                enabled = true,
+                                voiceEnabled = voice,
+                                voiceRecording = recording,
+                                onVoiceAccessibilityStart = { recording = VoiceRecordingUi(1200L, locked = true) },
+                                onVoiceHoldCancel = { recording = null },
+                                dictation =
+                                    if (voice) {
+                                        null
+                                    } else {
+                                        ComposerDictationActions(
+                                            onStart = {
+                                                listening = true
+                                                true
+                                            },
+                                            onStop = {},
+                                            onCancel = { listening = false },
+                                            listening = listening,
+                                            finishing = false,
+                                        )
+                                    },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        for (record in listOf(true, false)) {
+            compose.runOnIdle { voice = record }
+            compose.onNodeWithTag("chat_composer_voice").performSemanticsAction(SemanticsActions.OnClick)
+            val lock =
+                compose
+                    .onNodeWithTag("composer_voice_lock")
+                    .assertIsSelected()
+                    .fetchSemanticsNode()
+                    .boundsInRoot.center
+            val stop =
+                compose
+                    .onNodeWithTag(if (record) "voice_stop_locked" else "composer_dictation_stop")
+                    .fetchSemanticsNode()
+                    .boundsInRoot.center
+            val neck = (lock + stop) / 2f
+            val outside = neck + Offset((if (record) -140f else 140f) * compose.density.density, 0f)
+            for ((percent, enabled) in listOf(40 to true, 0 to true, 100 to true, 40 to false, 0 to false)) {
+                compose.runOnIdle {
+                    effects = SurfaceEffects(enabled, mapOf(EffectSurface.INPUT_BAR to SurfaceEffect(percent, 20)))
+                }
+                val image = frame()
+                val label = "voice=$record $percent% enabled=$enabled"
+                val expected =
+                    when {
+                        percent == 0 -> Color.Yellow
+                        !enabled || percent == 100 -> Color.Blue
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> Color(0xFF9999FF)
+                        else -> Color(0xFF999966)
+                    }
+                assertEquals("$label cutout", Color.Yellow.toArgb(), image.getPixel(outside.x.toInt(), outside.y.toInt()))
+                val actual = image.getPixel(neck.x.toInt(), neck.y.toInt())
+                for (shift in 0..16 step 8) {
+                    assertEquals("$label neck", (expected.toArgb() ushr shift and 255).toDouble(), (actual ushr shift and 255).toDouble(), 2.0)
+                }
+            }
+            compose.onNodeWithTag("composer_voice_discard").performSemanticsAction(SemanticsActions.OnClick)
+        }
     }
 
     @Test

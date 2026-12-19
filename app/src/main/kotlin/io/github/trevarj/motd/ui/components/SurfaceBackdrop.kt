@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import io.github.trevarj.motd.ui.theme.backingAlpha
 import kotlin.math.ceil
 
 /** A raw display list, never a capture of its own consumers. Parent fills uncovered sheet space. */
@@ -216,7 +217,7 @@ internal fun Modifier.surfaceBackdrop(
 ): Modifier {
     val opacity = opacityPercent.coerceIn(0, 100)
     val blur = blurPercent.coerceIn(0, 100)
-    val alpha = if (!effectsEnabled && opacity > 0) 1f else opacity / 100f
+    val alpha = backingAlpha(opacity / 100f, effectsEnabled)
     val backing = tint.copy(alpha = alpha)
     if (opacity == 0) return this
     if (target == null && (!effectsEnabled || opacity == 100 || Build.VERSION.SDK_INT < Build.VERSION_CODES.S)) {

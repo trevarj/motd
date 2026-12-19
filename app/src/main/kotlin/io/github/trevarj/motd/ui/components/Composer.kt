@@ -213,6 +213,7 @@ import io.github.trevarj.motd.data.emoji.EmojiDataset
 import io.github.trevarj.motd.data.emoji.EmojiSequenceCatalog
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.data.prefs.EffectSurface
 import io.github.trevarj.motd.irc.format.IrcColor
 import io.github.trevarj.motd.irc.format.IrcEditorDocument
 import io.github.trevarj.motd.irc.format.IrcTextStyle
@@ -237,10 +238,12 @@ import io.github.trevarj.motd.ui.theme.LocalEmojiRenderer
 import io.github.trevarj.motd.ui.theme.LocalEmojiSequenceCatalog
 import io.github.trevarj.motd.ui.theme.LocalInputCornerStyle
 import io.github.trevarj.motd.ui.theme.LocalNickColors
+import io.github.trevarj.motd.ui.theme.LocalSurfaceEffects
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdShapes
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.SheetSystemBars
+import io.github.trevarj.motd.ui.theme.backingAlpha
 import io.github.trevarj.motd.ui.theme.contrastRatio
 import io.github.trevarj.motd.ui.theme.cornerRadius
 import io.github.trevarj.motd.ui.theme.ensureContrast
@@ -305,6 +308,35 @@ internal fun composerContainerColor(
     receivedBubbleColor: Color?,
     defaultColor: Color,
 ): Color = receivedBubbleColor ?: defaultColor
+
+internal class ComposerSurface(
+    val tint: Color,
+    val fill: Color,
+    val background: Color,
+    val ink: Color,
+)
+
+@Composable
+private fun composerTextColor(
+    background: Color,
+    explicitFill: Boolean,
+): Color {
+    val seed = readingInk(MaterialTheme.colorScheme)
+    if (!LocalAdjustPaletteReadability.current && !explicitFill) return seed
+    return remember(seed, background) { ensureContrast(seed, listOf(background), MESSAGE_TEXT_CONTRAST) }
+}
+
+@Composable
+internal fun composerSurface(received: Color?): ComposerSurface {
+    val scheme = MaterialTheme.colorScheme
+    val effects = LocalSurfaceEffects.current
+    val tint = composerContainerColor(received, scheme.secondaryContainer)
+    val alpha = backingAlpha(effects[EffectSurface.INPUT_BAR].opacityPercent.coerceIn(0, 100) / 100f, effects.enabled)
+    val fill = tint.copy(alpha = alpha)
+    val background = if (alpha == 1f) fill else fill.compositeOver(scheme.background)
+    val ink = composerTextColor(background, received != null)
+    return remember(tint, fill, background, ink) { ComposerSurface(tint, fill, background, ink) }
+}
 
 private fun composerSelectionBackground(
     foreground: Color,
@@ -845,27 +877,20 @@ fun Composer(
         }
     val verticalInset = if (composerStyle == ComposerStyle.COMPACT) 4.dp else 6.dp
     val receivedBubbleColor = LocalComfortableBubbleColors.current.received
-    val composerFill =
-        composerContainerColor(
-            receivedBubbleColor,
-            MaterialTheme.colorScheme.secondaryContainer,
-        )
-    val composerInkSeed = readingInk(MaterialTheme.colorScheme)
+    val surface = composerSurface(receivedBubbleColor)
+    val composerInk = surface.ink
+    val editorBackground = if (floatingPill || dictating || surface.fill.alpha == 1f) surface.background else surface.fill.compositeOver(surface.background)
+    val editorInk = if (editorBackground == surface.background) composerInk else composerTextColor(editorBackground, receivedBubbleColor != null)
     val composerScheme = MaterialTheme.colorScheme
     val adjustPaletteReadability = LocalAdjustPaletteReadability.current
-    val fitComposerInk = adjustPaletteReadability || receivedBubbleColor != null
-    val composerInk =
-        remember(composerInkSeed, composerFill, fitComposerInk) {
-            if (fitComposerInk) ensureContrast(composerInkSeed, listOf(composerFill), MESSAGE_TEXT_CONTRAST) else composerInkSeed
-        }
-    val composerCursorSeed = MaterialTheme.colorScheme.primary
+    val composerCursorSeed = composerScheme.primary
     val composerCursor =
         if (adjustPaletteReadability) {
-            remember(composerCursorSeed, composerFill) {
-                ensureContrast(composerCursorSeed, listOf(composerFill), MESSAGE_TEXT_CONTRAST)
+            remember(composerCursorSeed, editorBackground) {
+                ensureContrast(composerCursorSeed, listOf(editorBackground), MESSAGE_TEXT_CONTRAST)
             }
         } else {
-            composerScheme.readableForeground(composerCursorSeed, composerFill, minimumContrast = 3.0)
+            composerScheme.readableForeground(composerCursorSeed, editorBackground, minimumContrast = 3.0)
         }
     val listening = dictation?.takeIf { it.listening && !it.finishing }
     val showListeningHint =
@@ -886,15 +911,25 @@ fun Composer(
         Spacer(
             Modifier
                 .matchParentSize()
-                .then(returningPill)
-                .effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill, shape)
-                .testTag("chat_composer_pill"),
+                .then(
+                    if (discard != null && surface.fill.alpha < 1f) {
+                        Modifier.graphicsLayer { alpha = if (discard.fraction < 1f) 0f else 1f }
+                    } else {
+                        returningPill
+                    },
+                ).then(
+                    if (floatingPill) {
+                        Modifier.effectSurface(EffectSurface.INPUT_BAR, surface.tint, shape)
+                    } else {
+                        Modifier.background(surface.fill, shape)
+                    },
+                ).testTag("chat_composer_pill"),
         )
     }
 
     val nickColors = LocalNickColors.current
     val toolAccentSeed = MaterialTheme.colorScheme.primary
-    val toolBackground = composerFill
+    val toolBackground = surface.background
     val toolAccent =
         if (adjustPaletteReadability) {
             remember(toolAccentSeed, toolBackground) { ensureContrast(toolAccentSeed, listOf(toolBackground)) }
@@ -1417,7 +1452,7 @@ fun Composer(
         if (input == VoiceInputMode.MESSAGE && latestVoiceRecording == null) return
         val shell = if (release == VoiceGestureTarget.CANCEL) DiscardShoulder(dock, gestures, canSwitch, editorValue, pillRadius) else null
         val tint = if (shell != null) composerScheme.error else composerScheme.primary
-        captureMotion.play(dock, shell, ensureContrast(tint, listOf(composerFill)), editorDensity, direction)
+        captureMotion.play(dock, shell, ensureContrast(tint, listOf(surface.background)), editorDensity, direction)
     }
 
     val voiceGestures =
@@ -1567,19 +1602,16 @@ fun Composer(
                     .then(action)
                     .composerActionFace(
                         composerStyle,
-                        if (besideSend) {
-                            Color.Transparent
-                        } else if (active) {
-                            fill
-                        } else if (showSend) {
-                            composerFill
-                        } else {
-                            colors.disabledContainerColor
+                        when {
+                            besideSend -> Color.Transparent
+                            active -> fill
+                            showSend -> Color.Transparent
+                            else -> colors.disabledContainerColor
                         },
                     ).then(
                         if (!showSend && active) {
                             Modifier.drawBehind {
-                                if (gestures.micContact) drawCircle((if (besideSend) composerInk else ink).copy(alpha = 0.18f))
+                                if (gestures.micContact) drawCircle((if (besideSend) editorInk else ink).copy(alpha = 0.18f))
                             }
                         } else {
                             Modifier
@@ -1589,13 +1621,13 @@ fun Composer(
         ) {
             val tint =
                 when {
-                    besideSend && active -> composerInk
+                    besideSend && active -> editorInk
                     active -> ink
                     showSend -> composerInk.copy(alpha = 0.42f)
                     else -> colors.disabledContentColor
                 }
             if (dictation != null && !paintSend) {
-                ComposerMicGlyph(mode, null, tint, badgeBackground = if (besideSend) composerFill else fill)
+                ComposerMicGlyph(mode, null, tint, badgeBackground = if (besideSend) editorBackground else fill)
             } else {
                 Icon(
                     if (paintSend) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic,
@@ -1660,8 +1692,8 @@ fun Composer(
                             cycle = null
                             publishPick(pick(suggestion.emoji))
                         },
-                        color = composerFill,
-                        contentColor = composerInk,
+                        color = surface.tint,
+                        contentColor = composerTextColor(surface.tint, receivedBubbleColor != null),
                         tonalElevation = if (receivedBubbleColor == null) 3.dp else 0.dp,
                     )
                 }
@@ -1854,8 +1886,7 @@ fun Composer(
                 dictation = dictation,
                 held = hold != null && discard == null,
                 canSwitch = discard?.canSwitch ?: canSwitch,
-                surface = composerFill,
-                ink = composerInk,
+                surface = surface,
                 cursor = composerCursor,
                 motionEnabled = motionEnabled,
                 discard = discard,
@@ -1867,7 +1898,7 @@ fun Composer(
                     .matchParentSize()
                     .padding(start = leadingInset)
                     .then(returningPill)
-                    .effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill),
+                    .effectSurface(EffectSurface.INPUT_BAR, surface.tint),
             )
         }
         if (showLeadingAction && leadingAction != null) {
@@ -1902,7 +1933,7 @@ fun Composer(
                         .padding(start = leadingInset)
                         .fillMaxWidth()
                         .then(if (dock?.mode == VoiceInputMode.MESSAGE) Modifier.clearAndSetSemantics { }.drawWithContent { } else Modifier)
-                        .then(if (floatingPill || dictating || discard != null) Modifier else Modifier.effectSurface(io.github.trevarj.motd.data.prefs.EffectSurface.INPUT_BAR, composerFill))
+                        .then(if (floatingPill || dictating || discard != null) Modifier else Modifier.effectSurface(EffectSurface.INPUT_BAR, surface.tint))
                         .then(if (floatingPill) Modifier else Modifier.clipToBounds().semantics { isTraversalGroup = true }),
             ) {
                 if (!floatingPill && !dictating) {
@@ -1930,7 +1961,7 @@ fun Composer(
                     ),
                 ) {
                     if (showShoulder) {
-                        ToolsShoulder(shoulder, floatingTools, composerFill, composerInk, pillRadius) { Tools(it) }
+                        ToolsShoulder(shoulder, floatingTools, surface.tint, composerInk, pillRadius) { Tools(it) }
                     } else if (floatingPill && !dictating) {
                         ComposerPill()
                     }
@@ -2028,11 +2059,11 @@ fun Composer(
                                             SenderLabel(
                                                 sender = selfNick,
                                                 color =
-                                                    remember(selfNick, composerFill, composerInk, nickColors, receivedBubbleColor) {
+                                                    remember(selfNick, editorBackground, editorInk, nickColors, receivedBubbleColor) {
                                                         if (receivedBubbleColor == null) {
-                                                            nickColors.nick(selfNick, composerInk, listOf(composerFill), fallbackIsAuthored = true)
+                                                            nickColors.nick(selfNick, editorInk, listOf(editorBackground), fallbackIsAuthored = true)
                                                         } else {
-                                                            ensureContrast(nickColors.nick(selfNick, composerInk), listOf(composerFill), MESSAGE_TEXT_CONTRAST)
+                                                            ensureContrast(nickColors.nick(selfNick, editorInk), listOf(editorBackground), MESSAGE_TEXT_CONTRAST)
                                                         }
                                                     },
                                                 unread = false,
@@ -2116,8 +2147,8 @@ fun Composer(
                                             commandContextIsChannel = commandContextIsChannel,
                                             expanded = expanded,
                                             expandedHeight = expandedHeight,
-                                            backgroundColor = composerFill,
-                                            contentColor = composerInk,
+                                            backgroundColor = editorBackground,
+                                            contentColor = editorInk,
                                             cursorColor = if (dictation?.releasingForVoice == true) Color.Unspecified else composerCursor,
                                             caretTrail = caretTrail,
                                             onColor = {
@@ -2166,7 +2197,7 @@ fun Composer(
                                                 Icon(
                                                     Icons.Outlined.AttachFile,
                                                     contentDescription = stringResource(R.string.chat_composer_attachment),
-                                                    tint = composerInk,
+                                                    tint = editorInk,
                                                 )
                                             }
                                         }
@@ -2206,7 +2237,7 @@ fun Composer(
                 dictation = dictation,
                 held = hold != null,
                 motionEnabled = motionEnabled,
-                surface = composerFill,
+                surface = surface.background,
                 ink = composerInk,
                 motion = captureMotion,
                 onCancel = { finishCapture(dock.mode, VoiceGestureTarget.CANCEL) },
@@ -2735,10 +2766,12 @@ private fun BoxScope.ComposerTextField(
     val inputTransformation = remember { InputTransformation { if (freezeInput) revertAllChanges() } }
     val latestEmojiRenderer = rememberUpdatedState(emojiRenderer)
     val latestMentionColor = rememberUpdatedState(mentionColor.takeIf { mentionsActive })
+    val latestBackground = rememberUpdatedState(fieldBackground)
+    val latestForeground = rememberUpdatedState(fieldForeground)
     val outputTransformation =
-        remember(ircFormattingEnabled, fieldBackground, fieldForeground, commandForeground, commandFontSize) {
+        remember(ircFormattingEnabled, commandForeground, commandFontSize) {
             // OutputTransformation identity is part of BasicTextField's input-session state.
-            // Read renderer and live roster updates without replacing it.
+            // Read renderer, surface and live roster updates without replacing it.
             OutputTransformation {
                 val colorMention = latestMentionColor.value
                 if (ircFormattingEnabled || colorMention != null || latestEmojiRenderer.value != null) {
@@ -2746,7 +2779,7 @@ private fun BoxScope.ComposerTextField(
                     if (ircFormattingEnabled) {
                         val displayed = latestDocument.value.let { if (it.text == visibleText) it else it.replaceText(visibleText) }
                         displayed.runs.forEach { run ->
-                            addStyle(run.state.toSpanStyle(fieldBackground, fieldForeground), run.start, run.end)
+                            addStyle(run.state.toSpanStyle(latestBackground.value, latestForeground.value), run.start, run.end)
                         }
                         completedCommandEnd(visibleText)?.let { end ->
                             addStyle(SpanStyle(color = commandForeground, fontFamily = FontFamily.Monospace, fontSize = commandFontSize), 0, end)

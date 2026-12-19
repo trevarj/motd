@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -91,6 +92,7 @@ import io.github.trevarj.motd.R
 import io.github.trevarj.motd.audio.VoiceInputMode
 import io.github.trevarj.motd.audio.formatAudioDuration
 import io.github.trevarj.motd.data.prefs.ComposerStyle
+import io.github.trevarj.motd.data.prefs.EffectSurface
 import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
 import io.github.trevarj.motd.ui.chat.rememberVoiceLevelTrace
 import io.github.trevarj.motd.ui.theme.MotdMotion
@@ -526,18 +528,17 @@ internal fun BoxScope.VoiceShoulder(
     dictation: ComposerDictationActions?,
     held: Boolean,
     canSwitch: Boolean,
-    surface: Color,
-    ink: Color,
+    surface: ComposerSurface,
     cursor: Color,
     motionEnabled: Boolean,
     discard: DiscardShoulder?,
 ) {
     val g = hold.geometry
     val colors = MaterialTheme.colorScheme
-    val accent = remember(colors, surface) { ensureContrast(colors.primary, listOf(surface)) }
-    val error = remember(colors, surface) { ensureContrast(colors.error, listOf(surface)) }
+    val accent = remember(colors, surface.background) { ensureContrast(colors.primary, listOf(surface.background)) }
+    val error = remember(colors, surface.background) { ensureContrast(colors.error, listOf(surface.background)) }
     Box(Modifier.matchParentSize().positionDock(hold).then(if (g.dictating && discard == null) Modifier.testTag("chat_composer_pill") else Modifier)) {
-        RaisedShoulder(hold, canSwitch, surface, accent, error, ink, recording != null || discard?.hold?.mode == VoiceInputMode.MESSAGE, held, discard)
+        RaisedShoulder(hold, canSwitch, surface, accent, error, recording != null || discard?.hold?.mode == VoiceInputMode.MESSAGE, held, discard)
         if (g.dictating && discard == null && dictation?.finishing != true) {
             val radius = with(LocalDensity.current) { g.inset.toDp() }
             Box(
@@ -547,7 +548,7 @@ internal fun BoxScope.VoiceShoulder(
                     .height(with(LocalDensity.current) { (2 * g.inset + g.extra).toDp() })
                     .clip(RoundedCornerShape(radius)),
             ) {
-                DictationRim(radius, cursor, surface, motionEnabled)
+                DictationRim(radius, cursor, surface.background, motionEnabled)
             }
         }
     }
@@ -893,15 +894,15 @@ private fun VoiceLock(
 private fun BoxScope.RaisedShoulder(
     hold: VoiceHold,
     canSwitch: Boolean,
-    surface: Color,
+    surface: ComposerSurface,
     accent: Color,
     error: Color,
-    ink: Color,
     recording: Boolean,
     held: Boolean,
     discard: DiscardShoulder?,
 ) {
     val g = hold.geometry
+    val ink = surface.ink
     val dock =
         if (discard == null) {
             Modifier
@@ -910,8 +911,8 @@ private fun BoxScope.RaisedShoulder(
                 discard.pill = it.localBoundingBoxOf(discard.host.editor, clipBounds = false)
             }
         }
-    Spacer(
-        Modifier.matchParentSize().then(dock).drawWithCache {
+    val shoulderClip =
+        Modifier.drawWithCache {
             val x = g.reach.toFloat()
             val y = g.gripY.toFloat()
             val inset = g.inset.toFloat()
@@ -929,7 +930,7 @@ private fun BoxScope.RaisedShoulder(
             val gap = 34.dp.toPx()
             val dotRadius = 1.4.dp.toPx()
             val dotSpacing = 8.dp.toPx()
-            onDrawBehind {
+            onDrawWithContent {
                 scale(scaleX = if (rtl) -1f else 1f, scaleY = 1f) {
                     val progress = discard?.reveal ?: hold.reveal.value
                     val t = discard?.fraction ?: 0f
@@ -968,8 +969,16 @@ private fun BoxScope.RaisedShoulder(
                     path.lineTo(right, bottom - r)
                     path.arcTo(Rect(right - 2 * r, bottom - 2 * r, right, bottom), 0f, 90f, false)
                     path.close()
-                    drawPath(path, surface, alpha = discard?.shellAlpha ?: 1f)
-                    drawPath(path, border, alpha = 1f - t, style = outline)
+                    if (surface.fill.alpha > 0f && (t < 1f || surface.fill.alpha == 1f)) {
+                        clipPath(path) {
+                            if (rtl) {
+                                scale(scaleX = -1f, scaleY = 1f) { this@onDrawWithContent.drawContent() }
+                            } else {
+                                this@onDrawWithContent.drawContent()
+                            }
+                        }
+                        drawPath(path, border, alpha = 1f - t, style = outline)
+                    }
                     if (!held) return@scale
                     val armed = hold.armed
                     val muted = ink.copy(alpha = (if (armed == VoiceGestureTarget.NONE) 0.34f else 0.14f) * progress)
@@ -999,6 +1008,23 @@ private fun BoxScope.RaisedShoulder(
                     }
                 }
             }
-        },
+        }
+    Spacer(
+        Modifier
+            .matchParentSize()
+            .then(dock)
+            .then(shoulderClip)
+            .layout { measurable, constraints ->
+                val pill = discard?.pill ?: Rect.Zero
+                val overhang = (hold.endGap - 8.dp.roundToPx() - g.trailing).coerceAtLeast(0)
+                val left = minOf(pill.left.roundToInt(), if (layoutDirection == LayoutDirection.Rtl) -overhang else 0)
+                val top = minOf(pill.top.roundToInt(), 0)
+                val right = maxOf(pill.right.roundToInt(), constraints.maxWidth + if (layoutDirection == LayoutDirection.Ltr) overhang else 0)
+                val bottom = maxOf(pill.bottom.roundToInt(), constraints.maxHeight)
+                val backing = measurable.measure(Constraints.fixed(right - left, bottom - top))
+                layout(constraints.maxWidth, constraints.maxHeight) { backing.place(left, top) }
+            }.then(
+                if (discard != null && surface.fill.alpha == 1f) Modifier.graphicsLayer { alpha = discard.shellAlpha } else Modifier,
+            ).effectSurface(EffectSurface.INPUT_BAR, surface.tint),
     )
 }

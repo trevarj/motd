@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,11 +45,13 @@ import io.github.trevarj.motd.data.prefs.Settings
 import io.github.trevarj.motd.data.prefs.resolveWallpaper
 import io.github.trevarj.motd.ui.chat.ChatWallpaperBackground
 import io.github.trevarj.motd.ui.components.captureSurfaceBackdrop
+import io.github.trevarj.motd.ui.components.composerSurface
 import io.github.trevarj.motd.ui.components.rememberSurfaceBackdropSource
 import io.github.trevarj.motd.ui.components.surfaceBackdrop
 import io.github.trevarj.motd.ui.nav.SettingsTarget
 import io.github.trevarj.motd.ui.theme.LocalSurfaceEffects
 import io.github.trevarj.motd.ui.theme.UiIcon
+import io.github.trevarj.motd.ui.theme.resolveComfortableBubbleColor
 import io.github.trevarj.motd.ui.components.EmojiText as Text
 
 internal fun surfaceEffectTitle(surface: EffectSurface): Int =
@@ -261,6 +264,13 @@ private fun SurfaceEffectPreview(
 ) {
     val source = rememberSurfaceBackdropSource()
     val settings = appearance.surfaceEffects[surface]
+    val scheme = MaterialTheme.colorScheme
+    val input =
+        if (surface == EffectSurface.INPUT_BAR) {
+            composerSurface(resolveComfortableBubbleColor(appearance.receivedBubbleColor, scheme))
+        } else {
+            null
+        }
     Box(
         Modifier
             .fillMaxWidth()
@@ -277,8 +287,8 @@ private fun SurfaceEffectPreview(
                 .align(Alignment.CenterEnd)
                 .fillMaxWidth(0.7f)
                 .height(72.dp)
-                .surfaceBackdrop(source, MaterialTheme.colorScheme.surfaceContainerLow, settings.opacityPercent, settings.blurPercent, appearance.surfaceEffects.enabled, MaterialTheme.shapes.medium),
+                .surfaceBackdrop(source, input?.tint ?: scheme.surfaceContainerLow, settings.opacityPercent, settings.blurPercent, appearance.surfaceEffects.enabled, MaterialTheme.shapes.medium),
             contentAlignment = Alignment.Center,
-        ) { Text(stringResource(surfaceEffectTitle(surface))) }
+        ) { Text(stringResource(surfaceEffectTitle(surface)), color = input?.ink ?: Color.Unspecified) }
     }
 }

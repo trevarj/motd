@@ -118,7 +118,10 @@ import io.github.trevarj.motd.ui.components.AutocompletePanel
 import io.github.trevarj.motd.ui.components.Composer
 import io.github.trevarj.motd.ui.components.ComposerReply
 import io.github.trevarj.motd.ui.components.MESSAGE_TEXT_CONTRAST
+import io.github.trevarj.motd.ui.components.SurfaceBackdropPage
+import io.github.trevarj.motd.ui.components.captureSurfaceBackdrop
 import io.github.trevarj.motd.ui.components.composerContainerColor
+import io.github.trevarj.motd.ui.components.rememberSurfaceBackdropSource
 import io.github.trevarj.motd.ui.theme.MotdTheme
 import io.github.trevarj.motd.ui.theme.contrastRatio
 import org.junit.Assert.assertEquals
@@ -356,6 +359,87 @@ class ComposerUiTest {
         assertEquals(defaultFill.toArgb(), image.getPixel(image.width / 2, image.height / 2))
         assertEquals(selected, composerContainerColor(selected, defaultFill))
         assertEquals(defaultFill, composerContainerColor(null, defaultFill))
+    }
+
+    @Test
+    fun inputOpacityFitsDraftAndNicknameToTheirPaintedLayersWithoutADisabledSendDisc() {
+        val style = mutableStateOf(ComposerStyle.COMFORTABLE)
+        val effects = mutableStateOf(SurfaceEffects())
+        var canvas = Color.Unspecified
+        compose.setContent {
+            MotdTheme(
+                themePreset = ColorThemePreset.LIGHT,
+                dynamicColor = false,
+                surfaceEffects = effects.value,
+                receivedBubbleColor = ComfortableBubbleColor(ComfortableBubbleColorRole.CUSTOM, Color.Black.toArgb()),
+            ) {
+                canvas = MaterialTheme.colorScheme.background
+                val source = rememberSurfaceBackdropSource()
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Box(Modifier.matchParentSize().captureSurfaceBackdrop(source).background(canvas))
+                    SurfaceBackdropPage(source) {
+                        Composer(
+                            value = TextFieldValue("Draft"),
+                            onValueChange = {},
+                            onSend = { error("Disabled") },
+                            enabled = true,
+                            sendEnabled = false,
+                            composerStyle = style.value,
+                            currentNick = "alice",
+                        )
+                    }
+                }
+            }
+        }
+
+        fun assertBacking(
+            label: String,
+            bitmap: Bitmap,
+            expected: Color,
+        ) {
+            val actual = bitmap.getPixel(bitmap.width / 2, bitmap.height / 6)
+            for (shift in 0..16 step 8) {
+                val difference = (actual ushr shift and 255) - (expected.toArgb() ushr shift and 255)
+                assertTrue("$label channel $shift differs by $difference", abs(difference) <= 2)
+            }
+        }
+
+        for (layout in ComposerStyle.entries) {
+            compose.runOnIdle { style.value = layout }
+            val field = compose.onNodeWithTag("chat_composer_field")
+            val bounds = field.fetchSemanticsNode().boundsInRoot
+            for ((percent, enabled) in listOf(0 to true, 40 to true, 100 to true, 40 to false, 0 to false)) {
+                compose.runOnIdle {
+                    effects.value = SurfaceEffects(enabled, mapOf(EffectSurface.INPUT_BAR to SurfaceEffect(percent, 0)))
+                }
+                val label = "$layout $percent% enabled=$enabled"
+                val tint = Color.Black.copy(alpha = if (!enabled && percent != 0) 1f else percent / 100f)
+                val host = tint.compositeOver(canvas)
+                val editor = if (layout == ComposerStyle.LARGE) tint.compositeOver(host) else host
+                val target = minOf(MESSAGE_TEXT_CONTRAST, maxOf(contrastRatio(Color.Black, editor), contrastRatio(Color.White, editor)))
+                assertTrue("$label draft", contrastRatio(composerTextLayout().layoutInput.style.color, editor) >= target - 0.00001)
+                if (layout == ComposerStyle.COMPACT) {
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    compose
+                        .onNodeWithText("alice", useUnmergedTree = true)
+                        .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                    val nicknameInk =
+                        layouts
+                            .single()
+                            .layoutInput.style.color
+                    assertTrue("$label nickname", contrastRatio(nicknameInk, editor) >= target - 0.00001)
+                }
+                assertBacking("$label editor", compose.onNodeWithTag("chat_composer_pill").captureToImage().asAndroidBitmap(), editor)
+                val send =
+                    compose
+                        .onNodeWithTag("chat_composer_send")
+                        .assertIsNotEnabled()
+                        .captureToImage()
+                        .asAndroidBitmap()
+                assertBacking("$label send", send, host)
+                assertEquals("$label editor position", bounds, field.fetchSemanticsNode().boundsInRoot)
+            }
+        }
     }
 
     @Test

@@ -70,6 +70,8 @@ import io.github.trevarj.motd.data.prefs.AvatarStyle
 import io.github.trevarj.motd.data.prefs.BubbleCornerStyle
 import io.github.trevarj.motd.data.prefs.ChatWallpaperPreset
 import io.github.trevarj.motd.data.prefs.ColorThemePreset
+import io.github.trevarj.motd.data.prefs.ComfortableBubbleColor
+import io.github.trevarj.motd.data.prefs.ComfortableBubbleColorRole
 import io.github.trevarj.motd.data.prefs.CompactNickBrackets
 import io.github.trevarj.motd.data.prefs.ComposerCaretTrailStyle
 import io.github.trevarj.motd.data.prefs.ComposerStyle
@@ -103,6 +105,7 @@ import io.github.trevarj.motd.ui.theme.UiIcon
 import io.github.trevarj.motd.ui.theme.contrastRatio
 import io.github.trevarj.motd.ui.theme.ensureContrast
 import io.github.trevarj.motd.ui.theme.fixedThemeScheme
+import io.github.trevarj.motd.ui.theme.motdThemeScheme
 import io.github.trevarj.motd.ui.theme.resolvedMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -776,6 +779,40 @@ class AppearanceFolderLayoutUiTest {
         compose.onNodeWithTag("surface_floating_button_blur").performSemanticsAction(SemanticsActions.SetProgress) { it(73f) }
         assertEquals(73, appearance.value.surfaceEffects[io.github.trevarj.motd.data.prefs.EffectSurface.FLOATING_BUTTON].blurPercent)
         assertEquals(37, appearance.value.messageBackgroundOpacityPercent)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w411dp-h891dp-notnight")
+    fun inputEffectPreviewUsesTheComposerRoleAndFitsInkToTheReceivedOverride() {
+        val appearance = mutableStateOf(AppearanceConfig(wallpaper = WallpaperSelection(preset = ChatWallpaperPreset.NONE)))
+        setEffectsContent(appearance, mutableStateOf(Settings()))
+        val page = compose.onNodeWithTag("surface_effects_page")
+        page.performScrollToNode(hasTestTag("surface_input_bar_select"))
+        val preview = compose.onNodeWithTag("surface_effects_preview")
+        val scheme = motdThemeScheme(false)
+
+        fun previewPixel(): Int {
+            val image = preview.captureToImage().asAndroidBitmap()
+            return image.getPixel(image.width * 3 / 4, image.height / 4)
+        }
+
+        assertEquals(scheme.surfaceContainerLow.toArgb(), previewPixel())
+        compose.onNodeWithTag("surface_input_bar_select").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(scheme.secondaryContainer.toArgb(), previewPixel())
+        compose.runOnIdle {
+            appearance.value = appearance.value.copy(receivedBubbleColor = ComfortableBubbleColor(ComfortableBubbleColorRole.PRIMARY))
+        }
+        assertEquals(scheme.primary.toArgb(), previewPixel())
+        compose.runOnIdle {
+            appearance.value = appearance.value.copy(receivedBubbleColor = ComfortableBubbleColor(ComfortableBubbleColorRole.CUSTOM, Color.Black.toArgb()))
+        }
+        assertEquals(Color.Black.toArgb(), previewPixel())
+        val label = RuntimeEnvironment.getApplication().getString(io.github.trevarj.motd.R.string.settings_surface_input_bar)
+        assertTrue(contrastRatio(inkOf(label, "surface_effects_preview"), Color.Black) >= MESSAGE_TEXT_CONTRAST)
+        page.performScrollToNode(hasTestTag("surface_input_bar_opacity"))
+        compose.onNodeWithTag("surface_input_bar_opacity").performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        assertEquals(scheme.surface.toArgb(), previewPixel())
+        assertTrue(contrastRatio(inkOf(label, "surface_effects_preview"), scheme.background) >= MESSAGE_TEXT_CONTRAST)
     }
 
     @Test
