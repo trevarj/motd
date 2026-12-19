@@ -19,6 +19,8 @@ import io.github.trevarj.motd.bouncer.redactBouncerServCommand
 import io.github.trevarj.motd.call.CALL_LINK_PREFIX
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.ComposerDelivery
+import io.github.trevarj.motd.data.db.ComposerDraftEntity
 import io.github.trevarj.motd.data.db.HistorySyncOverrideRow
 import io.github.trevarj.motd.data.db.InviteState
 import io.github.trevarj.motd.data.db.MessageEntity
@@ -31,6 +33,7 @@ import io.github.trevarj.motd.data.db.ObfsMode
 import io.github.trevarj.motd.data.db.ReactionEntity
 import io.github.trevarj.motd.data.db.ScheduledMessageEntity
 import io.github.trevarj.motd.data.db.TimelineAnchor
+import io.github.trevarj.motd.data.db.composerDestination
 import io.github.trevarj.motd.data.db.identityRules
 import io.github.trevarj.motd.data.db.ircTarget
 import io.github.trevarj.motd.data.db.isSchedulableMessage
@@ -116,7 +119,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
@@ -125,6 +130,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
@@ -427,6 +433,15 @@ internal class DurableSendLifecycle {
         }
 }
 
+private fun BufferEntity.acceptsQueuedText(): Boolean =
+    (type == BufferType.CHANNEL || type == BufferType.QUERY) &&
+        !isServiceCandidate() && !ircTarget.equals("BouncerServ", ignoreCase = true) &&
+        !dismissed && pendingCloseAt == null && redirectToRoomId == null
+
+private fun MessageEntity.matchesComposerDestination(buffer: BufferEntity): Boolean =
+    buffer.acceptsQueuedText() && composerDestination == buffer.composerDestination &&
+        (buffer.type != BufferType.CHANNEL || (buffer.joined && composerMembershipCycle == buffer.membershipCycle))
+
 internal fun isGenericRetryEligible(
     buffer: BufferEntity,
     message: MessageEntity,
@@ -434,6 +449,7 @@ internal fun isGenericRetryEligible(
     message.isSelf && message.failed && message.msgid == null &&
         // SERVER covers the bouncer console; a user merely nicked BouncerServ elsewhere may retry.
         buffer.type != BufferType.SERVER &&
+        (message.composerDestination == null || buffer.composerDestination == message.composerDestination) &&
         !message.text.contains("<redacted>") &&
         !message.text.startsWith(CALL_LINK_PREFIX)
 
@@ -1059,6 +1075,7 @@ class ConnectionManagerImpl
                 .newKeySet<String>()
         private val pendingRecoveryLock = Mutex()
         private var pendingRecovered = false
+        private var composerObserver: Job? = null
 
         private val stsStore = StsPolicyStore(settings)
         private val stsUpgrades = ConcurrentHashMap<Long, RoutedStsUpgrade>()
@@ -1138,11 +1155,12 @@ class ConnectionManagerImpl
             try {
                 val shouldStart =
                     sendLifecycle.quiesce {
+                        // Recovery is local, including when the user has left every socket paused.
+                        ensurePendingRecovered()
                         if (scheduledPauses.getBoolean("all", false) || !registry.beginStart()) {
                             false
                         } else {
                             startBegan = true
-                            ensurePendingRecovered()
                             true
                         }
                     }
@@ -1215,6 +1233,7 @@ class ConnectionManagerImpl
                 if (!pendingRecovered) {
                     eventProcessor.recoverInterruptedPending()
                     pendingRecovered = true
+                    if (composerObserver == null) composerObserver = observeComposerQueue()
                 }
             }
         }
@@ -1591,6 +1610,7 @@ class ConnectionManagerImpl
             val row = networkDao.byId(networkId) ?: return@withLock
             if (row.hiddenLocally) return@withLock
             if (deliberate) {
+                ensurePendingRecovered()
                 setScheduledPause(networkId.toString(), false)
                 if (scheduledPauses.getBoolean("all", false)) setScheduledPause("all", false)
             }
@@ -1898,7 +1918,10 @@ class ConnectionManagerImpl
             }
             applySelfAway(networkId, event)
             channelJoinOutcome(networkId, event, clientFor(networkId)?.isupport?.identityRules ?: IrcIdentityRules())
-                ?.let { _channelJoinOutcomes.emit(it) }
+                ?.let { rejection ->
+                    bufferForChannel(networkId, rejection.channel)?.let { eventProcessor.blockQueued(networkId, it.id) }
+                    _channelJoinOutcomes.emit(rejection)
+                }
             when (event) {
                 is IrcEvent.Joined -> {
                     if (event.isSelf) {
@@ -2310,9 +2333,10 @@ class ConnectionManagerImpl
                 ready = ready,
                 eventId = pending.id,
                 oldLabel = event.label,
-                text = pending.text,
+                text = pending.ircFormattedText ?: pending.text,
                 replyToMsgid = wireReply,
                 channelContext = pending.channelContext,
+                queued = pending.composerDestination != null,
             )
         }
 
@@ -2325,6 +2349,7 @@ class ConnectionManagerImpl
             text: String,
             replyToMsgid: String?,
             channelContext: String?,
+            queued: Boolean = false,
         ): ImmediateWireAcceptance {
             val chunks = prepareOutgoingMessageChunks(text, isBouncerServ = false)
             if (chunks.isEmpty()) {
@@ -2347,6 +2372,7 @@ class ConnectionManagerImpl
                             )
                         },
                 ) ?: return ImmediateWireAcceptance.FAILED
+            if (queued) return ImmediateWireAcceptance.QUEUED
             val currentBuffer = bufferDao.observeById(replanned.bufferId) ?: buffer
             return writeDurablePlan(
                 buffer = currentBuffer,
@@ -2999,6 +3025,7 @@ class ConnectionManagerImpl
             channelContext: String?,
             singleRowLabel: String?,
             singleLineDestination: SingleLineDestination?,
+            composer: ComposerSubmission?,
         ): SendAcceptance =
             sendMessageInternal(
                 bufferId,
@@ -3008,7 +3035,13 @@ class ConnectionManagerImpl
                 notificationClient = null,
                 singleRowLabel = singleRowLabel,
                 singleLineDestination = singleLineDestination,
+                composer = composer,
             )
+
+        override suspend fun cancelQueuedMessage(
+            row: MessageEntity,
+            edit: ComposerDraftEntity?,
+        ): Boolean = eventProcessor.cancelQueued(row, edit)
 
         override suspend fun sendNotificationReply(
             bufferId: Long,
@@ -3118,21 +3151,29 @@ class ConnectionManagerImpl
         ): ScheduledReadiness {
             // A PART followed by a rapid JOIN must not combine the old persisted cycle with the new live membership.
             val startingMembership = client?.latestSelfMembershipEvent
-            val network = networkDao.byId(message.networkId) ?: return ScheduledReadiness.UNAVAILABLE
+            val buffer = bufferDao.rawById(message.bufferId) ?: return ScheduledReadiness.UNAVAILABLE
+            if (!scheduledDestinationMatches(message, buffer)) return ScheduledReadiness.UNAVAILABLE
+            return outgoingReadiness(buffer, client, expectedNick, startingMembership)
+        }
+
+        private suspend fun outgoingReadiness(
+            buffer: BufferEntity,
+            client: IrcClient?,
+            expectedNick: String?,
+            startingMembership: IrcEvent?,
+        ): ScheduledReadiness {
+            val target = buffer.ircTarget
+            val network = networkDao.byId(buffer.networkId) ?: return ScheduledReadiness.UNAVAILABLE
             val root =
                 if (network.role == NetworkRole.BOUNCER_CHILD) {
                     network.parentId?.let { networkDao.byId(it) } ?: return ScheduledReadiness.UNAVAILABLE
                 } else {
                     null
                 }
-            val buffer = bufferDao.rawById(message.bufferId) ?: return ScheduledReadiness.UNAVAILABLE
-            if (!scheduledDestinationMatches(message, buffer) ||
-                message.target.isEmpty() || message.target.first() in ":$" ||
-                message.target.any { it.isISOControl() || it.isWhitespace() || it == ',' }
-            ) {
+            if (target.isEmpty() || target.first() in ":$" || target.any { it.isISOControl() || it.isWhitespace() || it == ',' }) {
                 return ScheduledReadiness.UNAVAILABLE
             }
-            if (network.hiddenLocally || scheduleConnectionPaused(message.networkId) || _certPrompts.value.any { it.networkId == message.networkId }) {
+            if (network.hiddenLocally || scheduleConnectionPaused(network.id) || _certPrompts.value.any { it.networkId == network.id }) {
                 return ScheduledReadiness.PAUSED
             }
             val snapshot = registry.snapshot.value
@@ -3146,18 +3187,18 @@ class ConnectionManagerImpl
             val ready = client.state.value as? IrcClientState.Ready ?: return ScheduledReadiness.WAITING
             if (expectedNick != null && expectedNick != ready.nick) return ScheduledReadiness.WAITING
             val isChannel = buffer.type == BufferType.CHANNEL
-            if (client.isupport.isChannel(message.target) != isChannel) return ScheduledReadiness.UNAVAILABLE
+            if (client.isupport.isChannel(target) != isChannel) return ScheduledReadiness.UNAVAILABLE
             if (!isChannel) {
                 val statusPrefixes = client.isupport["STATUSMSG"].orEmpty()
-                val withoutStatus = message.target.trimStart { it in statusPrefixes }
-                if (client.isupport.isChannel(withoutStatus) || message.target.any { it in "@!%*?" }) {
+                val withoutStatus = target.trimStart { it in statusPrefixes }
+                if (client.isupport.isChannel(withoutStatus) || target.any { it in "@!%*?" }) {
                     return ScheduledReadiness.UNAVAILABLE
                 }
             }
             if (isChannel) {
                 val rules = client.isupport.identityRules
-                val target = rules.normalize(message.target)
-                val joined = client.joinedChannels.value.any { rules.normalize(it) == target }
+                val normalized = rules.normalize(target)
+                val joined = client.joinedChannels.value.any { rules.normalize(it) == normalized }
                 val latest = client.latestSelfMembershipEvent
                 if (!joined || latest == null || latest !== startingMembership || processedMembershipEvents[network.id] !== latest) {
                     return ScheduledReadiness.WAITING
@@ -3245,6 +3286,133 @@ class ConnectionManagerImpl
                 rows.size == eventIds.size && rows.none { it.failed }
             } == true
 
+        private fun acceptQueued(
+            bufferId: Long,
+            rows: List<MessageEntity>,
+        ): SendAcceptance.Accepted {
+            scope.launch { notifyOutgoingAccepted(bufferId) }
+            return SendAcceptance.Accepted(rows.map { it.id }, CompletableDeferred(ImmediateWireAcceptance.QUEUED), rows)
+        }
+
+        /**
+         * Room owns the work, including sends admitted before this process existed. Only networks
+         * with queued rows need a collector. Their writers are independent; a stalled socket cannot
+         * hold up a different network, admission, or a queued cancellation. Never dial from here.
+         */
+        private fun observeComposerQueue(): Job =
+            scope.launch {
+                val collectors = mutableMapOf<Long, Job>()
+                messageDao
+                    .observeQueuedNetworks()
+                    .distinctUntilChanged()
+                    .onEach { networks ->
+                        val active = collectors.iterator()
+                        while (active.hasNext()) {
+                            val (id, job) = active.next()
+                            if (networks.none { it.networkId == id }) {
+                                job.cancel()
+                                active.remove()
+                            }
+                        }
+                        for (network in networks) {
+                            val id = network.networkId
+                            collectors.getOrPut(id) { launch { drainComposerQueue(id) } }
+                        }
+                    }.map { networks -> networks.minOfOrNull { it.deadline } }
+                    .distinctUntilChanged()
+                    .collectLatest { deadline ->
+                        if (deadline != null) eventProcessor.expireQueuedAt(deadline)
+                    }
+            }
+
+        private suspend fun drainComposerQueue(id: Long) {
+            combine(
+                messageDao.observeQueuedMessages(id).distinctUntilChanged(),
+                scheduledConnectionChanges,
+            ) { rows, _ -> rows }
+                .conflate()
+                .collect { rows ->
+                    for (row in rows) {
+                        currentCoroutineContext().ensureActive()
+                        sendLifecycle.sending {
+                            sendLocks.getOrPut(id) { Mutex() }.withLock {
+                                withContext(NonCancellable) { dispatchQueued(id, row) }
+                            }
+                        }
+                    }
+                }
+        }
+
+        private suspend fun dispatchQueued(
+            networkId: Long,
+            row: MessageEntity,
+        ) {
+            val label = requireNotNull(row.pendingLabel)
+            val client = clientFor(networkId)
+            val membership = client?.latestSelfMembershipEvent
+            val buffer = bufferDao.rawById(row.bufferId) ?: return
+            val readiness =
+                if (row.matchesComposerDestination(buffer)) {
+                    outgoingReadiness(buffer, client, null, membership)
+                } else {
+                    ScheduledReadiness.UNAVAILABLE
+                }
+            if (readiness == ScheduledReadiness.UNAVAILABLE) {
+                eventProcessor.blockQueued(networkId, row.bufferId, label)
+                return
+            }
+            if (readiness != ScheduledReadiness.READY || client == null) return
+            val ready = client.state.value as? IrcClientState.Ready ?: return
+            val payload = row.ircFormattedText ?: row.text
+            val wireText = if (row.kind == MessageKind.ACTION) "\u0001ACTION $payload\u0001" else payload
+            val reply =
+                if (row.replyToEventId != null && canSendClientTag(ready.caps, ready.isupport, "+reply")) {
+                    row.replyToMsgid ?: messageDao.byCanonicalId(row.replyToEventId)?.takeIf { it.bufferId == buffer.id }?.msgid
+                } else {
+                    null
+                }
+            if (row.kind == MessageKind.PRIVMSG && (payload.contains('\n') || payload.toByteArray().size > MAX_BYTES) &&
+                !client.canSendMultilineMessage(payload)
+            ) {
+                replanAndWriteLegacyFallback(buffer, client, ready, row.id, label, payload, reply, null, queued = true)
+                return
+            }
+            var claimed = false
+            var expectsEcho = false
+            try {
+                val accepted =
+                    client.sendGuardedMessage(buffer.ircTarget, wireText, label, reply, forceLegacy = false) {
+                        expectsEcho = client.hasCap("echo-message")
+                        claimed =
+                            eventProcessor.claimQueued(networkId, row, ready.nick, client.isupport.normalize(ready.nick)) {
+                                val current = bufferDao.rawById(row.bufferId)
+                                current != null && row.matchesComposerDestination(current) &&
+                                    outgoingReadiness(current, client, ready.nick, membership) == ScheduledReadiness.READY
+                            }
+                        claimed && clientFor(networkId) === client && client.state.value is IrcClientState.Ready &&
+                            (buffer.type != BufferType.CHANNEL || client.latestSelfMembershipEvent === membership)
+                    }
+                if (!accepted) {
+                    // The guard can lose its transport after committing. False guarantees no write.
+                    if (claimed) eventProcessor.releaseUnwritten(networkId, row)
+                } else if (expectsEcho) {
+                    armEchoTimeout(buffer.id, label, client.state)
+                } else {
+                    eventProcessor.confirmIfStillPending(buffer.id, label)
+                }
+            } catch (failure: Exception) {
+                // An exception from send/flush cannot establish how much reached the peer.
+                if (claimed) {
+                    eventProcessor.failIfStillPending(buffer.id, label)
+                } else {
+                    eventProcessor.blockQueued(networkId, row.bufferId, label)
+                }
+                diagnostics.record("connections", "composer_write_failed") {
+                    mapOf("network_id" to networkId, "claimed" to claimed, "error" to failure::class.simpleName)
+                }
+            }
+        }
+
         private suspend fun sendMessageInternal(
             bufferId: Long,
             text: String,
@@ -3254,6 +3422,7 @@ class ConnectionManagerImpl
             scheduled: ScheduledAttempt? = null,
             singleRowLabel: String? = null,
             singleLineDestination: SingleLineDestination? = null,
+            composer: ComposerSubmission? = null,
         ): SendAcceptance =
             sendLifecycle.sending {
                 ensurePendingRecovered()
@@ -3267,8 +3436,15 @@ class ConnectionManagerImpl
                     bufferDao.observeById(bufferId)
                         ?: return@sending SendAcceptance.Rejected(SendRejectionReason.BUFFER_NOT_FOUND)
                 val requireSingleLine = singleLineDestination != null
-                val pinnedRecipientMatches =
-                    singleLineDestination?.let { expected ->
+                val pinnedRecipientMatches: ((BufferEntity) -> Boolean)? =
+                    composer?.let { submission ->
+                        val destination = submission.room.composerDestination
+                        val matches: (BufferEntity) -> Boolean = {
+                            it.acceptsQueuedText() && it.composerDestination == destination &&
+                                it.membershipCycle == submission.room.membershipCycle
+                        }
+                        matches
+                    } ?: singleLineDestination?.let { expected ->
                         val rules = identityRules(buffer.networkId)
                         val matches: (BufferEntity) -> Boolean = { expected.matches(it, rules) }
                         matches
@@ -3366,7 +3542,8 @@ class ConnectionManagerImpl
                                 replyToEventId = parent?.id,
                                 replyToMsgid = parent?.msgid,
                                 channelContext = channelContext,
-                                requireChannelMembership = notificationClient != null,
+                                composerDraft = composer?.draft,
+                                requireChannelMembership = notificationClient != null || composer != null,
                                 destinationMatches =
                                     pinnedRecipientMatches ?: scheduled?.let { attempt ->
                                         { destination -> scheduledDestinationMatches(attempt.message, destination) }
@@ -3378,6 +3555,7 @@ class ConnectionManagerImpl
                     } catch (_: Exception) {
                         return@sending SendAcceptance.Rejected(SendRejectionReason.PERSISTENCE_FAILED)
                     }
+                if (composer != null) return@sending acceptQueued(buffer.id, durable)
                 val eventIds = durable.map { it.id }
                 completeDurableAcceptance(
                     scope = scope,
@@ -3459,6 +3637,9 @@ class ConnectionManagerImpl
                         } catch (_: Exception) {
                             return@withLock SendAcceptance.Rejected(SendRejectionReason.PERSISTENCE_FAILED)
                         } ?: return@withLock SendAcceptance.Rejected(SendRejectionReason.EVENT_NOT_RETRYABLE)
+                    if (retry.composerDelivery == ComposerDelivery.QUEUED) {
+                        return@withLock acceptQueued(retry.bufferId, listOf(retry))
+                    }
                     val formattedText = retry.ircFormattedText
                     val retryPayload = formattedText ?: retry.text
                     val wireText =
@@ -3654,9 +3835,10 @@ class ConnectionManagerImpl
         private fun armEchoTimeout(
             bufferId: Long,
             label: String,
+            ownerState: StateFlow<IrcClientState>? = null,
         ) {
             val key = "$bufferId:$label"
-            registry.armEchoTimeout(key, ECHO_TIMEOUT_MS) {
+            registry.armEchoTimeout(key, ECHO_TIMEOUT_MS, ownerState) {
                 eventProcessor.failIfStillPending(bufferId, label)
             }
         }

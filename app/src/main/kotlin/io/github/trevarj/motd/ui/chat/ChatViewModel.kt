@@ -33,6 +33,7 @@ import io.github.trevarj.motd.call.recognizeCallLink
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.db.ComposerDraftEntity
 import io.github.trevarj.motd.data.db.DccDirection
 import io.github.trevarj.motd.data.db.DccTransferDao
@@ -99,6 +100,7 @@ import io.github.trevarj.motd.irc.proto.IrcIdentityRules
 import io.github.trevarj.motd.irc.proto.IrcMessage
 import io.github.trevarj.motd.service.ChannelWatchDuration
 import io.github.trevarj.motd.service.ChatReceiveSoundPresentation
+import io.github.trevarj.motd.service.ComposerSubmission
 import io.github.trevarj.motd.service.ConnectionManager
 import io.github.trevarj.motd.service.ForegroundBufferTracker
 import io.github.trevarj.motd.service.HistoryResyncController
@@ -234,6 +236,8 @@ data class ComposerDraftState(
     val revision: Long = 0,
     val replyTo: MessageEntity? = null,
     val submittingReply: Boolean = false,
+    val submittingMessage: Boolean = false,
+    val errorRes: Int? = null,
 )
 
 internal data class ComposerUploadCompletion(
@@ -317,6 +321,7 @@ private sealed interface DraftCommand {
         val snapshot: DraftSnapshot,
         val result: CompletableDeferred<ComposerDraftEntity?>,
         val write: ComposerDraftStore.DraftWrite,
+        val editorSend: Boolean,
     ) : DraftCommand
 
     data class ClearSubmission(
@@ -1206,6 +1211,27 @@ class ChatViewModel
 
         internal fun retirePagedSends(rows: List<MessageEntity>) {
             _unpagedSends.update { pending -> pending.filterNot { send -> rows.any { it.id == send.id } } }
+        }
+
+        internal fun observeOutgoing(row: MessageEntity): Flow<MessageEntity?> = messageRepository.observeReplyTarget(row.bufferId, row.id, null)
+
+        /** Paging may still be veiled during sync. Keep only the temporary handoff rows live. */
+        private fun trackUnpagedSend(row: MessageEntity) {
+            viewModelScope.launch {
+                combine(
+                    _unpagedSends.map { rows -> rows.any { it.id == row.id } }.distinctUntilChanged(),
+                    observeOutgoing(row),
+                ) { present, current -> current.takeIf { present } }
+                    .first { current ->
+                        if (current == null) {
+                            _unpagedSends.update { rows -> rows.filterNot { it.id == row.id } }
+                            true
+                        } else {
+                            _unpagedSends.update { rows -> rows.map { if (it.id == row.id) current else it } }
+                            current.pendingLabel == null
+                        }
+                    }
+            }
         }
 
         private suspend fun refreshUnpagedSends(eventIds: List<Long>) {
@@ -2900,6 +2926,71 @@ class ChatViewModel
                 }
             }
 
+        internal fun withdrawQueued(
+            row: MessageEntity,
+            edit: Boolean,
+        ) = viewModelScope.launch {
+            val draft = composerDraft.value
+            if (row.bufferId != operationalBufferId.value || row.composerDelivery != ComposerDelivery.QUEUED) return@launch
+            val occupied =
+                edit &&
+                    synchronized(draftStateLock) {
+                        !canEditDraftLocked() || !draft.hydrated || currentDraftText.isNotEmpty() ||
+                            currentReplyToEventId != null || inFlightDraftSubmissions.isNotEmpty()
+                    }
+            if (occupied) {
+                _composerDraft.update { it.copy(errorRes = R.string.chat_preserve_draft) }
+                return@launch
+            }
+            val write = if (edit) draftStore.beginWrite(row.bufferId, foregroundOwner) else null
+            try {
+                val restored =
+                    if (edit) {
+                        val payload = row.ircFormattedText ?: row.text
+                        val text =
+                            row.composerOriginal ?: when {
+                                row.kind == MessageKind.ACTION -> resendText(row.kind, payload)
+                                payload.startsWith('/') -> "/$payload"
+                                else -> payload
+                            }
+                        ComposerDraftEntity(row.bufferId, text, row.replyToEventId, clock.nowMillis())
+                    } else {
+                        null
+                    }
+                val reply = draftReply(restored)
+                if (edit && composerDraft.value.revision != draft.revision) {
+                    _composerDraft.update { it.copy(errorRes = R.string.chat_preserve_draft) }
+                    return@launch
+                }
+                val removed =
+                    try {
+                        connectionManager.cancelQueuedMessage(row, restored)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        _composerDraft.update { it.copy(errorRes = R.string.chat_withdraw_failed) }
+                        return@launch
+                    }
+                if (!removed) {
+                    _composerDraft.update { it.copy(errorRes = R.string.chat_withdraw_failed) }
+                    return@launch
+                }
+                _unpagedSends.update { rows -> rows.filterNot { it.id == row.id } }
+                if (restored != null) {
+                    synchronized(draftStateLock) {
+                        if (_composerDraft.value.revision == draft.revision && operationalBufferId.value == restored.roomId) {
+                            currentDraftText = restored.text
+                            currentReplyToEventId = restored.replyToEventId
+                            currentReplyTo = reply
+                            advanceDraftRevisionLocked()
+                        }
+                    }
+                }
+            } finally {
+                if (write != null) draftStore.finishWrite(write)
+            }
+        }
+
         /** Delete a failed local row without resending. */
         fun deleteFailed(message: MessageEntity) =
             viewModelScope.launch {
@@ -2992,11 +3083,19 @@ class ChatViewModel
                     // a send from history leaves both alone.
                     if (followNewest) jumpToNewest()
                     val roomId = operationalBufferId.value
-                    val submission = reserveDraftForSend(raw, submitsReply = true) ?: return@launch
                     val albumDestination =
                         current
                             ?.takeIf { (it.type == BufferType.CHANNEL || it.type == BufferType.QUERY) && outgoingPhotoAlbumUrls(cmd.text).isNotEmpty() }
                             ?.let { SingleLineDestination(it.type, it.ircTarget) }
+                    val composerRoom =
+                        current?.takeIf {
+                            it.isProseRoom() && albumDestination == null &&
+                                _composerUpload.value
+                                    ?.imageReceipt
+                                    ?.first
+                                    ?.let(raw::containsDraftUploadUrl) != true
+                        }
+                    val submission = reserveDraftForSend(raw, submitsReply = true, editorSend = composerRoom != null) ?: return@launch
                     try {
                         val result =
                             withContext(ioDispatcher) {
@@ -3007,26 +3106,37 @@ class ChatViewModel
                                         submission.snapshot.replyToEventId,
                                         singleRowLabel = singleRowLabel,
                                         singleLineDestination = albumDestination,
+                                        composer = composerRoom?.let { ComposerSubmission(it, submission.persisted) },
                                     )
                                 if (acceptance is SendAcceptance.Accepted) {
                                     if (followNewest && roomId == operationalBufferId.value && acceptance.committedRows.isNotEmpty()) {
                                         _unpagedSends.update { it + acceptance.committedRows }
+                                        if (composerRoom != null) acceptance.committedRows.forEach(::trackUnpagedSend)
                                     }
-                                    // Cancellation can discard a result dispatched back to Main, but never an accepted clear.
-                                    clearDraftSubmission(submission)
+                                    // Composer admission consumed the exact persisted version in the
+                                    // insert transaction. Never issue another delete against a retyped draft.
+                                    if (acceptance.committedRows.firstOrNull()?.composerDelivery == ComposerDelivery.QUEUED) {
+                                        synchronized(draftStateLock) { consumeDraftSubmissionLocked(submission) }
+                                    } else {
+                                        clearDraftSubmission(submission)
+                                    }
                                 }
                                 acceptance
                             }
                         if (result is SendAcceptance.Accepted) {
-                            if (followNewest && result.committedRows.isNotEmpty()) {
+                            if (composerRoom == null && followNewest && result.committedRows.isNotEmpty()) {
                                 launch {
                                     if (result.wireOutcome.await() != ImmediateWireAcceptance.ACCEPTED) {
                                         refreshUnpagedSends(result.eventIds)
                                     }
                                 }
                             }
-                            connectionManager.sendTyping(roomId, "done")
+                            viewModelScope.launch { connectionManager.sendTyping(roomId, "done") }
                         } else if (result is SendAcceptance.Rejected) {
+                            if (composerRoom != null && result.reason != SendRejectionReason.NOT_IN_CHANNEL) {
+                                republishDraft(R.string.chat_send_rejected)
+                                return@launch
+                            }
                             val event =
                                 if (albumDestination != null && result.reason == SendRejectionReason.INVALID_CONTENT) {
                                     synchronized(draftStateLock) {
@@ -3919,7 +4029,9 @@ class ChatViewModel
                         try {
                             val unchanged =
                                 synchronized(draftStateLock) {
-                                    _composerDraft.value.revision == command.snapshot.revision
+                                    // The writer is FIFO. Persist the reserved revision before the
+                                    // next edit, even if typing outran this command on Main.
+                                    command.editorSend || _composerDraft.value.revision == command.snapshot.revision
                                 }
                             val persisted =
                                 if (unchanged) {
@@ -3979,6 +4091,7 @@ class ChatViewModel
             raw: String,
             scheduled: ScheduledDraft? = null,
             submitsReply: Boolean = false,
+            editorSend: Boolean = false,
         ): DraftSubmissionOutcome {
             draftHydrated.await()
             val result = CompletableDeferred<ComposerDraftEntity?>()
@@ -4009,14 +4122,19 @@ class ChatViewModel
                     val write = draftStore.beginWrite(candidate.roomId, foregroundOwner)
                     val preparation = draftStore.beginWrite(candidate.roomId, foregroundOwner)
                     invalidateAiDraftLocked()
-                    if (draftCommands.trySend(DraftCommand.PrepareSubmission(candidate, result, preparation)).isFailure) {
+                    if (draftCommands.trySend(DraftCommand.PrepareSubmission(candidate, result, preparation, editorSend)).isFailure) {
                         draftStore.finishWrite(preparation)
                         draftStore.finishWrite(write)
                         return@synchronized null
                     }
                     inFlightDraftSubmissions[key] = write
-                    if (submitsReply && candidate.replyToEventId != null) {
-                        _composerDraft.value = _composerDraft.value.copy(submittingReply = true)
+                    if (submitsReply) {
+                        _composerDraft.value =
+                            _composerDraft.value.copy(
+                                submittingReply = candidate.replyToEventId != null,
+                                submittingMessage = true,
+                                errorRes = null,
+                            )
                     }
                     candidate
                 } ?: return if (duplicate) DraftSubmissionOutcome.Duplicate else DraftSubmissionOutcome.Stale
@@ -4044,8 +4162,9 @@ class ChatViewModel
         private suspend fun reserveDraftForSend(
             raw: String,
             submitsReply: Boolean = false,
+            editorSend: Boolean = false,
         ): PreparedDraftSubmission? =
-            when (val outcome = prepareDraftSubmission(raw, submitsReply = submitsReply)) {
+            when (val outcome = prepareDraftSubmission(raw, submitsReply = submitsReply, editorSend = editorSend)) {
                 is DraftSubmissionOutcome.Prepared -> {
                     outcome.submission
                 }
@@ -4063,8 +4182,8 @@ class ChatViewModel
                 }
 
                 DraftSubmissionOutcome.PersistenceFailed -> {
-                    republishDraft()
-                    uiEventQueue.enqueue(ChatUiEvent.SendRejected)
+                    republishDraft(if (editorSend) R.string.chat_send_rejected else null)
+                    if (!editorSend) uiEventQueue.enqueue(ChatUiEvent.SendRejected)
                     null
                 }
             }
@@ -4073,10 +4192,11 @@ class ChatViewModel
          * Re-publish the retained draft under a fresh revision so the composer restores text it
          * optimistically cleared. The value is unchanged; only the revision the screen keys on moves.
          */
-        private fun republishDraft() {
+        private fun republishDraft(errorRes: Int? = null) {
             synchronized(draftStateLock) {
                 if (!canEditDraftLocked()) return
                 advanceDraftRevisionLocked()
+                if (errorRes != null) _composerDraft.value = _composerDraft.value.copy(errorRes = errorRes)
             }
         }
 
@@ -4084,8 +4204,8 @@ class ChatViewModel
             synchronized(draftStateLock) {
                 inFlightDraftSubmissions.remove(DraftSubmissionKey(snapshot.roomId, snapshot.revision))?.let(draftStore::finishWrite)
                 val draft = _composerDraft.value
-                if (draft.submittingReply && draft.revision == snapshot.revision) {
-                    _composerDraft.value = draft.copy(submittingReply = false)
+                if (draft.submittingMessage && draft.revision == snapshot.revision) {
+                    _composerDraft.value = draft.copy(submittingMessage = false, submittingReply = false)
                 }
             }
         }

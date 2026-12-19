@@ -12,8 +12,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -138,6 +140,7 @@ internal class ConnectionRegistry(
         data class ArmEchoTimeout(
             val key: String,
             val timeoutMs: Long,
+            val ownerState: StateFlow<IrcClientState>?,
             val onTimeout: suspend () -> Unit,
         ) : Command
 
@@ -315,9 +318,10 @@ internal class ConnectionRegistry(
     fun armEchoTimeout(
         key: String,
         timeoutMs: Long,
+        ownerState: StateFlow<IrcClientState>? = null,
         onTimeout: suspend () -> Unit,
     ) {
-        commands.trySend(Command.ArmEchoTimeout(key, timeoutMs, onTimeout))
+        commands.trySend(Command.ArmEchoTimeout(key, timeoutMs, ownerState, onTimeout))
     }
 
     fun networkAvailable() {
@@ -560,7 +564,16 @@ internal class ConnectionRegistry(
                 val token = echoTokens.incrementAndGet()
                 val job =
                     scope.launch {
-                        delay(command.timeoutMs)
+                        // A flushed composer write loses its echo guarantee with this socket, not
+                        // with a future connection for the same network. StateFlow also covers EOF
+                        // racing registration of this timer. The callback is attempt-label guarded.
+                        if (command.ownerState == null) {
+                            delay(command.timeoutMs)
+                        } else {
+                            withTimeoutOrNull(command.timeoutMs) {
+                                command.ownerState.first { it !is IrcClientState.Ready }
+                            }
+                        }
                         command.onTimeout()
                         commands.send(Command.EchoTimeoutFinished(command.key, token))
                     }

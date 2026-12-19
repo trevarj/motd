@@ -82,7 +82,13 @@ internal open class NoopConnectionManager(
         channelContext: String?,
         singleRowLabel: String?,
         singleLineDestination: io.github.trevarj.motd.service.SingleLineDestination?,
+        composer: io.github.trevarj.motd.service.ComposerSubmission?,
     ): SendAcceptance = SendAcceptance.Accepted(emptyList())
+
+    override suspend fun cancelQueuedMessage(
+        row: io.github.trevarj.motd.data.db.MessageEntity,
+        edit: io.github.trevarj.motd.data.db.ComposerDraftEntity?,
+    ): Boolean = error("Unexpected queued message cancellation")
 
     override suspend fun sendNotificationReply(
         bufferId: Long,

@@ -1,6 +1,8 @@
 package io.github.trevarj.motd.service
 
+import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.ComposerDraftEntity
 import io.github.trevarj.motd.data.db.MessageEntity
 import io.github.trevarj.motd.data.db.TimelineAnchor
 import io.github.trevarj.motd.data.db.TimelineEventId
@@ -26,6 +28,12 @@ data class SingleLineDestination(
     val target: String,
 )
 
+/** Only ordinary editor submits carry this ownership token. Other callers require immediate wire outcomes. */
+data class ComposerSubmission(
+    val room: BufferEntity,
+    val draft: ComposerDraftEntity,
+)
+
 enum class SendRejectionReason {
     BUFFER_NOT_FOUND,
     INVALID_CONTENT,
@@ -38,6 +46,7 @@ enum class SendRejectionReason {
 
 enum class ImmediateWireAcceptance {
     ACCEPTED,
+    QUEUED,
     DISCONNECTED,
     FAILED,
 }
@@ -256,7 +265,14 @@ interface ConnectionManager {
         channelContext: String? = null,
         singleRowLabel: String? = null,
         singleLineDestination: SingleLineDestination? = null,
+        composer: ComposerSubmission? = null,
     ): SendAcceptance
+
+    /** Withdraw only an unclaimed attempt, optionally transferring it to an empty editor atomically. */
+    suspend fun cancelQueuedMessage(
+        row: MessageEntity,
+        edit: ComposerDraftEntity? = null,
+    ): Boolean
 
     /** Prepare the current connection before accepting a notification reply into the timeline. */
     suspend fun sendNotificationReply(

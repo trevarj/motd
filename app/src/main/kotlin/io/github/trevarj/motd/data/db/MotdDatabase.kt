@@ -47,7 +47,7 @@ import io.github.trevarj.motd.data.saved.SavedMessagesDao
         MemberEntity::class,
         DccTransferEntity::class,
     ],
-    version = 66,
+    version = 68,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -1378,6 +1378,27 @@ val MIGRATION_65_66 =
         }
     }
 
+val MIGRATION_66_67 =
+    object : Migration(66, 67) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE messages ADD COLUMN composerDelivery TEXT")
+            db.execSQL("ALTER TABLE messages ADD COLUMN composerDestination TEXT")
+            db.execSQL("ALTER TABLE messages ADD COLUMN composerMembershipCycle INTEGER")
+            db.execSQL("ALTER TABLE messages ADD COLUMN composerOriginal TEXT")
+            db.execSQL("CREATE INDEX index_messages_composerDelivery ON messages(composerDelivery)")
+        }
+    }
+
+val MIGRATION_67_68 =
+    object : Migration(67, 68) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE messages ADD COLUMN composerDeadline INTEGER")
+            // Before v68 only the original local insertion time is available. Upgrading must not
+            // make a long-offline send eligible for another 90 seconds.
+            db.execSQL("UPDATE messages SET composerDeadline = serverTime + 90000 WHERE composerDelivery = 'QUEUED'")
+        }
+    }
+
 /**
  * The complete registered upgrade path, single-sourced so the runtime builder (DbModule) and the
  * migration tests cannot drift apart.
@@ -1456,6 +1477,8 @@ val ALL_MIGRATIONS: Array<Migration> =
         MIGRATION_63_64,
         MIGRATION_64_65,
         MIGRATION_65_66,
+        MIGRATION_66_67,
+        MIGRATION_67_68,
     )
 
 private fun legacyReactionNormalizedSender(column: String): String = "replace(replace(replace(replace(lower($column), '[', '{'), ']', '}'), '\\', '|'), '~', '^')"

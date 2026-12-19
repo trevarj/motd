@@ -9,6 +9,8 @@ import io.github.trevarj.motd.bouncer.redactBouncerServCommand
 import io.github.trevarj.motd.bouncer.redactBouncerServReply
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.ComposerDelivery
+import io.github.trevarj.motd.data.db.ComposerDraftEntity
 import io.github.trevarj.motd.data.db.DccAddressKind
 import io.github.trevarj.motd.data.db.DccDirection
 import io.github.trevarj.motd.data.db.DccTransferEntity
@@ -34,6 +36,7 @@ import io.github.trevarj.motd.data.db.TimelineEventId
 import io.github.trevarj.motd.data.db.UserEntity
 import io.github.trevarj.motd.data.db.alertsAsMention
 import io.github.trevarj.motd.data.db.canReceiveReactionActivity
+import io.github.trevarj.motd.data.db.composerDestination
 import io.github.trevarj.motd.data.db.identityRules
 import io.github.trevarj.motd.data.db.suppressesNotifications
 import io.github.trevarj.motd.data.db.suppressesUnread
@@ -45,6 +48,7 @@ import io.github.trevarj.motd.data.repo.DROP_IGNORED_MESSAGE
 import io.github.trevarj.motd.data.repo.NetworkIgnoreCache
 import io.github.trevarj.motd.data.repo.SUPPRESS_HIGHLIGHT
 import io.github.trevarj.motd.data.repo.incomingIgnoreSignals
+import io.github.trevarj.motd.di.AppClock
 import io.github.trevarj.motd.diagnostics.AutoFollowTrace
 import io.github.trevarj.motd.diagnostics.DiagnosticLogger
 import io.github.trevarj.motd.dickord.DICKORD_CHANNEL_TAG
@@ -73,6 +77,7 @@ import io.github.trevarj.motd.service.IrcEventSink
 import io.github.trevarj.motd.service.NotificationMode
 import io.github.trevarj.motd.service.NotificationSettings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import java.io.IOException
 import java.util.Collections
@@ -108,6 +113,7 @@ internal data class PersistedHistoryPage(
 
 internal const val COMMAND_RESPONSE_PAYLOAD_PREFIX = "command-response:v1:"
 private const val COMMAND_RESPONSE_TIMEOUT_MS = 30_000L
+private const val COMPOSER_QUEUE_TIMEOUT_MS = 90_000L
 private const val MAX_NICK_ALIASES = 12
 private const val HISTORY_PAGE_ROW_CHUNK_SIZE = (999 - 2) / 2
 
@@ -159,6 +165,7 @@ class EventProcessor
         private val settingsRepository: SettingsRepository? = null,
         private val liveMentionArrivals: LiveMentionArrivals = LiveMentionArrivals(),
         private val accountSettings: DataStoreSettingsRepository? = null,
+        private val clock: AppClock = AppClock(System::currentTimeMillis),
     ) : IrcEventSink {
         private val networkDao get() = db.networkDao()
         private val networkIdentityDao get() = db.networkIdentityDao()
@@ -4547,6 +4554,7 @@ class EventProcessor
             channelContext: String? = null,
             requireChannelMembership: Boolean = false,
             destinationMatches: ((BufferEntity) -> Boolean)? = null,
+            composerDraft: ComposerDraftEntity? = null,
         ): List<MessageEntity> {
             require(events.isNotEmpty()) { "outgoing plan is empty" }
             val networkId =
@@ -4572,8 +4580,21 @@ class EventProcessor
                         bufferDao.reviveQuery(canonicalBuffer.id)
                         canonicalBuffer = requireNotNull(bufferDao.observeById(canonicalBuffer.id))
                     }
-                    val now = System.currentTimeMillis()
+                    val now = clock.nowMillis()
+                    val deadline = composerDraft?.let { now + COMPOSER_QUEUE_TIMEOUT_MS }
                     val normalizedSender = stateFor(networkId).normalize(sender)
+                    val destination = composerDraft?.let { canonicalBuffer.composerDestination }
+                    if (composerDraft != null) {
+                        check(composerDraft.roomId == canonicalBuffer.id)
+                        // A process death cannot leave both a sendable draft and a queued copy.
+                        // A newer edit may have overtaken admission; never delete that version.
+                        db.composerDraftDao().deleteIfUnchanged(
+                            composerDraft.roomId,
+                            composerDraft.text,
+                            composerDraft.replyToEventId?.let { db.canonicalTimelineDao().canonicalEventId(it) },
+                            composerDraft.updatedAt,
+                        )
+                    }
                     val observations =
                         events.map { event ->
                             TimelineObservation(
@@ -4597,6 +4618,17 @@ class EventProcessor
                                         channelContext = channelContext,
                                         pendingLabel = event.label,
                                         dedupKey = SemanticIdentity.pendingKey(event.label),
+                                        composerDelivery = if (composerDraft != null) ComposerDelivery.QUEUED else null,
+                                        composerDeadline = deadline,
+                                        composerDestination = destination,
+                                        composerMembershipCycle =
+                                            canonicalBuffer.membershipCycle.takeIf {
+                                                composerDraft != null && canonicalBuffer.type == BufferType.CHANNEL
+                                            },
+                                        composerOriginal =
+                                            composerDraft?.text?.takeIf {
+                                                events.size == 1 && it != (event.ircFormattedText ?: event.text)
+                                            },
                                         serverTimeAuthoritative = false,
                                     ),
                                 origin = ObservationOrigin.LOCAL_SEND,
@@ -4611,6 +4643,84 @@ class EventProcessor
                         traceMessageWrite("canonical_pending_insert", result.event, fromHistory = false)
                         result.event
                     }
+                }
+            }
+        }
+
+        /** One app-owned alarm across networks. Neither the wait nor the conditional update takes a wire lock. */
+        internal suspend fun expireQueuedAt(deadline: Long) {
+            var now = clock.nowMillis()
+            while (now < deadline) {
+                delay(deadline - now)
+                now = clock.nowMillis()
+            }
+            messageDao.expireQueued(now)
+        }
+
+        /** The wire lock is already held. Serialize membership validation and the claim with PART and cancellation. */
+        internal suspend fun claimQueued(
+            networkId: Long,
+            row: MessageEntity,
+            nick: String,
+            normalizedNick: String,
+            ready: suspend () -> Boolean,
+        ): Boolean =
+            sequencer.withNetwork(networkId) {
+                db.withTransaction {
+                    // Read the clock after the last suspending readiness check. The timer may
+                    // still be waiting for this transaction when the deadline passes.
+                    ready() && messageDao.claimQueued(row.id, requireNotNull(row.pendingLabel), nick, normalizedNick, clock.nowMillis()) == 1
+                }
+            }
+
+        internal suspend fun releaseUnwritten(
+            networkId: Long,
+            row: MessageEntity,
+        ) {
+            sequencer.withNetwork(networkId) {
+                db.withTransaction {
+                    messageDao.releaseUnwritten(row.id, requireNotNull(row.pendingLabel))
+                    // The alarm may have fired while this row was claimed. Room can coalesce the
+                    // short claim/release into one unchanged deadline, so settle an overdue release here.
+                    val now = clock.nowMillis()
+                    if (requireNotNull(row.composerDeadline) <= now) messageDao.expireQueued(now)
+                }
+            }
+        }
+
+        internal suspend fun blockQueued(
+            networkId: Long,
+            bufferId: Long,
+            label: String? = null,
+        ) = sequencer.withNetwork(networkId) {
+            messageDao.blockQueued(bufferId, label)
+        }
+
+        internal suspend fun cancelQueued(
+            row: MessageEntity,
+            edit: ComposerDraftEntity?,
+        ): Boolean {
+            val networkId = bufferDao.rawById(row.bufferId)?.networkId ?: return false
+            return sequencer.withNetwork(networkId) {
+                db.withTransaction {
+                    val current = messageDao.byId(row.id) ?: return@withTransaction false
+                    if (current.composerDelivery != ComposerDelivery.QUEUED || current.pendingLabel != row.pendingLabel ||
+                        current.bufferId != row.bufferId
+                    ) {
+                        return@withTransaction false
+                    }
+                    if (edit != null) {
+                        val room = bufferDao.observeById(current.bufferId) ?: return@withTransaction false
+                        if (room.id != edit.roomId || room.composerDestination != current.composerDestination ||
+                            db.composerDraftDao().byRoom(room.id) != null
+                        ) {
+                            return@withTransaction false
+                        }
+                        db.composerDraftDao().upsert(edit)
+                    }
+                    messageDao.fallbackReadAnchorBeforeDelete(current.id, current.serverTime)
+                    messageDao.deleteById(current.id)
+                    true
                 }
             }
         }
@@ -4649,6 +4759,7 @@ class EventProcessor
                         eventId = event.id,
                         label = label,
                         connectionGeneration = connectionGenerations[networkId],
+                        composerDeadline = event.composerDestination?.let { clock.nowMillis() + COMPOSER_QUEUE_TIMEOUT_MS },
                     )
                 }
             }
@@ -4723,7 +4834,7 @@ class EventProcessor
                 db.withTransaction {
                     val canonicalBuffer = bufferDao.observeById(bufferId) ?: return@withTransaction
                     if (canonicalBuffer.networkId != networkId) return@withTransaction
-                    if (messageDao.failIfStillPending(canonicalBuffer.id, label) > 0) {
+                    if (messageDao.failIfStillPending(canonicalBuffer.id, label, uncertain = true) > 0) {
                         messageDao.byPendingLabel(canonicalBuffer.id, label)?.let { failed ->
                             traceMessageWrite("room_pending_failed", failed, fromHistory = false)
                         }
@@ -5145,6 +5256,7 @@ class EventProcessor
         ) {
             val b = bufferDao.observeById(bufferId) ?: return
             if (b.joined != joined) bufferDao.setJoined(bufferId, joined)
+            if (!joined) messageDao.blockQueued(bufferId, null)
         }
 
         private suspend fun insertSystem(

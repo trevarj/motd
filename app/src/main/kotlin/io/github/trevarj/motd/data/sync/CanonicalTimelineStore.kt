@@ -1,6 +1,7 @@
 package io.github.trevarj.motd.data.sync
 
 import androidx.room.withTransaction
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.db.EventAliasEntity
 import io.github.trevarj.motd.data.db.EventAliasNamespace
 import io.github.trevarj.motd.data.db.EventObservationEntity
@@ -250,11 +251,12 @@ class CanonicalTimelineStore
             eventId: TimelineEventId,
             label: String,
             connectionGeneration: Long?,
+            composerDeadline: Long?,
         ): TimelineEventEntity? =
             db.withTransaction {
                 val canonicalId = dao.canonicalEventId(eventId)
                 val event = dao.eventById(canonicalId) ?: return@withTransaction null
-                if (db.messageDao().beginRetry(canonicalId, label) != 1) return@withTransaction null
+                if (db.messageDao().beginRetry(canonicalId, label, composerDeadline) != 1) return@withTransaction null
                 dao.insertAliasIgnore(
                     EventAliasEntity(
                         networkId = networkId,
@@ -278,7 +280,7 @@ class CanonicalTimelineStore
                         observedAt = System.currentTimeMillis(),
                     ),
                 )
-                event.copy(pendingLabel = label, failed = false)
+                if (event.composerDestination != null) dao.eventById(canonicalId) else event.copy(pendingLabel = label, failed = false)
             }
 
         suspend fun replanPendingLocalSend(
@@ -305,6 +307,8 @@ class CanonicalTimelineStore
                         ircFormattedText = firstPlan.ircFormattedText,
                         pendingLabel = firstPlan.label,
                         dedupKey = SemanticIdentity.pendingKey(firstPlan.label),
+                        composerDelivery = original.composerDestination?.let { ComposerDelivery.QUEUED },
+                        composerOriginal = null,
                         notificationEligible = false,
                         notificationEligibilityResolved = false,
                         notificationWatched = false,
@@ -1041,6 +1045,7 @@ class CanonicalTimelineStore
                     else -> incoming
                 }
             val suppressHighlight = suppression.suppressesHighlight
+            val stillPending = redaction == null && incoming.pendingLabel != null
             return existing.copy(
                 bufferId = existing.bufferId,
                 msgid = existing.msgid ?: incoming.msgid,
@@ -1085,8 +1090,13 @@ class CanonicalTimelineStore
                 replyToMsgid = existing.replyToMsgid ?: incoming.replyToMsgid,
                 replyToEventId = existing.replyToEventId ?: incoming.replyToEventId,
                 channelContext = existing.channelContext ?: incoming.channelContext,
-                pendingLabel = if (redaction != null || incoming.pendingLabel == null) null else existing.pendingLabel,
-                failed = redaction == null && incoming.pendingLabel != null && existing.failed,
+                pendingLabel = existing.pendingLabel.takeIf { stillPending },
+                failed = stillPending && existing.failed,
+                composerDelivery = existing.composerDelivery.takeIf { stillPending },
+                composerDeadline = existing.composerDeadline.takeIf { stillPending },
+                composerDestination = existing.composerDestination.takeIf { stillPending },
+                composerMembershipCycle = existing.composerMembershipCycle.takeIf { stillPending },
+                composerOriginal = existing.composerOriginal.takeIf { stillPending },
                 eventKey = existing.eventKey ?: incoming.eventKey,
                 eventPayload = existing.eventPayload ?: incoming.eventPayload,
                 inviteState = mergeInviteState(existing.inviteState, incoming.inviteState),
@@ -1265,6 +1275,11 @@ internal fun TimelineEventEntity.redacted(tombstone: String = "Message deleted")
         highlightCaseMapping = null,
         pendingLabel = null,
         failed = false,
+        composerDelivery = null,
+        composerDeadline = null,
+        composerDestination = null,
+        composerMembershipCycle = null,
+        composerOriginal = null,
     )
 
 private fun TimelineEventEntity.redactedFromMarker(): TimelineEventEntity =

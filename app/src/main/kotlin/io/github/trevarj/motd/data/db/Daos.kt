@@ -50,6 +50,11 @@ data class GestureChatRow(
     val hasReply: Boolean,
 )
 
+data class QueuedComposerNetwork(
+    val networkId: Long,
+    val deadline: Long,
+)
+
 data class DirectShareRoomRow(
     val id: Long,
     val title: String,
@@ -1888,6 +1893,7 @@ interface MessageDao {
            JOIN buffers b ON b.id = m.bufferId
            WHERE b.networkId = :networkId
              AND m.pendingLabel = :label
+             AND m.composerDelivery IS NOT 'QUEUED'
              AND m.msgid IS NULL
              AND m.failed = 0
            LIMIT 1""",
@@ -1900,6 +1906,7 @@ interface MessageDao {
     @Query(
         """SELECT * FROM messages
            WHERE bufferId = :bufferId AND pendingLabel IS NOT NULL AND msgid IS NULL AND failed = 0
+             AND composerDelivery IS NOT 'QUEUED'
            ORDER BY id DESC LIMIT 1""",
     )
     suspend fun latestPendingRow(bufferId: Long): MessageEntity?
@@ -1908,22 +1915,26 @@ interface MessageDao {
     suspend fun byIds(eventIds: List<TimelineEventId>): List<MessageEntity>
 
     @Query(
-        """UPDATE messages SET failed = 1
-           WHERE bufferId = :bufferId AND pendingLabel = :label AND msgid IS NULL""",
+        """UPDATE messages SET failed = 1,
+               composerDelivery = CASE WHEN :uncertain AND composerDelivery = 'SENDING' THEN 'UNCERTAIN' ELSE NULL END
+           WHERE bufferId = :bufferId AND pendingLabel = :label AND msgid IS NULL AND failed = 0
+             AND composerDelivery IS NOT 'QUEUED'""",
     )
     suspend fun failIfStillPending(
         bufferId: Long,
         label: String,
+        uncertain: Boolean = false,
     ): Int
 
     // Mark the most recent un-echoed self-send in this buffer failed. Used when the server
     // rejects a send with a "not in channel" / "cannot send" numeric (403/404/442) that
     // carries no label to correlate with a specific pending row.
     @Query(
-        """UPDATE messages SET failed = 1
+        """UPDATE messages SET failed = 1, composerDelivery = NULL
            WHERE id = (
              SELECT id FROM messages
              WHERE bufferId = :bufferId AND pendingLabel IS NOT NULL AND msgid IS NULL AND failed = 0
+               AND composerDelivery IS NOT 'QUEUED'
              ORDER BY id DESC LIMIT 1
            )""",
     )
@@ -1931,42 +1942,105 @@ interface MessageDao {
 
     @Query(
         """UPDATE messages SET failed = 1
-           WHERE id IN (:eventIds) AND pendingLabel IS NOT NULL AND msgid IS NULL""",
+           WHERE id IN (:eventIds) AND pendingLabel IS NOT NULL AND msgid IS NULL
+             AND composerDelivery IS NOT 'QUEUED'""",
     )
     suspend fun failPending(eventIds: List<TimelineEventId>): Int
 
     @Query(
-        """UPDATE messages SET pendingLabel = :label, failed = 0
+        """UPDATE messages SET pendingLabel = :label, failed = 0,
+               composerDelivery = CASE WHEN composerDestination IS NOT NULL THEN 'QUEUED' END,
+               composerDeadline = :composerDeadline,
+               composerMembershipCycle = CASE WHEN composerMembershipCycle IS NOT NULL
+                   THEN (SELECT membershipCycle FROM buffers WHERE buffers.id = messages.bufferId) END
            WHERE id = :eventId AND isSelf = 1 AND failed = 1 AND msgid IS NULL""",
     )
     suspend fun beginRetry(
         eventId: TimelineEventId,
         label: String,
+        composerDeadline: Long?,
     ): Int
 
     @Query(
         """SELECT DISTINCT b.networkId FROM messages m
            JOIN buffers b ON b.id = m.bufferId
            WHERE m.pendingLabel IS NOT NULL AND m.msgid IS NULL AND m.failed = 0
+             AND m.composerDelivery IS NOT 'QUEUED'
            ORDER BY b.networkId""",
     )
     suspend fun pendingNetworkIds(): List<Long>
 
     @Query(
-        """UPDATE messages SET failed = 1
-           WHERE pendingLabel IS NOT NULL AND msgid IS NULL AND failed = 0
+        """UPDATE messages SET failed = 1,
+               composerDelivery = CASE WHEN composerDelivery = 'SENDING' THEN 'UNCERTAIN' END
+           WHERE pendingLabel IS NOT NULL AND msgid IS NULL AND failed = 0 AND composerDelivery IS NOT 'QUEUED'
              AND bufferId IN (SELECT id FROM buffers WHERE networkId = :networkId)""",
     )
     suspend fun recoverInterruptedPending(networkId: Long): Int
 
     @Query(
-        """UPDATE messages SET pendingLabel = NULL, failed = 0
-           WHERE bufferId = :bufferId AND pendingLabel = :label AND msgid IS NULL""",
+        """UPDATE messages SET pendingLabel = NULL, failed = 0, composerDelivery = NULL, composerDeadline = NULL,
+               composerDestination = NULL, composerMembershipCycle = NULL, composerOriginal = NULL
+           WHERE bufferId = :bufferId AND pendingLabel = :label AND msgid IS NULL
+             AND composerDelivery IS NOT 'QUEUED'""",
     )
     suspend fun confirmIfStillPending(
         bufferId: Long,
         label: String,
     ): Int
+
+    @Query(
+        """SELECT b.networkId, MIN(m.composerDeadline) AS deadline FROM messages m JOIN buffers b ON b.id = m.bufferId
+           WHERE m.composerDelivery = 'QUEUED' GROUP BY b.networkId ORDER BY b.networkId""",
+    )
+    fun observeQueuedNetworks(): Flow<List<QueuedComposerNetwork>>
+
+    @Query(
+        """UPDATE messages SET composerDelivery = 'BLOCKED', failed = 1
+           WHERE composerDelivery = 'QUEUED' AND composerDeadline <= :now""",
+    )
+    suspend fun expireQueued(now: Long)
+
+    @Query(
+        """SELECT m.* FROM messages m JOIN buffers b ON b.id = m.bufferId
+           WHERE m.composerDelivery = 'QUEUED' AND b.networkId = :networkId ORDER BY m.id""",
+    )
+    fun observeQueuedMessages(networkId: Long): Flow<List<MessageEntity>>
+
+    @Query(
+        """UPDATE messages SET composerDelivery = 'SENDING', sender = :nick, normalizedActor = :normalizedNick
+           WHERE id = :id AND pendingLabel = :label AND composerDelivery = 'QUEUED' AND composerDeadline > :now
+             AND NOT EXISTS (
+                 SELECT 1 FROM messages earlier WHERE earlier.composerDelivery = 'QUEUED'
+                   AND earlier.bufferId = messages.bufferId AND earlier.id < :id
+             )""",
+    )
+    suspend fun claimQueued(
+        id: Long,
+        label: String,
+        nick: String,
+        normalizedNick: String,
+        now: Long,
+    ): Int
+
+    @Query(
+        """UPDATE messages SET composerDelivery = 'QUEUED'
+           WHERE id = :id AND pendingLabel = :label AND composerDelivery = 'SENDING'""",
+    )
+    suspend fun releaseUnwritten(
+        id: Long,
+        label: String,
+    )
+
+    @Query(
+        """UPDATE messages SET composerDelivery = 'BLOCKED', failed = 1
+           WHERE bufferId = :bufferId AND composerDelivery = 'QUEUED'
+             AND (:label IS NULL OR pendingLabel = :label)""",
+    )
+    suspend fun blockQueued(
+        bufferId: Long,
+        label: String?,
+    )
 
     @Update
     suspend fun update(m: MessageEntity)
@@ -2152,6 +2226,7 @@ interface MessageDao {
      */
     @Query(
         """SELECT * FROM messages WHERE bufferId = :bufferId AND isSelf = 1 AND text = :text
+          AND composerDelivery IS NOT 'QUEUED' AND composerDelivery IS NOT 'BLOCKED'
           AND (pendingLabel IS NOT NULL OR serverTime BETWEEN :lo AND :hi)
           ORDER BY (pendingLabel IS NOT NULL) DESC, serverTime DESC, timelineOrder DESC, id DESC LIMIT 1""",
     )
@@ -2174,6 +2249,7 @@ interface MessageDao {
      */
     @Query(
         """SELECT * FROM messages WHERE bufferId = :bufferId AND isSelf = 1 AND text = :text
+          AND composerDelivery IS NOT 'QUEUED' AND composerDelivery IS NOT 'BLOCKED'
           AND msgid IS NULL ORDER BY serverTime DESC, timelineOrder DESC, id DESC LIMIT 1""",
     )
     suspend fun findSelfMsgidlessCandidate(
@@ -3262,6 +3338,7 @@ interface CanonicalTimelineDao {
              AND m.text = :text
              AND m.msgid IS NULL
              AND m.isSelf = 1
+             AND m.composerDelivery IS NOT 'QUEUED' AND m.composerDelivery IS NOT 'BLOCKED'
              AND (
                  (m.serverTimeAuthoritative = 1 AND m.serverTime BETWEEN :lo AND :hi)
                  OR EXISTS (
@@ -3306,6 +3383,7 @@ interface CanonicalTimelineDao {
            WHERE bufferId = :roomId AND kind = :kind AND isSelf = 1
              AND normalizedActor = :sender AND text = :text
              AND msgid IS NULL AND pendingLabel IS NOT NULL
+             AND composerDelivery IS NOT 'QUEUED' AND composerDelivery IS NOT 'BLOCKED'
            ORDER BY failed, id
            LIMIT 2""",
     )

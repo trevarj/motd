@@ -684,6 +684,11 @@ internal class ViewportPagingSource(
             copy(
                 msgid = fresh.msgid,
                 pendingLabel = null,
+                composerDelivery = null,
+                composerDeadline = null,
+                composerDestination = null,
+                composerMembershipCycle = null,
+                composerOriginal = null,
                 serverTimeAuthoritative = fresh.serverTimeAuthoritative,
                 timeProvenance = fresh.timeProvenance,
                 notificationEligibilityResolved = fresh.notificationEligibilityResolved,

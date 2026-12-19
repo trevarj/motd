@@ -1239,6 +1239,11 @@
     <string name="chat_not_sent">Not sent</string>
     <string name="chat_delete_failed_title">Delete Failed Message?</string>
     <string name="chat_delete_failed_body">This removes the message from this device only. It does not delete anything from the server.</string>
+    <string name="chat_delivery_uncertain">Delivery uncertain</string>
+    <string name="chat_cancel_send">Cancel Send</string>
+    <string name="chat_edit_as_draft">Edit as Draft</string>
+    <string name="chat_preserve_draft">Send or save your current draft before editing this message.</string>
+    <string name="chat_withdraw_failed">Couldn’t change this send. Check the message and your draft.</string>
     <string name="chat_sending">Sending…</string>
     <string name="chat_sent">Sent</string>
     <string name="chat_empty_title">No Messages Yet</string>

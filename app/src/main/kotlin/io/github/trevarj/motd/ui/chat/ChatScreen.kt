@@ -240,6 +240,7 @@ import io.github.trevarj.motd.avatar.ConversationAvatarOutcome
 import io.github.trevarj.motd.bouncer.isBouncerConsole
 import io.github.trevarj.motd.data.db.BufferType
 import io.github.trevarj.motd.data.db.ChatListRow
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.db.DccDirection
 import io.github.trevarj.motd.data.db.DccTransferEntity
 import io.github.trevarj.motd.data.db.DccTransferState
@@ -985,6 +986,8 @@ internal fun ChatScreen(
                     },
                     unpagedSends = viewModel.unpagedSends,
                     onPagedSends = viewModel::retirePagedSends,
+                    observeOutgoing = viewModel::observeOutgoing,
+                    withdraw = viewModel::withdrawQueued,
                 )
             },
         onTyping = viewModel::sendTyping,
@@ -1576,6 +1579,8 @@ internal class ChatSendHandoff(
     val submitWithTravel: (String, String) -> Unit,
     val unpagedSends: StateFlow<List<MessageEntity>>? = null,
     val onPagedSends: (List<MessageEntity>) -> Unit = {},
+    val observeOutgoing: ((MessageEntity) -> Flow<MessageEntity?>)? = null,
+    val withdraw: ((MessageEntity, Boolean) -> Job)? = null,
 )
 
 internal class ChatComposerRequests(
@@ -2746,7 +2751,7 @@ internal fun ChatContent(
             if (traceBufferId == null || !composerDraft.hydrated) return@LaunchedEffect
             // Saving a Request immediately before submitting creates a draft revision that must not
             // rehydrate the optimistically cleared field. A rejection republishes a newer revision.
-            if (composerDraft.revision == pendingEbooksRequestRevision) return@LaunchedEffect
+            if (composerDraft.submittingMessage || composerDraft.revision == pendingEbooksRequestRevision) return@LaunchedEffect
             pendingEbooksRequestRevision = null
             if (composerText.text != composerDraft.text) {
                 composerText =
@@ -3885,11 +3890,6 @@ internal fun ChatContent(
         val userScrolling by remember(listState) {
             derivedStateOf { listState.isScrollInProgress && programmaticScrolls == 0 }
         }
-
-        fun retainComposerUntilAccepted(text: String): Boolean =
-            sendHandoff?.unpagedSends != null && (!isServerBuffer || buffer?.isBouncerConsole == true) &&
-                parseCommand(text) is ChatCommand.Message &&
-                (!initialPositionSettled || historySyncStatus.isActive || state.connState !is IrcClientState.Ready)
 
         fun prepareComposerSend(text: String): Boolean {
             val atLiveEnd = !entryVeilLifted || (atTimelineLiveEnd.value && (items.itemCount > 0 || listState.firstVisibleItemIndex == 0))
@@ -5287,6 +5287,18 @@ internal fun ChatContent(
                                             composerToolsEligible && composerEnabled && composerDraft.hydrated && !captureActive &&
                                                 !isServerBuffer && plainIrcText(composerText.text).isNotBlank()
                                         }
+                                    composerDraft.errorRes?.let { error ->
+                                        Text(
+                                            stringResource(error),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier =
+                                                Modifier
+                                                    .testTag("chat_composer_error")
+                                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                    .semantics { liveRegion = LiveRegionMode.Polite },
+                                        )
+                                    }
                                     Composer(
                                         value = composerText,
                                         aiTools = aiTools,
@@ -5323,13 +5335,12 @@ internal fun ChatContent(
                                                         "long_draft=false"
                                                     }
                                                     val followNewest = prepareComposerSend(text)
-                                                    val retainDraft = retainComposerUntilAccepted(text)
                                                     // Empty the field on the tap frame. The ViewModel still owns the
                                                     // durable draft and republishes it if the send never lands, so this
                                                     // is presentation only -- notifying onDraftChanged here would count
                                                     // as an edit and make the submission itself stale.
                                                     val travelLabel =
-                                                        if (!retainDraft && followNewest && sendHandoff != null && sendTravel != null &&
+                                                        if (followNewest && sendHandoff != null && sendTravel != null &&
                                                             travelMayStart && liveViewportAvailable() && !sendTravel.fieldBounds.isEmpty &&
                                                             parseCommand(text) is ChatCommand.Message &&
                                                             scope.coroutineContext[MotionDurationScale]?.scaleFactor != 0f
@@ -5342,7 +5353,7 @@ internal fun ChatContent(
                                                         } else {
                                                             null
                                                         }
-                                                    if (!retainDraft) composerText = TextFieldValue("")
+                                                    composerText = TextFieldValue("")
                                                     if (travelLabel != null && sendHandoff != null) {
                                                         sendHandoff.submitWithTravel(text, travelLabel)
                                                     } else {
@@ -5785,6 +5796,7 @@ internal fun ChatContent(
                                             StartupOutgoingMessages(
                                                 rows = startupSends,
                                                 networkId = buffer?.networkId,
+                                                onLongPress = onTimelineLongPress,
                                                 onRetry = onRetry,
                                                 canRetry = canRetryMessage,
                                                 onDelete = onDelete,
@@ -6244,7 +6256,7 @@ internal fun ChatContent(
                                 val followNewest = prepareComposerSend(composerText.text)
                                 longDraftPrompt = false
                                 onSubmit(composerText.text, followNewest)
-                                if (!retainComposerUntilAccepted(composerText.text)) composerText = TextFieldValue("")
+                                composerText = TextFieldValue("")
                                 if (followNewest) scope.launch { scrollToNewest(animate = true, reason = "long_draft_send") }
                             }
                         }) { Text(stringResource(R.string.chat_long_draft_send)) }
@@ -6292,10 +6304,33 @@ internal fun ChatContent(
                     after()
                 }
             }
+            // A sheet may outlive its snapshot. Retire both actions on claim, even during startup
+            // while the row lives only in the unpaged overlay. Room arbitrates a simultaneous tap.
+            val withdraw =
+                if (target.composerDelivery == ComposerDelivery.QUEUED && sendHandoff?.observeOutgoing != null) {
+                    val current by remember(target.id, sendHandoff) {
+                        sendHandoff.observeOutgoing.invoke(target)
+                    }.collectAsStateWithLifecycle(initialValue = null)
+                    sendHandoff.withdraw?.takeIf {
+                        current?.composerDelivery == ComposerDelivery.QUEUED && current?.pendingLabel == target.pendingLabel
+                    }
+                } else {
+                    null
+                }
             MessageActionSheet(
                 sheetState = sheetState,
                 initialReactionsTab = initialReactionsTab,
                 isServerBuffer = isServerBuffer,
+                onWithdraw =
+                    withdraw?.let { action ->
+                        { edit ->
+                            val withdrawal = action(target, edit)
+                            scope.launch {
+                                withdrawal.join()
+                                if (sheetRequest?.message?.id == target.id) hideThen {}
+                            }
+                        }
+                    },
                 eventInfo = eventInfo,
                 canSelectText = eventInfo == null && canSelectMessage(target),
                 onSelectText = {

@@ -2315,12 +2315,15 @@ class IrcClient(
         clientTags: Map<String, String> = emptyMap(),
     ): Boolean = sendChatMessage(target, text, replyToMsgid, label, forceLegacy, channelContext, clientTags)
 
+    /** False guarantees that no line was submitted. An exception after the guard may be a partial write. */
     suspend fun sendGuardedMessage(
         target: String,
         text: String,
         label: String,
+        replyToMsgid: String? = null,
+        forceLegacy: Boolean = true,
         beforeWrite: suspend () -> Boolean,
-    ): Boolean = sendChatMessage(target, text, replyToMsgid = null, label = label, forceLegacy = true, beforeWrite = beforeWrite)
+    ): Boolean = sendChatMessage(target, text, replyToMsgid, label, forceLegacy, beforeWrite = beforeWrite)
 
     private suspend fun sendChatMessage(
         target: String,
@@ -2380,6 +2383,7 @@ class IrcClient(
 
             is MultilineSendPlan.Batch -> {
                 outboundLock.withLock {
+                    if (beforeWrite != null && (transport !== t || !beforeWrite() || transport !== t)) return false
                     t.send(plan.opening.serialize())
                     plan.components.forEach { t.send(it.serialize()) }
                     t.send(plan.closing.serialize())

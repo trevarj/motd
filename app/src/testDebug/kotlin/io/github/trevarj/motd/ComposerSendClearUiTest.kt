@@ -128,6 +128,7 @@ import io.github.trevarj.motd.ai.text.TextTransformResult
 import io.github.trevarj.motd.audio.AudioPlaybackRequest
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.db.DccAddressKind
 import io.github.trevarj.motd.data.db.DccDirection
 import io.github.trevarj.motd.data.db.DccTransferEntity
@@ -5336,9 +5337,11 @@ class ComposerSendClearUiTest {
                 text = "hello",
                 isSelf = true,
                 pendingLabel = "pending-42",
+                composerDelivery = ComposerDelivery.QUEUED,
                 dedupKey = "pending-42",
                 timelineOrder = 42,
             )
+        val expired = pending.copy(composerDelivery = ComposerDelivery.BLOCKED, failed = true)
         val pages = MutableStateFlow(PagingData.from(listOf(pending)))
         var retries = 0
         var deletes = 0
@@ -5362,13 +5365,14 @@ class ComposerSendClearUiTest {
         val retry = compose.onNodeWithContentDescription("Retry")
         sending.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
         retry.assertDoesNotExist()
-        compose.runOnIdle { pages.value = PagingData.from(listOf(pending.copy(failed = true))) }
+        compose.runOnIdle { pages.value = PagingData.from(listOf(expired)) }
         compose.waitForIdle()
+        sending.assertDoesNotExist()
         retry.performClick()
         compose.waitForIdle()
         compose.runOnIdle { assertEquals(1, retries) }
         sending.assertIsDisplayed()
-        compose.runOnIdle { pages.value = PagingData.from(listOf(pending.copy(failed = true))) }
+        compose.runOnIdle { pages.value = PagingData.from(listOf(expired)) }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Delete").performClick()
         compose.runOnIdle { assertEquals(0, deletes) }
@@ -5588,6 +5592,7 @@ class ComposerSendClearUiTest {
                 text = "Outgoing during startup",
                 isSelf = true,
                 pendingLabel = "startup-send",
+                composerDelivery = ComposerDelivery.QUEUED,
                 dedupKey = "pending:startup-send",
                 serverTimeAuthoritative = false,
                 timelineOrder = 42,
@@ -5619,7 +5624,7 @@ class ComposerSendClearUiTest {
         if (initialEntry is EntryPositionState.Pending) veil.assertIsDisplayed()
         compose.onNodeWithTag("chat_composer_send").assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf(pending.text), submitted) }
-        field.assertTextEquals(pending.text)
+        field.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
         sending.assertDoesNotExist()
 
         // Accept the send without Paging delivering a row yet.
@@ -5636,9 +5641,11 @@ class ComposerSendClearUiTest {
         val composerTop = compose.onNodeWithTag("chat_bottom_host").getUnclippedBoundsInRoot().top
         assertTrue("The outgoing body must be above the composer", bodyBounds.bottom <= composerTop)
         sending.assertIsDisplayed().assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+        compose.runOnIdle { committed.value = listOf(pending.copy(composerDelivery = ComposerDelivery.SENDING)) }
+        sending.assertIsDisplayed().assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
 
         // Keep the handoff populated across the Paging update to cover the overlap before retirement.
-        val confirmed = pending.copy(msgid = "startup-echo", pendingLabel = null, serverTimeAuthoritative = true)
+        val confirmed = pending.copy(msgid = "startup-echo", pendingLabel = null, composerDelivery = null, serverTimeAuthoritative = true)
         compose.runOnIdle {
             connection = IrcClientState.Ready("me", emptySet(), emptyMap())
             entry = EntryPositionState.Settled
@@ -6204,6 +6211,7 @@ class ComposerSendClearUiTest {
                 assertEquals(parent.id, persisted?.replyToEventId)
                 banner.assertIsDisplayed()
                 compose.onNodeWithText("Unsent draft").assertIsDisplayed()
+                compose.onNodeWithTag("chat_composer_error").assertIsDisplayed()
             }
         }
     }

@@ -184,7 +184,7 @@ class BouncerServClientImpl
                                     when (acceptance.wireOutcome.await()) {
                                         ImmediateWireAcceptance.ACCEPTED -> {}
 
-                                        ImmediateWireAcceptance.DISCONNECTED -> {
+                                        ImmediateWireAcceptance.DISCONNECTED, ImmediateWireAcceptance.QUEUED -> {
                                             return@coroutineScope BouncerServResult.Disconnected(command.display)
                                         }
 

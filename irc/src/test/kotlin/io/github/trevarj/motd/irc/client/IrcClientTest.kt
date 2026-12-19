@@ -2146,6 +2146,26 @@ class IrcClientTest {
         }
 
     @Test
+    fun guardedMultilineClaimsOnceBeforeOpeningTheBatch() =
+        runTest {
+            val ft = FakeTransport()
+            val client = registered(ft, multilineLs)
+            val before = ft.sent.size
+            assertFalse(client.sendGuardedMessage("#chan", "alpha\nbeta", "motd-cancel", forceLegacy = false) { false })
+            assertEquals(before, ft.sent.size)
+            var claims = 0
+            val written =
+                client.sendGuardedMessage("#chan", "alpha\nbeta", "motd-multi", forceLegacy = false) {
+                    claims++
+                    ft.sent.size == before
+                }
+            assertTrue(written)
+            assertEquals(1, claims)
+            assertEquals("@label=motd-multi BATCH +motd-multi draft/multiline #chan", ft.sent[before])
+            assertEquals("BATCH -motd-multi", ft.sent.last())
+        }
+
+    @Test
     fun `labeled multiline send opens one client batch with blank lines preserved`() =
         runTest {
             val ft = FakeTransport()

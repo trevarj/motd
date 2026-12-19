@@ -445,9 +445,36 @@ class RequiredHeadlessE2eTest {
         TimelineRobot(compose).assertMessageVisible(after.tag())
         compose.onNode(canonicalSent, useUnmergedTree = true).assertIsDisplayed()
 
+        val queued = "${token}queued"
         val scheduled = "$token scheduled"
         val chat = ChatRobot(compose)
         runBlocking { bootstrap.seams.connections().disconnect(network.childId) }
+        chat.send(queued)
+        val pendingRow =
+            runBlocking {
+                withTimeout(20_000) {
+                    bootstrap.seams
+                        .search()
+                        .search(queued, bufferId)
+                        .first { results ->
+                            results.hits.any { it.message.text == queued && it.message.isSelf }
+                        }.hits
+                        .single { it.message.text == queued && it.message.isSelf }
+                        .message
+                }
+            }
+        assertTrue(pendingRow.msgid == null && !pendingRow.failed)
+        val sendingDescription = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.chat_sending)
+        val queuedProgress =
+            hasContentDescription(sendingDescription) and hasAnyAncestor(hasTestTag(pendingRow.tag())) and
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+        compose.waitUntil("offline message shows the send spinner", 20_000) {
+            runCatching { compose.onNode(queuedProgress, useUnmergedTree = true).assertIsDisplayed() }.isSuccess
+        }
+        compose
+            .onNodeWithTag("chat_composer_field", useUnmergedTree = true)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+
         chat.replace("chat_composer_field", scheduled)
         compose.onNodeWithTag("chat_composer_send", useUnmergedTree = true).performTouchInput { longClick() }
         chat.assertDisplayed("scheduled_sheet")
@@ -470,9 +497,12 @@ class RequiredHeadlessE2eTest {
             assertTrue(pending.hits.none { it.message.text == scheduled })
             bootstrap.seams.connections().connect(network.childId)
         }
+        val queuedEcho = runBlocking { probe.awaitCanonical(queued, bufferId) }
+        assertEquals(pendingRow.id, queuedEcho.id)
         val scheduledEcho = runBlocking { probe.awaitCanonical(scheduled, bufferId) }
         scenario.scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         TimelineRobot(compose).assertMessageVisible(scheduledEcho.tag())
+        TimelineRobot(compose).assertMessageVisible(queuedEcho.tag())
 
         runBlocking { ConnectionProbe(bootstrap.seams.connections(), milestones).awaitReady(network.childId, setOf("account-tag")) }
         assertProfileFoolFollowsAccount(bootstrap, probe, bufferId)

@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -286,6 +287,32 @@ class ConnectionRegistryTest {
                     .getValue(row.id)
                     .generation > firstGeneration,
             )
+        }
+
+    @Test
+    fun composerEchoDeadlineBelongsOnlyToTheWritingSocket() =
+        runTest {
+            val registry = ConnectionRegistry(backgroundScope, { _, _ -> FakeActor() }, { false })
+            registry.beginStart()
+            val ready = IrcClientState.Ready("me", emptySet(), emptyMap())
+            val original = MutableStateFlow<IrcClientState>(ready)
+            val replacement = MutableStateFlow<IrcClientState>(ready)
+            val expired = mutableListOf<String>()
+            registry.armEchoTimeout("1:first", 30_000, original) { expired += "first" }
+            registry.armEchoTimeout("1:second", 30_000, replacement) { expired += "second" }
+            runCurrent()
+            original.value = IrcClientState.Disconnected
+            replacement.value = ready.copy(nick = "me_")
+            runCurrent()
+            assertEquals(listOf("first"), expired)
+            // EOF can also win before the registry sees the command.
+            registry.armEchoTimeout("1:third", 30_000, original) { expired += "third" }
+            runCurrent()
+            assertEquals(listOf("first", "third"), expired)
+            advanceTimeBy(30_000)
+            runCurrent()
+            assertEquals(listOf("first", "third", "second"), expired)
+            registry.stop()
         }
 
     @Test

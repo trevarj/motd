@@ -174,7 +174,7 @@ internal suspend fun deliverNotificationReply(
                         }
                     }
 
-                    ImmediateWireAcceptance.DISCONNECTED, ImmediateWireAcceptance.FAILED -> {
+                    ImmediateWireAcceptance.DISCONNECTED, ImmediateWireAcceptance.FAILED, ImmediateWireAcceptance.QUEUED -> {
                         notifyUncertain(outcome)
                     }
                 }

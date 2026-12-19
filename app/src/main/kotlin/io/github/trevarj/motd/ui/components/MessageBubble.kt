@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -111,6 +112,7 @@ import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.airbnb.lottie.model.KeyPath
 import io.github.trevarj.motd.R
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.prefs.AvatarShape
 import io.github.trevarj.motd.data.prefs.NickMentionStyle
@@ -2334,6 +2336,8 @@ internal fun twoLineBodyIndent(
  */
 internal enum class MsgStatus { NONE, PENDING, FAILED, SENT }
 
+internal val LocalComposerDelivery = compositionLocalOf<ComposerDelivery?> { null }
+
 /**
  * Pure status decision shared by every render site. Incoming messages ([isSelf] false) are always
  * [NONE]; they're never pending/failed and must not show a check.
@@ -2413,6 +2417,15 @@ internal fun MessageStatusIcon(
     // before the morph tears it back out. Plain fields, not snapshot state: this is derived from
     // `status`, which already invalidates this scope, so observing it would only add a pass.
     val morph = latch.advance(status, motionEnabled)
+    if (status == MsgStatus.FAILED && LocalComposerDelivery.current == ComposerDelivery.UNCERTAIN) {
+        Icon(
+            Icons.Outlined.Info,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.padding(end = 4.dp).size(12.dp),
+        )
+        return
+    }
     if (morph != null) {
         // A fresh animatable per beat. Without the key, a direct failed-to-sent step (a late echo
         // arriving after a reconnect, with no pending in between) would reuse the finished

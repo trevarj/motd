@@ -130,6 +130,7 @@ import io.github.trevarj.motd.audio.displayTextForAudioMessage
 import io.github.trevarj.motd.audio.extensionlessAudioCandidates
 import io.github.trevarj.motd.audio.readAloudBody
 import io.github.trevarj.motd.audio.toAttachment
+import io.github.trevarj.motd.data.db.ComposerDelivery
 import io.github.trevarj.motd.data.db.DccDirection
 import io.github.trevarj.motd.data.db.DccTransferEntity
 import io.github.trevarj.motd.data.db.DccTransferProtocol
@@ -166,6 +167,7 @@ import io.github.trevarj.motd.ui.components.LocalAudioPlayerOwnsMessageMetadata
 import io.github.trevarj.motd.ui.components.LocalAutomaticRemoteMedia
 import io.github.trevarj.motd.ui.components.LocalCallInvitePreview
 import io.github.trevarj.motd.ui.components.LocalChatLinksEnabled
+import io.github.trevarj.motd.ui.components.LocalComposerDelivery
 import io.github.trevarj.motd.ui.components.LocalDayLabelFormatter
 import io.github.trevarj.motd.ui.components.LocalFoolBodyConcealment
 import io.github.trevarj.motd.ui.components.LocalLinkMediaConsent
@@ -1131,6 +1133,7 @@ fun MessageList(
 internal fun StartupOutgoingMessages(
     rows: List<MessageEntity>,
     networkId: Long?,
+    onLongPress: (MessageEntity) -> Unit,
     onRetry: (MessageEntity) -> Unit,
     canRetry: (MessageEntity) -> Boolean,
     onDelete: (MessageEntity) -> Unit,
@@ -1144,23 +1147,27 @@ internal fun StartupOutgoingMessages(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         items(rows, key = { it.id }) { row ->
-            MessageBubble(
-                sender = row.sender,
-                text = row.ircFormattedText ?: row.text,
-                timeMs = row.serverTime,
-                formattedTime = formatTime(row.serverTime),
-                isSelf = true,
-                kind = row.kind,
-                showSender = false,
-                networkId = networkId,
-                failed = row.failed,
-                pending = row.pendingLabel != null,
-                modifier = Modifier.testTag(timelineMessageTag(row.msgid, row.id)),
-            )
+            CompositionLocalProvider(LocalComposerDelivery provides row.composerDelivery) {
+                MessageBubble(
+                    sender = row.sender,
+                    text = row.ircFormattedText ?: row.text,
+                    timeMs = row.serverTime,
+                    formattedTime = formatTime(row.serverTime),
+                    isSelf = true,
+                    kind = row.kind,
+                    showSender = false,
+                    networkId = networkId,
+                    failed = row.failed,
+                    pending = row.pendingLabel != null,
+                    onLongPress = { onLongPress(row) },
+                    modifier = Modifier.testTag(timelineMessageTag(row.msgid, row.id)),
+                )
+            }
             if (row.failed) {
                 RetryRow(
                     failed = true,
                     messageId = row.id,
+                    uncertain = row.composerDelivery == ComposerDelivery.UNCERTAIN,
                     deleteTarget = deleteTarget,
                     onRetry = { onRetry(row) }.takeIf { canRetry(row) },
                     onDelete = { onDelete(row) },
@@ -2470,6 +2477,7 @@ private fun MessageRow(
             val messageBubble: @Composable () -> Unit = {
                 CompositionLocalProvider(
                     LocalCallInvitePreview provides callPreview,
+                    LocalComposerDelivery provides msg.composerDelivery,
                     LocalChatLinksEnabled provides linksEnabled,
                     LocalLinkMediaConsent provides linkMediaConsent,
                     LocalLinkPreviewActions provides linkUrl?.let { LinkPreviewActions(it, onReadClick) },
@@ -2662,6 +2670,7 @@ private fun MessageRow(
             RetryRow(
                 failed = msg.failed,
                 messageId = msg.id,
+                uncertain = msg.composerDelivery == ComposerDelivery.UNCERTAIN,
                 deleteTarget = failedDeleteTarget,
                 onRetry = if (canRetry) ({ onRetry(msg) }) else null,
                 onDelete = { onDelete(msg) },
@@ -3082,6 +3091,7 @@ private fun HistoryRetryFooter(
 private fun RetryRow(
     failed: Boolean,
     messageId: Long,
+    uncertain: Boolean,
     deleteTarget: MutableState<Long?>,
     onRetry: (() -> Unit)?,
     onDelete: () -> Unit,
@@ -3155,7 +3165,7 @@ private fun RetryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(R.string.chat_not_sent),
+            text = stringResource(if (uncertain) R.string.chat_delivery_uncertain else R.string.chat_not_sent),
             style = MaterialTheme.typography.labelSmall,
             color = scheme.readableForeground(scheme.error, background),
         )

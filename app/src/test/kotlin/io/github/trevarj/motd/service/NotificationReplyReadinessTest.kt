@@ -13,7 +13,10 @@ import io.github.trevarj.motd.avatar.LocalAvatarStore
 import io.github.trevarj.motd.avatar.METADATA_V3_CAP
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.ComposerDelivery
+import io.github.trevarj.motd.data.db.ComposerDraftEntity
 import io.github.trevarj.motd.data.db.MessageEntity
+import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
@@ -28,6 +31,7 @@ import io.github.trevarj.motd.data.sync.HistoryGapFillCoordinator
 import io.github.trevarj.motd.data.sync.HistoryPageLoader
 import io.github.trevarj.motd.data.sync.HistoryPruner
 import io.github.trevarj.motd.data.sync.MessageNotifier
+import io.github.trevarj.motd.data.sync.OutgoingEventPlan
 import io.github.trevarj.motd.data.sync.TypingTrackerImpl
 import io.github.trevarj.motd.di.AppClock
 import io.github.trevarj.motd.diagnostics.DiagnosticLogger
@@ -536,6 +540,253 @@ class NotificationReplyReadinessTest {
                 assertEquals(1, fixture.db.messageDao().countForBuffer(room.id))
                 connection.awaitLine { it == "PRIVMSG alice :retry this row" }
                 assertEquals(listOf("PRIVMSG alice :retry this row"), connection.messages())
+            } finally {
+                fixture.close()
+            }
+        }
+
+    private suspend fun ManagerFixture.enqueue(
+        room: BufferEntity,
+        text: String,
+    ): MessageEntity {
+        val draft = ComposerDraftEntity(room.id, text, updatedAt = 42)
+        db.composerDraftDao().upsert(draft)
+        val accepted = manager.sendMessage(room.id, text, composer = ComposerSubmission(room, draft)) as SendAcceptance.Accepted
+        assertEquals(ImmediateWireAcceptance.QUEUED, accepted.wireOutcome.await())
+        assertNull(db.composerDraftDao().byRoom(room.id))
+        return accepted.committedRows.single()
+    }
+
+    private suspend fun ManagerFixture.awaitRow(
+        id: Long,
+        matches: (MessageEntity) -> Boolean,
+    ): MessageEntity =
+        withTimeout(10_000) {
+            db
+                .messageDao()
+                .observeRawMessage(SimpleSQLiteQuery("SELECT * FROM messages WHERE id = ?", arrayOf(id)))
+                .first { it != null && matches(it) }!!
+        }
+
+    @Test
+    fun composerRestartExpiresBehindABlockedWireAndOnlyManualRetryRenewsTheAttempt() =
+        runBlocking {
+            val now = 1_000_000L
+            val fixture = managerFixture(clock = AppClock { now })
+            var wireLock: Mutex? = null
+            try {
+                val room = fixture.room(BufferType.QUERY, "alice")
+                var admittedAt = now - 90_000
+                val previous = EventProcessor(fixture.db, TypingTrackerImpl(), MessageNotifier.Noop, clock = AppClock { admittedAt })
+
+                suspend fun persist(
+                    label: String,
+                    text: String,
+                ): MessageEntity =
+                    previous
+                        .persistOutgoingPlan(
+                            room.id,
+                            "me",
+                            listOf(OutgoingEventPlan(label, text, MessageKind.PRIVMSG)),
+                            null,
+                            null,
+                            composerDraft = ComposerDraftEntity(room.id, text, updatedAt = admittedAt),
+                        ).single()
+
+                val stale = persist("motd-expired", "old message")
+                admittedAt = now - 1_000
+                val fresh = persist("motd-fresh", "fresh message")
+                val draft = ComposerDraftEntity(room.id, "newer draft", updatedAt = now)
+                fixture.db.composerDraftDao().upsert(draft)
+                wireLock = fixture.holdWireLock()
+                val (_, connection) = startNetwork(fixture)
+                val failed = fixture.awaitRow(stale.id) { it.failed }
+                assertEquals(ComposerDelivery.BLOCKED, failed.composerDelivery)
+                assertTrue(isGenericRetryEligible(room, failed))
+                assertEquals(fresh, fixture.db.messageDao().byId(fresh.id))
+
+                wireLock.unlock()
+                wireLock = null
+                connection.awaitLine { it == "PRIVMSG alice :fresh message" }
+                fixture.awaitRow(fresh.id) { it.pendingLabel == null }
+                connection.barrier()
+                assertEquals(listOf("PRIVMSG alice :fresh message"), connection.messages())
+
+                val retry = fixture.manager.retryMessage(stale.id) as SendAcceptance.Accepted
+                val attempt = retry.committedRows.single()
+                assertEquals(stale.id, attempt.id)
+                assertEquals(stale.serverTime, attempt.serverTime)
+                assertTrue(stale.pendingLabel != attempt.pendingLabel)
+                assertEquals(now + 90_000, attempt.composerDeadline)
+                connection.awaitLine { it == "PRIVMSG alice :old message" }
+                val sent = fixture.awaitRow(stale.id) { it.pendingLabel == null }
+                assertNull(sent.composerDeadline)
+                assertFalse(sent.failed)
+                assertEquals(listOf("PRIVMSG alice :fresh message", "PRIVMSG alice :old message"), connection.messages())
+                assertEquals(draft, fixture.db.composerDraftDao().byRoom(room.id))
+            } finally {
+                wireLock?.unlock()
+                fixture.close()
+            }
+        }
+
+    @Test
+    fun composerRestartDrainsInOrderAfterSelfJoinWithoutAnotherSubmit() =
+        runBlocking {
+            val fixture = managerFixture()
+            try {
+                val room = fixture.room(BufferType.CHANNEL)
+                // A former process committed two rows. Neither admission nor a VM is alive at startup.
+                val previous = EventProcessor(fixture.db, TypingTrackerImpl(), MessageNotifier.Noop)
+                val queued =
+                    previous.persistOutgoingPlan(
+                        room.id,
+                        "oldNick",
+                        listOf(
+                            OutgoingEventPlan("motd-first", "first offline", MessageKind.PRIVMSG),
+                            OutgoingEventPlan("motd-second", "second offline", MessageKind.PRIVMSG),
+                        ),
+                        null,
+                        null,
+                        composerDraft = ComposerDraftEntity(room.id, "first offline\nsecond offline", updatedAt = 1),
+                    )
+                val (_, connection) = startNetwork(fixture, "batch message-tags server-time labeled-response echo-message")
+                connection.feed(":alice!u@host JOIN #room")
+                connection.barrier()
+                assertTrue(connection.messages().isEmpty())
+                assertEquals(queued, fixture.db.messageDao().byIds(queued.map { it.id }))
+
+                connection.feed(":me!u@host JOIN #room")
+                for (row in queued) {
+                    val message = IrcMessage.parse(connection.awaitLine { IrcMessage.parse(it).command == "PRIVMSG" })
+                    assertEquals(listOf(room.ircTarget, row.text), message.params)
+                    assertEquals(row.pendingLabel, message.tags["label"])
+                    assertFalse(fixture.manager.cancelQueuedMessage(row))
+                    val msgid = "confirmed-${row.id}"
+                    connection.feed("@label=${row.pendingLabel};msgid=$msgid :me!u@host PRIVMSG #room :${row.text}")
+                    val confirmed = fixture.awaitRow(row.id) { it.msgid == msgid }
+                    assertNull(confirmed.pendingLabel)
+                    assertNull(confirmed.composerDelivery)
+                    assertFalse(confirmed.failed)
+                }
+                connection.barrier()
+                assertEquals(2, connection.messages().size)
+            } finally {
+                fixture.close()
+            }
+        }
+
+    @Test
+    fun composerManualPauseAllowsWithdrawalAndProtectsANewerDraft() =
+        runBlocking {
+            val fixture = managerFixture()
+            try {
+                val room = fixture.room(BufferType.QUERY, "alice")
+                startNetwork(fixture)
+                fixture.manager.disconnect(fixture.networkId)
+                val cancel = fixture.enqueue(room, "cancel this")
+                val edit = fixture.enqueue(room, "edit this")
+                val keep = fixture.enqueue(room, "send this")
+                assertTrue(fixture.manager.cancelQueuedMessage(cancel))
+                assertNull(fixture.db.messageDao().byId(cancel.id))
+                val draft = ComposerDraftEntity(room.id, edit.text, updatedAt = 100)
+                val newer = draft.copy(text = "newer", updatedAt = 101)
+                fixture.db.composerDraftDao().upsert(newer)
+                assertFalse(fixture.manager.cancelQueuedMessage(edit, draft))
+                assertEquals(newer, fixture.db.composerDraftDao().byRoom(room.id))
+                assertEquals(edit, fixture.db.messageDao().byId(edit.id))
+                fixture.db.composerDraftDao().delete(room.id)
+                assertTrue(fixture.manager.cancelQueuedMessage(edit, draft))
+                assertEquals(draft, fixture.db.composerDraftDao().byRoom(room.id))
+                assertNull(fixture.db.messageDao().byId(edit.id))
+                assertNull(fixture.manager.clientFor(fixture.networkId))
+                assertEquals(1, fixture.peer.connections.size)
+
+                fixture.manager.connect(fixture.networkId)
+                val connection = fixture.peer.accept()
+                val client =
+                    withTimeout(10_000) {
+                        fixture.manager.connectionStates.first { it[fixture.networkId] is IrcClientState.Registering }
+                        checkNotNull(fixture.manager.clientFor(fixture.networkId))
+                    }
+                ready(client, connection)
+                connection.awaitLine { it == "PRIVMSG alice :send this" }
+                fixture.awaitRow(keep.id) { it.pendingLabel == null }
+                connection.barrier()
+                assertEquals(listOf("PRIVMSG alice :send this"), connection.messages())
+                assertEquals(draft, fixture.db.composerDraftDao().byRoom(room.id))
+            } finally {
+                fixture.close()
+            }
+        }
+
+    @Test
+    fun composerClaimRevalidatesMembershipAndTargetAfterWaitingForTheWire() =
+        runBlocking {
+            val fixture = managerFixture()
+            var wireLock: Mutex? = null
+            try {
+                val channel = fixture.room(BufferType.CHANNEL)
+                val query = fixture.room(BufferType.QUERY, "alice")
+                val (client, connection) = startNetwork(fixture)
+                connection.feed(":me!u@host JOIN #room")
+                withTimeout(10_000) { client.joinedChannels.first { "#room" in it } }
+                wireLock = fixture.holdWireLock()
+                val first = fixture.enqueue(channel, "do not send after part")
+                val second = fixture.enqueue(query, "do not redirect")
+                val cancel = fixture.enqueue(query, "still cancelable")
+                assertTrue(fixture.manager.cancelQueuedMessage(cancel))
+                fixture.db.bufferDao().update(query.copy(name = "bob", displayName = "bob"))
+                connection.feed(":me!u@host PART #room :leaving")
+                fixture.awaitRow(first.id) { it.failed }
+                wireLock.unlock()
+                wireLock = null
+                assertEquals(ComposerDelivery.BLOCKED, fixture.awaitRow(second.id) { it.failed }.composerDelivery)
+                assertTrue(fixture.manager.retryMessage(second.id) is SendAcceptance.Rejected)
+                connection.barrier()
+                assertTrue(connection.messages().isEmpty())
+            } finally {
+                wireLock?.unlock()
+                fixture.close()
+            }
+        }
+
+    @Test
+    fun composerSocketFailureAfterFlushRequiresManualRetryOrLateEcho() =
+        runBlocking {
+            val fixture = managerFixture()
+            try {
+                val room = fixture.room(BufferType.QUERY, "alice")
+                val caps = "batch message-tags server-time labeled-response echo-message"
+                val (_, connection) = startNetwork(fixture, caps)
+                val first = fixture.enqueue(room, "possibly delivered")
+                val wire = connection.awaitLine { " PRIVMSG alice " in it }
+                // The peer has the entire line but drops the real socket before echoing it.
+                connection.close()
+                val uncertain = fixture.awaitRow(first.id) { it.failed }
+                assertEquals(ComposerDelivery.UNCERTAIN, uncertain.composerDelivery)
+                assertFalse(fixture.manager.cancelQueuedMessage(first))
+
+                val replacement = fixture.peer.accept()
+                withTimeout(10_000) {
+                    fixture.manager.connectionStates.first { it[fixture.networkId] is IrcClientState.Registering }
+                }
+                ready(checkNotNull(fixture.manager.clientFor(fixture.networkId)), replacement, caps)
+                val next = fixture.enqueue(room, "second message")
+                val secondWire = replacement.awaitLine { " PRIVMSG alice " in it }
+                assertEquals(next.pendingLabel, IrcMessage.parse(secondWire).tags["label"])
+                replacement.feed("@label=${first.pendingLabel};msgid=late :me!u@host PRIVMSG alice :${first.text}")
+                val confirmed = fixture.awaitRow(first.id) { it.msgid == "late" }
+                assertNull(confirmed.composerDelivery)
+                assertFalse(confirmed.failed)
+                val nextAfterLateEcho = fixture.db.messageDao().byId(next.id)
+                assertEquals(ComposerDelivery.SENDING, nextAfterLateEcho?.composerDelivery)
+                replacement.feed("@label=${next.pendingLabel};msgid=second :me!u@host PRIVMSG alice :${next.text}")
+                fixture.awaitRow(next.id) { it.msgid == "second" }
+                replacement.barrier()
+                assertEquals(listOf(wire), connection.messages())
+                assertEquals(listOf(secondWire), replacement.messages())
+                assertEquals(2, fixture.db.messageDao().countForBuffer(room.id))
             } finally {
                 fixture.close()
             }
@@ -1099,6 +1350,7 @@ class NotificationReplyReadinessTest {
     private suspend fun managerFixture(
         notifier: MessageNotifier = MessageNotifier.Noop,
         roomContext: CoroutineContext? = null,
+        clock: AppClock = AppClock(System::currentTimeMillis),
         onQuery: (String, List<Any?>) -> Unit = { _, _ -> },
     ): ManagerFixture {
         val context: Context = ApplicationProvider.getApplicationContext()
@@ -1145,7 +1397,7 @@ class NotificationReplyReadinessTest {
             )
         val settings = DataStoreSettingsRepository(context)
         settings.setDeliveryMode(DeliveryMode.PERSISTENT_SOCKET)
-        val processor = EventProcessor(db, TypingTrackerImpl(scope, AppClock(System::currentTimeMillis)), notifier)
+        val processor = EventProcessor(db, TypingTrackerImpl(scope, clock), notifier, clock = clock)
         val loader = HistoryPageLoader(processor)
         val enrollmentStore = InviteEnrollmentStore(context)
         lateinit var manager: ConnectionManagerImpl

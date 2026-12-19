@@ -441,6 +441,13 @@ data class RoomAliasEntity(
     val verified: Boolean = false,
 )
 
+/** Only QUEUED is safe to dispatch automatically. A crash after claim is ambiguous. */
+enum class ComposerDelivery { QUEUED, SENDING, UNCERTAIN, BLOCKED }
+
+/** A redirect, rename, or change of owning network must never retarget an accepted message. */
+internal val RoomEntity.composerDestination: String
+    get() = "$networkId:$id:${type.name}:$ircTarget"
+
 @Entity(
     tableName = "messages",
     indices = [
@@ -451,6 +458,7 @@ data class RoomAliasEntity(
         Index(value = ["bufferId", "msgid"]),
         Index(value = ["bufferId", "replyToMsgid", "replyToEventId"]),
         Index(value = ["bufferId", "pendingLabel"]),
+        Index(value = ["composerDelivery"]),
         // Bound smart-presence evidence by conversation kind before seeking each time window;
         // presence churn must not be scanned as possible speech, especially over seven days.
         Index(value = ["bufferId", "normalizedActor", "kind", "serverTime"]),
@@ -531,6 +539,13 @@ data class TimelineEventEntity(
     @ColumnInfo(defaultValue = "0") val notificationWatchFromKeyword: Boolean = false,
     val suppressedSignals: Int? = null,
     val suppressionClassifiedAtOrder: Long? = null,
+    val composerDelivery: ComposerDelivery? = null,
+    /** Absolute deadline of this unsent attempt. Retained through a reversible wire claim. */
+    val composerDeadline: Long? = null,
+    val composerDestination: String? = null,
+    val composerMembershipCycle: Long? = null,
+    /** Only retained when the editable draft differs from this queued row's payload. */
+    val composerOriginal: String? = null,
 )
 
 /** Compatibility name retained while presentation callers migrate to canonical event ids. */

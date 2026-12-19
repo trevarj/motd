@@ -5,10 +5,13 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import io.github.trevarj.motd.data.db.BufferEntity
 import io.github.trevarj.motd.data.db.BufferType
+import io.github.trevarj.motd.data.db.ComposerDelivery
+import io.github.trevarj.motd.data.db.ComposerDraftEntity
 import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.di.AppClock
 import io.github.trevarj.motd.irc.event.IrcEvent
 import io.github.trevarj.motd.irc.event.MessageContext
 import io.github.trevarj.motd.irc.event.ServerTimeSource
@@ -20,6 +23,7 @@ import io.github.trevarj.motd.service.outgoingClientTags
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -1001,6 +1005,178 @@ class EchoFlowTest {
             assertEquals(false, transitioned.getValue(durable.first().id).failed)
             assertEquals(true, transitioned.getValue(durable.last().id).failed)
             assertEquals(canonicalId, db.bufferDao().rawById(redirectId)?.redirectToRoomId)
+        }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun composerTimeoutWaitsOnlyForTheTimeRemainingAfterRestart() =
+        runTest {
+            val clock = AppClock { 10_000L + testScheduler.currentTime }
+            val owner = EventProcessor(db, TypingTrackerImpl(), notifier, clock = clock)
+            val row =
+                owner
+                    .persistOutgoingPlan(
+                        bufferId,
+                        "me",
+                        listOf(OutgoingEventPlan("motd-deadline", "waiting", MessageKind.PRIVMSG)),
+                        null,
+                        null,
+                        composerDraft = ComposerDraftEntity(bufferId, "waiting", updatedAt = clock.nowMillis()),
+                    ).single()
+            val restartedClock = AppClock { clock.nowMillis() + 85_000 }
+            val restarted = EventProcessor(db, TypingTrackerImpl(), notifier, clock = restartedClock)
+            restarted.expireQueuedAt(requireNotNull(row.composerDeadline))
+            assertEquals(5_000L, testScheduler.currentTime)
+            assertEquals(true, db.messageDao().byId(row.id)?.failed)
+
+            val retry = requireNotNull(restarted.beginRetry(row.id, "motd-unwritten"))
+            assertTrue(restarted.claimQueued(networkId, retry, "me", "me") { true })
+            restarted.expireQueuedAt(requireNotNull(retry.composerDeadline))
+            assertEquals(false, db.messageDao().byId(row.id)?.failed)
+            restarted.releaseUnwritten(networkId, retry)
+            assertEquals(ComposerDelivery.BLOCKED, db.messageDao().byId(row.id)?.composerDelivery)
+            assertEquals(true, db.messageDao().byId(row.id)?.failed)
+        }
+
+    @Test
+    fun composerExpiredRowsCannotConsumeAnotherClientsMatchingEchoOrHistory() =
+        runTest {
+            var now = 10_000L
+            val owner = EventProcessor(db, TypingTrackerImpl(), notifier, clock = AppClock { now })
+            for (history in listOf(false, true)) {
+                val text = if (history) "identical history" else "identical live"
+                val row =
+                    owner
+                        .persistOutgoingPlan(
+                            bufferId,
+                            "me",
+                            listOf(OutgoingEventPlan("local-$history", text, MessageKind.PRIVMSG)),
+                            null,
+                            null,
+                            composerDraft = ComposerDraftEntity(bufferId, text, updatedAt = now),
+                        ).single()
+                now = requireNotNull(row.composerDeadline)
+                owner.expireQueuedAt(now)
+                val incoming =
+                    IrcEvent.ChatMessage(
+                        ctx = MessageContext(if (history) "old" else null, now, null, if (history) "batch" else null, null),
+                        kind = IrcEvent.ChatKind.PRIVMSG,
+                        source = Prefix("me"),
+                        target = "#chan",
+                        text = text,
+                        isSelf = true,
+                        replyToMsgid = null,
+                    )
+                owner.process(networkId, if (history) IrcEvent.HistoryBatch("#chan", listOf(incoming)) else incoming)
+                val matching = rows().filter { it.text == text }
+                assertEquals(2, matching.size)
+                val expired = matching.single { it.id == row.id }
+                assertTrue(expired.failed)
+                assertEquals(ComposerDelivery.BLOCKED, expired.composerDelivery)
+                assertEquals(row.pendingLabel, expired.pendingLabel)
+                assertFalse(matching.single { it.id != row.id }.failed)
+            }
+        }
+
+    @Test
+    fun composerDeadlineGuardsTheClaimWithoutExpiringAnAlreadyClaimedWrite() =
+        runTest {
+            var now = 10_000L
+            val owner = EventProcessor(db, TypingTrackerImpl(), notifier, clock = AppClock { now })
+            val row =
+                owner
+                    .persistOutgoingPlan(
+                        bufferId,
+                        "me",
+                        listOf(OutgoingEventPlan("motd-wait", "waiting", MessageKind.PRIVMSG)),
+                        null,
+                        null,
+                        composerDraft = ComposerDraftEntity(bufferId, "waiting", updatedAt = now),
+                    ).single()
+            val deadline = requireNotNull(row.composerDeadline)
+            assertEquals(now + 90_000, deadline)
+            now = deadline - 1
+            assertTrue(owner.claimQueued(networkId, row, "me", "me") { true })
+            owner.releaseUnwritten(networkId, row)
+            assertEquals(deadline, db.messageDao().byId(row.id)?.composerDeadline)
+
+            // A timer waiting for the writer cannot save a stale check outside the transaction.
+            val claimed =
+                owner.claimQueued(networkId, row, "me", "me") {
+                    now = deadline
+                    true
+                }
+            assertFalse(claimed)
+            owner.expireQueuedAt(deadline)
+            assertEquals(true, db.messageDao().byId(row.id)?.failed)
+
+            val retry = requireNotNull(owner.beginRetry(row.id, "motd-next"))
+            val renewed = requireNotNull(retry.composerDeadline)
+            assertEquals(now + 90_000, renewed)
+            owner.expireQueuedAt(deadline)
+            assertEquals(retry, db.messageDao().byId(row.id))
+            now = renewed - 1
+            assertTrue(owner.claimQueued(networkId, retry, "me", "me") { true })
+            now = renewed
+            owner.expireQueuedAt(renewed)
+            val sending = requireNotNull(db.messageDao().byId(row.id))
+            assertEquals(ComposerDelivery.SENDING, sending.composerDelivery)
+            assertFalse(sending.failed)
+            owner.failIfStillPending(bufferId, "motd-next")
+            assertEquals(ComposerDelivery.UNCERTAIN, db.messageDao().byId(row.id)?.composerDelivery)
+        }
+
+    @Test
+    fun composerRecoveryOnlyReplaysUnclaimedRowsAndHistoryCannotConsumeThem() =
+        runTest {
+            val text = "same text"
+            val draft = ComposerDraftEntity(bufferId, text, updatedAt = 1)
+            val newer = draft.copy(updatedAt = 2)
+            db.composerDraftDao().upsert(newer)
+            val row =
+                processor
+                    .persistOutgoingPlan(
+                        bufferId,
+                        "me",
+                        listOf(OutgoingEventPlan("motd-offline", text, MessageKind.PRIVMSG)),
+                        null,
+                        null,
+                        composerDraft = draft,
+                    ).single()
+            assertEquals(newer, db.composerDraftDao().byRoom(bufferId))
+            val old =
+                IrcEvent.ChatMessage(
+                    ctx = MessageContext("history", 600, null, "batch", null),
+                    kind = IrcEvent.ChatKind.PRIVMSG,
+                    source = Prefix("me"),
+                    target = "#chan",
+                    text = text,
+                    isSelf = true,
+                    replyToMsgid = null,
+                )
+            processor.process(networkId, IrcEvent.HistoryBatch("#chan", listOf(old)))
+            assertEquals(2, rows().size)
+            assertEquals(row, db.messageDao().byId(row.id))
+            assertEquals(0, processor.recoverInterruptedPending())
+            assertTrue(processor.claimQueued(networkId, row, "me", "me") { true })
+            processor.releaseUnwritten(networkId, row)
+            assertEquals(0, processor.recoverInterruptedPending())
+            assertEquals(ComposerDelivery.QUEUED, db.messageDao().byId(row.id)?.composerDelivery)
+
+            assertTrue(processor.claimQueued(networkId, row, "me", "me") { true })
+            assertEquals(1, processor.recoverInterruptedPending())
+            assertEquals(ComposerDelivery.UNCERTAIN, db.messageDao().byId(row.id)?.composerDelivery)
+            assertEquals(0, processor.recoverInterruptedPending())
+            val retry = requireNotNull(processor.beginRetry(row.id, "motd-retry"))
+            assertEquals(row.id, retry.id)
+            assertEquals(ComposerDelivery.QUEUED, retry.composerDelivery)
+            assertTrue(processor.claimQueued(networkId, retry, "me", "me") { true })
+            processor.process(networkId, old.copy(ctx = MessageContext("late", 700, null, null, "motd-offline")))
+            val confirmed = requireNotNull(db.messageDao().byId(row.id))
+            assertEquals("late", confirmed.msgid)
+            assertNull(confirmed.pendingLabel)
+            assertNull(confirmed.composerDelivery)
+            assertEquals(2, rows().size)
         }
 
     @Test

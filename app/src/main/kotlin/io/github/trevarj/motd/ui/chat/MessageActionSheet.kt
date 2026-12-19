@@ -21,8 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -111,6 +113,7 @@ fun MessageActionSheet(
     eventInfo: MessageEntity? = null,
     saved: Boolean = false,
     onToggleSaved: (() -> Unit)? = null,
+    onWithdraw: ((edit: Boolean) -> Unit)? = null,
 ) {
     val canReplyOrReact = !isServerBuffer && eventInfo == null
     val hasReactions = eventInfo == null && reactions.isNotEmpty()
@@ -214,6 +217,20 @@ fun MessageActionSheet(
                         FlowRow(modifier = Modifier.fillMaxWidth(), maxItemsInEachRow = 4) {
                             // FlowRow probes weighted children's intrinsic widths before wrapping.
                             val actionModifier = Modifier.weight(1f).widthIn(max = cellWidth)
+                            if (onWithdraw != null) {
+                                ActionItem(
+                                    Icons.Filled.Close,
+                                    stringResource(R.string.chat_cancel_send),
+                                    { onWithdraw(false) },
+                                    modifier = actionModifier.testTag("message_action_cancel_send"),
+                                )
+                                ActionItem(
+                                    Icons.Filled.Edit,
+                                    stringResource(R.string.chat_edit_as_draft),
+                                    { onWithdraw(true) },
+                                    modifier = actionModifier.testTag("message_action_edit_draft"),
+                                )
+                            }
                             if (canReplyOrReact) {
                                 ActionItem(
                                     Icons.AutoMirrored.Filled.Reply,
@@ -284,6 +301,7 @@ fun MessageActionSheet(
                             // Weighted blanks keep a partial last row in quarter-width cells.
                             val actionCount =
                                 3 + (if (canReplyOrReact) 1 else 0) +
+                                    (if (onWithdraw != null) 2 else 0) +
                                     (if (onTranslate != null) 1 else 0) +
                                     (if (onForward != null) 1 else 0) +
                                     (if (onToggleSaved != null) 1 else 0) +

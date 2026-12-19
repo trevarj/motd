@@ -862,6 +862,47 @@ class AllMigrationsTest {
             }
         }
 
+    @Test
+    fun migrateVersion67ToCurrent_onlyUnsentRowsInheritTheOriginalDeadline() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            legacyHelper = openExportedDatabase(context, 67)
+            legacyHelper!!.writableDatabase.apply {
+                execSQL(
+                    """INSERT INTO networks(id,name,role,host,port,tls,nick,username,realname,saslMechanism,autoConnect,ordering,restoreAutoConnect)
+                       VALUES (1,'Net','DIRECT','irc.example.org',6697,1,'me','me','Me','NONE',1,0,1)""",
+                )
+                execSQL(
+                    """INSERT INTO buffers(id,networkId,name,displayName,type,joined,membershipCycle,pinned,muted,archived,ordering,
+                                           historyComplete,dismissed)
+                       VALUES (2,1,'alice','alice','QUERY',1,0,0,0,0,0,0,0)""",
+                )
+                execSQL(
+                    """INSERT INTO messages(id,bufferId,serverTime,sender,normalizedActor,kind,text,isSelf,hasMention,failed,dedupKey,
+                                              serverTimeAuthoritative,timelineOrder,timelineOrderConfirmed,timeProvenance,
+                                              notificationHandled,notificationClaimed,soundHandled,pendingLabel,composerDestination,composerDelivery)
+                       VALUES (3,2,1000,'me','me','PRIVMSG','pending',1,0,0,'p',0,3,0,'LOCAL_CLOCK',0,0,0,'first','1:2:QUERY:alice','QUEUED'),
+                              (4,2,2000,'me','me','PRIVMSG','sent',1,0,0,'s',0,4,0,'LOCAL_CLOCK',0,0,0,'second','1:2:QUERY:alice','SENDING')""",
+                )
+            }
+            legacyHelper!!.close()
+            legacyHelper = null
+
+            val migrated = Room.databaseBuilder(context, MotdDatabase::class.java, DB_NAME).addMigrations(*ALL_MIGRATIONS).build()
+            try {
+                val dao = migrated.messageDao()
+                assertEquals(91_000L, dao.byId(3)?.composerDeadline)
+                assertEquals(1_000L, dao.byId(3)?.serverTime)
+                assertNull(dao.byId(4)?.composerDeadline)
+                dao.expireQueued(91_000L)
+                assertEquals(true, dao.byId(3)?.failed)
+                assertEquals(ComposerDelivery.SENDING, dao.byId(4)?.composerDelivery)
+                assertEquals(false, dao.byId(4)?.failed)
+            } finally {
+                migrated.close()
+            }
+        }
+
     private fun openExportedDatabase(
         context: Context,
         version: Int,
@@ -892,6 +933,6 @@ class AllMigrationsTest {
         const val DB_NAME = "all-migrations-test.db"
 
         /** Mirrors the CLASS-retained `@Database` version for the migrated database check. */
-        const val DECLARED_VERSION = 66
+        const val DECLARED_VERSION = 68
     }
 }

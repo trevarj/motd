@@ -2419,6 +2419,8 @@ class ChatViewModelTest {
             // The composer emptied on the tap, so a rejection has to hand the text back explicitly.
             assertEquals("answer", vm.composerDraft.value.text)
             assertTrue(vm.composerDraft.value.revision > revisionBefore)
+            assertEquals(io.github.trevarj.motd.R.string.chat_send_rejected, vm.composerDraft.value.errorRes)
+            assertTrue(vm.uiEvents.value.isEmpty())
         }
 
     @Test
@@ -2568,6 +2570,29 @@ class ChatViewModelTest {
         }
 
     @Test
+    fun `edit as draft leaves a queued send alone when the editor holds text or only a reply`() =
+        runTest {
+            val vm = viewModel(channel, FakeConnectionManager(network.id))
+            vm.state.first { it.buffer != null }
+            vm.composerDraft.first { it.hydrated }
+            val row =
+                message(channel.id, "queued", null, "me", id = 77).copy(
+                    pendingLabel = "motd-queued",
+                    composerDelivery = io.github.trevarj.motd.data.db.ComposerDelivery.QUEUED,
+                )
+            vm.saveDraft("newer")
+            vm.withdrawQueued(row, edit = true).join()
+            assertEquals("newer", vm.composerDraft.value.text)
+            assertEquals(io.github.trevarj.motd.R.string.chat_preserve_draft, vm.composerDraft.value.errorRes)
+            vm.saveDraft("")
+            val parent = message(channel.id, "parent", "parent", "alice", 88)
+            vm.setReply(parent)
+            vm.withdrawQueued(row, edit = true).join()
+            assertEquals(parent, vm.composerDraft.value.replyTo)
+            assertEquals(io.github.trevarj.motd.R.string.chat_preserve_draft, vm.composerDraft.value.errorRes)
+        }
+
+    @Test
     fun newDraftEditDetachesTheReplyReservedByAnOlderSend() =
         runTest {
             val gate = CompletableDeferred<Unit>()
@@ -2658,12 +2683,8 @@ class ChatViewModelTest {
             assertTrue(manager.messageAttempts.isEmpty())
             assertEquals("not submitted", vm.composerDraft.value.text)
             assertEquals(parent, vm.state.first { it.replyTo != null }.replyTo)
-            assertEquals(
-                ChatUiEvent.SendRejected,
-                vm.uiEvents.value
-                    .single()
-                    .value,
-            )
+            assertEquals(io.github.trevarj.motd.R.string.chat_send_rejected, vm.composerDraft.value.errorRes)
+            assertTrue(vm.uiEvents.value.isEmpty())
         }
 
     @Test
@@ -8683,6 +8704,7 @@ class ChatViewModelTest {
             channelContext: String?,
             singleRowLabel: String?,
             singleLineDestination: io.github.trevarj.motd.service.SingleLineDestination?,
+            composer: io.github.trevarj.motd.service.ComposerSubmission?,
         ): io.github.trevarj.motd.service.SendAcceptance {
             lastSingleRowLabel = singleRowLabel
             lastSingleLineDestination = singleLineDestination
