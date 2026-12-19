@@ -20,6 +20,7 @@ import io.github.trevarj.motd.data.db.MessageKind
 import io.github.trevarj.motd.data.db.MotdDatabase
 import io.github.trevarj.motd.data.db.NetworkEntity
 import io.github.trevarj.motd.data.db.NetworkRole
+import io.github.trevarj.motd.data.db.ScheduledMessageEntity
 import io.github.trevarj.motd.data.db.ircTarget
 import io.github.trevarj.motd.data.prefs.BouncerKindPrefsImpl
 import io.github.trevarj.motd.data.prefs.DataStoreSettingsRepository
@@ -671,6 +672,50 @@ class NotificationReplyReadinessTest {
                 }
                 connection.barrier()
                 assertEquals(2, connection.messages().size)
+            } finally {
+                fixture.close()
+            }
+        }
+
+    @Test
+    fun composerUsesNotificationReplyReconnectWithoutResumingScheduledSends() =
+        runBlocking {
+            val fixture = managerFixture()
+            try {
+                val room = fixture.room(BufferType.CHANNEL)
+                startNetwork(fixture)
+                fixture.manager.disconnect(fixture.networkId)
+
+                val reply = async { fixture.manager.sendNotificationReply(room.id, "notification reply") }
+                val connection = fixture.peer.accept()
+                withTimeout(10_000) {
+                    fixture.manager.connectionStates.first { it[fixture.networkId] is IrcClientState.Registering }
+                }
+                ready(checkNotNull(fixture.manager.clientFor(fixture.networkId)), connection)
+                connection.feed(":me!u@host JOIN #room")
+                val accepted = reply.await() as SendAcceptance.Accepted
+                assertEquals(ImmediateWireAcceptance.ACCEPTED, accepted.wireOutcome.await())
+                connection.awaitLine { it == "PRIVMSG #room :notification reply" }
+
+                val timed =
+                    ScheduledMessageEntity(
+                        bufferId = room.id,
+                        networkId = room.networkId,
+                        networkName = "reply fixture",
+                        target = room.ircTarget,
+                        membershipCycle = room.membershipCycle,
+                        text = "scheduled message",
+                        dueAt = null,
+                        zoneId = null,
+                    )
+                assertEquals(ScheduledReadiness.PAUSED, fixture.manager.scheduledReadiness(timed))
+                val message = fixture.enqueue(room, "bubble reply")
+                connection.awaitLine { it == "PRIVMSG #room :bubble reply" }
+                val confirmed = fixture.awaitRow(message.id) { it.pendingLabel == null }
+                assertFalse(confirmed.failed)
+                assertEquals(ScheduledReadiness.PAUSED, fixture.manager.scheduledReadiness(timed))
+                assertEquals(listOf("PRIVMSG #room :notification reply", "PRIVMSG #room :bubble reply"), connection.messages())
+                assertEquals(2, fixture.peer.connections.size)
             } finally {
                 fixture.close()
             }

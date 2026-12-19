@@ -1705,8 +1705,8 @@ class ConnectionManagerImpl
         override suspend fun disconnect(networkId: Long) {
             val client =
                 actorIntentLock.withLock {
-                    setScheduledPause(networkId.toString(), true)
                     userIntents[networkId] = false
+                    setScheduledPause(networkId.toString(), true)
                     accountRegistrationLeases[networkId]?.let {
                         it.resumeOrdinary = false
                         it.closeSocket()
@@ -3153,7 +3153,7 @@ class ConnectionManagerImpl
             val startingMembership = client?.latestSelfMembershipEvent
             val buffer = bufferDao.rawById(message.bufferId) ?: return ScheduledReadiness.UNAVAILABLE
             if (!scheduledDestinationMatches(message, buffer)) return ScheduledReadiness.UNAVAILABLE
-            return outgoingReadiness(buffer, client, expectedNick, startingMembership)
+            return outgoingReadiness(buffer, client, expectedNick, startingMembership, scheduled = true)
         }
 
         private suspend fun outgoingReadiness(
@@ -3161,6 +3161,7 @@ class ConnectionManagerImpl
             client: IrcClient?,
             expectedNick: String?,
             startingMembership: IrcEvent?,
+            scheduled: Boolean = false,
         ): ScheduledReadiness {
             val target = buffer.ircTarget
             val network = networkDao.byId(buffer.networkId) ?: return ScheduledReadiness.UNAVAILABLE
@@ -3173,7 +3174,11 @@ class ConnectionManagerImpl
             if (target.isEmpty() || target.first() in ":$" || target.any { it.isISOControl() || it.isWhitespace() || it == ',' }) {
                 return ScheduledReadiness.UNAVAILABLE
             }
-            if (network.hiddenLocally || scheduleConnectionPaused(network.id) || _certPrompts.value.any { it.networkId == network.id }) {
+            // A notification reply can restore a live connection without resuming timed jobs.
+            // Composer sends follow the live intent and never initiate a connection themselves.
+            if (network.hiddenLocally || userIntents[network.id] == false ||
+                (scheduled && scheduleConnectionPaused(network.id)) || _certPrompts.value.any { it.networkId == network.id }
+            ) {
                 return ScheduledReadiness.PAUSED
             }
             val snapshot = registry.snapshot.value
@@ -3389,7 +3394,7 @@ class ConnectionManagerImpl
                                 current != null && row.matchesComposerDestination(current) &&
                                     outgoingReadiness(current, client, ready.nick, membership) == ScheduledReadiness.READY
                             }
-                        claimed && clientFor(networkId) === client && client.state.value is IrcClientState.Ready &&
+                        claimed && userIntents[networkId] != false && clientFor(networkId) === client && client.state.value is IrcClientState.Ready &&
                             (buffer.type != BufferType.CHANNEL || client.latestSelfMembershipEvent === membership)
                     }
                 if (!accepted) {
