@@ -483,6 +483,7 @@ class ChatModelsTest {
         assertEquals(listOf(second, failed, head), projectPendingSends(afterFailure, pending, 1L, policy).items)
 
         val confirmed = second.copy(pendingLabel = null, msgid = "second-echo", serverTime = 150)
+        assertEquals(listOf(failed, confirmed, head), projectPendingSends(beforeAdoption, listOf(confirmed, failed), 1L, policy).items)
         val afterEcho = ItemSnapshotList(0, 0, listOf(failed, confirmed, head))
         assertSame(afterEcho, projectPendingSends(afterEcho, pending, 1L, policy))
     }
@@ -522,7 +523,7 @@ class ChatModelsTest {
         assertSame(live, projectPendingSends(live, pending, 1L, policy))
     }
 
-    @Test fun `pending projection ignores another room and rows that are not pending self sends`() {
+    @Test fun `pending projection ignores another room and rows that are not local self sends`() {
         val policy = MessageVisibilityPolicy(MessageVisibilitySpec())
         val raw = ItemSnapshotList(0, 0, listOf(message(id = 1, serverTime = 100)))
         val own = message(self = true, id = 2, serverTime = 200).pending("send")
@@ -530,7 +531,7 @@ class ChatModelsTest {
             listOf(
                 own.copy(bufferId = 2L),
                 own.copy(id = 3, isSelf = false),
-                own.copy(id = 4, pendingLabel = null),
+                own.copy(id = 4, pendingLabel = null, dedupKey = "remote-echo", msgid = "remote-echo"),
                 own.copy(id = 5, kind = MessageKind.ERROR),
             )
 

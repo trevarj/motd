@@ -64,6 +64,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -188,6 +189,7 @@ import io.github.trevarj.motd.ui.chat.MessageForwardError
 import io.github.trevarj.motd.ui.chat.MessageList
 import io.github.trevarj.motd.ui.chat.MessageUrlCache
 import io.github.trevarj.motd.ui.chat.NickActionSheet
+import io.github.trevarj.motd.ui.chat.ReplyTarget
 import io.github.trevarj.motd.ui.chat.UnreadEntrySnapshot
 import io.github.trevarj.motd.ui.chat.VoiceMessageUiState
 import io.github.trevarj.motd.ui.chat.VoiceRecordingUi
@@ -201,6 +203,7 @@ import io.github.trevarj.motd.ui.chat.tapEmojiCategory
 import io.github.trevarj.motd.ui.chat.timelineMessageTag
 import io.github.trevarj.motd.ui.components.ComposerAiTools
 import io.github.trevarj.motd.ui.components.ReactionChip
+import io.github.trevarj.motd.ui.components.ReplyPreviewData
 import io.github.trevarj.motd.ui.nav.ChatKeyboardAction
 import io.github.trevarj.motd.ui.nav.ChatKeyboardNavigate
 import io.github.trevarj.motd.ui.share.PendingShare
@@ -214,6 +217,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -509,6 +513,7 @@ class ComposerSendClearUiTest {
         parted: Boolean = false,
         onInviteUser: () -> Unit = {},
         replyTo: () -> MessageEntity? = { null },
+        replyPreview: (ReplyTarget) -> StateFlow<ReplyPreviewData?> = { MutableStateFlow(null) },
         onSetReply: (MessageEntity?) -> Unit = {},
         onReact: (MessageEntity, String) -> Unit = { _, _ -> },
         reactionChips: (String) -> List<ReactionChip> = { emptyList() },
@@ -634,6 +639,7 @@ class ComposerSendClearUiTest {
                             },
                             onReact = onReact,
                             reactionChips = reactionChips,
+                            replyPreview = replyPreview,
                             onRetry = onRetry,
                             onDelete = onDelete,
                             loadPreview = { _, _ -> null },
@@ -5735,6 +5741,101 @@ class ComposerSendClearUiTest {
         assertTrue("The real message travels farther than the inline rise", start.top - finish.top > 8.dp)
         assertEquals(priorAtStart, prior.getUnclippedBoundsInRoot())
         assertEquals(startId, body.fetchSemanticsNode().id)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun tallReplyTravelsAndStaysAtNewestWhenConfirmationBeatsPaging() {
+        val history = headerHistory()
+        val pages = MutableStateFlow(PagingData.from(history))
+        val committed = MutableStateFlow<List<MessageEntity>>(emptyList())
+        val parent = history.last().copy(text = "The first quoted line\nThe second quoted line")
+        val preview = MutableStateFlow(ReplyPreviewData(parent.sender, parent.text))
+        val text = "Reply motion test"
+        var draft by mutableStateOf(ComposerDraftState(text, hydrated = true, revision = 1, replyTo = parent))
+        var label = ""
+        setContent(
+            draft = { draft },
+            replyTo = { draft.replyTo },
+            replyPreview = { target ->
+                assertEquals(ReplyTarget(parent.msgid, parent.id), target)
+                preview
+            },
+            pages = pages,
+            collapseTitleBar = { false },
+            sendHandoff =
+                ChatSendHandoff(
+                    submitWithTravel = { _, key ->
+                        label = key
+                        draft = draft.copy(submittingReply = true, submittingMessage = true)
+                    },
+                    unpagedSends = committed,
+                ),
+            onSubmit = { _, _ -> error("The live reply should claim composer travel") },
+        )
+        val timeline = compose.onNodeWithTag("chat_timeline")
+        val view = checkNotNull(timeline.fetchSemanticsNode().root as? ViewRootForTest).view
+        setIme(view, 240)
+        timeline.performScrollToIndex(0)
+        val field = compose.onNodeWithTag("chat_composer_field")
+        field.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        // The editor trades width with the attachment action after Send; its row stays anchored.
+        val input = compose.onNodeWithTag("chat_composer_input_row")
+        val editor = input.getUnclippedBoundsInRoot()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("chat_composer_send").performClick()
+        compose.mainClock.advanceTimeBy(64)
+        val pending =
+            history.first().copy(
+                id = 101,
+                timelineOrder = 101,
+                serverTime = 101_000,
+                msgid = null,
+                sender = "me",
+                text = text,
+                isSelf = true,
+                replyToEventId = parent.id,
+                replyToMsgid = parent.msgid,
+                pendingLabel = label,
+                dedupKey = "pending:$label",
+                serverTimeAuthoritative = false,
+            )
+        compose.runOnIdle {
+            draft = ComposerDraftState(hydrated = true, revision = 2)
+            committed.value = listOf(pending)
+        }
+        val quote = compose.onNodeWithTag("chat_reply_preview", useUnmergedTree = true)
+        val quotes = compose.onAllNodesWithTag("chat_reply_preview", useUnmergedTree = true)
+        compose.mainClock.advanceTimeUntil(1_000) { quotes.fetchSemanticsNodes().isNotEmpty() }
+        val quoteId = quote.fetchSemanticsNode().id
+        val body = compose.onNodeWithText(text, useUnmergedTree = true)
+        val bodyId = body.fetchSemanticsNode().id
+        val start = body.getUnclippedBoundsInRoot()
+        assertTrue("The tall quote launches over the field rather than popping in inline", start.bottom > editor.top)
+        compose.mainClock.advanceTimeBy(48)
+        val moving = body.getUnclippedBoundsInRoot()
+        assertTrue("The reply rises from the composer", moving.top < start.top)
+
+        val echo = pending.copy(msgid = "reply-echo", pendingLabel = null, serverTimeAuthoritative = true)
+        compose.runOnIdle { committed.value = listOf(echo) }
+        val confirmed = compose.onAllNodesWithTag(timelineMessageTag(echo.msgid, echo.id), useUnmergedTree = true)
+        compose.mainClock.advanceTimeUntil(1_000) { confirmed.fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("Confirmation must not substitute a quote-less startup bubble", quoteId, quote.fetchSemanticsNode().id)
+        assertEquals(bodyId, body.fetchSemanticsNode().id)
+        compose.mainClock.advanceTimeBy(400)
+        val landed = body.getUnclippedBoundsInRoot()
+        assertTrue("The reply lands above the editor", landed.top < moving.top && landed.bottom <= editor.top)
+
+        compose.runOnIdle { pages.value = PagingData.from(listOf(echo) + history) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.runOnIdle { committed.value = emptyList() }
+        compose.mainClock.advanceTimeBy(500)
+        quotes.assertCountEquals(1)
+        assertEquals(quoteId, quote.assertIsDisplayed().fetchSemanticsNode().id)
+        assertEquals(bodyId, body.assertIsDisplayed().fetchSemanticsNode().id)
+        assertEquals("Paging adoption keeps the reply at newest", landed, body.getUnclippedBoundsInRoot())
+        assertEquals("The input row stays anchored to the keyboard", editor, input.getUnclippedBoundsInRoot())
+        field.assertIsFocused()
     }
 
     @Test

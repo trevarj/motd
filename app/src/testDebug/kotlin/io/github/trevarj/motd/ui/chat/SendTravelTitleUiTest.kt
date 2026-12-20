@@ -416,6 +416,49 @@ class SendTravelTitleUiTest {
     }
 
     @Test
+    fun tallBubbleTravelsFromTheKeyboardEdgeAtFractionalScale() {
+        val travel = SendTravel()
+        var arrived by mutableStateOf(false)
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                // A 76px body scales to a fractional height. Reconstructing its fitted bottom
+                // from the center can put it a fraction of a pixel beyond this viewport.
+                SendTravelHost(travel, Modifier.size(200.dp, 377.dp)) {
+                    if (arrived) {
+                        val ticket = checkNotNull(travel.ticketFor(SemanticIdentity.pendingKey("tall")))
+                        Box(Modifier.offset(y = 250.dp).travelModifier(ticket, messageId = 1L)) {
+                            Box(Modifier.size(120.dp, 76.dp).testTag("bubble"))
+                        }
+                    }
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .size(180.dp, 32.dp)
+                            .testTag("field")
+                            .onGloballyPositioned { travel.fieldBounds = it.boundsInWindow() },
+                    )
+                }
+            }
+        }
+        val field = compose.onNodeWithTag("field").fetchSemanticsNode().boundsInRoot
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle {
+            travel.arm("tall", { 0 }) { true }
+            arrived = true
+        }
+        val bubbles = compose.onAllNodesWithTag("bubble")
+        compose.mainClock.advanceTimeUntil(1_000) { bubbles.fetchSemanticsNodes().isNotEmpty() }
+        val bubble = compose.onNodeWithTag("bubble")
+        val start = bubble.fetchSemanticsNode().boundsInRoot
+        assertEquals("The whole reply fits just above the IME", field.bottom, start.bottom, 1f)
+        compose.mainClock.advanceTimeBy(64)
+        val moving = bubble.fetchSemanticsNode().boundsInRoot
+        compose.mainClock.advanceTimeBy(240)
+        val landed = bubble.fetchSemanticsNode().boundsInRoot
+        assertTrue("The bubble moves up and into the timeline", start.top > moving.top && moving.top > landed.top && landed.bottom < field.top)
+    }
+
+    @Test
     fun delayedRowLeavesTheMovedComposerAfterKeyboardDismissal() {
         val travel = SendTravel()
         var dismissed by mutableStateOf(false)

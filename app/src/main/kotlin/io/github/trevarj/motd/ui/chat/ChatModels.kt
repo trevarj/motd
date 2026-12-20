@@ -806,7 +806,9 @@ internal fun projectPendingSends(
     if (head == null && snapshot.size != 0) return snapshot
     val prefix =
         pending.filterTo(ArrayList()) { row ->
-            row.bufferId == roomId && (row.pendingLabel != null || row.failed) && isLocalOutgoingRow(row) &&
+            // Delivery can finish before Paging adopts the durable ID. Keep the same lazy item
+            // (including its quote and live-end anchor) until the page actually contains it.
+            row.bufferId == roomId && isLocalOutgoingRow(row) &&
                 policy.timeline(row) && (head == null || newestMessageFirst.compare(row, head) < 0) &&
                 snapshot.items.none { it.id == row.id }
         }

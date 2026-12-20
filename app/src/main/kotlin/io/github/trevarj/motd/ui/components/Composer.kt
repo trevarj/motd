@@ -1941,10 +1941,15 @@ fun Composer(
                 }
                 AnimatedVisibility(
                     visible = replyVisible && reply != null,
-                    modifier = if (toolsRegion != null && floatingPill) Modifier.offset { IntOffset(0, -shoulder.lift(this)) } else Modifier,
+                    modifier =
+                        (if (toolsRegion != null && floatingPill) Modifier.offset { IntOffset(0, -shoulder.lift(this)) } else Modifier)
+                            .then(if (sendTravel == null) Modifier else Modifier.onSizeChanged { sendTravel.replyHeightPx = it.height }),
                     enter = expandVertically(animationSpec = MotdMotion.contentSize) + fadeIn(MotdMotion.fadeIn),
                     exit = shrinkVertically(animationSpec = MotdMotion.contentSize) + fadeOut(MotdMotion.microFadeOut),
                 ) {
+                    if (sendTravel != null) {
+                        DisposableEffect(sendTravel) { onDispose { sendTravel.replyHeightPx = 0 } }
+                    }
                     reply?.let { ReplyBar(it, replyWarning, enabled = !dictating) { if (canEditDraft()) onCancelReply() } }
                 }
                 // Settings sheets clip to their preview. Give the same shoulder a real

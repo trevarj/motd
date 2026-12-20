@@ -8,6 +8,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,9 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -59,7 +63,8 @@ internal class SendTravel {
     var sourceLine by mutableStateOf<TextLayoutResult?>(null)
         private set
     internal var viewport: LayoutCoordinates? = null
-    private var current: SendTravelTicket? = null
+    var replyHeightPx by mutableIntStateOf(0)
+    private var current by mutableStateOf<SendTravelTicket?>(null)
     private var fieldOverlap by mutableStateOf<State<Boolean>?>(null)
 
     val coversField: Boolean get() = fieldOverlap?.value == true
@@ -103,6 +108,33 @@ internal class SendTravel {
         if (current === ticket) fieldOverlap = overlap
     }
 
+    // The list reserves the full durable row immediately. While the real bubble is in the
+    // overlay, move only the history ink by the net change from banner to row, not first down
+    // with the shrinking banner and then up by a whole row. Never change scroll or read anchors.
+    fun timelineMotion(listState: LazyListState): Modifier =
+        Modifier.drawWithContent {
+            val ticket = current
+            val shift =
+                if (ticket != null && ticket.replyHeightPx > 0 && !ticket.finished && ticket.canTravel()) {
+                    val flight = ticket.flight
+                    if (flight != null) {
+                        val head = listState.layoutInfo.visibleItemsInfo.firstOrNull()
+                        if (head?.key == flight.messageId) {
+                            replyHeightPx + (head.size - ticket.replyHeightPx) * flight.remaining.value
+                        } else {
+                            0f
+                        }
+                    } else if (sourceLine != null) {
+                        (replyHeightPx - ticket.replyHeightPx).toFloat()
+                    } else {
+                        0f
+                    }
+                } else {
+                    0f
+                }
+            if (shift == 0f) drawContent() else translate(top = shift) { this@drawWithContent.drawContent() }
+        }
+
     fun arm(
         label: String,
         readTopHostHeightPx: () -> Int,
@@ -134,6 +166,14 @@ internal class SendTravelTicket(
     val canTravel: () -> Boolean,
 ) {
     private val armedAt = SystemClock.uptimeMillis()
+    val replyHeightPx = owner.replyHeightPx
+    var flight by mutableStateOf<ReplyFlight?>(null)
+
+    class ReplyFlight(
+        val messageId: Long,
+        val remaining: State<Float>,
+    )
+
     var claimedSize: IntSize? = null
     var finished by mutableStateOf(false)
 
@@ -202,6 +242,7 @@ internal fun Modifier.travelModifier(
     val scope = rememberCoroutineScope()
     val durationScale = scope.coroutineContext[MotionDurationScale]
     val progress = remember(ticket, messageId) { Animatable(0f) }
+    val replyFlight = ticket.replyHeightPx > 0
     var delta by remember(ticket, messageId) { mutableStateOf(Offset.Unspecified) }
     DisposableEffect(ticket, messageId) {
         onDispose {
@@ -247,12 +288,14 @@ internal fun Modifier.travelModifier(
                             // The IME can move before the durable row arrives. Keep the submitted
                             // field's height even if clearing a multiline draft shrank the editor.
                             val field = ticket.owner.fieldBounds
-                            val sourceY = field.bottom - ticket.source.height / 2f
-                            val top = sourceY - height / 2f
+                            // A quote can be taller than the space below the field's center.
+                            // Lift the departure just enough to keep its bottom above the IME.
+                            val top = minOf(field.bottom - (ticket.source.height + height) / 2f, viewport.bottom - height)
+                            val sourceY = top + height / 2f
                             val visibleBottom = minOf(viewport.bottom, field.top)
                             val visibleTop = viewport.top + ticket.readTopHostHeightPx()
                             if (row.width == 0 || row.height == 0 || base.y < visibleTop || base.y + row.height > visibleBottom ||
-                                top < visibleTop || top + height > viewport.bottom
+                                top < visibleTop
                             ) {
                                 ticket.finished = true
                             } else {
@@ -263,12 +306,22 @@ internal fun Modifier.travelModifier(
                                 val minLeft = maxOf(viewport.left, minOf(ticket.source.left, base.x))
                                 val maxRight = minOf(viewport.right, maxOf(ticket.source.right, base.x + row.width))
                                 val left = start.coerceIn(minLeft, maxOf(minLeft, maxRight - width))
-                                delta = Offset(left - base.x, sourceY - base.y - row.height / 2f)
+                                val banner = if (replyFlight) ticket.owner.replyHeightPx else 0
+                                delta = Offset(left - base.x, sourceY - base.y - row.height / 2f - banner)
+                                if (replyFlight) {
+                                    ticket.flight = SendTravelTicket.ReplyFlight(messageId, derivedStateOf { travelFraction(progress.value) })
+                                }
                                 ticket.owner.trackFieldOverlap(
                                     ticket,
                                     derivedStateOf {
                                         active() && coords.isAttached &&
-                                            overlapsField(ticket.owner.fieldBounds, coords.positionInWindow(), size, delta, travelFraction(progress.value))
+                                            overlapsField(
+                                                ticket.owner.fieldBounds,
+                                                coords.positionInWindow() + Offset(0f, if (replyFlight) ticket.owner.replyHeightPx.toFloat() else 0f),
+                                                size,
+                                                delta,
+                                                travelFraction(progress.value),
+                                            )
                                     },
                                 )
                                 scope.launch {
@@ -292,7 +345,7 @@ internal fun Modifier.travelModifier(
                 val fraction = if (active()) travelFraction(progress.value) else 0f
                 transformOrigin = TransformOrigin(0f, 0.5f)
                 translationX = if (fraction == 0f) 0f else delta.x * fraction
-                translationY = if (fraction == 0f) 0f else delta.y * fraction
+                translationY = if (fraction == 0f) 0f else delta.y * fraction + if (replyFlight) ticket.owner.replyHeightPx else 0
                 scaleX = travelScale(fraction)
                 scaleY = scaleX
             }
