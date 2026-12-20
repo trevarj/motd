@@ -48,6 +48,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
@@ -93,6 +95,7 @@ import io.github.trevarj.motd.ui.chat.VoiceTranscriptState
 import io.github.trevarj.motd.ui.chat.formatBytes
 import io.github.trevarj.motd.ui.chat.transcriptionLimitFailure
 import io.github.trevarj.motd.ui.theme.LocalMediaCornerStyle
+import io.github.trevarj.motd.ui.theme.LocalMessageBackgroundOpacityPercent
 import io.github.trevarj.motd.ui.theme.LocalTimestampConfig
 import io.github.trevarj.motd.ui.theme.MotdMotion
 import io.github.trevarj.motd.ui.theme.MotdSizes
@@ -246,9 +249,18 @@ private fun AudioAttachmentPlayer(
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
-    val playerColor = messageContainerColor(scheme.surfaceContainer, scheme.background, dimmed)
-    val playerInk = if (dimmed) messageContentColor(scheme.onSurfaceVariant, playerColor, true, scheme.surfaceContainer) else scheme.onSurfaceVariant
-    val errorInk = if (dimmed) messageContentColor(scheme.error, playerColor, true, scheme.surfaceContainer) else scheme.error
+    val playerBase = messageContainerColor(scheme.surfaceContainer, scheme.background, dimmed)
+    val playerFill = messageBackingFill(playerBase, LocalMessageBackgroundOpacityPercent.current / 100f)
+    val translucent = playerFill.alpha < 1f
+    val playerColor = if (translucent) playerFill.compositeOver(scheme.background) else playerFill
+    val playerInk =
+        remember(scheme, playerColor, dimmed, translucent) {
+            messageContentColor(scheme.onSurfaceVariant, playerColor, dimmed, scheme.surfaceContainer, adjustPaletteReadability = translucent)
+        }
+    val errorInk =
+        remember(scheme, playerColor, dimmed, translucent) {
+            messageContentColor(scheme.error, playerColor, dimmed, scheme.surfaceContainer, adjustPaletteReadability = translucent)
+        }
     val accent = if (dimmed) messageContentColor(scheme.primary, playerColor, true, scheme.surfaceContainer) else audioDockTint(scheme.primary, playerColor)
     val active = playbackState.activeId == attachment.playbackId
     val playing = active && playbackState.playing
@@ -285,7 +297,9 @@ private fun AudioAttachmentPlayer(
 
     AudioPlayerSurface(
         modifier = modifier,
-        color = playerColor,
+        fill = playerFill,
+        parentColor = playerColor,
+        contentColor = if (translucent) scheme.readableForeground(scheme.onSurface, playerColor) else contentColorFor(playerBase),
         sourceModifier =
             Modifier.testTag("audio_player").then(
                 if (detailsEnabled || onClick != null) {
@@ -311,6 +325,7 @@ private fun AudioAttachmentPlayer(
                         onTranscribe = onTranscribe?.let { start -> { force -> start(AudioPlaybackRequest(attachment, networkId, origin), force) } },
                         onCancel = { onCancelTranscription(attachment.playbackId) },
                         inPlayer = true,
+                        background = if (translucent) playerColor else Color.Unspecified,
                     )
                 }
             } else {
@@ -585,7 +600,9 @@ private fun AudioMessageRail(
 @Composable
 private fun AudioPlayerSurface(
     modifier: Modifier,
-    color: Color,
+    fill: Color,
+    parentColor: Color,
+    contentColor: Color,
     sourceModifier: Modifier,
     sourceWrapper: (@Composable (content: @Composable () -> Unit) -> Unit)?,
     transcription: (@Composable () -> Unit)?,
@@ -594,28 +611,38 @@ private fun AudioPlayerSurface(
 ) {
     val shape = RoundedCornerShape(LocalMediaCornerStyle.current.cornerRadius(26.dp, roundedRadius = 32.dp))
     val outline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
-    val surfaceTag = Modifier.testTag("audio_player_surface")
+    // Keep one backing for the rail and any transcript or translation, not one per inset.
+    val opaque = fill.alpha == 1f
+    val surfaceColor = if (opaque) fill else Color.Transparent
+    val surfaceModifier = Modifier.testTag("audio_player_surface").let { if (opaque) it else it.messageBacking(fill, shape = shape) }
     val source: @Composable () -> Unit = { content(sourceModifier) }
     if (transcription == null && trailingContent == null) {
         if (sourceWrapper == null) {
-            Surface(modifier = modifier.then(surfaceTag), shape = shape, color = color, border = outline, content = source)
+            Surface(modifier = modifier.then(surfaceModifier), shape = shape, color = surfaceColor, contentColor = contentColor, border = outline, content = source)
         } else {
             // Constrain and align the player before the full-width source gesture wrapper.
             Box(modifier = modifier, propagateMinConstraints = true) {
                 sourceWrapper {
-                    Surface(modifier = Modifier.fillMaxWidth().then(surfaceTag), shape = shape, color = color, border = outline, content = source)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().then(surfaceModifier),
+                        shape = shape,
+                        color = surfaceColor,
+                        contentColor = contentColor,
+                        border = outline,
+                        content = source,
+                    )
                 }
             }
         }
     } else {
-        Surface(modifier = modifier.then(surfaceTag), shape = shape, color = color, border = outline) {
+        Surface(modifier = modifier.then(surfaceModifier), shape = shape, color = surfaceColor, contentColor = contentColor, border = outline) {
             Column {
                 if (sourceWrapper != null) sourceWrapper(source) else source()
                 if (transcription != null) {
                     Box(Modifier.padding(horizontal = 12.dp)) { transcription() }
                 }
                 if (trailingContent != null) {
-                    Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { trailingContent(color) }
+                    Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { trailingContent(parentColor) }
                 }
             }
         }
@@ -876,8 +903,10 @@ private fun VoiceTranscriptionSection(
     onTranscribe: ((Boolean) -> Unit)?,
     onCancel: () -> Unit,
     inPlayer: Boolean = false,
+    background: Color = Color.Unspecified,
 ) {
     val tag = if (inPlayer) "audio_transcription_inline" else "audio_transcription"
+    val scheme = MaterialTheme.colorScheme
     val limit = attachment.transcriptionLimitFailure(playbackDurationMs)
     val requestTranscription: ((Boolean) -> Unit)? =
         if (ready && onTranscribe != null && (limit == null || transcript is VoiceTranscriptState.Ready) &&
@@ -903,7 +932,7 @@ private fun VoiceTranscriptionSection(
                 stringResource(limit.messageResource()),
                 modifier = Modifier.padding(vertical = 8.dp).testTag("${tag}_limit"),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (background == Color.Unspecified) scheme.onSurfaceVariant else scheme.readableForeground(scheme.onSurfaceVariant, background),
             )
             return@Column
         }
@@ -934,6 +963,7 @@ private fun VoiceTranscriptionSection(
                     transcript = transcript,
                     inPlayer = inPlayer,
                     tag = tag,
+                    background = background,
                     onTranscribeAgain = requestTranscription?.let { request -> { request(true) } },
                 )
             }
@@ -943,11 +973,11 @@ private fun VoiceTranscriptionSection(
                     stringResource(transcript.kind.messageResource()),
                     modifier = Modifier.testTag("${tag}_error"),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    color = if (background == Color.Unspecified) scheme.error else scheme.readableForeground(scheme.error, background),
                 )
                 if (requestTranscription != null) {
                     TextButton(
-                        colors = readableTextButtonColors(),
+                        colors = readableTextButtonColors(background),
                         onClick = { requestTranscription(false) },
                         modifier = Modifier.testTag("${tag}_retry"),
                     ) {
@@ -998,6 +1028,7 @@ private fun VoiceTranscriptResult(
     transcript: VoiceTranscriptState.Ready,
     inPlayer: Boolean,
     tag: String,
+    background: Color,
     onTranscribeAgain: (() -> Unit)?,
 ) {
     val context = LocalContext.current
@@ -1046,7 +1077,7 @@ private fun VoiceTranscriptResult(
             }
         } else if (inPlayer && (expanded || overflows)) {
             TextButton(
-                colors = readableTextButtonColors(),
+                colors = readableTextButtonColors(background),
                 onClick = { expanded = !expanded },
                 modifier = Modifier.testTag("${tag}_expand"),
             ) {

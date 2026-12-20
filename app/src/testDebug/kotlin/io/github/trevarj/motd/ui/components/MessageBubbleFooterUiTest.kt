@@ -92,6 +92,7 @@ import io.github.trevarj.motd.data.prefs.MessageSpacing
 import io.github.trevarj.motd.data.prefs.NickColorPalette
 import io.github.trevarj.motd.data.prefs.NickMentionStyle
 import io.github.trevarj.motd.data.prefs.SavedWallpaperDesign
+import io.github.trevarj.motd.data.prefs.SurfaceEffects
 import io.github.trevarj.motd.data.prefs.UiCornerStyle
 import io.github.trevarj.motd.data.prefs.WallpaperLibrary
 import io.github.trevarj.motd.data.prefs.WallpaperPatternRef
@@ -100,6 +101,7 @@ import io.github.trevarj.motd.data.prefs.WallpaperSelection
 import io.github.trevarj.motd.data.prefs.WallpaperStarters
 import io.github.trevarj.motd.data.prefs.resolveWallpaper
 import io.github.trevarj.motd.ui.chat.ChatWallpaperBackground
+import io.github.trevarj.motd.ui.chat.LocalWallpaperNeedsReadableBacking
 import io.github.trevarj.motd.ui.theme.LocalLottieMotionEnabled
 import io.github.trevarj.motd.ui.theme.LocalMotdSemanticColors
 import io.github.trevarj.motd.ui.theme.LocalNickColors
@@ -324,7 +326,7 @@ class MessageBubbleFooterUiTest {
         val opacity = mutableStateOf(0)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                BlurSample(layout.value, MessageKind.ACTION, true, opacity.value, blur.value)
+                BlurSample(layout.value, MessageKind.ACTION, true, opacity.value, blur.value, audio = true, viewportHeight = 360)
             }
         }
         for (density in LayoutDensity.entries) {
@@ -343,7 +345,7 @@ class MessageBubbleFooterUiTest {
 
     @Test
     @Config(sdk = [35])
-    fun nativeBlurPreservesTwoLineMentionBackingsAndAccentsWithoutBlurringReplyAudio() {
+    fun nativeBlurPreservesTwoLineMentionBackingsAndAccentsWithoutBlurringReplies() {
         val layout = mutableStateOf(LayoutDensity.COMFORTABLE)
         val kind = mutableStateOf(MessageKind.PRIVMSG)
         val blur = mutableStateOf(0)
@@ -351,7 +353,7 @@ class MessageBubbleFooterUiTest {
         val opacity = mutableStateOf(0)
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                BlurSample(layout.value, kind.value, true, opacity.value, blur.value, mention = mention.value, reply = ReplyPreviewData("quoted", "Quoted reply"), audio = true, viewportHeight = 360)
+                BlurSample(layout.value, kind.value, true, opacity.value, blur.value, mention = mention.value, reply = ReplyPreviewData("quoted", "Quoted reply"), viewportHeight = 360)
             }
         }
         for (density in LayoutDensity.entries) {
@@ -426,7 +428,6 @@ class MessageBubbleFooterUiTest {
                     }
                 }
                 val ordinaryReply = reply.captureToImage().asAndroidBitmap()
-                val audio = compose.onNodeWithTag("audio_player_surface", useUnmergedTree = true).captureToImage().asAndroidBitmap()
                 if (density == LayoutDensity.COMPACT && messageKind == MessageKind.ACTION) {
                     val sampleBounds = sample.fetchSemanticsNode().boundsInRoot
                     val bounds = compose.onNodeWithTag("blur_backing", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -435,13 +436,91 @@ class MessageBubbleFooterUiTest {
                 }
                 compose.runOnIdle { blur.value = 100 }
                 assertTrue("$density $messageKind ordinary reply is independent of backing blur", ordinaryReply.sameAs(reply.captureToImage().asAndroidBitmap()))
-                val blurredAudio = compose.onNodeWithTag("audio_player_surface", useUnmergedTree = true).captureToImage().asAndroidBitmap()
-                for (x in 16 until audio.width - 16) {
-                    for (y in 16 until audio.height - 16) {
-                        assertEquals("$density $messageKind audio content and controls stay sharp", audio.getPixel(x, y), blurredAudio.getPixel(x, y))
-                    }
+            }
+        }
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun inlineAudioWallpaperTintAndBlurApplyOnceAndKeepThePlayGlyphSharp() {
+        val opacity = mutableStateOf(100)
+        val blur = mutableStateOf(0)
+        val withMessage = mutableStateOf(false)
+        val effectsEnabled = mutableStateOf(true)
+        val readableBacking = mutableStateOf(false)
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                BlurSample(
+                    LayoutDensity.COMFORTABLE,
+                    MessageKind.PRIVMSG,
+                    nicknameBackgrounds = false,
+                    opacity = opacity.value,
+                    blur = blur.value,
+                    audio = true,
+                    showMessage = withMessage.value,
+                    effectsEnabled = effectsEnabled.value,
+                    readableBacking = readableBacking.value,
+                    viewportHeight = 360,
+                )
+            }
+        }
+        val player = compose.onNodeWithTag("audio_player_surface", useUnmergedTree = true)
+        val playFace = compose.onNodeWithTag("audio_player_toggle_face", useUnmergedTree = true)
+
+        // Centered away from the rounded shoulders, below the outline and above the title.
+        fun backingPixels(): List<Color> {
+            val image = player.captureToImage().asAndroidBitmap()
+            return (image.width / 3 until image.width * 2 / 3).map { Color(image.getPixel(it, 4)) }
+        }
+
+        fun playCenter(): Int {
+            val image = playFace.captureToImage().asAndroidBitmap()
+            return image.getPixel(image.width / 2, image.height / 2)
+        }
+
+        for (embedded in listOf(false, true)) {
+            val label = if (embedded) "audio with a text bubble" else "standalone voice message"
+            compose.runOnIdle {
+                withMessage.value = embedded
+                opacity.value = 100
+                blur.value = 0
+                effectsEnabled.value = true
+                readableBacking.value = false
+            }
+            val bounds = player.fetchSemanticsNode().boundsInRoot
+            val opaque = backingPixels()
+            assertEquals("$label full opacity hides the checkerboard", 1, opaque.distinct().size)
+            compose.runOnIdle { opacity.value = 0 }
+            val wallpaper = backingPixels()
+            assertEquals("$label zero opacity leaves the raw wallpaper", setOf(Color.Black, Color.White), wallpaper.toSet())
+
+            compose.runOnIdle { opacity.value = 37 }
+            val tinted = backingPixels()
+            for (i in tinted.indices) {
+                val expected = opaque[i].copy(alpha = 0.37f).compositeOver(wallpaper[i])
+                for ((actualChannel, expectedChannel) in listOf(tinted[i].red to expected.red, tinted[i].green to expected.green, tinted[i].blue to expected.blue)) {
+                    assertEquals("$label applies one tint at $i", expectedChannel, actualChannel, 0.01f)
                 }
             }
+            val glyph = playCenter()
+
+            compose.runOnIdle { blur.value = 100 }
+            val blurred = backingPixels()
+            val sharpContrast = tinted.maxOf { it.red } - tinted.minOf { it.red }
+            val blurredContrast = blurred.maxOf { it.red } - blurred.minOf { it.red }
+            assertTrue("$label blurs the wallpaper pattern", blurredContrast < sharpContrast)
+            assertEquals("$label play glyph is not blurred", glyph, playCenter())
+            assertEquals("$label effects do not change its bounds", bounds, player.fetchSemanticsNode().boundsInRoot)
+
+            compose.runOnIdle { effectsEnabled.value = false }
+            assertEquals("$label master disables blur and nonzero transparency", opaque, backingPixels())
+            compose.runOnIdle { opacity.value = 0 }
+            assertEquals("$label master still preserves an explicitly clear backing", wallpaper, backingPixels())
+            compose.runOnIdle {
+                effectsEnabled.value = true
+                readableBacking.value = true
+            }
+            assertEquals("$label respects the wallpaper readability fallback", opaque, backingPixels())
         }
     }
 
@@ -2763,33 +2842,27 @@ class MessageBubbleFooterUiTest {
     }
 
     @Test
-    fun opacityLeavesReplyAndAudioChildSurfacesOpaqueAcrossEveryLayout() {
+    fun opacityLeavesQuotedReplyOpaqueAcrossEveryLayout() {
         val density = mutableStateOf(LayoutDensity.COMFORTABLE)
-        val audio = mutableStateOf(false)
         val opacity = mutableStateOf(100)
         compose.setContent {
             ContrastSample(
                 density = density.value,
-                audio = audio.value,
                 reply = ReplyPreviewData("quoted", "Quoted reply"),
                 messageBackgroundOpacityPercent = opacity.value,
                 canvasColor = Color.Magenta,
             )
         }
+        val quote = compose.onNodeWithText("Quoted reply", useUnmergedTree = true)
         for (layout in LayoutDensity.entries) {
-            for (isAudio in listOf(false, true)) {
-                compose.runOnIdle {
-                    density.value = layout
-                    audio.value = isAudio
-                    opacity.value = 100
-                }
-                val child =
-                    if (isAudio) compose.onNodeWithTag("audio_player_surface", useUnmergedTree = true) else compose.onNodeWithText("Quoted reply", useUnmergedTree = true)
-                val original = child.captureToImage().asAndroidBitmap()
-                for (percent in listOf(37, 0, 100)) {
-                    compose.runOnIdle { opacity.value = percent }
-                    assertTrue("$layout audio=$isAudio opacity=$percent child does not fade", original.sameAs(child.captureToImage().asAndroidBitmap()))
-                }
+            compose.runOnIdle {
+                density.value = layout
+                opacity.value = 100
+            }
+            val original = quote.captureToImage().asAndroidBitmap()
+            for (percent in listOf(37, 0, 100)) {
+                compose.runOnIdle { opacity.value = percent }
+                assertTrue("$layout opacity=$percent quote does not fade", original.sameAs(quote.captureToImage().asAndroidBitmap()))
             }
         }
     }
@@ -3133,6 +3206,9 @@ class MessageBubbleFooterUiTest {
         mention: Boolean = false,
         reply: ReplyPreviewData? = null,
         audio: Boolean = false,
+        showMessage: Boolean = true,
+        effectsEnabled: Boolean = true,
+        readableBacking: Boolean = false,
         viewportHeight: Int = 260,
     ) {
         MotdTheme(
@@ -3144,6 +3220,7 @@ class MessageBubbleFooterUiTest {
             messageBackgroundOpacityPercent = opacity,
             messageBackgroundBlur = blur,
             chatShadowsEnabled = false,
+            surfaceEffects = SurfaceEffects(enabled = effectsEnabled),
         ) {
             val backdrop = rememberMessageWallpaperBackdrop(blur)
             Box(
@@ -3166,7 +3243,10 @@ class MessageBubbleFooterUiTest {
                         }
                     }
                 }
-                CompositionLocalProvider(LocalMessageWallpaperBackdrop provides backdrop) {
+                CompositionLocalProvider(
+                    LocalMessageWallpaperBackdrop provides backdrop,
+                    LocalWallpaperNeedsReadableBacking provides readableBacking,
+                ) {
                     Column(
                         Modifier
                             .fillMaxSize()
@@ -3178,34 +3258,31 @@ class MessageBubbleFooterUiTest {
                             },
                     ) {
                         Spacer(Modifier.height(80.dp))
-                        MessageBubble(
-                            sender = "alice",
-                            text = "Reading wallpaper with crisp text",
-                            timeMs = 0,
-                            formattedTime = TIME,
-                            isSelf = isSelf,
-                            kind = kind,
-                            showSender = showSender,
-                            hasMention = mention,
-                            reply = reply,
-                            modifier = Modifier.fillMaxWidth(),
-                            containerModifier = Modifier.testTag("blur_backing"),
-                            trailingContent =
-                                if (audio) {
-                                    {
-                                        AudioAttachmentPlayers(
-                                            attachments = listOf(AudioAttachment(url = "https://blur-preview.invalid/voice.ogg", title = "Voice message", durationMs = 42_000)),
-                                            playbackState = AudioPlaybackState(),
-                                            networkId = null,
-                                            isSelf = false,
-                                            onToggle = { _, _ -> },
-                                            onSeek = { _, _ -> },
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                        )
+                        if (showMessage) {
+                            MessageBubble(
+                                sender = "alice",
+                                text = "Reading wallpaper with crisp text",
+                                timeMs = 0,
+                                formattedTime = TIME,
+                                isSelf = isSelf,
+                                kind = kind,
+                                showSender = showSender,
+                                hasMention = mention,
+                                reply = reply,
+                                modifier = Modifier.fillMaxWidth(),
+                                containerModifier = Modifier.testTag("blur_backing"),
+                            )
+                        }
+                        if (audio) {
+                            AudioAttachmentPlayers(
+                                attachments = listOf(AudioAttachment(url = "https://blur-preview.invalid/voice.ogg", title = "Audio clip", voice = !showMessage, durationMs = 42_000)),
+                                playbackState = AudioPlaybackState(),
+                                networkId = null,
+                                isSelf = isSelf,
+                                onToggle = { _, _ -> },
+                                onSeek = { _, _ -> },
+                            )
+                        }
                         Spacer(Modifier.height(400.dp))
                     }
                 }
