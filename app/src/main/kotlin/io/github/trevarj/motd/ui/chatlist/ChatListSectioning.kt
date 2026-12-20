@@ -403,13 +403,16 @@ fun sectionChatList(
 }
 
 /**
- * Count unread activity in rendered chat rows strictly above [firstVisibleItemIndex]. Section
- * headers occupy lazy-list indices but never contribute activity; collapsed fool rows do neither.
+ * Count eligible unread activity in rendered chat rows strictly above [firstVisibleItemIndex].
+ * Headers occupy lazy-list indices but contribute no activity; collapsed rows do neither.
  */
 internal fun unreadActivityBeforeDisplayIndex(
     sections: ChatListSections,
     foolsExpanded: Boolean,
     firstVisibleItemIndex: Int,
+    pinned: List<ChatListRow> = sections.pinned,
+    folders: List<PresentedChatFolder> = emptyList(),
+    showInvitationsFolder: Boolean = false,
 ): Int {
     if (firstVisibleItemIndex <= 0) return 0
     var displayIndex = 0
@@ -420,10 +423,12 @@ internal fun unreadActivityBeforeDisplayIndex(
     }
 
     fun consumeRows(rows: List<ChatListRow>) {
-        rows.forEach { row ->
-            if (displayIndex < firstVisibleItemIndex) {
-                unread += maxOf(row.unreadCount, row.mentionCount).coerceAtLeast(0)
-            }
+        for (row in rows) {
+            if (displayIndex >= firstVisibleItemIndex) break
+            // The projected mention count already applies the app's unread mention policy.
+            // For unmuted chats retain mention-only activity without adding overlapping counts.
+            val eligibleCount = if (row.muted) row.mentionCount else maxOf(row.unreadCount, row.mentionCount)
+            unread += eligibleCount.coerceAtLeast(0)
             displayIndex++
         }
     }
@@ -432,7 +437,12 @@ internal fun unreadActivityBeforeDisplayIndex(
         consumeHeader()
         consumeRows(sections.anchored)
     }
-    consumeRows(sections.pinned)
+    if (showInvitationsFolder) consumeHeader()
+    consumeRows(pinned)
+    for (folder in folders) {
+        consumeHeader()
+        if (folder.expanded) consumeRows(folder.children)
+    }
     if (sections.friends.isNotEmpty()) {
         consumeHeader()
         consumeRows(sections.friends)

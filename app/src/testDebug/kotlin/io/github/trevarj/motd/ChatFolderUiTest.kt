@@ -1406,6 +1406,44 @@ class ChatFolderUiTest {
     }
 
     @Test
+    fun scroll_to_top_badge_counts_only_eligible_activity_above_the_viewport() {
+        val rows =
+            listOf(
+                row(1, "#quiet", folderId = null, pinned = true).copy(muted = true, unreadCount = 8),
+                row(2, "#muted-mention", mentions = 2).copy(muted = true, unreadCount = 9),
+                row(3, "#collapsed", folderId = 8).copy(unreadCount = 20),
+                row(4, "#normal", folderId = null, mentions = 1).copy(unreadCount = 4),
+            ) + (5L..30L).map { row(it, "#room$it", folderId = null) }
+        setContent(
+            mutableStateOf(
+                ChatListState(
+                    rows = rows,
+                    folders = listOf(folder().copy(expanded = true), folder(8, "Collapsed")),
+                    invitations = listOf(invitation()),
+                    folderDisplayMode = FolderDisplayMode.INLINE,
+                    loading = false,
+                ),
+            ),
+        )
+
+        val list = compose.onNodeWithTag("chatlist_rows")
+        val arrow = compose.onNodeWithTag("chatlist_scroll_to_top")
+        val resources = RuntimeEnvironment.getApplication().resources
+
+        // Invitation, muted pin, expanded header + child, collapsed header, normal chat.
+        list.performScrollToIndex(3)
+        arrow.assert(hasContentDescription(resources.getString(R.string.chatlist_scroll_to_top)))
+        list.performScrollToIndex(5)
+        arrow.assert(hasContentDescription(resources.getQuantityString(R.plurals.chatlist_scroll_to_top_with_unread, 2, 2)))
+        list.performScrollToIndex(6)
+        arrow.assert(hasContentDescription(resources.getQuantityString(R.plurals.chatlist_scroll_to_top_with_unread, 6, 6)))
+
+        arrow.performClick()
+        compose.onNodeWithTag("chatlist_invitations_folder").assertIsDisplayed()
+        arrow.assertDoesNotExist()
+    }
+
+    @Test
     fun many_tabs_scroll_horizontally() {
         val folders = (1L..12L).map { folder(it, "Folder $it") }
         val state =

@@ -638,6 +638,27 @@ class ChatListSectioningTest {
         assertEquals(16, unreadActivityBeforeDisplayIndex(sections, foolsExpanded = true, 8))
     }
 
+    @Test
+    fun `activity above viewport uses only mentions from muted chats`() {
+        val sections =
+            sectionChatList(
+                rows =
+                    listOf(
+                        row(1, "#quiet", BufferType.CHANNEL, unreadCount = 8).copy(muted = true),
+                        row(2, "#muted", BufferType.CHANNEL, unreadCount = 9, mentionCount = 2).copy(muted = true),
+                        row(3, "#normal", BufferType.CHANNEL, unreadCount = 4, mentionCount = 1),
+                        row(4, "#mention-only", BufferType.CHANNEL, mentionCount = 3).copy(muted = true),
+                    ),
+                friends = emptySet(),
+                fools = emptySet(),
+            )
+
+        assertEquals(0, unreadActivityBeforeDisplayIndex(sections, foolsExpanded = false, 1))
+        assertEquals(2, unreadActivityBeforeDisplayIndex(sections, foolsExpanded = false, 2))
+        assertEquals(6, unreadActivityBeforeDisplayIndex(sections, foolsExpanded = false, 3))
+        assertEquals(9, unreadActivityBeforeDisplayIndex(sections, foolsExpanded = false, 4))
+    }
+
     private fun invitation(
         id: Long,
         state: InviteState = InviteState.PENDING,

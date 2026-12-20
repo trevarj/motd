@@ -2820,6 +2820,9 @@ private fun ChatList(
             ViewportScrollToTopFab(
                 listState = listState,
                 sections = sections,
+                pinned = presentation.pinned,
+                folders = presentation.folders,
+                showInvitationsFolder = actionableInvitationCount > 0,
                 foolsExpanded = foolsExpanded,
                 onClick = { scope.launch { listState.animateScrollToItem(0) } },
                 modifier =
@@ -3225,6 +3228,9 @@ internal fun ArchiveAccessibilityAnnouncement(message: String?) {
 private fun ViewportScrollToTopFab(
     listState: androidx.compose.foundation.lazy.LazyListState,
     sections: ChatListSections,
+    pinned: List<ChatListRow>,
+    folders: List<PresentedChatFolder>,
+    showInvitationsFolder: Boolean,
     foolsExpanded: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -3236,8 +3242,8 @@ private fun ViewportScrollToTopFab(
         derivedStateOf { listState.firstVisibleItemIndex }
     }
     val unreadAbove =
-        remember(sections, foolsExpanded, firstVisibleItemIndex) {
-            unreadActivityBeforeDisplayIndex(sections, foolsExpanded, firstVisibleItemIndex)
+        remember(sections, foolsExpanded, firstVisibleItemIndex, pinned, folders, showInvitationsFolder) {
+            unreadActivityBeforeDisplayIndex(sections, foolsExpanded, firstVisibleItemIndex, pinned, folders, showInvitationsFolder)
         }
     // The exit fade must not render the zero that triggered it; hold the last positive count for
     // the badge's outgoing frames, like the other latched exits in this file.
