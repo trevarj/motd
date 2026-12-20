@@ -1,0 +1,4 @@
+- Play audio shared as GitHub file links. Audio messages respect transparency and blur, and the floating player animates when closed.
+- Sent replies move smoothly into the chat and keep their quote when confirmed.
+- Launcher icon choices work with adaptive icons disabled in Trebuchet.
+- The scroll-to-top badge counts only mentions from muted chats.
