@@ -91,6 +91,7 @@ internal fun AudioDockScrubber(
     modifier: Modifier = Modifier,
     drag: MutableFloatState = remember(canSeek) { mutableFloatStateOf(Float.NaN) },
     landing: VoiceFlight? = null,
+    interactive: Boolean = true,
 ) {
     val duration = durationMs?.takeIf { it > 0L }
     val fraction = duration?.let { (positionMs.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
@@ -149,23 +150,30 @@ internal fun AudioDockScrubber(
                 }
             }
         }
+    val input =
+        if (interactive) {
+            Modifier.waveformSeek(
+                fraction = fraction,
+                enabled = canSeek,
+                description = description,
+                onValueChange = { drag.floatValue = it },
+                onValueChangeFinished = {
+                    val target = drag.floatValue
+                    drag.floatValue = Float.NaN
+                    duration?.let { onSeek((target * it).toLong()) }
+                },
+                onValueChangeCancelled = { drag.floatValue = Float.NaN },
+            )
+        } else {
+            Modifier
+        }
     Spacer(
         modifier =
             modifier
                 .height(MotdSizes.touchTarget)
                 .then(if (LocalLayoutDirection.current == LayoutDirection.Rtl) Modifier.graphicsLayer(scaleX = -1f) else Modifier)
-                .waveformSeek(
-                    fraction = fraction,
-                    enabled = canSeek,
-                    description = description,
-                    onValueChange = { drag.floatValue = it },
-                    onValueChangeFinished = {
-                        val target = drag.floatValue
-                        drag.floatValue = Float.NaN
-                        duration?.let { onSeek((target * it).toLong()) }
-                    },
-                    onValueChangeCancelled = { drag.floatValue = Float.NaN },
-                ).then(track),
+                .then(input)
+                .then(track),
     )
 }
 

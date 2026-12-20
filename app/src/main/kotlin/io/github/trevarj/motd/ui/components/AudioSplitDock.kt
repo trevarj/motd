@@ -282,9 +282,22 @@ internal fun AudioDockButton(
     loadingFraction: Float? = null,
     placement: AudioDockButtonPlacement = AudioDockButtonPlacement.REGULAR,
     faceModifier: Modifier = Modifier,
+    interactive: Boolean = true,
 ) {
     val endCap = placement != AudioDockButtonPlacement.REGULAR
     val interactionSource = remember { MutableInteractionSource() }
+    val action =
+        if (interactive) {
+            Modifier.clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+        } else {
+            Modifier
+        }
     Box(
         modifier =
             Modifier
@@ -292,13 +305,7 @@ internal fun AudioDockButton(
                 .then(modifier)
                 .size(MotdSizes.touchTarget)
                 .clip(CircleShape)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    enabled = enabled,
-                    role = Role.Button,
-                    onClick = onClick,
-                ),
+                .then(action),
         contentAlignment = placement.faceAlignment,
     ) {
         Box(

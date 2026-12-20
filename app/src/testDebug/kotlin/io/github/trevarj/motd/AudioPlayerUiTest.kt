@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
@@ -1122,6 +1125,63 @@ class AudioPlayerUiTest {
             state = AudioPlaybackState(activeId = preview.playbackId, attachment = preview)
         }
         compose.onNodeWithTag("audio_mini_player").assertDoesNotExist()
+    }
+
+    @Test fun mini_player_dismiss_passes_taps_through_and_does_not_hide_new_playback() {
+        val first = audio().copy(title = "First track")
+        val second = first.copy(url = "https://files.example/second.ogg", title = "Second track")
+        var state by mutableStateOf(AudioPlaybackState(activeId = first.playbackId, attachment = first, playing = true))
+        var dismissals = 0
+        var backgroundTaps = 0
+        compose.setContent {
+            MotdTheme(dynamicColor = false) {
+                Box(Modifier.padding(top = 16.dp)) {
+                    Box(Modifier.fillMaxWidth().height(48.dp).clickable { backgroundTaps++ })
+                    AudioMiniPlayer(
+                        state = state,
+                        onToggle = { state = state.copy(playing = !state.playing) },
+                        onCancelLoading = {},
+                        onRetry = {},
+                        onDismiss = {
+                            dismissals++
+                            state = AudioPlaybackState()
+                            Snapshot.sendApplyNotifications()
+                        },
+                        onSeek = {},
+                        onOpenOrigin = {},
+                    )
+                }
+            }
+        }
+        val shell = compose.onNodeWithTag("audio_mini_shell", useUnmergedTree = true)
+        val close = compose.onNodeWithTag("audio_mini_close", useUnmergedTree = true)
+        val restingTop = shell.getUnclippedBoundsInRoot().top
+        compose.mainClock.autoAdvance = false
+
+        close.performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(1, dismissals)
+            assertNull(state.activeId)
+        }
+        compose.mainClock.advanceTimeBy(80)
+        assertTrue(shell.getUnclippedBoundsInRoot().top < restingTop)
+        close.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick)).performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(1, dismissals)
+            assertEquals(1, backgroundTaps)
+            state = AudioPlaybackState(activeId = second.playbackId, attachment = second, playing = true)
+            Snapshot.sendApplyNotifications()
+        }
+        compose.mainClock.advanceTimeBy(320)
+        compose.onNodeWithText("First track").assertDoesNotExist()
+        compose.onNodeWithText("Second track").assertIsDisplayed()
+        compose.onNodeWithTag("audio_mini_toggle").performClick()
+        compose.runOnIdle { assertFalse(state.playing) }
+
+        close.performClick()
+        compose.mainClock.advanceTimeBy(320)
+        shell.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(2, dismissals) }
     }
 
     @Test fun voiceMiniPauseLightSettlesAtReportedPositionAndDoesNotReplayOnClockUpdates() {
