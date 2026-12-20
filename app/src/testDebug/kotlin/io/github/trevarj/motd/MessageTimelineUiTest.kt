@@ -856,6 +856,34 @@ class MessageTimelineUiTest {
     }
 
     @Test
+    fun githubWavUsesRawPlaybackWithoutLeakingTheLinkIntoStandaloneAudio() {
+        val url = "https://github.com/anomalyco/hex/blob/dev/resources%2Faudio%2Fsounds%2Fclassic%2Fstart.wav"
+        val row = message(1, 100, MessageKind.PRIVMSG, "<$url>")
+        var played: AudioPlaybackRequest? = null
+        render(
+            flowOf(PagingData.from(listOf(row))),
+            dickordEnabled = true,
+            conversationName = "Alice Smith",
+            hideInlineAudioLinks = true,
+            directMessage = true,
+            richContentReady = true,
+            onAudioToggle = { played = it },
+        )
+
+        scrollTo(messageTag(row.id))
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("audio_player_toggle", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(url, substring = true, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("audio_player_toggle", useUnmergedTree = true).performClick()
+        compose.runOnIdle {
+            val attachment = requireNotNull(played).attachment
+            assertEquals("https://raw.githubusercontent.com/anomalyco/hex/dev/resources%2Faudio%2Fsounds%2Fclassic%2Fstart.wav", attachment.url)
+            assertEquals(url, attachment.displayUrl)
+        }
+    }
+
+    @Test
     fun dickordAudioOnlyReplyKeepsItsQuoteWithoutUrlBody() {
         val url = "https://files.example/voice.ogg?ex=abc&is=def&hm=123"
         val row = message(1, 100, MessageKind.PRIVMSG, "<$url>").copy(replyToMsgid = "parent")

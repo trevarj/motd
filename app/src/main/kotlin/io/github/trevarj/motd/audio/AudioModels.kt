@@ -88,7 +88,8 @@ fun parseAudioAttachments(text: String): List<AudioAttachment> {
         attachments.putIfAbsent(
             url,
             AudioAttachment(
-                url = url,
+                url = githubRawAudioUrl(url),
+                displayUrl = url,
                 mimeType = audioMimeTypeForUrl(url),
             ),
         )
@@ -206,6 +207,18 @@ private fun parseVoiceFallbacks(text: String): List<AudioAttachment> =
                 expiry = expiry,
             )
         }.toList()
+
+private fun githubRawAudioUrl(url: String): String {
+    if (!url.startsWith("https://github.com", ignoreCase = true)) return url
+    val uri = runCatching { URI(url) }.getOrNull() ?: return url
+    if (!uri.host.equals("github.com", ignoreCase = true) || uri.rawUserInfo != null || (uri.port != -1 && uri.port != 443)) return url
+    val parts = uri.rawPath.split('/', limit = 5)
+    if (parts.size != 5 || parts[1].isEmpty() || parts[2].isEmpty() || parts[3] != "blob") return url
+    val refAndPath = parts[4]
+    if ('/' !in refAndPath && !refAndPath.contains("%2f", ignoreCase = true)) return url
+    val fragment = uri.rawFragment?.let { "#$it" }.orEmpty()
+    return "https://raw.githubusercontent.com/${parts[1]}/${parts[2]}/$refAndPath$fragment"
+}
 
 private fun audioExtension(url: String): String {
     val path =

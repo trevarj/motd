@@ -21,6 +21,29 @@ class AudioModelsTest {
         assertEquals("audio/ogg", attachments[1].mimeType)
     }
 
+    @Test fun githubAudioUsesRawBytesWithoutChangingTheSharedLink() {
+        val path = "release%2Fdemo/sounds/test%23one.wav"
+        val url = "https://github.com/org/repo/blob/$path?raw=1#sample"
+        val attachment = parseAudioAttachments(url).single()
+
+        assertEquals("https://raw.githubusercontent.com/org/repo/$path#sample", attachment.url)
+        assertEquals(url, attachment.displayUrl)
+        assertEquals("test#one.wav", attachment.title)
+        assertEquals("audio/wav", attachment.mimeType)
+    }
+
+    @Test fun leavesOtherDirectAudioUrlsUnchanged() {
+        val path = "org/repo/blob/main/test.wav"
+        listOf(
+            "https://github.com.example/$path",
+            "https://github.com:8443/$path",
+            "https://github.com/other/release/download/v1/test.wav",
+            "https://raw.githubusercontent.com/org/repo/main/test.wav?download=1",
+        ).forEach { url ->
+            assertEquals(url, parseAudioAttachments(url).single().url)
+        }
+    }
+
     @Test fun parsesCanonicalVoiceFallbackMetadata() {
         assertEquals(
             listOf(0L, 3_599_000L, 3_600_000L),

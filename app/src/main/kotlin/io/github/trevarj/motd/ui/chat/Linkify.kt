@@ -273,8 +273,8 @@ internal fun messageUrls(
     var link: String? = null
     // WebM can carry either format. An explicit video suffix belongs to the inline video preview,
     // rather than creating competing audio and video controls for the same attachment.
-    val audio = parseAudioAttachments(text).filterNot { it.url in callLinks || isVideoUrl(it.url) }
-    val audioUrls = audio.asSequence().map { it.url }.toSet()
+    val audio = parseAudioAttachments(text).filterNot { it.displayUrl in callLinks || isVideoUrl(it.displayUrl) }
+    val audioUrls = audio.asSequence().map { it.displayUrl }.toSet()
     for (url in plainBodyUrls(text)) {
         if (url in callLinks) {
             if (link == null) link = url

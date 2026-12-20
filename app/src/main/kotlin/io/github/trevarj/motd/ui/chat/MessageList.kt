@@ -2270,8 +2270,8 @@ private fun MessageRow(
             (immediateAudio + headAudio).distinctBy { it.url }
         }
     val audioPreviewUrls =
-        remember(audioAttachments, hideInlineAudioLinks) {
-            if (hideInlineAudioLinks) audioAttachments.map { it.url } else emptyList()
+        remember(immediateAudio, headAudio, hideInlineAudioLinks) {
+            if (hideInlineAudioLinks) immediateAudio.map { it.displayUrl } + headAudio.map { it.displayUrl } else emptyList()
         }
     val messageText =
         remember(msg.text, audioAttachments) {
