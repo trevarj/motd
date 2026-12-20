@@ -10,12 +10,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Namespace-stable class name for the `activity-alias` that carries [icon]'s MAIN/LAUNCHER
- * filter in AndroidManifest.xml. Package-qualify at the call site with the running process's
- * `packageName` (never this literal namespace) so `.debug`/`.e2e` applicationIdSuffix builds
- * resolve their own alias rather than the release one.
+ * Namespace-stable name of [icon]'s launcher activity. Use the running process's `packageName`
+ * for the other half of the ComponentName so applicationIdSuffix builds resolve their own entry.
  */
-internal fun launcherAliasFqcn(icon: LauncherIcon): String =
+internal fun launcherActivityFqcn(icon: LauncherIcon): String =
     when (icon) {
         LauncherIcon.DEFAULT -> "io.github.trevarj.motd.LauncherDefault"
         LauncherIcon.MONO -> "io.github.trevarj.motd.LauncherMono"
@@ -27,12 +25,8 @@ internal fun launcherAliasFqcn(icon: LauncherIcon): String =
     }
 
 /**
- * Switches the enabled `activity-alias` to match [io.github.trevarj.motd.data.prefs.AppearanceConfig.launcherIcon]
- * so the launcher can show the user's chosen variant.
- *
- * Exactly one alias is ever left enabled. `.MainActivity` itself stays exported for the SEND
- * share target and explicit-component launches (notifications, E2E `am start`); none of that is
- * affected by which alias currently owns the MAIN/LAUNCHER filter.
+ * Enables the launcher activity for [io.github.trevarj.motd.data.prefs.AppearanceConfig.launcherIcon]
+ * and disables the other launcher entries without changing `.MainActivity`.
  */
 @Singleton
 class LauncherIconController
@@ -45,19 +39,19 @@ class LauncherIconController
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val updates =
                     buildList {
-                        forEachChangedAlias(packageManager, icon) { component, state ->
+                        forEachChangedActivity(packageManager, icon) { component, state ->
                             add(PackageManager.ComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP))
                         }
                     }
                 if (updates.isNotEmpty()) packageManager.setComponentEnabledSettings(updates)
             } else {
-                forEachChangedAlias(packageManager, icon) { component, state ->
+                forEachChangedActivity(packageManager, icon) { component, state ->
                     packageManager.setComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
                 }
             }
         }
 
-        private inline fun forEachChangedAlias(
+        private inline fun forEachChangedActivity(
             packageManager: PackageManager,
             target: LauncherIcon,
             update: (ComponentName, Int) -> Unit,
@@ -74,9 +68,8 @@ class LauncherIconController
          * launcher-icon refresh some home-screen implementations perform on every
          * `setComponentEnabledSetting` call.
          *
-         * The Mono alias ships `android:enabled="true"` in the manifest, so its unset
-         * ([PackageManager.COMPONENT_ENABLED_STATE_DEFAULT]) state counts as enabled; every other
-         * alias ships `android:enabled="false"`, so unset counts as disabled for them.
+         * Only Mono is enabled in the manifest, so an unset override
+         * ([PackageManager.COMPONENT_ENABLED_STATE_DEFAULT]) counts as enabled only for Mono.
          */
         private inline fun changedState(
             packageManager: PackageManager,
@@ -84,7 +77,7 @@ class LauncherIconController
             enabled: Boolean,
             update: (ComponentName, Int) -> Unit,
         ) {
-            val component = ComponentName(context.packageName, launcherAliasFqcn(icon))
+            val component = ComponentName(context.packageName, launcherActivityFqcn(icon))
             val currentlyEnabled =
                 when (packageManager.getComponentEnabledSetting(component)) {
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true

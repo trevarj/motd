@@ -38,7 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import io.github.trevarj.motd.R
-import io.github.trevarj.motd.appearance.launcherAliasFqcn
+import io.github.trevarj.motd.appearance.launcherActivityFqcn
 import io.github.trevarj.motd.audio.AudioAttachment
 import io.github.trevarj.motd.audio.AudioCacheStatus
 import io.github.trevarj.motd.audio.AudioPlaybackState
@@ -231,7 +231,7 @@ internal fun LauncherArtworkPreview(icon: LauncherIcon) {
     val pixels = with(LocalDensity.current) { 96.dp.roundToPx() }
     val bitmap =
         remember(context, icon, pixels) {
-            val info = context.packageManager.getActivityInfo(ComponentName(context.packageName, launcherAliasFqcn(icon)), PackageManager.MATCH_DISABLED_COMPONENTS)
+            val info = context.packageManager.getActivityInfo(ComponentName(context.packageName, launcherActivityFqcn(icon)), PackageManager.MATCH_DISABLED_COMPONENTS)
             info.loadIcon(context.packageManager).toBitmap(pixels, pixels).asImageBitmap()
         }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("settings_launcher_preview")) {

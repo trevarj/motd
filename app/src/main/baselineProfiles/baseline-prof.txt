@@ -704,7 +704,7 @@ SPLio/github/trevarj/motd/appearance/LauncherIconController;-><clinit>()V
 SPLio/github/trevarj/motd/appearance/LauncherIconController;-><init>(Landroid/content/Context;)V
 SPLio/github/trevarj/motd/appearance/LauncherIconController;->apply(Lio/github/trevarj/motd/data/prefs/LauncherIcon;)V
 Lio/github/trevarj/motd/appearance/LauncherIconControllerKt;
-SPLio/github/trevarj/motd/appearance/LauncherIconControllerKt;->launcherAliasFqcn(Lio/github/trevarj/motd/data/prefs/LauncherIcon;)Ljava/lang/String;
+SPLio/github/trevarj/motd/appearance/LauncherIconControllerKt;->launcherActivityFqcn(Lio/github/trevarj/motd/data/prefs/LauncherIcon;)Ljava/lang/String;
 Lio/github/trevarj/motd/appearance/LauncherIconControllerKt$WhenMappings;
 SPLio/github/trevarj/motd/appearance/LauncherIconControllerKt$WhenMappings;-><clinit>()V
 PLio/github/trevarj/motd/attachment/AttachmentBackend;->$values()[Lio/github/trevarj/motd/attachment/AttachmentBackend;
