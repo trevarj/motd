@@ -1113,7 +1113,7 @@ fun MessageList(
         LocalHistorySeamRepair provides seamRepair.takeIf { canRepair && timelineSeams.seams.isNotEmpty() },
     ) {
         val sendTravel = LocalSendTravel.current
-        val sendMotion = remember(sendTravel, listState) { sendTravel?.timelineMotion(listState) ?: Modifier }
+        val sendMotion = remember(sendTravel, listState) { sendTravel?.run { Modifier.timelineMotion(listState) } ?: Modifier }
         LazyColumn(
             state = listState,
             reverseLayout = true,

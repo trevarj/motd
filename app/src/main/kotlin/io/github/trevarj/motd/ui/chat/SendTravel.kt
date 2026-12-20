@@ -111,8 +111,8 @@ internal class SendTravel {
     // The list reserves the full durable row immediately. While the real bubble is in the
     // overlay, move only the history ink by the net change from banner to row, not first down
     // with the shrinking banner and then up by a whole row. Never change scroll or read anchors.
-    fun timelineMotion(listState: LazyListState): Modifier =
-        Modifier.drawWithContent {
+    fun Modifier.timelineMotion(listState: LazyListState): Modifier =
+        drawWithContent {
             val ticket = current
             val shift =
                 if (ticket != null && ticket.replyHeightPx > 0 && !ticket.finished && ticket.canTravel()) {
